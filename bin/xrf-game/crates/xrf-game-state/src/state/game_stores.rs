@@ -21,64 +21,60 @@ use xrf_game_vitals::Stamina;
 use xrf_game_weapons::{WeaponHolder, WeaponStores};
 use xrf_game_world::{Online, Persistent, RowMut, Store};
 
-/// The game's per-object stores beside the registry, grouped by domain: what creatures' controllers hold and ask, their
-/// moving and fallen bodies and stamina, the firearms and their holders, the bullets in flight and blasts to go off,
-/// creatures' condition, their attribute values and the effects on them, the views recoil turned, the attack orders
-/// creatures' controllers follow, what creatures remember, what scripts keep per object, and the corpses waiting to be
-/// released.
+/// Per-object stores of the game beside the registry, grouped by domain.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct GameStores {
   pub intents: Store<CreatureIntent, Online>,
-  /// What each creature is asked to do once, by its controller or a script; only a creature asked something has a row.
-  /// Each part waits for the next step of the system taking it, through a save too when asked after that step ran.
+  /// One-time requests to each creature from its controller or a script; only a creature with a request has a row. Each
+  /// request waits for the next step of its system, through a save too if made after that step.
   pub requests: Store<CreatureRequests, Online>,
-  /// How each online creature moves, the player among them.
+  /// Movers of all online creatures, including the player.
   pub movers: Store<Mover, Online>,
-  /// The bodies of creatures moved by keys, in the physics world on foot: the player's alone, as others walk on the
-  /// AI map.
+  /// Bodies of creatures moved by keys, in the physics world while on foot: only the player's, as others walk on the AI
+  /// map.
   pub character_bodies: Store<CharacterBody, Online>,
-  /// The bodies off their feet: of the living until they get up or go offline, and of the dead while they lie.
+  /// Bodies off their feet: the living until they get up or go offline, and the dead while they lie.
   pub knockdowns: Store<Knockdown, Persistent>,
   pub stamina: Store<Stamina, Online>,
-  /// Where every owner's held items stand and what each holds in hand.
+  /// Places of every owner's items, and what each holds in hand.
   pub inventory: InventoryStores,
   pub weapons: WeaponStores,
-  /// Bullets in flight through the played level, in the order they were fired.
+  /// Bullets in flight in the played level, in the order they were fired.
   pub bullets: Vec<Bullet>,
-  /// Blasts to go off, in the order they were set off: each at the next step of ballistics.
+  /// Queued blasts in the order they were set off, each due at the next ballistics step.
   pub blasts: Vec<Blast>,
   pub health: HealthStores,
-  /// Each creature's stored attribute values and the modifiers its effects put on them.
+  /// Stored attribute values of each creature, and the modifiers its effects add.
   pub attributes: Store<CreatureAttributes, Online>,
-  /// The lasting effects on each creature.
+  /// Lasting effects on each creature.
   pub effects: Store<ActiveEffects, Online>,
-  /// The look of each creature with a view of its own beyond where its controller faces it: the player's alone, as
-  /// only the actor's camera takes `CWeaponShotEffector`.
+  /// Turn of the look from the controller's heading: only the player's, as only the actor's camera takes
+  /// `CWeaponShotEffector`.
   pub views: Store<ViewState, Online>,
   pub attacks: Store<AttackOrder, Online>,
-  /// How far hits wore down each creature they can stagger, and what it staggers by.
+  /// Wear of each creature hits can stagger, and its present stagger.
   pub staggers: Store<Stagger, Online>,
-  /// Who each creature met and where; only a living one that met someone has a row, and the player never.
+  /// Creatures each living creature has met, and where; never the player's.
   pub memories: Store<CreatureMemory, Online>,
-  /// Read as they stand: a binder's `save` runs only at a real save, never for a digest.
+  /// Read as they are: a binder's `save` runs only at a real save, never for a digest.
   pub scripts: ScriptStores,
-  /// The step sound each object played last, which its next step on the same material never repeats.
+  /// Last step sound of each object, which its next step on the same material does not repeat.
   pub last_steps: Store<LastStepSound, Persistent>,
-  /// Creatures' patrol routes, formation slots and paths.
+  /// Patrol routes, formation slots and paths of creatures.
   pub navigation: NavigationStores,
   /// A-Life's countdown to its next update, its schedule and its last reports.
   pub alife: AlifeState,
-  /// The cycle each walking creature plays.
+  /// Cycle each walking creature plays.
   pub animation: AnimationStores,
-  /// Each online creature's body, the bone shapes bullets meet.
+  /// Bodies of online creatures: the bone shapes bullets meet.
   pub bodies: CreatureBodies,
   /// Dead stalkers' bodies waiting to be released, in the order they died.
   pub corpses: Corpses,
 }
 
 impl GameStores {
-  /// The stores of a game starting with `player` moving in `mode`, its eye at `camera` and facing where that does, full
-  /// of stamina, a holder of firearms with a view of its own, and nothing else.
+  /// Creates the stores of a new game with only its `player`: moving in `mode`, its eye at `camera` and its heading
+  /// from it, with full stamina, as a firearm holder with a view.
   pub(crate) fn of_player(player: ObjectId, camera: MovementCamera, mode: MovementMode) -> Self {
     let mut stores: Self = Self::default();
     let intent: CreatureIntent = CreatureIntent {
@@ -96,8 +92,10 @@ impl GameStores {
     stores
   }
 
-  /// Takes one part of every creature's requests at `tick`, answering it by creature in id order. `take` takes the part
-  /// from a row, or answers `None`, writing nothing, for a row that asks nothing of it; a row left empty is removed.
+  /// Takes one part of every creature's requests at `tick`, returned by creature in id order.
+  ///
+  /// `take` takes the part from a row, or returns `None` without writing when the row has none. A row left empty is
+  /// removed.
   pub(crate) fn take_requests<T>(
     &mut self,
     tick: u64,
@@ -122,8 +120,8 @@ impl GameStores {
     taken
   }
 
-  /// Gives each creature `lifecycle` brought online at `tick` that has no mover one that walks on the AI map: every one
-  /// but the player, whose game began with its own, and the dead, who lie as they did.
+  /// Adds a mover on the AI map to each creature `lifecycle` brought online at `tick` without one. The player already
+  /// has one, and the dead stay down.
   pub(crate) fn place_movers(&mut self, objects: &ObjectRegistry, lifecycle: &ObjectLifecycle, tick: u64) {
     for id in lifecycle.get_online() {
       if objects.get_creatures().contains(*id) && !self.movers.contains(*id) {
@@ -138,24 +136,25 @@ impl GameStores {
     }
   }
 
-  /// Ends what drives creature `id`, as its death does: its goal sources and path, and its intent, so its body asks for
-  /// nothing more. Its attack its controller ends, which lets its trigger go.
+  /// Ends the goal sources, the path and the intent of creature `id` on its death. Its controller ends its attack,
+  /// which releases the trigger.
   pub(crate) fn end_creature(&mut self, id: ObjectId) {
     self.navigation.end(id);
     self.intents.remove(id);
   }
 
-  /// Drops what belongs to the level left as another is entered. Rows of the objects left go as those go offline
-  /// (`Self::forget`), so only what outlives its object's online time, or is keyed by no object, is decided here. Every
-  /// field is named, so a new one does not build until it is dropped here or skipped with a reason.
+  /// Drops data of the old level when another is entered. Rows of its objects go as those go offline (`Self::forget`),
+  /// so only longer-lived data and data without an object is handled here.
+  ///
+  /// Every field is named, so a new one does not build until it is dropped or skipped with a reason.
   pub(crate) fn enter_level(&mut self) {
     let Self {
       bullets,
       blasts,
       corpses,
       alife,
-      // Online objects' alone, so the player's are left, which it takes along; its body and the view are stood anew by
-      // `GameState::enter_level`.
+      // Rows of online objects: only the player's remain, and it keeps them. `GameState::enter_level` resets its body
+      // and view.
       intents: _,
       requests: _,
       movers: _,
@@ -169,10 +168,10 @@ impl GameStores {
       memories: _,
       navigation: _,
       bodies: _,
-      // Beside such rows, a count and a clock of the whole game.
+      // Such rows, with a count and a clock of the whole game.
       inventory: _,
       weapons: _,
-      // Beside such rows, what an object keeps offline, on whatever level it stands.
+      // Such rows, with data an object keeps while offline on any level.
       health: _,
       knockdowns: _,
       animation: _,
@@ -180,27 +179,27 @@ impl GameStores {
       last_steps: _,
     } = self;
 
-    // They fly and lie on the level left, as xrf-engine forgets its corpses on loading another.
+    // They belong to the old level, and xrf-engine also forgets its corpses on loading another.
     bullets.clear();
     blasts.clear();
     corpses.clear();
     alife.enter_level();
   }
 
-  /// Forgets the rows of objects released or gone offline at `tick` in every store but five, each by its policy. Every
-  /// field is named, so a new one does not build until it is forgotten here or skipped with a reason.
+  /// Forgets the rows of objects released or offline at `tick`, in every store but the five skipped below, each by its
+  /// policy. Every field is named, so a new one does not build until it is handled.
   pub(crate) fn forget(&mut self, lifecycle: &ObjectLifecycle, tick: u64) {
     let Self {
       intents,
       requests,
-      // Movement forgets them, with the physics world that holds the bodies' actors, in `GameState::apply_deferred`.
+      // `GameState::apply_deferred` has movement forget them, because the physics world holds the bodies' actors.
       movers: _,
       character_bodies: _,
       knockdowns: _,
       stamina,
       inventory,
       weapons,
-      // They land after their shooter goes, as `CBulletManager` keeps them.
+      // They still land after their shooter is gone, as in `CBulletManager`.
       bullets: _,
       blasts: _,
       health,

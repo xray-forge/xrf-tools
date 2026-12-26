@@ -1,7 +1,7 @@
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
 
-/// The simulation's load stage, named by a loading view and timed in the log. Each load lists its stages: only the
-/// run's first mounts the tree. A run that shows the game adds the stages of its own after these.
+/// Stage of a load, shown by the loading view and timed in the log. Only the run's first load mounts the tree. A run
+/// that shows the game adds its own stages after these.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum GameLoadStage {
   /// Tree mounted and engine detected.
@@ -17,7 +17,7 @@ pub enum GameLoadStage {
 }
 
 impl GameLoadStage {
-  /// Lists a load's stages in start order, the tree's when it is mounted for the load (`is_mounting`).
+  /// Lists the stages of a load in start order, with the tree's when `is_mounting`.
   pub fn list(is_mounting: bool) -> Vec<Self> {
     [Self::Tree, Self::Spawn, Self::Game, Self::Level, Self::Physics]
       .into_iter()
@@ -25,7 +25,7 @@ impl GameLoadStage {
       .collect()
   }
 
-  /// Returns the loading view title.
+  /// Returns the title shown in the loading view.
   pub fn get_title(self) -> &'static str {
     match self {
       Self::Tree => "Mounting the game",
@@ -38,7 +38,7 @@ impl GameLoadStage {
 }
 
 impl From<GameSessionReadStage> for GameLoadStage {
-  /// The load stage the simulation's read stage `stage` shows as.
+  /// Returns the load stage that shows the session's read `stage`.
   fn from(stage: GameSessionReadStage) -> Self {
     match stage {
       GameSessionReadStage::Start => Self::Game,

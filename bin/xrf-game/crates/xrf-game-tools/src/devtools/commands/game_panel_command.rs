@@ -7,7 +7,7 @@ use crate::console::game_tools_family::GameToolsFamily;
 use crate::console::game_tools_line::GameToolsLine;
 use crate::devtools::game_panels::GamePanels;
 
-/// What `panel` takes: the panel to open or shut, and which, switched with none.
+/// Arguments of `panel`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GamePanelArguments {
   /// The panel; every panel listed with none
@@ -17,17 +17,17 @@ pub(crate) struct GamePanelArguments {
   pub(crate) switch: Option<bool>,
 }
 
-/// `panel [name] [on|off]`: lists the developer panels, or opens or shuts one, on the tools' open panels
-/// (`GamePanels`). It belongs to presentation, so it works without a game and during replays; the Panels menu
-/// runs it as lines.
+/// `panel [name] [on|off]`: lists the developer panels, or opens or shuts one.
+///
+/// It changes only the tools' `GamePanels`, so it works without a game and during replays.
 pub(crate) struct GamePanelCommand;
 
 impl GamePanelCommand {
-  /// The line opening panel `kind` where `is_open`, else shutting it.
+  /// Creates the line that opens panel `kind` when `is_open`, else shuts it.
   ///
   /// # Errors
   ///
-  /// Refuses what its declaration refuses, which no panel and switch are.
+  /// Refuses arguments outside the declaration, which no panel kind and switch are.
   pub(crate) fn create_switch_line(kind: DevtoolsPanelKind, is_open: bool) -> Result<String, CommandRefusal> {
     Self::create_line(&GamePanelArguments {
       name: Some(kind),
@@ -35,7 +35,7 @@ impl GamePanelCommand {
     })
   }
 
-  /// Lists the panels with `arguments` naming none, else opens, shuts or switches the one named.
+  /// Opens, shuts or switches the panel `arguments` name, or lists the panels when they name none.
   fn switch(panels: &mut GamePanels, arguments: GamePanelArguments) -> ConsoleAnswer {
     let Some(kind) = arguments.name else {
       return match arguments.switch {
@@ -54,7 +54,7 @@ impl GamePanelCommand {
     ConsoleAnswer::succeed(vec![Self::describe(panels, kind)])
   }
 
-  /// Returns one line per panel: name, title and open state.
+  /// Lists the panels, one line each: name, title and open state.
   fn list(panels: &GamePanels) -> Vec<String> {
     DevtoolsPanelKind::ALL
       .into_iter()
@@ -62,7 +62,7 @@ impl GamePanelCommand {
       .collect()
   }
 
-  /// Describes `kind` with its open state, as `panel graphics open`.
+  /// Formats `kind` with its open state, such as `panel graphics open`.
   fn describe(panels: &GamePanels, kind: DevtoolsPanelKind) -> String {
     format!(
       "{} {} {}",
@@ -72,7 +72,7 @@ impl GamePanelCommand {
     )
   }
 
-  /// Returns the panel names for refusals.
+  /// Returns the panel names, for refusals.
   fn get_names() -> String {
     DevtoolsPanelKind::ALL
       .into_iter()

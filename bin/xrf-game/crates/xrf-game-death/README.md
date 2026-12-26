@@ -1,6 +1,6 @@
 # xrf-game-death
 
-What death leaves behind: the loot a dead stalker keeps, and when its body is released. The rules follow xrf-engine's
+Loot of dead stalkers, and the release of their bodies. The rules follow xrf-engine's
 `DropManager` (over `managers\drop_manager.ltx` and its includes) and `ReleaseBodyManager` (over
 `managers\release_body_manager.ltx`), written in Rust behind hooks instead of script.
 
@@ -41,8 +41,7 @@ Scripts can change the result through the `death.loot` modifier hook, which rece
 The caller applies the plan: it releases items, sets conditions, and creates the new items, boxing ammo by its section's
 `box_size`.
 
-Not modelled: a logic section's `dont_spawn_loot` line (no scripts run yet) and marking items a dying stalker drops
-(nothing drops yet).
+Not modelled: the `dont_spawn_loot` line of a logic section, and the marking of items a dying stalker drops.
 
 ## Body release
 

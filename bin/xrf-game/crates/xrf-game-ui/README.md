@@ -1,8 +1,7 @@
 # xrf-game-ui
 
-The player's own screens, as opposed to the developer tools: the HUD, the main menu, the inventory window and the search
-window. Each screen is a plain model the game fills and a view that paints it into an `egui::Ui` it is lent. The crate
-owns no egui context and does not know who hosts it.
+The player's screens: the HUD, the main menu, and the inventory, search and saves windows. Each screen is a plain model
+the game fills and a view that paints it into the host's `egui::Ui`. The crate owns no egui context.
 
 ## How it works
 
@@ -27,7 +26,7 @@ Over a running game, `UiMainMenuView::dim` darkens the whole window under the me
 mode and while a level loads.
 
 An item's picture is `UiItemPicture`: its size in inventory cells and the URI of an image the host leased. The view
-sizes it by cells alone (`UiItemPictureView`), so a sharper image draws at the same size, only finer.
+sizes it by cells alone (`UiItemPictureView`), so a sharper image draws at the same size.
 
 **Trap:** a new `egui::Area` paints nothing in its first build while egui sizes it, so a test of one must build twice.
 `tests/fixtures.rs` clicks a button by its accessibility label after three builds, since a new window moves once.

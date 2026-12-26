@@ -6,9 +6,9 @@ data. `Inventory` reads them; `InventoryMut` changes the stores during a tick.
 
 ## Holding items
 
-- **Who holds what** is the object registry's parent relation. The inventory only keeps where each held item sits
-  (`ItemPlace`: a slot, the belt or the ruck) and which slot each owner has in hand.
-- Every move hands the item over with the registry's `transfer`, so it goes online or offline with its new holder.
+- The object registry's parent relation says who holds an item. The inventory only keeps the place of each held item
+  (`ItemPlace`: a slot, the belt or the ruck) and the slot each owner has in hand.
+- A new holder gets the item through the registry's `transfer`, so it goes online or offline with its holder.
 - Places exist while the item is online. An owner going offline loses its items' places, as the engine clears their
   client data; `place_online` restores them when it returns.
 - **Owners** are the actor, stalkers and traders. The actor always uses its belt. A stalker carries up to its section's
@@ -25,10 +25,11 @@ data. `Inventory` reads them; `InventoryMut` changes the stores during a tick.
 ## Commands
 
 `InventoryMut::apply` handles an `InventoryCommand` for a given owner. The command names the objects it moves by raw id.
-Commands are take, take from, take all from, put into, move, drop, drop what is in hand, activate, use, set a quick
-slot, and quick use. A give is a world command and goes through `InventoryMut::give`.
+It can take, take all, put, move, drop, drop the item in hand, activate a slot, use, set a quick slot and use a quick
+slot. Giving an item is no inventory command and goes through `InventoryMut::give`.
 
-- A use is only checked here and answered as an `ItemUseAsk`; the game carries it out on its next tick.
+- `Take` picks an item up from the ground, or takes it out of the box or body that holds it.
+- A use is only checked here and returned as an `ItemUseAsk`. The game makes it at its next tick.
 - An owner with eyes takes only within `PICKUP_REACH` (2 m).
 - A drop lands on the first solid face of the level under a point `DROP_AHEAD` (0.5 m) in front of the eye, or at the
   feet of an owner without eyes or against a nearer wall. Objects are not ground, so an item dropped over a crate lies
@@ -42,8 +43,6 @@ slot, and quick use. A give is a world command and goes through `InventoryMut::g
   An item that only a script allows to drop can be dropped with the key or the command.
 
 ## Searching
-
-Any object can hold items, so taking needs no named holder; the search rule decides what an owner may reach into.
 
 - A living owner may search an inventory box that is not closed, or a dead stalker or trader. Monsters keep no
   inventory, so their bodies are never searched.
@@ -61,7 +60,7 @@ X-Ray's 3 s wait after a death is not kept.
 
 ## Using items
 
-`check_use` and `use_item` let a living owner use an item it holds whose definition says how, `[item.<name>.usage]`:
+`check_use` and `use_item` let a living owner use an item it holds. The item needs an `[item.<name>.usage]` definition:
 
 - `uses` is how many a new item holds, one unless given, or `unlimited`. Uses left are the item's condition times its
   uses, a partial use counting as whole.
@@ -106,7 +105,7 @@ Random draws come from the caller's `SupplyRoll`.
 
 ## Item definitions
 
-`ItemDefinitions` reads every `[item.<name>]` of the definition files, the one place that says what an item is:
+`ItemDefinitions` reads every `[item.<name>]` of the definition files:
 
 ```ini
 [item.stalker_outfit]
@@ -129,13 +128,11 @@ picture.sheet.row = 0
 - Slots count from 1. An item with no `slot` and no `is_belt` is kept in the ruck.
 - `gear` is what worn gear and belt artefacts give, `picture` how screens draw it, an artefact in the
   light of its `light_color`. An item with no picture, or with `is_listed` off, is on no list of items.
-- The rest of the game names an item by its config section. A definition's name writes the section's dots as
-  underscores, and the table puts each back under its own section.
-- What an outfit or helmet protects from is its `[armor.<name>]`'s
-  ([xrf-game-health](../xrf-game-health/README.md)).
-- What a weapon fires is its `[weapon.<name>]`'s, which the game hands the table by section (`with_ammo_classes`) for
-  supplies to bring.
-- Item sections with no definition are a warning (`check_sections`), told once with their number.
+- The rest of the game names an item by its config section. The name of a definition is the section with underscores
+  for its dots.
+- The protection of an outfit or helmet is in its `[armor.<name>]` ([xrf-game-health](../xrf-game-health/README.md)).
+- The ammo of a weapon is in its `[weapon.<name>]`. The game adds it by section (`with_ammo_classes`), for supplies.
+- Item sections without a definition give one warning with their number (`check_sections`).
 - `ItemDefinitions::fill_made` gives an item made during play the rows its class would start with: new condition, its
   visual, a full ammo box or an empty weapon. It is then drawn and solid like a spawned item.
 

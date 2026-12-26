@@ -14,14 +14,13 @@ use crate::schema::definition_value_type::DefinitionValueType;
 pub(crate) struct DefinitionPage<'a> {
   kind: &'a DefinitionKindSchema,
   sections: Vec<DefinitionPageSection>,
-  /// Every list of words written, with the path of the section it is in: a later field taking the same ones refers to
-  /// it.
+  /// Word lists already written, each with the path of its section, so a later field taking the same words links there.
   written: Vec<(&'static [DefinitionChoiceValue], String)>,
   text: String,
 }
 
 impl<'a> DefinitionPage<'a> {
-  /// The most fields a section names as holding it.
+  /// Most paths a section lists as holding the same fields.
   const NAMED_PATHS: usize = 4;
 
   pub(crate) fn write(kind: &'a DefinitionKindSchema) -> String {
@@ -39,7 +38,7 @@ impl<'a> DefinitionPage<'a> {
     page.text
   }
 
-  /// Returns `text` as a table's cell holds it.
+  /// Escapes `text` for a table cell.
   pub(crate) fn escape_cell(text: &str) -> String {
     text.replace('|', "\\|")
   }
@@ -86,8 +85,10 @@ impl<'a> DefinitionPage<'a> {
     }
   }
 
-  /// Writes what each word `field` of the section at `path` takes means, words of one meaning together; nothing for a
-  /// field taking none.
+  /// Writes the meaning of each word `field` takes, words of one meaning together, or nothing for a field taking no
+  /// words.
+  ///
+  /// `path` is the path of the section holding the field.
   fn write_choices(&mut self, field: &DefinitionFieldSchema, path: &str) {
     let (DefinitionShape::Value(value) | DefinitionShape::List(value)) = field.shape else {
       return;
@@ -129,7 +130,7 @@ impl<'a> DefinitionPage<'a> {
     }
   }
 
-  /// Returns what `field` takes, a part and a definition it names as a link.
+  /// Returns the values `field` takes, with links to parts and to the kinds it refers to.
   fn describe_shape(&self, field: &DefinitionFieldSchema) -> String {
     match field.shape {
       DefinitionShape::Value(value) => Self::describe_value(field, value),
@@ -154,12 +155,12 @@ impl<'a> DefinitionPage<'a> {
     }
   }
 
-  /// Returns the anchor a heading of `title` has, which holds no dot.
+  /// Returns the anchor of the heading `title`, which drops its dots.
   fn create_anchor(title: &str) -> String {
     title.replace('.', "")
   }
 
-  /// Returns what leaving `field` out means.
+  /// Returns the table text for leaving `field` out.
   fn describe_presence(field: &DefinitionFieldSchema) -> String {
     match field.presence {
       DefinitionPresence::Default(text) => format!("`{text}`"),
@@ -169,7 +170,7 @@ impl<'a> DefinitionPage<'a> {
     }
   }
 
-  /// Returns `words` as code, joined as a sentence lists them.
+  /// Returns `words` as inline code, joined as in a sentence.
   fn join_words<'w>(words: impl Iterator<Item = &'w str>) -> String {
     let mut words: Vec<String> = words.map(|word| format!("`{word}`")).collect();
     let last: Option<String> = words.pop();

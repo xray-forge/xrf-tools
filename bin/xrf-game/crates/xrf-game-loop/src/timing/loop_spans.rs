@@ -2,9 +2,9 @@ use std::time::Duration;
 
 use crate::timing::loop_span_timed::LoopSpanTimed;
 
-/// Span timing for a step: into times by span place on the loop thread, or into nothing, without reading the clock,
-/// elsewhere. The stepper times each system through it and the state never sees it, so steps behave the same timed or
-/// not and replays match their recording.
+/// Span timing for one step, writing times by the span's place, or nothing without reading the clock.
+///
+/// The state never sees it, so a step behaves the same timed or not and replays match their recording.
 #[derive(Debug)]
 pub struct LoopSpans<'a> {
   /// Time per span; `None` when untimed.
@@ -17,7 +17,7 @@ impl<'a> LoopSpans<'a> {
     Self { times: None }
   }
 
-  /// Creates spans timed into `times` by their place in the state's spans; places past the end are untimed.
+  /// Creates spans timed into `times` by place; places past its end are not timed.
   pub fn timed(times: &'a mut [Duration]) -> Self {
     Self { times: Some(times) }
   }

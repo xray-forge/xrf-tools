@@ -11,13 +11,10 @@ use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use crate::read::game_panel_read::GamePanelRead;
 use crate::read::game_read::GameRead;
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Panel period between two reads.
 const PERIOD: Duration = Duration::from_millis(250);
 
-/// Read double counting its runs on the loop and answering that count.
 struct CountedRead {
   reads: Arc<AtomicUsize>,
 }
@@ -34,7 +31,6 @@ impl GameRead for CountedRead {
   }
 }
 
-/// Polls `read` at `at` until the read in flight is answered or lost.
 fn wait_answer(read: &mut GamePanelRead<CountedRead>, at: Instant) {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -81,7 +77,7 @@ fn keeps_one_read_in_flight_and_asks_the_next_once_its_period_passed() {
   assert_eq!(reads.load(Ordering::SeqCst), 2, "the loop ran each read asked, once");
   assert!(!read.is_lost());
 
-  // A read let go as its panel shut is never taken: the report and its age stay the last one's.
+  // A read dropped with its closed panel is never taken, so the last report stays.
   assert!(read.ask_if_due(&game, counted(), start + PERIOD * 2));
   read.let_go();
 
@@ -109,7 +105,7 @@ fn asks_at_once_when_told_letting_go_of_the_read_in_flight() {
   read.ask(&game, counted(), start + Duration::from_millis(1));
   wait_answer(&mut read, start + Duration::from_millis(10));
 
-  // The loop ran both, but only the second's answer is taken: the first was let go before it came.
+  // The loop ran both reads, but the first was dropped before its answer.
   assert_eq!(read.get_report(), Some(&2));
   assert!(
     !read.ask_if_due(&game, counted(), start + Duration::from_millis(200)),
@@ -121,7 +117,7 @@ fn asks_at_once_when_told_letting_go_of_the_read_in_flight() {
 fn says_a_read_is_lost_once_its_loop_stopped_before_answering() {
   let mut faulting: GameState = state();
 
-  // A game with no record of its player faults at its first step, which ends the loop's thread.
+  // A game without its player faults at the first step, which ends the loop's thread.
   faulting.world.player = ObjectId::of_index(9_999);
 
   let game: GameLoop<GameState> = start_loop(faulting, LoopSession::default());

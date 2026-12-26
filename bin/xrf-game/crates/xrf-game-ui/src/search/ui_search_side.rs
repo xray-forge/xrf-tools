@@ -1,11 +1,11 @@
 use crate::search::ui_search_action::UiSearchAction;
 
-/// One side of the search window, which names its list and the button each of its items has.
+/// Side of the search window, which sets its list's name and its items' button.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum UiSearchSide {
-  /// The player's, whose items are put into the holder.
+  /// Player's side, whose items are put into the holder.
   Carried,
-  /// The searched holder's, whose items are taken.
+  /// Searched holder's side, whose items are taken.
   Searched,
 }
 
@@ -26,7 +26,7 @@ impl UiSearchSide {
     }
   }
 
-  /// Returns what a click on `item`'s button asks.
+  /// Returns the action of a click on the button of `item`.
   pub(crate) fn ask(self, item: u64) -> UiSearchAction {
     match self {
       Self::Carried => UiSearchAction::Put { item },

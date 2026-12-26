@@ -1,13 +1,13 @@
 use xrf_game_archive::Archived;
 use xrf_math::glam::Vec3;
 
-/// Where a creature on its way last got on, which tells one held up from one walking (Unreal
+/// Last progress of a creature on its way, which tells a blocked one from a walking one (Unreal
 /// `UPathFollowingComponent`'s block detection).
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct PathProgress {
-  /// Engine-space position it was at.
+  /// Engine-space position at that time.
   pub position: Vec3,
-  /// Tick at which it was there.
+  /// Tick at which the creature was there.
   #[archived(required)]
   pub since: u64,
 }

@@ -6,28 +6,28 @@ use xrf_game_state::{GameSaved, GameState, GameStateDigest};
 use crate::save::file::game_save_context::GameSaveContext;
 use crate::save::file::game_save_proof::GameSaveProof;
 
-/// A save's body put in place of the game's state: read with the game's key tables and body models, its origin compared
-/// with the game's, its digest proven where nothing differed, then loaded between ticks.
+/// Result of loading a save into the game's state.
 #[derive(Debug)]
 pub(crate) struct GameSaveLoad {
-  /// How the save's origin differs from the game's, as warnings.
+  /// Differences between the save's origin and the game, shown as warnings.
   pub(crate) differences: Vec<SaveDifference>,
-  /// What the tolerant read skipped, defaulted or dropped.
+  /// Parts the tolerant read skipped, defaulted or dropped.
   pub(crate) notes: Vec<StateReadNote>,
-  /// What the digest says of the state read.
+  /// Proof of the loaded state by its digest.
   pub(crate) proof: GameSaveProof,
 }
 
 impl GameSaveLoad {
-  /// Loads the save of `header` and decompressed `body` into `state`, a state of a session of `context`, on the level
-  /// it stands on. The state is replaced only once the body read and, for a save the game can prove, read back to the
-  /// digest it was written at; any other save's digest is told, kept or parted, and refuses nothing. The state put in
-  /// place is digested again, and parts the proof where it is not what was read.
+  /// Loads the save of `header` and decompressed `body` into `state`, whose session has `context`.
+  ///
+  /// The state is replaced only after the body reads and, for a provable save, matches its recorded digest. For any
+  /// other save the digest only sets the proof. The loaded state is digested again, and a mismatch sets the proof to
+  /// `Parted`.
   ///
   /// # Errors
   ///
-  /// Returns an error, with the state as it was, when the body does not read, a provable save reads back to another
-  /// digest, or the save stands on another level of the game graph; and when the physics world refuses an actor.
+  /// Returns an error, with the state unchanged, when the body does not read, a provable save has another digest, the
+  /// save is of another level, or the physics world refuses a saved actor.
   pub(crate) fn apply(
     state: &mut GameState,
     header: &SaveHeader,
@@ -57,8 +57,8 @@ impl GameSaveLoad {
 
     state.load_saved(saved)?;
 
-    // What the load put in place must digest as what it read: a load that rebuilds a saved part otherwise proves
-    // nothing of the game played on, so it is told and the proof parts.
+    // The loaded state must have the digest of the state read; a load that changes a saved part proves nothing about
+    // the game played on.
     let loaded: GameStateDigest = GameStateDigest::of(header.moment.tick, state);
 
     if loaded != digest {

@@ -21,8 +21,7 @@ use xrf_vfs::{
 
 use crate::host::game_configs::GameConfigs;
 
-/// Mounted X-Ray game tree: roots mounted as the tools mount them (installation, volumes or loose files), the file
-/// system host for every read, and the target engine.
+/// Mounted X-Ray game tree (an installation, volumes or loose files) with its target engine.
 pub struct GameFileSystem {
   roots: XrayRoots,
   host: Arc<XrayVfsHost>,
@@ -30,31 +29,30 @@ pub struct GameFileSystem {
 }
 
 impl GameFileSystem {
-  /// File cache budget, counting values still held. A game's held models alone pass 64 MiB, and the animation files
-  /// every creature shares must fit beside them, else each visual naming one parses it again. A full tree's start
-  /// retains about 430 MB of source; reaching the budget is warned of.
+  /// Budget of the file cache, counting values still held. A game's held models alone pass 64 MiB, and the shared
+  /// animation files must fit beside them, or each visual parses them again. The start of a full tree retains about 430
+  /// MB of source. Reaching the budget logs a warning.
   const CACHE_BUDGET: u64 = 1024 * 1024 * 1024;
 
-  /// Directory of the spawns a new game starts from, each placing its objects on every level.
+  /// Directory of the spawns, each of which places objects on every level.
   const SPAWNS_DIRECTORY: &'static str = "spawns";
 
   /// Spawn file extension.
   const SPAWN_EXTENSION: &'static str = "spawn";
 
-  /// Longest spawn name in characters.
+  /// Maximum length of a spawn name, in characters.
   const LONGEST_SPAWN_NAME: usize = 128;
 
   /// Config directory.
   const CONFIGS_DIRECTORY: &'static str = "configs";
 
-  /// Directory of the definition files, beside the configs, which no reader of X-Ray's configs looks into: they are
-  /// LTX by the text alone.
+  /// Directory of the definition files, beside the configs. No reader of X-Ray's configs looks into it.
   const DEFINITIONS_DIRECTORY: &'static str = "definitions";
 
   /// Definition file extension.
   const DEFINITION_EXTENSION: &'static str = "ltx";
 
-  /// Mounts the tree at `root`, detecting its kind and engine, and logs the engine found.
+  /// Mounts the tree at `root`, detecting its kind and engine.
   ///
   /// # Errors
   ///
@@ -64,7 +62,7 @@ impl GameFileSystem {
     let roots: XrayRoots = XrayRoots::one(root.to_path_buf(), XrayMountMode::Auto);
     let policy: XrayCachePolicy = XrayCachePolicy::configs()
       .with(XrayAssetType::Ogf)
-      // Creatures share a few animation files, parsed once for every visual naming them.
+      // Creatures share a few animation files, so each is parsed once for all their visuals.
       .with(XrayAssetType::Omf)
       .with(XrayAssetType::Thm)
       .with_budget(Self::CACHE_BUDGET)
@@ -91,7 +89,7 @@ impl GameFileSystem {
     &self.engine
   }
 
-  /// Searches the tree as it stands.
+  /// Returns a search over the tree's current files.
   ///
   /// # Errors
   ///
@@ -100,13 +98,12 @@ impl GameFileSystem {
     self.host.search(&self.roots)
   }
 
-  /// Returns the config dialect: DLTX for a tree targeting the extended engine, else standard.
+  /// Returns the config dialect: DLTX for the extended engine, else standard.
   pub(crate) fn get_dialect(&self) -> Arc<dyn LtxDialect> {
     DltxDialect::select(self.engine.engine == XrayEngine::Extended)
   }
 
-  /// Returns why `name` names no spawn, if so: empty, too long, or more than a name, as a path or an extension, since a
-  /// spawn is read only from the tree's `spawns` directory.
+  /// Returns the reason `name` is no spawn name, if any: empty, too long, or holding a path or an extension.
   pub fn check_spawn_name(name: &str) -> Option<String> {
     let length: usize = name.chars().count();
 
@@ -126,12 +123,12 @@ impl GameFileSystem {
       .then(|| format!("'{name}' is no spawn name: give the name alone, as 'all' for spawns\\all.spawn"))
   }
 
-  /// Reads a new game's start from spawn `name` (`spawns\<name>.spawn`) in one pass: every placed object with its
-  /// level, skipping unreadable ones, plus the game graph and patrols.
+  /// Reads spawn `name` from `spawns\<name>.spawn`: its placed objects, without the unreadable ones, its game graph and
+  /// its patrols.
   ///
   /// # Errors
   ///
-  /// Returns an error when `name` is no spawn name, or the spawn is missing or its chunks or graph do not read.
+  /// Returns an error when `name` is no spawn name, the spawn is missing, or its chunks or graph do not read.
   pub(crate) fn read_spawn(&self, name: &str) -> XrfResult<GameSpawn> {
     if let Some(reason) = Self::check_spawn_name(name) {
       return Err(XrfError::invalid(reason));
@@ -155,7 +152,7 @@ impl GameFileSystem {
     })
   }
 
-  /// Opens the `configs` in the tree's dialect, resolving `system.ltx`, and logs how long that took.
+  /// Opens the configs in the tree's dialect and resolves `system.ltx`.
   ///
   /// # Errors
   ///
@@ -174,8 +171,7 @@ impl GameFileSystem {
     Ok(configs)
   }
 
-  /// Reads every definition file of the tree, however deep under `definitions`, as the one layer a tree is; empty for
-  /// a tree with none.
+  /// Reads every definition file under `definitions` at any depth, as one layer; empty for a tree with none.
   ///
   /// # Errors
   ///
@@ -208,8 +204,7 @@ impl GameFileSystem {
     Ok(layer)
   }
 
-  /// Reads the AI map of level `name` (`levels\<name>\level.ai`) as its bytes, from the first search path holding it;
-  /// `None` for a level without one.
+  /// Reads the bytes of level `name`'s AI map, `levels\<name>\level.ai`; `None` for a level without one.
   ///
   /// # Errors
   ///
@@ -218,14 +213,14 @@ impl GameFileSystem {
     Self::create_level_source(name).read_optional_file(&self.search()?, LevelAiFile::FILE_NAME)
   }
 
-  /// Returns where level `name` of the tree is read from, `levels\<name>`, which every read of its files goes through.
+  /// Returns the source of level `name`, `levels\<name>`.
   pub(crate) fn create_level_source(name: &str) -> LevelSource {
     LevelSource::Asset {
       logical_path: format!("{}\\{name}", LevelSource::LEVELS_DIRECTORY),
     }
   }
 
-  /// Reads the game material library (`gamemtl.xr`) that level faces name materials in.
+  /// Reads the game material library, `gamemtl.xr`.
   ///
   /// # Errors
   ///

@@ -9,12 +9,13 @@ use crate::flight::bullet::Bullet;
 use crate::system::ballistics_context::BallisticsContext;
 use crate::system::flight_context::FlightContext;
 
-/// Bullets in flight, flown in the loop as `CBulletManager` flies them in single player: each round's pellets leave
-/// dispersed about its aim (`random_dir`) and fly a step at a time along their trajectory, traced through the level in
-/// straight lines no further from the arc than a tenth of a metre. Each face or body's bone shape a line crosses is a
-/// hit the bullet passes, ricochets off, sticks in or pierces by its material, and its trajectory starts again from
-/// there; it falls out of the flight once slow, past its range, out of the level's box or stuck. The rules keep no
-/// state: the bullets are the world's, the config and materials the game's static data.
+/// Bullets flown as `CBulletManager` flies them in single player.
+///
+/// Each pellet leaves dispersed about the aim and flies along its trajectory in straight traced lines at most 0.1 m
+/// from the arc. At each face or bone shape it passes, ricochets, sticks or pierces by the material, and its trajectory
+/// starts again there. A slow, stuck or spent bullet, or one outside the level's box, is removed.
+///
+/// The rules keep no state: the bullets belong to the world, the config and materials to the game's static data.
 #[derive(Clone, Copy, Debug)]
 pub struct Ballistics<'a> {
   config: &'a BallisticsConfig,
@@ -22,18 +23,18 @@ pub struct Ballistics<'a> {
 }
 
 impl Ballistics<'_> {
-  /// Kind of the draws dispersing a shot's pellets, one stream a shot.
+  /// Random domain of pellet dispersion, one stream per shot.
   const SPREAD_DOMAIN: u64 = RandomAddress::domain("ballistics.spread");
 
-  /// Kind of the draws deciding what a bullet does meeting a surface, one stream a bullet each tick it flies.
+  /// Random domain of impacts, one stream per bullet and tick.
   const IMPACT_DOMAIN: u64 = RandomAddress::domain("ballistics.impact");
 
-  /// Fires this tick's rounds, each pellet dispersed in turn, then flies every bullet the step's time, those fired
-  /// first included, and keeps those still flying in order.
+  /// Fires this tick's rounds, then flies every bullet for the step, new ones included, and keeps those still flying in
+  /// order.
   ///
   /// # Errors
   ///
-  /// Returns a ray query the level's physics refused.
+  /// Returns an error when the level's physics refuses a ray query.
   pub fn step(time: &LoopTime, context: BallisticsContext<'_>) -> XrfResult<()> {
     let BallisticsContext {
       config,

@@ -2,26 +2,25 @@ use crate::layer::devtools_build::DevtoolsBuild;
 use crate::layer::devtools_readouts::DevtoolsReadouts;
 use crate::panel::devtools_panels::DevtoolsPanels;
 
-/// The view's size in points, at one pixel a point.
+/// Size of the view in points, at one pixel per point.
 pub(crate) const VIEW: egui::Vec2 = egui::vec2(1280.0, 720.0);
 
-/// A bare egui host for the tools alone, laying a build out as the game's host does: the strips, the readouts in the
-/// work area they leave, and the panels in the room between the readouts.
+/// Bare egui host for the tools alone, which lays out a build in the same stages as the game's host.
 pub(crate) struct DevtoolsHost {
   pub(crate) context: egui::Context,
-  /// The view's size in points.
+  /// Size of the view in points.
   size: egui::Vec2,
   /// Device pixels per point.
   scale: f32,
 }
 
 impl DevtoolsHost {
-  /// Creates a host over `VIEW` at one pixel a point, taking as many passes as the panels ask.
+  /// Creates a host over `VIEW` at one pixel per point, with as many passes as the panels need.
   pub(crate) fn new() -> Self {
     Self::of(VIEW, 1.0)
   }
 
-  /// Creates a host over `size` points at `scale` device pixels a point.
+  /// Creates a host over `size` points at `scale` device pixels per point.
   pub(crate) fn of(size: egui::Vec2, scale: f32) -> Self {
     let context: egui::Context = egui::Context::default();
 
@@ -31,7 +30,7 @@ impl DevtoolsHost {
     Self { context, size, scale }
   }
 
-  /// Builds `build` with `events`, returning the vertices it painted and where the readouts stood.
+  /// Builds `build` with `events` and returns the vertices painted and the readouts' places.
   pub(crate) fn build(&self, build: &mut DevtoolsBuild<'_>, events: Vec<egui::Event>) -> DevtoolsHostBuilt {
     let mut input: egui::RawInput = egui::RawInput {
       screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.size)),
@@ -78,7 +77,7 @@ impl DevtoolsHost {
     }
   }
 
-  /// Builds `build` twice with no input, as a new area paints nothing in its first build, returning the second.
+  /// Builds `build` twice without input and returns the second, since a new area paints nothing in its first build.
   pub(crate) fn draw(&self, build: &mut DevtoolsBuild<'_>) -> DevtoolsHostBuilt {
     self.build(build, Vec::new());
     self.build(build, Vec::new())
@@ -98,7 +97,7 @@ impl DevtoolsHost {
   }
 }
 
-/// What one build of `DevtoolsHost` painted, and where the readouts stood.
+/// Vertices painted by one build of `DevtoolsHost`, and the readouts' places.
 pub(crate) struct DevtoolsHostBuilt {
   pub(crate) vertices: Vec<egui::epaint::Vertex>,
   pub(crate) readouts: DevtoolsReadouts,

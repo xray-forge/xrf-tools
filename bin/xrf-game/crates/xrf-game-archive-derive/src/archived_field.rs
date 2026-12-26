@@ -8,17 +8,17 @@ use crate::archived_field_kind::ArchivedFieldKind;
 use crate::archived_missing::ArchivedMissing;
 use crate::archived_type::ArchivedType;
 
-/// One named field, what it is to a save and the digest, and what it reads as when a save lacks it.
+/// Named field of an archived type, with its attributes.
 pub(crate) struct ArchivedField {
   ident: Ident,
-  /// Its name in a save, the field's without `r#`.
+  /// Field's name in a save, without `r#`.
   name: String,
   ty: Type,
   kind: ArchivedFieldKind,
   missing: ArchivedMissing,
-  /// Whether it is a byte blob, `#[archived(bytes)]`, written whole as bytes rather than a list of numbers.
+  /// Whether `#[archived(bytes)]` marks the field as a byte blob rather than a list of numbers.
   is_bytes: bool,
-  /// Names it had in older saves, `#[archived(renamed_from = "old")]`, read as its own.
+  /// Names in older saves, from `#[archived(renamed_from = "old")]`.
   renamed_from: Vec<String>,
 }
 
@@ -104,7 +104,7 @@ impl ArchivedField {
     })
   }
 
-  /// Its binding in a pattern naming every field, `name: _` for a field nothing writes.
+  /// Expands the field's binding in a pattern that names every field, `name: _` for a transient one.
   pub(crate) fn expand_binding(&self) -> TokenStream {
     let ident: &Ident = &self.ident;
 
@@ -154,7 +154,7 @@ impl ArchivedField {
     })
   }
 
-  /// The match arm reading a saved field's value into its slot, for `owner`.
+  /// Expands the match arm that reads a saved field's value into its slot, for the type `owner`.
   pub(crate) fn expand_arm(&self, owner: &str) -> Option<TokenStream> {
     let slot: Ident = self.get_slot();
     let name: &str = &self.name;
@@ -178,7 +178,7 @@ impl ArchivedField {
     })
   }
 
-  /// The field's initializer once the struct is read: its slot's value, or what a missing one reads as.
+  /// Expands the field's initializer: the slot's value, or the default of a field that is missing or never saved.
   pub(crate) fn expand_value(&self, owner: &str) -> TokenStream {
     let ident: &Ident = &self.ident;
     let slot: Ident = self.get_slot();
@@ -207,7 +207,7 @@ impl ArchivedField {
     quote! { #ident: #value }
   }
 
-  /// Writes the bound field's value: whole as bytes for a blob, else as its type writes itself.
+  /// Expands the writing of the bound value, as bytes for a blob and through `Archived` otherwise.
   fn expand_value_write(&self) -> TokenStream {
     let ident: &Ident = &self.ident;
     let archive: TokenStream = ArchivedType::get_crate_path();
@@ -226,7 +226,7 @@ impl ArchivedField {
     format_ident!("read_{}", self.name)
   }
 
-  /// Reads the reason a kind's attribute gives, which must say something.
+  /// Checks that a kind's attribute gives a reason that is not empty.
   fn read_reason(meta: &ParseNestedMeta<'_>) -> syn::Result<()> {
     let reason: LitStr = meta.value()?.parse()?;
 

@@ -3,22 +3,22 @@ use xrf_game_config::ConfigReader;
 
 use crate::config::least_first_clamp::clamp_least_first;
 
-/// A stalker's armour on each bone against bullets, `SBoneProtections` as its visual's `bones_protection_sect` gives
-/// it: every bone at the `default` line's armour, the bones the section names at their own, and how much of a bullet
-/// the armour lets through.
+/// Armour of a stalker's bones against bullets, X-Ray's `SBoneProtections`, from the `bones_protection_sect` of its
+/// visual. Bones the section does not name use its `default` line.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BoneProtections {
   default_armor: f32,
-  /// By bone name in lower case, as X-Ray names bones.
+  /// Armour by bone name, in lower case as X-Ray names bones.
   armors: HashMap<String, f32>,
-  /// The share of its power a bullet keeps at least, and all it keeps when the armour stops it (`hit_fraction_npc`).
+  /// Least share of its power that a bullet keeps, and the share it keeps when the armour stops it
+  /// (`hit_fraction_npc`).
   pub hit_fraction: f32,
-  /// How much more piercing a bullet needs past the armour to keep its power (`ap_scale`).
+  /// Factor on the piercing a bullet needs beyond the armour to keep its power (`ap_scale`).
   pub ap_scale: f32,
 }
 
 impl Default for BoneProtections {
-  /// No armour, a stopped bullet keeping a tenth, as `SBoneProtections::reload` starts.
+  /// Creates protections without armour. A stopped bullet keeps 0.1 of its power, as in `SBoneProtections::reload`.
   fn default() -> Self {
     Self {
       default_armor: 0.0,
@@ -30,16 +30,17 @@ impl Default for BoneProtections {
 }
 
 impl BoneProtections {
-  /// The line every bone the section does not name takes.
+  /// Line for every bone the section does not name.
   const DEFAULT_KEY: &'static str = "default";
 
   const HIT_FRACTION_KEY: &'static str = "hit_fraction_npc";
 
   const AP_SCALE_KEY: &'static str = "ap_scale";
 
-  /// Reads a bone protection section as `SBoneProtections::reload` does: `hit_fraction_npc` and `ap_scale` optional,
-  /// every other key but a hit fraction's a bone's `factor, armor[, passes_bullet]` line, each number as `atof` reads
-  /// it.
+  /// Reads a bone protection section as X-Ray's `SBoneProtections::reload` does.
+  ///
+  /// `hit_fraction_npc` and `ap_scale` are optional. Every other key, except another hit fraction, is a bone with a
+  /// `factor, armor[, passes_bullet]` line. Numbers are read as C's `atof` does.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let fallback: Self = Self::default();
     let mut protections: Self = Self {
@@ -65,7 +66,8 @@ impl BoneProtections {
     protections
   }
 
-  /// Returns the armour on `bone` (`getBoneArmor`): its own, else the default's, which a hit on no bone takes too.
+  /// Returns the armour on `bone` (`getBoneArmor`). A bone the section does not name, and a hit on no bone, use the
+  /// default.
   pub fn get_armor(&self, bone: Option<&str>) -> f32 {
     bone
       .and_then(|bone| self.armors.get(&bone.to_ascii_lowercase()))
@@ -91,26 +93,28 @@ impl BoneProtections {
     armors
   }
 
-  /// Returns the power a bullet of `power` and `armor_piercing` strikes `bone` with (`CAI_Stalker::Hit`): whole on a
-  /// bone without armour; a piercing past the armour keeps the share it passes by over the AP scale, held between the
-  /// hit fraction and whole; one that does not keeps the hit fraction alone.
+  /// Returns the power that a bullet of `power` and `armor_piercing` strikes `bone` with (`CAI_Stalker::Hit`).
+  ///
+  /// A bone without armour takes the whole power. A bullet that pierces the armour keeps its excess piercing divided by
+  /// its piercing and by the AP scale, from the hit fraction up to 1. A stopped bullet keeps the hit fraction.
   pub fn take(&self, power: f32, armor_piercing: f32, bone: Option<&str>) -> f32 {
     let armor: f32 = self.get_armor(bone);
 
-    // `fis_zero` with `EPS`, X-Ray's 1e-7.
+    // X-Ray's `fis_zero` compares with `EPS`, 1e-7.
     if armor.abs() < 1e-7 {
       power
     } else if armor_piercing > armor {
       let share: f32 = (armor_piercing - armor) / (armor_piercing * self.ap_scale);
 
-      // A fraction above 1 wins.
+      // A hit fraction above 1 wins over the upper limit.
       power * clamp_least_first(share, self.hit_fraction, 1.0)
     } else {
       power * self.hit_fraction
     }
   }
 
-  /// Reads a bone line's armour, its second number, as `atof` does: a missing or unreadable one is 0.
+  /// Returns the armour of a bone line, its second number, read as C's `atof` does. A missing or unreadable number is
+  /// 0.
   fn parse_armor(value: &str) -> f32 {
     value
       .split(',')

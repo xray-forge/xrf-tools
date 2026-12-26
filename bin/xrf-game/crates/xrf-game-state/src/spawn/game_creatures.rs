@@ -11,8 +11,7 @@ use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::spawn::creature_definition::CreatureDefinition;
 
-/// Every creature a tree's definitions make: what each system takes of it, in a table by the section objects made of it
-/// name.
+/// Creatures of a tree's definitions, as one table per system, each keyed by section.
 #[derive(Clone, Debug, Default)]
 pub struct GameCreatures {
   pub healths: Arc<DefinedCreatures>,
@@ -21,13 +20,14 @@ pub struct GameCreatures {
   pub staggers: Arc<BTreeMap<String, Arc<CreatureStaggerDefinition>>>,
   pub attacks: Arc<BTreeMap<String, Arc<CreatureAttackDefinition>>>,
   pub locomotions: Arc<BTreeMap<String, LocomotionSettings>>,
-  /// Every section a creature is defined for.
+  /// Every section with a creature definition.
   sections: BTreeSet<String>,
 }
 
 impl GameCreatures {
-  /// Reads every creature of `loader` with the definitions it names, put under the sections `sections` says they are
-  /// for. Immunities of a creature with no health are a warning.
+  /// Reads every creature of `loader` with the definitions it names, keyed by their `sections`.
+  ///
+  /// A creature with immunities but no health gets a warning.
   pub(crate) fn read(loader: &mut DefinitionLoader, sections: &SectionNames) -> Self {
     let healths: CreatureHealthDefinitions = CreatureHealthDefinitions::read(loader);
     let bodies: CreatureBodies = CreatureBodies::read(loader);
@@ -45,7 +45,7 @@ impl GameCreatures {
 
     let creatures: BTreeMap<String, CreatureDefinition> = sections.key_by_section(creatures);
 
-    // A name nothing declares is a failure of the loader's own, so the creature is left out of that table here.
+    // The loader reports undeclared names as failures; here the creature is only left out of that table.
     Self {
       healths: Arc::new(DefinedCreatures::new(Self::collect(&creatures, |creature| {
         let immunities: Option<&str> = creature.immunities.as_ref().map(|immunities| immunities.get_name());
@@ -80,7 +80,7 @@ impl GameCreatures {
     }
   }
 
-  /// Returns what `find` finds of each of `creatures`, by its section, without those it finds nothing of.
+  /// Returns the result of `find` for each of `creatures`, by section, without the empty ones.
   fn collect<T>(
     creatures: &BTreeMap<String, CreatureDefinition>,
     find: impl Fn(&CreatureDefinition) -> Option<T>,
@@ -91,7 +91,7 @@ impl GameCreatures {
       .collect()
   }
 
-  /// Returns the warning that `system` holds creature sections nothing defines; `None` where every one is defined.
+  /// Returns a warning listing the creature sections of `system` without a definition; `None` when all have one.
   pub(crate) fn check_sections(&self, system: &ConfigFile) -> Option<ConfigIssue> {
     SectionDefinitionCheck {
       kind: "creature",
@@ -104,7 +104,7 @@ impl GameCreatures {
     )
   }
 
-  /// Logs how many creatures there are and how many have each part.
+  /// Logs the number of creatures and of each part.
   pub(crate) fn log(&self) {
     log::info!(
       "Creatures: {} defined, {} with a health, {} with a body, {} notice others, {} stagger, {} attack with their \

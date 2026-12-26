@@ -29,24 +29,23 @@ use crate::screen::game_main_menu::GameMainMenu;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::weather::game_weather::GameWeather;
 
-/// Unchanged camera manager for lends that read nothing of it.
+/// Unchanged camera manager, for lines that read nothing of it.
 pub static ACTOR_VIEW: LazyLock<Arc<GameCameraManager>> = LazyLock::new(|| Arc::new(GameCameraManager::default()));
 
-/// A HUD with every part shown, for lends whose lines hide none.
+/// HUD with every part shown.
 pub static HUD_SHOWN: LazyLock<GameHudVisibility> = LazyLock::new(GameHudVisibility::default);
 
-/// Main thread times with nothing timed, for lends.
+/// Main thread times with nothing timed.
 pub static UNTIMED: LazyLock<GameMainTimes> = LazyLock::new(GameMainTimes::default);
 
-/// Empty A-Life history for lends that read nothing of it.
+/// Empty A-Life history.
 pub static NOTHING_TOLD: LazyLock<GameAlifeHistory> = LazyLock::new(GameAlifeHistory::default);
 
-/// The test field's save context, for lends whose lines save nothing.
+/// Save context of the test field, for lines that save nothing.
 pub static SAVE_CONTEXT: LazyLock<Arc<GameSaveContext>> =
   LazyLock::new(|| Arc::new(save_context(&state().static_data)));
 
-/// Creates the play lend for a console line over `settings` and `window_input`, nothing timed, with a game played in a
-/// development run keeping no saves.
+/// Creates the play state of a console line in a development run with a game played, no saves and nothing timed.
 pub fn lend_play<'a>(
   settings: &'a mut GameSettingsStore,
   window_input: &'a mut GameWindowInput,
@@ -65,8 +64,9 @@ pub fn lend_play<'a>(
   }
 }
 
-/// Runs `line` in `console` with default settings and window input, nothing timed, plus `game_loop` with still weather
-/// and music and `camera_manager` when it runs.
+/// Runs `line` in `console` with default settings and window input.
+///
+/// A running `game_loop` is lent with `camera_manager` and still weather and music.
 pub fn run_line(
   console: &mut GameConsole,
   game_loop: Option<&GameLoop<GameState>>,
@@ -78,8 +78,7 @@ pub fn run_line(
   })
 }
 
-/// Runs command `name` with `values` in `console`, as the bridge calls an exposed command, against what `run_line`
-/// lends a line.
+/// Runs command `name` with `values` in `console`, as the bridge does, in the same context as `run_line`.
 pub fn run_values(
   console: &mut GameConsole,
   game_loop: Option<&GameLoop<GameState>>,
@@ -92,8 +91,7 @@ pub fn run_values(
   })
 }
 
-/// Runs `execute` against default settings and window input, nothing timed, plus `game_loop` with still weather and
-/// music and `camera_manager` when it runs.
+/// Runs `execute` with default settings and window input, and with `game_loop` when it runs.
 fn run_lent(
   game_loop: Option<&GameLoop<GameState>>,
   camera_manager: &Arc<GameCameraManager>,
@@ -123,8 +121,8 @@ fn run_lent(
   )
 }
 
-/// Lists every line the player's screens and keys send: the main menu's buttons over a game and over none, its Start
-/// and New game at each difficulty, the menu key's switches, and the saves window's save, load and deletion.
+/// Lists every line the player's screens and keys send: the main menu's buttons, New game at each difficulty, the menu
+/// key's switches, and the saves window's save, load and deletion.
 pub fn list_screen_lines() -> Vec<String> {
   let menu: Vec<String> = [true, false]
     .into_iter()

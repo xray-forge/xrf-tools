@@ -3,9 +3,8 @@ use std::sync::Arc;
 use crate::menu_bar::devtools_menu_bar::DevtoolsMenuBar;
 use crate::menu_bar::devtools_menu_item::DevtoolsMenuItem;
 
-/// Draws a `DevtoolsMenuBar` as an egui menu bar: one button per menu, whose popup lists items with label, console
-/// line hint, check mark and group separators. Clicking an item queues its line and closes the menu, as clicking
-/// outside does.
+/// View of a `DevtoolsMenuBar`: one button per menu, whose popup lists its items with label, console line, check mark
+/// and group separators. Clicking an item queues its line and closes the menu.
 pub(crate) struct DevtoolsMenuBarView;
 
 impl DevtoolsMenuBarView {
@@ -21,7 +20,7 @@ impl DevtoolsMenuBarView {
       for menu in menu_bar.get_menus() {
         ui.menu_button(egui::RichText::new(&menu.title).monospace(), |ui| {
           for (index, item) in menu.items.iter().enumerate() {
-            // A group at the menu's top needs no line over it.
+            // The first group needs no line above it.
             if item.is_group_start && index > 0 {
               ui.separator();
             }
@@ -39,9 +38,9 @@ impl DevtoolsMenuBarView {
     }
   }
 
-  /// Draws `item` with its label left and line right, returning whether it was clicked.
+  /// Draws `item` with its label at the left and its line at the right, and returns whether it was clicked.
   fn show_item(ui: &mut egui::Ui, item: &DevtoolsMenuItem) -> bool {
-    // The check and the label lead, flush left: `left_text` would grow room between them.
+    // `left_text` would put a growing gap between the check and the label.
     let button = egui::Button::new((
       Self::create_check(item),
       egui::RichText::new(&item.label).monospace(),
@@ -53,8 +52,8 @@ impl DevtoolsMenuBarView {
     ui.add(button).clicked()
   }
 
-  /// Returns a check painted like egui's checkbox in the text colour when `item` is checked, or matching space so
-  /// labels align. Painted because the monospace font has no check glyph.
+  /// Returns a check mark when `item` is checked, else a space of the same size, so that labels align. It is painted,
+  /// since the monospace font has no such glyph.
   fn create_check(item: &DevtoolsMenuItem) -> egui::Atom<'static> {
     let is_checked: bool = item.is_checked;
 

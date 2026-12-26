@@ -1,14 +1,14 @@
 /// Result of one schedule update.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AlifeScheduleReport {
-  /// Update tick; `None` before the first.
+  /// Tick of the update, or `None` before the first.
   pub tick: Option<u64>,
-  /// Offline objects it updated.
+  /// Number of offline objects updated.
   pub updated: usize,
 }
 
 impl AlifeScheduleReport {
-  /// Describes the update as a line with its tick.
+  /// Describes the update with its tick, in one line.
   pub fn describe(&self) -> String {
     match self.tick {
       Some(tick) => format!("The schedule at tick {tick} updated {} offline", self.updated),

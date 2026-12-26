@@ -8,19 +8,18 @@ use crate::console::line::devtools_line_view::DevtoolsLineView;
 use crate::console::line::devtools_suggestion::DevtoolsSuggestion;
 use crate::console::line::devtools_suggestion_popup::DevtoolsSuggestionPopup;
 
-/// Console drawer: a filtered log of records, entered lines and answers (`DevtoolsLog`, drawn by `DevtoolsLogView`)
-/// over the line typed into (`DevtoolsLineEditor`, drawn by `DevtoolsLineView`), which keeps the keyboard while the
-/// drawer is open.
+/// Console drawer: a filtered log (`DevtoolsLog`) over the typed line (`DevtoolsLineEditor`), which keeps the keyboard
+/// while the drawer is open.
 ///
-/// It runs nothing itself: between builds the game takes the lines entered (`take_entered`), the one to complete
-/// (`take_completing`, answered by `complete`) and the one typed (`take_typed`, answered by `suggest`).
+/// It runs nothing itself. Between builds the game takes the entered lines (`take_entered`), the line to complete
+/// (`take_completing`, answered by `complete`) and the typed line (`take_typed`, answered by `suggest`).
 #[derive(Debug, Default)]
 pub struct DevtoolsConsole {
   log: DevtoolsLog,
   /// Log drawing state, including whether the filter field has the keyboard.
   log_view: DevtoolsLogView,
   line: DevtoolsLineEditor,
-  /// Whether the drawer opened since the last draw, its line taking the keyboard from whatever has it.
+  /// Whether the drawer opened since the last draw, so that its line takes the keyboard.
   is_opened: bool,
 }
 
@@ -45,7 +44,7 @@ impl DevtoolsConsole {
     self.line.take_typed()
   }
 
-  /// Takes the line Tab asked completed, if any.
+  /// Takes the line that Tab requested a completion of, if any.
   pub fn take_completing(&mut self) -> Option<String> {
     self.line.take_completing()
   }
@@ -55,17 +54,17 @@ impl DevtoolsConsole {
     self.line.suggest(suggestions);
   }
 
-  /// Takes `line` as the completion Tab asked for; one that adds nothing moves on to the suggestions.
+  /// Replaces the line by `line`, the completion that Tab requested. One that adds nothing moves on to the suggestions.
   pub fn complete(&mut self, line: String) {
     self.line.complete(line);
   }
 
-  /// Hides the suggestions, putting back the line as typed. Returns whether any showed.
+  /// Hides the suggestions and puts back the line as typed. Returns whether any showed.
   pub fn dismiss(&mut self) -> bool {
     self.line.dismiss()
   }
 
-  /// Gives the keyboard to the line as the drawer opens, whatever had it.
+  /// Gives the keyboard to the line as the drawer opens, even when another control has it.
   pub(crate) fn open(&mut self) {
     self.is_opened = true;
   }
@@ -75,18 +74,19 @@ impl DevtoolsConsole {
     self.log_view.stop_filtering();
   }
 
-  /// Draws the filter row, the bottom-anchored log, the line and any suggestions above it, returning the popup's rect
-  /// when shown.
+  /// Draws the filter row, the log anchored to its bottom, the line and its suggestions. Returns the popup's rect when
+  /// shown.
   pub(crate) fn show(&mut self, ui: &mut egui::Ui) -> Option<egui::Rect> {
     let is_typing_elsewhere: bool = !std::mem::take(&mut self.is_opened) && Self::is_typing_elsewhere(ui);
 
-    // egui reads the arrows and Tab as moves of the keyboard to another control before any is drawn. Neither field of
-    // the drawer lets the keyboard go by them.
+    // egui reads the arrows and Tab as moving the keyboard to another control before any is drawn; the drawer's fields
+    // keep the keyboard instead.
     if !is_typing_elsewhere {
       ui.memory_mut(|memory| memory.move_focus(egui::FocusDirection::None));
     }
 
-    // Both sets of keys go before the fields, so neither types them; the line's only while it has the keyboard.
+    // Taken before the fields are drawn, so that neither types them. The line's keys count only while it has the
+    // keyboard.
     self.log_view.take_keys(&mut self.log, ui);
 
     let keys: Vec<DevtoolsLineKey> = if self.log_view.is_filtering() || is_typing_elsewhere {
@@ -102,7 +102,7 @@ impl DevtoolsConsole {
 
     let field: egui::Response = DevtoolsLineView::show(ui, &mut self.line, keys);
 
-    // The answer comes at the log's end.
+    // The answer appears at the log's end.
     if self.line.has_entered() {
       self.log_view.scroll(DevtoolsLogScroll::Bottom);
     }
@@ -118,7 +118,7 @@ impl DevtoolsConsole {
     self.show_suggestions(ui.ctx(), field.rect)
   }
 
-  /// Shows the line's suggestions above `field`, going on from one clicked, and returns the popup's rect when shown.
+  /// Shows the line's suggestions above `field` and accepts a clicked one. Returns the popup's rect when shown.
   fn show_suggestions(&mut self, context: &egui::Context, field: egui::Rect) -> Option<egui::Rect> {
     let popup: DevtoolsSuggestionPopup<'_> = DevtoolsSuggestionPopup {
       suggestions: self.line.get_suggestions(),
@@ -134,7 +134,7 @@ impl DevtoolsConsole {
   }
 
   /// Returns whether a field outside the drawer, such as a panel's, has the keyboard. Only text fields take focus on
-  /// click, and egui releases it when the field stops drawing, so the line reclaims it then.
+  /// click, and egui releases it when the field stops drawing, so the line then takes it back.
   fn is_typing_elsewhere(ui: &egui::Ui) -> bool {
     ui.memory(|memory| {
       memory

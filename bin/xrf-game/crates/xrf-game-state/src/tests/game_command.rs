@@ -1,6 +1,4 @@
-//! Control commands reach the creature they name: refused, changing nothing, for an id naming no object or a creature
-//! no controller drives, a heading told one creature turns it alone, and firearm commands to one that holds no
-//! firearms are dropped.
+//! Control commands reach only the creature they name, or are refused without any change.
 
 use std::time::Duration;
 
@@ -19,15 +17,13 @@ use crate::state::game_control_error::GameControlError;
 use crate::state::game_error::GameError;
 use crate::state::game_state::GameState;
 
-/// A stalker of the fixtures' field, which no controller drives until a test gives it an intent.
+/// No controller drives it until a test gives it an intent.
 const STALKER: u32 = 3;
 
-/// Returns the command telling `creature` `control`.
 fn control(creature: u64, control: GameControl) -> GameCommand {
   GameCommand::Control(GameControlCommand { creature, control })
 }
 
-/// Returns the digest of `game` at its tick.
 fn digest(game: &GameState) -> GameStateDigest {
   GameStateDigest::of(game.progress.time.get_tick(), game)
 }
@@ -98,7 +94,7 @@ fn firearm_commands_to_a_creature_that_is_no_holder_are_taken_and_dropped() {
     let mut game: GameState = state();
     let stalker: ObjectId = ObjectId::of_index(STALKER);
 
-    // Online, so nothing but the step that takes them ends its requests.
+    // Online, so only the step that takes its requests ends them.
     game.world.objects.bring_online(stalker, 0);
     game.world.stores.intents.insert(stalker, CreatureIntent::default(), 0);
 

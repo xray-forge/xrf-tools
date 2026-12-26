@@ -8,7 +8,7 @@ use crate::console::commands::patrol::game_patrol_commands::GamePatrolCommands;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `patrol walk` takes: the creature, the patrol it walks, or none to stop it, and what it does at a dead end.
+/// Arguments of `patrol walk`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GamePatrolWalkArguments {
   /// The online creature's id, as find shows it
@@ -20,13 +20,12 @@ pub(crate) struct GamePatrolWalkArguments {
   pub(crate) route: Option<PatrolRouteType>,
 }
 
-/// `patrol walk <id> [patrol] [continue|stop]`, a verb of the patrol group and X-Ray's `set_patrol_path`: walks a
-/// creature along a spawn patrol, or with an id alone stops its walk, through the loop, recorded and refused during
-/// replays.
+/// `patrol walk <id> [patrol] [continue|stop]`, X-Ray's `set_patrol_path`: walks a creature along a spawn patrol, or
+/// stops its walk when only an id is given. Goes through the loop, so it is recorded, and refused during replays.
 pub(crate) struct GamePatrolWalkCommand;
 
 impl GamePatrolWalkCommand {
-  /// The loop's command for `arguments`: a follow where a patrol is named, else a stop.
+  /// Creates the loop's command of `arguments`: a walk when a patrol is named, else a stop.
   fn create_command(arguments: GamePatrolWalkArguments) -> PatrolCommand {
     let object: u64 = arguments.id;
 
@@ -40,7 +39,7 @@ impl GamePatrolWalkCommand {
     }
   }
 
-  /// Describes `command` taken.
+  /// Describes a taken `command`.
   fn describe(command: &PatrolCommand) -> String {
     match command {
       PatrolCommand::Follow {

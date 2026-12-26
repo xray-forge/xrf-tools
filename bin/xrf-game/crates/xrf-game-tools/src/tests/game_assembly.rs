@@ -1,7 +1,4 @@
-//! What a run is assembled with by its level: a release run's overlay has the console's half alone, the drawer with no
-//! tools mode, and keeps the player's keys (the screenshot, Pause, the quick keys and the takeover chord); a
-//! development run's keeps the tools whole. Both hold the tools' console and state, which every part the tools create
-//! shares, so where the game stands reads the same in each.
+//! Assembly of the tools' overlay half and console in release and development runs.
 
 use std::rc::Rc;
 use std::sync::Arc;
@@ -23,7 +20,6 @@ use crate::overlay::game_tools_drawer::GameToolsDrawer;
 use crate::overlay::game_tools_taken::GameToolsTaken;
 use crate::tests::fixtures::{Played, panels, panels_mut};
 
-/// Nothing of the game's holding input.
 const NONE: OverlayHolds = OverlayHolds {
   is_drawer: false,
   is_tools: false,
@@ -31,12 +27,10 @@ const NONE: OverlayHolds = OverlayHolds {
   is_menu: false,
 };
 
-/// Creates the overlay's tools half a run at `is_development` is assembled with over `tools`.
 fn overlay(tools: &GameTools, is_development: bool) -> Box<dyn GameOverlayTools> {
   tools.create_overlay(Arc::new(LogTail::new(Level::Info, 10)), is_development)
 }
 
-/// Creates the tools with tools mode switched on, as a `tools on` line would leave them.
 fn in_tools_mode() -> GameTools {
   let tools: GameTools = GameTools::default();
 
@@ -67,8 +61,6 @@ fn assembles_a_release_run_with_the_console_alone_and_a_development_run_with_the
   assert!(development.lend().is_some());
 }
 
-/// A release run's console key opens and shuts the drawer, which holds input while open and is mirrored into the
-/// tools' state for the status read; the tools key is kept from the game too, asking its refused line.
 #[test]
 fn opens_a_release_runs_drawer_by_the_console_key() {
   let tools: GameTools = GameTools::default();
@@ -104,8 +96,6 @@ fn opens_a_release_runs_drawer_by_the_console_key() {
   );
 }
 
-/// The tools' console and their overlay half read one state: a `tools on` line run through the console shows in the
-/// overlay's hold. A release run's console holds the tools' commands too, listed and refused as development ones.
 #[test]
 fn shares_the_tools_state_between_their_console_and_overlay_whatever_the_runs_level() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
@@ -133,9 +123,6 @@ fn shares_the_tools_state_between_their_console_and_overlay_whatever_the_runs_le
   );
 }
 
-/// The keys a release run keeps send their lines with the console's half alone: the screenshot of the world alone, as a
-/// run that shows no tools mode takes it, the Pause key's `pause` and the quick keys; a development run's screenshot
-/// key takes the tools in tools mode.
 #[test]
 fn sends_the_players_key_lines_in_a_release_run_and_a_tools_shot_in_tools_mode() {
   let in_tools_mode: GameTools = in_tools_mode();

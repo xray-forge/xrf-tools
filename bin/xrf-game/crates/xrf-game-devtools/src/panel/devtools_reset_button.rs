@@ -1,20 +1,20 @@
 use std::f32::consts::{FRAC_PI_2, PI};
 
-/// Small button putting one value back: an open ring turning back on itself. Painted, as the tools' fonts have no such
-/// glyph.
+/// Small button that resets one value, drawn as an open ring with an arrowhead. It is painted, since the tools' fonts
+/// have no such glyph.
 pub(crate) struct DevtoolsResetButton<'a> {
-  /// What a click does, said as the pointer rests on it and as its name.
+  /// Effect of a click, used as the tooltip and as the button's name.
   pub label: &'a str,
 }
 
 impl DevtoolsResetButton<'_> {
-  /// Points the ring is drawn through.
+  /// Points of the ring's line.
   pub(crate) const RING_POINTS: usize = 25;
 
-  /// The ring's part drawn, clockwise from its top, leaving the gap its arrow turns into.
+  /// Angle of the ring drawn, clockwise from its top; the arrowhead points into the gap.
   const RING_TURN: f32 = PI * 1.6;
 
-  /// The ring's radius and its arrowhead's half height, as parts of the button's side.
+  /// Radius of the ring and half height of its arrowhead, as shares of the button's side.
   const RING_RADIUS: f32 = 0.3;
   const HEAD: f32 = 0.18;
 

@@ -1,16 +1,16 @@
-/// A key of an X-Ray config that changes one attribute of whoever uses the item.
+/// X-Ray config key that changes one attribute of the item's user.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct AttributeKey {
-  /// X-Ray's key.
+  /// X-Ray's name of the key.
   pub key: &'static str,
-  /// The game's name of the attribute.
+  /// Attribute's name in the game.
   pub attribute: &'static str,
-  /// Whether the attribute falls by the key's value rather than rises.
+  /// Whether the key's value lowers the attribute instead of raising it.
   pub is_lowered: bool,
 }
 
 impl AttributeKey {
-  /// What a use changes at once (`SMedicineInfluenceValues`), in the order X-Ray applies it.
+  /// Immediate changes of a use (`SMedicineInfluenceValues`), in the order X-Ray applies them.
   pub(crate) const INFLUENCES: [Self; 6] = [
     Self::raises("eat_health", "health"),
     Self::raises("eat_power", "power"),
@@ -20,11 +20,12 @@ impl AttributeKey {
     Self::raises("eat_alcohol", "alcohol"),
   ];
 
-  /// The share of each wound a use closes, which X-Ray holds to 0..1.
+  /// Share of each wound a use closes, which X-Ray clamps to 0..1.
   pub(crate) const WOUNDS: &'static str = "wounds_heal_perc";
 
-  /// What a use raises for a while (`ef_boosters_section_names`), as `CActorCondition::BoostParameters` adds it: an
-  /// immunity's booster lowers the factor its hits are taken by.
+  /// Temporary changes of a use (`ef_boosters_section_names`), as `CActorCondition::BoostParameters` adds them.
+  ///
+  /// An immunity's booster lowers the factor on its hits.
   pub(crate) const BOOSTERS: [Self; 17] = [
     Self::raises("boost_health_restore", "health_restore"),
     Self::raises("boost_power_restore", "power_restore"),
@@ -61,7 +62,7 @@ impl AttributeKey {
     }
   }
 
-  /// Returns what a `value` of the key adds to the attribute.
+  /// Returns the amount a `value` of the key adds to the attribute.
   pub(crate) fn get_amount(&self, value: f32) -> f32 {
     if self.is_lowered { -value } else { value }
   }

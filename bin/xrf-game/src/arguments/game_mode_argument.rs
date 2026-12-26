@@ -1,7 +1,7 @@
 use clap::ValueEnum;
 use xrf_game_movement::MovementMode;
 
-/// Movement mode, as `--mode` names it.
+/// Movement mode named by `--mode`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
 pub enum GameModeArgument {
   /// Free camera passing through everything.

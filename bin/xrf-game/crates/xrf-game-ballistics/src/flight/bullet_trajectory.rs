@@ -3,9 +3,10 @@ use xrf_math::glam::Vec3;
 
 use crate::config::ballistics_config::BallisticsConfig;
 
-/// The arc a bullet flies from where it last started, as `Level_Bullet_Manager.cpp` gives it: air resistance takes
-/// its start velocity down linearly until, a tenth of a second short of it running out, the bullet only falls on with
-/// what it has left. Times are seconds since the start; a bullet fired straight up or down falls by gravity alone.
+/// Arc of a bullet from its last start, as in `Level_Bullet_Manager.cpp`. Times are seconds since the start.
+///
+/// Air resistance lowers the start velocity linearly. [`Self::FALL_EPSILON`] seconds before it reaches zero, the bullet
+/// starts to only fall with the velocity it has left. A bullet fired straight up or down falls by gravity alone.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct BulletTrajectory {
   pub start_position: Vec3,
@@ -14,13 +15,13 @@ pub struct BulletTrajectory {
 }
 
 impl BulletTrajectory {
-  /// Seconds short of air resistance stopping the bullet at which it only falls (`air_resistance_epsilon`).
+  /// Seconds before air resistance would stop the bullet at which it starts to only fall (`air_resistance_epsilon`).
   pub const FALL_EPSILON: f32 = 0.1;
 
-  /// `trajectory_velocity`: the velocity `time` seconds in.
+  /// Returns the velocity after `time` seconds (`trajectory_velocity`).
   pub fn get_velocity(&self, config: &BallisticsConfig, time: f32) -> Vec3 {
-    // Twice the position's parabolic time, as the engine's `trajectory_velocity` has it against its
-    // `trajectory_position`: kept so bullets fly as there.
+    // `trajectory_velocity` divides 2 by the resistance where `trajectory_position` divides 1; kept so bullets fly as
+    // in X-Ray.
     let parabolic_time: f32 = (2.0 / config.air_resistance - Self::FALL_EPSILON).max(0.0);
     let fall_time: f32 = time - parabolic_time;
     let gravity: Vec3 = config.get_gravity();
@@ -36,7 +37,7 @@ impl BulletTrajectory {
     self.get_parabolic_velocity(config, parabolic_time) + gravity * fall_time
   }
 
-  /// `trajectory_position`: the position `time` seconds in.
+  /// Returns the position after `time` seconds (`trajectory_position`).
   pub fn get_position(&self, config: &BallisticsConfig, time: f32) -> Vec3 {
     let parabolic_time: f32 = (1.0 / config.air_resistance - Self::FALL_EPSILON).max(0.0);
     let fall_time: f32 = time - parabolic_time;
@@ -55,8 +56,8 @@ impl BulletTrajectory {
       + gravity * (fall_time * fall_time * 0.5)
   }
 
-  /// `trajectory_pick_error`: how far the arc between `low` and `high` strays at its middle from the straight line
-  /// between them.
+  /// Returns the distance in metres between the arc's middle and the straight line from `low` to `high`
+  /// (`trajectory_pick_error`).
   pub fn get_pick_error(&self, config: &BallisticsConfig, low: f32, high: f32) -> f32 {
     let start: Vec3 = self.get_position(config, low);
     let target: Vec3 = self.get_position(config, high);
@@ -75,28 +76,28 @@ impl BulletTrajectory {
     magnitude * (1.0 - cosine * cosine).sqrt()
   }
 
-  /// Whether the bullet started with no velocity across the ground, as `fis_zero` takes its square.
+  /// Returns whether the start velocity has no horizontal part, testing its square as `fis_zero` does.
   pub(crate) fn is_vertical(&self) -> bool {
     Self::is_zero(Self::get_across(self.start_velocity).length_squared())
   }
 
-  /// `vector` along the ground alone.
+  /// Returns the horizontal part of `vector`.
   pub(crate) fn get_across(vector: Vec3) -> Vec3 {
     Vec3::new(vector.x, 0.0, vector.z)
   }
 
-  /// `fis_zero`: whether `value` is within X-Ray's smallest epsilon of zero.
+  /// Returns whether `value` is within X-Ray's smallest epsilon of zero (`fis_zero`).
   pub(crate) fn is_zero(value: f32) -> bool {
     value.abs() < 1e-7
   }
 
-  /// `fsimilar`: whether `a` and `b` are within X-Ray's epsilon of each other.
+  /// Returns whether `a` and `b` are within X-Ray's epsilon of each other (`fsimilar`).
   pub(crate) fn is_similar(a: f32, b: f32) -> bool {
     (a - b).abs() < 1e-5
   }
 
-  /// X-Ray's `clamp`: below `low` gives `low`, else above `high` gives `high`, so a range the wrong way round gives
-  /// `low`.
+  /// Clamps `value` as X-Ray's `clamp` does, checking `low` first, so a reversed range gives `low` for a value under
+  /// it.
   pub(crate) fn clamp(value: f32, low: f32, high: f32) -> f32 {
     if value < low {
       low
@@ -107,12 +108,12 @@ impl BulletTrajectory {
     }
   }
 
-  /// `parabolic_velocity`.
+  /// Returns the velocity while air resistance acts (`parabolic_velocity`).
   fn get_parabolic_velocity(&self, config: &BallisticsConfig, time: f32) -> Vec3 {
     self.start_velocity * (1.0 - config.air_resistance * time).max(0.0) + config.get_gravity() * time
   }
 
-  /// `parabolic_position`.
+  /// Returns the position while air resistance acts (`parabolic_position`).
   fn get_parabolic_position(&self, config: &BallisticsConfig, time: f32) -> Vec3 {
     let half_square: f32 = time * time * 0.5;
 

@@ -12,8 +12,8 @@ fn assert_near(actual: f32, expected: f32) {
   assert!((actual - expected).abs() < 1e-5, "{actual} is not {expected}");
 }
 
-/// A stalker shot in the spine with power 0.4 after its immunity: 0.3 health lost by the body's 0.75 scale, and a
-/// wound of 0.2 by its 0.5 wound scale before the draw.
+/// The body's scale turns a power of 0.4 into 0.3 health lost, and its wound scale of 0.5 gives a wound of 0.2 before
+/// the draw.
 fn wounded() -> (Scene, ObjectId, CreatureDamage) {
   let mut scene: Scene = Scene::new();
   let stalker: ObjectId = scene.add_stalker(50);
@@ -71,14 +71,14 @@ fn bleeds_by_its_wounds_over_game_time_and_closes_them() {
 
   scene.wait(1);
 
-  // A tenth of a game second: twice its size by 0.1, less 0.001 regained, each a second.
+  // The step is 0.1 of a game second. The bleeding is twice the size by 0.1, less 0.001 regained, each a game second.
   assert_near(health - scene.get_health(stalker), (size * 2.0 * 0.1 - 0.001) * 0.1);
   assert_near(
     scene.get_wounds(stalker).expect("a wound").get_wounds()[0].get_size(),
     size - 0.1 * 0.1,
   );
 
-  // Closing by 0.01 a tick, it closes whole below 0.05.
+  // The wound closes by 0.01 a tick, and at once below 0.05.
   scene.wait(((size - 0.05) / 0.01).ceil() as u64 + 1);
 
   assert!(scene.get_wounds(stalker).is_none(), "every wound closed");
@@ -141,8 +141,8 @@ fn closes_a_wound_kind_by_kind() {
   assert!(!wound.is_closed());
 }
 
-// The boar's hide of 0.3 stops a bullet piercing 0.2, which still takes its 0.2 hit fraction but opens no wound; one
-// piercing 0.6 goes through and opens one.
+// The boar's hide of 0.3 stops a bullet that pierces 0.2, which keeps its hit fraction of 0.2 but opens no wound. A
+// bullet that pierces 0.6 goes through and opens one.
 #[test]
 fn a_bullet_the_hide_stops_opens_no_wound() {
   let mut scene: Scene = Scene::new();
@@ -164,7 +164,7 @@ fn an_instant_change_closes_each_wound_by_its_size_and_gives_health() {
   let (mut scene, stalker, damage) = wounded();
   let health: f32 = scene.get_health(stalker);
 
-  // Less than the wound: it narrows; game time stands still, so nothing bleeds.
+  // The change is smaller than the wound, so the wound only narrows. Game time stands still, so nothing bleeds.
   scene.change(stalker, AttributeId::HEALTH, 0.2);
   scene.change(stalker, AttributeId::WOUNDS, damage.wound / 2.0);
   scene.step(&[]);
@@ -175,7 +175,7 @@ fn an_instant_change_closes_each_wound_by_its_size_and_gives_health() {
     damage.wound / 2.0,
   );
 
-  // A bandage's whole share closes it, and the creature is forgotten.
+  // The whole share of a bandage closes the wound, and the creature's row is removed.
   scene.change(stalker, AttributeId::WOUNDS, 1.0);
   scene.step(&[]);
 

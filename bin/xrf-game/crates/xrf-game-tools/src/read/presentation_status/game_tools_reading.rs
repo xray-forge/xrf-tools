@@ -4,8 +4,7 @@ use xrf_game_objects::ObjectId;
 
 use crate::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
 
-/// Developer tools as agents read them: tools mode, open panels by `panel` name, inspected object id and console
-/// drawer.
+/// Developer tools as agents read them.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameToolsReading {
@@ -13,7 +12,7 @@ pub(crate) struct GameToolsReading {
   pub(crate) is_on: bool,
   /// Open panels by `panel` name; empty when none.
   pub(crate) panels: Vec<&'static str>,
-  /// Id of the object the open inspector shows, as `inspect` takes it; null while it is closed or empty.
+  /// Id of the object the open inspector shows, as `inspect` takes it; null while the inspector is shut or empty.
   pub(crate) inspected_id: Option<u64>,
   /// Whether the console drawer is open.
   pub(crate) is_drawer_open: bool,

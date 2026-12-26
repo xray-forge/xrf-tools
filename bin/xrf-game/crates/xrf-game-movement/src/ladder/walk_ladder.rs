@@ -7,7 +7,7 @@ use crate::ladder::ladder_climb::LadderClimb;
 use crate::ladder::ladder_climber::LadderClimber;
 use crate::ladder::movement_ladder::MovementLadder;
 
-/// Ladder the walking actor holds, by its index among the level's ladders, and how far climbing it got
+/// Ladder the walking actor holds, by its index among the level's ladders, and the stage of climbing it
 /// (`CElevatorState`).
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct WalkLadder {
@@ -17,31 +17,33 @@ pub struct WalkLadder {
 }
 
 impl WalkLadder {
-  /// Distance from a ladder end at which the actor is near it (`getting_on_dist`).
+  /// Metres from a ladder end within which the actor is near it (`getting_on_dist`).
   const NEAR_DISTANCE: f32 = 0.3;
 
-  /// Distance past a ladder end along its run at which climbing stops there (`stop_climbing_dist`).
+  /// Metres to a ladder end along the run at which climbing stops there (`stop_climbing_dist`).
   const END_DISTANCE: f32 = 0.1;
 
-  /// Distance from the run at which the actor lets go (`out_dist`).
+  /// Metres from the run at which the actor lets go (`out_dist`).
   const OUT_DISTANCE: f32 = 1.5;
 
-  /// Distance and seconds a departing actor keeps the ladder (`depart_dist`, `depart_time`).
+  /// Metres after which a departing actor lets go of the ladder (`depart_dist`).
   const DEPART_DISTANCE: f32 = 2.0;
+  /// Seconds after which a departing actor lets go of the ladder (`depart_time`).
   const DEPART_SECONDS: f32 = 3.0;
 
-  /// Sine of how far over level the view counts as looking up a ladder (`lookup_angle_sine`, 20°).
+  /// Sine of the angle below level, 20°, past which the view counts as looking down a ladder (`lookup_angle_sine`).
   const LOOK_UP_SINE: f32 = 0.342_020_14;
 
-  /// How far down the view must look to climb down from the top: X-Ray compares its direction's height with π/20.
+  /// Least downward component of the view direction to climb down from the top. X-Ray compares it with π/20.
   const LOOK_DOWN: f32 = PI / 20.0;
 
   /// Smallest push that counts as one (`EPS_L`).
   const PUSH: f32 = 0.001;
 
-  /// Returns the ladder `climber` touches among `ladders` (`SetElevator`): `held` while it still touches it or is
-  /// nearer its run than any other touched, else the nearest touched within reach of its run, untouched yet. `None`
-  /// keeps `held`, whose own steps let it go.
+  /// Returns the ladder to hold: `held`, or a nearer one of `ladders` that `climber` touches within reach
+  /// (`SetElevator`).
+  ///
+  /// A new hold starts at [`LadderClimb::Touching`]. Never lets `held` go, which [`Self::update`] does.
   pub(crate) fn find(held: Option<Self>, ladders: &[MovementLadder], climber: &LadderClimber) -> Option<Self> {
     let reach = |index: usize| {
       ladders
@@ -72,7 +74,7 @@ impl WalkLadder {
     found
   }
 
-  /// Returns this hold after a step of `seconds` by `climber` on `ladder` (`PhTune`), `None` once it lets go.
+  /// Returns this hold after a step of `seconds` by `climber` on `ladder`, or `None` once it lets go (`PhTune`).
   pub(crate) fn update(self, ladder: &MovementLadder, climber: &LadderClimber, seconds: f32) -> Option<Self> {
     let climb: Option<LadderClimb> = match self.climb {
       LadderClimb::Touching => Self::update_touching(ladder, climber),
@@ -86,8 +88,10 @@ impl WalkLadder {
     climb.map(|climb| Self { climb, ..self })
   }
 
-  /// Returns where its keys move `climber` on `ladder` instead of along the ground (`GetControlDir`): towards an end
-  /// it looks and walks towards when near it, along the run while climbing. `None` leaves the keys to the ground.
+  /// Returns the direction the keys move `climber` in on `ladder`, or `None` when they move it along the ground
+  /// (`GetControlDir`).
+  ///
+  /// Near an end, that is toward the end when the actor looks and walks to it. While climbing, it is along the run.
   pub(crate) fn get_control_direction(&self, ladder: &MovementLadder, climber: &LadderClimber) -> Option<Vec3> {
     let towards = |point: Vec3| {
       let way: Vec3 = point - climber.foot;
@@ -109,10 +113,11 @@ impl WalkLadder {
     }
   }
 
-  /// Returns which way `climber` pushes on `ladder`, up positive (`ClimbDirection`): towards the ladder climbs, away
-  /// from it descends, and a push towards it looking down past 20° under level descends too. A push within the
-  /// smallest one is none, so a sideways push off a ladder that is not quite square to the axes counts as none, which
-  /// descends.
+  /// Returns the push of `climber` along `ladder`, up positive (`ClimbDirection`).
+  ///
+  /// A push toward the ladder climbs, unless the view is more than 20° below level, and one away from it descends. A
+  /// push under [`Self::PUSH`] gives zero, which callers take as descending; a sideways push off a ladder not quite
+  /// square to the axes falls under this.
   fn get_climb_direction(ladder: &MovementLadder, climber: &LadderClimber) -> f32 {
     let push: f32 = climber.control.dot(ladder.get_way_to_plane(climber.foot));
 
@@ -133,8 +138,10 @@ impl WalkLadder {
     to_axis > 0.0 && control != Vec3::ZERO && control.dot(ladder.normal.normalize_or_zero()).abs() < FRAC_1_SQRT_2
   }
 
-  /// Returns the climb from touching (`UpdateStNone`): onto the ladder, up or down by its push, when before it,
-  /// touching it and looking at it; else near the end it stands by.
+  /// Returns the stage after touching (`UpdateStNone`).
+  ///
+  /// The actor climbs, up or down by its push, when it stands before the ladder, touches it and looks at it. Otherwise
+  /// it is near the end it stands by, if any.
   fn update_touching(ladder: &MovementLadder, climber: &LadderClimber) -> Option<LadderClimb> {
     let foot: Vec3 = climber.foot;
 
@@ -152,8 +159,8 @@ impl WalkLadder {
     Some(Self::find_near_end(ladder, climber).unwrap_or(LadderClimb::Touching))
   }
 
-  /// Returns the climb from by the upper end (`UpdateStNearUp`): down onto the ladder looking down at it, or let go
-  /// far from the end.
+  /// Returns the stage after being near the upper end (`UpdateStNearUp`): climbing down when looking down at the
+  /// ladder, or `None` far from the end.
   fn update_near_upper(ladder: &MovementLadder, climber: &LadderClimber) -> Option<LadderClimb> {
     let foot: Vec3 = climber.foot;
 
@@ -173,8 +180,8 @@ impl WalkLadder {
     })
   }
 
-  /// Returns the climb from by the lower end (`UpdateStNearDown`): up onto the ladder walking at it looking at it, or
-  /// let go far from the end.
+  /// Returns the stage after being near the lower end (`UpdateStNearDown`): climbing up when looking and walking at the
+  /// ladder, or `None` far from the end.
   fn update_near_lower(ladder: &MovementLadder, climber: &LadderClimber) -> Option<LadderClimb> {
     let foot: Vec3 = climber.foot;
     let way: Vec3 = ladder.get_lower_point() - foot;
@@ -196,8 +203,10 @@ impl WalkLadder {
     })
   }
 
-  /// Returns the climb from climbing up (`UpdateStClimbingUp`): turned down by a push down, off sideways, near the
-  /// top past it, or let go far from the run.
+  /// Returns the stage after climbing up (`UpdateStClimbingUp`).
+  ///
+  /// A push down turns it, a sideways push steps off, and passing the top ends near it. Returns `None` far from the
+  /// run.
   fn update_climbing_up(ladder: &MovementLadder, climber: &LadderClimber) -> Option<LadderClimb> {
     let foot: Vec3 = climber.foot;
     let mut climb: LadderClimb = LadderClimb::ClimbingUp;
@@ -217,8 +226,10 @@ impl WalkLadder {
     (ladder.get_way_to_axis(foot).length() - climber.radius <= Self::OUT_DISTANCE).then_some(climb)
   }
 
-  /// Returns the climb from climbing down (`UpdateStClimbingDown`): turned up by a push up, off sideways, near the
-  /// bottom reaching it, or let go far from the run or above the top.
+  /// Returns the stage after climbing down (`UpdateStClimbingDown`).
+  ///
+  /// A push up turns it, a sideways push steps off, and reaching the bottom ends near it. Returns `None` far from the
+  /// run or above the top.
   fn update_climbing_down(ladder: &MovementLadder, climber: &LadderClimber) -> Option<LadderClimb> {
     let foot: Vec3 = climber.foot;
     let mut climb: LadderClimb = LadderClimb::ClimbingDown;
@@ -241,8 +252,8 @@ impl WalkLadder {
     is_held.then_some(climb)
   }
 
-  /// Returns the climb from stepping off, `seconds` into it from `from` (`UpdateDepart`): let go by an end, or once
-  /// far or long enough off.
+  /// Returns the stage after `seconds` of stepping off from `from`, or `None` near an end or once far or long enough
+  /// off (`UpdateDepart`).
   fn update_departing(
     ladder: &MovementLadder,
     climber: &LadderClimber,
@@ -256,7 +267,7 @@ impl WalkLadder {
     (!is_off).then_some(LadderClimb::Departing { from, seconds })
   }
 
-  /// Returns the stage of stepping off from where `climber` stands.
+  /// Returns the stage of stepping off from the place of `climber`.
   fn depart(climber: &LadderClimber) -> LadderClimb {
     LadderClimb::Departing {
       from: climber.foot,
@@ -264,7 +275,7 @@ impl WalkLadder {
     }
   }
 
-  /// Returns near the end of `ladder` nearer `climber`, when within reach of it.
+  /// Returns the stage for the end of `ladder` nearer to `climber`, or `None` when that is out of reach.
   fn find_near_end(ladder: &MovementLadder, climber: &LadderClimber) -> Option<LadderClimb> {
     let reach: f32 = Self::NEAR_DISTANCE + climber.radius;
     let lower: f32 = (ladder.get_lower_point() - climber.foot).length();

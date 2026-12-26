@@ -5,21 +5,21 @@ use xrf_game_objects::{ObjectId, ObjectRegistry, ObjectSwitching};
 
 use crate::events::alife_event::AlifeEvent;
 
-/// Switch guard: whether object `id` may go online, or offline.
+/// Guard that decides whether an object may go online or offline.
 pub type AlifeSwitchGuard = dyn Fn(&ObjectRegistry, ObjectId) -> bool + Send + Sync;
 
-/// A-Life event listener, reading the registry as the step left it.
+/// Listener to A-Life events, which reads the registry as the step left it.
 pub type AlifeListener = dyn Fn(&ObjectRegistry, &AlifeEvent) + Send + Sync;
 
-/// A-Life's hooks, each holding the engine's behaviour until a script replaces it, read by the switch every sweep.
+/// Hooks of A-Life, which keep the engine's behaviour until a script replaces it.
 #[derive(Clone, Debug)]
 pub struct AlifeHooks {
-  /// Whether an object may go online (`CSE_ALifeObject::can_switch_online`); defaults to its switching flags.
+  /// Whether an object may go online (`CSE_ALifeObject::can_switch_online`), by default from its switching flags.
   pub can_switch_online: Hook<AlifeSwitchGuard>,
-  /// Whether an object may go offline (`can_switch_offline`); defaults to its switching flags, excluding dead
-  /// creatures and empty ammo boxes (`ObjectRegistry::may_go_offline`).
+  /// Whether an object may go offline (`can_switch_offline`), by default from its switching flags. Dead creatures and
+  /// empty ammo boxes may not (`ObjectRegistry::may_go_offline`).
   pub can_switch_offline: Hook<AlifeSwitchGuard>,
-  /// An object went online or offline; the default does nothing.
+  /// Called when an object went online or offline; does nothing by default.
   pub on_switched: Hook<AlifeListener>,
 }
 
@@ -46,7 +46,7 @@ impl Default for AlifeHooks {
 }
 
 impl AlifeHooks {
-  /// Lists every hook with its kind and whether it holds its default.
+  /// Lists every hook with its kind and whether it has its default.
   pub fn list(&self) -> Vec<HookListing> {
     let Self {
       can_switch_online,

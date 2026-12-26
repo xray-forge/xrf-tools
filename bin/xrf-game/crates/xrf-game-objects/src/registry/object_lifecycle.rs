@@ -1,7 +1,8 @@
 use crate::id::object_id::ObjectId;
 
-/// Objects the registry created, released, brought online or took offline since its lifecycle was last taken, each list
-/// in id order. One object may be in several lists, as one brought online and released in one step is.
+/// Objects the registry created, released, brought online or took offline since the last take, each list in id order.
+///
+/// An object may be in several lists.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ObjectLifecycle {
   created: Vec<ObjectId>,
@@ -16,7 +17,7 @@ impl ObjectLifecycle {
     &self.created
   }
 
-  /// Returns the released objects, with everything their releases let go.
+  /// Returns the released objects, held ones included.
   pub fn get_released(&self) -> &[ObjectId] {
     &self.released
   }
@@ -36,7 +37,7 @@ impl ObjectLifecycle {
     self.released.binary_search(&id).is_ok()
   }
 
-  /// Returns whether nothing happened to any object.
+  /// Returns whether every list is empty.
   pub fn is_empty(&self) -> bool {
     self.created.is_empty() && self.released.is_empty() && self.online.is_empty() && self.offline.is_empty()
   }
@@ -57,7 +58,7 @@ impl ObjectLifecycle {
     Self::add(&mut self.offline, id);
   }
 
-  /// Adds `id` to `ids` in id order, once.
+  /// Adds `id` to `ids` in id order, unless present.
   fn add(ids: &mut Vec<ObjectId>, id: ObjectId) {
     if let Err(index) = ids.binary_search(&id) {
       ids.insert(index, id);

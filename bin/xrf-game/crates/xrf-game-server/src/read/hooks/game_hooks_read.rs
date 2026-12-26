@@ -5,8 +5,7 @@ use xrf_game_state::GameState;
 
 use crate::read::game_read::GameRead;
 
-/// Hooks read: every resolved hook, in name order, with its kind and whether it still holds the system default. It
-/// copies names and flags and calls no function.
+/// Read of every hook point, by name, with its kind and whether it holds the default. Calls no hook.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameHooksRead;
 
@@ -17,8 +16,7 @@ impl GameRead for GameHooksRead {
     stepper.get_state().hooks.list()
   }
 
-  /// Returns one line per point with name, kind and default or replaced state, in columns as wide as their widest
-  /// value.
+  /// Describes one hook per line, in aligned columns: name, kind, and default or replaced.
   fn describe(report: Vec<HookListing>) -> ConsoleAnswer {
     if report.is_empty() {
       return ConsoleAnswer::succeed(vec![String::from("No hook is resolved")]);

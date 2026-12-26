@@ -18,21 +18,19 @@ use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_save_writing::GameSaveWriting;
 use crate::save::game_saves_listed::GameSavesListed;
 
-/// A run's saves: the store they are kept in, the one save being written, how many writes and deletions finished,
-/// which a listing shown is told stale by, and the saves loads read, waiting for the server to put each in place or
-/// open it (`take_reads`). Every file is read, written or deleted on a thread of its own.
+/// Saves of the run. Each file is read, written or deleted on its own thread, and only one save is written at a time.
 #[derive(Debug)]
 pub struct GameServerSaves {
   store: SaveStore,
   is_writing: Arc<AtomicBool>,
   revision: Arc<AtomicU64>,
-  /// Given to each load's thread, which sends the save it read.
+  /// Sender for the load threads, which send the saves they read.
   read_sender: Sender<GameSaveRead>,
   reads: Receiver<GameSaveRead>,
 }
 
 impl GameServerSaves {
-  /// Creates the saves kept in `directory`, made by the first save written.
+  /// Creates the saves kept in `directory`, which the first save creates.
   pub fn new(directory: PathBuf) -> Self {
     let (read_sender, reads): (Sender<GameSaveRead>, Receiver<GameSaveRead>) = mpsc::channel();
 
@@ -50,14 +48,15 @@ impl GameServerSaves {
     &self.store
   }
 
-  /// Returns how many writes and deletions finished, written or not: a listing taken at another revision may be stale.
+  /// Returns the number of finished writes and deletions, successful or not. A listing taken at another revision may be
+  /// stale.
   pub fn get_revision(&self) -> u64 {
     self.revision.load(Ordering::Acquire)
   }
 
-  /// Saves the running `game` as `name`, or as the next quick save with none, on a thread of its own, answered once
-  /// written: the loop copies its state between ticks, `frame` makes the thumbnail there, and the thread encodes and
-  /// writes. Refused while another save is being written, before the loop is asked anything or `frame` called.
+  /// Saves the running `game` as `name`, or as the next quick save, and answers once written. The loop copies its state
+  /// between ticks; a separate thread makes the thumbnail from `frame`, then encodes and writes. Refused at once while
+  /// another save is being written.
   pub(crate) fn save(
     &self,
     game: GameServerGame<'_>,
@@ -96,8 +95,8 @@ impl GameServerSaves {
     answer
   }
 
-  /// Reads the save named `name`, or the last save written with none, as X-Ray's `load_last_save`, on a thread of its
-  /// own: a save read waits for the server (`take_reads`), one that did not read answers `reply` why.
+  /// Reads the save `name`, or the last one written, as X-Ray's `load_last_save`. The save read waits in `take_reads`,
+  /// whose taker answers `reply`; a failed read answers `reply` with the reason.
   pub(crate) fn read(&self, name: Option<SaveName>, reply: Sender<GameLoadAnswer>) {
     let store: SaveStore = self.store.clone();
     let reads: Sender<GameSaveRead> = self.read_sender.clone();
@@ -114,14 +113,12 @@ impl GameServerSaves {
     });
   }
 
-  /// Takes the saves loads read since the last take, in the order they were read, for the server to put in place or
-  /// open, answering each load's asker.
+  /// Takes the saves read since the last take, in order. The caller must restore or open each one and answer its load.
   pub(crate) fn take_reads(&self) -> Vec<GameSaveRead> {
     self.reads.try_iter().collect()
   }
 
-  /// Lists every save, newest first, on a thread of its own, answering through `reply` with the entry `create` makes
-  /// of each listing there: the listing itself for the console, with its thumbnail decoded for the saves window.
+  /// Lists every save, newest first, and answers `reply` with the entries `create` makes on the listing thread.
   pub fn list<T: Send + 'static>(
     &self,
     reply: Sender<GameSavesListed<T>>,
@@ -139,8 +136,7 @@ impl GameServerSaves {
     });
   }
 
-  /// Deletes the save named `name` and its backup on a thread of its own, answering through `reply` with the name it
-  /// was shown by.
+  /// Deletes the save `name` and its backup, and answers `reply` with the name it was shown by.
   pub fn delete(&self, name: SaveName, reply: Sender<GameSaveDeleteAnswer>) {
     let store: SaveStore = self.store.clone();
     let revision: Arc<AtomicU64> = Arc::clone(&self.revision);
@@ -154,16 +150,15 @@ impl GameServerSaves {
     });
   }
 
-  /// Runs `work` on a thread named `name`; one that did not start is logged, and its work is dropped with the reply it
-  /// holds, so its asker's receiver ends unanswered.
+  /// Runs `work` on a thread named `name`. When the thread does not start, the error is logged and `work` is dropped
+  /// with its reply channel, so the caller gets no answer.
   fn spawn(name: &str, work: impl FnOnce() + Send + 'static) {
     if let Err(error) = thread::Builder::new().name(name.to_owned()).spawn(work) {
       log::error!("The {name} thread did not start: {error}");
     }
   }
 
-  /// Reads the save named `name` of `store`, or its last save written with none, kept with the name it is shown by
-  /// and the load's `reply`.
+  /// Reads the save `name` of `store`, or the last one written, and keeps `reply` with it.
   fn read_save(
     store: &SaveStore,
     name: Option<&SaveName>,
@@ -191,7 +186,7 @@ impl GameServerSaves {
     })
   }
 
-  /// Deletes the save named `name` of `store` and its backup, answering the name it was shown by.
+  /// Deletes the save `name` of `store` and its backup, and returns the name it was shown by.
   fn delete_save(store: &SaveStore, name: &SaveName) -> GameSaveDeleteAnswer {
     let listing: SaveListing = store
       .find(name)

@@ -1,5 +1,5 @@
-//! The simulation's test fixtures: the test games and their builders, the loop over one, and the helpers the
-//! simulation's tests share. They name no window, presentation or tools type.
+//! Test games of the simulation, their builders and the helpers its tests share. They use no window, presentation or
+//! tools type.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -70,7 +70,7 @@ use crate::state::level::game_level_visuals::GameLevelVisuals;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 
-/// A stalker who walks and runs as fast as the game's own.
+/// Stalker who walks and runs at the game's own speeds.
 const WALKER_DEFINITIONS: &str = "\
 [creature.stalker]
 locomotion = stalker
@@ -81,7 +81,7 @@ run_speed = 3
 turn_rate = 3.1415927
 ";
 
-/// A stalker who hears a weapon ten times as strong as it comes.
+/// Stalker who hears weapons at ten times their strength.
 const LISTENER_DEFINITIONS: &str = "\
 [creature.stalker]
 perception = stalker
@@ -90,8 +90,7 @@ perception = stalker
 hearing.factors.weapon = 10
 ";
 
-/// Counter of commands taken per tick, as a recording writes them, so a test checks that it sent the loop nothing to
-/// record.
+/// Counter of the commands taken, as a recording would write them, for tests that must send the loop nothing to record.
 pub struct CommandCount(pub Arc<AtomicUsize>);
 
 impl LoopObserver<GameState> for CommandCount {
@@ -104,7 +103,7 @@ impl LoopObserver<GameState> for CommandCount {
   fn on_restore(&mut self, _: u64, _: &LoopStepper<GameState>) {}
 }
 
-/// One tick at the game rate.
+/// Length of one tick at the game rate.
 pub const STEP: Duration = Duration::from_millis(10);
 
 /// Creates a stepper of the test game at the game rate.
@@ -112,19 +111,19 @@ pub fn stepper() -> LoopStepper<GameState> {
   LoopStepper::new(STEP, state())
 }
 
-/// Starts a loop stepping `state` in `session` at the game rate from now.
+/// Starts a loop that steps `state` in `session` at the game rate from now.
 pub fn start_loop(state: GameState, session: LoopSession<GameState>) -> GameLoop<GameState> {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
 
   GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, session).expect("the loop starts")
 }
 
-/// Creates the input of a key bound to `action` pressed or released.
+/// Creates the input of a key bound to `action`, pressed or released.
 pub fn press_kind(action: MovementAction, is_pressed: bool) -> MovementInputKind {
   MovementInputKind::Action { action, is_pressed }
 }
 
-/// Creates the command telling the player `control`, as its keys and windows send it.
+/// Creates the command that gives the player `control`, as its keys and windows do.
 pub fn player_control(control: GameControl) -> GameCommand {
   GameCommand::Control(GameControlCommand {
     creature: player_id().get_raw(),
@@ -132,7 +131,7 @@ pub fn player_control(control: GameControl) -> GameCommand {
   })
 }
 
-/// Creates the command for `action` pressed or released, as the player's keys send it.
+/// Creates the command of `action` pressed or released by the player's keys.
 pub fn press(action: MovementAction, is_pressed: bool) -> GameCommand {
   player_control(GameControl::Input(MovementInput {
     at: Duration::ZERO,
@@ -140,17 +139,18 @@ pub fn press(action: MovementAction, is_pressed: bool) -> GameCommand {
   }))
 }
 
-/// Asserts that `actual` stands within a tenth of a millimetre of `expected` on every axis.
+/// Asserts that `actual` is within a tenth of a millimetre of `expected` on every axis.
 pub fn assert_near(actual: Vec3, expected: Vec3) {
   assert!(actual.abs_diff_eq(expected, 1e-4), "{actual} is not {expected}");
 }
 
-/// Returns the game milliseconds `hours` hours and `minutes` minutes into a day.
+/// Returns the game milliseconds from midnight to `hours`:`minutes`.
 pub fn time_of_day_ms(hours: u32, minutes: u32) -> u32 {
   (hours * 60 + minutes) * 60 * 1000
 }
 
-/// Creates the loop frame of `tick` at 9:00, factor ten, camera at the origin, ten game milliseconds per elapsed tick.
+/// Creates the loop frame of `tick` at 9:00 with time factor ten, the camera at the origin and ten game milliseconds
+/// elapsed per tick.
 pub fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
   LoopFrame {
     tick,
@@ -181,17 +181,17 @@ pub fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
   }
 }
 
-/// Level of the test objects, which the game plays.
+/// Played level, with all test objects.
 pub const LEVEL: u8 = 108;
 
-/// Level the test spawn places the player on, different from the played level, so the start teleport moves the player
-/// there.
+/// Level the test spawn places the player on. It is not the played level, so the start teleport moves the player to the
+/// played one.
 pub const SPAWN_LEVEL: u8 = 12;
 
-/// Count of stalkers in the field.
+/// Number of stalkers in the field.
 pub const STALKERS: u16 = 50;
 
-/// Returns the player object id, after the field of stalkers.
+/// Returns the id of the player, created after the field of stalkers.
 pub fn player_id() -> ObjectId {
   ObjectId::of_index(u32::from(STALKERS))
 }
@@ -201,7 +201,7 @@ pub fn holds_player(objects: &ObjectRegistry, level: u8) -> bool {
   objects.get_level_objects(level).any(|id| id == player_id())
 }
 
-/// Returns an AK-74 drawn and idle as a frame shows it, its shots not dispersing.
+/// Returns an AK-74 drawn and idle in a frame, without dispersion.
 pub fn drawn_rifle() -> GameHandFrame {
   GameHandFrame {
     hand: WeaponHand::new(ObjectId::of_index(7), String::from("wpn_ak74")),
@@ -210,7 +210,7 @@ pub fn drawn_rifle() -> GameHandFrame {
   }
 }
 
-/// Returns the AK-74 of `drawn_rifle` as its model shows it: 27 of 30 rounds loaded, 90 carried, in `fire_mode`.
+/// Returns the model of the AK-74 of `drawn_rifle` in `fire_mode`, with 27 of 30 rounds loaded and 90 carried.
 pub fn loaded_rifle(fire_mode: Option<i8>) -> GameWeaponModel {
   GameWeaponModel {
     rounds: 27,
@@ -221,8 +221,8 @@ pub fn loaded_rifle(fire_mode: Option<i8>) -> GameWeaponModel {
   }
 }
 
-/// Creates the record of a `stalker` section object named `name` of `class` at `position`, facing `+z` on vertex 0 of
-/// both graphs, switched by distance.
+/// Creates the record of an object `name` of `class` in section `stalker` at `position`, facing `+z` on vertex 0 of
+/// both graphs and switched by distance.
 pub fn record(name: String, class: ClsId, position: Vec3, spawn_id: u16) -> ObjectRecord {
   ObjectRecord {
     section: String::from("stalker"),
@@ -238,19 +238,18 @@ pub fn record(name: String, class: ClsId, position: Vec3, spawn_id: u16) -> Obje
   }
 }
 
-/// Creates a new game on a field of objects every 20 m along `+z` on one level, with the player teleported there from
-/// the spawn level, flying at the origin looking along them, in an empty physics world.
+/// Creates a new game with an object every 20 m along `+z` on one level and an empty physics world. The player was
+/// teleported there from the spawn level and flies at the origin, looking along the objects.
 pub fn state() -> GameState {
   state_in(PhysicsWorld::new().expect("a world"))
 }
 
-/// Creates the same new game flying at the origin over `physics`'s level.
+/// Creates the game of [`state`] over the level of `physics`.
 pub(crate) fn state_in(physics: PhysicsWorld) -> GameState {
   state_on(physics, MovementCamera::default(), MovementMode::Fly)
 }
 
-/// Creates the same new game on foot: the player standing at the origin of a 400 m floor at `y = 0`, looking along the
-/// field.
+/// Creates the game of [`state`] with the player on foot at the origin of a 400 m floor at `y = 0`.
 pub fn walking_state() -> GameState {
   let eye: f32 = WalkMode::default().get_eye_height(WalkStance::Standing);
 
@@ -357,12 +356,12 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
   state
 }
 
-/// Resolves every hook a new game resolves at its start.
+/// Returns every hook as a new game resolves it at its start.
 pub fn resolved_hooks() -> ResolvedHooks {
   GameStart::create_hooks().expect("the game's hooks")
 }
 
-/// Creates the test game with every hook a new game resolves at its start.
+/// Creates the test game with the hooks of a new game.
 pub fn hooked_state() -> GameState {
   GameState {
     hooks: resolved_hooks(),
@@ -370,15 +369,15 @@ pub fn hooked_state() -> GameState {
   }
 }
 
-/// Patrol the patrol state's stalker walks: a fork by stalker 1, whose two ends each lead back.
+/// Patrol of the patrol state: a fork by stalker 1, whose two ends each lead back.
 pub(crate) const PATROL: &str = "walk";
 
-/// Stalker the patrol state walks, 20 m along the field.
+/// Stalker that walks the patrol, 20 m along the field.
 pub fn walker_id() -> ObjectId {
   ObjectId::of_index(1)
 }
 
-/// Creates the follow of the patrol state's walker along its patrol, turning back at a dead end.
+/// Creates the command that sends the walker along its patrol, turning back at a dead end.
 pub fn follow_patrol() -> PatrolCommand {
   PatrolCommand::Follow {
     object: walker_id().get_raw(),
@@ -387,15 +386,15 @@ pub fn follow_patrol() -> PatrolCommand {
   }
 }
 
-/// Creates the test game with patrol `walk` on its level by stalker 1, every stalker a living creature walking at 1.1
-/// m/s, and stalker 1 online, on the ground of [`navigation_grid`].
+/// Creates the test game with the patrol `walk` by stalker 1 on the ground of [`navigation_grid`]. Every stalker is a
+/// living creature walking at 1.1 m/s, and stalker 1 is online.
 pub fn patrol_state() -> GameState {
   let mut state: GameState = state();
   let point = |name: &str, x: f32, z: f32| PatrolPoint {
     name: String::from(name),
     position: Vector3d::new(x, 0.0, z),
     flags: 0,
-    // None, so a point is looked up by where it is, whatever the grid.
+    // `u32::MAX`, so a point is looked up by its position on any grid.
     level_vertex_id: u32::MAX,
     game_vertex_id: 0,
   };
@@ -453,17 +452,17 @@ pub fn patrol_state() -> GameState {
   state
 }
 
-/// Rows of [`navigation_grid`] along z, which its nodes count first: a column's nodes follow each other.
+/// Rows of [`navigation_grid`] along z. Nodes are numbered along a column first.
 pub(crate) const GRID_ROWS: u32 = 51;
 
-/// Creates a navigation grid of one-metre cells under the patrol state's patrol and squad, x from -5 to 5 and z from 15
-/// to 65, flat at `height` in thousandths of a metre, each node linked across its four sides.
+/// Creates a navigation grid of one-metre cells under the patrol and the squad, x from -5 to 5 and z from 15 to 65. It
+/// is flat at `height`, in thousandths of a metre, and each node links to its four sides.
 pub fn navigation_grid(height: u16) -> NavigationGrid {
   navigation_grid_over(|_, _| Some(height))
 }
 
-/// Creates [`navigation_grid`] with each node flat at the height `find_height` gives by column and row, in thousandths
-/// of a metre, and none where it gives none.
+/// Creates [`navigation_grid`] with each node flat at the height `find_height` returns for its column and row, in
+/// thousandths of a metre, and no node for `None`.
 pub(crate) fn navigation_grid_over(find_height: impl Fn(u32, u32) -> Option<u16>) -> NavigationGrid {
   const NO_LINK: u32 = (1 << 23) - 1;
   let (columns, rows): (u32, u32) = (11, GRID_ROWS);
@@ -515,7 +514,7 @@ pub(crate) fn squad_id() -> ObjectId {
   ObjectId::of_index(u32::from(STALKERS) + 1)
 }
 
-/// Members of the squad state's squad in order: the walker, its commander, then stalkers 2 and 3.
+/// Members of the squad in order: the walker, its commander, then stalkers 2 and 3.
 pub(crate) fn squad_members() -> [ObjectId; 3] {
   [walker_id(), ObjectId::of_index(2), ObjectId::of_index(3)]
 }
@@ -550,16 +549,16 @@ pub fn squad_state() -> GameState {
   state
 }
 
-/// Where the test graph arrives on the next level, [`NEXT_LEVEL`], in that level's space.
+/// Arrival point of the test graph on [`NEXT_LEVEL`], in that level's space.
 pub(crate) const ARRIVAL: Vec3 = Vec3::new(30.0, 4.0, -7.0);
 
 /// Graph level joined to the test level by the test graph's one edge.
 pub const NEXT_LEVEL: u8 = LEVEL + 1;
 
-/// AI map node of the test graph's arrival vertex.
+/// AI map node of the arrival vertex.
 pub(crate) const ARRIVAL_NODE: u32 = 7;
 
-/// Creates the test game over the test graph, from whose vertex on the test level an edge leads to [`ARRIVAL`] on
+/// Creates the test game over the test graph, with an edge from its vertex on the test level to [`ARRIVAL`] on
 /// [`NEXT_LEVEL`].
 pub fn travel_state() -> GameState {
   let mut state: GameState = state();
@@ -569,13 +568,13 @@ pub fn travel_state() -> GameState {
   state
 }
 
-/// Gives `state` the test graph, the player's record stood on it anew.
+/// Gives `state` the test graph and places the player's record on it again.
 pub fn give_travel_graph(state: &mut GameState) {
   static_data_mut(state).graph = Arc::new(graph());
   assert!(state.teleport_player(), "the player's record");
 }
 
-/// Creates the next level's state, entered as the level is built beside the loop.
+/// Creates the entry of the next level, as built beside the loop.
 pub fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGrid>) -> GameLevelEntry {
   GameLevelEntry {
     visuals: fixture_visuals(),
@@ -593,7 +592,7 @@ pub fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGri
   }
 }
 
-/// Returns visuals read through the fixtures' skeletons and shells, as the fixture state's caches read them.
+/// Returns the visuals of the fixtures' skeletons and shells, as in the fixture state's caches.
 pub fn fixture_visuals() -> GameLevelVisuals {
   GameLevelVisuals {
     skeletons: Arc::new(FixtureSkeletons::of_fixture()),
@@ -601,13 +600,13 @@ pub fn fixture_visuals() -> GameLevelVisuals {
   }
 }
 
-/// Creates the test graph with its levels named as the travel tests name them.
+/// Creates the test graph with the level names of the travel tests.
 fn graph() -> GameGraph {
   graph_named("shore", "hilltop")
 }
 
-/// Creates a game graph of a vertex at the origin of the test level, named `level`, and one at [`ARRIVAL`] on
-/// [`NEXT_LEVEL`], named `next_level`, joined by a kilometre-long edge.
+/// Creates a game graph with a vertex at the origin of the test level, named `level`, and one at [`ARRIVAL`] on
+/// [`NEXT_LEVEL`], named `next_level`. A kilometre-long edge joins them.
 pub(crate) fn graph_named(level: &str, next_level: &str) -> GameGraph {
   let vertex = |level_id: u8, level_point: Vec3, game_x: f32, level_vertex_id: u32| GraphVertex {
     level_point: Vector3d::new(level_point.x, level_point.y, level_point.z),
@@ -660,20 +659,20 @@ pub(crate) fn graph_named(level: &str, next_level: &str) -> GameGraph {
   GameGraph::of_spawn(&graphs).expect("the test graph reads")
 }
 
-/// Creates a world with the floor of [`floor_geometry`], its faces of no material a library names.
+/// Creates a world with the floor of [`floor_geometry`], without named materials.
 fn floor() -> PhysicsWorld {
   world_of(&floor_geometry())
 }
 
-/// Creates a world with the level collision of `geometry`, its faces of no material a library names.
+/// Creates a world with the level collision of `geometry`, without named materials.
 pub(crate) fn world_of(geometry: &LevelCformGeometry) -> PhysicsWorld {
   let materials: GameMtlFile = GameMtlFile::new(Vec::new(), Vec::new());
 
   PhysicsWorld::with_level(&PhysicsLevel::of_cform(geometry, &materials).expect("the level")).expect("a world")
 }
 
-/// Creates the collision form of a 400 m floor at `y = 0` centred on the origin, its two faces facing up, both of
-/// material 0.
+/// Creates the collision form of a 400 m floor at `y = 0` centred on the origin: two faces facing up, both of material
+/// 0.
 pub fn floor_geometry() -> LevelCformGeometry {
   geometry_of(&[[
     Vec3::new(-200.0, 0.0, -200.0),
@@ -683,7 +682,7 @@ pub fn floor_geometry() -> LevelCformGeometry {
   ]])
 }
 
-/// Creates the collision form of flat four-cornered `sheets`, their corners in turn, every face of material 0.
+/// Creates the collision form of flat four-cornered `sheets`, with corners in order round each, all of material 0.
 pub(crate) fn geometry_of(sheets: &[[Vec3; 4]]) -> LevelCformGeometry {
   let face = |vertices: [u32; 3]| LevelCformFace {
     vertices,
@@ -707,7 +706,7 @@ pub(crate) fn geometry_of(sheets: &[[Vec3; 4]]) -> LevelCformGeometry {
   .expect("the sheets")
 }
 
-/// Reads `characters` and `profiles` as a tree's `character_desc` and `npc_profile` files, including nothing.
+/// Reads `characters` and `profiles` as a tree's `character_desc` and `npc_profile` files, without includes.
 pub fn characters(characters: &str, profiles: &str) -> Arc<Characters> {
   let mut read: Characters = Characters::default();
   let mut no_include = |path: &str| -> XrfResult<Vec<u8>> { Err(XrfError::not_found(path)) };
@@ -724,7 +723,7 @@ pub fn characters(characters: &str, profiles: &str) -> Arc<Characters> {
   Arc::new(read)
 }
 
-/// Lends `game`'s inventory for a change at its current tick, beside the registry the change writes.
+/// Returns `game`'s inventory for changes at its current tick, and the registry they write.
 pub(crate) fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut ObjectRegistry) {
   let inventory: InventoryMut<'_> = InventoryMut {
     config: &game.static_data.inventory,
@@ -736,16 +735,16 @@ pub(crate) fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut Ob
   (inventory, &mut game.world.objects)
 }
 
-/// Lends `state`'s configs to change, as a test sets its game up before anything shares them.
+/// Returns `state`'s configs for changes while a test sets its game up.
 ///
 /// # Panics
 ///
-/// Panics when the configs are shared already, as with a save context made from them.
+/// Panics when the configs are already shared, as with a save context.
 pub fn static_data_mut(state: &mut GameState) -> &mut GameStaticData {
   Arc::get_mut(&mut state.static_data).expect("the test game's configs, shared with nothing yet")
 }
 
-/// Stands the player of `state` on foot with its feet at `position`, looking along `+z`, every store as a new game's.
+/// Places the player of `state` on foot with its feet at `position`, looking along `+z`, with the stores of a new game.
 pub fn stand_player(state: &mut GameState, position: Vec3) {
   let eye: Vec3 = position + Vec3::Y * WalkMode::default().get_eye_height(WalkStance::Standing);
 
@@ -756,8 +755,8 @@ pub fn stand_player(state: &mut GameState, position: Vec3) {
   );
 }
 
-/// Has `state` read its creatures and props through `visuals` and step what the game steps beside its loop on `pool`,
-/// as a played game does.
+/// Makes `state` read creatures and props through `visuals` and use `pool` for the work beside its loop, as a played
+/// game does.
 pub fn play_on(state: &mut GameState, visuals: GameLevelVisuals, pool: Arc<ThreadPool>) {
   state.caches.enter_level(visuals);
   state.pool = Some(pool);
@@ -772,15 +771,15 @@ pub(crate) fn save_body(state: &GameState) -> XrfResult<Vec<u8>> {
   state.take_saved().encode(&state.static_data.get_state_keys())
 }
 
-/// Puts the save `body` in place of `state`.
+/// Loads the save `body` into `state`.
 ///
 /// # Errors
 ///
-/// Returns an error when the save does not read or load.
+/// Returns an error when the save cannot be read or loaded.
 ///
 /// # Panics
 ///
-/// Panics when the save does not read back whole.
+/// Panics when reading the save gives notes.
 pub(crate) fn load_body(state: &mut GameState, body: &[u8]) -> XrfResult<()> {
   let (saved, notes): (GameSaved, Vec<StateReadNote>) = state.read_saved(body)?;
 

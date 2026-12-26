@@ -4,25 +4,26 @@ use xrf_setting_schema::SettingSchema;
 
 use crate::game_item_picture_source::GameItemPictureSource;
 
-/// Where items' inventory pictures come from and how finely those drawn from models are, whatever the view of the world
-/// is drawn at: each is drawn once and kept, so the best costs a moment and no frames.
+/// Source of items' inventory pictures, and the quality of those drawn from models.
+///
+/// The quality is independent of the world's view: a picture is drawn once and kept, so it costs no frame time.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct GameItemPictureSettings {
   pub source: GameItemPictureSource,
-  /// Most pixels a picture has on each side of an inventory cell, whose size on screen it never changes: X-Ray's sheet
-  /// has 50.
+  /// Most pixels a picture has per side of an inventory cell; X-Ray's sheet has 50. It does not change the size on
+  /// screen.
   #[setting(min = 8, max = 400, none = "as many as the screen shows")]
   pub density: Option<u32>,
-  /// How a drawn model's textures are sampled.
+  /// Texture filtering of a drawn model.
   pub texture_filtering: RenderTextureFiltering,
-  /// `texture_lod` for a drawn model, nought to four: how much coarser than stored its textures load.
+  /// `texture_lod` of a drawn model, from 0 to 4: how much coarser than stored its textures load.
   #[setting(min = 0, max = RENDER_TEXTURE_LOD_MOST)]
   pub texture_lod: u32,
 }
 
 impl GameItemPictureSettings {
-  /// The pixels a picture has across a cell drawn over `shown` pixels of the screen.
+  /// Returns the pixels a picture has across a cell that covers `shown` screen pixels.
   pub fn get_density(&self, shown: u32) -> u32 {
     self.density.map_or(shown, |most| most.min(shown))
   }

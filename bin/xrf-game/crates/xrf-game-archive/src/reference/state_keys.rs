@@ -2,14 +2,14 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::reference::state_key_space::StateKeySpace;
 
-/// The key spaces a save writes and reads references through, one per table of game data.
+/// Key spaces that a save's references go through, one for each table of game data.
 #[derive(Default)]
 pub struct StateKeys<'a> {
   spaces: Vec<&'a dyn StateKeySpace>,
 }
 
 impl<'a> StateKeys<'a> {
-  /// Adds `space`, which answers for its own name.
+  /// Adds `space` under its own name.
   pub fn with(mut self, space: &'a dyn StateKeySpace) -> Self {
     self.spaces.push(space);
     self
@@ -19,7 +19,7 @@ impl<'a> StateKeys<'a> {
   ///
   /// # Errors
   ///
-  /// When no space has that name or its table has no such entry.
+  /// Returns an error when no space has that name or its table has no such entry.
   pub fn find_key(&self, space: &str, index: u32) -> XrfResult<&'a str> {
     self
       .find_space(space)?
@@ -31,7 +31,7 @@ impl<'a> StateKeys<'a> {
   ///
   /// # Errors
   ///
-  /// When no space has that name or its table has no entry by that key.
+  /// Returns an error when no space has that name or its table has no such key.
   pub fn find_index(&self, space: &str, key: &str) -> XrfResult<u32> {
     self.find_space(space)?.find_index(key).ok_or_else(|| {
       XrfError::not_found(format!(

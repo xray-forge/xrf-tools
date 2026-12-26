@@ -12,25 +12,24 @@ use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;
 use crate::read::alife::game_alife_report::GameAlifeReport;
 use crate::read::game_read::GameRead;
 
-/// A-Life read: registry state and up to `rows` nearest online objects and squads with online members, sorted on the
-/// loop thread by squared distance and id. `alife status` asks for no rows; the A-Life panel asks for lists.
+/// Read of the A-Life state and up to `rows` online objects and squads nearest the player.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GameAlifeRead {
   pub rows: usize,
 }
 
 impl GameAlifeRead {
-  /// `alife status` read, without lists.
+  /// Read of `alife status`, without lists.
   pub(crate) const STATUS: Self = Self { rows: 0 };
 
-  /// A-Life panel read, 50 rows per list.
+  /// Read of the A-Life panel, 50 rows per list.
   pub const PANEL: Self = Self { rows: 50 };
 
-  /// Most rows a list of objects, squads or events is asked for, by any read.
+  /// Maximum rows of any list of objects, squads or events.
   pub const MOST_ROWS: u64 = 200;
 
-  /// Finds the lists from `player`; `None` without its record. With no rows nothing is weighed, so `alife status` stays
-  /// constant time.
+  /// Finds the lists around `player`; `None` when it has no record. With no rows it searches nothing, so `alife status`
+  /// takes constant time.
   fn find_lists(&self, objects: &ObjectRegistry, player: ObjectId) -> Option<GameAlifeLists> {
     let at: Vec3 = objects.get_records().get(player)?.position;
 
@@ -44,7 +43,7 @@ impl GameAlifeRead {
     })
   }
 
-  /// Finds up to `rows` online objects nearest `at`, excluding `player`, nearest first.
+  /// Finds up to `rows` online objects nearest `at`, without `player`, nearest first.
   fn find_objects(objects: &ObjectRegistry, player: ObjectId, at: Vec3, rows: usize) -> Vec<GameAlifeNearObject> {
     let records: &IdMap<ObjectRecord> = objects.get_records();
     let weighed: Vec<GameAlifeNear> = objects
@@ -75,7 +74,7 @@ impl GameAlifeRead {
       .collect()
   }
 
-  /// Finds up to `rows` squads whose nearest online member is nearest `at`, nearest first.
+  /// Finds up to `rows` squads with an online member nearest `at`, nearest first.
   fn find_squads(objects: &ObjectRegistry, at: Vec3, rows: usize) -> Vec<GameAlifeNearSquad> {
     let records: &IdMap<ObjectRecord> = objects.get_records();
     let weighed: Vec<GameAlifeNear> = objects
@@ -132,7 +131,7 @@ impl GameRead for GameAlifeRead {
     }
   }
 
-  /// Describes A-Life state and its last update as `AlifeStatus` says them.
+  /// Describes the A-Life state and its last update.
   fn describe(report: GameAlifeReport) -> ConsoleAnswer {
     let status: AlifeStatus = report.status;
 

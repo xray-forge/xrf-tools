@@ -1,8 +1,5 @@
-//! Bridge-started game dying while a request is in flight, or refusing its start. This executable is the game
-//! stand-in: the bridge passes `--mcp` or the verb `verify`, so the target has no harness. Started to verify, or from
-//! spawn `refuses`, it says why on standard error and exits as a game refusing its command line does. Otherwise it logs
-//! a panic, reports ready on a level named as its spawn, then started from spawn `dies` exits at the first request,
-//! else runs until input closes.
+//! Bridge-started game that dies during a request or refuses its start; this executable without a harness plays the
+//! game.
 
 use std::io;
 use std::io::{BufRead, Write};
@@ -17,19 +14,14 @@ use xrf_game_wire::{
 };
 use xrf_logging::{LogLayout, LogPanic, LogTimestamp};
 
-/// Spawn from which the stand-in dies at a request.
 const DIES: &str = "dies";
 
-/// Spawn from which the stand-in runs until quit.
 const LIVES: &str = "lives";
 
-/// Spawn from which the stand-in refuses its start.
 const REFUSES: &str = "refuses";
 
-/// Exit code of a dying stand-in.
 const EXIT_CODE: i32 = 3;
 
-/// What a refusing stand-in says on standard error, as the game writes a refused command line.
 const REFUSAL: &str = "error: unexpected argument '--preset' found\n\nUsage: xrf-game verify [OPTIONS] <FILE>\n";
 
 fn main() {
@@ -45,7 +37,6 @@ fn main() {
   }
 }
 
-/// Says why the start is refused on standard error and exits as the game does.
 fn refuse_start() -> ! {
   let mut errors: io::Stderr = io::stderr();
 
@@ -55,7 +46,6 @@ fn refuse_start() -> ! {
   std::process::exit(i32::from(GameLaunch::USAGE_EXIT_CODE));
 }
 
-/// Returns option `name` from `arguments` as the bridge writes it (`--name=value`).
 fn read_option<'a>(arguments: &'a [String], name: &str) -> &'a str {
   let prefix: String = format!("--{name}=");
 
@@ -65,7 +55,6 @@ fn read_option<'a>(arguments: &'a [String], name: &str) -> &'a str {
     .unwrap_or_else(|| panic!("the bridge passes --{name}"))
 }
 
-/// Returns the value the bridge writes after `--` in `arguments`, the spawn of a `start`.
 fn read_value(arguments: &[String]) -> &str {
   arguments
     .iter()
@@ -74,8 +63,6 @@ fn read_value(arguments: &[String]) -> &str {
     .expect("the bridge passes the spawn after --")
 }
 
-/// Plays the stand-in: writes a log ending in a panic and an error under `--root`, reports the `start` spawn's level
-/// ready, then dies at the first request or runs on.
 fn play_stand_in(arguments: &[String]) {
   let logs: &Path = Path::new(read_option(arguments, "root"));
   let spawn: &str = read_value(arguments);
@@ -87,7 +74,7 @@ fn play_stand_in(arguments: &[String]) {
   write_log(logs, std::process::id());
 
   let mut output: io::Stdout = io::stdout();
-  // Ready telling the digest of the description the bridge lists, so it asks for none, at the level it was asked for.
+  // The bridge already lists this description, so it requests none.
   let ready: String = serde_json::to_string(&GameEvent::Ready {
     level: Some(spawn.to_owned()),
     description_digest: GameDescriptionDigest::of(&describe_nothing()),
@@ -106,13 +93,11 @@ fn play_stand_in(arguments: &[String]) {
     std::process::exit(EXIT_CODE);
   }
 
-  // Played on until the bridge closes the input, which is how it quits its game.
   for line in lines {
     line.expect("read");
   }
 }
 
-/// The description the stand-in and its bridge share: no option, command or read.
 fn describe_nothing() -> GameDescription {
   GameDescription::new(
     GameLaunchDescription {
@@ -124,7 +109,6 @@ fn describe_nothing() -> GameDescription {
   )
 }
 
-/// Writes game `process`'s log in `logs`, ending in a panic and a later error.
 fn write_log(logs: &Path, process: u32) {
   let line = |level: Level, target: &str, text: &str| {
     LogLayout::format_line(
@@ -150,8 +134,6 @@ fn write_log(logs: &Path, process: u32) {
   .expect("written");
 }
 
-/// Started game exiting mid-request is reported gone with its exit code, panic and last error; later requests see no
-/// game and a new start is taken.
 fn a_started_game_dying_mid_request_is_said_gone_by_its_exit_code_and_a_new_start_is_taken() {
   let logs: PathBuf = std::env::temp_dir().join(format!("xrf-game-mcp-child-dying-{}", std::process::id()));
   let root: String = logs.to_string_lossy().into_owned();
@@ -197,7 +179,6 @@ fn a_started_game_dying_mid_request_is_said_gone_by_its_exit_code_and_a_new_star
     "the dead game is let go"
   );
 
-  // Asked for a release run, the game tells it on `ready`, and the answer names it.
   assert_eq!(
     bridge
       .start(&GameLaunch {
@@ -213,8 +194,6 @@ fn a_started_game_dying_mid_request_is_said_gone_by_its_exit_code_and_a_new_star
   let _ = xrf_fs::remove_dir_all(&logs);
 }
 
-/// A started or verified game exiting as one refusing its command line is answered with the end of its standard error,
-/// in the words the game said it.
 fn a_start_the_game_refuses_is_answered_with_what_it_said_on_standard_error() {
   let mut bridge: GameBridge = GameBridge::new(
     std::env::current_exe().expect("this executable"),

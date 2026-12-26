@@ -4,17 +4,18 @@ use xrf_physics::{CharacterControllerSettings, PhysicsWorld};
 
 use crate::fall::jump_arc::JumpArc;
 
-/// The jump a monster attacks by (`CControlJump`): flat and fast at its prey, which its body meets before it lands.
+/// Attack jump of a monster (`CControlJump`), flat and fast at its prey, which its body meets before it lands.
 #[derive(Clone, Copy, Debug)]
 pub struct Leap;
 
 impl Leap {
-  /// Metres from its goal at which it is there, as it meets the prey standing on it.
+  /// Metres from the goal within which the leap has arrived, as it then meets the prey standing there.
   const ARRIVAL: f32 = 1.0;
 
-  /// Returns the velocity in m/s with which `character`, standing at `feet`, leaps at `goal`, `haste` times as fast as
-  /// the slowest jump there takes (`CControlJump::calculate_jump_time`); `None` where something stands in the way or
-  /// the goal lies too far down to jump at.
+  /// Returns the launch velocity in m/s of `character`'s leap from `feet` at `goal`, `haste` times as fast as the
+  /// slowest jump there (`CControlJump::calculate_jump_time`).
+  ///
+  /// Returns `None` when something stands in the way or the goal lies too far down to jump at.
   ///
   /// # Errors
   ///

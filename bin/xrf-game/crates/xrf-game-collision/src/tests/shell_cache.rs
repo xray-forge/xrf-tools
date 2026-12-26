@@ -1,4 +1,4 @@
-//! Reads each visual's shell once, keeping why one gave none so it is not read again.
+//! Reads each visual's shell once and keeps the reason for a missing one.
 
 use std::sync::Arc;
 
@@ -25,7 +25,7 @@ fn reads_a_boned_visual_by_its_bones_and_a_rigid_one_by_its_bounds() {
     .expect("the crate's shell")
     .clone();
 
-  // The barrel's lid is marked without physics, so its root's cylinder alone stands.
+  // The lid is marked `sfNoPhysics`, so only the root's cylinder remains.
   assert_eq!((barrel.get_parts(), crate_shell.get_parts()), (1, 1));
 }
 

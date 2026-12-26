@@ -10,7 +10,7 @@ use crate::console::game_tools_family::GameToolsFamily;
 use crate::console::game_tools_line::GameToolsLine;
 use crate::timing::commands::game_timings_commands::GameTimingsCommands;
 
-/// What `timings frame` takes: the seconds of frames to read back.
+/// Arguments of `timings frame`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameTimingsFrameArguments {
   /// The seconds of frames to read back, above 0 and at most the 10 kept; 5 unless given
@@ -18,18 +18,18 @@ pub(crate) struct GameTimingsFrameArguments {
   pub(crate) seconds: Option<f32>,
 }
 
-/// `timings frame [seconds]`, a verb of the timings group: the frames drawn over the last seconds, read from renderer
-/// reports without waiting on its thread, and what the tools draw that changes them.
+/// `timings frame [seconds]`: times of the frames drawn over the last seconds, from the renderer's reports.
+///
+/// The answer also names what the tools draw, because it changes the times.
 pub(crate) struct GameTimingsFrameCommand;
 
 impl GameTimingsFrameCommand {
-  /// The span read back unless given, here, in the status read's frame and in the readout.
+  /// Default time span of the command, also used by the frame readout.
   pub(crate) const SPAN: Duration = Duration::from_secs(5);
 
-  /// Describes the frame times of the last `span`, then any tool `drawing` or debug view that affected them, so a
-  /// measurement says so.
+  /// Describes the frame times of the last `span`, then the tools' `drawing` lines.
   fn describe(frame_times: &Mutex<GameFrameTimes>, span: Duration, drawing: Vec<String>) -> ConsoleAnswer {
-    // Copied under the lock the render thread takes, sorted after it is let go.
+    // Copied under the render thread's lock and sorted after releasing it.
     let times: Vec<f32> = frame_times.lock().unwrap_or_else(PoisonError::into_inner).read(span);
 
     match GameFrameTimesSummary::of(times) {
@@ -54,7 +54,7 @@ impl CommandDeclaration for GameTimingsFrameCommand {
 
 impl ConsoleDeclaration<GameToolsFamily> for GameTimingsFrameCommand {
   fn run(line: &mut GameToolsLine<'_>, arguments: GameTimingsFrameArguments) -> ConsoleReply {
-    // The declared bounds are the kept history's, so a span past them is refused before here.
+    // The declared bounds are those of the kept history, so a span past them is refused earlier.
     let span: Option<Duration> = arguments.seconds.map_or(Some(Self::SPAN), GameFrameTimes::check_span);
     let Some(span) = span else {
       return ConsoleReply::Now(ConsoleAnswer::fail(format!(

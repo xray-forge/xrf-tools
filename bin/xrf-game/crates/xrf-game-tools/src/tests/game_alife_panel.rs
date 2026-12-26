@@ -14,10 +14,8 @@ use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::tests::fixtures::create_lent;
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Fills `panel` as a build would now, with `game_loop` running or none.
 fn fill(panel: &mut GameAlifePanel, game_loop: Option<&GameLoop<GameState>>) {
   let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
@@ -52,7 +50,7 @@ fn shows_the_running_games_answer_as_lines_and_tables_and_its_age() {
   let mut panel: GameAlifePanel = GameAlifePanel::default();
   let deadline: Instant = Instant::now() + WAIT;
 
-  // Filled as the layer is built, until a read the loop answered after its first update shows.
+  // Fill until a read answered after A-Life's first update shows.
   while panel
     .get_view_mut()
     .get_alife_mut()
@@ -84,7 +82,7 @@ fn shows_the_running_games_answer_as_lines_and_tables_and_its_age() {
   assert!(alife.objects.format_lines()[0].ends_with("m  since"));
   assert!(alife.squads.is_empty(), "the field holds no squad");
 
-  // A row clicked asks the console to inspect the object it was made from; a row the lists lack asks nothing.
+  // A clicked row inspects its object; a missing row does nothing.
   alife.ask(DevtoolsAlifeRequest::Object(1));
   alife.ask(DevtoolsAlifeRequest::Squad(0));
 

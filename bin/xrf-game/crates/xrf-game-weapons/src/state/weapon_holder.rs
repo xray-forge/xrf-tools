@@ -6,25 +6,25 @@ use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_recoil::WeaponRecoil;
 use crate::system::weapon_shooter::WeaponShooter;
 
-/// A creature that holds firearms, as `CInventoryOwner` and `CWeapon`'s parent state let any of them fire: the firearm
-/// it has drawn, its dispersion, the eye's forward at the last step, its recoil, and how it moves and aims. The player
-/// is one holder among others.
+/// Creature that holds firearms: its drawn firearm, dispersion, view direction, recoil and movement. The player is one
+/// holder among others.
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub struct WeaponHolder {
-  /// `None` with empty hands, another item in hand, or while one shows after the last hid.
+  /// Drawn firearm. `None` for empty hands, for another item in hand, and between the hide of one weapon and the show
+  /// of the next.
   pub hand: Option<WeaponHand>,
-  /// The crosshair's eased dispersion and the holder's own share, in radians.
+  /// Crosshair's eased dispersion and the holder's own share, in radians.
   pub dispersion: WeaponDispersion,
-  /// The eye's forward at the last step, from which the view's turning is measured.
+  /// View direction at the last step, from which the turning of the view is measured.
   pub view: Vec3,
-  /// The camera recoil while its shots climb or relax; only a holder with a view of its own kicks.
+  /// Camera recoil while it climbs or relaxes. Only a holder with its own view has one.
   pub recoil: Option<WeaponRecoil>,
-  /// How it moves and where it aims this step, its controller's and body's.
+  /// Movement and aim of this step, from the holder's controller and body.
   pub shooter: WeaponShooter,
 }
 
 impl Default for WeaponHolder {
-  /// A holder with empty hands, standing at the origin looking along `+z`.
+  /// Creates a holder with empty hands at the origin, looking along `+z`.
   fn default() -> Self {
     let shooter: WeaponShooter = WeaponShooter::default();
 

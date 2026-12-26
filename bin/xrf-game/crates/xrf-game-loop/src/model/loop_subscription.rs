@@ -7,15 +7,15 @@ use crate::model::loop_model_slot::LoopModelSlot;
 use crate::state::loop_state::LoopState;
 use crate::thread::loop_control::LoopModelRefresh;
 
-/// Subscriber's handle to a model the loop keeps fresh ([`crate::GameLoop::subscribe`]): the latest model, read
-/// whenever the subscriber likes. Dropping the handle unsubscribes; the loop holds only a weak reference to its slot
-/// and lets the read go the next time it looks.
+/// Handle to a model the loop keeps fresh ([`crate::GameLoop::subscribe`]).
+///
+/// Dropping it unsubscribes: the loop holds only a weak reference and discards the read at its next refresh.
 #[derive(Debug)]
 pub struct LoopSubscription<M> {
   slot: Arc<LoopModelSlot<M>>,
 }
 
-/// What a model was built from: the times the state was put back from outside by then and the read's key.
+/// Inputs a model was built from: the count of state replacements and the read's key.
 #[derive(PartialEq, Eq)]
 struct LoopModelSource<K> {
   replacements: u64,
@@ -23,21 +23,22 @@ struct LoopModelSource<K> {
 }
 
 impl<M: Send + Sync + 'static> LoopSubscription<M> {
-  /// Creates a subscription holding no model yet.
+  /// Creates a subscription without a model.
   pub(crate) fn new() -> Self {
     Self {
       slot: Arc::new(LoopModelSlot::new()),
     }
   }
 
-  /// Returns the latest model; `None` until the loop took the subscription, which answers at once, held or not.
+  /// Returns the latest model; `None` until the loop takes the subscription, which a held loop does too.
   pub fn get_latest(&self) -> Option<Arc<LoopModel<M>>> {
     self.slot.get_latest()
   }
 
-  /// Creates the refresh the loop thread runs for `read` into this subscription's slot: it answers `false` once the
-  /// handle is gone, reading nothing, and otherwise builds and publishes only when the read's key or the stepper's
-  /// count of replacements (loads and round trips) changed since the last build.
+  /// Creates the refresh the loop thread runs to keep this subscription's model fresh with `read`.
+  ///
+  /// It returns `false` without reading once the handle is dropped. Otherwise it builds and publishes only when the
+  /// read's key or the stepper's count of replacements changed.
   pub(crate) fn create_refresh<S, R>(&self, read: R) -> LoopModelRefresh<S>
   where
     S: LoopState,

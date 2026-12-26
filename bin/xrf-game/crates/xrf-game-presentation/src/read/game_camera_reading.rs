@@ -2,14 +2,13 @@ use serde::Serialize;
 use xrf_game_contract::MovementHeading;
 use xrf_game_movement::MovementCamera;
 
-/// Camera as agents read it: position in metres, unit forward in engine space, and heading and pitch in degrees as the
-/// readout shows them.
+/// Camera for agents, with the direction in engine space and the angles the readout shows.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameCameraReading {
   /// Position in metres.
   pub(crate) position_m: [f32; 3],
-  /// Unit forward.
+  /// Unit forward vector.
   pub(crate) forward: [f32; 3],
   /// Heading in degrees.
   pub(crate) heading_deg: f32,

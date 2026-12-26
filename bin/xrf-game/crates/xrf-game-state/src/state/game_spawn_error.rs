@@ -1,19 +1,19 @@
 use std::fmt;
 
-/// Reason a spawn is refused, creating nothing.
+/// Reason a spawn is refused. A refused spawn creates nothing.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameSpawnError {
-  /// The game was opened over no tree's configs.
+  /// Game opened without a tree's configs.
   NoConfigs,
-  /// `system.ltx` gives the section no class the game knows.
+  /// Section without a class known to the game in `system.ltx`.
   NoClass { section: String },
-  /// The section's class is neither a monster's nor a stalker's.
+  /// Class of neither a monster nor a stalker.
   NotCreature { section: String },
-  /// The section names no visual.
+  /// Section without a visual.
   NoVisual { section: String },
-  /// The game holds no record of its player to spawn ahead of.
+  /// Game without a record of its player to spawn ahead of.
   NoPlayer,
-  /// The registry has no free id.
+  /// Registry without a free id.
   NoFreeId,
 }
 

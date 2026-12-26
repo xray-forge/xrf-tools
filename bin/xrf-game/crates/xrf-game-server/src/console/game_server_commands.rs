@@ -14,7 +14,7 @@ use crate::console::commands::time::game_time_commands::GameTimeCommands;
 use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
 use crate::console::game_server_family::GameServerFamily;
 
-/// The server's console commands, registered by one registrar per system; presentation wraps them into its own.
+/// Console commands of the server, one registrar per system.
 pub struct GameServerCommands;
 
 impl GameServerCommands {

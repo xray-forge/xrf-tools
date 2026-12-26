@@ -1,4 +1,4 @@
-//! Callback sets: one bit per kind, set and cleared alone.
+//! Bits of callback sets.
 
 use crate::callback::callback_kind::CallbackKind;
 use crate::callback::callback_set::CallbackSet;

@@ -7,7 +7,7 @@ use crate::console::commands::inventory::game_inventory_commands::GameInventoryC
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `inventory drop` takes: the held item, and the owner dropping it.
+/// Arguments of `inventory drop`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryDropArguments {
   /// The held item's id, as inventory shows it
@@ -16,8 +16,8 @@ pub(crate) struct GameInventoryDropArguments {
   pub(crate) owner: Option<u64>,
 }
 
-/// `inventory drop <item> [owner]`, a verb of the inventory group: drops a held item through the loop, recorded and
-/// refused during replays.
+/// `inventory drop <item> [owner]`: drops a held item. Goes through the loop, so it is recorded, and refused during
+/// replays.
 pub(crate) struct GameInventoryDropCommand;
 
 impl CommandDeclaration for GameInventoryDropCommand {

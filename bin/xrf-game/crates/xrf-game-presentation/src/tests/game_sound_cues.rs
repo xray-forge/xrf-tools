@@ -24,7 +24,6 @@ fn cue(kind: SoundKind) -> SoundCue {
   }
 }
 
-/// A `system.ltx` of `text`.
 fn system(text: &str) -> ConfigFile {
   ConfigFile::parse("system.ltx", text).expect("the config reads")
 }
@@ -62,8 +61,7 @@ fn plays_the_heard_actors_steps_from_the_listener_at_the_first_person_volume() {
 
   assert!(heard.is_2d);
   assert_eq!(heard.kind, WorldSoundKind::Footstep);
-  // At the listener wherever the feet stand in the level: a 2D sound's place is from the listener, so the feet's own
-  // would pan the step by where on the level the player is.
+  // A 2D sound's position is relative to the listener, so the feet's level position would pan the step.
   assert_eq!(heard.position, [0.0; 3]);
   assert!((heard.volume - 0.9 * 0.21).abs() < 1e-6);
   assert_eq!(heard.reference, "material\\dirt\\step\\dirt1");

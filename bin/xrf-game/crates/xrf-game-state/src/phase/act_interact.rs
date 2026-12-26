@@ -8,11 +8,11 @@ use crate::state::game_searchable_holder::GameSearchableHolder;
 use crate::state::game_state::GameState;
 
 impl GameState {
-  /// Acts on what each creature whose use key was pressed looks at, in id order and once a press, as X-Ray's actor's
-  /// use key does (`CActor::ActorUse`), from its own body's eye and the holders it may search: an item it takes as the
-  /// inventory's `Take` does, a refusal logged; a holder told searched; nothing looked at, nothing. The presses are
-  /// taken, so none waits past the step; a creature without a body looks at nothing. Only a creature that asked is
-  /// looked for, so a tick casts no ray for nobody, and one off its feet reaches for nothing.
+  /// Acts on what each creature that pressed its use key looks at, once per press, in id order (`CActor::ActorUse`).
+  ///
+  /// An item is taken as the inventory's `Take` does, with a refusal logged, and a holder is reported as searched. The
+  /// look starts at the creature's own eye, so one without a body finds nothing. A knocked-down creature's presses are
+  /// dropped, and without presses no ray is cast.
   pub(crate) fn step_interact(&mut self, phase: &ActPhase, tick: u64) {
     let presses: OrderedMap<ObjectId, u8> = self.world.stores.take_requests(tick, |row| {
       (row.use_presses > 0).then(|| std::mem::take(&mut row.use_presses))

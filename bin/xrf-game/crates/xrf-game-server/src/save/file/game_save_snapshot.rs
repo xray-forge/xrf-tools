@@ -5,30 +5,29 @@ use xrf_game_state::{GameSaved, GameState, GameStateDigest};
 
 use crate::save::file::game_save_context::GameSaveContext;
 
-/// What a save copies from the loop between ticks: the tick, the parts the body keeps, and what its header says of the
-/// moment, the player, the seed and the level. Taken on the loop's thread, written on another.
+/// Copy of the state a save needs, taken on the loop's thread between ticks and written on another.
 #[derive(Debug)]
 pub(crate) struct GameSaveSnapshot {
-  /// The tick the state stands at, between the step that reached it and the next.
+  /// Tick of the state.
   pub(crate) tick: u64,
   pub(crate) saved: GameSaved,
-  /// Game milliseconds since the game's start.
+  /// Game milliseconds since the start of the game.
   pub(crate) game_ms: u64,
   /// Game seconds since midnight.
   pub(crate) time_of_day_s: f32,
   pub(crate) player: SavePlayer,
   pub(crate) seed: u64,
-  /// The level the state stands on: its name and identity, the hash of its AI map.
+  /// Name of the level and its identity, the hash of its AI map.
   pub(crate) level: SaveLevel,
 }
 
 impl GameSaveSnapshot {
-  /// Copies what a save keeps from `stepper`, between two ticks.
+  /// Copies the state of `stepper` between two ticks.
   pub(crate) fn take(stepper: &LoopStepper<GameState>) -> Self {
     Self::of(stepper.get_time().tick, stepper.get_state())
   }
 
-  /// Copies what a save keeps from `state`, standing at `tick` between two ticks.
+  /// Copies `state` at `tick`, between two ticks.
   pub(crate) fn of(tick: u64, state: &GameState) -> Self {
     let player: ObjectId = state.world.player;
 
@@ -60,8 +59,8 @@ impl GameSaveSnapshot {
     }
   }
 
-  /// Returns the header of a save of this snapshot named `name`, made by a session of `context` and written at
-  /// `written_unix_ms`, with the digest of the state it keeps.
+  /// Creates the header of a save named `name`, for a session of `context`, written at `written_unix_ms`, with the
+  /// digest of the copied state.
   pub(crate) fn create_header(&self, context: &GameSaveContext, name: &SaveName, written_unix_ms: u64) -> SaveHeader {
     SaveHeader {
       name: name.to_string(),

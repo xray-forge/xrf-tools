@@ -1,5 +1,4 @@
-//! The played level as the game opens it from the tree: its data, start and weather, and the source its visuals are
-//! read through.
+//! Level opened from the game tree, and the source of its visuals.
 
 pub(crate) mod game_level;
 pub(crate) mod game_level_registry;

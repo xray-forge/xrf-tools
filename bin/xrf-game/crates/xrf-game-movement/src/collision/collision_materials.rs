@@ -4,7 +4,7 @@ use xrf_gamemtl::GameMtlFile;
 
 use crate::collision::collision_material::CollisionMaterial;
 
-/// What each game material does to the actor crashing on it, by the material id the level's faces name.
+/// Effect of each game material on a crashing actor, by the material id of the level's faces.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(transparent)]
 pub struct CollisionMaterials {
@@ -23,12 +23,12 @@ impl CollisionMaterials {
     }
   }
 
-  /// Creates the table of `materials` by id, for tests and tools.
+  /// Creates a table of `materials` by id, for tests and tools.
   pub fn new(materials: BTreeMap<u16, CollisionMaterial>) -> Self {
     Self { materials }
   }
 
-  /// Returns material `id`'s, [`CollisionMaterial::UNKNOWN`] for one the library lacks.
+  /// Returns material `id`, or [`CollisionMaterial::UNKNOWN`] for one missing from the library.
   pub fn get(&self, id: u16) -> CollisionMaterial {
     self.materials.get(&id).copied().unwrap_or(CollisionMaterial::UNKNOWN)
   }

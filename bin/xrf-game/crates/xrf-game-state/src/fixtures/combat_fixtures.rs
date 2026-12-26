@@ -1,5 +1,5 @@
-//! An armed test game: a rifle, its two ammo types and a stalker section, the player a creature, and stalkers standing
-//! to shoot it, shared by the combat and script tests.
+//! Armed test game with a rifle, its two ammo types and stalkers to shoot at the player, shared by the combat and
+//! script tests.
 
 use std::sync::Arc;
 
@@ -28,7 +28,7 @@ use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// The sections of a rifle and its two ammo types.
+/// Sections of a rifle and its two ammo types.
 const SYSTEM: &str = "\
 [wpn_ak74]
 class = WP_AK74
@@ -38,7 +38,7 @@ class = WP_AK74
 [ammo_5.45x39_ap]
 ";
 
-/// The stalker every fixture creature is, taking every hit whole.
+/// Stalker section of every fixture creature, which takes every hit whole.
 pub const STALKER_DEFINITIONS: &str = "\
 [creature.stalker]
 health = stalker
@@ -46,8 +46,8 @@ health = stalker
 [creature_health.stalker]
 ";
 
-/// The rifle fired at 600 rounds a minute with the sound [`SHOT`], and its two ammo types, for the sections of a
-/// `system.ltx` naming them. The hud it names is [`RIFLE_HUD`], or a test's own.
+/// Rifle firing 600 rounds a minute with the sound [`SHOT`], and its two ammo types, for a `system.ltx` with their
+/// sections. Its HUD is [`RIFLE_HUD`] or a test's own.
 pub const RIFLE_DEFINITIONS: &str = "\
 [weapon.wpn_ak74]
 kind = magazined
@@ -83,7 +83,7 @@ wear_factor = 1
 wear_factor = 1
 ";
 
-/// The rifle's hud, whose hands draw it in half a second.
+/// HUD of the rifle, whose hands draw it in half a second.
 pub const RIFLE_HUD: &str = "
 [weapon_hud.wpn_ak74_hud]
 visual = weapons\\wpn_ak74_hud
@@ -94,20 +94,21 @@ motions.holster.motion = hand_hide
 motions.reload.motion = hand_reload
 ";
 
-/// The sound the rifle fires with, which no creature hears until a test gives it a range.
+/// Sound of the rifle's shots, which no creature hears until a test gives it a range.
 #[cfg(test)]
 pub(crate) const SHOT: &str = "weapons\\ak74_shot";
 
 /// Ticks to run an attack: a draw, then six pulls.
 pub(crate) const ATTACK_TICKS: u64 = 60 + 6 * AttackOrder::PERIOD;
 
-/// The fixture's game armed: the rifle's configs and items, the fixture's skeletons, the stalker section's health, and
-/// the player a creature at full health wearing the fixture's visual, standing unturned at the origin.
+/// Creates the armed test game: the rifle's configs and items, the fixture's skeletons and the stalker's health.
+///
+/// The player is a creature at full health with the fixture's visual, standing unturned at the origin.
 pub fn armed_state() -> GameState {
   arm_game(state())
 }
 
-/// The game of [`armed_state`] with the player on foot on the walking state's floor.
+/// Creates the game of [`armed_state`] with the player on foot on the walking state's floor.
 pub fn armed_walking_state() -> GameState {
   arm_game(walking_state())
 }
@@ -187,7 +188,7 @@ fn arm_game(mut game: GameState) -> GameState {
   game
 }
 
-/// Gives `owner` the rifle loaded with `rounds` in its hands.
+/// Gives `owner` the rifle in hand, loaded with `rounds`.
 pub fn arm(game: &mut GameState, (owner, rounds): (ObjectId, u16)) {
   let (mut inventory, objects) = edit_inventory(game);
   let rifle: ObjectId = inventory.give(objects, owner, "wpn_ak74").expect("given");
@@ -201,7 +202,7 @@ pub fn arm(game: &mut GameState, (owner, rounds): (ObjectId, u16)) {
     },
   );
 
-  // The player takes what it is given in hand; a stalker must be told to.
+  // The player equips what it is given; a stalker does not by itself.
   if game.get_inventory().get_active_slot(owner) != InventoryConfig::RIFLE_SLOT {
     let (mut inventory, objects) = edit_inventory(game);
 
@@ -211,13 +212,13 @@ pub fn arm(game: &mut GameState, (owner, rounds): (ObjectId, u16)) {
   }
 }
 
-/// Stands an online stalker at full health where its eye looks at the player's chest through the fixture's spine box,
-/// which stands 1 m up and 1 m ahead of the player's feet, from 4 m off; answers its id.
+/// Adds an online stalker at full health, 4 m from the player, and returns its id. Its eye looks at the player's chest
+/// through the fixture's spine box, 1 m up and 1 m ahead of the player's feet.
 pub fn add_shooter(game: &mut GameState) -> ObjectId {
   add_shooter_at(game, 0.0)
 }
 
-/// Stands an online stalker at full health as [`add_shooter`] does, `aside` metres to the side; answers its id.
+/// Adds a stalker as [`add_shooter`] does, `aside` metres to the side, and returns its id.
 pub(crate) fn add_shooter_at(game: &mut GameState, aside: f32) -> ObjectId {
   let stalker: ObjectId = game
     .world
@@ -242,7 +243,7 @@ pub(crate) fn add_shooter_at(game: &mut GameState, aside: f32) -> ObjectId {
   stalker
 }
 
-/// Orders `stalker` to attack the player and runs the attack's ticks, answering its events.
+/// Orders `stalker` to attack the player, runs the attack's ticks and returns its events.
 pub fn attack(stepper: &mut SyncTestStepper, stalker: ObjectId) -> Vec<GameEvent> {
   stepper.run(
     [GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {

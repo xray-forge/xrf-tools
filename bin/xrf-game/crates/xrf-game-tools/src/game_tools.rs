@@ -19,20 +19,20 @@ use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirector
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::screenshot::game_screenshots::GameScreenshots;
 
-/// The developer tools the game is assembled with, in one place: their state (open panels, process memory), which
-/// each part it creates shares, and the parts the root assembles: the console with the tools' commands, the screenshot
-/// writer, the control endpoint's layer and the overlay's console in every run, and the overlay's developer half in a
-/// development run only.
+/// Developer tools the root assembles the game with: their shared state, and a constructor for each part.
+///
+/// The console, screenshot writer and control layer are the same in every run. A release run's overlay has only the
+/// console.
 #[derive(Default)]
 pub struct GameTools {
   pub(crate) state: Rc<RefCell<GameToolsState>>,
 }
 
 impl GameTools {
-  /// Creates the game's console: presentation's commands, the server's among them, wrapped into the tools' with their
-  /// own beside them (`GameToolsConsole`), every run alike, so a release run lists every command too; `log level`
-  /// sets `log_levels`. Each command a declaration exposes to agents is its own system's (`camera pose` the camera
-  /// group's), described from its declaration (`GameDescriber`); so is `screenshot`, presentation's.
+  /// Creates the game's console: presentation's commands, the server's among them, with the tools' own beside them.
+  ///
+  /// Every run registers every command, so a release run also lists the development ones. `log level` sets
+  /// `log_levels`.
   pub fn create_console(&self, log_levels: Arc<LogLevels>) -> GameConsole {
     GameConsole::new(
       log_levels,
@@ -43,8 +43,10 @@ impl GameTools {
     )
   }
 
-  /// Starts the screenshot writer filing into `screenshots`, the game's screenshot taker in every run, which wakes the
-  /// main thread through `waker` as each shot is answered and ends with play.
+  /// Starts the screenshot writer, which files into `screenshots` and wakes the main thread through `waker` after each
+  /// shot.
+  ///
+  /// It serves every run and ends when dropped.
   ///
   /// # Errors
   ///
@@ -60,21 +62,23 @@ impl GameTools {
     )))
   }
 
-  /// Creates the control endpoint's layer for `endpoint`, ready once a game started at launch is played when
-  /// `is_starting`, its waits watching `log` (`GameControlLayer`).
+  /// Creates the control layer for `endpoint`, with waits watching `log`.
+  ///
+  /// With `is_starting`, readiness waits until the game started at launch is played.
   pub fn create_control(&self, endpoint: GameEndpoint, is_starting: bool, log: GameWaitLog) -> GameControlLayer {
     GameControlLayer::new(endpoint, is_starting, log, Rc::clone(&self.state))
   }
 
-  /// The signatures of the reads the control endpoint's layer answers, in the order it lists them, every run alike:
-  /// what the game's description writes of them (`GameDescriber`).
+  /// Lists the signatures of the control endpoint's reads in order, for the game's description; they are the same in
+  /// every run.
   pub fn list_reads() -> Vec<CommandSignature> {
     GameReads::default().list_signatures()
   }
 
-  /// Creates the overlay's tools half, its drawer showing `log`, lent to the game's overlay through its hooks: the
-  /// developer tools' whole for a development run (`is_development`); a release run's is the console's half alone, the
-  /// drawer and its keys with no readouts, menu bar, panels or drawing into the view, its development lines refused.
+  /// Creates the tools' half of the overlay, with a drawer showing `log`.
+  ///
+  /// A development run (`is_development`) gets the whole tools. A release run gets only the drawer and its keys,
+  /// without readouts, menu bar, panels or drawings, and its development lines are refused.
   pub fn create_overlay(&self, log: Arc<LogTail>, is_development: bool) -> Box<dyn GameOverlayTools> {
     if is_development {
       Box::new(GameToolsOverlay::new(log, Rc::clone(&self.state)))

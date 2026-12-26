@@ -1,11 +1,11 @@
-/// Hook point kind, as scripts see it beside the name.
+/// Kind of a hook point, as scripts see it beside the name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum HookKind {
-  /// Notified afterwards in id order; cannot change anything.
+  /// Notified after the step in id order; cannot change anything.
   Event,
-  /// Asked before an action; may refuse it, and allow one the game's rule refuses where it is told the rule's answer.
+  /// Called before an action, which it may refuse; it may also allow a refused one when it receives the game's answer.
   Guard,
-  /// Given a value; may change it.
+  /// Receives a value and may change it.
   Modifier,
   /// Condlist condition (`=name(...)`, `!name(...)`).
   Condition,

@@ -18,7 +18,7 @@ pub(crate) mod values;
 #[cfg(test)]
 mod tests;
 
-// The derive's expansion names `::xrf_game_command`, which this crate's tests derive under too.
+// The derives expand to `::xrf_game_command`, also in this crate's tests.
 extern crate self as xrf_game_command;
 
 pub use xrf_game_command_derive::{CommandAnswer, CommandArguments};

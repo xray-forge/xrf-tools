@@ -1,7 +1,7 @@
 use crate::session::record::game_replay_part::GameReplayPart;
 
-/// A load a recording kept: between ticks at `tick` it put in place the state whose whole save file `save` holds, and
-/// the session stepped on as `after` records, from the tick that state was saved at.
+/// Recorded load: at `tick` the state of the save file `save` replaced the session's, and `after` holds what followed,
+/// from the tick of that save.
 #[derive(Debug)]
 pub(crate) struct GameRecordedLoad {
   pub(crate) tick: u64,

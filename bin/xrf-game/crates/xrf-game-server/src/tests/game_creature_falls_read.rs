@@ -13,7 +13,6 @@ use crate::read::falls::game_creature_falls_read::GameCreatureFallsRead;
 use crate::read::falls::game_creature_falls_report::GameCreatureFallsReport;
 use crate::read::game_read::GameRead;
 
-/// Steps `stepper` until its walker is in `state`, ten seconds at most, and reads it there.
 fn read_when(stepper: &mut SyncTestStepper, state: GameCreatureFallState) -> GameCreatureFall {
   for _ in 0..(10.0 / STEP.as_secs_f32()) as usize {
     let report: GameCreatureFallsReport = GameCreatureFallsRead::PANEL.read(stepper);

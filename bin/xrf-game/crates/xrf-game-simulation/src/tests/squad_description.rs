@@ -3,7 +3,6 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 use crate::squad::squad_description::SquadDescription;
 use crate::squad::squad_size::SquadSize;
 
-/// Reads `[squad]` from `text`, with its issues.
 fn read(text: &str) -> (Option<SquadDescription>, ConfigIssues) {
   let file: ConfigFile = ConfigFile::parse("squads.ltx", text).expect("reads");
   let mut issues: ConfigIssues = ConfigIssues::default();

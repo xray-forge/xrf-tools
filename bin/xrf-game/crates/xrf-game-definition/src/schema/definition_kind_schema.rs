@@ -1,9 +1,9 @@
 use crate::schema::definition_schema::DefinitionSchema;
 
-/// A kind of definition and what its definitions hold.
+/// Kind of definition and its schema.
 #[derive(Clone, Copy, Debug)]
 pub struct DefinitionKindSchema {
-  /// The word headers name the kind by.
+  /// Word that names the kind in headers.
   pub name: &'static str,
   pub schema: &'static DefinitionSchema,
 }

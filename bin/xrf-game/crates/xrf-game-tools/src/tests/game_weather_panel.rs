@@ -20,10 +20,8 @@ use crate::devtools::game_panel_source::GamePanelSource;
 use crate::devtools::game_weather_panel::GameWeatherPanel;
 use crate::tests::fixtures::{StubView, console, create_lent, lend_play, names};
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// View double reporting weather at 09:30 between the 09:00 and 10:00 keyframes with `fx_rain` playing.
 struct ReportingView;
 
 impl GameWeatherView for ReportingView {
@@ -52,7 +50,6 @@ impl GameWeatherView for ReportingView {
   }
 }
 
-/// Creates a level offering two of three game cycles, the second asked to play, with one effect.
 fn create_weather() -> GameWeather {
   let mut weather: GameWeather = GameWeather::new(GameWeatherNames {
     offered: names(&["w_clear1", "w_rain1"]),
@@ -65,8 +62,6 @@ fn create_weather() -> GameWeather {
   weather
 }
 
-/// Fills the panel with `game_loop` and `weather` running or none and `view` reporting, lending the published loop pace
-/// as a build lends it from its presentation status.
 fn fill(
   panel: &mut GameWeatherPanel,
   game: Option<(&GameLoop<GameState>, &GameWeather)>,
@@ -86,7 +81,6 @@ fn fill(
   panel.get_view_mut().get_weather_mut().clone()
 }
 
-/// Starts a loop over the test field and returns once its first frame came.
 fn start_loop() -> GameLoop<GameState> {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
   let game: GameLoop<GameState> = GameLoop::start(

@@ -21,17 +21,17 @@ use crate::import::definition_text::DefinitionText;
 use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
 
-/// Every creature section being read, with the definitions they share.
+/// Import of every creature section, with the definitions creatures share.
 pub(crate) struct CreatureImport<'a> {
   creatures: Vec<ImportedCreature<'a>>,
-  /// What creatures are made of, in the order it is written.
+  /// Parts creatures are made of, in the order they are written.
   parts: Vec<CreaturePart>,
 }
 
 impl<'a> CreatureImport<'a> {
   const HEALTH: &'static str = "health";
 
-  /// Reads every section of `system` whose class makes a creature. Sections alike in a part share its definition.
+  /// Reads every section of `system` whose class makes a creature. Sections with an equal part share its definition.
   pub(crate) fn read_all(system: &'a Ltx, notes: &'a mut Vec<DefinitionImportNote>) -> Vec<DefinitionText> {
     let objects: ObjectSections<'a> = ObjectSections::read(system, AlifeClass::is_creature, notes);
     let mut sections: CreatureSections<'a> = CreatureSections::new(system, notes);
@@ -47,7 +47,7 @@ impl<'a> CreatureImport<'a> {
     import.write(&mut sections)
   }
 
-  /// Lists what creatures are made of, with how each part is read.
+  /// Lists the parts creatures are made of, each with its reader.
   fn list_parts() -> Vec<CreaturePart> {
     let create = |field: &'static str, path: &'static str, read: CreaturePartReader| CreaturePart {
       field,
@@ -64,7 +64,7 @@ impl<'a> CreatureImport<'a> {
       create(
         "perception",
         "creatures/perception.ltx",
-        // The player notices for itself.
+        // The player perceives for itself.
         |sections, name, section, class| {
           (*class != AlifeClass::SeActor).then(|| CreaturePerceptionImport::read(sections, name, section))
         },
@@ -83,7 +83,7 @@ impl<'a> CreatureImport<'a> {
     ]
   }
 
-  /// Reads one creature. What it shares takes the name of its health, or its own.
+  /// Reads one creature. Its shared definitions take the name of its health, or else its own.
   fn read(&mut self, sections: &mut CreatureSections<'a>, object: &ObjectSection<'a>) {
     let section: &'a Section = object.section;
     let shared_name: Option<String> = CreatureHealthImport::get_name(section);
@@ -113,7 +113,7 @@ impl<'a> CreatureImport<'a> {
     });
   }
 
-  /// Writes the creatures and what they name, each kind in a file of its own.
+  /// Writes the creatures and the definitions they name, one file for each kind.
   fn write(self, sections: &mut CreatureSections<'_>) -> Vec<DefinitionText> {
     let mut creatures: DefinitionText = DefinitionText::new("creatures/creatures.ltx");
     let mut immunities: DefinitionText = DefinitionText::new("creatures/immunities.ltx");

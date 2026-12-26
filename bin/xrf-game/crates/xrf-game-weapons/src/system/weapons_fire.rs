@@ -15,9 +15,10 @@ use crate::system::holder_context::HolderContext;
 use crate::system::weapons::Weapons;
 
 impl Weapons<'_> {
-  /// `CWeaponMagazined::state_Fire`: while rounds are left, the timer has run out, the trigger is held or the pull's
-  /// first shot is owed, and the queue is not full, fires a round and waits the mode's time; once the timer runs out
-  /// with nothing to fire, the pull stops. Each shot's misfire chance is as `misfire` leaves it.
+  /// Fires the rounds that are due and stops the pull when nothing is left to fire (`CWeaponMagazined::state_Fire`).
+  ///
+  /// A round fires while rounds are left, the shot timer has run out, the trigger is held or the first shot is still
+  /// due, and the mode allows more shots. `misfire` modifies the misfire chance of each shot.
   pub(crate) fn update_fire(
     &mut self,
     hand: &mut WeaponHand,
@@ -58,8 +59,8 @@ impl Weapons<'_> {
     }
   }
 
-  /// `StopShooting`: the trigger let go, and the weapon idles at once unless a shot's motion plays out first;
-  /// `FireEnd` tells the recoil its pull stopped.
+  /// Stops the pull and tells the recoil (`StopShooting`, `FireEnd`). The weapon idles at once unless the motion of its
+  /// shot plays out first.
   fn stop_shooting(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     if hand.motion.is_none() || !self.is_full_shot_motion(config) {
       self.switch_state(hand, WeaponState::Idle, context);
@@ -72,10 +73,11 @@ impl Weapons<'_> {
     }
   }
 
-  /// One shot, `CheckForMisfire`, `OnShot` and `FireTrace`: the misfire drawn against the condition's chance as the
-  /// `misfire` hook leaves it, the shot's sound, motion and recoil, then the round spent, the weapon worn by the shot's
-  /// wear times the round's `impair`, and the round's bullets handed on, a jammed shot's too. Answers whether the shot
-  /// jammed the weapon.
+  /// Fires one round and returns whether it jammed the weapon (`CheckForMisfire`, `OnShot`, `FireTrace`).
+  ///
+  /// The misfire is drawn against the chance from the `misfire` hook. The shot spends the round, wears the weapon by
+  /// its own wear times the round's `impair`, and emits its sound, motion, recoil and bullets. A jammed shot fires its
+  /// bullets too.
   fn fire_round(
     &mut self,
     hand: &mut WeaponHand,
@@ -119,7 +121,7 @@ impl Weapons<'_> {
       .map_or("", String::as_str);
     let ammo: Cow<'_, AmmoDefinition> = configs.get_ammo(section);
 
-    // Only a holder with a view of its own kicks, as only the actor's camera carries `CWeaponShotEffector`.
+    // X-Ray plays `CWeaponShotEffector` only on the actor's camera, so a holder without a view has no recoil.
     if context.view.is_some() {
       self.kick(hand, config, &ammo, context.random);
     }
@@ -136,11 +138,11 @@ impl Weapons<'_> {
     is_misfired
   }
 
-  /// `FireTrace` and `FireBullet`'s share of a shot: the round's bullets leave the holder's eye along its aim with the
-  /// dispersion of the weapon worn to
-  /// `condition` by this shot plus the holder's share, not the crosshair's eased one, as `GetFireDispersion` gives it;
-  /// the weapon's speed, hit power at the holder's difficulty, impulse and range by the round's factors, the
-  /// round's piercing by the weapon's, and the weapon's chance to hit the player.
+  /// Fires the bullets of a round from the holder's eye along its aim (`FireTrace` and part of `FireBullet`).
+  ///
+  /// The dispersion is that of the weapon at `condition`, already worn by this shot, plus the holder's share and not
+  /// the crosshair's eased value (`GetFireDispersion`). The factors of the round scale the weapon's speed, impulse,
+  /// range and hit power at the holder's difficulty. The weapon's factor scales the round's piercing.
   fn fire_trace(
     &self,
     hand: &WeaponHand,

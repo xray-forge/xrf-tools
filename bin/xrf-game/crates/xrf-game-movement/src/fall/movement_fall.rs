@@ -19,16 +19,18 @@ use crate::movement_context::MovementContext;
 use crate::mover::Mover;
 
 impl Movement {
-  /// Metres over or under the AI map's floor at which one that landed steps onto it, as the map and the level's faces
-  /// differ by centimetres and a crate's edge by more.
+  /// Metres over or under the AI map's floor within which a landed creature steps onto it.
+  ///
+  /// The map and the level's faces differ by centimetres, a crate's edge by more.
   pub(crate) const LANDING_STEP: f32 = 0.3;
 
-  /// Seconds one that landed on what the map does not cover stands there before it hops down.
+  /// Seconds a creature stands on what the map does not cover before it hops down.
   pub(crate) const PERCH_TIME: f32 = 0.3;
 
-  /// Falls the context's creature through the physics world, off the AI map from the step that takes its launch until
-  /// ground holds it. It then walks on from the map's floor there, or stands a moment on what it landed on and hops
-  /// down to the map. Meanwhile its record keeps the node it left.
+  /// Moves the context's creature one step through its fall, from the step that takes its launch until ground holds it.
+  ///
+  /// On the map's floor it then walks on. On anything else it stands for a moment and hops down to the map. Its record
+  /// keeps the node it left meanwhile.
   pub(crate) fn step_fall(time: &LoopTime, mut context: MovementContext<'_>) -> XrfResult<()> {
     let MovementContext { id, heading, .. } = context;
     let place: ObjectPlace = Self::get_place(context.objects, id)?;
@@ -53,7 +55,7 @@ impl Movement {
     };
 
     match launch {
-      // Thrown again, it falls anew, wherever it stood.
+      // A creature launched again starts a new fall.
       Some(launch) => {
         context.mover.velocity += launch;
         context.mover.fall.perch = 0.0;
@@ -128,7 +130,7 @@ impl Movement {
 
     if is_on_map {
       Self::stand(&mut context, fallen);
-      // It walks on at the speed it landed with, and slows down as its controller asks.
+      // It walks on at its landing speed and slows down as its controller asks.
       context.mover.velocity = velocity.with_y(0.0);
     } else {
       context.mover.velocity = Vec3::ZERO;
@@ -139,7 +141,8 @@ impl Movement {
     Ok(())
   }
 
-  /// Hops the context's creature, standing at `feet`, toward the map; `false` where it tried enough or has nowhere to.
+  /// Hops the context's creature from `feet` toward the map, or returns `false` when it has no attempts left or nowhere
+  /// to hop.
   fn hop(context: &mut MovementContext<'_>, character: &CharacterControllerSettings, feet: Vec3) -> XrfResult<bool> {
     let attempt: u32 = context.mover.fall.hops;
     let Some(floor) = context.floor.filter(|_| attempt < Hop::MOST) else {
@@ -155,8 +158,8 @@ impl Movement {
     Ok(true)
   }
 
-  /// Ends the fall of the context's creature at `place`: on the map's floor there, or where it is off the map, where
-  /// its ways fail.
+  /// Ends the fall of the context's creature on the map's floor at `place`, or at `place` itself off the map, where its
+  /// paths fail.
   fn stand(context: &mut MovementContext<'_>, place: ObjectPlace) {
     let ground: Option<NavFloorLocation> = Self::find_landing(context.floor, place.position);
 
@@ -171,20 +174,20 @@ impl Movement {
     Self::walk_on(context.mover, Vec3::ZERO);
   }
 
-  /// Returns where one landed at `feet` stands on `floor`.
+  /// Returns the place on `floor` of a creature landed at `feet`.
   pub(crate) fn find_landing(floor: Option<&dyn NavFloor>, feet: Vec3) -> Option<NavFloorLocation> {
     floor.and_then(|floor| floor.find_landing(feet))
   }
 
-  /// Ends `mover`'s fall: it walks the AI map from now on, going at `velocity`.
+  /// Ends `mover`'s fall and has it walk the AI map at `velocity`.
   fn walk_on(mover: &mut Mover, velocity: Vec3) {
     mover.mode = MovementMode::NavWalk;
     mover.velocity = velocity;
     mover.fall = FallState::default();
   }
 
-  /// Stands creature `id`, gone while `mover` fell, back where it left the map: nothing falls offline, and online again
-  /// it walks.
+  /// Moves creature `id` back to where it left the map when it went offline during `mover`'s fall, as nothing falls
+  /// offline.
   pub(crate) fn end_fall(id: ObjectId, mover: &Mover, objects: &mut ObjectRegistry) {
     if matches!(mover.mode, MovementMode::Falling | MovementMode::Down)
       && let Some(place) = objects.get_place(id)

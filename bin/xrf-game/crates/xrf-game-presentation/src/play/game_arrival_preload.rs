@@ -10,21 +10,22 @@ use xrf_world::WorldObjectModel;
 use crate::render::game_view::GameView;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
-/// The models of the objects that come online where a jump to a level preloaded arrives, read into its scene ahead of
-/// the jump (`World::preload_models`): the loop's arrival model, subscribed from the first follow, each object's model
-/// named as the objects provider will name it and read once.
+/// Reads ahead the models of objects that come online where a jump to a preloaded level arrives.
+///
+/// It subscribes to the loop's arrival model at the first follow, and reads each model into the level's scene once
+/// (`World::preload_models`).
 pub(crate) struct GameArrivalPreload {
-  /// Level preloaded.
+  /// Name of the preloaded level.
   level: String,
   subscription: Option<LoopSubscription<GameArrivalModel>>,
-  /// The arrival model last read, so each is read once.
+  /// Arrival model last read, so each is read once.
   read: Option<Arc<LoopModel<GameArrivalModel>>>,
-  /// Models read ahead, so a later arrival reads only new ones.
+  /// Models already read ahead.
   preloaded: HashSet<WorldObjectModel>,
 }
 
 impl GameArrivalPreload {
-  /// Follows level `name`, just preloaded.
+  /// Creates the preload of level `name`.
   pub(crate) fn new(name: &str) -> Self {
     Self {
       level: name.to_owned(),
@@ -34,8 +35,7 @@ impl GameArrivalPreload {
     }
   }
 
-  /// Reads into `scene` of `view` the models of the latest arrival model of `simulation`'s loop not read yet,
-  /// subscribing on the first call.
+  /// Reads the new models of the loop's latest arrival model into `scene` of `view`, subscribing on the first call.
   pub(crate) fn follow(
     &mut self,
     view: &GameView,
@@ -70,8 +70,9 @@ impl GameArrivalPreload {
     }
   }
 
-  /// Forgets the models read ahead and the loop's arrival model, as the level shows: its shown scene lets go of those
-  /// no object takes, so once hidden again its arrival's models are read afresh.
+  /// Forgets the read models and the arrival model once the level shows.
+  ///
+  /// The shown scene releases models no object uses, so they must be read again after the level is hidden.
   pub(crate) fn forget(&mut self) {
     self.subscription = None;
     self.read = None;

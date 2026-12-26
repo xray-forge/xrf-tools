@@ -6,8 +6,7 @@ use xrf_game_presentation::{GameCameraReading, GameScreenshotKind, GameScreensho
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 
-/// Creates the metadata of a `kind` shot on `shore` at tick 597 with no frame reported: every field set, or null when
-/// unknown.
+/// Creates the metadata of a `kind` shot on `shore` at tick 597, without a frame report.
 pub(crate) fn screenshot_metadata(kind: GameScreenshotKind) -> GameScreenshotMetadata {
   GameScreenshotMetadata {
     kind: kind.get_name(),

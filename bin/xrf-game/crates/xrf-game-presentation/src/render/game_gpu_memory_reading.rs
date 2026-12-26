@@ -1,25 +1,25 @@
 use serde::Serialize;
 use xrf_renderer_contract::{RenderMemoryReport, RenderMemorySection};
 
-/// What the renderer holds on the GPU as agents read it, every figure named in bytes, as [`RenderMemoryReport`] keeps
-/// it. Each figure is null where the backend or driver says nothing.
+/// Renderer's GPU memory for agents, from [`RenderMemoryReport`].
+///
+/// A figure is null when the backend or driver does not report it.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameGpuMemoryReading<'a> {
-  /// The GPU's own memory.
+  /// Dedicated memory of the GPU.
   pub(crate) total_bytes: Option<u64>,
-  /// Of it, what the system lets this process hold now.
+  /// Part of it the system currently lets this process use.
   pub(crate) budget_bytes: Option<u64>,
-  /// What the process holds there, everything counted.
+  /// Memory the process uses there, of every kind.
   pub(crate) used_bytes: Option<u64>,
-  /// What the GPU allocator holds allocated for everything the renderer made.
+  /// Memory allocated for the renderer's resources.
   pub(crate) allocated_bytes: Option<u64>,
-  /// What it reserved in its blocks.
+  /// Memory the allocator reserved in its blocks.
   pub(crate) reserved_bytes: Option<u64>,
-  /// The most it held allocated since the renderer started.
+  /// Highest allocated memory since the renderer started.
   pub(crate) peak_allocated_bytes: Option<u64>,
-  /// What it holds allocated by the names the resources were made under, the largest first, each with its `bytes` and
-  /// `count`.
+  /// Allocated memory by resource name, largest first, each with its `bytes` and `count`.
   pub(crate) sections: &'a [RenderMemorySection],
 }
 

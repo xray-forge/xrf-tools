@@ -1,5 +1,4 @@
-//! Holds what a crash says: the whole report for its file, and for the dialog the cause, the panic cut to its first
-//! lines and where the report is.
+//! Text of a crash report, for its file and for the dialog.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};

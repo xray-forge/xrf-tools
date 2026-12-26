@@ -1,6 +1,5 @@
 use crate::game_setting_help::GameSettingHelp;
 
-/// Lists `help`'s lines for the setting at `path`.
 fn list_lines(path: &str) -> Vec<String> {
   GameSettingHelp::list_lines(path).expect("a setting")
 }

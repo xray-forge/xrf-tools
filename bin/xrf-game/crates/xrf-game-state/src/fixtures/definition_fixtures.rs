@@ -2,7 +2,7 @@ use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, D
 
 use crate::spawn::game_definitions::GameDefinitions;
 
-/// Reads everything `definitions` defines, without an issue.
+/// Reads `definitions` and asserts that they have no issue.
 pub fn read_definitions(definitions: &str) -> GameDefinitions {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
     files: vec![DefinitionSource {

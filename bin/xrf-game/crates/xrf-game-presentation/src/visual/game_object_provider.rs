@@ -24,43 +24,41 @@ use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_player_hud::GamePlayerHud;
 
-/// World provider of online A-Life objects from the loop frames: each unheld object wearing a visual, keyed by id and
-/// picked by slot and stood as `GameObjectVisuals` says, a creature in the visual it is hit in; the player, seen in
-/// first person, is not. Its revision hashes what stands and how, and where static objects stand, once per tick, so the
-/// world merges only when objects switch, are created, change dress, a static one moves, or one is picked up or
-/// dropped. Movable objects are drawn between the two latest ticks, as the actor view is, and a creature that walks
-/// plays the cycle the loop chose for it, held still while the game is paused, or lies by the bones its fall left.
-/// Given a player hud, the hands and the firearm drawn stand in first person over them, the weapon section counted in
-/// the revision, with what its shots leave at the muzzle. Living creatures that walk and the player's shots bend the
-/// grass. None of it reaches game state. One is made for each level shown, and declares each object's teleport since
-/// the frame it drew before. It answers only frames of its own level, so a scene let go keeps the objects it stood
-/// with, and the level left draws none of the next while the view swaps them.
+/// Provides the online A-Life objects of one level to the world from the loop's frames.
+///
+/// It draws every object that is not held and has a visual (`GameObjectVisuals`), except the player, and a player HUD's
+/// hands, weapon and shot effects. Movable objects are interpolated between the two latest ticks. Walking creatures
+/// play the loop's cycle, and fallen ones are posed by their bones.
+///
+/// The world merges the objects again only when the revision changes, computed once per tick (`get_revision`). Frames
+/// of another level are not answered, so a released scene keeps its objects.
 pub(crate) struct GameObjectProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   object_visuals: Arc<GameObjectVisuals>,
   cycles: GameCreatureCycles,
-  /// The player's first-person hands and weapon, drawn over the objects; `None` draws none.
+  /// First-person hands and weapon; `None` draws none.
   player_hud: Option<Arc<GamePlayerHud>>,
-  /// Tick of the last computed revision (`u64::MAX` before any) and that revision. Only the render thread reads the
-  /// snapshots, so both are written together.
+  /// Tick of the last computed revision, `u64::MAX` before any, and the revision itself.
+  ///
+  /// Only the render thread reads the snapshots, so the two are always written together.
   seen_tick: AtomicU64,
   seen_revision: AtomicU64,
-  /// The latest frame of the last read drawn, which a teleport is told since; `None` before the first.
+  /// Latest frame of the last drawn read, against which teleports are declared; `None` before the first.
   drawn: Mutex<Option<Arc<LoopFrame<GameFrame>>>>,
-  /// The bones of those off their feet as last drawn; only the render thread reads and writes them.
+  /// Drawn bones of fallen creatures, used only by the render thread.
   fallen: Mutex<GameFallenPoses>,
-  /// Levels entered (`GameFrame::level_entered`) when the level it shows was, as its first simulated frame said or the
-  /// provider of the level shown before plus one.
+  /// Count of entered levels (`GameFrame::level_entered`) at the level shown.
+  ///
+  /// It comes from the first simulated frame, or is one past the previous level's provider.
   level: AtomicU64,
-  /// Saves put in place (`LoopFrame::restores`) as of the frame `level` was read by; `u64::MAX` before any. A save
-  /// goes in place on the level shown, counting the levels it entered as its game did, so a new count binds the level
-  /// anew.
+  /// Count of restores (`LoopFrame::restores`) at the frame `level` was read from; `u64::MAX` before any.
+  ///
+  /// A restored save keeps its own count of entered levels, so a new restore reads `level` again.
   restores: AtomicU64,
 }
 
 impl GameObjectProvider {
-  /// Creates a provider of online objects from `snapshots`, drawn as `object_visuals` says, of the level its first
-  /// simulated frame stands on.
+  /// Creates a provider of `snapshots`' objects, for the level of the first simulated frame.
   pub(crate) fn new(snapshots: Arc<LoopSnapshots<GameFrame>>, object_visuals: Arc<GameObjectVisuals>) -> Self {
     Self {
       snapshots,
@@ -76,8 +74,9 @@ impl GameObjectProvider {
     }
   }
 
-  /// The same provider of the level entered after the one `before` shows, answering the frames still published of that
-  /// level as waiting.
+  /// Makes this the provider of the level entered after that of `before`.
+  ///
+  /// Until its first frame is published, it answers as waiting.
   pub(crate) fn following(self, before: &Self) -> Self {
     let restores: u64 = before.restores.load(Ordering::Acquire);
 
@@ -91,7 +90,7 @@ impl GameObjectProvider {
     self
   }
 
-  /// The same provider drawing the player's first-person hands and weapon as `player_hud` places them.
+  /// Adds the first-person hands and weapon of `player_hud`.
   pub(crate) fn with_player_hud(self, player_hud: Arc<GamePlayerHud>) -> Self {
     Self {
       player_hud: Some(player_hud),
@@ -99,8 +98,9 @@ impl GameObjectProvider {
     }
   }
 
-  /// Returns the revision at `latest`'s tick, computed once per tick and stable while nothing that stands changes or a
-  /// static object moves.
+  /// Returns the revision at `latest`'s tick, computed once per tick.
+  ///
+  /// It changes when a drawn object, its look or the place of a static one does.
   fn get_revision(&self, latest: &LoopFrame<GameFrame>) -> u64 {
     if self.seen_tick.load(Ordering::Relaxed) == latest.tick {
       return self.seen_revision.load(Ordering::Relaxed);
@@ -141,7 +141,7 @@ impl GameObjectProvider {
     revision
   }
 
-  /// Feeds `hasher` what stands for `pose`: its id, visual, posing cycle, group, mobility and whether it walks.
+  /// Hashes the id, visual, idle cycle, group and mobility of `pose`, and whether it walks.
   fn hash_visual(hasher: &mut FxHasher, pose: &GamePose, object_visual: &GameObjectVisual) {
     hasher.write_u64(pose.id.get_raw());
     object_visual.group.map(|group| group.get_index()).hash(hasher);
@@ -151,15 +151,14 @@ impl GameObjectProvider {
     object_visual.pose.hash(hasher);
   }
 
-  /// Returns the display transform where `pose` stands: `CGameObject::net_Spawn`'s `XFORM` in renderer space.
+  /// Returns the transform of `pose` in renderer space, `XFORM` of `CGameObject::net_Spawn`.
   fn get_transform(pose: &GamePose) -> Mat4 {
     Mat4::from_cols_array(
       &VisualTransform::of_spawn(&Vector3d::from(pose.position), &Vector3d::from(pose.direction)).to_matrix(),
     )
   }
 
-  /// Appends every unheld object of `latest` with an object visual, and the player hud's hands and weapon, keys
-  /// ascending.
+  /// Appends the drawn objects of `latest` and the player HUD's hands and weapon, in ascending key order.
   fn append_objects(&self, latest: &GameFrame, objects: &mut Vec<WorldHostObject>) {
     objects.extend(latest.poses.iter().filter_map(|pose| {
       let object_visual: GameObjectVisual = self.object_visuals.get_drawn(pose, latest.player)?;
@@ -184,14 +183,15 @@ impl GameObjectProvider {
       hud.append_objects(latest, objects);
     }
 
-    // The poses are in id order, slot first; the world takes keys ascending by their raw value, generation first.
+    // The poses are ordered by slot, but the world needs ascending raw keys, whose high part is the generation.
     objects.sort_unstable_by_key(|object| object.key);
   }
 
-  /// Appends each drawn movable object's transform as `read` draws it at `now`, in one walk over the frames' poses:
-  /// blended a tick behind by the frames' factor, or the latest pose while the loop stands still. One teleported since
-  /// the frame drawn before, on a tick no frame drew included, or only in the latest, snaps there as a teleport, as
-  /// every object does across a load. One off its feet goes with the bones it lies by.
+  /// Appends the transform of each drawn movable object at `now`, and the bones of fallen ones.
+  ///
+  /// Transforms are blended between the ticks of `read`, or are the latest while the loop stands still. An object that
+  /// teleported since the previous drawn frame, or is new in the latest one, is marked a teleport and not blended.
+  /// After a restore, every object is.
   fn append_transforms(&self, read: &LoopRead<GameFrame>, now: Instant, frame: &mut WorldObjectFrame) {
     let WorldObjectFrame { transforms, poses, .. } = frame;
     let is_paused: bool = read.is_paused;
@@ -200,8 +200,8 @@ impl GameObjectProvider {
     let mut fallen: MutexGuard<'_, GameFallenPoses> = self.fallen.lock().unwrap_or_else(PoisonError::into_inner);
     let is_restored: bool =
       read.is_restored() || drawn.as_ref().is_some_and(|drawn| read.latest.is_restored_since(drawn));
-    // Teleports are told since the older of the frame drawn before and the previous one: the first where ticks went by
-    // undrawn, the second where the same two ticks are drawn again.
+    // The drawn frame is older when ticks passed undrawn; the previous one is older when the same two ticks are drawn
+    // again.
     let since: &LoopFrame<GameFrame> = drawn
       .as_deref()
       .filter(|drawn| drawn.tick < read.previous.tick)
@@ -251,7 +251,9 @@ impl GameObjectProvider {
     }
   }
 
-  /// The pose of `pose`'s object among `poses`, walked by slot: none where its slot holds another object or none.
+  /// Returns the pose of `pose`'s object among `poses`, or `None` when its slot is empty or holds another object.
+  ///
+  /// `poses` is advanced by slot, so calls must come in slot order.
   fn find_pose<'a>(poses: &mut Peekable<Iter<'a, GamePose>>, pose: &GamePose) -> Option<&'a GamePose> {
     let slot: u32 = pose.id.get_index();
 
@@ -262,8 +264,8 @@ impl GameObjectProvider {
       .filter(|before| before.id == pose.id)
   }
 
-  /// Appends the cycles of each drawn creature that walks as `read`'s latest frame's motion names them, from the tick
-  /// each began on. Every rate is nothing while the game is paused.
+  /// Appends the motions of each drawn creature that walks, from the latest frame of `read`. The rates are zero while
+  /// paused.
   fn append_cycles(&self, read: &LoopRead<GameFrame>, cycles: &mut Vec<WorldHostCycle>) {
     let is_paused: bool = read.is_paused;
 
@@ -287,8 +289,7 @@ impl GameObjectProvider {
     }
   }
 
-  /// Appends each drawn creature that walks, on its feet, where `latest` stands it, as each one moving keeps a grass
-  /// bender; the player bends the grass as the camera.
+  /// Appends the place of each living creature on its feet as a grass bender. The player bends the grass as the camera.
   fn append_grass_benders(&self, latest: &GameFrame, benders: &mut Vec<WorldHostGrassBender>) {
     benders.extend(
       latest
@@ -305,8 +306,7 @@ impl GameObjectProvider {
 }
 
 impl WorldObjectProvider for GameObjectProvider {
-  /// Reads nothing before the first loop frame, else everything from one read of the loop at `now`, so the scene frame
-  /// draws one moment of it. Objects stand where the latest tick left them.
+  /// Reads the drawn objects at `now` from one read of the loop, or waits before the first loop frame.
   fn read(&self, now: Instant, known: Option<u64>, frame: &mut WorldObjectFrame) -> WorldObjectRead {
     let Some(read): Option<LoopRead<GameFrame>> = self.snapshots.read(now) else {
       return WorldObjectRead::Waiting;
@@ -318,7 +318,7 @@ impl WorldObjectProvider for GameObjectProvider {
       self.level.store(entered, Ordering::Release);
     }
 
-    // A frame of another level: one entered since, while the view swaps it in, or the one left, for a scene let go.
+    // The frame belongs to another level: a newly entered one not shown yet, or one the released scene never held.
     if self.level.load(Ordering::Acquire) != entered {
       return WorldObjectRead::Waiting;
     }

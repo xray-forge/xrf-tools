@@ -5,16 +5,17 @@ use xrf_game_objects::ObjectId;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 
-/// Developer presentation state: open panels, inspected object, tools mode, drawn kinds and debug view, set by `panel`,
-/// `inspect`, `tools`, `draw` and `debug_view` and by close buttons. The drawer's open state is mirrored here for every
-/// layer context reader. Nothing is saved, so a forgotten drawing or debug view never reaches the next run.
+/// Developer presentation state: open panels, inspected object, tools mode, drawn kinds and debug view.
+///
+/// The commands `panel`, `inspect`, `tools`, `draw` and `view debug` set it. Nothing is saved, so a forgotten drawing
+/// or debug view never reaches the next run.
 #[derive(Debug, Default)]
 pub(crate) struct GamePanels {
   open: BTreeSet<DevtoolsPanelKind>,
-  /// Object last asked to inspect; `None` before the first.
+  /// Last inspected object; `None` before the first.
   inspected: Option<ObjectId>,
   is_tools: bool,
-  /// Whether the drawer is open, as the layer last saw it.
+  /// Whether the drawer is open, copied from the layer.
   is_drawer_open: bool,
   /// Drawn kinds, none at start.
   drawn: BTreeSet<GameDrawKind>,
@@ -47,8 +48,10 @@ impl GamePanels {
     self.debug_view = view;
   }
 
-  /// Describes tool changes to the view, so measurements note them: drawings as `Drawing: squads, switch` and the debug
-  /// view as `Debug view: ai_links`. Empty when the view is unchanged.
+  /// Describes the tools' changes to the view, for notes beside measurements: `Drawing: squads, switch` and
+  /// `Debug view: ai_links`.
+  ///
+  /// Empty when the view is unchanged.
   pub(crate) fn describe_drawn(&self) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
 
@@ -83,19 +86,19 @@ impl GamePanels {
     self.open.remove(&kind);
   }
 
-  /// Shuts panels in `closed`, as their close buttons did.
+  /// Shuts the panels in `closed`, whose close buttons were clicked.
   pub(crate) fn close(&mut self, closed: impl IntoIterator<Item = DevtoolsPanelKind>) {
     for kind in closed {
       self.shut(kind);
     }
   }
 
-  /// Returns the inspected object, kept while the inspector is shut.
+  /// Returns the last inspected object, kept while the inspector is shut.
   pub(crate) fn get_inspected(&self) -> Option<ObjectId> {
     self.inspected
   }
 
-  /// Returns whether tools mode is on: menu bar shown, input held by the layer.
+  /// Returns whether tools mode is on, which shows the menu bar and holds input in the layer.
   pub(crate) fn is_tools(&self) -> bool {
     self.is_tools
   }
@@ -110,12 +113,12 @@ impl GamePanels {
     self.is_drawer_open
   }
 
-  /// Records the drawer's open state from the layer.
+  /// Stores the drawer's open state from the layer.
   pub(crate) fn set_drawer_open(&mut self, is_drawer_open: bool) {
     self.is_drawer_open = is_drawer_open;
   }
 
-  /// Inspects object `id`, opening the inspector.
+  /// Sets the inspected object to `id` and opens the inspector.
   pub(crate) fn inspect(&mut self, id: ObjectId) {
     self.inspected = Some(id);
     self.open(DevtoolsPanelKind::Inspector);

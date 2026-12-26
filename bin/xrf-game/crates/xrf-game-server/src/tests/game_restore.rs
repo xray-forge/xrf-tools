@@ -1,5 +1,4 @@
-//! A save loaded while a game plays: put in place of the game settled on its spawn and level, under a load of its own
-//! held until its view releases it, or opened from its spawn as a new session; and its asker answered however it ends.
+//! Saves loaded while a game runs: restored into it, or opened from their spawn as a new session.
 
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -36,34 +35,26 @@ use crate::session::game_load_source::GameLoadSource;
 use crate::tests::fixtures::ShownParts;
 use crate::tests::session::fixtures::level_files;
 
-/// Name of the save every test writes of the game played.
 const NAME: &str = "first light";
 
-/// Why a load is answered whose game stopped before the save was in place.
 const STOPPED: &str = "the game stopped before the save was loaded";
 
-/// Returns `server`'s running game.
 fn simulation<P: GameLoadParts>(server: &GameServer<P>) -> &GameSimulation {
   server.get_simulation().expect("a game runs")
 }
 
-/// Returns `server`'s saves.
 fn saves<P: GameLoadParts>(server: &GameServer<P>) -> &GameServerSaves {
   server.get_saves().expect("the run keeps saves")
 }
 
-/// Returns the name every test's save is under.
 fn save_name() -> SaveName {
   SaveName::new(NAME).expect("a save's name")
 }
 
-/// Creates a server of parts `P` playing the test game, keeping its saves in directories named `name`, with the game
-/// saved as [`NAME`]; returns it with the tick saved at.
 fn create_saved_server<P: GameLoadParts<Start = (), Level = ()>>(name: &str) -> (GameServer<P>, u64) {
   create_saved_server_with(name, &[])
 }
 
-/// Creates a saved server as [`create_saved_server`] does, its tree holding the level files `levels`, by path.
 fn create_saved_server_with<P: GameLoadParts<Start = (), Level = ()>>(
   name: &str,
   levels: &[(&str, Vec<u8>)],
@@ -80,7 +71,6 @@ fn create_saved_server_with<P: GameLoadParts<Start = (), Level = ()>>(
   (server, tick)
 }
 
-/// Reads `server`'s save as its load's thread does, returning it with what its asker is answered.
 fn read<P: GameLoadParts>(server: &GameServer<P>) -> (GameSaveRead, Receiver<GameLoadAnswer>) {
   let (reply, answer): (Sender<GameLoadAnswer>, Receiver<GameLoadAnswer>) = mpsc::channel();
   let listing: SaveListing = saves(server)
@@ -99,7 +89,6 @@ fn read<P: GameLoadParts>(server: &GameServer<P>) -> (GameSaveRead, Receiver<Gam
   )
 }
 
-/// Loads `server`'s save in place of its game, returning the load and what its asker is answered.
 fn restore<P: GameLoadParts>(server: &mut GameServer<P>) -> (GameLoadId, Receiver<GameLoadAnswer>) {
   let (read, answer): (GameSaveRead, Receiver<GameLoadAnswer>) = read(server);
 
@@ -108,7 +97,6 @@ fn restore<P: GameLoadParts>(server: &mut GameServer<P>) -> (GameLoadId, Receive
   (take_restore(&server.take_notices()), answer)
 }
 
-/// Returns the load `notices` tell, the save's put in place alone.
 fn take_restore<P: GameLoadParts>(notices: &[GameServerNotice<P>]) -> GameLoadId {
   match notices {
     [
@@ -129,7 +117,6 @@ fn take_restore<P: GameLoadParts>(notices: &[GameServerNotice<P>]) -> GameLoadId
   }
 }
 
-/// Pumps `server`, woken by its loop, until it tells a notice `is_awaited` takes, returning every notice told.
 fn wait_notice<P: GameLoadParts>(
   server: &mut GameServer<P>,
   is_awaited: impl Fn(&GameServerNotice<P>) -> bool,
@@ -150,14 +137,12 @@ fn wait_notice<P: GameLoadParts>(
   }
 }
 
-/// Pumps `server` until its save is in place, told alone.
 fn wait_restored<P: GameLoadParts>(server: &mut GameServer<P>) {
   let notices: Vec<GameServerNotice<P>> = wait_notice(server, |notice| matches!(notice, GameServerNotice::Restored(_)));
 
   assert_eq!(notices.len(), 1, "a save put in place ends nothing and opens nothing");
 }
 
-/// Asserts that `answer` is of the save put in place at `tick`, its digest proven.
 fn assert_loaded(answer: &Receiver<GameLoadAnswer>, tick: u64) {
   assert_eq!(
     answer.try_recv().expect("the asker is answered"),
@@ -172,7 +157,6 @@ fn assert_loaded(answer: &Receiver<GameLoadAnswer>, tick: u64) {
   );
 }
 
-/// Holds `server`'s loop still as a person's pause does, returning once it stands.
 fn pause<P: GameLoadParts>(server: &GameServer<P>) {
   simulation(server)
     .get_loop()
@@ -191,7 +175,7 @@ fn puts_a_save_a_load_read_in_place_of_the_game_played_with_no_view() {
   let notices: Vec<GameServerNotice<()>> =
     wait_notice(&mut server, |notice| matches!(notice, GameServerNotice::Restored(_)));
 
-  // The one load told, then the save in place: the game was neither stopped nor opened again.
+  // Only the load and the restored save are reported: the game neither stopped nor opened again.
   take_restore(&notices[..1]);
 
   assert_eq!(notices.len(), 2);
@@ -436,7 +420,7 @@ fn leaves_the_load_of_a_game_started_over_a_save_alone() {
     _ => panic!("the new game is told after the old one stopped"),
   };
 
-  // The save's view released late lets go of nothing, and the new load's failure is the only one told.
+  // A late release of the first load must not release the new one.
   server.release(stale);
 
   assert_ne!(stale, load);
@@ -455,8 +439,7 @@ fn leaves_the_load_of_a_game_started_over_a_save_alone() {
   ));
 }
 
-/// The level under the player is about to change, so the save opens its game anew rather than take the crossing's place
-/// over a level the loop leaves next.
+/// The travel is about to replace the level, so the save opens as a new session instead of restoring over it.
 #[test]
 fn opens_a_save_loaded_during_a_seamless_travel_from_its_spawn() {
   let (mut server, _): (GameServer<ShownParts>, u64) =

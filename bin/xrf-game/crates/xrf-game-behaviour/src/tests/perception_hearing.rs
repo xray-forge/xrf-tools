@@ -1,5 +1,4 @@
-//! Holds what a step makes creatures remember of the tick's sounds: who hears, how strongly by range and volume, and
-//! what a new sound leaves of what they remembered.
+//! Memories of the tick's sounds.
 
 use xrf_game_contract::{SoundCue, SoundKind};
 use xrf_game_objects::ObjectId;
@@ -10,8 +9,6 @@ use crate::perception::sense::Sense;
 use crate::perception::stimulus::Stimulus;
 use crate::tests::fixtures::Scene;
 
-/// The strength each creature of the scene but its player heard one step of creature 3 at, the step played at `volume`;
-/// `None` for one that heard none.
 fn hear_step(volume: f32) -> [Option<f32>; 5] {
   let mut scene: Scene = Scene::new();
 

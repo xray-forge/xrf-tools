@@ -1,5 +1,4 @@
-//! The tools' console: their family wrapping presentation's, the line their commands run in, and the console object
-//! presentation runs every line through.
+//! Tools' console: the family wrapping presentation's, its line, and the console holding the registry.
 
 pub(crate) mod game_tools_console;
 pub(crate) mod game_tools_family;

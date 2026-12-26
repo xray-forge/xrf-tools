@@ -6,8 +6,7 @@ other. The crate holds data only and runs no system.
 ## What belongs here
 
 A type belongs here when it is a row, message or command that one crate writes and another reads, and at least two
-crates outside this one name it. It carries its fields, constructors, reads of its own fields and invariants of its own
-state, and nothing else.
+crates outside this one name it. It has only its fields, constructors, reads of its fields and invariants of its state.
 
 These never belong here:
 
@@ -18,8 +17,8 @@ These never belong here:
 - presentation text;
 - a type that only one crate names.
 
-The kind of a definition two systems name is a marker here, `EffectKind` and `ItemKind`, while the type its definitions
-read into stays with the system that reads it.
+`EffectKind` and `ItemKind` are markers for definition kinds that two systems refer to. The type their definitions read
+into stays in the system that reads it.
 
 Normal dependencies are limited to `xrf-game-objects` for ids, `xrf-game-archive` for the paths the `Archived` derive
 writes, `xrf-game-definition` for the kinds, `xrf-math` and `serde`. The crate never depends on `xrf-game-world`,
@@ -28,11 +27,10 @@ crate, and no vocabulary crate depends on another.
 
 ## Intent
 
-- `CreatureIntent` holds what a creature's controller asks of its body each tick: a `MoveInput`, the heading to face
-  and where to aim the firearm. Player input and AI controllers write it the same way. The body's
-  systems read it and never write it.
-- `MoveInput` is how to move: `Keys`, a `MovementInputState` the body's own rules turn into motion, or `Velocity`,
-  worked out by an AI already.
+- `CreatureIntent` holds the continuous input of a creature's controller to its body: a `MoveInput`, the heading to face
+  and the aim of the firearm. Player input and AI controllers write it the same way, and the body's systems only read it.
+- `MoveInput` is either `Keys`, a `MovementInputState` that the body's own rules turn into motion, or the `Velocity` that
+  an AI computed.
 - `CreatureRequests` holds one-shot requests: use-key presses, firearm commands, items to use and a launch off the
   ground, each list in the order given. The system that acts on a part consumes all of it at its next step. A creature
   with no requests has no row.
@@ -49,10 +47,10 @@ crate, and no vocabulary crate depends on another.
 
 ## Movement
 
-- `MovementCapabilities` says what a creature's body may do in a step: move at all, run, sprint and jump. Movement
-  obeys it. The composition builds it from what limits the body, such as stamina. The default permits all four, so a
+- `MovementCapabilities` lists what a creature's body may do in a step: move at all, run, sprint and jump. The game
+  state builds it from the body's limits, such as stamina. The default permits all four, so a
   mover without a stamina row never tires.
-- `StaminaExertion` reports what a body did over a tick that costs stamina, from movement to vitals. It holds the
+- `StaminaExertion` passes the exertion of a body over a tick from movement to vitals. It holds the
   `StaminaActivity` over the tick's game seconds (X-Ray `ConditionWalk` and `ConditionStand`) and whether the body
   jumped (`ConditionJump`). `of_creature` returns a tick of standing over no game time, which costs nothing.
 - `StaminaActivity` is standing, walking with accelerate held, running or sprinting. Standing also covers being in the
@@ -61,12 +59,11 @@ crate, and no vocabulary crate depends on another.
 ## View
 
 - `PlayerLens` holds the vertical field of view (`FIELD_OF_VIEW`, 67.5 degrees) and the near-plane distance (`NEAR`,
-  0.2 m). Presentation draws through it, and movement shortens a lean by it, so the two always agree.
+  0.2 m). Presentation draws with it, and movement shortens a lean by it.
 
 ## Combat
 
-- `Shot` is a round leaving a barrel, as the X-Ray `CShootingObject::FireBullet` receives it. It holds everything a
-  shot needs to fly:
+- `Shot` is a round leaving a barrel, as the X-Ray `CShootingObject::FireBullet` receives it:
   - the weapon, the shooter and the ammo section;
   - the aim (`ShotAim`), an origin and direction in engine space taken from the holder's eye;
   - the dispersion its pellets draw from;
@@ -77,8 +74,8 @@ crate, and no vocabulary crate depends on another.
   it pushes with.
 - `ViewState` is the extra turn that recoil gives a creature's view beyond its controller's heading. It is game state,
   so a kick changes aim without presentation. Presentation only interpolates it between ticks.
-- `HitKind` lists the X-Ray hit types in engine order. Each kind names the immunity that weakens it. It
-  also says whether the kind scales by bone, opens wounds and harms at all.
+- `HitKind` lists the X-Ray hit types in engine order. Each kind selects the immunity that weakens it. Its
+  methods return whether it scales by bone, opens wounds and takes health.
 
 ## Rules
 
@@ -88,10 +85,9 @@ crate, and no vocabulary crate depends on another.
 
 ## Sound
 
-- `SoundCue` is a sound the game decided an object makes. Creatures nearby hear it the same tick, and presentation
-  plays it. It names its kind, the sound path relative to `sounds\`, the object making it, its position in engine
+- `SoundCue` is a sound that an object makes. Creatures nearby hear it in the same tick, and presentation plays it. It names its kind, the sound path relative to `sounds\`, the object making it, its position in engine
   space and its volume relative to the sound's own. Any system can emit cues without depending on the sound system.
-- `SoundKind` says what a sound is, as the X-Ray `ESoundTypes`: a step, a collision, a firearm draw, holster, shot,
+- `SoundKind` is the kind of a sound, as the X-Ray `ESoundTypes`: a step, a collision, a firearm draw, holster, shot,
   empty click or reload, or an item use. The maker sets it, and each reader interprets it. Presentation routes and
   scales the cue by it.
 

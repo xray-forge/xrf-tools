@@ -1,5 +1,4 @@
-//! Holds that bullets meet creatures where their records stand, whenever they came online, and that a creature without
-//! a body says why.
+//! Bullets meet creatures where their records stand, and a creature without a body reports why.
 
 use std::time::Duration;
 
@@ -22,8 +21,6 @@ use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_system::GameSystem;
 
-/// Brings a new creature wearing `visual` online at `position` between ticks, as a console spawn or A-Life does in
-/// play, returning its id.
 fn spawn(objects: &mut ObjectRegistry, visual: &str, position: Vec3) -> ObjectId {
   let id: ObjectId = objects
     .create(
@@ -47,7 +44,7 @@ fn spawn(objects: &mut ObjectRegistry, visual: &str, position: Vec3) -> ObjectId
   id
 }
 
-/// Hands on what was done to objects and steps the bodies at `tick`, as the loop does after A-Life and animation.
+/// In the loop's order, after A-Life and animation.
 fn step_bodies(state: &mut GameState, tick: u64) {
   let mut events: Vec<GameEvent> = Vec::new();
 
@@ -64,7 +61,6 @@ fn step_bodies(state: &mut GameState, tick: u64) {
     .expect("expect the bodies to step");
 }
 
-/// The creatures a ray from `start` along `+z` meets in `state` at tick `tick`.
 fn cast(state: &GameState, start: Vec3, tick: u64) -> Vec<ObjectId> {
   let hits: Vec<BodyRayHit> = GameBulletTargets {
     poser: CreaturePoser {
@@ -85,8 +81,7 @@ fn cast(state: &GameState, start: Vec3, tick: u64) -> Vec<ObjectId> {
   hits.into_iter().map(|hit| hit.target.object).collect()
 }
 
-// A creature brought online after the game opened has a body from the next body step and is met where its record
-// stands: the fixture's box rides a metre up and a metre forward of its place.
+// The fixture's box is a metre up and a metre forward of the record.
 #[test]
 fn meets_a_creature_spawned_in_play() {
   let mut state: GameState = state();
@@ -104,7 +99,6 @@ fn meets_a_creature_spawned_in_play() {
   assert_eq!(cast(&state, at + Vec3::new(0.0, 3.0, -5.0), 2), Vec::<ObjectId>::new());
 }
 
-// A squad member stands, and is met, at its record's place: nothing sets it off by its place in its squad's ring.
 #[test]
 fn meets_a_squad_member_at_its_record_not_off_by_a_ring() {
   let mut state: GameState = squad_state();
@@ -120,7 +114,7 @@ fn meets_a_squad_member_at_its_record_not_off_by_a_ring() {
   let standing: ObjectPlace = objects.get_place(member).expect("the member");
   let place: Vec3 = standing.position;
 
-  // Unturned, so the fixture's box stands a metre up and a metre forward along `+z`.
+  // Unturned, so the box is a metre up and a metre forward along `+z`.
   objects.teleport_to(
     member,
     ObjectPlace {
@@ -141,7 +135,6 @@ fn meets_a_squad_member_at_its_record_not_off_by_a_ring() {
   assert!(!cast(&state, place + ring + Vec3::new(0.0, 1.0, -5.0), 1).contains(&member));
 }
 
-// A creature whose visual's skeleton does not read keeps why in the state.
 #[test]
 fn reports_a_creature_whose_skeleton_does_not_read() {
   let mut state: GameState = state();

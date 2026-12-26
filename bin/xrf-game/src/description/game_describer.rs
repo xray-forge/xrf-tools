@@ -15,24 +15,23 @@ use crate::arguments::game_arguments::GameArguments;
 use crate::launch::windowed::game_development_option::GameDevelopmentOption;
 use crate::run::game_run::GameRun;
 
-/// Describes the game's interfaces from what this build holds (`GameDescription`): the command line from its parser,
-/// the console from the one the game is assembled with, every command registered with no game running, window open or
-/// data loaded, and the reads from the list the control endpoint answers by. `xrf-game help` answers with it before
-/// anything of a run starts, and a run the bridge drives describes its own console once at its start, for the line
-/// protocol's `describe`.
+/// Describes the interfaces of this build (`GameDescription`): the command line from its parser, the console from every
+/// command registered, and the reads from the list the control endpoint answers by.
+///
+/// It needs no game, window or data. `xrf-game help` prints the description, and the control endpoint answers the
+/// bridge's `describe` with it.
 pub struct GameDescriber;
 
 impl GameDescriber {
-  /// Describes this build's command line, console and reads, the console's `log level` given levels installed
-  /// nowhere, which no description reads.
+  /// Describes this build's command line, console and reads. The console's `log level` gets log levels that are
+  /// installed nowhere, which no description reads.
   pub fn describe() -> GameDescription {
     Self::describe_assembled(&GameRun::create_console(Arc::new(LogLevels::new(
       LogFilter::from_environment(),
     ))))
   }
 
-  /// Describes this build's command line, `console`, one the game is assembled with (`GameRun::create_console`), and
-  /// reads.
+  /// Describes this build's command line and reads, with the assembled `console` (`GameRun::create_console`).
   pub(crate) fn describe_assembled(console: &GameConsole) -> GameDescription {
     GameDescription::new(
       Self::describe_launch(),
@@ -41,8 +40,8 @@ impl GameDescriber {
     )
   }
 
-  /// Writes the `help` verb's answer to `output`: with `is_json` the description as indented JSON, else the command
-  /// line's help as `--help` writes it.
+  /// Writes the `help` verb's answer to `output`: the description as indented JSON when `is_json`, else the same text
+  /// as `--help`.
   ///
   /// # Errors
   ///
@@ -56,8 +55,8 @@ impl GameDescriber {
     }
   }
 
-  /// Describes the command line as its parser knows it once built: the bare command line's options, `--help` and
-  /// `--version` among them, then each verb, `help` included, each in the order its help lists them.
+  /// Describes the command line from its built parser: the options of the bare command line, with `--help` and
+  /// `--version`, then each verb with `help`, in the order the help lists them.
   fn describe_launch() -> GameLaunchDescription {
     let mut command: Command = GameArguments::command();
 
@@ -86,7 +85,7 @@ impl GameDescriber {
     }
   }
 
-  /// Describes the options `command` takes, its positional arguments aside.
+  /// Describes the options of `command`, without its positional arguments.
   fn describe_options(command: &Command) -> Vec<GameLaunchOptionDescription> {
     command
       .get_arguments()
@@ -95,9 +94,10 @@ impl GameDescriber {
       .collect()
   }
 
-  /// Describes `argument`: its long name, else its own for a positional one, its long help where it has one, the
-  /// value it takes, none for a flag, whose parser holds it false unless given, whether it must be named, and which
-  /// runs take it: development ones alone for a development option (`GameDevelopmentOption`).
+  /// Describes `argument`: its name, help, value, whether it is required, and the runs that take it.
+  ///
+  /// The name is the long one, or the id of a positional argument, and the long help wins over the short one. A flag
+  /// has no value. Only development runs take a development option (`GameDevelopmentOption`).
   fn describe_option(argument: &Arg) -> GameLaunchOptionDescription {
     let is_flag: bool = !argument.get_action().takes_values();
     let defaults: Vec<String> = argument
@@ -139,14 +139,14 @@ impl GameDescriber {
     }
   }
 
-  /// Describes every command a line of `console` runs, by whole name.
+  /// Describes every command of `console`, by whole name.
   pub(crate) fn describe_console(console: &GameConsole) -> GameConsoleDescription {
     GameConsoleDescription {
       commands: console.list_infos().into_iter().map(Self::describe_command).collect(),
     }
   }
 
-  /// Describes the command `info` declares: its exposure the call its declaration exposes it as, where it does.
+  /// Describes the command that `info` declares, with the call that exposes it, if any.
   fn describe_command(info: ConsoleCommandInfo) -> GameConsoleCommandDescription {
     GameConsoleCommandDescription {
       name: info.signature.format_name(),
@@ -159,7 +159,7 @@ impl GameDescriber {
     }
   }
 
-  /// Describes the read `signature` declares.
+  /// Describes the read that `signature` declares.
   fn describe_read(signature: &CommandSignature) -> GameReadDescription {
     GameReadDescription {
       name: signature.format_name(),
@@ -168,7 +168,7 @@ impl GameDescriber {
     }
   }
 
-  /// The wire's name for the runs `availability` holds a command in.
+  /// Returns the wire's name for `availability`, the runs that take a command.
   fn describe_availability(availability: CommandAvailability) -> GameAvailability {
     match availability {
       CommandAvailability::Release => GameAvailability::Release,

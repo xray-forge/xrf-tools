@@ -6,7 +6,7 @@ use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::read::find::game_find_read::GameFindRead;
 
-/// What `find` takes: the text to look for and how many objects to show.
+/// Arguments of `find`: the text to look for and the number of objects to show.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameFindArguments {
   /// Part of a name, section, class or story id, ignoring case, or an id
@@ -17,8 +17,8 @@ pub(crate) struct GameFindArguments {
   pub(crate) count: Option<u64>,
 }
 
-/// `find <text> [count]`: finds objects by name, section, class, story id or id, read between two ticks within the
-/// bridge `find` read's bounds and wording. A read, so a development run's.
+/// `find <text> [count]`: finds objects by name, section, class, story id or id, within the bounds of the bridge `find`
+/// read. Development runs only.
 pub(crate) struct GameFindCommand;
 
 impl CommandDeclaration for GameFindCommand {

@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use clap::Args;
 
-/// The game tree a run plays and how it is read, as every verb reading one takes it.
+/// Arguments of every verb that reads a game tree: its root, and whether caches are used.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Args)]
 pub struct GameTreeArguments {
   /// X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the

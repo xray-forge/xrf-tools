@@ -1,15 +1,17 @@
 use xrf_game_archive::Archived;
 use xrf_spawn::{AlifeClass, AlifeObject};
 
-/// Online and offline switching as X-Ray decides it (`CSE_ALifeObject::can_switch_online`, `can_switch_offline`, and
-/// `CSE_ALifeDynamicObject`'s `try_switch_*`).
+/// Online and offline switching of an object, as `CSE_ALifeObject::can_switch_online` and `can_switch_offline` decide
+/// it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
 pub enum ObjectSwitching {
   /// Online near the actor, offline far away: both flags set.
   #[archived(tag = 0)]
   ByDistance,
   /// Always online: the offline flag is unset, or the class refuses offline (restrictors, breakables, climables, smart
-  /// covers). Dead creatures and empty ammo boxes also stay online, read from their rows as they change.
+  /// covers).
+  ///
+  /// Dead creatures and empty ammo boxes also stay online, by `ObjectRegistry::may_go_offline`.
   #[archived(tag = 1)]
   AlwaysOnline,
   /// Always offline.
@@ -18,19 +20,19 @@ pub enum ObjectSwitching {
   /// Squad, switching with its members (`CSE_ALifeOnlineOfflineGroup`).
   #[archived(tag = 3)]
   Group,
-  /// Never switches: a graph point.
+  /// Never switches, as a graph point.
   #[archived(tag = 4)]
   Never,
 }
 
 impl ObjectSwitching {
-  /// `flSwitchOnline`.
+  /// Bit of `flSwitchOnline`.
   const FLAG_ONLINE: u32 = 1 << 1;
 
-  /// `flSwitchOffline`.
+  /// Bit of `flSwitchOffline`.
   const FLAG_OFFLINE: u32 = 1 << 2;
 
-  /// Flags of objects created during play: all set, as `CSE_ALifeObject`'s constructor does.
+  /// Flags of objects created during play: all set, as the constructor of `CSE_ALifeObject` does.
   pub const CREATED_FLAGS: u32 = u32::MAX;
 
   /// Returns a spawned object's switching from its class and flags.
@@ -45,7 +47,7 @@ impl ObjectSwitching {
   pub fn of_class(class: AlifeClass, flags: u32) -> Self {
     match class {
       AlifeClass::SimSquadScripted => return Self::Group,
-      // `CSE_SmartCover` answers online yes and offline no, flags aside.
+      // `CSE_SmartCover` may go online and never offline, regardless of its flags.
       AlifeClass::SeSmartCover => return Self::AlwaysOnline,
       _ => {}
     }

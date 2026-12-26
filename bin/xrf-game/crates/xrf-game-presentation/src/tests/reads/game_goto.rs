@@ -18,10 +18,9 @@ use crate::fixtures::fixture_console::run_line;
 use crate::tests::fixtures::console;
 use crate::view::game_camera_manager::GameCameraManager;
 
-/// Level the actor is not on.
 const ELSEWHERE: u8 = 7;
 
-/// Test field with stalker 2 online, a PDA held by stalker 5 far off, and a stalker on another level.
+/// Stalker 2 is online, stalker 5 holds a PDA far away, and one more is on another level.
 struct Field {
   state: GameState,
   pda: ObjectId,
@@ -55,7 +54,6 @@ fn field() -> Field {
   Field { state, pda, far }
 }
 
-/// Runs `line` against `game` viewed through `camera_manager` and waits for the answer.
 fn go(
   console: &mut GameConsole,
   game: &GameLoop<GameState>,
@@ -65,7 +63,6 @@ fn go(
   wait_line(&mut run_line(console, Some(game), camera_manager, line))
 }
 
-/// Returns the current free camera position of `camera_manager`.
 fn free_position(camera_manager: &GameCameraManager) -> Option<Vec3> {
   camera_manager
     .get_free_flight()
@@ -86,7 +83,7 @@ fn stands_the_free_camera_off_an_online_object_and_an_offline_one_looking_at_eac
   let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
   let mut console: GameConsole = console();
 
-  // Stalker 2, online, 40 m along `+z` from the actor's view at the origin: stood on the near side, raised.
+  // Stalker 2 is 40 m along `+z` from the actor's view at the origin; the camera stops on the near side, raised.
   let online: ConsoleAnswer = go(&mut console, &game, &camera_manager, "camera goto 2");
 
   assert!(!online.is_failed, "{online:?}");
@@ -105,7 +102,7 @@ fn stands_the_free_camera_off_an_online_object_and_an_offline_one_looking_at_eac
     "it looks at the object"
   );
 
-  // Stalker 5, offline, from where the free camera now stands.
+  // Stalker 5 is offline, and the camera comes from its current place.
   assert!(!go(&mut console, &game, &camera_manager, "camera goto 5").is_failed);
   assert_near(free_position(&camera_manager), Vec3::new(0.0, 2.0, 96.0));
   assert_eq!(
@@ -156,7 +153,6 @@ fn refuses_a_missing_object_one_on_another_level_and_a_line_naming_no_id() {
   );
 }
 
-/// Creates a session replaying a command-free recording longer than any test runs.
 fn replaying() -> LoopSession<GameState> {
   let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 

@@ -1,11 +1,11 @@
-/// Where the text standing in the console's line comes from.
+/// Source of the text in the console's line.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) enum DevtoolsLineOrigin {
-  /// Typed, or gone on from.
+  /// Typed text, or a replacement the user went on editing.
   #[default]
   Typed,
-  /// Put there from the suggestion at this index.
+  /// Suggestion at this index.
   Suggestion(usize),
-  /// Put there from the entered line at this index, oldest first.
+  /// Entered line at this index, oldest first.
   History(usize),
 }

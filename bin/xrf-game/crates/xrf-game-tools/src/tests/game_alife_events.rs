@@ -23,12 +23,10 @@ use crate::devtools::game_panel_source::GamePanelSource;
 use crate::read::status::game_status_shown::GameStatusShown;
 use crate::tests::fixtures::{ReadsFixture, console, create_lent, run_line, wait_line};
 
-/// Presentation state for status reads; never called by an events read.
 fn never_shown() -> GameStatusShown {
   panic!("an events read assembled the status's presentation")
 }
 
-/// Runs the bridge events read of `history` (`None` for no game) after `after_tick`, up to `rows`.
 fn read_events(
   history: Option<&GameAlifeHistory>,
   after_tick: Option<u64>,
@@ -76,7 +74,7 @@ fn answers_the_bridges_events_read_as_json_each_kind_with_its_own_fields() {
     json!({ "tick": 20, "objectId": 3, "kind": "switched", "direction": "offline" })
   );
 
-  // The panels' count unless asked, and every field present while the history holds nothing.
+  // The panel's default count, with every field present while the history is empty.
   let all: Value = read_events(Some(&history), None, None).expect("an events reading");
 
   assert_eq!(all["events"].as_array().map(Vec::len), Some(4));
@@ -95,7 +93,6 @@ fn answers_the_bridges_events_read_as_json_each_kind_with_its_own_fields() {
   );
 }
 
-/// Fills `panel` as a build would with `history` lent, or `None` for no game.
 fn fill(panel: &mut GameAlifePanel, history: Option<&GameAlifeHistory>) {
   let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
@@ -135,7 +132,7 @@ fn fills_the_panels_events_the_newest_first_a_row_clicked_inspecting_its_object(
     "the object of the second newest; a row the table lacks asks nothing"
   );
 
-  // Nothing new told: the rows are left as they were made, so a build with nothing new makes nothing.
+  // Without a new event the rows stay as they were.
   panel.get_view_mut().get_alife_mut().events = DevtoolsTable::new(vec![DevtoolsTableColumn::number("tick")]);
   fill(&mut panel, Some(&history));
 
@@ -181,7 +178,7 @@ fn reads_the_history_and_the_hooks_sending_a_recorded_session_nothing() {
   let tick: u64 = game.get_snapshots().get_latest().map_or(0, |latest| latest.tick);
   let deadline: Instant = Instant::now() + Duration::from_secs(5);
 
-  // A few ticks on, so a command sent by any of it would have been taken.
+  // Run a few ticks, so a command sent by the read would have been taken.
   while game
     .get_snapshots()
     .get_latest()

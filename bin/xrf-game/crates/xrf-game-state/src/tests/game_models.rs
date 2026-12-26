@@ -1,6 +1,4 @@
-//! Holds that the subscribed models' keys name everything they are built from: stepped tick by tick through a fight and
-//! through taking, dropping and searching, a key unchanged from the tick before always builds the model it built then,
-//! and a take, a drop, a shot and a hit each move the key of the model that shows them.
+//! A subscribed model's key moves whenever the model changes.
 
 use std::fmt::Debug;
 
@@ -25,13 +23,11 @@ use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// A read's key with the model it built at one tick.
 struct Seen<K, M> {
   key: K,
   model: M,
 }
 
-/// One read followed tick by tick: what it found last.
 struct Watch<R: LoopModelRead<GameState>> {
   read: R,
   seen: Option<Seen<R::Key, R::Model>>,
@@ -47,8 +43,7 @@ where
     Self { read, seen: None }
   }
 
-  /// Finds the read's key and builds its model in `state`, asserting a key equal to the last one built an equal model;
-  /// answers whether the key moved.
+  /// An unmoved key must build an equal model. Returns whether the key moved.
   fn check(&mut self, state: &GameState) -> bool {
     let now: Seen<R::Key, R::Model> = Seen {
       key: self.read.find_key(state),
@@ -75,7 +70,6 @@ where
   }
 }
 
-/// Which keys moved over some ticks.
 #[derive(Clone, Copy, Debug, Default)]
 struct Moved {
   weapon: bool,
@@ -84,7 +78,6 @@ struct Moved {
   search: bool,
 }
 
-/// Every model presentation subscribes to, the search of `holder` by the player among them, stepped with the game.
 struct Models {
   weapon: Watch<GameWeaponModelRead>,
   condition: Watch<GameConditionModelRead>,
@@ -93,7 +86,6 @@ struct Models {
 }
 
 impl Models {
-  /// Follows the models of `stepper`'s game from where it stands, searching `holder`.
   fn new(stepper: &SyncTestStepper, holder: ObjectId) -> Self {
     let mut models: Self = Self {
       weapon: Watch::new(GameWeaponModelRead),
@@ -119,8 +111,7 @@ impl Models {
     }
   }
 
-  /// Steps `stepper` `count` ticks taking `commands` at the first, checking every model after each; answers which keys
-  /// moved on each tick whose events `told` picks.
+  /// Returns the keys moved on each tick whose events satisfy `told`.
   fn run(
     &mut self,
     stepper: &mut SyncTestStepper,
@@ -144,7 +135,6 @@ impl Models {
   }
 }
 
-/// Creates an online object of `section` and `class` on the played level at `position`.
 fn create(game: &mut GameState, section: &str, class: ClsId, position: Vec3) -> ObjectId {
   let id: ObjectId = game
     .world
@@ -250,7 +240,7 @@ fn a_take_a_drop_and_a_search_move_the_inventory_and_search_keys_and_an_unmoved_
       |_| true,
     )[0];
 
-    // The ticks after it, each still checked.
+    // The later ticks are checked too.
     models.run(&mut stepper, Vec::new(), 20, |_| false);
 
     moved

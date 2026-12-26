@@ -1,6 +1,6 @@
 use xrf_game_definition::DefinitionKind;
 
-/// The kind of creature stagger definitions, each shared by the creatures naming it.
+/// Kind of creature stagger definitions, each shared by the creatures that name it.
 #[derive(Clone, Copy, Debug)]
 pub struct CreatureStaggerKind;
 

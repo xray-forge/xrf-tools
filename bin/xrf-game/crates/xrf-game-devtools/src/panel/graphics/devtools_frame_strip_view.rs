@@ -1,13 +1,13 @@
 use crate::panel::graphics::devtools_frame_strip::DevtoolsFrameStrip;
 
-/// Draws a `DevtoolsFrameStrip`: the summary over one bar per frame, oldest left, with median and p99 lines.
+/// View of a `DevtoolsFrameStrip`: the summary over one bar per frame, oldest left, with median and p99 lines.
 pub(crate) struct DevtoolsFrameStripView;
 
 impl DevtoolsFrameStripView {
   /// Strip size in points.
   const SIZE: egui::Vec2 = egui::vec2(420.0, 120.0);
 
-  /// Minimum height scale in milliseconds, two 60 Hz frames, so a steady rate does not fill the strip.
+  /// Least milliseconds the strip's height spans, two 60 Hz frames, so that a steady rate does not fill it.
   const LEAST_SCALE: f32 = 1000.0 / 30.0;
 
   /// Line label size in points.
@@ -73,9 +73,8 @@ impl DevtoolsFrameStripView {
     }
   }
 
-  /// Draws a line across `rect` at `time` milliseconds of `scale`, labelled at its right end on the `anchor` side (p99
-  /// above, median below) on a dark backing. Labels stay inside the strip so edge lines never cover the summary or the
-  /// next section.
+  /// Draws a line across `rect` at `time` milliseconds of `scale`, labelled at its right end on the `anchor` side: p99
+  /// above, median below. Labels stay inside the strip, so they never cover the summary or the next section.
   fn draw_line(
     painter: &egui::Painter,
     rect: egui::Rect,

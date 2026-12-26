@@ -1,9 +1,7 @@
 use serde::Serialize;
 use xrf_game_alife::AlifeStatus;
 
-/// A-Life status as agents read it, from `AlifeStatus`: registry counts, switch distances in metres, time to the next
-/// update in milliseconds, and the last sweep and schedule with their ticks. A serializable view, since A-Life's crate
-/// has no serde.
+/// A-Life status as agents read it. Distances are in metres, and the time to the next update is in milliseconds.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameAlifeStatusReading {

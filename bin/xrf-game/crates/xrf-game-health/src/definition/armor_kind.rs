@@ -1,6 +1,6 @@
 use xrf_game_definition::DefinitionKind;
 
-/// The kind of armour definitions, each named as the item it is.
+/// Definition kind of armour. Each definition is named as its item.
 #[derive(Clone, Copy, Debug)]
 pub struct ArmorKind;
 

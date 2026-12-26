@@ -10,10 +10,9 @@ use crate::navigation::navigation_grid::NavigationGrid;
 use crate::planning::path_request::PathRequest;
 use crate::tests::fixtures::{LEVEL, World, create, create_field, goal_on};
 
-/// Distance two dogs keep: their radii less the skin they may press in by.
+/// The radii of two dogs less the skin they may press in by.
 const APART: f32 = 0.65;
 
-/// Creates two rooms ten metres a side that only the gap at `z` 5 joins, one cell wide and three long.
 fn create_rooms() -> World {
   World::on(create_field(Vec3::ZERO, 23, 11, |column, row| {
     (!(10..13).contains(&column) || row == 5).then_some(0)
@@ -24,7 +23,6 @@ fn dog(world: &mut World, position: Vec3) -> ObjectId {
   create(&mut world.objects, "dog", ClsId::SmDogS, position, LEVEL)
 }
 
-/// Steps `world` `ticks` times with each of `walkers` sent to its goal, and returns the closest any two of `ids` came.
 fn walk(world: &mut World, walkers: &[(ObjectId, MoveGoal)], ids: &[ObjectId], ticks: usize) -> f32 {
   let mut closest: f32 = f32::INFINITY;
 
@@ -117,7 +115,7 @@ fn goes_back_to_its_goal_once_the_way_is_clear() {
 
 #[test]
 fn lands_on_nobody_under_a_ledge() {
-  // A ledge three metres up along `x`, which the ground under it goes on from.
+  // A ledge three metres up along `x`, over ground that goes on below it.
   let grid: NavigationGrid = create_field(Vec3::ZERO, 12, 5, |column, _| Some(if column < 6 { 3_000 } else { 0 }));
   let mut world: World = World::on(grid);
   let under: ObjectId = dog(&mut world, Vec3::new(6.0, 0.0, 2.0));
@@ -134,7 +132,6 @@ fn lands_on_nobody_under_a_ledge() {
 
 #[test]
 fn searches_round_one_standing_in_the_nearer_of_two_doors() {
-  // Two gaps in a wall, one straight ahead and one four metres aside.
   let grid: NavigationGrid = create_field(Vec3::ZERO, 21, 13, |column, row| {
     (column != 10 || row == 4 || row == 8).then_some(0)
   });
@@ -160,7 +157,6 @@ fn searches_round_one_standing_in_the_nearer_of_two_doors() {
 
 #[test]
 fn backs_off_to_another_place_where_its_own_lies_past_one_with_no_room() {
-  // A room with a dead end one cell wide off it, five metres long.
   let mut world: World = World::on(create_field(Vec3::ZERO, 16, 11, |column, row| {
     (column <= 10 || row == 5).then_some(0)
   }));
@@ -176,8 +172,7 @@ fn backs_off_to_another_place_where_its_own_lies_past_one_with_no_room() {
   let goal: MoveGoal = goal_on(&world.grid, Vec3::new(2.0, 0.0, 5.0), 1.5);
 
   world.move_player(Vec3::new(1.0, 0.0, 1.0));
-  // It stands off somebody's way down the dead end, whose only way out it bars: two giants do not get past each other
-  // there.
+  // The giant bars the only way out of the dead end, where two giants cannot pass each other.
   world.stores.give_ways.insert(
     entering,
     GiveWay {

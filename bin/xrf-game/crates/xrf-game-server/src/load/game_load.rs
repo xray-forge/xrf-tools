@@ -5,21 +5,20 @@ use crate::load::game_load_kind::GameLoadKind;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_work::GameLoadWork;
 
-/// One load of the server's, which holds the game until it settles: once the server's work of it ended and whoever
-/// shows it released it, in either order, since a view giving way after its wait releases before a slow load ends. A
-/// load that fails lets the game go without either.
+/// Load of the server, which holds the game until it settles: its work ended and its view released it, in either order.
+/// A failed load lets the game go at once.
 pub(crate) struct GameLoad<P: GameLoadParts> {
   pub(crate) id: GameLoadId,
   pub(crate) kind: GameLoadKind,
-  /// Whether whoever shows the load released it.
+  /// Whether the view released the load.
   pub(crate) is_released: bool,
-  /// The server's work still running; `None` once it ended.
+  /// Work still running; `None` once it ended.
   pub(crate) work: Option<GameLoadWork<P>>,
   pub(crate) started: Instant,
 }
 
 impl<P: GameLoadParts> GameLoad<P> {
-  /// Creates the load `id` of `work` just begun. A run with no view shows no load, so it has none to release.
+  /// Creates the load `id` of `work`, begun now. A run with no view counts as having released it.
   pub(crate) fn new(id: GameLoadId, work: GameLoadWork<P>) -> Self {
     Self {
       id,
@@ -30,7 +29,7 @@ impl<P: GameLoadParts> GameLoad<P> {
     }
   }
 
-  /// Returns whether the load holds the game no longer.
+  /// Returns whether the load no longer holds the game.
   pub(crate) fn is_settled(&self) -> bool {
     self.work.is_none() && self.is_released
   }

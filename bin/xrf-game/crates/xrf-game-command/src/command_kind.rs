@@ -3,46 +3,44 @@ use serde::de::DeserializeOwned;
 use crate::command_real_bounds::CommandRealBounds;
 use crate::serde_variants::SerdeVariants;
 
-/// What kind of value a command's argument takes and its bounds, the one rule its words, its JSON and its schema are
-/// read and written by.
+/// Kind of value an argument takes, with its bounds, used for its words, JSON and schema.
 #[derive(Clone, Debug, PartialEq)]
 pub enum CommandKind {
   /// `on` or `off` in a line, in any case; a boolean in JSON.
   Switch,
-  /// A word that is its argument's name, true when given and false when left out (`free`, `cut`); a boolean in JSON.
+  /// Word equal to the argument's name, true when given and false when left out (`free`, `cut`); a boolean in JSON.
   Flag,
-  /// One of a unit enum's variants, by the names serde reads it by: a line's word in any case, as consoles read it,
-  /// JSON exactly.
+  /// Variant of a unit enum, by its serde name: any ASCII case in a line, exact in JSON.
   Choice { values: &'static [&'static str] },
-  /// A whole number from `min` to `max`, both taken.
+  /// Whole number from `min` to `max`, both included.
   Whole { min: i64, max: i64 },
-  /// A finite number within its bounds.
+  /// Finite number within its bounds.
   Real(CommandRealBounds),
   /// One word of at most `most` characters.
   Text { most: usize },
-  /// Three finite numbers, x y z, each within its bounds; an array of three in JSON.
+  /// Three finite numbers, x y z, each within the bounds; an array of three in JSON.
   Point(CommandRealBounds),
-  /// One word of the list its host names `list` and knows only at run time (levels, spawns, actions), at most `most`
-  /// characters. The host supplies the list's values by that name, and a word is held to them where it lists them now
-  /// (`CommandValues::hold_supplied`), else left for the host to check as it uses it.
+  /// One word of at most `most` characters from the host's list named `list`, known only at run time (levels, spawns,
+  /// actions).
+  ///
+  /// `CommandValues::hold_supplied` checks the word against the listed values. When the host lists none, the command
+  /// checks the word itself.
   Supplied { list: &'static str, most: usize },
-  /// The rest of the line as written, at most `most` characters: the escape from typed arguments, always the last.
+  /// Rest of the line as written, at most `most` characters; always the last argument.
   Rest { most: usize },
 }
 
 impl CommandKind {
-  /// The longest word a text or a supplied word takes unless its declaration says.
+  /// Default limit of a text or supplied word, in characters.
   pub const LONGEST_WORD: usize = 128;
 
-  /// The longest rest of a line unless its declaration says, in characters: the longest console line the model takes.
-  /// A channel carrying lines holds its own line bound at least this long.
+  /// Default limit of a rest of line, in characters; a channel that carries lines must accept at least this length.
   pub const LONGEST_REST: usize = 32_768;
 
-  /// The largest whole number either way, 2^53 - 1: JSON's numbers hold every whole number up to it exactly.
+  /// Largest whole number either way, 2^53 - 1, up to which JSON numbers are exact.
   pub const MOST_WHOLE: i64 = (1 << 53) - 1;
 
-  /// A whole number from `min` to `max`, each held within [`Self::MOST_WHOLE`] either way, so a type's own range
-  /// bounds it as JSON can carry it.
+  /// Creates a whole number kind from `min` to `max`, each clamped to [`Self::MOST_WHOLE`] either way.
   pub fn of_whole(min: i128, max: i128) -> Self {
     let most: i128 = i128::from(Self::MOST_WHOLE);
     let hold = |value: i128| i64::try_from(value.clamp(-most, most)).unwrap_or(Self::MOST_WHOLE);
@@ -53,11 +51,11 @@ impl CommandKind {
     }
   }
 
-  /// A choice of the variants of `T`, a unit enum, by the names serde reads it by.
+  /// Creates a choice of the variants of unit enum `T`, by the names serde reads.
   ///
   /// # Panics
   ///
-  /// When serde reads `T` by no variant names: it is no unit enum, a declaration's mistake a signature's test meets.
+  /// Panics when serde reads `T` by no variant names, so `T` is not an enum.
   pub fn of_choice<T: DeserializeOwned>() -> Self {
     let values: &'static [&'static str] = SerdeVariants::list::<T>();
 
@@ -70,7 +68,7 @@ impl CommandKind {
     Self::Choice { values }
   }
 
-  /// The words `help <command>` lists for it and completion offers: a switch's and a choice's; none for the rest.
+  /// Lists the fixed values for `help <command>` and completion: those of a switch or a choice, empty for other kinds.
   pub fn list_values(&self) -> &'static [&'static str] {
     match self {
       Self::Switch => &["on", "off"],

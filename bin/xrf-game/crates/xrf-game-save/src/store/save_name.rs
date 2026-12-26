@@ -2,9 +2,10 @@ use std::fmt::{self, Display, Formatter};
 
 use xrf_error::{XrfError, XrfResult};
 
-/// A save's name as the player gave it, kept in its header: any text of a line, which lists, loads and deletes it. Two
-/// names are the same name whatever their case, so a save under a name replaces the one that has it. The file it is
-/// kept in is named by a [`SaveSlot`](crate::SaveSlot) of the store's.
+/// Name the player gave a save, one line of any text, kept in the save's header.
+///
+/// Names are compared without case, so a save replaces the one with the same name. The file is named by a
+/// [`SaveSlot`](crate::SaveSlot) instead.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct SaveName(String);
 
@@ -12,16 +13,17 @@ impl SaveName {
   /// Longest name, in characters.
   pub const MAX_CHARS: usize = 64;
 
-  /// The name of quick-save `number`, counted from 1.
+  /// Creates the name of quick-save `number`, counted from 1.
   pub fn quick(number: usize) -> Self {
     Self(format!("Quick save {number}"))
   }
 
-  /// Validates a name as typed, trimmed of the spaces around it.
+  /// Creates a name from typed text, without the spaces around it.
   ///
   /// # Errors
   ///
-  /// When it is empty, longer than [`Self::MAX_CHARS`] or holds a control character, as a line break.
+  /// Returns an error when the name is empty, longer than [`Self::MAX_CHARS`] or has a control character such as a line
+  /// break.
   pub fn new(name: &str) -> XrfResult<Self> {
     let name: &str = name.trim();
 
@@ -46,7 +48,7 @@ impl SaveName {
     Ok(Self(name.to_owned()))
   }
 
-  /// Whether `name` is this name, whatever the case of either.
+  /// Returns whether `name` is this name, ignoring case.
   pub fn is_same(&self, name: &str) -> bool {
     self.0.to_lowercase() == name.to_lowercase()
   }

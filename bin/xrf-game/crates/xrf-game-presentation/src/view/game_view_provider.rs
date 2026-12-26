@@ -15,28 +15,29 @@ use crate::view::game_drawn_camera::GameDrawnCamera;
 use crate::view::game_view_marks::GameViewMarks;
 use crate::visual::game_player_hud::GamePlayerHud;
 
-/// Game loop frames as the world draws them, read at each render frame start. The camera follows `GameCameraManager`:
-/// the actor view faces the current control rotation without delay and is interpolated a tick behind, while a free
-/// camera is where its flight is at the frame instant. The day and other drawn state also blend a tick behind; while
-/// the loop stands still the actor view and day hold at the latest tick, the world it shows pauses with it (its
-/// weather, wind, effects and sound), and a free camera flies on. One is made for each level shown, and declares each
-/// frame's jump since the frame it drew before, its first a cut, which the world's view answers.
+/// Provides the game's camera and time of day to the world at the start of each rendered frame.
+///
+/// The camera comes from `GameCameraManager`: the actor's view is interpolated one tick behind, and a free camera is at
+/// its pose of that moment. While the loop stands still, the actor's view and the day hold at the latest tick, and the
+/// world pauses its weather, wind, effects and sound.
+///
+/// Each shown level has its own provider, which declares each frame's jump since its previous frame, the first being a
+/// cut.
 pub(crate) struct GameViewProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   camera_manager: Arc<GameCameraManager>,
-  /// Camera lens, whose pose is replaced each frame.
+  /// Lens of the camera; its pose is replaced each frame.
   lens: WorldHostCamera,
-  /// The player's first-person hands and weapon, whose lens the view draws them through while it is on the actor;
-  /// `None` draws none.
+  /// First-person hands and weapon, whose lens applies while the view is on the actor; `None` draws none.
   player_hud: Option<Arc<GamePlayerHud>>,
-  /// What of the HUD shows, the hands and weapon among it.
+  /// Visible parts of the HUD, including the hands and weapon.
   hud_visibility: Arc<GameHudVisibility>,
-  /// What the last frame drawn stood on; `None` before the first.
+  /// Marks of the last drawn frame; `None` before the first.
   drawn: Mutex<Option<GameViewMarks>>,
 }
 
 impl GameViewProvider {
-  /// Creates the camera a game's world is drawn through before its first frame poses it: the player's lens.
+  /// Creates the player's lens, for the world's camera before the first loop frame.
   pub(crate) fn create_lens() -> WorldHostCamera {
     WorldHostCamera {
       field_of_view: PlayerLens::FIELD_OF_VIEW,
@@ -60,8 +61,7 @@ impl GameViewProvider {
     }
   }
 
-  /// The same provider drawing the player's first-person hands and weapon through `player_hud`'s lens, while
-  /// `hud_visibility` shows them.
+  /// Adds the first-person hands and weapon of `player_hud`, drawn while `hud_visibility` shows them.
   pub(crate) fn with_player_hud(self, player_hud: Arc<GamePlayerHud>, hud_visibility: Arc<GameHudVisibility>) -> Self {
     Self {
       player_hud: Some(player_hud),
@@ -70,16 +70,15 @@ impl GameViewProvider {
     }
   }
 
-  /// Returns the view camera as drawn at `now` by the view target, with the actor view's camera effects and the jump
-  /// since the frame drawn before.
+  /// Returns the camera to draw at `now`, with the actor view's effects and the jump since the previous drawn frame.
   pub(crate) fn get_camera(&self, read: &LoopRead<GameFrame>, now: Instant) -> GameDrawnCamera {
     let mut drawn: MutexGuard<'_, Option<GameViewMarks>> = self.drawn.lock().unwrap_or_else(PoisonError::into_inner);
 
     self.camera_manager.get_drawn_camera(read, now, &mut drawn)
   }
 
-  /// Returns the world day at `read`: blended a tick behind at the latest factor, or held at the latest tick at zero
-  /// rate while the loop stands still.
+  /// Returns the world's time of day at `read`, interpolated one tick behind, or held at the latest tick while the loop
+  /// stands still.
   pub(crate) fn get_clock(&self, read: &LoopRead<GameFrame>) -> WorldHostClock {
     if read.is_paused {
       return WorldHostClock {
@@ -96,7 +95,7 @@ impl GameViewProvider {
 }
 
 impl WorldViewProvider for GameViewProvider {
-  /// Uses the given lens camera and the viewport clock before the first loop frame.
+  /// Returns the view at `now`, or the initial lens on the viewport's clock before the first loop frame.
   fn read(&self, now: Instant) -> WorldHostView {
     let Some(read): Option<LoopRead<GameFrame>> = self.snapshots.read(now) else {
       return WorldHostView {
@@ -114,7 +113,7 @@ impl WorldViewProvider for GameViewProvider {
       cut,
       fade,
     } = self.get_camera(&read, now);
-    // The hands are the actor's own: a free camera looks on without them, and the player may hide them.
+    // A free camera shows no hands, and the player may hide them.
     let first_person_field_of_view: Option<f32> = self
       .player_hud
       .as_ref()
@@ -130,10 +129,10 @@ impl WorldViewProvider for GameViewProvider {
         ..self.lens
       },
       clock: Some(self.get_clock(&read)),
-      // As X-Ray's `Device.Pause` holds the timers and every emitter: a loop standing still holds the world it shows,
-      // and each step moves it on by a tick.
+      // As X-Ray's `Device.Pause` stops timers and emitters, a paused loop stops the shown world, and each step
+      // advances it by a tick.
       pause: read.held_at.map(|at| WorldHostPause { at }),
-      // The world answers the jump the game declares, in place of guessing one from the camera.
+      // The world uses the declared jump instead of guessing one from the camera.
       jump: teleport.map(|teleport| match teleport {
         TeleportKind::Snap => CameraJump::Snap,
         TeleportKind::Cut => CameraJump::Cut,
@@ -143,8 +142,7 @@ impl WorldViewProvider for GameViewProvider {
     }
   }
 
-  /// Every jump of the view is the game's to declare: a teleport, a level entered, a load, the free camera stood
-  /// elsewhere or left. Everything else, a flick of the look or a fast flight, only moves.
+  /// Returns true, since every jump of the view is declared; undeclared movement, however fast, is continuous.
   fn declares_jumps(&self) -> bool {
     true
   }

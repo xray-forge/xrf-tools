@@ -1,9 +1,11 @@
 use xrf_collections::BTreeMap;
 use xrf_game_config::{Condlist, ConfigReader};
 
-/// Simulation object target props (`simulation_objects_props.ltx` under `misc` or `managers\simulation`, per smart
-/// terrain, squad section or actor): target kind values such as `resource = 2`, and availability (`sim_avail`, a
-/// condlist, `true` when absent).
+/// Props of a simulation object as a squad's target, for a smart terrain, a squad section or the actor
+/// (`simulation_objects_props.ltx` under `misc` or `managers\simulation`).
+///
+/// They are values by kind of target, such as `resource = 2`, and the availability condlist `sim_avail`, `true` when
+/// absent.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SimulationProps {
   pub available: Condlist,
@@ -11,11 +13,11 @@ pub struct SimulationProps {
 }
 
 impl SimulationProps {
-  /// Availability key, the only non-numeric prop.
+  /// Key of the availability, the only prop that is not a number.
   const AVAILABLE_KEY: &'static str = "sim_avail";
 
-  /// Reads `section`'s props; non-numeric values are issues and skipped, and an invalid `sim_avail` condlist returns
-  /// `None` with an issue.
+  /// Reads the props of `section`. A value that is not a number is an issue and is skipped; an invalid `sim_avail`
+  /// returns `None` with an issue.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Option<Self> {
     Some(Self {
       available: section.read_or_parse(Self::AVAILABLE_KEY, "true")?,

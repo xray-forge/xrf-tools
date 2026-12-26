@@ -2,8 +2,9 @@ use xrf_game_contract::MovementAction;
 use xrf_game_movement::WalkPace;
 use xrf_game_state::GameFrame;
 
-/// Camera animation played as the walking actor starts a move (`g_cl_CheckControls`), from
-/// `anims\camera_effects\actor_move`, in the order X-Ray picks one when several start at once.
+/// Move whose start plays a camera animation (`g_cl_CheckControls`).
+///
+/// The order is X-Ray's choice when several moves start at once.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum GameMoveEffect {
   Sprint,
@@ -23,7 +24,7 @@ impl GameMoveEffect {
     Self::Back,
   ];
 
-  /// Directory of the move animations under the game's animations.
+  /// Directory of the animations in the game's files.
   pub(crate) const DIRECTORY: &'static str = "anims\\camera_effects\\actor_move";
 
   /// Returns the animation's file name in [`Self::DIRECTORY`].
@@ -37,8 +38,9 @@ impl GameMoveEffect {
     }
   }
 
-  /// Returns the moves `frame`'s actor makes, in X-Ray's order: sprinting, and each way its keys push it, opposite keys
-  /// cancelling out (`mstate_real`).
+  /// Returns the moves `frame`'s actor makes, in X-Ray's order: sprinting, and each direction its keys push.
+  ///
+  /// Opposite keys cancel out (`mstate_real`).
   pub(crate) fn of_frame(frame: &GameFrame) -> Vec<Self> {
     let ahead: f32 = frame.held.get_axis(MovementAction::Forward, MovementAction::Back);
     let sideways: f32 = frame.held.get_axis(MovementAction::Right, MovementAction::Left);

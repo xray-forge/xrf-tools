@@ -1,4 +1,4 @@
-/// Random member count range (`npc_in_squad`), `min` to `max` inclusive.
+/// Range of the number of random members (`npc_in_squad`), from `min` to `max` inclusive.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SquadSize {
   pub min: u32,
@@ -6,7 +6,7 @@ pub struct SquadSize {
 }
 
 impl Default for SquadSize {
-  /// `sim_squad_scripted:create_npc`'s default when none is named.
+  /// Returns the default of `sim_squad_scripted:create_npc`.
   fn default() -> Self {
     Self { min: 1, max: 2 }
   }

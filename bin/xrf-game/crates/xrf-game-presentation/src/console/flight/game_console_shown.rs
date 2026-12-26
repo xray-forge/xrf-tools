@@ -5,7 +5,7 @@ use xrf_game_overlay::OverlayToast;
 
 use crate::console::flight::game_console_source::GameConsoleSource;
 
-/// Console line ready for the drawer: text, source and answer.
+/// Answered console line, ready for the drawer.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GameConsoleShown {
   pub text: String,
@@ -14,8 +14,10 @@ pub struct GameConsoleShown {
 }
 
 impl GameConsoleShown {
-  /// Creates the toast at `now` for lines from tools, the screenshot key or the takeover chord, or failed tool key
-  /// lines: the answer's first line, else the line. `None` for drawer and agent lines.
+  /// Creates the line's toast at `now`, with the first line of its answer or else its own text.
+  ///
+  /// Lines of the tools and of the screenshot, quick save and load, and takeover keys always make one. Other key and
+  /// menu lines make one only on failure, and drawer and agent lines none.
   pub(crate) fn create_toast(&self, now: Instant) -> Option<OverlayToast> {
     let is_toasted: bool = match self.source {
       GameConsoleSource::Tools

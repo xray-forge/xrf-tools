@@ -13,25 +13,26 @@ use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsCo
 use crate::view::camera_effects::game_head_bob::GameHeadBob;
 use crate::view::camera_effects::game_move_effect::GameMoveEffect;
 
-/// Camera effects over the walking actor's drawn view, run by presentation at the frame rate and never by the loop:
-/// the head bob, and a move animation as a move starts on the ground, one at a time (`eCEActorMoving`).
+/// Camera effects over the walking actor's view: the head bob, and a move animation when a move starts on the ground.
+///
+/// They run at the frame rate and never in the loop. One move animation plays at a time (`eCEActorMoving`).
 #[derive(Debug, Default)]
 pub(crate) struct GameCameraEffects {
   head_bob: GameHeadBob,
-  /// Move animations by the move starting them.
+  /// Move animations by the move that starts them.
   moves: BTreeMap<GameMoveEffect, Arc<AnmFile>>,
-  /// Move animation playing.
+  /// Playing move animation.
   playing: Option<GameCameraAnimation>,
-  /// Moves the actor made at the last tick read on the ground, so a move starting is told apart.
+  /// Moves made on the ground at the last tick read, to detect a new one.
   made: Vec<GameMoveEffect>,
   /// Last tick read.
   tick: Option<u64>,
-  /// Last instant the effects ran at.
+  /// Time of the last run.
   ran_at: Option<Instant>,
 }
 
 impl GameCameraEffects {
-  /// Control acceleration in m/s² at which a move animation plays whole (`max_scale`).
+  /// Control acceleration in m/s² at which a move animation has its full strength (`max_scale`).
   const FULL_MOVE_CONTROL: f32 = 70.0;
 
   pub(crate) fn new(config: GameCameraEffectsConfig) -> Self {
@@ -42,8 +43,7 @@ impl GameCameraEffects {
     }
   }
 
-  /// Returns the seconds since the effects last ran, now at `now`; none the first time and while `is_paused`, so a
-  /// paused game holds its effects still.
+  /// Returns the seconds since the last run, up to `now`, or 0 the first time and while `is_paused`.
   pub(crate) fn advance_to(&mut self, now: Instant, is_paused: bool) -> f32 {
     let seconds: f32 = self
       .ran_at
@@ -54,8 +54,10 @@ impl GameCameraEffects {
     if is_paused { 0.0 } else { seconds }
   }
 
-  /// Runs the effects `seconds` on by the `latest` tick and returns `camera` with them. A move starting on the ground
-  /// with its keys pushing plays its animation, at the push's share of [`Self::FULL_MOVE_CONTROL`], unless one plays.
+  /// Advances the effects by `seconds` and returns `camera` with them applied.
+  ///
+  /// A move that starts at the `latest` tick plays its animation unless one already plays. Its strength is the control
+  /// acceleration over [`Self::FULL_MOVE_CONTROL`].
   pub(crate) fn apply(
     &mut self,
     camera: &MovementCamera,
@@ -82,7 +84,7 @@ impl GameCameraEffects {
     self.head_bob.apply(&moved, frame, seconds)
   }
 
-  /// Reads the moves of `frame`'s actor while it walks on the ground, starting the animation of a move it newly makes.
+  /// Reads the moves of `frame`'s actor on the ground and starts the animation of a new one.
   fn read_moves(&mut self, frame: &GameFrame) {
     if frame.mode != MovementMode::Walk || frame.ground != Some(GroundState::OnGround) {
       return;

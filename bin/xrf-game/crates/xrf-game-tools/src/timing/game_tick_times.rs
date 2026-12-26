@@ -4,9 +4,10 @@ use xrf_game_devtools::{DevtoolsTable, DevtoolsTableColumn};
 use xrf_game_loop::{GameLoop, LoopTiming, LoopTimings};
 use xrf_game_state::GameState;
 
-/// Loop tick costs read once from what the loop publishes beside its pace (`LoopSnapshots::get_timings`), never from
-/// the state: whole tick, step, each system and frame assembly, with latest, mean and worst over the last second and
-/// lateness. The readout, graphics panel, `timings tick` and status `loop` are formatted here, so they agree.
+/// Loop tick costs as the loop publishes them (`LoopSnapshots::get_timings`), with their text.
+///
+/// Spans are the whole tick, the step, each system and the frame assembly, with latest, mean and worst over the last
+/// second, and lateness. The readout, graphics panel, `timings tick` and the status field `loop` all use this type.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameTickTimes {
   timings: LoopTimings,
@@ -26,14 +27,15 @@ impl GameTickTimes {
     Self { timings }
   }
 
-  /// Returns the published figures the status reading writes.
+  /// Returns the published figures, for the status reading.
   pub(crate) fn get_timings(&self) -> &LoopTimings {
     &self.timings
   }
 
-  /// Creates the frame readout line: tick mean and worst over the last second, worst lateness, and the late tick count
-  /// when any, such as `Loop 0.42 ms · worst 1.30 ms · late 0.90 ms`. Each figure is a dash before the first second of
-  /// ticks.
+  /// Formats the readout line, such as `Loop 0.42 ms · worst 1.30 ms · late 0.90 ms`.
+  ///
+  /// It shows the tick's mean and worst, the worst lateness and, when there are any, the count of late ticks. Each
+  /// figure is a dash before the first second of ticks.
   pub(crate) fn create_readout_line(&self) -> String {
     let tick: Option<&LoopTiming> = self.timings.find(LoopTimings::TICK);
     let late: String = self
@@ -50,8 +52,8 @@ impl GameTickTimes {
     )
   }
 
-  /// Creates the graphics panel table and first `timings tick` lines: latest, mean and worst milliseconds per span,
-  /// then lateness, with a dash when unknown.
+  /// Creates the table for the graphics panel and `timings tick`: latest, mean and worst milliseconds per span, then
+  /// lateness, with a dash when unknown.
   pub(crate) fn create_table(&self) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
       DevtoolsTableColumn::text("span"),
@@ -72,8 +74,8 @@ impl GameTickTimes {
     table
   }
 
-  /// Describes the window the means, worsts and late count cover, such as `Over the last 100 ticks, 2 began more than a
-  /// tick (10.0 ms) late`, or that none ran yet.
+  /// Describes the window of the means, worsts and late count, such as
+  /// `Over the last 100 ticks, 2 began more than a tick (10.0 ms) late`, or that none has run yet.
   pub(crate) fn describe_window(&self) -> String {
     match (self.timings.window, self.timings.late_ticks) {
       (Some(window), Some(late)) => format!(
@@ -84,7 +86,7 @@ impl GameTickTimes {
     }
   }
 
-  /// Returns the `timings tick` answer: table lines, then the window description.
+  /// Lists the lines of `timings tick`: the table, then the window.
   pub(crate) fn describe(&self) -> Vec<String> {
     let mut lines: Vec<String> = self.create_table().format_lines();
 
@@ -92,8 +94,8 @@ impl GameTickTimes {
     lines
   }
 
-  /// Formats `time` as milliseconds to two decimals in a five-wide field, keeping the readout width; a dash for `None`.
-  /// `GameMainTimesText` formats its line the same way.
+  /// Formats `time` as milliseconds to two decimals, five characters wide so the readout keeps its width, or a dash for
+  /// `None`.
   pub(crate) fn format_readout(time: Option<Duration>) -> String {
     match time {
       Some(time) => format!("{:>5.2}", Self::in_milliseconds(time)),
@@ -101,8 +103,7 @@ impl GameTickTimes {
     }
   }
 
-  /// Formats `time` as milliseconds to three decimals, so microsecond spans still read; a dash for `None`.
-  /// `GameMainTimesText` formats its table the same way.
+  /// Formats `time` as milliseconds to three decimals, so microsecond spans stay readable, or a dash for `None`.
   pub(crate) fn format_table(time: Option<Duration>) -> String {
     time.map_or_else(
       || String::from(Self::UNREAD),

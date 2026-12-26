@@ -1,35 +1,35 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_archive::Archived;
 
-/// How a creature moves; [`crate::MovementModes`] holds the settings of those moved by keys.
+/// Way a creature moves. [`crate::MovementModes`] holds the settings of flying and walking.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, Archived)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum MovementMode {
-  /// Free camera through everything.
+  /// Free camera that passes through everything.
   #[archived(tag = 0)]
   Fly,
-  /// On foot, in the physics world.
+  /// Walking by keys in the physics world.
   #[archived(tag = 1)]
   #[default]
   Walk,
-  /// On foot, on the level's AI map, never in the physics world. No game starts its player so.
+  /// Walking on the level's AI map, outside the physics world. No game starts its player in this mode.
   #[archived(tag = 2)]
   #[serde(skip)]
   NavWalk,
-  /// In the air through the physics world, launched off the AI map until it lands. No game starts its player so, whose
-  /// walk falls by itself.
+  /// Falling through the physics world after a launch off the AI map, until the landing. No game starts its player in
+  /// this mode, as walking falls by itself.
   #[archived(tag = 3)]
   #[serde(skip)]
   Falling,
-  /// Knocked down or dead: its body falls, lies or gets up as its `Knockdown` row has it, whatever its controller asks.
-  /// No game starts its player so.
+  /// Knocked down or dead. The body follows its `Knockdown` row, not its controller. No game starts its player in this
+  /// mode.
   #[archived(tag = 4)]
   #[serde(skip)]
   Down,
 }
 
 impl MovementMode {
-  /// Returns the mode the noclip toggle leads to: flight from any other, and back from it on foot.
+  /// Returns the mode after the noclip toggle: walking from flight, and flight from any other.
   pub fn toggled(self) -> Self {
     match self {
       Self::Fly => Self::Walk,

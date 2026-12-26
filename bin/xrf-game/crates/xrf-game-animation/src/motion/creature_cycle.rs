@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use xrf_game_archive::Archived;
 
-/// The cycle a creature plays: idle, walking or running by how fast it moves, a stagger under a hit, or the death
-/// motion it fell by, held on its last frame as the corpse's pose.
+/// Motion cycle of a creature: idle, walk or run by its speed, a stagger under a hit, or its death motion. A death
+/// motion holds its last frame as the pose of the corpse.
 #[derive(Clone, Debug, PartialEq, Eq, Archived)]
 pub enum CreatureCycle {
   #[archived(tag = 0)]
@@ -12,10 +12,10 @@ pub enum CreatureCycle {
   Walk,
   #[archived(tag = 2)]
   Run,
-  /// The death motion by name, as the creature's visual's libraries hold it.
+  /// Death motion by its name in the libraries of the creature's visual.
   #[archived(tag = 3)]
   Death(Arc<str>),
-  /// The motion it staggers by, by name.
+  /// Stagger motion by its name.
   #[archived(tag = 4)]
   Stagger(Arc<str>),
 }
@@ -26,8 +26,7 @@ impl CreatureCycle {
     matches!(self, Self::Death(_))
   }
 
-  /// Returns the cycle's name as the debug views show it: `idle`, `walk`, `run`, `death` or
-  /// `stagger`.
+  /// Returns the name of the cycle for the debug views: `idle`, `walk`, `run`, `death` or `stagger`.
   pub fn get_label(&self) -> &'static str {
     match self {
       Self::Idle => "idle",

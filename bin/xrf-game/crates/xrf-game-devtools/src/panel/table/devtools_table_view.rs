@@ -1,7 +1,7 @@
 use crate::panel::table::devtools_table::DevtoolsTable;
 
-/// Draws a `DevtoolsTable` as monospace lines with a weak header, or a weak placeholder when empty; rows can be
-/// clickable with hover highlight.
+/// View of a `DevtoolsTable`: monospace lines under a weak header, or a weak placeholder when empty. Rows can be
+/// clickable, highlighted under the pointer.
 pub(crate) struct DevtoolsTableView;
 
 impl DevtoolsTableView {
@@ -33,11 +33,11 @@ impl DevtoolsTableView {
     }
 
     for (row, line) in lines.enumerate() {
-      // A slot under the row, filled once the row says it is hovered, so the backing paints beneath its text.
+      // Reserved before the row, so that the hover backing paints beneath its text.
       let backing: egui::layers::ShapeIdx = ui.painter().add(egui::Shape::Noop);
       let mut label: egui::Label = egui::Label::new(egui::RichText::new(line).monospace()).extend();
 
-      // A clickable row is not also a text selection, which would take the press as the start of a drag.
+      // Selectable text would take the press as the start of a selection.
       if sense.senses_click() {
         label = label.selectable(false).sense(sense);
       }

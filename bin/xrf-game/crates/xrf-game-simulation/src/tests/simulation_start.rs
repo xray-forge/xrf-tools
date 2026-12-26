@@ -23,7 +23,6 @@ const SYSTEM: &str = concat!(
   "[dog_weak]\nclass = SM_P_DOG\nvisual = monsters\\dog\\dog_weak.ogf\n",
 );
 
-/// Creates smart terrain record `name` `x` metres along `+x` on game vertex 3.
 fn smart(name: &str, x: f32) -> ObjectRecord {
   ObjectRecord {
     section: String::from("smart_terrain"),
@@ -62,7 +61,6 @@ fn config(start: &str) -> SimulationConfig {
   )
 }
 
-/// Creates picks over a tree without characters, which start tests ignore.
 fn no_characters<'a>(characters: &'a Characters, hooks: &'a CharacterHooks) -> SimulationCharacters<'a> {
   SimulationCharacters {
     characters,
@@ -72,13 +70,11 @@ fn no_characters<'a>(characters: &'a Characters, hooks: &'a CharacterHooks) -> S
   }
 }
 
-/// Start objects and report.
 struct Started {
   objects: ObjectRegistry,
   report: SimulationStartReport,
 }
 
-/// Runs the start `config` names under `seed` over two smart terrains at ids 0 and 1.
 fn start(config: &SimulationConfig, seed: u64) -> Started {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
 
@@ -109,7 +105,7 @@ fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
   assert_eq!(report.squads, 1);
   assert!((2..=3).contains(&members.len()), "{members:?}");
   assert_eq!(report.members, members.len());
-  // The squad takes the next id, its members the ones after.
+  // The squad takes the next id, and its members the ones after it.
   assert_eq!(members[0], ObjectId::of_index(3));
 
   let squad: &ObjectRecord = objects.get_records().get(ObjectId::of_index(2)).expect("the squad");
@@ -138,7 +134,7 @@ fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
 
     assert!(record.section == "sim_a" || record.section == "sim_b");
     assert_eq!(record.switching, ObjectSwitching::ByDistance);
-    // Members stand round the squad's point, on its game vertex and level node.
+    // Members stand around the squad's point, on its game vertex and level node.
     assert_eq!(record.position, squad.position + ring.get_offset(index));
     assert_eq!(record.game_vertex, squad.game_vertex);
     assert_eq!(objects.get_creatures().get(member).map(|row| row.health), Some(1.0));
@@ -248,7 +244,7 @@ fn makes_each_member_as_it_is_created_before_the_next_takes_an_id() {
   let hooks: CharacterHooks = CharacterHooks::default();
   let characters: Characters = Characters::default();
   let mut made: Vec<ObjectId> = Vec::new();
-  // As the game supplies a member: an object of its own, taking the next id, and an issue.
+  // Like the game's supplies, it creates an object that takes the next id, and returns an issue.
   let mut supply = |objects: &mut ObjectRegistry, member: ObjectId| -> Vec<String> {
     made.push(member);
     objects.create(smart("supply", 0.0), Some(1));
@@ -265,7 +261,7 @@ fn makes_each_member_as_it_is_created_before_the_next_takes_an_id() {
   }
   .create(&mut objects, &mut supply);
 
-  // Squad 2, then each member followed by what it was made with: boss 3 and its 4, `sim_a` 5 and its 6.
+  // Squad 2, then each member followed by the object created for it: boss 3 and its 4, `sim_a` 5 and its 6.
   assert_eq!(made, [ObjectId::of_index(3), ObjectId::of_index(5)]);
   assert_eq!(
     objects.get_group_members(ObjectId::of_index(2)),

@@ -13,10 +13,7 @@ use crate::session::read::game_session_read_context::GameSessionReadContext;
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
 use crate::session::read::game_session_recording::GameSessionRecording;
 
-/// What the simulation read to open a session from a spawn's start, before the session is put together: the request,
-/// the run's host, the replay and recording it asked for, the new game's start, and the level's AI map. The level's
-/// physics reads over the opened level, beside this.
-/// `GameSession::open` takes it.
+/// Input of a session read before it opens. The level and its physics are not part of it.
 pub(crate) struct GameSessionRead {
   pub(crate) request: GameLoadRequest,
   pub(crate) host: Arc<GameHost>,
@@ -26,13 +23,12 @@ pub(crate) struct GameSessionRead {
 }
 
 impl GameSessionRead {
-  /// Reads what `request` opens from `spawn` with the run's `host`: the replay and recording first, so one that does
-  /// not read or write stops the read before any level file is read; then the new game's start beside the level's AI
-  /// map, on `context`'s pool, telling its observer of the start's stage.
+  /// Reads the input of `request` from `spawn` with the run's `host`. The recording opens first, so an unusable one
+  /// stops the read early; then the new game and the AI map read in parallel on `context`'s pool.
   ///
   /// # Errors
   ///
-  /// Returns the recording's error, else the start's or the map's, in that order.
+  /// Returns the first error of the recording, the new game's start and the AI map.
   pub(crate) fn read(
     request: &GameLoadRequest,
     host: Arc<GameHost>,
@@ -47,12 +43,11 @@ impl GameSessionRead {
       log::info!("New game seed {seed}; start {} {seed} starts the same game", spawn.name);
     }
 
-    // Kept apart from the spawn, which the new game's read takes.
+    // Copied, as the new game's read takes the spawn.
     let level_name: String = spawn.level.name.clone();
     let tree: &GameFileSystem = host.get_file_system();
-    // The new game and the level's map read different files and share nothing until the state is put together, so
-    // both read on the pool at once. The map reads well inside the start's time, so it reports under no stage of its
-    // own.
+    // The new game and the AI map read different files, so both read on the pool in parallel. The map ends well before
+    // the start, so it has no stage.
     let (map, start): (XrfResult<GameLevelMap>, XrfResult<GameStart>) = pool.install(|| {
       xrf_job::parallel::join(
         || {
@@ -79,12 +74,11 @@ impl GameSessionRead {
     })
   }
 
-  /// Reads the new game's start from `spawn` on `host`, every draw keyed by `seed`, and logs what its
-  /// objects wear and trade.
+  /// Reads the new game's start from `spawn` on `host`, with random draws keyed by `seed`.
   ///
   /// # Errors
   ///
-  /// Returns the start's error.
+  /// Returns an error when the start does not read.
   fn read_start(host: &GameHost, spawn: GameSpawnStart, seed: u64) -> XrfResult<GameStart> {
     let configs: &GameConfigs = host.get_configs();
     let start: GameStart = GameStart::read(GameStartParts {

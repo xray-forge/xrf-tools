@@ -1,6 +1,4 @@
-//! The bridge's standard output carries the MCP protocol alone. Run from a directory of its own, with no game beside
-//! it, it answers `initialize` and `tools/list` there, and says it lists its own tools alone, and why, on standard
-//! error and in its own log file.
+//! Checks that the bridge's standard output carries only the MCP protocol, with no game beside the executable.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -9,7 +7,6 @@ use std::process::{Child, ChildStdin, Command, Output, Stdio};
 use serde_json::Value;
 use xrf_game_mcp::GameBridgeLogSetup;
 
-/// What the client sends: an `initialize`, then a `tools/list`.
 const REQUESTS: &str = concat!(
   r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"#,
   "\n",
@@ -17,7 +14,6 @@ const REQUESTS: &str = concat!(
   "\n",
 );
 
-/// Runs the bridge at `bridge` over [`REQUESTS`], its input then closed, which ends it.
 fn serve(bridge: &Path) -> Output {
   let mut child: Child = Command::new(bridge)
     .env_remove("RUST_LOG")

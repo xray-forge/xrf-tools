@@ -16,7 +16,6 @@ use crate::switch::alife_switch_direction::AlifeSwitchDirection;
 use crate::switch::alife_switch_report::AlifeSwitchReport;
 use crate::tests::fixtures::{LEVEL, id, object, registry, schedule};
 
-/// Step run input: tick range, actor level and actor position.
 struct Run {
   from: u64,
   ticks: u64,
@@ -25,7 +24,6 @@ struct Run {
 }
 
 impl Run {
-  /// Creates a run of `ticks` ticks from `from` on the test level, with the actor at `actor_x`.
   fn on_level(from: u64, ticks: u64, actor_x: f32) -> Self {
     Self {
       from,
@@ -36,18 +34,15 @@ impl Run {
   }
 }
 
-/// Steps A-Life by `settings` over `state` and `run` in 10 ms ticks, returning the sweep ticks.
 fn run(settings: &AlifeSettings, state: &mut AlifeState, objects: &mut ObjectRegistry, run: Run) -> Vec<u64> {
   run_with(settings, state, objects, &AlifeHooks::default(), run).swept
 }
 
-/// Run output: sweep ticks and events in order.
 struct Ran {
   swept: Vec<u64>,
   told: Vec<AlifeEvent>,
 }
 
-/// Steps A-Life by `settings` over `state` and `run` with `hooks`.
 fn run_with(
   settings: &AlifeSettings,
   state: &mut AlifeState,
@@ -99,7 +94,7 @@ fn sweeps_at_the_first_step_then_once_an_update_interval() {
   );
   assert!(objects.is_online(id(0)));
 
-  // The actor walks away at once, but the object stays online until the next update, 265 ms later: 27 ticks of 10 ms.
+  // The actor leaves at once, but the object stays online until the next update 265 ms later: 27 ticks of 10 ms.
   run(&settings, &mut state, &mut objects, Run::on_level(1, 26, 1_000.0));
   assert!(objects.is_online(id(0)));
 
@@ -141,7 +136,7 @@ fn updates_offline_objects_once_an_update_interval_after_the_sweep() {
     schedule(&mut objects, index);
   }
 
-  // Updates at ticks 0, 27 and 54: one object each, in id order.
+  // Updates run at ticks 0, 27 and 54, with one object each in id order.
   run(&settings, &mut state, &mut objects, Run::on_level(0, 60, 0.0));
 
   let stamps: Vec<Option<u64>> = (0..4)
@@ -161,14 +156,14 @@ fn tells_the_tick_its_last_sweep_and_schedule_ran_at() {
   assert_eq!(state.last_switch.tick, None, "no sweep before the first step");
   assert_eq!(state.last_schedule.tick, None);
 
-  // Updates at ticks 0 and 27; the steps between leave the reports as the update left them.
+  // Updates run at ticks 0 and 27, and the steps between keep the reports.
   run(&settings, &mut state, &mut objects, Run::on_level(0, 30, 0.0));
 
   assert_eq!(state.last_switch.tick, Some(27));
   assert_eq!(state.last_schedule.tick, Some(27));
   assert_eq!(state.last_switch.swept, 1);
 
-  // While the actor is on no level the graph holds, the switch rests and says so; the schedule goes on.
+  // While the actor is on no level of the graph, the switch rests and the schedule continues.
   run(
     &settings,
     &mut state,
@@ -182,7 +177,6 @@ fn tells_the_tick_its_last_sweep_and_schedule_ran_at() {
   assert_eq!(state.last_switch.tick, None);
   assert_eq!(state.last_schedule.tick, Some(54));
 
-  // Every reader shows them as the status says them.
   assert_eq!(
     state.get_status(&settings, &objects).describe_update(),
     [
@@ -224,7 +218,7 @@ fn sweeps_whichever_level_each_step_names() {
   let settings: AlifeSettings = AlifeSettings::default();
   let mut state: AlifeState = AlifeState::default();
 
-  // On another level the object is not the switch's to bring online; back on its own, at the next update, it is.
+  // An object on another level is not swept. Back on the current one it goes online at the next update.
   run(
     &settings,
     &mut state,
@@ -252,7 +246,7 @@ fn tells_its_event_hook_then_the_game_each_switch_once_the_update_is_done() {
   let heard: Arc<Mutex<Vec<usize>>> = Arc::new(Mutex::new(Vec::new()));
   let listener: Arc<Mutex<Vec<usize>>> = Arc::clone(&heard);
 
-  // The listener reads the registry as the update left it: both online by the first event it hears.
+  // Both objects are already online at the first event, since events follow the update's writes.
   hooks
     .on_switched
     .replace(Arc::new(move |objects: &ObjectRegistry, _: &AlifeEvent| {

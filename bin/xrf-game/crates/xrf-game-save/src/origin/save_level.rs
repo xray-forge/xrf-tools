@@ -2,17 +2,16 @@ use std::fmt::{self, Display, Formatter};
 
 use xrf_game_archive::Archived;
 
-/// The level a save stood on: its name and a fingerprint of the files it was built from, so a load tells a rebuilt
-/// level from the same one.
+/// Level of a save: its name and a fingerprint of its files, which tells a rebuilt level apart.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
 pub struct SaveLevel {
   pub name: String,
-  /// A hash of the level's files as the game read them; 0 where it was not taken.
+  /// Hash of the level's files as the game read them; 0 when it was not computed.
   pub identity: u64,
 }
 
 impl Display for SaveLevel {
-  /// Formats the name and the identity, as `zaton (1f2e3d4c5b6a7980)`.
+  /// Writes the name and the identity: `zaton (1f2e3d4c5b6a7980)`.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     write!(formatter, "{} ({:016x})", self.name, self.identity)
   }

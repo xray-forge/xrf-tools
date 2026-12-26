@@ -16,36 +16,36 @@ use crate::item::item_uses::ItemUses;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::scene::inventory_world::InventoryWorld;
 
-/// A rifle: slot 3, taken in hand.
+/// Rifle for slot 3, taken in hand.
 pub(crate) const RIFLE: &str = "wpn_ak74";
-/// A second rifle for the same slot.
+/// Second rifle for the same slot.
 pub(crate) const SECOND_RIFLE: &str = "wpn_abakan";
-/// An outfit letting the belt hold two artefacts, adding 10 kg for the actor and 5 kg for a stalker.
+/// Outfit with room for two artefacts on the belt. It adds 10 kg for the actor and 5 kg for a stalker.
 pub(crate) const OUTFIT: &str = "stalker_outfit";
-/// An exoskeleton with a helmet of its own and no room for a backpack.
+/// Exoskeleton with a built-in helmet and no room for a backpack.
 pub(crate) const CLOSED_OUTFIT: &str = "exo_outfit";
-/// A helmet, slot 12.
+/// Helmet for slot 12.
 pub(crate) const HELMET: &str = "helm_respirator";
-/// A backpack, slot 13, adding 5 kg.
+/// Backpack for slot 13, adding 5 kg.
 pub(crate) const BACKPACK: &str = "itm_backpack";
-/// An artefact for the belt, adding 2 kg.
+/// Artefact for the belt, adding 2 kg.
 pub(crate) const ARTEFACT: &str = "af_medusa";
-/// A box of 30 rounds weighing 0.3 kg full, the rifle's first ammo.
+/// Box of 30 rounds that weighs 0.3 kg full, the rifle's first ammo.
 pub(crate) const AMMO: &str = "ammo_5.45x39_fmj";
-/// The rifle's second ammo, of the same box.
+/// Second ammo of the rifle, in boxes of the same size.
 pub(crate) const SECOND_AMMO: &str = "ammo_5.45x39_ap";
-/// A PDA, which never goes in a stalker's slot.
+/// PDA, which never goes in a stalker's slot.
 pub(crate) const PDA: &str = "device_pda";
-/// A 9 kg quest item no one can take.
+/// Quest item of 9 kg that no owner can take.
 pub(crate) const STATUE: &str = "quest_statue";
-/// A bolt: slot 6, taken in hand and persistent.
+/// Bolt for slot 6, taken in hand and persistent.
 pub(crate) const BOLT: &str = "bolt";
-/// Bread of two uses, gone once eaten.
+/// Bread with two uses, removed once eaten.
 pub(crate) const BREAD: &str = "bread";
-/// A flask of one use, kept once drunk.
+/// Flask with one use, kept once drunk.
 pub(crate) const FLASK: &str = "flask";
 
-/// The model `RIFLE`'s section names.
+/// Model of the section `RIFLE`.
 pub(crate) const RIFLE_VISUAL: &str = "dynamics\\weapons\\wpn_ak74\\wpn_ak74";
 
 pub(crate) fn items() -> Arc<ItemDefinitions> {
@@ -179,7 +179,7 @@ pub(crate) fn items() -> Arc<ItemDefinitions> {
   Arc::new(items.with_ammo_classes(RIFLE, vec![String::from(AMMO), String::from(SECOND_AMMO)]))
 }
 
-/// The inventory's rows with the configs they read, as the game keeps them in its stores and static data.
+/// Rows of the inventory with the configs they need.
 pub(crate) struct TestInventory {
   pub config: InventoryConfig,
   pub items: Arc<ItemDefinitions>,
@@ -187,7 +187,7 @@ pub(crate) struct TestInventory {
 }
 
 impl TestInventory {
-  /// A read of the rows.
+  /// Returns read access to the rows.
   pub(crate) fn get(&self) -> Inventory<'_> {
     Inventory {
       config: &self.config,
@@ -196,7 +196,7 @@ impl TestInventory {
     }
   }
 
-  /// A change of the rows at tick 0.
+  /// Returns a change of the rows at tick 0.
   pub(crate) fn edit(&mut self) -> InventoryMut<'_> {
     InventoryMut {
       config: &self.config,
@@ -235,38 +235,38 @@ pub(crate) fn create(registry: &mut ObjectRegistry, section: &str, class: ClsId)
   registry.create(record(section, class), Some(0)).expect("created")
 }
 
-/// Creates the actor, online as an owner acting in play is.
+/// Creates an online actor.
 pub(crate) fn actor(registry: &mut ObjectRegistry) -> ObjectId {
   let owner: ObjectId = create(registry, "actor", ClsId::SActor);
 
   online(registry, owner)
 }
 
-/// Creates a stalker, online as an owner acting in play is.
+/// Creates an online stalker.
 pub(crate) fn stalker(registry: &mut ObjectRegistry) -> ObjectId {
   let owner: ObjectId = create(registry, "stalker", ClsId::AiStlS);
 
   online(registry, owner)
 }
 
-/// Brings `owner` online at the first tick, returning it.
+/// Brings `owner` online at the first tick and returns it.
 fn online(registry: &mut ObjectRegistry, owner: ObjectId) -> ObjectId {
   registry.bring_online(owner, 0);
 
   owner
 }
 
-/// Creates an item of `section` as its class in [`items`].
+/// Creates an item of `section` with its class from [`items`].
 pub(crate) fn item(registry: &mut ObjectRegistry, section: &str) -> ObjectId {
   let class: ClsId = items().get_class(section).expect("an item section").clone();
 
   create(registry, section, class)
 }
 
-/// The hooks as the game starts them, letting every use and search go ahead.
+/// Default hooks, which allow every use and search.
 pub(crate) static HOOKS: LazyLock<InventoryHooks> = LazyLock::new(InventoryHooks::default);
 
-/// A command's scene over `registry` and `world`, with the default hooks.
+/// Returns a command's scene over `registry` and `world` with the default hooks.
 pub(crate) fn scene<'a>(registry: &'a mut ObjectRegistry, world: &'a dyn InventoryWorld) -> InventorySceneMut<'a> {
   InventorySceneMut {
     registry,

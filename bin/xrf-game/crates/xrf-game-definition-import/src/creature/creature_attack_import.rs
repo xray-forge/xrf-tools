@@ -5,21 +5,22 @@ use xrf_ltx::Section;
 use crate::creature::attack_row::AttackRow;
 use crate::creature::creature_sections::CreatureSections;
 
-/// How a monster's section attacks: the strikes its `attack_params` section lists, and its leap (`CControlJump::load`).
+/// Import of a monster's attack: the strikes of its `attack_params` section, and its jump (`CControlJump::load`).
 pub(crate) struct CreatureAttackImport;
 
 impl CreatureAttackImport {
-  /// The key naming the section of strikes, which marks a section as a monster's.
+  /// Key naming the section of strikes, which only monsters have.
   const STRIKES_KEY: &'static str = "attack_params";
 
-  /// What the motions of strikes on the feet begin with; the rest are a class's own, such as a bloodsucker's drinking.
+  /// Prefix of the strikes made on the feet. Other motions belong to one class, such as a bloodsucker's drinking.
   const STANDING: &'static str = "stand_";
 
-  /// What the motions of strikes on the run have in their names (`eAnimAttackRun`).
+  /// Part of a motion's name that marks a strike made on the run (`eAnimAttackRun`).
   const RUNNING: &'static str = "run";
 
-  /// The motion each class that leaps strikes by in the air (`HitEntityInJump`): a dog's, a pseudodog's, a cat's, a
-  /// chimera's and a giant's, and a snork's, which it strikes by on its feet too.
+  /// Motion each jumping class strikes with in the air (`HitEntityInJump`).
+  ///
+  /// In order: a dog, a pseudodog, a cat, a chimera and a giant, and a snork, which also strikes with it on its feet.
   const JUMP_MOTIONS: [&'static str; 5] = [
     "jump_ataka_02",
     "run_jamp_1",
@@ -28,12 +29,12 @@ impl CreatureAttackImport {
     "stand_attack_2_1",
   ];
 
-  /// Reads the attack of creature section `name`; `None` for one that is no monster's.
+  /// Reads the attack of creature section `name`, or returns `None` when it is not a monster's.
   pub(crate) fn read(sections: &mut CreatureSections<'_>, name: &str, section: &Section) -> Option<WrittenDefinition> {
     let rows_name: &str = section.get(Self::STRIKES_KEY)?.trim();
     let rows: &Section = sections.find_named(name, section, Self::STRIKES_KEY, "it does not attack")?;
     let mut attack: DefinitionWriter = DefinitionWriter::new::<CreatureAttackDefinition>();
-    // In the order of their motions' names.
+    // Sorted by motion name.
     let mut motions: Vec<&str> = rows
       .iter()
       .map(|(motion, _)| motion)
@@ -66,7 +67,7 @@ impl CreatureAttackImport {
     Some(attack.finish())
   }
 
-  /// Returns the strike of `motion` in `rows`, named `name`; `None`, noted, for a row of anything else.
+  /// Returns the strike of `motion` in `rows`, the section `name`, or `None` with a note when the row does not parse.
   fn read_row(sections: &mut CreatureSections<'_>, name: &str, rows: &Section, motion: &str) -> Option<AttackRow> {
     let row: Option<AttackRow> = rows.get(motion).and_then(AttackRow::parse);
 
@@ -77,7 +78,7 @@ impl CreatureAttackImport {
     row
   }
 
-  /// Reads how creature section `name` leaps, striking by `row`; one with no `jump_delay` does not.
+  /// Reads the jump of creature section `name`, which strikes by `row`. A section without `jump_delay` has no jump.
   fn read_jump(
     sections: &mut CreatureSections<'_>,
     name: &str,
@@ -94,7 +95,7 @@ impl CreatureAttackImport {
     let factor: f32 = sections.require(name, section, "jump_factor", 1.0);
 
     attack.start_part("jump");
-    // Milliseconds become seconds.
+    // The config gives milliseconds, the definition takes seconds.
     attack.write("delay", delay as f32 / 1000.0);
     attack.write("speed_factor", if factor > 0.0 { factor } else { 1.0 });
 

@@ -1,9 +1,9 @@
 # xrf-game-sound
 
-Chooses the sounds game objects make, in the game loop, so a replay chooses the same and scripts can change them.
-Presentation only plays what the loop chose.
+Chooses the sounds of game objects in the game loop, so a replay chooses the same and scripts can change them.
+Presentation only plays them.
 
-`MaterialSounds::step` keeps no state of its own. Each tick it takes the contacts objects made with materials (a step, a
+`MaterialSounds::step` keeps no state. Each tick it takes the contacts of objects with materials (a step, a
 jump or a landing) and picks cues (`SoundCue`, from [xrf-game-contract](../xrf-game-contract/README.md)) from the
 material pair's sounds in `gamemtl.xr`, using the actor's `creatures\actor` pairs (`MaterialSoundTable`):
 
@@ -13,8 +13,8 @@ material pair's sounds in `gamemtl.xr`, using the actor's `creatures\actor` pair
   jump as a running step and a soft landing as a running step. A landing faster than 4 m/s sounds as a sprinting step
   plus one of the pair's collide sounds, with volume scaled between `[sound] snd_collide_min_volume` and
   `snd_collide_max_volume`. Every step sound is a `SoundKind::Step`, the collide sound a `SoundKind::Collision`.
-- **Wading** needs nothing extra: the contact names the passable material the body stands in, such as water or bushes,
-  before the ground.
+- **Wading** is not a special case: the contact has the passable material the body stands in, such as water or bushes,
+  instead of the ground.
 
 Every cue plays 0.5 m above the feet, where X-Ray plays a third-person step. Random draws use the game seed and tick.
 Each object's last step sound is a `LastStepSound` row in the world's stores, the only saved state; the sound table and
@@ -24,11 +24,11 @@ volumes are static data.
 contact and the default cues and returns the cues to play, so a script can keep, swap, rescale or silence them. An empty
 list is silence.
 
-## How far sounds carry
+## Sound ranges
 
-`SoundRangeCache` maps a sound reference to how far the sound carries to creatures: the file's `max_ai_distance`.
+`SoundRangeCache` maps a sound reference to the distance at which creatures hear it, the file's `max_ai_distance`.
 
-- It reads through the `SoundRangeSource` it receives, which the server answers from the start of the file.
+- It reads through a `SoundRangeSource`, which the server implements by reading the start of the file.
 - A new game reads every sound its configs and materials name before the first step. Any other sound is read when it
   is first played. A step gets the same result either way.
 - A sound that does not read logs one warning, and no creature hears it.

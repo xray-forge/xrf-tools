@@ -4,7 +4,7 @@ use xrf_spawn::AlifeClass;
 /// Trader row of stalkers, traders and the actor (`CSE_ALifeTraderAbstract`).
 #[derive(Clone, Debug, Eq, PartialEq, Archived)]
 pub struct ObjectTrader {
-  /// Spawn profile (`character_profile`), which picks the specific character.
+  /// Spawn profile (`character_profile`) the specific character is picked from.
   pub profile: String,
   /// Specific character id; `None` until picked.
   pub character: Option<String>,
@@ -12,7 +12,7 @@ pub struct ObjectTrader {
   pub rank: Option<i32>,
   /// Reputation; `None` until spawn or character sets one (`NO_REPUTATION`).
   pub reputation: Option<i32>,
-  /// Whether its weapons reload from nothing while it lives (`eTraderFlagInfiniteAmmo`).
+  /// Whether the trader's weapons reload without ammo while it lives (`eTraderFlagInfiniteAmmo`).
   pub is_infinite_ammo: bool,
 }
 
@@ -28,13 +28,13 @@ impl ObjectTrader {
     (value != Self::NO_VALUE).then_some(value)
   }
 
-  /// Returns whether a new trader of `class` reloads from nothing: a stalker, as `CSE_ALifeHumanStalker`'s constructor
-  /// sets, and not a trader or the actor (`CSE_ALifeTraderAbstract`'s).
+  /// Returns whether a new trader of `class` has infinite ammo: only a stalker, as the constructor of
+  /// `CSE_ALifeHumanStalker` sets.
   pub fn is_made_infinite_ammo(class: &AlifeClass) -> bool {
     matches!(class, AlifeClass::SeStalker | AlifeClass::ClearSkySeStalker)
   }
 
-  /// Returns whether `class` has a trader part and row: stalkers, traders and the actor (`CSE_ALifeTraderAbstract`).
+  /// Returns whether objects of `class` have a trader row: stalkers, traders and the actor (`CSE_ALifeTraderAbstract`).
   pub fn is_of_class(class: &AlifeClass) -> bool {
     matches!(
       class,

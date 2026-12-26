@@ -14,7 +14,6 @@ fn assert_near(actual: f32, expected: f32) {
   assert!((actual - expected).abs() < 1e-5, "{actual} is not {expected}");
 }
 
-/// A stalker taking hits whole for its rank in its scene, wearing the vest outfit and, when asked, the bare helmet.
 struct Wearer {
   scene: Scene,
   stalker: ObjectId,
@@ -22,7 +21,6 @@ struct Wearer {
   helmet: Option<ObjectId>,
 }
 
-/// Returns a [`Wearer`], its helmet on where `is_helmeted`.
 fn wearer(is_helmeted: bool) -> Wearer {
   let mut scene: Scene = Scene::new();
   let stalker: ObjectId = scene.add_stalker(50);
@@ -36,7 +34,6 @@ fn wearer(is_helmeted: bool) -> Wearer {
   }
 }
 
-/// A hit of `kind` and `power` on `target`'s spine.
 fn hit(target: ObjectId, kind: HitKind, power: f32) -> Hit {
   Hit {
     kind,
@@ -86,7 +83,7 @@ fn keeps_the_hit_fraction_of_a_bullet_the_outfit_stops_and_wears_it() {
   } = wearer(false);
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_spine"), 1.0, 0.3)]);
 
-  // The vest keeps 0.4, the immunity halves, the body counts three quarters.
+  // The vest keeps 0.4, the immunity takes half, and the body counts 0.75.
   assert_near(damages[0].lost, 0.4 * 0.5 * 0.75);
   assert_near(scene.get_condition(outfit), 0.5);
 }
@@ -150,7 +147,7 @@ fn meets_the_helmet_after_the_outfit() {
   } = wearer(true);
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_head"), 0.2, 0.3)]);
 
-  // No outfit armour on the head; the helmet stops it, keeping half, and has no condition to wear.
+  // The outfit has no armour on the head. The helmet stops the bullet, keeps half, and has no condition to wear.
   assert_near(damages[0].lost, 0.1 * 0.5 * 4.0);
   assert_near(scene.get_condition(outfit), 1.0);
   assert_near(scene.get_condition(helmet.expect("a helmet")), 1.0);
@@ -167,7 +164,7 @@ fn takes_its_protection_off_other_kinds() {
   let damages: Vec<CreatureDamage> =
     scene.step(&[hit(stalker, HitKind::Strike, 0.5), hit(stalker, HitKind::Burn, 0.5)]);
 
-  // A strike loses the whole protection and wears the vest to 0.95; the burn then loses a tenth of what is left.
+  // A strike loses the whole protection and wears the vest to 0.95. The burn then loses a tenth of what is left.
   assert_near(damages[0].lost, 0.5 - 0.2);
   assert_near(damages[1].lost, (0.5 - 0.1 * 0.95 * 0.1) * 0.75);
   assert_near(scene.get_condition(outfit), 1.0 - 0.5 * 0.1);

@@ -5,34 +5,30 @@ use xrf_game_world::{Online, Persistent, Store};
 use crate::item::item_entry::ItemEntry;
 use crate::quick::quick_slots::QuickSlots;
 
-/// Every owner's inventory as X-Ray's `CInventory` keeps it, as rows of the world: where each held item stands (a
-/// slot, the belt or the ruck) and each owner's slot in hand. Who holds an item is the registry's parent relation;
-/// these keep only places, so an item the registry gives an owner stands nowhere until placed, as a spawned child does
-/// until its owner takes it.
+/// Inventories of every owner as rows of the world: the place of each held item, the slot in hand and the quick slots.
 ///
-/// Places live while their item is online: an item taken offline with its owner loses its place, as the engine clears
-/// its client data, and is placed again when it comes back.
+/// The registry's parent relation says who holds an item. An item it gives to an owner has no place until it is placed.
+/// Places last while their item is online, and an item that comes back online is placed again.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
 pub struct InventoryStores {
   pub places: Store<ItemEntry, Online>,
-  /// Each owner's slot in hand, absent for none.
+  /// Slot in hand of each owner. An owner with empty hands has no row.
   pub active: Store<u8, Online>,
-  /// Each owner's quick slots, absent while none names a section. Owner data, kept offline as the actor's save keeps
-  /// it.
+  /// Quick slots of each owner that names a section in one. They are kept offline, as the actor's save keeps them.
   pub quick: Store<QuickSlots, Persistent>,
-  /// Placements made, ordering the belt and the ruck.
+  /// Number of placements made, which orders the belt and the ruck.
   pub placements: u64,
 }
 
 impl InventoryStores {
-  /// Drops the places of items released or taken offline, the hands of owners released or taken offline, and the quick
-  /// slots of owners released.
+  /// Removes the places of items and the hands of owners that were released or went offline, and the quick slots of
+  /// released owners.
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
     let Self {
       places,
       active,
       quick,
-      // A count of placements made, keyed by no object.
+      // The placement count belongs to no object.
       placements: _,
     } = self;
 

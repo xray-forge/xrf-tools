@@ -23,16 +23,15 @@ use crate::launch::windowed::game_windowed_plan::GameWindowedPlan;
 use crate::launch::windowed::game_windowed_start::GameWindowedStart;
 
 impl GameLaunchPlan {
-  /// Reads parsed `arguments` into the plan: each verb into what it asks for, the bare command line into the menu's
-  /// window. A verb takes only the options it serves, so most contradictions never parse; this refuses the rest, naming
-  /// options as a bridge's `game_start` names them.
+  /// Reads parsed `arguments` into the plan; the bare command line opens a window on the menu.
+  ///
+  /// Clap already refuses an option that a verb does not take. The reasons here name options as the bridge's
+  /// `game_start` does.
   ///
   /// # Errors
   ///
-  /// Refuses, saying why: a development option (`GameDevelopmentOption`) in a run that is not a development one; a
-  /// replay recorded again into its own file, saves loaded back every no tick or beside a replay recorded again, whose
-  /// partings are expected; `start`'s words as the console refuses them (a seed that is no whole number in its
-  /// bounds); or a spawn that names none of the spawns directory.
+  /// Returns the reason for a development option outside a development run (`GameDevelopmentOption`), a refused
+  /// recording (`read_recording`), `start` words that the console refuses, or a spawn name with a path or an extension.
   pub fn read(arguments: GameArguments) -> Result<Self, String> {
     Ok(match arguments.verb {
       None => Self::Run(GameLaunchRun::Windowed(Self::read_menu(arguments)?)),
@@ -64,7 +63,7 @@ impl GameLaunchPlan {
     })
   }
 
-  /// Reads the bare command line, a window on the menu.
+  /// Reads the bare command line, which opens a window on the menu.
   fn read_menu(arguments: GameArguments) -> Result<GameWindowedPlan, String> {
     let window: GameWindowOptions = arguments.window.into();
 
@@ -79,8 +78,8 @@ impl GameLaunchPlan {
     })
   }
 
-  /// Reads `start`, whose values are read as the console's `start` reads its words, so both take the same words and a
-  /// difficulty alone passes over the seed.
+  /// Reads `start`. Its values are read as the words of the console's `start`, so a difficulty may follow the spawn
+  /// with no seed.
   fn read_start(arguments: GameStartArguments) -> Result<GameWindowedPlan, String> {
     let window: GameWindowOptions = arguments.window.into();
 
@@ -156,20 +155,18 @@ impl GameLaunchPlan {
   fn read_console(arguments: GameConsoleArguments) -> GameConsolePlan {
     GameConsolePlan {
       tree: arguments.tree.into(),
-      // `-` names standard input, as a Unix tool reads it.
+      // `-` names standard input, as in Unix tools.
       file: arguments.file.filter(|file| file.as_os_str() != "-"),
       saves: arguments.saves,
       is_development: arguments.development.is_development(),
     }
   }
 
-  /// Reads the recording `replay` and `verify` name into its plan, its ticks stepped back to back when
-  /// `is_fast_forward`.
+  /// Reads the recording that `replay` or `verify` names. Its ticks step back to back when `is_fast_forward`.
   ///
   /// # Errors
   ///
-  /// Refuses a replay recorded again into its own file, or saved and loaded back every no tick or beside a recording
-  /// again.
+  /// Returns the reason for refusing `--record` into the replayed file, `--save-every 0`, or both options together.
   fn read_recording(recording: &GameRecordingArguments, is_fast_forward: bool) -> Result<GameReplayPlan, String> {
     if recording.record.as_deref() == Some(recording.file.as_path()) {
       return Err(String::from(

@@ -5,7 +5,7 @@ use xrf_collections::BTreeSet;
 use crate::write::written_field::WrittenField;
 use crate::write::written_part::WrittenPart;
 
-/// A definition as a file writes it, whatever its name: two alike in everything written are equal.
+/// Definition in its written form, without a name, so two that differ only in name are equal.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WrittenDefinition {
   kind: &'static str,
@@ -14,7 +14,7 @@ pub struct WrittenDefinition {
 }
 
 impl WrittenDefinition {
-  /// Puts `fields` under their headers, in the order each part is first named.
+  /// Groups `fields` under their headers, in the order their parts first appear.
   pub(crate) fn new(kind: &'static str, fields: &[WrittenField], issues: Vec<String>) -> Self {
     let mut told: BTreeSet<&str> = BTreeSet::new();
     let parts: Vec<WrittenPart> = fields
@@ -33,17 +33,18 @@ impl WrittenDefinition {
     Self { kind, parts, issues }
   }
 
-  /// Returns why the game would not take what was written, a field at a time; none for a definition it reads.
+  /// Returns the reasons the game would refuse the definition, one for each refused field; empty when it reads.
   pub fn get_issues(&self) -> &[String] {
     &self.issues
   }
 
-  /// Returns the header of a definition of `name`: `weapon.wpn_ak74`.
+  /// Returns the header path of a definition called `name`: `weapon.wpn_ak74`.
   pub fn get_header(&self, name: &str) -> String {
     format!("{}.{name}", self.kind)
   }
 
-  /// Adds it to the file `text` as the definition `name`, a blank line before each header but the file's first.
+  /// Appends the definition to the file `text` under `name`, with a blank line before each header except the file's
+  /// first.
   pub fn write(&self, name: &str, text: &mut String) {
     let header: String = self.get_header(name);
 

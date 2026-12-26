@@ -8,7 +8,6 @@ use crate::command_signature::CommandSignature;
 use crate::tests::fixtures::{Echo, Pose, Rate, Scale, ScaleArguments};
 use crate::values::command_values::CommandValues;
 
-/// The values `words` read as against `scale`, or the refusal's words.
 fn read_scale(words: &str) -> Result<CommandValues, String> {
   CommandValues::read_words(&Scale::signature(), words).map_err(|refusal| refusal.to_string())
 }
@@ -57,7 +56,6 @@ fn takes_a_real_inside_its_bounds_and_refuses_one_at_or_past_each_end_open_or_cl
     assert_eq!(read_scale(words).map(|_| ()), Err(String::from(refusal)), "{words}");
   }
 
-  // A closed end is taken itself.
   assert!(CommandValues::read_words(&Echo::signature(), "1 1 hi").is_ok());
   assert_eq!(
     CommandValues::read_words(&Pose::signature(), "100000 -100000 0").map(|values| values.get("position").cloned()),
@@ -74,7 +72,7 @@ fn names_only_the_declared_end_of_a_real_its_type_bounds_at_the_other() {
     ("-1 0 0", "factor is -1, past its bound above 0"),
     ("1 -2 0", "depth is -2, past its bound at least -1"),
     ("1 0 100", "ceiling is 100, past its bound below 100"),
-    // A value past what its type holds is refused as no number of it, naming no end the type alone sets.
+    // Too large for its type: refused as no number of that type, without naming an end.
     ("1e39 0 0", "factor is a number an f32 holds, not '1e39'"),
     ("-1e39 0 0", "factor is -1e39, past its bound above 0"),
   ] {
@@ -88,7 +86,7 @@ fn names_only_the_declared_end_of_a_real_its_type_bounds_at_the_other() {
   }
 
   assert!(CommandValues::read_words(&rate, "3.4e38 1e300 -1e300").is_ok());
-  // An `f32` past what it holds is named past a declared end on its side.
+  // Too large for an `f32` but with an end declared on that side: refused by naming the end.
   assert_eq!(
     CommandValues::read_words(&Pose::signature(), "1e39 0 0")
       .map(|_| ())

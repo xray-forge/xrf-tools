@@ -8,7 +8,7 @@ use crate::script::game_object_api::GameObjectApi;
 use crate::script::script_callbacks::ScriptCallback;
 
 impl GameObjectApi<'_> {
-  /// Returns the value object `id` keeps as `name`; `None` when it keeps none.
+  /// Returns the value stored on object `id` as `name`, if any.
   pub fn get_value(&self, id: ObjectId, name: &str) -> Option<&ScriptValue> {
     self
       .world
@@ -19,7 +19,7 @@ impl GameObjectApi<'_> {
       .and_then(|values| values.get(name))
   }
 
-  /// Keeps `value` on object `id` as `name`; false for no such object.
+  /// Stores `value` on object `id` as `name`; `false` when the object does not exist.
   pub fn set_value(&mut self, id: ObjectId, name: &str, value: ScriptValue) -> bool {
     if self.world.objects.get_records().get(id).is_none() {
       return false;
@@ -43,8 +43,10 @@ impl GameObjectApi<'_> {
     true
   }
 
-  /// Binds object `id` to binder class `class`, whose update runs for it each tick while it is online; false for no
-  /// such object or class. A rebound object keeps the bytes its binder saved.
+  /// Binds object `id` to binder class `class`, whose update runs each tick while the object is online; `false` for an
+  /// unknown object or class.
+  ///
+  /// A rebound object keeps its binder's saved bytes.
   pub fn bind(&mut self, id: ObjectId, class: &str) -> bool {
     if !self.hooks.binders.contains_key(class) || self.world.objects.get_records().get(id).is_none() {
       return false;
@@ -65,8 +67,7 @@ impl GameObjectApi<'_> {
     true
   }
 
-  /// Writes the bytes object `id`'s binder saves, as its `save` writes them at a real save; false for an object with
-  /// no binder.
+  /// Sets the bytes the binder of object `id` saves; `false` without a binder.
   pub fn set_binder_data(&mut self, id: ObjectId, saved: Vec<u8>) -> bool {
     match self.world.stores.scripts.binders.get_mut(id, self.tick) {
       Some(mut binder) => {
@@ -78,8 +79,8 @@ impl GameObjectApi<'_> {
     }
   }
 
-  /// Sets object `id`'s callback of `kind` (`game_object:set_callback`), or clears it for `None`; false for no such
-  /// object.
+  /// Sets the callback of `kind` on object `id` (`game_object:set_callback`), or clears it for `None`; `false` when the
+  /// object does not exist.
   pub fn set_callback(&mut self, id: ObjectId, kind: CallbackKind, callback: Option<Arc<ScriptCallback>>) -> bool {
     if self.world.objects.get_records().get(id).is_none() {
       return false;

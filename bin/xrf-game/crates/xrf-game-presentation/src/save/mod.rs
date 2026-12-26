@@ -1,5 +1,4 @@
-//! Saves as play shows them: the thumbnail a save takes of the frame shown, and the listing the saves window shows with
-//! its thumbnails.
+//! Save thumbnails, taken from the shown frame, and the entries of the saves window.
 
 pub(crate) mod game_save_entry;
 pub(crate) mod game_save_thumbnail;

@@ -7,18 +7,18 @@ use crate::definition::attribute_change::AttributeChange;
 use crate::definition::effect_duration::EffectDuration;
 use crate::definition::effect_stacking::EffectStacking;
 
-/// What is put on a creature: a medkit's healing, what food gives, a drug's protection. Saves and scripts know it by
-/// its definition's name.
+/// Effect on a creature, such as the healing of a medkit, the satiety of food or the protection of a drug. Saves and
+/// scripts name it by the name of its definition.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = EffectKind)]
 pub struct EffectDefinition {
-  /// How long it lasts.
+  /// Time the effect lasts.
   #[field(default = "instant", unit = "seconds")]
   pub duration: EffectDuration,
-  /// What it changes once, as it is put on.
+  /// Changes made once, when the effect is put on.
   pub changes: Vec<AttributeChange>,
-  /// What it changes for as long as it lasts.
+  /// Changes that hold for as long as the effect lasts.
   pub modifiers: Vec<AttributeModifier>,
-  /// Which effects it stands in for.
+  /// Rule for an effect of the same group that is already on the creature.
   pub stacking: EffectStacking,
 }

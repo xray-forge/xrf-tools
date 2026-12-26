@@ -8,8 +8,7 @@ use crate::gait::creature_gaits::CreatureGaits;
 use crate::gait::creature_kind::CreatureKind;
 use crate::motion::creature_death_motions::CreatureDeathMotions;
 
-/// What creatures' motions read and no step writes, from the creature sections as a game starts: the speeds each
-/// walking section's cycles are chosen by, and the death motions each draws from.
+/// Gaits and death motions of the creature sections, read at a game's start and never written by a step.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct AnimationConfig {
   pub gaits: Arc<CreatureGaits>,
@@ -17,8 +16,8 @@ pub struct AnimationConfig {
 }
 
 impl AnimationConfig {
-  /// Returns the kind and gait an object of class `class` and section `section` walks by once online; `None` for one
-  /// that plays no motions. The class is asked first: most online objects are items and props, which have no gait.
+  /// Returns the kind and gait of an online object of class `class` and section `section`, or `None` for one that plays
+  /// no motions. It checks the class first, because most online objects are items and props without a gait.
   pub fn find_gait(&self, class: &ClsId, section: &str) -> Option<(CreatureKind, &CreatureGait)> {
     let kind: CreatureKind = CreatureKind::of_class(class)?;
 

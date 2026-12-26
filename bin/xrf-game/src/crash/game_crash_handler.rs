@@ -9,12 +9,11 @@ use xrf_logging::{LogPanic, LogTimestamp, ProcessStart};
 use crate::crash::game_crash_report::GameCrashReport;
 use crate::crash::game_crash_reports::GameCrashReports;
 
-/// The first panic of the process as logged, kept for the report: later panics are often the first one's echoes.
+/// First panic of the process as logged, kept for the report, since later panics are often its echoes.
 static FIRST_PANIC: OnceLock<String> = OnceLock::new();
 
-/// Handles a run that ends in an error or a panic: saves a crash report and, to a person watching, shows a dialog
-/// saying why, so a crash tells its message without opening the log. The dialog is left out of unattended runs, as a
-/// bridge's child or a scripted replay would wait on it forever.
+/// Handles a run that ends in an error or a panic: saves a crash report and, in an attended run, shows a dialog with
+/// the reason. An unattended run shows none, since a bridge's child or a scripted replay would wait on it forever.
 pub struct GameCrashHandler {
   /// Whether a person watches the run, so the dialog shows.
   pub is_attended: bool,
@@ -24,14 +23,16 @@ pub struct GameCrashHandler {
   pub log_file: Option<PathBuf>,
   /// The settings file the run read, copied into the report.
   pub settings_file: Option<PathBuf>,
-  /// Where reports go; `None` without a writable own directory.
+  /// Store of the reports; `None` without a writable own directory.
   pub reports: Option<GameCrashReports>,
 }
 
 impl GameCrashHandler {
-  /// Keeps the process's first panic for the report, after the panic hook installed before it logs it, and returns the
-  /// handler for the run's end. A build that aborts on panic runs nothing after the hooks, so there the first panic is
-  /// handled in the hook itself, the window still open. Call it once, after the logger.
+  /// Installs a panic hook that keeps the process's first panic for the report, and returns the handler for the run's
+  /// end.
+  ///
+  /// Call it once, after the logger: the hook installed before still logs each panic. A build that aborts on panic runs
+  /// nothing after the hooks, so there the hook itself handles the first panic, with the window still open.
   pub fn install(self) -> Arc<Self> {
     let handler: Arc<Self> = Arc::new(self);
     let aborting: Arc<Self> = Arc::clone(&handler);
@@ -40,7 +41,7 @@ impl GameCrashHandler {
     panic::set_hook(Box::new(move |info| {
       logged(info);
 
-      // Later panics are not captured again: resolving a backtrace is slow, and the first one is kept.
+      // Only the first panic is captured, since resolving a backtrace is slow.
       if FIRST_PANIC.get().is_none()
         && FIRST_PANIC.set(LogPanic::capture(info).to_string()).is_ok()
         && cfg!(panic = "abort")
@@ -52,8 +53,8 @@ impl GameCrashHandler {
     handler
   }
 
-  /// Saves the report of a run that ended in `error`, or in a panic where `error` is `None`, then tells a watching
-  /// player and waits until they close the dialog. A report or dialog that fails is logged.
+  /// Saves the report of a run that ended in `error`, or in a panic when `error` is `None`. An attended run then shows
+  /// the dialog and waits until it closes. A report or dialog that fails is logged.
   pub fn handle(&self, error: Option<String>) {
     let report: GameCrashReport = GameCrashReport {
       error,
@@ -69,7 +70,7 @@ impl GameCrashHandler {
       log_file: self.log_file.clone(),
     };
 
-    // The log's copy holds everything logged up to the crash.
+    // Flushed so that the report's copy of the log holds everything up to the crash.
     log::logger().flush();
 
     let directory: Option<PathBuf> =

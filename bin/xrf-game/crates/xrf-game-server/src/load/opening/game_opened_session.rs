@@ -15,8 +15,7 @@ use crate::session::game_session::GameSession;
 use crate::session::game_session_opening::GameSessionOpening;
 use crate::session::read::game_session_read_context::GameSessionReadContext;
 
-/// A session opened with the parts a run showing it reads beside it: the run's host, the parts' start, what the level
-/// is shown by and the level's environment.
+/// Opened session with the parts that show it.
 pub(crate) struct GameOpenedSession<P: GameLoadParts> {
   pub(crate) session: GameSession,
   pub(crate) host: GameRunHost<P>,
@@ -27,13 +26,12 @@ pub(crate) struct GameOpenedSession<P: GameLoadParts> {
 }
 
 impl<P: GameLoadParts> GameOpenedSession<P> {
-  /// Opens what `request` asks from `start`'s spawn with the run's host, by the build `start` names: the simulation's
-  /// opening on `pool` (the session and the actor's level read at once), each stage reported to `progress`, then what
-  /// the level is shown by (`GameLoadParts::read_level`).
+  /// Opens the session of `request` from `start` on `pool`, reading the state and the actor's level in parallel, then
+  /// reads the parts that show the level. Stages are reported to `progress`.
   ///
   /// # Errors
   ///
-  /// Returns the simulation's opening's error (`GameSessionOpening::open`).
+  /// Returns an error when the session does not open, as `GameSessionOpening::open` describes.
   pub(crate) fn open(
     request: &GameLoadRequest,
     start: GameOpeningStart<P>,
@@ -47,7 +45,7 @@ impl<P: GameLoadParts> GameOpenedSession<P> {
       start,
       build,
     } = start;
-    // Kept apart from the spawn, which the opening takes.
+    // Copied, as the opening takes the spawn.
     let level_name: String = spawn.level.name.clone();
     let GameLevelSession { session, level } = GameSessionOpening {
       request,

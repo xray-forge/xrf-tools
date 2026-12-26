@@ -9,26 +9,28 @@ use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_controls::GameControls;
 use crate::input::game_input_key::GameInputKey;
 
-/// Key bindings turning platform events into commands: the player's (`input.bindings`, `input.bindings_secondary`) over
-/// the tree's (`GameControls`). Keys bind by scancode, so layouts never move them, and mouse buttons by button; mouse
-/// motion turns presentation's control rotation (`GameControlRotation`), not a command.
+/// Key bindings that turn platform events into commands.
+///
+/// The player's keys (`input.bindings`, `input.bindings_secondary`) override the tree's (`GameControls`). Keys bind by
+/// scancode, so a keyboard layout never moves them. Mouse motion is not a command: it turns the control rotation
+/// (`GameControlRotation`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameBindings {
   keys: HashMap<GameInputKey, GameAction>,
-  /// Whether lean keys toggle (`input.lookout_toggle`).
+  /// Whether the lean keys toggle (`input.lookout_toggle`).
   is_lookout_toggled: bool,
 }
 
 impl Default for GameBindings {
-  /// Creates Call of Pripyat's controls with nothing rebound.
+  /// Creates Call of Pripyat's bindings.
   fn default() -> Self {
     Self::new(&GameControls::default(), &GameInputSettings::default())
   }
 }
 
 impl GameBindings {
-  /// Creates bindings from the tree's `controls` with `input`'s keys over them; unknown key names are logged and the
-  /// tree's binding stands.
+  /// Creates bindings from the tree's `controls`, overridden by `input`'s keys. Unknown key names are logged and
+  /// ignored.
   pub(crate) fn new(controls: &GameControls, input: &GameInputSettings) -> Self {
     let mut keys: HashMap<GameInputKey, GameAction> = HashMap::new();
 
@@ -49,14 +51,15 @@ impl GameBindings {
     }
   }
 
-  /// Parses a key name: SDL's (`Left Shift`), X-Ray's (`kLSHIFT`) or an X-Ray mouse button (`mouse1`).
+  /// Parses an SDL key name (`Left Shift`), an X-Ray one (`kLSHIFT`) or an X-Ray mouse button (`mouse1`).
   pub(crate) fn find_key(name: &str) -> Option<GameInputKey> {
     GameInputKey::of_name(name)
   }
 
-  /// Returns what `event` asks by the bindings: a held or released movement, a lean toggled on key down where lean keys
-  /// toggle, the trigger or sights pressed or let go, or a one-shot action on key down (mode switch, reload, a slot,
-  /// screenshot). Repeats are not presses; losing focus releases every movement, since its releases never arrive.
+  /// Returns the request of `event` under the bindings, ignoring key repeats.
+  ///
+  /// Lean keys toggle on key down when so configured. Losing focus releases every movement, since the key releases
+  /// never arrive.
   pub(crate) fn read(&self, event: &PlatformEvent) -> Option<GameBindingPress> {
     let (key, is_down): (GameInputKey, bool) = match &event.kind {
       PlatformEventKind::Key {
@@ -94,7 +97,7 @@ impl GameBindings {
     GameBindingPress::Movement(MovementInput { at: event.at, kind })
   }
 
-  /// Returns the player's key for `action` in `bindings`; `None` when unbound or unknown, which is logged.
+  /// Returns the player's key for `action` in `bindings`, or `None` when it is unbound or unknown, which is logged.
   fn find_bound(action: GameAction, bindings: &GameBindingSettings) -> Option<GameInputKey> {
     let name: &str = action.get_setting(bindings)?;
     let key: Option<GameInputKey> = Self::find_key(name);

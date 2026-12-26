@@ -13,7 +13,6 @@ use crate::bridge::game_failure::GameFailure;
 use crate::bridge::log::game_logs::GameLogs;
 use crate::server::mcp_tools::McpTools;
 
-/// Returns the command line `game_verify_replay` starts the game with for `arguments`.
 fn verify_line(arguments: &Value) -> Vec<String> {
   let (launch, _): (GameLaunch, Duration) = McpTools::read_verify(arguments).expect("the arguments read");
 
@@ -24,7 +23,7 @@ fn verify_line(arguments: &Value) -> Vec<String> {
 
 #[test]
 fn refuses_a_value_past_its_bound_before_any_process_starts_and_leaves_contradictions_to_the_game() {
-  // An executable that does not exist: a start that reached it would fail as one that cannot start.
+  // The executable does not exist, so a start that reached it would fail as one that cannot start.
   let mut bridge: GameBridge =
     GameBridge::new(PathBuf::from("no-such-game.exe"), GameLogs::new(Vec::new()), Vec::new());
   let refusal: String = bridge
@@ -65,7 +64,7 @@ fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_tak
       .expect("the game's pinned description"),
   )
   .expect("a description");
-  // Every field each verb takes set once, each enumerated value in a start of its own, each verb and the menu.
+  // Sets every field of each verb once, with each enumerated value in a separate start.
   let mut launches: Vec<GameLaunch> = vec![
     GameLaunch {
       root: String::from("r"),
@@ -141,7 +140,6 @@ fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_tak
       }),
   );
 
-  // A start's difficulty is named by the values the game lists for it, after a seed and alone.
   let difficulties: Vec<String> = pinned
     .launch
     .verbs
@@ -200,8 +198,7 @@ fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_tak
       }
     }
 
-    // Each value goes to the next argument that may take it, one listing its values only by one of them, an optional
-    // argument passed over where it may not; the game reads a verb's values as the console reads its words.
+    // Each value goes to the next argument that accepts it, skipping optional ones, as the console reads its words.
     let mut at: usize = 0;
 
     for value in values {
@@ -247,8 +244,6 @@ fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_tak
   }
 }
 
-/// `game_start` writes the options an agent asked for and none else: no development option a release run would refuse,
-/// and the run's level only where `development` names it.
 #[test]
 fn starts_with_no_development_option_an_agent_did_not_ask_for() {
   let line = |arguments: Value| {
@@ -281,7 +276,6 @@ fn starts_with_no_development_option_an_agent_did_not_ask_for() {
   );
 }
 
-/// Returns every variant of `T` serde reads, by the names its error lists for an unknown one.
 fn read_variants<T: DeserializeOwned>() -> Vec<T> {
   let refusal: String = serde_json::from_value::<T>(json!("no-such-variant"))
     .err()
@@ -328,7 +322,7 @@ fn verifies_a_replay_windowed_with_window_input_off_as_before_when_headless_is_f
     ]
   );
 
-  // Either way a verify in bounds reaches the executable, which does not exist.
+  // The executable does not exist, so a verify in bounds fails as one that cannot start.
   for headless in [true, false] {
     let mut bridge: GameBridge =
       GameBridge::new(PathBuf::from("no-such-game.exe"), GameLogs::new(Vec::new()), Vec::new());

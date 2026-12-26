@@ -1,5 +1,4 @@
-//! A level's collision kept in the game's cache: built and kept on the first build, restored from what is kept on the
-//! next, and built again over what is kept when that is refused.
+//! Cache of a level's collision: built once, restored, and rebuilt when the cached level is refused.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -20,7 +19,6 @@ use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::session::game_level_loader::GameLevelLoader;
 
-/// A square floor `half` metres from the origin each way.
 fn create_floor(half: f32) -> LevelCformGeometry {
   let corner = |x: f32, z: f32| Vector3d::new(x, 0.0, z);
   let face = |vertices: [u32; 3]| LevelCformFace {
@@ -43,7 +41,6 @@ fn create_floor(half: f32) -> LevelCformGeometry {
   .expect("a valid floor")
 }
 
-/// The bounds of the level `host` builds from `form`.
 fn read_bounds(host: &GameHost, form: &LevelCollisionForm) -> Option<Aabb> {
   GameLevelLoader::build_world(host, form, "first")
     .expect("the level's physics build")
@@ -83,7 +80,7 @@ fn keeps_a_levels_collision_restores_what_is_kept_and_builds_over_what_is_refuse
     panic!("one entry kept: {kept:?}");
   };
 
-  // What is kept under the form's fingerprint is restored as it is, here a smaller floor.
+  // A smaller floor cached under the form's fingerprint shows that the cache is read.
   let small: PhysicsLevel = PhysicsLevel::of_cform(&create_floor(10.0), &materials).expect("the small floor builds");
 
   xrf_fs::write(

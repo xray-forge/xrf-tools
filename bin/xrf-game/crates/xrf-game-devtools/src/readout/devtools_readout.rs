@@ -3,15 +3,15 @@ use xrf_renderer_contract::{RenderAntialiasing, RenderFrameReport};
 use crate::readout::devtools_memory_line::DevtoolsMemoryLine;
 use crate::readout::devtools_process_memory::DevtoolsProcessMemory;
 
-/// Renderer readout lines from a frame report, as xrf-editor's `RenderFrameReadout` builds them, the game's history
-/// adding the 1% low: frame rate and its 1% low (else frame time), process and GPU memory (`DevtoolsMemoryLine`), drawn
+/// Lines of the frame readout from a frame report: frame rate, process and GPU memory (`DevtoolsMemoryLine`), drawn
 /// size and antialiasing, and any scene scaling.
 pub struct DevtoolsReadout;
 
 impl DevtoolsReadout {
-  /// Returns the readout lines of `report` with `process` memory; one placeholder line before the first report. `p99`
-  /// is the 99th percentile milliseconds between presented frames over the last seconds, shown as the 1% low frame rate
-  /// in place of the frame time when told.
+  /// Returns the readout lines of `report` with `process` memory, or one placeholder line before the first report.
+  ///
+  /// `p99` is the 99th percentile of milliseconds between presented frames over the last seconds. Given, it shows as
+  /// the 1% low frame rate instead of the frame time.
   pub fn get_lines(
     report: Option<&RenderFrameReport>,
     p99: Option<f32>,
@@ -39,8 +39,8 @@ impl DevtoolsReadout {
     lines
   }
 
-  /// Returns the scaling line when the scene renders or resolves at another size: the temporal resolve to the output,
-  /// else FSR 1 to the view, omitting a target equal to the view size.
+  /// Returns the scaling line when the scene renders or resolves at another size than the view: the temporal resolve,
+  /// or FSR 1 to the view. A target equal to the view's size is left out.
   fn get_scaling_line(report: &RenderFrameReport) -> Option<String> {
     let is_temporal: bool = report.antialiasing.is_temporal();
     let size = |width: u32, height: u32| format!("{width} × {height}");

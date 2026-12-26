@@ -16,7 +16,6 @@ fn query(arguments: Value) -> GameLogQuery {
   GameLogQuery::of(&arguments).expect("the arguments read")
 }
 
-/// Returns the mark in an answer.
 fn find_mark(answer: &str) -> GameLogMark {
   let text: &str = answer
     .lines()
@@ -26,7 +25,6 @@ fn find_mark(answer: &str) -> GameLogMark {
   GameLogMark::parse(text).expect("a mark reads")
 }
 
-/// Writes a log of four records, the second a three-line error.
 fn write_log(logs: &Path, name: &str) -> PathBuf {
   let path: PathBuf = logs.join(name);
   let text: String = [
@@ -47,7 +45,6 @@ fn write_log(logs: &Path, name: &str) -> PathBuf {
   path
 }
 
-/// Backdates `path` by a minute, so another file is newest.
 fn age(path: &Path) {
   xrf_fs::File::options()
     .write(true)
@@ -83,8 +80,6 @@ fn reads_the_newest_game_log_and_no_other_log_while_no_game_is_driven_and_says_s
   let _ = xrf_fs::remove_dir_all(&logs);
 }
 
-/// The bridge writes its own log beside the game's, named as its logger names it, and with the bridge's process
-/// number: no read takes it for the game's, though it is newer and holds an error.
 #[test]
 fn never_takes_the_bridges_own_newer_log_for_the_games() {
   let logs: PathBuf = create_directory("bridge");
@@ -223,7 +218,7 @@ fn answers_only_the_records_after_a_mark_and_says_when_the_driven_log_is_another
 
   assert!(errors.ends_with("No error or warning"), "{errors}");
 
-  // A new game writes a new log, newer than the mark's: with none driven the mark's own log is read on.
+  // A newer log appears; with no game driven, the mark's own log is still read.
   let new_game: PathBuf = write_log(&logs, "xrf-game.2026-11-27T05-00-00Z.7.log");
 
   age(&path);
@@ -240,7 +235,7 @@ fn answers_only_the_records_after_a_mark_and_says_when_the_driven_log_is_another
     "{named}"
   );
 
-  // Driving the new game, the mark names another file than its log.
+  // The driven game's log is not the one the mark names.
   let other: String = reads
     .read(&query(json!({ "after": mark.to_string() })), Some(7))
     .expect("read");

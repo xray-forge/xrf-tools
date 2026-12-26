@@ -1,5 +1,4 @@
-//! Presentation layers over the game: each takes input passed from above, updates once per frame and draws, run in
-//! order by `GameLayers`.
+//! Presentation layers over the game, run in order by `GameLayers`.
 
 pub(crate) mod game_input_reply;
 pub(crate) mod game_layer;

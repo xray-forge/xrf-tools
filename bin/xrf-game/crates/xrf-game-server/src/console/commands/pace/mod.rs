@@ -1,4 +1,4 @@
-//! The loop's pace commands, `pause` and `step`, declared, and their registrar.
+//! Console commands for the loop's pace: `pause` and `step`.
 
 pub(crate) mod game_pace_commands;
 pub(crate) mod game_pause_command;

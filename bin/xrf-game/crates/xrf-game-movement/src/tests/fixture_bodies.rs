@@ -23,16 +23,17 @@ use crate::movement_config::MovementConfig;
 use crate::mover::Mover;
 use crate::tests::fixtures::player_id;
 
-/// A hundred ticks a second.
+/// Hundred ticks a second.
 const STEP: Duration = Duration::from_millis(10);
 
-/// Bodies of two rods, a hip between them, one over another as they stand; every creature wears one, or none does.
+/// Ragdolls of two rods with a hip between them, one over the other when standing. Either every creature has one or
+/// none does.
 pub(crate) struct TestBodies {
   pub(crate) ragdoll: Option<RagdollShape>,
 }
 
 impl TestBodies {
-  /// Seconds they get up over, by a motion named `up`, facing [`Self::UP_YAW`].
+  /// Seconds a body takes to get up, by a motion named `up`, facing [`Self::UP_YAW`].
   pub(crate) const UP_TIME: f32 = 0.5;
 
   pub(crate) const UP_YAW: f32 = 1.0;
@@ -102,7 +103,7 @@ impl KnockdownBodies for TestBodies {
   }
 }
 
-/// Creatures on a level as their movers and falls keep them.
+/// Creatures on a level with their movers and knockdown rows.
 pub(crate) struct FallScene {
   pub(crate) config: MovementConfig,
   pub(crate) physics: PhysicsWorld,
@@ -183,7 +184,7 @@ impl FallScene {
     }
   }
 
-  /// Steps falls `ticks` times.
+  /// Steps the falls `ticks` times.
   pub(crate) fn step(&mut self, ticks: u64) {
     for _ in 0..ticks {
       let mut events: Vec<MoverEvent> = std::mem::take(&mut self.events);
@@ -194,7 +195,7 @@ impl FallScene {
     }
   }
 
-  /// Steps until `is_done`, `ticks` at most, returning how many it took.
+  /// Steps until `is_done`, at most `ticks` times, and returns the number of ticks taken.
   pub(crate) fn step_until(&mut self, ticks: u64, is_done: impl Fn(&Self) -> bool) -> u64 {
     let since: u64 = self.tick;
 

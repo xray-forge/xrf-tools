@@ -34,10 +34,9 @@ use crate::state::game_world_command::GameWorldCommand;
 use crate::state::level::game_level_error::GameLevelError;
 use crate::time::game_time_command::GameTimeCommand;
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
+/// Upper bound of every wait, so a broken contract fails instead of hanging.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// End state of a recorded session replay.
 struct Replay {
   frames: Vec<LoopFrame<GameFrame>>,
   world: GameWorld<GameStores>,
@@ -106,7 +105,7 @@ fn declares_each_jump_of_the_player_in_its_frame_with_its_kind_and_none_for_a_mo
     "the strongest across the frames between"
   );
 
-  // A load put in place is a cut, whatever it loaded.
+  // A load is always a cut.
   let tick: u64 = stepper.get_time().tick;
 
   stepper.restore(tick, |_| Ok(())).expect("a load");
@@ -125,7 +124,7 @@ fn counts_the_players_teleports_in_the_registry_and_poses_each_object_with_its_o
   stepper.step([press(MovementAction::Forward, true)]).expect("a step");
   stepper.step([]).expect("a step");
 
-  // Teleported once at the start, then flown, never stood: moved, so counted nowhere.
+  // Teleported once at the start and only moved since.
   assert_eq!(stepper.get_state().world.objects.get_teleports(player_id()).count, 1);
 
   stepper
@@ -137,12 +136,12 @@ fn counts_the_players_teleports_in_the_registry_and_poses_each_object_with_its_o
 
   assert_eq!(objects.get_teleports(player_id()).count, 2);
   assert_eq!(frame.state.teleports.count, 2);
-  // Stood there and flown on a step, forward still held: the player's record went with the camera.
+  // It stood there and flew on for a step with forward held, and its record went along.
   assert!(objects.get_place(player_id()).is_some_and(|place| {
     place.position.abs_diff_eq(frame.state.feet, 1e-5) && place.position.distance(camera.position) < 0.2
   }));
 
-  // An online object teleported by another hand is posed with its count, the rest but the player with none.
+  // Of the other objects, only the one teleported has a count.
   let mut state: GameState = state();
   let teleported: ObjectId = ObjectId::of_index(3);
   let place: ObjectPlace = ObjectPlace {
@@ -166,7 +165,7 @@ fn counts_the_players_teleports_in_the_registry_and_poses_each_object_with_its_o
     .collect();
   let cut: ObjectTeleports = ObjectTeleports { count: 1, cuts: 1 };
 
-  // Posed 70 m off, a cut; the player online beside it carries its own from the start's teleport, a level start.
+  // 70 m away is a cut; the player has its own from the level start.
   assert_eq!(counts, [(3, cut), (50, cut)]);
 }
 
@@ -197,11 +196,11 @@ fn hands_on_what_was_done_to_objects_before_a_command_and_in_each_step() {
   state.world.objects.bring_online(ObjectId::of_index(2), 0);
   assert!(!state.world.objects.get_lifecycle().is_empty());
 
-  // The state hands on what is pending whenever the loop asks it.
+  // The loop may request pending changes at any time.
   state.apply_deferred();
   assert!(state.world.objects.get_lifecycle().is_empty());
 
-  // A change before a command is handed on with it, and A-Life's switch after its step.
+  // A change before a command is passed on with it, and A-Life's switches after its step.
   state.world.objects.bring_online(ObjectId::of_index(3), 0);
 
   let online: usize = state.world.objects.get_online().len();
@@ -248,12 +247,12 @@ fn runs_the_games_own_time_by_its_ticks() {
     stepper.step([]).expect("a step");
   }
 
-  // A simulated second at ten game seconds a second.
+  // One second at ten game seconds per second.
   assert_eq!(stepper.get_state().progress.time.get_elapsed(), 10_000);
   assert!((stepper.get_frame().state.time_of_day - start - 10.0).abs() < 1e-3);
 }
 
-/// The test frame of `tick` at `time_of_day` seconds, `elapsed` game milliseconds into the game.
+/// `time_of_day` is in seconds and `elapsed` in game milliseconds.
 fn frame_at(tick: u64, time_of_day: f32, elapsed: u64) -> LoopFrame<GameFrame> {
   let mut frame: LoopFrame<GameFrame> = latest_frame(tick);
 
@@ -294,7 +293,7 @@ fn switches_objects_online_around_the_player_as_it_flies_and_writes_its_record()
 
   stepper.step([]).expect("a step");
 
-  // Within 135 m of the origin: the objects at 0 to 120 m, and the player, posed in id order.
+  // Within 135 m of the origin: the objects at 0 to 120 m and the player, in id order.
   let poses: Vec<u32> = stepper
     .get_frame()
     .state
@@ -305,7 +304,7 @@ fn switches_objects_online_around_the_player_as_it_flies_and_writes_its_record()
 
   assert_eq!(poses, vec![0, 1, 2, 3, 4, 5, 6, 50]);
 
-  // Fly forward at 10 m/s for 30 s; A-Life sweeps every 265 ms on the way.
+  // Fly forward at 10 m/s for 30 s; A-Life sweeps every 265 ms.
   stepper.step([press(MovementAction::Forward, true)]).expect("a step");
 
   for _ in 0..3_000 {
@@ -326,19 +325,17 @@ fn switches_objects_online_around_the_player_as_it_flies_and_writes_its_record()
     .get(player_id())
     .expect("the player's record");
 
-  // About 300 m along: those within 135 m are online, those beyond 165 m behind are not.
+  // At about 300 m: those within 135 m are online, those more than 165 m behind are not.
   assert!((camera_z - 300.0).abs() < 1.0, "{camera_z}");
   assert!(online.contains(&15) && online.contains(&21));
   assert!(!online.contains(&0) && !online.contains(&6));
-  // 160 m behind is between the two distances: it went online on the way and stays so.
+  // 160 m behind is between the two distances, so it stays online.
   assert!(online.contains(&7));
-  // The player's record went with it: in flight, where the camera is.
+  // In flight, the player's record is at the camera.
   assert_near(player.position, stepper.get_frame().state.camera.position);
 }
 
-/// Replay tripwire: a recorded session of flying and looking over a field steps the whole state to the same frames,
-/// objects and movement every time. Wall clock reads, hash map order or unseeded randomness break it; physics is
-/// compared through what it moves.
+/// Breaks on wall clock reads, hash map order or unseeded randomness. Physics is compared through what it moves.
 #[test]
 fn steps_a_recorded_session_to_the_same_frames_and_state_every_time() {
   let session: Vec<Vec<GameControl>> = (0..1_000_u64)
@@ -396,7 +393,6 @@ fn steps_a_recorded_session_to_the_same_frames_and_state_every_time() {
   );
 }
 
-/// State the tests read from the running loop between two ticks.
 struct Seen {
   tick: u64,
   graph_level: Option<u8>,
@@ -422,7 +418,6 @@ fn read(game_loop: &GameLoop<GameState>) -> Seen {
     .expect("the loop answers a snapshot")
 }
 
-/// Reads the running loop until `done` holds for the read.
 fn read_until(game_loop: &GameLoop<GameState>, done: impl Fn(&Seen) -> bool) -> Seen {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -449,7 +444,7 @@ fn replaces_the_level_under_a_running_loop_keeping_the_game() {
   .expect("the loop starts");
   let before: Seen = read_until(&game_loop, |seen| seen.tick > 5);
 
-  // The next level, built beside the running loop as the pool builds one.
+  // The next level is built beside the running loop, as on the pool.
   assert!(
     game_loop
       .send(GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(
@@ -460,7 +455,7 @@ fn replaces_the_level_under_a_running_loop_keeping_the_game() {
 
   let after: Seen = read_until(&game_loop, |seen| seen.graph_level == Some(NEXT_LEVEL));
 
-  // The level and where the player stands are the new level's; the game and its time went on.
+  // The level and the player's place are new; the game and its time go on.
   assert_eq!(
     (after.camera.position.x, after.camera.position.z),
     (ARRIVAL.x, ARRIVAL.z)
@@ -469,7 +464,6 @@ fn replaces_the_level_under_a_running_loop_keeping_the_game() {
   assert!(after.tick > before.tick);
   assert!(after.elapsed > before.elapsed);
 
-  // The loop steps on over the new level.
   let later: Seen = read_until(&game_loop, |seen| seen.tick > after.tick + 5);
 
   assert_eq!(later.graph_level, Some(NEXT_LEVEL));
@@ -478,7 +472,7 @@ fn replaces_the_level_under_a_running_loop_keeping_the_game() {
 #[test]
 fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counted() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), travel_state());
-  // Facing away, so the arrival has to turn the player rather than leave it facing as it stood.
+  // Facing away, so the arrival has to turn the player.
   let away: MovementHeading = MovementHeading {
     yaw: std::f32::consts::PI,
     pitch: 0.3,
@@ -500,7 +494,7 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
   let objects: &ObjectRegistry = &state.world.objects;
   let place: ObjectPlace = objects.get_place(player_id()).expect("a place");
 
-  // On the arrival vertex's level point, game and level vertices, angles zero.
+  // On the arrival vertex's level point, game and level vertices, with zero angles.
   assert_eq!(
     (place.level, place.game_vertex, place.level_vertex),
     (Some(NEXT_LEVEL), Some(1), Some(ARRIVAL_NODE))
@@ -508,8 +502,7 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
   assert_eq!(place.direction, Vec3::ZERO);
   assert!(holds_player(objects, NEXT_LEVEL));
   assert!(!holds_player(objects, LEVEL));
-  // The heading a run showing the game turns its control rotation to (`GameServerEntered::heading`), in the state and
-  // in the camera it publishes.
+  // A presented game turns its control rotation to this heading (`GameServerEntered::heading`).
   assert_eq!(state.get_player_heading(), GameState::ARRIVAL_HEADING);
   assert_eq!(entered.state.camera.get_heading(), GameState::ARRIVAL_HEADING);
   assert_eq!(
@@ -517,7 +510,7 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
     (ARRIVAL.x, ARRIVAL.z)
   );
 
-  // Told apart from the level left: teleported once, a cut, one level more entered.
+  // One more teleport, a cut, and one more level entered.
   assert_eq!(entered.state.teleports.count, before.state.teleports.count + 1);
   assert_eq!(GameFrame::find_teleport(&before, &entered), Some(TeleportKind::Cut));
   assert_eq!(
@@ -541,7 +534,7 @@ fn takes_the_left_level_offline_and_the_entered_one_online_in_the_step_that_ente
       )
       .expect("a free slot")
   };
-  // Distance never takes the first offline, and it stands on the level left.
+  // Distance never takes the first offline, and it is on the old level.
   let window: ObjectId = place("window", ObjectSwitching::AlwaysOnline, Vec3::ZERO, LEVEL);
   let carried: ObjectId = place("carried", ObjectSwitching::ByDistance, Vec3::ZERO, LEVEL);
   let near_arrival: ObjectId = place("near_arrival", ObjectSwitching::ByDistance, ARRIVAL, NEXT_LEVEL);
@@ -567,7 +560,7 @@ fn takes_the_left_level_offline_and_the_entered_one_online_in_the_step_that_ente
   assert!(before.contains(&window) && before.contains(&ObjectId::of_index(0)));
   assert!(!before.contains(&near_arrival));
 
-  // Entered well before A-Life's next update was due.
+  // Entered well before A-Life's next update is due.
   stepper
     .step([GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(
       next_level(Some(NEXT_LEVEL), None),
@@ -577,8 +570,7 @@ fn takes_the_left_level_offline_and_the_entered_one_online_in_the_step_that_ente
   assert_eq!(list_online(&stepper), [player_id(), carried, near_arrival]);
 }
 
-// The arrival read lists what comes online where a jump to the next level arrives: near it, wearing a visual and held
-// by none, a creature that walks animated.
+// Only objects near the arrival with a visual and no holder are listed; a walking creature is animated.
 #[test]
 fn reads_the_objects_that_come_online_where_a_jump_arrives() {
   let mut game: GameState = travel_state();
@@ -652,8 +644,7 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
   );
 }
 
-/// A pose standing the walker past the physics world's frame is refused, the walker left where it walks, and the
-/// game steps on.
+/// The walker stays where it is.
 #[test]
 fn refuses_a_pose_outside_the_physics_world_and_steps_on() {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(walking_state);
@@ -711,7 +702,7 @@ fn refuses_a_level_the_graph_leads_to_no_vertex_of_keeping_the_level_played() {
       level: String::from("hilltop")
     })
   );
-  // A graph holding no vertex the player stands on, nor one on the played level.
+  // No vertex where the player stands, or none on the played level.
   assert_eq!(
     refusal(state(), Some(NEXT_LEVEL)),
     GameError::Level(GameLevelError::PlayerOffGraph)

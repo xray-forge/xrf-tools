@@ -7,8 +7,7 @@ fn stream() -> RandomStream {
   RandomStream::new(7, RandomAddress::default())
 }
 
-// A third of the dispersion is the draw's deviation, so most of a thousand draws fall within it and none past the
-// whole.
+// The deviation is a third of the dispersion, and no draw exceeds the whole.
 #[test]
 fn dispersion_draws_about_normally_within_its_bound() {
   let mut random: RandomStream = stream();

@@ -10,20 +10,22 @@ use crate::hooks::alife_hooks::AlifeListener;
 use crate::switch::alife_switch::AlifeSwitch;
 use crate::switch::alife_switch_report::AlifeSwitchReport;
 
-/// A-Life. Every update interval (265 ms in Call of Pripyat) it sweeps the current level's switch, then updates the
-/// next offline objects of every level, as `CALifeUpdateManager::update` does. The rules keep no state: a step reads
-/// the game's `AlifeSettings` and the actor's level, and writes the world's `AlifeState` and registry.
+/// A-Life, which switches objects online and offline and updates offline ones, as `CALifeUpdateManager::update` does.
+///
+/// Every update interval (265 ms in Call of Pripyat) it sweeps the current level, then updates the next offline objects
+/// of all levels. It keeps no state: [`crate::AlifeState`] and the registry hold it.
 #[derive(Clone, Copy, Debug)]
 pub struct Alife;
 
 impl Alife {
-  /// Counts the update interval down by the step's time and, once it runs out, updates: sweeps the context's level
-  /// (resting off the graph), runs the schedule, then tells each switch in id order to `alife.on_switched` and the
-  /// context's events.
+  /// Counts the update interval down by the step's time, and updates when it ends.
+  ///
+  /// An update sweeps the context's level, unless the actor is off the graph, and runs the schedule. It then sends each
+  /// switch, in id order, to `alife.on_switched` and to the context's events.
   ///
   /// # Errors
   ///
-  /// Never fails yet.
+  /// Returns no error at present.
   pub fn step(time: &LoopTime, context: AlifeContext<'_>) -> XrfResult<()> {
     let AlifeContext {
       settings,
@@ -43,13 +45,13 @@ impl Alife {
 
     state.until_update = settings.get_update_interval();
 
-    // The wall clock is read for the log alone, and only where a line is written: nothing of the state depends on it.
+    // The wall clock is read only when a log line is written, and never affects the state.
     let started: Option<Instant> = (time.tick == 0 || log::log_enabled!(log::Level::Debug)).then(Instant::now);
 
     let on_switched: &AlifeListener = hooks.on_switched.get();
     let mut told: EventBuffer<AlifeEvent> = EventBuffer::default();
 
-    // While the actor is on no level the graph holds, the switch rests and offline life goes on.
+    // While the actor is on no level of the graph, the switch rests and offline objects still update.
     state.last_switch = {
       xrf_profiler::scope!("alife switch");
 
@@ -68,7 +70,7 @@ impl Alife {
       )
     };
 
-    // Told once the update's writes are done, in id order: to the event hook, then out to the game.
+    // Events go out in id order after all the update's writes, first to the hook and then to the game.
     {
       xrf_profiler::scope!("alife hooks");
 
@@ -83,7 +85,7 @@ impl Alife {
     let elapsed: Duration = started.map(|started| started.elapsed()).unwrap_or_default();
 
     if time.tick == 0 {
-      // Counted for the log once: how many share the schedule sets how long each waits for its turn.
+      // The number that share the schedule shows how long each waits for its turn.
       let waiting: usize = objects
         .get_schedules()
         .iter()

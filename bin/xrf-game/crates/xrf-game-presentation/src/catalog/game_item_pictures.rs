@@ -4,12 +4,12 @@ use xrf_game_overlay::OverlayImage;
 use xrf_item::ItemIcon;
 use xrf_sprite::ItemIconPictures;
 
-/// Decodes item icons for the overlay. A picture comes at the density asked, or at its source's where that has fewer
-/// pixels, so a tree's finer pictures are neither blurred nor left to shimmer on a screen showing fewer. Slow work for
-/// a worker thread, never the main one.
+/// Decodes item icons for the overlay, reduced to the requested density but never enlarged.
+///
+/// It belongs on a worker thread, since decoding is slow.
 pub(crate) struct GameItemPictures {
   pub(crate) pictures: ItemIconPictures,
-  /// The most pixels a cell of a picture spans.
+  /// Highest number of pixels per cell of a picture.
   pub(crate) density: u32,
 }
 
@@ -18,7 +18,7 @@ impl GameItemPictures {
   ///
   /// # Errors
   ///
-  /// Returns an error where the tree holds no picture of it that decodes.
+  /// Returns an error when the tree holds no picture of the icon that decodes.
   pub(crate) fn decode(&mut self, icon: &ItemIcon) -> XrfResult<OverlayImage> {
     let picture: RgbaImage = self.pictures.read(&icon.source)?;
     let (width, height): (u32, u32) = picture.dimensions();

@@ -1,4 +1,4 @@
-//! Steering layer: a creature's request and focus in, the velocity and heading it asks its body for out.
+//! Steering layer: turns a creature's move request and focus into the velocity and heading of its body.
 
 pub(crate) mod steering;
 pub(crate) mod steering_context;

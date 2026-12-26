@@ -4,10 +4,8 @@ use crate::readout::devtools_memory_line::DevtoolsMemoryLine;
 use crate::readout::devtools_process_memory::DevtoolsProcessMemory;
 use crate::readout::devtools_readout::DevtoolsReadout;
 
-/// Bytes per gibibyte.
 const GIB: u64 = 1024 * 1024 * 1024;
 
-/// Creates an 81 fps report with GPU memory `used` of `budget` and the allocator holding `allocated`.
 fn create_report(used: Option<u64>, budget: Option<u64>, allocated: Option<u64>) -> RenderFrameReport {
   RenderFrameReport {
     frames_per_second: 81.0,
@@ -24,7 +22,6 @@ fn create_report(used: Option<u64>, budget: Option<u64>, allocated: Option<u64>)
   }
 }
 
-/// Creates process memory with `committed` bytes, `working_set` of them resident.
 fn process(committed: u64, working_set: u64) -> DevtoolsProcessMemory {
   DevtoolsProcessMemory {
     committed: Some(committed),

@@ -5,9 +5,6 @@ use crate::tests::game_crate_tiers::tiers::crate_graph::CrateGraph;
 use crate::tests::game_crate_tiers::tiers::tier::Tier;
 
 impl CrateGraph {
-  /// Every dependency, by normal, dev and build edges alike, on a crate of a family the crate's tier may not name, in
-  /// the graph's order and then the manifest's, read from `metadata`; a crate of no known tier is left to its tier's
-  /// check.
   fn find_family_edges<'a>(&'a self, metadata: &'a CargoMetadata) -> Vec<FamilyEdge<'a>> {
     let mut edges: Vec<FamilyEdge<'a>> = Vec::new();
 
@@ -37,7 +34,6 @@ impl CrateGraph {
     edges
   }
 
-  /// The messages of the graph's dependencies on a crate of a family the crate's tier may not name.
   pub(super) fn list_family_edges(&self, metadata: &CargoMetadata) -> Vec<String> {
     self
       .find_family_edges(metadata)

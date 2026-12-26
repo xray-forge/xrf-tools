@@ -18,11 +18,11 @@ use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
 /// Console commands for inventories, the player's unless an owner id is given. Changes go through the loop, so they are
-/// recorded, replayed and refused during replays; the listing reads between ticks.
+/// recorded, and refused during replays.
 pub(crate) struct GameInventoryCommands;
 
 impl GameInventoryCommands {
-  /// The inventory group's name: `inventory` lists what an owner holds, its verbs change it.
+  /// Name of the inventory command group.
   pub(crate) const INVENTORY: &'static str = "inventory";
 
   /// Registers inventory commands.
@@ -41,12 +41,12 @@ impl GameInventoryCommands {
     registry.register(ConsoleCommand::of::<GameInventoryQuickUseCommand>());
   }
 
-  /// The owner a command acts for: `owner` where named, else the player of the game running; `None` with neither.
+  /// Returns the owner a command acts for: `owner` when given, else the running game's player.
   pub(crate) fn find_owner(line: &GameServerLine<'_>, owner: Option<u64>) -> Option<u64> {
     owner.or_else(|| line.find_player())
   }
 
-  /// Sends `command` to the loop for `owner`, the player unless named, answering what it did once a tick takes it.
+  /// Sends `command` to the loop for `owner`, the player unless given, and answers once a tick takes it.
   pub(crate) fn send(line: &mut GameServerLine<'_>, owner: Option<u64>, command: InventoryCommand) -> ConsoleReply {
     let Some(owner) = Self::find_owner(line, owner) else {
       return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_PLAYER));
@@ -62,7 +62,7 @@ impl GameInventoryCommands {
     )
   }
 
-  /// Describes `owner`'s inventory `command` taken.
+  /// Describes a taken `command` of `owner`'s inventory.
   fn describe(owner: u64, command: &InventoryCommand) -> String {
     match command {
       InventoryCommand::Take { item } => format!("Object {owner} takes item {item}"),

@@ -1,5 +1,4 @@
-//! What the simulation reads to open a session: the recording first, then the new game's start beside the level's
-//! physics and AI map, each stage told to an observer.
+//! Input of a session: its recording, the new game's start and the AI map, with the stages reported to an observer.
 
 pub(crate) mod game_session_read;
 pub(crate) mod game_session_read_context;

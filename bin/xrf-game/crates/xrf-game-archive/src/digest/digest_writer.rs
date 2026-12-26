@@ -2,11 +2,11 @@ use crate::archived::state_writer::StateWriter;
 use crate::digest::state_hasher::StateHasher;
 use crate::reference::state_key::StateKey;
 
-/// The digest's writing: values in order into a [`StateHasher`], names and shape ignored, so equal states digest the
-/// same and different ones almost surely do not. Encoding is fixed: little-endian integers, lengths as `u64`, floats by
-/// bits with one canonical NaN, `bool` and variants as one-byte tags (explicit numbers, never declaration order), text
-/// and sequences length-prefixed, fixed arrays not, and a key by its name's hash. Any change to it parts existing
-/// recordings at their first digest.
+/// Writes values in order into a [`StateHasher`], ignoring names and shape.
+///
+/// The encoding is fixed: little-endian integers, lengths as `u64`, floats by their bits with one canonical NaN, and
+/// `bool` and variant tags as one byte. Text and sequences start with their length, fixed arrays do not, and a key is
+/// its name's hash. Any change to it breaks the digests of existing recordings.
 #[derive(Debug)]
 pub struct DigestWriter<'a> {
   hasher: &'a mut StateHasher,

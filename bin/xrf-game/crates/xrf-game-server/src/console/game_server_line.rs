@@ -15,43 +15,40 @@ use crate::read::game_read::GameRead;
 use crate::save::game_save_frame::GameSaveFrame;
 use crate::save::game_server_saves::GameServerSaves;
 
-/// State one line of the server's commands runs against: the running game's loop and A-Life history, absent while no
-/// game runs, the run's saves with the frame a save takes as its thumbnail, the run's level, what play tells of the
-/// game (whether it is played, its game graph's levels), the process logger's levels and the effects lines ask of play.
-/// It holds no variables: those are presentation's settings.
+/// State one line of the server's commands runs against. It holds no variables: those are presentation's settings.
 pub struct GameServerLine<'a> {
-  /// The running game's simulation; `None` while no game runs.
+  /// Running game; `None` while no game runs.
   pub game: Option<GameServerGame<'a>>,
-  /// The run's saves, which the save commands list, read and delete; `None` for a run that keeps none.
+  /// Saves of the run; `None` for a run that keeps none.
   pub saves: Option<&'a GameServerSaves>,
-  /// The frame a save the line writes takes as its thumbnail, from a run that shows the game; `None` without a view.
+  /// Frame a save takes as its thumbnail; `None` for a run without a view.
   pub frame: Option<GameSaveFrame>,
-  /// Whether the run is a development one, in the menu as in a game: development commands run only then.
+  /// Whether the run is a development one, which development commands require.
   pub is_development: bool,
-  /// Whether a game is played: open, with no load's view over it.
+  /// Whether a game is open with no load's view over it.
   pub is_played: bool,
-  /// Whether a load runs, over a game played on as a seamless level change included: no level change begins under it.
+  /// Whether a load runs, a seamless level change included. No level change begins during one.
   pub is_loading: bool,
-  /// Game graph level names of the game running, in graph order; empty with none.
+  /// Level names of the running game's graph, in graph order; empty while no game runs.
   pub levels: Vec<String>,
-  /// The process logger's levels, which `log level` shows and sets.
+  /// Levels of the process logger, which `log level` shows and sets.
   pub log_levels: &'a LogLevels,
-  /// Effects lines ask of play, applied once the line ran, in order.
+  /// Effects the line requests, applied in order after it returns.
   pub effects: &'a mut Vec<GameServerEffect>,
 }
 
 impl GameServerLine<'_> {
-  /// Answer to game reads while no game runs, also shown by panels for such controls.
+  /// Answer to game reads while no game runs, also shown by panels.
   pub const NO_GAME: &'static str = "No game runs: wait for the one opening, or start one with 'start <spawn>'";
 
-  /// Answer to a command acting for the player, its owner unnamed, while no game runs to have one.
+  /// Answer to a command for the player while no game runs.
   pub(crate) const NO_PLAYER: &'static str = "No game runs, so there is no player to act for";
 
-  /// Why the save commands refuse in a run that keeps no saves.
+  /// Reason the save commands refuse in a run that keeps no saves.
   pub const NO_SAVES: &'static str = "this run keeps no saves";
 
-  /// Asks the running game `read`, answered once the loop reads it between ticks and wakes the main thread; at once
-  /// when no game runs.
+  /// Requests `read` from the running game, and answers once the loop reads it between ticks. Fails at once when no
+  /// game runs.
   pub fn ask<Q: GameRead>(&self, read: Q) -> ConsoleReply {
     let Some(game) = self.get_loop() else {
       return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
@@ -60,17 +57,18 @@ impl GameServerLine<'_> {
     ConsoleReply::Later(read.ask(game, Q::describe, ConsoleReply::LOST))
   }
 
-  /// Sends `command` as [`Self::send_taken`] does, answering `done`.
+  /// Sends `command` as [`Self::send_taken`] does, and answers `done`.
   pub(crate) fn send(&mut self, command: GameCommand, done: &str) -> ConsoleReply {
     let done: String = String::from(done);
 
     self.send_taken(command, move |_| ConsoleAnswer::succeed(vec![done.clone()]))
   }
 
-  /// Sends `command` to the loop, answering `taken` of the tick that took it or `Not taken: <why>` when the state
-  /// refuses. Refused at once with no game or when the loop refuses (`GameLoop::send`: replay or stopped). While paused
-  /// it answers `taken` of no tick at once, its lines closed by a note as the next step takes the command, which is
-  /// then followed for its runner to tell a refusal ([`GameServerEffect::Follow`]).
+  /// Sends `command` to the loop. Answers `taken` with the tick that took it, or `Not taken: <reason>` when the state
+  /// refuses it. Fails at once with no game, during a replay, or after the loop stopped.
+  ///
+  /// While the game is paused, answers `taken` with no tick at once and adds a note that the next step takes the
+  /// command. A [`GameServerEffect::Follow`] then reports a later refusal.
   pub fn send_taken(
     &mut self,
     command: GameCommand,
@@ -113,7 +111,7 @@ impl GameServerLine<'_> {
     }
   }
 
-  /// Describes a command refusal.
+  /// Describes a command's refusal.
   fn describe_not_taken(refusal: impl Display) -> String {
     format!("Not taken: {refusal}")
   }
@@ -134,7 +132,7 @@ impl GameServerLine<'_> {
     }
   }
 
-  /// Returns the player's raw id as the latest frame names it; `None` with no game or before its first frame.
+  /// Returns the player's raw id from the latest frame; `None` with no game or before its first frame.
   pub(crate) fn find_player(&self) -> Option<u64> {
     self
       .get_loop()?
@@ -143,14 +141,14 @@ impl GameServerLine<'_> {
       .map(|frame| frame.state.player.get_raw())
   }
 
-  /// Returns the running game's loop, `None` while no game runs.
+  /// Returns the running game's loop; `None` while no game runs.
   pub fn get_loop(&self) -> Option<&GameLoop<GameState>> {
     self.game.map(|game| game.game_loop)
   }
 }
 
 impl ConsoleContext for GameServerLine<'_> {
-  /// Answers the run's level, as its command line resolved it.
+  /// Returns whether the run is a development one.
   fn is_development(&self) -> bool {
     self.is_development
   }
@@ -163,8 +161,7 @@ impl ConsoleContext for GameServerLine<'_> {
     ConsoleAnswer::fail(format!("No variable is named '{name}'"))
   }
 
-  /// Lists the game graph's levels while a game runs; the tree's spawns are listed nowhere yet, so a spawn's word is
-  /// play's to check.
+  /// Lists the game graph's levels while a game runs. The spawns are not listed, so the server checks a spawn's name.
   fn list_supplied(&self, list: &str) -> Option<Vec<ConsoleValue>> {
     match list {
       GameTravelCommand::LEVELS => {

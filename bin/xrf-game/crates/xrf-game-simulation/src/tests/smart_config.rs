@@ -2,7 +2,6 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 
 use crate::smart::smart_config::SmartConfig;
 
-/// Reads smart `zat_sim_13` from `text`, with its issues.
 fn read_with_issues(text: &str) -> (Option<SmartConfig>, ConfigIssues) {
   let file: ConfigFile = ConfigFile::parse("zat_sim_13.ltx", text).expect("reads");
   let mut issues: ConfigIssues = ConfigIssues::default();

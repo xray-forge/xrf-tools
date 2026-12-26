@@ -6,8 +6,8 @@ use xrf_math::glam::Vec3;
 
 use crate::camera::movement_camera::MovementCamera;
 
-/// Free spectator camera that flies through everything: forward and back along the view, sideways along its right, up
-/// and down vertically.
+/// Spectator camera that flies through everything: forward and back along the view, sideways along its right, and
+/// vertically.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct FlyMode {
   /// Speed in metres per second.
@@ -26,8 +26,10 @@ impl Default for FlyMode {
 }
 
 impl FlyMode {
-  /// Flies `camera` for `step` by the held input. Unchanged input moves in a straight line, so one long step equals
-  /// many short ones; presentation's free camera relies on this.
+  /// Flies `camera` for `step` by the held input.
+  ///
+  /// Unchanged input moves in a straight line, so one long step equals many short ones, which the game's free camera
+  /// relies on.
   pub fn step(&self, camera: &mut MovementCamera, input: &MovementInputState, step: Duration) {
     let forward: f32 = input.get_axis(MovementAction::Forward, MovementAction::Back);
     let strafe: f32 = input.get_axis(MovementAction::Right, MovementAction::Left);
@@ -45,7 +47,7 @@ impl FlyMode {
         1.0
       };
 
-    // Diagonals fly no faster than straight lines.
+    // Diagonals are no faster than straight lines.
     camera.position += direction.normalize() * speed * step.as_secs_f32();
   }
 }

@@ -1,84 +1,86 @@
 use serde::{Deserialize, Serialize};
 use xrf_renderer_contract::RenderDebugView;
 
-/// Picture the view shows: normal, or one renderer debug view including the AI map's. Chosen by `view debug` and the
-/// View menu, normal at start and never saved; `view debug` takes it by the name serde reads it by,
-/// [`Self::get_name`]'s. FSR's own targets are left out, since they show nothing readable without FSR.
+/// Picture the view shows: the normal one or a renderer debug view, normal at start and never saved.
+///
+/// `view debug` and the View menu choose it, by the serde name that [`Self::get_name`] returns. FSR's own targets are
+/// left out, because they are unreadable without FSR.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum GameDebugView {
-  /// The finished frame.
+  /// Finished frame.
   #[default]
   #[serde(rename = "off")]
   Final,
-  /// How many neighbours each AI map node lacks.
+  /// Number of neighbours each AI map node lacks.
   AiLinks,
-  /// Each AI map node's cover from standing height.
+  /// Cover of each AI map node from standing height.
   AiHighCover,
-  /// Each AI map node's cover from crouching height.
+  /// Cover of each AI map node from crouching height.
   AiLowCover,
-  /// The surfaces' own colour.
+  /// Surface colour.
   Albedo,
-  /// The surfaces' colour against the plausible albedo range.
+  /// Surface colour against the plausible albedo range.
   AlbedoRange,
-  /// The surfaces' gloss.
+  /// Surface gloss.
   Gloss,
-  /// The surfaces' view space normals.
+  /// Surface normals in view space.
   Normals,
-  /// The surfaces' bump normals.
+  /// Bump normals.
   NormalMaps,
-  /// How far parallax shifts each texture.
+  /// Parallax shift of each texture.
   Parallax,
-  /// The height maps parallax reads.
+  /// Height maps that parallax reads.
   HeightMaps,
-  /// The mip each base texture is read at.
+  /// Mip level each base texture is read at.
   SampledMip,
-  /// The lighting model each surface is shaded with.
+  /// Lighting model of each surface.
   Material,
-  /// The kind of surface the G-buffer's flags tell.
+  /// Kind of surface by the G-buffer's flags.
   #[serde(rename = "gbuffer_flags")]
   GBufferFlags,
-  /// The distance from the camera.
+  /// Distance from the camera.
   Depth,
-  /// The baked hemisphere occlusion.
+  /// Baked hemisphere occlusion.
   Hemi,
-  /// The baked sun occlusion.
+  /// Baked sun occlusion.
   Sun,
-  /// The sun the grass's detail slots store.
+  /// Sun light stored in the grass's detail slots.
   DetailSun,
-  /// The sky the grass's detail slots store.
+  /// Sky light stored in the grass's detail slots.
   DetailHemi,
-  /// The local light the grass's detail slots store.
+  /// Local light stored in the grass's detail slots.
   DetailLight,
-  /// The light the sun and the lights accumulate.
+  /// Diffuse light accumulated from the sun and the lights.
   Light,
-  /// The specular the sun and the lights accumulate.
+  /// Specular light accumulated from the sun and the lights.
   Specular,
-  /// The sun's shadow cascades.
+  /// Shadow cascades of the sun.
   Cascades,
-  /// How many lights each pixel's cluster lists.
+  /// Number of lights in each pixel's cluster.
   LightsPerCluster,
-  /// The screen-space ambient occlusion.
+  /// Screen-space ambient occlusion.
   AmbientOcclusion,
-  /// The gathered bounced light.
+  /// Gathered bounced light.
   IndirectLight,
-  /// The screen-space reflections as traced.
+  /// Screen-space reflections as traced.
   Reflections,
-  /// How each reflection ray ended.
+  /// Result of each reflection ray.
   ReflectionEnds,
-  /// The brightness in stops about middle grey.
+  /// Brightness in stops from middle grey.
   Luminance,
-  /// How many surfaces were drawn over each pixel.
+  /// Number of surfaces drawn over each pixel.
   Overdraw,
-  /// How many times the G-buffer shades each 2 by 2 quad of pixels.
+  /// Number of times the G-buffer shades each 2 by 2 quad of pixels.
   QuadOverdraw,
-  /// How far each surface moved on the screen since the last frame.
+  /// Motion of each surface on the screen since the last frame.
   MotionVectors,
 }
 
 impl GameDebugView {
-  /// Every view in console order, which the View menu filters by `is_offered`: normal, AI map, surfaces, light, frame.
-  /// Adding a view here lists it everywhere.
+  /// Every view in console order: normal, AI map, surfaces, light, frame.
+  ///
+  /// The View menu filters the list by [`Self::is_offered`].
   pub(crate) const ALL: [Self; 32] = [
     Self::Final,
     Self::AiLinks,
@@ -114,7 +116,7 @@ impl GameDebugView {
     Self::MotionVectors,
   ];
 
-  /// Returns the name `view debug` takes and the status read writes; `off` for normal.
+  /// Returns the name in `view debug` and the status read; `off` for the normal picture.
   pub(crate) fn get_name(self) -> &'static str {
     match self {
       Self::Final => "off",
@@ -152,7 +154,7 @@ impl GameDebugView {
     }
   }
 
-  /// Returns the title in the View menu and frame readout.
+  /// Returns the title for the View menu and the frame readout.
   pub(crate) fn get_title(self) -> &'static str {
     match self {
       Self::Final => "Normal picture",
@@ -190,7 +192,7 @@ impl GameDebugView {
     }
   }
 
-  /// Describes what it shows and its colours, as `view debug` lists it.
+  /// Describes the picture and its colours for `view debug`.
   pub(crate) fn describe(self) -> &'static str {
     match self {
       Self::Final => "the finished frame, every pass applied",
@@ -241,8 +243,7 @@ impl GameDebugView {
     }
   }
 
-  /// Returns whether the View menu offers it: normal, the three AI map views and the most used ones; `view debug`
-  /// reaches all.
+  /// Returns whether the View menu offers the view: normal, the three AI map views and the most used ones.
   pub(crate) fn is_offered(self) -> bool {
     matches!(
       self,

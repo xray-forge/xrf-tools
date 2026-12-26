@@ -21,10 +21,8 @@ use crate::server::mcp_server::McpServer;
 use crate::server::mcp_tools::McpTools;
 use crate::tests::fixtures::{describe, describe_pose, describe_start, read_pinned_description};
 
-/// The farthest a pose's coordinate stands from the origin on each axis, as the game describes `camera pose`.
 const MOST_POSE_COORDINATE: f64 = 100_000.0;
 
-/// A bridge over no game, listing from a description of `camera pose` alone, as the game describes it.
 fn server() -> McpServer {
   McpServer::new(
     GameBridge::new(PathBuf::from("no-such-game.exe"), GameLogs::new(Vec::new()), Vec::new())
@@ -32,14 +30,12 @@ fn server() -> McpServer {
   )
 }
 
-/// The pinned description's reads, their tool made.
 fn read_tool() -> Value {
   McpReadTool::of(&read_pinned_description().reads)
     .expect("the game describes reads")
     .create_tool()
 }
 
-/// The tools that server lists.
 fn list_tools() -> Value {
   McpTools::new(Some(&GameDescribed::new(describe(vec![describe_pose()]))), true)
     .list()
@@ -50,7 +46,6 @@ fn answer(server: &mut McpServer, line: &str) -> Value {
   server.handle_line(line).expect("a request is answered")
 }
 
-/// Calls tool `name` with `arguments`, returning its text and whether it failed.
 fn call(server: &mut McpServer, name: &str, arguments: &str) -> (String, bool) {
   let line: String =
     format!(r#"{{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{{"name":"{name}","arguments":{arguments}}}}}"#);
@@ -65,7 +60,6 @@ fn call(server: &mut McpServer, name: &str, arguments: &str) -> (String, bool) {
   )
 }
 
-/// Calls tool `name` with `arguments`, which must fail, returning its text.
 fn refuse(server: &mut McpServer, name: &str, arguments: &str) -> String {
   let (text, is_error) = call(server, name, arguments);
 
@@ -186,7 +180,7 @@ fn leaves_an_exposed_commands_values_to_the_game_refusing_only_an_argument_its_s
     );
   }
 
-  // Values past their bounds, of another kind or left out reach the game, whose console refuses them; here none runs.
+  // The game validates values, so these reach the missing game.
   for arguments in [
     r#"{"position":[1e39,0,0],"target":[1,2,4],"free":true}"#,
     r#"{"position":[1,"a",2]}"#,
@@ -202,9 +196,6 @@ fn leaves_an_exposed_commands_values_to_the_game_refusing_only_an_argument_its_s
   }
 }
 
-/// An exposed command's tool is written from what the game describes of it, so the tool and the console's help say the
-/// same: its name `game_` and the command's exposed call, its schemas the command's input and answer, its description
-/// its help line. A call whose tool the bridge has already is left out.
 #[test]
 fn lists_one_tool_per_command_its_description_offers_as_one_after_its_own() {
   let spin: GameConsoleCommandDescription = GameConsoleCommandDescription {
@@ -261,7 +252,6 @@ fn lists_one_tool_per_command_its_description_offers_as_one_after_its_own() {
     "a pose's target is optional"
   );
 
-  // No game built, nothing described: the bridge's own tools alone.
   let own: McpTools = McpTools::new(None, true);
 
   assert_eq!(own.list().as_array().map(Vec::len), Some(names.len() - 3));
@@ -277,8 +267,6 @@ fn lists_one_tool_per_command_its_description_offers_as_one_after_its_own() {
   assert_eq!(own.get_digest(), None);
 }
 
-/// A development run lists every exposed command's tool; a release run only those its description says it runs, its
-/// own tools all the same.
 #[test]
 fn lists_a_release_run_only_the_exposed_commands_available_in_it() {
   let spin: GameConsoleCommandDescription = GameConsoleCommandDescription {
@@ -300,7 +288,7 @@ fn lists_a_release_run_only_the_exposed_commands_available_in_it() {
       .filter_map(|tool| tool["name"].as_str().map(String::from))
       .collect::<Vec<String>>()
   };
-  // The bridge's own tools, then the reads' one, which any run answers.
+  // The bridge's own tools and `game_read`, which any run answers.
   let own: usize = McpTools::new(None, false).list().as_array().map_or(0, Vec::len) + 1;
 
   assert_eq!(describe_pose().availability, GameAvailability::Development);
@@ -314,7 +302,6 @@ fn lists_a_release_run_only_the_exposed_commands_available_in_it() {
   assert!(!McpTools::new(Some(&described), false).is_development());
 }
 
-/// The fixture the bridge's tests list from is `camera pose` as the game's pinned description holds it.
 #[test]
 fn holds_the_pose_it_lists_from_as_the_game_describes_it() {
   let pinned: GameDescription = read_pinned_description();
@@ -329,7 +316,6 @@ fn holds_the_pose_it_lists_from_as_the_game_describes_it() {
   assert_eq!(pinned.format_version, GameDescription::FORMAT_VERSION);
 }
 
-/// The fixture's `start` is the game's pinned description's, its arguments and their values as the game lists them.
 #[test]
 fn holds_the_start_it_enumerates_from_as_the_game_describes_it() {
   let pinned: GameDescription = read_pinned_description();
@@ -349,8 +335,6 @@ fn holds_the_start_it_enumerates_from_as_the_game_describes_it() {
   );
 }
 
-/// `game_start`'s difficulty is enumerated by the values the game's `start` lists for it, none the bridge's own; with
-/// no game described it is the bounded name the game judges.
 #[test]
 fn enumerates_a_starts_difficulty_by_the_values_the_game_describes() {
   let listed: Vec<String> = describe_start()
@@ -382,7 +366,7 @@ fn says_why_a_game_that_cannot_describe_itself_leaves_the_bridges_own_tools_alon
 
   assert!(missing.starts_with("it cannot start: "), "{missing}");
 
-  // The warning names the game and the reason once each, and what lists the game's tools.
+  // The warning names the game and the reason once each.
   let warning: String = GameBridge::describe_own_tools_alone(Path::new("no-such-game.exe"), &missing);
 
   assert!(
@@ -396,7 +380,7 @@ fn says_why_a_game_that_cannot_describe_itself_leaves_the_bridges_own_tools_alon
     "{warning}"
   );
 
-  // A program that is no game refuses the words and exits otherwise than with 0.
+  // A program that is not the game exits with a code other than 0.
   let this: PathBuf = std::env::current_exe().expect("this executable");
   let refused: String = GameHelpChild::describe(&this, GameHelpChild::WAIT).expect_err("no game");
 
@@ -447,7 +431,7 @@ fn refuses_an_argument_the_read_named_does_not_take_and_no_read_at_all_before_a_
     );
   }
 
-  // Values past their bounds or left out reach the game, which reads them by the read's signature; here none runs.
+  // The game validates values, so these reach the missing game.
   for arguments in [
     r#"{"what":"alife","rows":201}"#,
     r#"{"what":"find"}"#,
@@ -461,8 +445,6 @@ fn refuses_an_argument_the_read_named_does_not_take_and_no_read_at_all_before_a_
   }
 }
 
-/// The tool is written from the description alone: its `what` the reads, its text what the game says of each, its
-/// arguments theirs, each with the schema the game gives it.
 #[test]
 fn writes_the_reads_tool_from_what_the_game_describes() {
   let reads: Vec<GameReadDescription> = read_pinned_description().reads;
@@ -504,7 +486,6 @@ fn writes_the_reads_tool_from_what_the_game_describes() {
   }
 }
 
-/// A read a game adds is offered and taken with nothing of the bridge's changed.
 #[test]
 fn offers_a_read_only_the_game_knows_of_and_asks_for_it_by_its_name() {
   let mut reads: Vec<GameReadDescription> = read_pinned_description().reads;
@@ -611,7 +592,7 @@ fn refuses_input_out_of_bounds_before_a_game_is_asked() {
   let mut server: McpServer = server();
 
   for (arguments, refusal) in [
-    // A count past `f32`'s range would turn infinite and reach the game as null; one past the bound turns no look.
+    // A count past `f32`'s range would become infinite and reach the game as null.
     (
       r#"{"inputs":[{"type":"turn","dx":1e39}]}"#,
       "a mouse count of inf is past",
@@ -645,7 +626,6 @@ fn refuses_input_out_of_bounds_before_a_game_is_asked() {
     );
   }
 
-  // A turn in bounds reaches the bridge, which has no game to ask.
   assert!(
     refuse(
       &mut server,
@@ -669,7 +649,7 @@ fn refuses_a_wait_naming_no_goal_or_two_or_out_of_bounds_before_a_game_is_asked(
     ),
     (r#"{"tick":5,"log":"paused"}"#, "not 2"),
     (r#"{"tick":5,"flow":"menu"}"#, "not 2"),
-    // Read as the wire reads a wait, so the refusal is the wire's own.
+    // The refusal is the wire's own.
     (r#"{"flow":"lobby"}"#, "unknown variant `lobby`"),
     (r#"{"tick":-1}"#, "invalid value: integer `-1`, expected u64"),
     (r#"{"ticks":1.5}"#, "invalid type: floating point `1.5`, expected u64"),
@@ -694,7 +674,6 @@ fn refuses_a_wait_naming_no_goal_or_two_or_out_of_bounds_before_a_game_is_asked(
     assert!(text.contains(refusal), "{arguments}: {text}");
   }
 
-  // A goal in bounds reaches the bridge, which has no game to ask.
   assert!(refuse(&mut server, "game_wait", r#"{"ticks":10,"timeout_ms":120000}"#).contains("no game runs"));
 }
 
@@ -729,7 +708,7 @@ fn refuses_a_replay_verification_that_cannot_start_before_any_game_starts() {
     );
   }
 
-  // Options that cannot go together are the game's to refuse: they reach the executable, which does not exist.
+  // The game judges option combinations, so these reach the executable, which does not exist.
   for (tool, arguments) in [
     ("game_start", r#"{"root":"r","fast_forward":true}"#),
     (
@@ -776,20 +755,19 @@ fn says_who_refused_once_and_with_no_second_prefix() {
     GameFailure::refused_start(None).to_string(),
     "The game refused its start: it said nothing on standard error"
   );
-  // A check that did not pass says so in its own sentence, nobody having refused.
+  // A failed check has its own sentence, not a refusal's prefix.
   assert_eq!(
     GameFailure::Check(String::from("The replay parted from its recording")).to_string(),
     "The replay parted from its recording"
   );
 }
 
-/// Returns the variants serde lists for `T` when `wrap` gives an unknown name.
 fn list_variants<T: DeserializeOwned>(wrap: impl Fn(&str) -> Value) -> Vec<String> {
   let error: String = serde_json::from_value::<T>(wrap("no-such-variant"))
     .err()
     .expect("an unknown variant is refused")
     .to_string();
-  // `expected `a` or `b`` for two, `expected one of `a`, `b`, `c`` for more.
+  // Serde writes `` expected `a` or `b` `` for two variants and `` expected one of `a`, `b`, `c` `` for more.
   let listed: String = error
     .split("expected ")
     .nth(1)
@@ -804,7 +782,6 @@ fn list_variants<T: DeserializeOwned>(wrap: impl Fn(&str) -> Value) -> Vec<Strin
     .collect()
 }
 
-/// Returns the enum in tool `tool`'s schema at JSON pointer `path`.
 fn find_enum(tool: &str, path: &str) -> Vec<String> {
   let tools: Value = list_tools();
   let schema: &Value = tools
@@ -851,7 +828,6 @@ fn lists_in_each_schema_enum_exactly_the_names_its_wire_type_reads() {
   }
 }
 
-/// Returns tool `tool`'s argument schema.
 fn find_schema(tool: &str) -> Value {
   list_tools()
     .as_array()
@@ -862,8 +838,6 @@ fn find_schema(tool: &str) -> Value {
     .clone()
 }
 
-/// Collects every number and text property of `schema` at JSON pointer `path`, including item properties, that does not
-/// list its values.
 fn list_scalars(schema: &Value, path: &str, scalars: &mut Vec<String>) {
   if let Some(properties) = schema["properties"].as_object() {
     for (name, property) in properties {
@@ -884,7 +858,7 @@ fn list_scalars(schema: &Value, path: &str, scalars: &mut Vec<String>) {
 
 #[test]
 fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_constant() {
-  // Each bounded field: its tool, where its schema stands, the keyword stating the bound, and the wire's constant.
+  // Tool, schema pointer, keyword and wire constant of each bounded field.
   let bounds: Vec<(&str, &str, &str, f64)> = vec![
     (
       "game_start",
@@ -1164,7 +1138,7 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
       GameLogMark::LONGEST as f64,
     ),
   ];
-  // The fields the wire takes at any size: a wait's goal, which the wait's own timeout ends however far it lies.
+  // Wait goals have no bound; the wait's timeout ends them.
   let unbounded: [(&str, &str); 3] = [
     ("game_wait", "/properties/tick"),
     ("game_wait", "/properties/ticks"),
@@ -1179,8 +1153,7 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
     assert_eq!(stated, Some(*constant), "{tool} {path} {keyword}");
   }
 
-  // Every number and text an argument takes is bounded as above, or taken at any size on purpose; the reads' tool
-  // states the bounds the game gives.
+  // Every number and text argument is bounded above or listed as unbounded; `game_read` takes the game's bounds.
   for tool in list_tools()
     .as_array()
     .expect("a list")
@@ -1202,7 +1175,6 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
     }
   }
 
-  // At its bound a value is taken as far as the bridge goes, and one past it refused by the bridge.
   let mut server: McpServer = server();
   let input = |step: Value| json!({ "inputs": [step] }).to_string();
   let probes: Vec<(&str, String, String)> = vec![
@@ -1282,7 +1254,7 @@ fn leaves_a_preset_or_settings_beside_a_headless_replay_verification_to_the_game
     .starts_with(&format!("{}'headless' must be true or false", GameFailure::BRIDGE))
   );
 
-  // Headless or windowed, a preset and settings reach the executable, which does not exist: the game judges them.
+  // The game judges the options, so these reach the executable, which does not exist.
   for arguments in [
     r#"{"root":"r","replay":"a.jsonl","preset":"high"}"#,
     r#"{"root":"r","replay":"a.jsonl","headless":true,"set":["view.x=1"]}"#,

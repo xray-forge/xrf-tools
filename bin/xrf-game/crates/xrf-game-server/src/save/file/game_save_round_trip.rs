@@ -11,31 +11,30 @@ use xrf_game_state::{GameSaved, GameState, GameStateDigest};
 use crate::save::file::game_save_codec::GameSaveCodec;
 use crate::save::file::game_save_load::GameSaveLoad;
 
-/// The heavy check of saving (`--save-every`), after Factorio's save-load tests: every `every` ticks of a replay to its
-/// end, through each part a load of its recording starts, the state is written as a whole save file in memory, read
-/// back and loaded in its own place between two ticks into fresh caches, as a new process loads it, and the replay's
-/// digests from there on tell whether the loaded game steps on as the saved one would have. A load passes only whole:
-/// the file reads back, the reader skips, defaults and drops nothing, the save names the game's own origin, and the
-/// state loaded digests as the state saved. A failed one keeps its file beside the recording, to be loaded and looked
-/// at, and faults the loop, so a check exiting at the replay's end fails.
+/// Save-load check of a replay (`--save-every`). Every `every` ticks the state is written as a save file in memory and
+/// loaded back in its own place, into fresh caches, as a new process loads it. The replay's later digests then show
+/// whether the loaded game goes on the same.
+///
+/// A round trip passes when the file reads, nothing was skipped, defaulted or dropped, the origin matches, and the
+/// digest is the same. A failure keeps the save beside the recording and faults the loop.
 pub(crate) struct GameSaveRoundTrip {
-  /// Ticks from one round trip to the next, at each tick they divide.
+  /// Period of the round trips in ticks.
   every: u64,
-  /// How many round trips the replay's parts hold, past which no digest tells how the game stepped on.
+  /// Number of round trips planned up to the replay's end; later ticks have no digests to compare.
   planned: u64,
-  /// How many ran.
+  /// Number of round trips done.
   done: u64,
   codec: GameSaveCodec,
-  /// The recording replayed, beside which a failed round trip's save is kept.
+  /// Recording replayed; the save of a failed round trip is kept beside it.
   recording: PathBuf,
 }
 
 impl GameSaveRoundTrip {
-  /// The most fields a failed round trip names.
+  /// Maximum number of fields a failure names.
   const LISTED_FIELDS: usize = 8;
 
-  /// Plans a round trip every `every` ticks over the replay of `recording`, whose parts step over the ticks of `parts`,
-  /// each from the tick it starts at to the tick it ends at, saving as `codec` does.
+  /// Plans a round trip every `every` ticks over the replay of `recording`. `parts` are the tick ranges of the replay's
+  /// parts, and `codec` writes the saves.
   pub(crate) fn new(every: u64, parts: &[Range<u64>], codec: GameSaveCodec, recording: PathBuf) -> Self {
     let planned: u64 = parts
       .iter()
@@ -56,13 +55,13 @@ impl GameSaveRoundTrip {
     }
   }
 
-  /// Returns how many round trips the replay runs to its end.
+  /// Returns the number of round trips planned.
   pub(crate) fn count(&self) -> u64 {
     self.planned
   }
 
-  /// Returns where the save of a round trip failed at `tick` is kept: beside the recording,
-  /// named after it and the tick.
+  /// Returns the path of the save kept when the round trip at `tick` fails: beside the recording, named after it and
+  /// the tick.
   pub(crate) fn get_kept_path(&self, tick: u64) -> PathBuf {
     let stem: String = self
       .recording
@@ -79,10 +78,8 @@ impl GameSaveRoundTrip {
     self.done < self.planned && tick > 0 && tick.checked_rem(self.every) == Some(0)
   }
 
-  /// Reads the save file `bytes` written at `tick` back and loads it in place of `state`, refusing what does not come
-  /// back whole: another tick, another origin, or a read that skipped, defaulted or dropped anything. The load reads
-  /// into fresh caches, as a load in a new process does, so the replay on from it checks a cold load. The digest is
-  /// compared after (`compare`), from the state before the save to the state loaded.
+  /// Loads the save file `bytes`, written at `tick`, into `state`. Refuses another tick, another origin, and a read
+  /// that skipped, defaulted or dropped anything. The caches are cleared first, so the load is a cold one.
   fn load(&self, tick: u64, state: &mut GameState, bytes: &[u8]) -> XrfResult<()> {
     state.caches.clear();
 
@@ -104,7 +101,7 @@ impl GameSaveRoundTrip {
     Ok(())
   }
 
-  /// Returns why the state at `tick` after the load is not the state saved, digested `before`, if it is not.
+  /// Checks that the state at `tick` still has the digest `before` after the load.
   fn compare(tick: u64, state: &GameState, before: GameStateDigest) -> XrfResult<()> {
     let after: GameStateDigest = GameStateDigest::of(tick, state);
 
@@ -117,8 +114,8 @@ impl GameSaveRoundTrip {
     )))
   }
 
-  /// Returns which fields `state` parts in from the state the save file `bytes` holds, the first few by path, or an
-  /// empty text where it parts in none or the save does not read.
+  /// Describes the first fields in which `state` differs from the save file `bytes`; empty when none differ or the save
+  /// does not read.
   fn find_parted_fields(state: &mut GameState, bytes: &[u8]) -> String {
     let Ok(file) = SaveFile::decode(bytes) else {
       return String::new();
@@ -143,7 +140,7 @@ impl GameSaveRoundTrip {
     }
   }
 
-  /// Keeps the save file `bytes` of a round trip failed at `tick`, returning where it went or why it did not.
+  /// Writes the save file `bytes` of the round trip that failed at `tick`, and describes the path or the failure.
   fn keep(&self, tick: u64, bytes: &[u8]) -> String {
     let path: PathBuf = self.get_kept_path(tick);
 

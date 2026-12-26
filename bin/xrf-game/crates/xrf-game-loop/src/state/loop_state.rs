@@ -6,47 +6,50 @@ use crate::clock::loop_time::LoopTime;
 use crate::state::loop_outcome::LoopOutcome;
 use crate::timing::loop_span::LoopSpan;
 
-/// Whole game state and the composition root: the loop's only view of gameplay. It routes commands to systems, steps
-/// each of its systems with their [`crate::LoopSystem::Context`] when the loop asks, hands on what each deferred, and
-/// publishes frames and events.
+/// Whole game state and the loop's only view of gameplay.
+///
+/// It routes commands to its systems, steps each with its [`crate::LoopSystem::Context`], passes on deferred changes,
+/// and publishes frames and events.
 pub trait LoopState: Send + 'static {
   /// External change from the player, the console or an agent.
   type Command: Send + 'static;
   /// Frame presentation samples after a tick, shared across threads.
   type Frame: Send + Sync + 'static;
-  /// One-off step event presentation must not miss.
+  /// One-off step event that presentation must not miss.
   type Event: Send + 'static;
-  /// Why a command is refused, in one line, returned to listening senders.
+  /// One-line reason a command is refused, returned to senders that listen.
   type Error: fmt::Debug + fmt::Display + Send + 'static;
-  /// Names one of its systems for [`Self::step_system`].
+  /// Name of one system for [`Self::step_system`].
   type System: Copy + Send + Sync + 'static;
 
-  /// Its systems in step order, each timed at its place in this list.
+  /// Systems in step order; each is timed at its place in this list.
   const SYSTEMS: &'static [Self::System];
 
-  /// Returns the span the loop times `system` as and the profiler zone it opens around its step, the one place its
-  /// name is written.
+  /// Returns the timing span of `system`, also the name of the profiler zone around its step.
   fn get_span(system: Self::System) -> LoopSpan;
 
-  /// Applies an external change between steps, in arrival order; a refused command leaves the state unchanged.
+  /// Applies an external change between steps, in arrival order; a refused command changes nothing.
   fn apply(&mut self, command: Self::Command) -> LoopOutcome<Self::Error>;
 
-  /// Advances `system` one tick from `time`, appending events to `events`.
+  /// Steps `system` one tick from `time`, appending its events to `events`.
   ///
   /// # Errors
   ///
   /// Returns the system's fault, after which the loop stops.
   fn step_system(&mut self, system: Self::System, time: &LoopTime, events: &mut Vec<Self::Event>) -> XrfResult<()>;
 
-  /// Hands every system what the last command or system step deferred, such as objects released; the loop calls it
-  /// after each.
+  /// Passes changes the last command or system step deferred, such as released objects, to every system.
+  ///
+  /// The loop calls it after each command and each system step.
   fn apply_deferred(&mut self);
 
-  /// Returns the frame presentation reads of the current state.
+  /// Returns the frame of the current state for presentation.
   fn get_frame(&self) -> Self::Frame;
 
-  /// Returns whether the state is whole, false for one its first step completes, such as a game whose world fills in
-  /// then. `GameLoop::start` steps such a state once before it returns, and faults the loop if it still has not begun.
+  /// Returns whether the state is complete; `false` for one its first step completes, such as a world that fills in
+  /// then.
+  ///
+  /// `GameLoop::start` steps such a state once before returning, and faults the loop if it still has not begun.
   fn has_begun(&self) -> bool {
     true
   }

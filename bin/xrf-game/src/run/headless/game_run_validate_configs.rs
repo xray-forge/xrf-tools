@@ -7,12 +7,11 @@ use xrf_report::{Report, Status};
 use crate::launch::game_tree_options::GameTreeOptions;
 use crate::run::game_exit::GameExit;
 
-/// The check of a tree's configs with no game (`validate-configs`).
+/// Check of a tree's configs with no game (`validate-configs`).
 pub(crate) struct GameRunValidateConfigs;
 
 impl GameRunValidateConfigs {
-  /// Checks the configs of `tree`, printing the report on standard output, which carries nothing else, as JSON when
-  /// `is_json`.
+  /// Checks the configs of `tree` and prints only the report on standard output, as JSON when `is_json`.
   ///
   /// # Errors
   ///
@@ -25,7 +24,7 @@ impl GameRunValidateConfigs {
     Ok(Self::judge(&report))
   }
 
-  /// Returns the exit of the checks `report` holds: a success where none failed, warnings aside, else
+  /// Returns the exit of `report`: success when no check failed, regardless of warnings, else
   /// [`GameExit::INVALID_CONFIGS_CODE`].
   pub(crate) fn judge(report: &Report) -> GameExit {
     if report.status() == Status::Passed {
@@ -35,8 +34,8 @@ impl GameRunValidateConfigs {
     }
   }
 
-  /// Writes `report` to `output`: as JSON when `is_json`, else each finding on a line as a compiler writes it
-  /// (`file:line: severity: message`), then each check's verdict and time.
+  /// Writes `report` to `output` as JSON when `is_json`, else each finding as `file:line: severity: message`, then each
+  /// check's verdict and time.
   ///
   /// # Errors
   ///

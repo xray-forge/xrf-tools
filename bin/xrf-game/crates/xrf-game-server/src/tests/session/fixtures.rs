@@ -1,5 +1,4 @@
-//! Helpers the session's tests share: a tree a test writes, mounted as a run's host, the requests that open games from
-//! it, and the smallest level files a level's read takes.
+//! Test fixtures of the session: a tree written by the test, load requests on it, and minimal level files.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -40,11 +39,11 @@ use crate::session::read::game_session_read_context::GameSessionReadContext;
 use crate::session::read::game_session_read_observer::GameSessionReadObserver;
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
 
-/// GUID of another spawn, a recording of which no game of the fixtures' spawn replays.
+/// GUID of another spawn, whose recordings the fixtures' spawn refuses.
 pub(crate) const OTHER_SPAWN_GUID: Uuid = uuid!("c7d2a9e0-31b4-4e8f-a6c5-0b9d8e7f6a52");
 
-/// A tree the test wrote, mounted as a run's host, with the pool a game opens on, where its recordings go and what its
-/// reads told of their stages.
+/// Tree written by a test and mounted as a run's host, with a thread pool, a directory for recordings and a log of the
+/// read stages.
 pub(crate) struct OpeningTree {
   pub(crate) root: PathBuf,
   pub(crate) host: Arc<GameHost>,
@@ -54,10 +53,8 @@ pub(crate) struct OpeningTree {
 }
 
 impl OpeningTree {
-  /// Writes the tree named `name` and mounts it as the binary builds a run's host: its configs opened and its material
-  /// library read. It holds `configs\system.ltx`, `gamemtl.xr` of no material, and under `levels\floor` the level's
-  /// drawn files (`level` and `level.geom`), so `GameLevel::open` opens it, and the collision form of the fixtures'
-  /// floor; no AI map.
+  /// Writes and mounts the tree `name`. It holds `configs\system.ltx`, a `gamemtl.xr` without materials, and the level
+  /// `floor` with its `level`, `level.geom` and collision form, but no AI map.
   pub(crate) fn write(name: &str) -> Self {
     Self::write_with(
       name,
@@ -68,7 +65,7 @@ impl OpeningTree {
     )
   }
 
-  /// Writes the tree named `name` as [`Self::write`] does, but for the level's collision form, which it lacks.
+  /// Writes the tree `name` as [`Self::write`] does, without the level's collision form.
   pub(crate) fn write_without_collision(name: &str) -> Self {
     Self::write_with(
       name,
@@ -79,7 +76,7 @@ impl OpeningTree {
     )
   }
 
-  /// Writes the tree named `name` as [`Self::write`] does, but for the level's drawn files, which it lacks.
+  /// Writes the tree `name` as [`Self::write`] does, without the level's drawn files.
   pub(crate) fn write_without_level(name: &str) -> Self {
     Self::write_with(
       name,
@@ -90,7 +87,7 @@ impl OpeningTree {
     )
   }
 
-  /// Writes and mounts the tree named `name`, holding the level files `files` chooses.
+  /// Writes and mounts the tree `name` with the level files `files`.
   fn write_with(name: &str, files: OpeningFiles) -> Self {
     let OpeningFiles {
       has_collision,
@@ -133,18 +130,17 @@ impl OpeningTree {
     }
   }
 
-  /// Returns where the recording `name` of this tree's games goes.
+  /// Returns the path of the recording `name`.
   pub(crate) fn get_recording(&self, name: &str) -> PathBuf {
     self.recordings.join(format!("{name}.jsonl"))
   }
 
-  /// Opens the game `request` asks for from `spawn`: the simulation's read, then the level and its physics, each stage
-  /// told to the tree's [`StageLog`], then the session over them with the camera starting at [`START`], the fixtures'
-  /// skeletons and shells, and the tests' build.
+  /// Opens the game of `request` from `spawn` with the fixtures' skeletons and shells, a camera at [`START`] and the
+  /// tests' build. The stages go to the tree's [`StageLog`].
   ///
   /// # Errors
   ///
-  /// Returns the read's error, the level's, the physics' or the session's.
+  /// Returns the first error of the session's read, the level, the physics and the session.
   pub(crate) fn open(&self, request: &GameLoadRequest, spawn: GameSpawnStart) -> XrfResult<GameSession> {
     let read: GameSessionRead = GameSessionRead::read(
       request,
@@ -173,8 +169,8 @@ impl OpeningTree {
     )
   }
 
-  /// Opens the game `request` asks for from `spawn` through the simulation's one opening, as the binary opens one: the
-  /// level read beside the simulation's read, every stage told to the tree's [`StageLog`], by the tests' build.
+  /// Opens the game of `request` from `spawn` through `GameSessionOpening`, as the binary does, with the tests' build.
+  /// The stages go to the tree's [`StageLog`].
   ///
   /// # Errors
   ///
@@ -197,29 +193,29 @@ impl OpeningTree {
   }
 }
 
-/// The level files an [`OpeningTree`] holds besides its configs and materials.
+/// Level files of an [`OpeningTree`].
 struct OpeningFiles {
-  /// Whether it holds the level's collision form, which the physics reads.
+  /// Whether the tree has the level's collision form.
   has_collision: bool,
-  /// Whether it holds the level's drawn files, which `GameLevel::open` reads.
+  /// Whether the tree has the level's drawn files, which `GameLevel::open` reads.
   has_level: bool,
 }
 
-/// A stage of the read begun or finished, as an observer is told it.
+/// Begin or finish of a read stage.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum StageEvent {
   Began(GameSessionReadStage),
   Finished(GameSessionReadStage),
 }
 
-/// Observer of a read keeping what it was told, in the order told.
+/// Observer that keeps the stage events in order.
 #[derive(Default)]
 pub(crate) struct StageLog {
   events: Mutex<Vec<StageEvent>>,
 }
 
 impl StageLog {
-  /// Lists what the observer was told of `stage`, in order, apart from the other stages, which read beside it.
+  /// Lists the events of `stage` in order. Other stages run in parallel, so their order is not fixed.
   pub(crate) fn list(&self, stage: GameSessionReadStage) -> Vec<StageEvent> {
     self
       .events
@@ -242,8 +238,7 @@ impl GameSessionReadObserver for StageLog {
   }
 }
 
-/// Creates the request for a new game of [`SPAWN`] from `tree`, on foot, recording or replaying as `recording` says,
-/// or live and unrecorded without one.
+/// Creates the request for a new game of [`SPAWN`] from `tree`, on foot, with `recording` if given.
 pub(crate) fn request(tree: &OpeningTree, recording: Option<GameRecordingRequest>) -> GameLoadRequest {
   GameLoadRequest {
     tree: tree.root.clone(),
@@ -258,7 +253,7 @@ pub(crate) fn request(tree: &OpeningTree, recording: Option<GameRecordingRequest
   }
 }
 
-/// Creates the request to replay `file`, neither recorded again, fast-forwarded nor saved along the way.
+/// Creates the request to replay `file` at normal speed, without recording it again or saving on the way.
 pub(crate) fn replay(file: &Path) -> GameRecordingRequest {
   GameRecordingRequest::Replay {
     file: file.to_path_buf(),
@@ -269,12 +264,12 @@ pub(crate) fn replay(file: &Path) -> GameRecordingRequest {
   }
 }
 
-/// Returns the digest of `session`'s state at the tick it opened on.
+/// Returns the digest of `session`'s state at its start tick.
 pub(crate) fn digest(session: &GameSession) -> String {
   GameStateDigest::of(session.tick, &session.state).to_string()
 }
 
-/// The collision form of the fixtures' floor.
+/// Creates the collision form of the fixtures' floor.
 pub(crate) fn collision_bytes() -> Vec<u8> {
   let floor: LevelCformGeometry = floor_geometry();
   let mut collision: ChunkWriter = ChunkWriter::new();
@@ -288,7 +283,7 @@ pub(crate) fn collision_bytes() -> Vec<u8> {
   collision.into_bytes()
 }
 
-/// The smallest `level` a read takes: a header, a shader table of one entry and an empty run of visuals.
+/// Creates the smallest readable `level`: a header, a shader table of one entry and no visuals.
 pub(crate) fn level_bytes() -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
   let mut shaders: Vec<u8> = 1u32.to_le_bytes().to_vec();
@@ -301,7 +296,7 @@ pub(crate) fn level_bytes() -> Vec<u8> {
   bytes
 }
 
-/// The smallest `level.geom`: no vertex buffers and no index buffers.
+/// Creates the smallest readable `level.geom`, without vertex and index buffers.
 pub(crate) fn geometry_bytes() -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -313,7 +308,7 @@ pub(crate) fn geometry_bytes() -> Vec<u8> {
   bytes
 }
 
-/// Returns the files of both levels of the test graph, each the fixtures' floor with nothing drawn.
+/// Creates the files of both levels of the test graph, each the fixtures' floor with nothing drawn.
 pub(crate) fn level_files() -> [(&'static str, Vec<u8>); 6] {
   [
     ("levels/shore/level", level_bytes()),

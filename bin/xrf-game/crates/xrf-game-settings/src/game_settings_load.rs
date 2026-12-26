@@ -22,8 +22,10 @@ impl GameSettings {
   /// Key in [`Self::FILE_SECTION`] naming the base preset.
   pub(crate) const PRESET_KEY: &'static str = "preset";
 
-  /// Loads this run's settings: `preset` if given, else the file's, else the default; then the file's values, then each
-  /// `<path>=<value>` in `sets`. Uses the first existing file in `files`; an unreadable file is logged and skipped.
+  /// Loads a run's settings: a preset, then the settings file's values, then each `<path>=<value>` in `sets`.
+  ///
+  /// The preset is `preset` if given, else the file's, else the default. The first existing file in `files` is used; an
+  /// unreadable one is logged and skipped.
   pub fn load(files: &[PathBuf], preset: Option<GamePreset>, sets: &[String]) -> GameLoadedSettings {
     let file: GameSettingsFile = files
       .iter()
@@ -56,7 +58,7 @@ impl GameSettings {
     }
   }
 
-  /// Reads the settings file at `path`; empty, with a log, when unreadable.
+  /// Reads the settings file at `path`; an unreadable file is logged and gives an empty result.
   pub(crate) fn read_settings_file(path: &Path) -> GameSettingsFile {
     match Ltx::read_from_file_standard(path) {
       Ok(ltx) => {
@@ -75,8 +77,9 @@ impl GameSettings {
     }
   }
 
-  /// Reads a settings file from `ltx`. Sections name group paths (`[view.shadows.contact]`) and keys name settings;
-  /// `[settings]` holds file choices such as the preset.
+  /// Reads the settings from `ltx`, where a section names a group path (`[view.shadows.contact]`) and a key a setting.
+  ///
+  /// The section `[settings]` holds the file's preset.
   pub(crate) fn read_settings_ltx(ltx: &Ltx, origin: &str) -> GameSettingsFile {
     let mut file: GameSettingsFile = GameSettingsFile::default();
 
@@ -97,7 +100,7 @@ impl GameSettings {
     file
   }
 
-  /// The setting's path the field `key` of the file's `section` says, spelled as it is there.
+  /// Returns the path of the setting that field `key` in `section` sets, spelled as in the file.
   pub(crate) fn format_field_path(section: &str, key: &str) -> String {
     format!("{}.{}", section.trim(), key.trim())
   }

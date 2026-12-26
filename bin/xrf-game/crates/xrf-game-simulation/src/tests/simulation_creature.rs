@@ -1,12 +1,10 @@
-//! What a section makes a creature with: its visual, a trailing `.ogf` dropped, and its trader profile, `default` when
-//! it names none.
+//! Creature settings of a section.
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_objects::ObjectVisual;
 
 use crate::character::simulation_creature::SimulationCreature;
 
-/// Reads `[creature]` from `text`.
 fn read(text: &str) -> SimulationCreature {
   let file: ConfigFile = ConfigFile::parse("system.ltx", text).expect("reads");
   let mut issues: ConfigIssues = ConfigIssues::default();

@@ -2,7 +2,7 @@ use std::time::Instant;
 
 use xrf_game_platform::PlatformEventKind;
 
-/// Agent event delivered once `due` comes.
+/// Agent's input event, delivered at `due`.
 #[derive(Clone, Debug)]
 pub(crate) struct ScheduledInput {
   /// Due time.

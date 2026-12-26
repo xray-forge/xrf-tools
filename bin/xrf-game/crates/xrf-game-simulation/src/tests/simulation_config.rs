@@ -54,7 +54,6 @@ fn source(simulation: &str) -> TextSource {
   )
 }
 
-/// Formats every issue of `config`, one per line.
 fn issues_of(config: &SimulationConfig) -> String {
   config
     .get_issues()
@@ -84,7 +83,7 @@ fn reads_start_squads_level_by_level_in_the_engines_line_order_skipping_a_level_
     .map(|start| format!("{}@{}", start.squad, start.smart))
     .collect();
 
-  // vault has no section; vanilla stopped there and never reached hilltop.
+  // `vault` has no section. Vanilla stopped there and never reached `hilltop`.
   assert_eq!(
     start,
     vec![
@@ -142,7 +141,7 @@ fn reads_smarts_from_custom_data_or_their_cfg_and_keeps_what_does_not_read_as_is
   assert!(config.get_smart("jup_sim_1").is_some());
   assert!(config.get_smart("broken").is_none());
 
-  // Squads come from the respawns as well as the start; members and sections it lacks are issues.
+  // Squads come from the respawns and the start. Members and sections that are missing are issues.
   assert!(config.get_squad("bandit_novice").is_some());
   assert!(config.get_squad("absent_squad").is_none());
   assert_eq!(config.get_class("bandit_novice"), Some(&ClsId::OnOffS));
@@ -187,7 +186,7 @@ fn reads_behaviours_and_props_with_inheritance() {
       .and_then(|behaviour| behaviour.weights.get("resource").copied()),
     Some(2.0)
   );
-  // A weight that is no number is left out, an issue; the rest of the behaviour stands.
+  // A weight that is not a number is an issue and is skipped, and the rest of the behaviour is kept.
   assert!(
     config
       .get_behaviour("bad")

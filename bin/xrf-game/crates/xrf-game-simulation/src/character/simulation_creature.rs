@@ -4,9 +4,10 @@ use xrf_spawn::AlifeClass;
 
 use crate::character::simulation_characters::SimulationCharacters;
 
-/// What a section makes a creature with as it is created, whoever creates it (a new game's squads, a spawn command,
-/// later a respawn): the visual it wears until a specific character dresses it (`CSE_ALifeDynamicObjectVisual`'s
-/// constructor) and, for a stalker or trader, the profile its character is picked from (`CSE_ALifeTraderAbstract`'s).
+/// Settings of a section for a creature created from it, by a new game's squad or a spawn command.
+///
+/// They are the visual it has until a specific character sets another (`CSE_ALifeDynamicObjectVisual`) and, for a
+/// stalker or trader, the profile its character is chosen from (`CSE_ALifeTraderAbstract`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SimulationCreature {
   pub visual: Option<ObjectVisual>,
@@ -14,16 +15,16 @@ pub struct SimulationCreature {
 }
 
 impl SimulationCreature {
-  /// Trader profile key; a section without one picks from `default`.
+  /// Key of a trader's profile; a section without it uses `default`.
   const PROFILE_KEY: &'static str = "character_profile";
   const DEFAULT_PROFILE: &'static str = "default";
-  /// Visual key of an object's section.
+  /// Key of an object's visual.
   const VISUAL_KEY: &'static str = "visual";
 
-  /// Health every creature is created at.
+  /// Health of a created creature.
   const CREATED_HEALTH: f32 = 1.0;
 
-  /// Reads what `section` makes a creature with.
+  /// Reads the settings of `section`.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     Self {
       visual: section
@@ -35,10 +36,12 @@ impl SimulationCreature {
     }
   }
 
-  /// Makes created object `id` a creature of this section: at full health, in its visual, and for a stalker or trader a
-  /// trader of its profile with a specific character picked by `characters`, as X-Ray's `STATE_Read` picks one on the
-  /// new object; a stalker's trader row reloads from nothing (`ObjectTrader::is_made_infinite_ammo`). The error names
-  /// why no character was picked; the creature is made all the same.
+  /// Makes the created object `id` a creature of this section, with full health and the section's visual.
+  ///
+  /// A stalker or trader also becomes a trader of its profile with a specific character chosen by `characters`, as
+  /// X-Ray's `STATE_Read` does for a new object. A stalker's trader row reloads without using ammo
+  /// (`ObjectTrader::is_made_infinite_ammo`). The error says why no character was chosen; the creature is created
+  /// anyway.
   pub fn make(
     &self,
     objects: &mut ObjectRegistry,

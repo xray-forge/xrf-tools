@@ -6,13 +6,15 @@ use xrf_spawn::AlifeClass;
 
 use crate::script::game_object_api::GameObjectApi;
 
-/// A before-hit guard (`_G.<class>__BeforeHitCallback`): given the hit its target is about to take, it may rewrite the
-/// hit in place, and refuses it by returning false, as the engine returns before `ApplyScriptHit`.
+/// Before-hit guard (`_G.<class>__BeforeHitCallback`), called before its target takes a hit.
+///
+/// It may rewrite the hit in place, and refuses it by returning `false`, as the engine returns before `ApplyScriptHit`.
 pub(crate) type BeforeHitGuard = dyn Fn(&mut GameObjectApi<'_>, &mut Hit) -> bool + Send + Sync;
 
-/// The before-hit guards by the class of the creature hit, each under the global name the engine calls: the actor's
-/// (`Actor.cpp:686`), a stalker's (`ai_stalker_fire.cpp:413`) and a monster's (`base_monster.cpp:474`). Each holds a
-/// guard letting every hit through until a script replaces it.
+/// Before-hit guards by the class of the creature hit, under the global names the engine calls: the actor's
+/// (`Actor.cpp:686`), a stalker's (`ai_stalker_fire.cpp:413`) and a monster's (`base_monster.cpp:474`).
+///
+/// Each lets every hit through until a script replaces it.
 #[derive(Clone, Debug)]
 pub(crate) struct BeforeHitGuards {
   pub(crate) actor: Hook<BeforeHitGuard>,
@@ -33,7 +35,7 @@ impl Default for BeforeHitGuards {
 }
 
 impl BeforeHitGuards {
-  /// Returns the guard for a creature of `class`; `None` for a class no guard covers.
+  /// Returns the guard for a creature of `class`; `None` for other classes.
   pub(crate) fn find(&self, class: AlifeClass) -> Option<&Hook<BeforeHitGuard>> {
     match class {
       AlifeClass::SeActor | AlifeClass::ClearSkySeActor => Some(&self.actor),
@@ -43,14 +45,14 @@ impl BeforeHitGuards {
     }
   }
 
-  /// Returns the guard the engine calls by global `name`; `None` for a name no guard has.
+  /// Returns the guard with the global `name`, if any.
   pub(crate) fn find_by_name(&mut self, name: &str) -> Option<&mut Hook<BeforeHitGuard>> {
     [&mut self.actor, &mut self.stalker, &mut self.monster]
       .into_iter()
       .find(|hook| hook.get_name() == name)
   }
 
-  /// Returns whether every guard still lets every hit through, so the seam need not open the world to scripts.
+  /// Returns whether every guard is the default, so the world need not open to scripts.
   pub(crate) fn is_default(&self) -> bool {
     self.actor.is_default() && self.stalker.is_default() && self.monster.is_default()
   }

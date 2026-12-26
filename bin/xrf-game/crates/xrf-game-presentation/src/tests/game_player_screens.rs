@@ -1,5 +1,4 @@
-//! The player's screens over a game's loop with no window: what opens, covers and closes them, what one build of them
-//! shows, and their clicks gathered over a build's passes.
+//! Player's screens over a running loop, without a window: opening, closing, contents and clicks.
 
 use std::time::{Duration, Instant};
 
@@ -23,21 +22,17 @@ use crate::screen::game_player_screens::GamePlayerScreens;
 use crate::screen::game_player_window::GamePlayerWindow;
 use crate::tests::fixtures::{armed_game, inventory_box, rifle_in};
 
-/// How long a test waits for the loop.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// The player's screens over a running loop, beside an open box holding a rifle.
 struct ScreensGame {
   game_loop: GameLoop<GameState>,
   screens: GamePlayerScreens,
-  /// The box.
   holder: ObjectId,
   icons: GameItemIcons,
   visibility: GameHudVisibility,
 }
 
 impl ScreensGame {
-  /// Starts the game, its screens subscribed and none open.
   fn start() -> Self {
     let mut game: GameState = armed_game();
     let holder: ObjectId = inventory_box(&mut game, ObjectBox::default(), 1.0);
@@ -56,7 +51,6 @@ impl ScreensGame {
     }
   }
 
-  /// Tells the screens `owner` searches `holder`.
   fn tell_search(&mut self, owner: ObjectId, holder: ObjectId) {
     self.screens.take_event(
       &GameEvent::Search(HolderSearch { owner, holder }),
@@ -65,12 +59,10 @@ impl ScreensGame {
     );
   }
 
-  /// Creates the overlay of the actor's view over the game, `hand` drawn.
   fn create_overlay(&self, hand: Option<&GameHandFrame>) -> Option<GamePlayerOverlay> {
     self.screens.create_overlay(self.frame(hand))
   }
 
-  /// The facts of the actor's view over the game, `hand` drawn.
   fn frame<'a>(&'a self, hand: Option<&'a GameHandFrame>) -> GamePlayerFrame<'a> {
     GamePlayerFrame {
       hand,
@@ -83,7 +75,6 @@ impl ScreensGame {
     }
   }
 
-  /// Waits until the open screen's window has its models, returning its overlay.
   fn wait_window(&self) -> GamePlayerOverlay {
     let deadline: Instant = Instant::now() + WAIT;
 
@@ -97,7 +88,6 @@ impl ScreensGame {
     }
   }
 
-  /// Settles the screens with no menu until none is open.
   fn wait_closed(&mut self) {
     let deadline: Instant = Instant::now() + WAIT;
 
@@ -187,7 +177,7 @@ fn the_hud_leaves_out_each_part_hidden_and_goes_with_all_of_them_while_a_window_
 
   let deadline: Instant = Instant::now() + WAIT;
 
-  // The condition's model comes in its own time.
+  // The condition's model may arrive after the window's.
   while game
     .create_overlay(Some(&hand))
     .and_then(|overlay| overlay.hud)
@@ -259,7 +249,7 @@ fn a_search_stays_open_until_its_read_refuses_the_holder() {
     .expect("the loop takes it");
   game.wait_closed();
 
-  // A living stalker is refused from the first read on.
+  // A living stalker cannot be searched.
   game.tell_search(player_id(), ObjectId::of_index(0));
   game.wait_closed();
 }
@@ -287,8 +277,8 @@ fn a_click_is_asked_once_however_many_passes_its_build_runs() {
   }
 }
 
-/// Clicks `overlay`'s button labelled `label`, the build that takes the click discarding its first pass, returning how
-/// many passes it ran. Laid out over three builds first, as a new window is sized and then anchored.
+/// A new window is sized and then anchored, so three builds run before the click. Returns the number of passes of the
+/// click's build.
 fn click(overlay: &mut GamePlayerOverlay, label: &str) -> usize {
   let context: egui::Context = egui::Context::default();
   let mut run = |events: Vec<egui::Event>, is_again: bool| {

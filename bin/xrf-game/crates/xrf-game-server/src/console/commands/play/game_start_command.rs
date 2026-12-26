@@ -11,7 +11,7 @@ use crate::console::game_server_line::GameServerLine;
 use crate::host::game_file_system::GameFileSystem;
 use crate::session::game_load_source::GameLoadSource;
 
-/// What `start` takes: the spawn to start from, the seed of its random draws and the difficulty it is played at.
+/// Arguments of `start`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameStartArguments {
   /// A spawn of the tree's spawns directory, by its name
@@ -25,7 +25,7 @@ pub struct GameStartArguments {
 }
 
 impl GameStartArguments {
-  /// Returns the rules the new game is played by: its difficulty, the stalker's unless given.
+  /// Returns the rules of the new game; the difficulty is stalker unless given.
   pub fn get_rules(&self) -> GameRules {
     GameRules {
       difficulty: self.difficulty.unwrap_or_default(),
@@ -33,25 +33,25 @@ impl GameStartArguments {
   }
 }
 
-/// `start <spawn> [seed] [difficulty]`, as X-Ray's `start`: asks play to start a new game from a spawn, stopping any
-/// before, answering the seed and difficulty it plays. Release, as the menu's Start and New game run it. A difficulty
-/// alone passes over the seed (`start all veteran`), as an optional word another argument takes does.
+/// `start <spawn> [seed] [difficulty]`, X-Ray's `start`: requests a new game from a spawn, which stops the running one,
+/// and answers with its seed and difficulty. Available in release runs.
+///
+/// The seed may be left out before a difficulty, as in `start all veteran`.
 pub struct GameStartCommand;
 
 impl GameStartCommand {
-  /// The supplied list of the tree's spawns, which the console lists none of yet, so a spawn's name is play's to
-  /// check.
+  /// Name of the list of the tree's spawns. The console supplies no such list, so the server checks the name.
   pub(crate) const SPAWNS: &'static str = "spawns";
 
-  /// Spawn the menu's Start and New game start from.
+  /// Spawn the menu's Start and New game use.
   pub const MENU_SPAWN: &'static str = "all";
 
-  /// Reads `words`, the values of a `start` the game's command line names, as a console line's words after `start`,
-  /// so the command line and the console take the same words, a difficulty alone passing over the seed.
+  /// Reads the values of a `start` option on the game's command line with the console's own parser, so both take the
+  /// same words.
   ///
   /// # Errors
   ///
-  /// Refuses, in the console's words, what the console's `start` refuses of the same line.
+  /// Returns the console's refusal of the same words.
   pub fn read_words(words: &[&str]) -> Result<GameStartArguments, CommandRefusal> {
     Self::read_arguments(&CommandValues::read_words(&Self::signature(), &words.join(" "))?)
   }

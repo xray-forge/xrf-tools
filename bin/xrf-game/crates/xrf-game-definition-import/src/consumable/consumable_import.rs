@@ -6,20 +6,21 @@ use crate::consumable::attribute_key::AttributeKey;
 use crate::consumable::consumable_effect::ConsumableEffect;
 use crate::import::definition_import_note::DefinitionImportNote;
 
-/// The use of one `S_FOOD` section being read, as `CEatableItem` and `CActorCondition` read it.
+/// Import of the use of one `S_FOOD` section, read as `CEatableItem` and `CActorCondition` do.
 pub(crate) struct ConsumableImport<'a> {
-  /// The section's name.
+  /// Name of the section.
   pub(crate) name: &'a str,
   pub(crate) section: &'a Section,
   pub(crate) notes: &'a mut Vec<DefinitionImportNote>,
 }
 
 impl ConsumableImport<'_> {
-  /// Uses X-Ray never takes from (`CEatableItem::UseBy`).
+  /// Number of uses that X-Ray never decreases (`CEatableItem::UseBy`).
   const UNLIMITED_USES: i32 = 255;
 
-  /// Writes what using it does to `item`, returning the effects a use puts on; nothing for a section whose use would do
-  /// nothing.
+  /// Writes the usage of `item` and returns its effects.
+  ///
+  /// A section with no uses, or whose use would do nothing, gets no usage and a note instead.
   pub(crate) fn write(&mut self, item: &mut DefinitionWriter) -> Vec<ConsumableEffect> {
     let uses: i32 = self.get_uses();
 
@@ -68,7 +69,7 @@ impl ConsumableImport<'_> {
     effects
   }
 
-  /// Returns the uses a new item holds: `max_uses`, else Shadow of Chernobyl's `eat_portions_num`, else one.
+  /// Returns the uses of a new item: `max_uses`, else Shadow of Chernobyl's `eat_portions_num`, else one.
   #[expect(clippy::cast_possible_truncation, reason = "a count past `i32` is held to its end")]
   fn get_uses(&self) -> i32 {
     self
@@ -78,7 +79,7 @@ impl ConsumableImport<'_> {
       .map_or(1, |uses| uses as i32)
   }
 
-  /// Returns what a use puts on in order: its changes made at once, then a lasting effect for each booster above 0.
+  /// Returns the effects of a use in order: the immediate changes, then a lasting effect for each booster above 0.
   fn read_effects(&mut self) -> Vec<ConsumableEffect> {
     let name: String = SectionNames::get_name(self.name).into_owned();
     let changes: Vec<(&'static str, f32)> = self.read_changes();
@@ -109,7 +110,7 @@ impl ConsumableImport<'_> {
     effects
   }
 
-  /// Returns the attributes a use changes at once with what is added to each, those changed by nothing left out.
+  /// Returns the immediate changes of a use, each an attribute and the amount added, without zero amounts.
   fn read_changes(&mut self) -> Vec<(&'static str, f32)> {
     if self.section.get_f32("eat_max_power").is_some_and(|power| power != 0.0) {
       self.note(Some("eat_max_power"), "the game has no maximum stamina to raise yet");

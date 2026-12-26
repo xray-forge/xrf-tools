@@ -1,6 +1,4 @@
-//! The tools' test fixtures: lends of panels, the console with the tools' commands, the presentation status,
-//! screenshots and the tools' half of the overlay on its host, over this crate's shared fixtures, presentation's and
-//! the server's, which it passes on.
+//! Fixtures of the tools' tests, which also re-export this crate's, presentation's and the server's.
 
 use std::cell::{Ref, RefMut};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -55,11 +53,11 @@ use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
 use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;
 use crate::screenshot::game_screenshot_job::GameScreenshotJob;
 
-/// Empty overlay set for lends that read nothing of it.
+/// Empty set of drawn kinds, for contexts that draw nothing.
 pub(crate) static NOTHING_DRAWN: BTreeSet<GameDrawKind> = BTreeSet::new();
 
-/// Creates a panel lend with no game, stub views, no click, nothing inspected and no memory read, over `settings` and
-/// `frame_times`, for a test to override fields.
+/// Creates a panel context over `settings` and `frame_times` with stub views and no game, for a test to override
+/// fields.
 pub(crate) fn create_lent<'a>(
   settings: &'a GameSettingsStore,
   frame_times: &'a Mutex<GameFrameTimes>,
@@ -88,7 +86,7 @@ pub(crate) fn create_lent<'a>(
   }
 }
 
-/// Creates the running game status: `shore`, seed 7, running, cycle `w_clear1`, no frame yet, live and not recording.
+/// Creates a running game's status on `shore` with seed 7 and cycle `w_clear1`, without a frame or recording.
 pub(crate) fn presentation_status_game() -> GamePresentationStatusGame {
   GamePresentationStatusGame {
     level: String::from("shore"),
@@ -107,8 +105,9 @@ pub(crate) fn presentation_status_game() -> GamePresentationStatusGame {
   }
 }
 
-/// Creates a presentation status now with `game` played or none, the menu then showing: actor view without a camera,
-/// nothing drawn, normal picture, tools off and window input playing, in a development run.
+/// Creates a development run's presentation status for `game`, or for the open menu when there is none.
+///
+/// The view follows the actor without a camera, nothing is drawn, tools mode is off and window input plays.
 pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> GamePresentationStatus {
   GamePresentationStatus {
     at: Instant::now(),
@@ -135,25 +134,24 @@ pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> G
   }
 }
 
-/// Creates the game console of `tools`, their commands with presentation's and log commands from the default rules,
-/// installed nowhere, as the root's run assembles it (`GameTools::create_console`).
+/// Creates the console of `tools` as `GameTools::create_console` does, with log levels from the default rules.
 pub(crate) fn tools_console(tools: &GameTools) -> GameConsole {
   tools.create_console(Arc::new(LogLevels::new(LogFilter::without_directives())))
 }
 
-/// Creates the game console as `tools_console` does, over tools state no test reads.
+/// Creates the same console over tools' state that no test reads.
 pub(crate) fn console() -> GameConsole {
   tools_console(&GameTools::default())
 }
 
-/// The console played as the root's run assembles it: presentation's commands and the tools', over the tools' state.
+/// Assembles the played console as the root does: presentation's commands and the tools' over one state.
 impl GamePlayedAssembly for GameTools {
   fn create_console(&self) -> GameConsole {
     tools_console(self)
   }
 }
 
-/// A console played with the tools' commands and state.
+/// Played console with the tools' commands and state.
 pub(crate) type Played = GamePlayedFixture<GameTools>;
 
 /// Returns the open panels of `tools`, borrowed until dropped.
@@ -161,18 +159,17 @@ pub(crate) fn panels(tools: &GameTools) -> Ref<'_, GamePanels> {
   Ref::map(tools.state.borrow(), |state| &state.panels)
 }
 
-/// Returns the open panels of `tools`, to change, borrowed until dropped.
+/// Returns the open panels of `tools` for changes, borrowed until dropped.
 pub(crate) fn panels_mut(tools: &GameTools) -> RefMut<'_, GamePanels> {
   RefMut::map(tools.state.borrow_mut(), |state| &mut state.panels)
 }
 
-/// Creates a `width` by `height` frame (`screenshot_frame`) as the renderer hands it over, yet to be read.
+/// Creates a `width` by `height` frame copy (`screenshot_frame`), as the renderer sends it before it is read.
 pub(crate) fn screenshot_copy(width: u32, height: u32) -> RenderCaptureCopy {
   RenderCaptureCopy::new(move || Ok(screenshot_frame(width, height)))
 }
 
-/// Creates a `kind` screenshot job filed at `place` on `shore` at 14:03:22 on 30 November 2026, asked now, with its
-/// frame and answer channels.
+/// Creates a `kind` screenshot job for `place` on `shore` at [`SCREENSHOT_TIME`], with its frame and answer channels.
 pub(crate) fn screenshot_job(kind: GameScreenshotKind, place: GameScreenshotPlace) -> GameScreenshotJobFixture {
   let (frame, frame_taken): (
     Sender<XrfResult<RenderCaptureCopy>>,
@@ -197,7 +194,7 @@ pub(crate) fn screenshot_job(kind: GameScreenshotKind, place: GameScreenshotPlac
   }
 }
 
-/// 14:03:22 on 30 November 2026 on the machine clock.
+/// 14:03:22 on 30 November 2026.
 pub(crate) const SCREENSHOT_TIME: GameScreenshotTime = GameScreenshotTime {
   year: 2026,
   month: 11,
@@ -211,18 +208,18 @@ pub(crate) const SCREENSHOT_TIME: GameScreenshotTime = GameScreenshotTime {
 pub(crate) struct GameScreenshotJobFixture {
   /// Job for the writer.
   pub job: GameScreenshotJob,
-  /// Frame sender the test answers as the renderer would.
+  /// Sender of the frame, in place of the renderer.
   pub frame: Sender<XrfResult<RenderCaptureCopy>>,
-  /// Answer receiver the writer answers on.
+  /// Receiver of the writer's answer.
   pub answer: Receiver<GameScreenshotAnswer>,
 }
 
-/// Polls `answer` until the writer answers, failing after `wait`.
+/// Waits for the writer's answer, failing after `wait`.
 pub(crate) fn wait_screenshot(answer: &Receiver<GameScreenshotAnswer>, wait: Duration) -> GameScreenshotAnswer {
   answer.recv_timeout(wait).expect("the writer answers within its wait")
 }
 
-/// The overlay's view in the tests of its host: 1280 by 720 points, a point a pixel.
+/// View of the overlay host tests: 1280 by 720 points, one pixel each.
 pub(crate) const OVERLAY_VIEW: OverlayView = OverlayView {
   width: 1280,
   height: 720,
@@ -230,17 +227,14 @@ pub(crate) const OVERLAY_VIEW: OverlayView = OverlayView {
   pixel_density: 1.0,
 };
 
-/// The game's overlay host and the tools' drawer, joined as the game's overlay joins them through its hooks
-/// (`GameOverlay`, `GameToolsOverlay`): the tools' keys read first, then the host's input under the game's holds with
-/// the drawer's, Escape asking the drawer closed stepping it back, and a copy with nothing selected taking the drawer's
-/// rows.
+/// Overlay host and the tools' drawer, joined as `GameToolsOverlay` joins them on the game's overlay.
 pub(crate) struct ToolsHost {
   pub host: OverlayHost,
   pub drawer: GameToolsDrawer,
 }
 
 impl Default for ToolsHost {
-  /// The host set up for the tools, the drawer shut.
+  /// Creates the host with the tools' setup and the drawer shut.
   fn default() -> Self {
     Self {
       host: OverlayHost::new(GameToolsDrawer::SETUP),
@@ -250,8 +244,9 @@ impl Default for ToolsHost {
 }
 
 impl ToolsHost {
-  /// Takes `event` in `view` under the game's `holds`: kept where it is one of the tools' keys, else as the host takes
-  /// it with the drawer's hold, Escape asking the drawer closed stepping it back and keeping the key.
+  /// Offers `event` to the tools' keys, then to the host under the game's `holds` with the drawer's.
+  ///
+  /// Escape that closes the drawer's hold steps the drawer back.
   pub(crate) fn take(&mut self, event: &PlatformEvent, view: OverlayView, holds: OverlayHolds) -> OverlayTaken {
     if self.drawer.take_key(event, &mut self.host) != GameToolsTaken::Passed {
       return OverlayTaken::Kept;
@@ -267,8 +262,7 @@ impl ToolsHost {
     }
   }
 
-  /// Takes the clipboard text the last build left: a field's selection, else the drawer's shown rows when a copy had
-  /// nothing selected; nothing showing leaves the clipboard as it was.
+  /// Takes the clipboard text of the last build: a field's selection, else the drawer's shown rows.
   pub(crate) fn take_copied(&mut self) -> Option<String> {
     match self.host.take_copied()? {
       OverlayCopy::Text(text) => Some(text),
@@ -277,9 +271,7 @@ impl ToolsHost {
   }
 }
 
-/// Builds one frame of `overlay` on `host` as the game's overlay builds with the tools and none of the player's parts:
-/// `devtools` lent to the top, corner and panel stages, the drawer's hold its layer's and tools mode as
-/// `overlay.holds` say.
+/// Builds one frame of `overlay` on `host` with the tools' `devtools` and none of the player's parts.
 pub(crate) fn build_tools(
   host: &mut OverlayHost,
   overlay: OverlayBuild<'_>,
@@ -304,7 +296,7 @@ pub(crate) fn build_tools(
   .build(host, OverlayBuild { holds, ..overlay })
 }
 
-/// The control endpoint's reads with its own sound read, run as its layer runs them.
+/// Reads of the control endpoint with their own sound read.
 pub(crate) struct ReadsFixture {
   reads: GameReads,
   sound: GameSoundRead,
@@ -320,7 +312,7 @@ impl Default for ReadsFixture {
 }
 
 impl ReadsFixture {
-  /// Runs the read `name` with `values` over `context` and what `show` assembles for a status.
+  /// Runs the read `name` with `values` over `context`, with `show` for the status read.
   pub(crate) fn read(
     &mut self,
     name: &str,

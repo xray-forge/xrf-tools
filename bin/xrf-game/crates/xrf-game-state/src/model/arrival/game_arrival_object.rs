@@ -3,13 +3,13 @@ use std::sync::Arc;
 use xrf_game_objects::ObjectId;
 use xrf_spawn::ClsId;
 
-/// One object that comes online where a jump arrives, as the view names what draws it.
+/// Object that comes online at a jump's arrival, with the data that draws it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameArrivalObject {
   pub id: ObjectId,
-  /// The visual it wears.
+  /// Visual of the object.
   pub visual: Arc<str>,
   pub class: ClsId,
-  /// Whether it plays motions once online, its skin posed by them rather than standing still.
+  /// Whether the object plays motions once online, so its skin is animated.
   pub is_animated: bool,
 }

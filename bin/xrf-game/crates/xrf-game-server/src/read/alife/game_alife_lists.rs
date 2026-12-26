@@ -3,8 +3,7 @@ use serde::Serialize;
 use crate::read::alife::game_alife_near_object::GameAlifeNearObject;
 use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;
 
-/// A-Life read lists: online objects and squads with online members nearest the player, nearest first, up to the
-/// requested count.
+/// Online objects and squads nearest the player, nearest first.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GameAlifeLists {
   /// Nearest online objects.

@@ -8,23 +8,21 @@ use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
 use crate::level::game_level_registry::GameLevelRegistry;
 
-/// Tree data the game reads once and keeps for every game and level: the mounted tree, its configs, definitions
-/// and game materials, with where levels' built collision is kept and the levels still held. It outlives each game and
-/// level.
+/// Data of the tree read once and kept for every game and level: its configs, definitions, materials and held levels.
 pub struct GameHost {
   tree: GameFileSystem,
   configs: Arc<GameConfigs>,
   definitions: GameDefinitions,
   materials: Arc<GameMtlFile>,
-  /// Where what levels derive from their files, their built collision among it, is kept between runs; `None` derives
-  /// it anew each run.
+  /// Cache of data derived from level files, such as built collision, kept between runs; `None` derives it anew each
+  /// run.
   derived_data: Option<Arc<dyn DerivedDataCache>>,
-  /// The levels opened that something still holds, which a game, a travel or a preload opening one shares.
+  /// Opened levels still held, shared by a game, a level change and a preload.
   levels: GameLevelRegistry,
 }
 
 impl GameHost {
-  /// Creates the host of `tree` with its `configs` and `materials`, defining nothing.
+  /// Creates the host of `tree` with its `configs` and `materials` and no definitions.
   pub(crate) fn new(tree: GameFileSystem, configs: GameConfigs, materials: GameMtlFile) -> Self {
     Self {
       tree,
@@ -36,13 +34,13 @@ impl GameHost {
     }
   }
 
-  /// Starts games by `definitions`, the tree's own.
+  /// Sets the tree's `definitions`.
   pub(crate) fn with_definitions(mut self, definitions: GameDefinitions) -> Self {
     self.definitions = definitions;
     self
   }
 
-  /// Keeps what levels derive from their files in `cache`, `None` for none.
+  /// Sets the `cache` of data derived from level files.
   pub(crate) fn with_derived_data(mut self, cache: Option<Arc<dyn DerivedDataCache>>) -> Self {
     self.derived_data = cache;
     self

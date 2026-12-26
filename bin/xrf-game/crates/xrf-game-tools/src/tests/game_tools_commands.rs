@@ -1,5 +1,4 @@
-//! The tools' console commands over the assembled console: panels and tools mode, inspect, drawing and debug
-//! views, every line the tools build, and a refusal as the bridge hears it.
+//! Console commands of the tools over the assembled console, and the lines the tools build.
 
 use xrf_game_command::{CommandDeclaration, CommandNoArguments};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
@@ -81,12 +80,11 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
   assert!(played.run("panel graphics maybe").is_failed);
   assert!(!panels(&played.assembly).is_open(DevtoolsPanelKind::Graphics));
 
-  // Each panel opens on its own.
   assert_eq!(played.run("panel alife on").lines, vec!["panel alife open"]);
   assert!(panels(&played.assembly).is_open(DevtoolsPanelKind::Alife));
   assert!(!panels(&played.assembly).is_open(DevtoolsPanelKind::Graphics));
 
-  // A close button shuts it as play hands back what it shut.
+  // The close button shuts it.
   played.run("panel graphics on");
   panels_mut(&played.assembly).close([DevtoolsPanelKind::Graphics]);
 
@@ -253,7 +251,7 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     effects: vec![String::from("fx_surge_day_3")],
   });
   played.server.wait_frame();
-  // The menu's Load last save reads the newest save there is.
+  // Load last save reads the newest save.
   played.write_save("last light");
 
   let switches: [Option<bool>; 3] = [Some(true), Some(false), None];
@@ -321,14 +319,13 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     GameMusicSetCommand::create_track_line(None).expect("an auto line in its bounds"),
   ]);
 
-  // The music needs a level's sounds the tests do not read: refused for that alone, never for the line.
+  // The tests load no level sounds, so the music lines are refused for that reason alone.
   let unread: [&str; 2] = [GameConsoleMusic::NO_LEVEL, GameConsoleMusic::NOT_READ];
 
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);
 
-    // A screenshot's or a save's line answers once the writer saved it, as it does here, and a load's once the save
-    // read is put in place.
+    // A screenshot or save answers once the writer is done, and a load once the save is applied.
     played.answer_asks(|kind| Ok(screenshot_saved(kind)));
 
     let answer: ConsoleAnswer = played.wait_line(&mut reply);

@@ -8,20 +8,19 @@ use xrf_report::Severity;
 
 use crate::host::game_file_system::GameFileSystem;
 
-/// A tree's definition files as read, with everything wrong or odd in them: a check reports the issues, a game's start
-/// takes the definitions.
+/// Definition files of a tree as read, with their issues.
 #[derive(Debug)]
 pub(crate) struct GameDefinitionFiles {
-  /// What read. A game may take it only through [`Self::into_definitions`].
+  /// Definitions as read. A game may take them only through [`Self::into_definitions`].
   pub(crate) definitions: GameDefinitions,
   pub(crate) issues: DefinitionIssues,
-  /// How long the read took.
+  /// Duration of the read.
   pub(crate) elapsed: Duration,
 }
 
 impl GameDefinitionFiles {
-  /// Reads the definitions of `files` for the sections of `system`, the tree's resolved `system.ltx`; `None` where it
-  /// does not resolve.
+  /// Reads the definitions of `files` for the sections of `system`, the tree's `system.ltx`; `None` when it does not
+  /// resolve.
   ///
   /// # Errors
   ///
@@ -38,12 +37,11 @@ impl GameDefinitionFiles {
     })
   }
 
-  /// Returns the definitions for a game, logging what is odd in them and passes.
+  /// Returns the definitions for a game, and logs the warnings.
   ///
   /// # Errors
   ///
-  /// Returns an error naming every failure with its file and line: a game never plays on around a definition that is
-  /// wrong.
+  /// Returns an error naming every failure with its file and line.
   pub(crate) fn into_definitions(self) -> XrfResult<GameDefinitions> {
     let (failures, warnings): (Vec<&DefinitionIssue>, Vec<&DefinitionIssue>) = self
       .issues

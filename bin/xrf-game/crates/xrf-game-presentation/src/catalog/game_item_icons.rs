@@ -18,25 +18,27 @@ use crate::catalog::game_pictures::GamePictures;
 use crate::render::game_icon_drawer::GameIconDrawer;
 use crate::render::game_view::GameView;
 
-/// Item pictures as the overlay's screens show them, by URI: those the tree holds and, where the settings ask, those
-/// drawn from models for items the tree gives only a place on the sheet. The sheet's shows until a model is drawn and
-/// where it cannot be; an item with no place there is always drawn. Kept by the overlay and lent to the developer
-/// panels and the player's screens alike, so either makes a picture once.
+/// Item pictures of the overlay's screens, by URI: the tree's own and those drawn from models.
+///
+/// An item on the tree's sheet is drawn from its model only when the settings request it, and shows its sheet picture
+/// until then or when drawing fails. An item without any picture in the tree is always drawn. The developer panels and
+/// the player's screens share it, so a picture is made once.
 #[derive(Default)]
 pub struct GameItemIcons {
-  /// The catalog the pictures are of; another one starts over.
+  /// Catalog of the pictures; a change starts them over.
   catalog: Option<Arc<GameItemCatalog>>,
-  /// How they were asked for; another way starts over.
+  /// Requested look of the pictures; a change starts them over.
   request: GameItemIconsRequest,
-  /// Pictures the tree holds; sections sharing one share its lease.
+  /// Pictures from the tree; sections sharing one share its lease.
   held: GamePictures<ItemIcon>,
   /// Pictures drawn from models, by section.
   drawn: GamePictures<String>,
 }
 
 impl GameItemIcons {
-  /// The URI the picture of `listed` is shown at, `None` while it is made or where it cannot be; asks for it either
-  /// way, so asking each build a picture is drawn keeps it.
+  /// Returns the URI of `listed`'s picture, or `None` while it is being made or when it cannot be made.
+  ///
+  /// The call also requests the picture and keeps it alive, so call it in every build that draws it.
   pub fn find_uri(&self, listed: &GameCatalogItem) -> Option<&str> {
     Self::is_drawn(listed, self.request.source)
       .then(|| self.drawn.find_uri(&listed.item.section))
@@ -44,10 +46,10 @@ impl GameItemIcons {
       .or_else(|| self.held.find_uri(&listed.item.icon))
   }
 
-  /// Whether the picture of `listed` is drawn from a model where its tree's come from `source`.
+  /// Returns whether the picture of `listed` is drawn from a model under the setting `source`.
   pub(crate) fn is_drawn(listed: &GameCatalogItem, source: GameItemPictureSource) -> bool {
     match listed.item.icon.source {
-      // A picture of the item's own was chosen for it, so it is never drawn over.
+      // A picture made for the item itself is never replaced.
       ItemIconSource::File { .. } | ItemIconSource::Rendered { .. } => false,
       ItemIconSource::Sheet { .. } => {
         source == GameItemPictureSource::Model
@@ -56,13 +58,14 @@ impl GameItemIcons {
             .as_ref()
             .is_some_and(|render| render.visual.is_some() || listed.item.visual.is_some())
       }
-      // Nothing else of it shows.
+      // The item has no other picture.
       ItemIconSource::Model => true,
     }
   }
 
-  /// Updates for a build: starts over for another tree or `request`, then leases from `images` what was made since the
-  /// last, models drawn by `view`'s renderer.
+  /// Updates the pictures for a build, leasing from `images` those made since the last one.
+  ///
+  /// A new tree or `request` starts them over. Models are drawn by `view`'s renderer.
   pub(crate) fn update(
     &mut self,
     source: Option<GameItemIconsSource<'_>>,
@@ -83,7 +86,7 @@ impl GameItemIcons {
     self.drawn.update(images);
   }
 
-  /// Starts the worker decoding the pictures `source` holds.
+  /// Starts the worker that decodes the tree's own pictures.
   fn start_held(source: GameItemIconsSource<'_>, request: GameItemIconsRequest) -> Option<GamePictureLoader<ItemIcon>> {
     let mut pictures: GameItemPictures = GameItemPictures {
       pictures: ItemIconPictures::new(source.files.search().ok()?, source.catalog.get_sheet()),
@@ -98,7 +101,7 @@ impl GameItemIcons {
     })
   }
 
-  /// Starts the worker drawing the models of `source`'s items; none where no item's picture is drawn.
+  /// Starts the worker that draws models, or returns `None` when no item's picture is drawn from one.
   fn start_drawn(
     source: GameItemIconsSource<'_>,
     request: GameItemIconsRequest,

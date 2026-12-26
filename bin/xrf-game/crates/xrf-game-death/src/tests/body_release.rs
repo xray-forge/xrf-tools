@@ -1,5 +1,4 @@
-//! Keeps the corpses lying at once under a cap: the farthest that lay long enough beyond the player's reach go, and a
-//! body with a story id or a kept item never does.
+//! Release of the farthest corpses over the limit.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -17,10 +16,9 @@ use crate::release::body_release_scene::BodyReleaseScene;
 use crate::release::corpses::Corpses;
 use crate::tests::fixtures::{config, create};
 
-/// A tick of 10 ms, so a minute is 6,000 ticks.
+/// One minute is 6,000 ticks of this length.
 const STEP: Duration = Duration::from_millis(10);
 
-/// Dead stalkers at 50, 100 and 200 m from the player at the origin, registered at tick 0 under a cap of 2.
 struct Field {
   objects: ObjectRegistry,
   corpses: Corpses,
@@ -49,7 +47,6 @@ impl Field {
     }
   }
 
-  /// Creates a dead stalker `distance` metres along +Z.
   fn dead_at(objects: &mut ObjectRegistry, distance: f32) -> ObjectId {
     let body: ObjectId = create(objects, "stalker", ClsId::AiStlS, None);
     let place: ObjectPlace = objects.get_place(body).expect("the body stands somewhere");
@@ -67,7 +64,6 @@ impl Field {
     body
   }
 
-  /// Picks the bodies to release at `tick`, those `kept` names refused by the scene.
   fn pick(&mut self, tick: u64, kept: &[ObjectId]) -> Vec<ObjectId> {
     let can_release = |body: ObjectId| !kept.contains(&body);
     let scene: BodyReleaseScene<'_> = BodyReleaseScene {

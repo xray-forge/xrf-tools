@@ -1,5 +1,4 @@
-//! A save-load round trip puts back everything a save keeps, the view's recoil among it, runs at the ticks it is due
-//! through each part of the replay, and keeps a failed one's save beside the recording.
+//! Save-load round trips of a replay, and the save a failure keeps.
 
 use std::ops::Range;
 use std::path::PathBuf;
@@ -14,7 +13,6 @@ use crate::fixtures::fixture_saves::save_context;
 use crate::save::file::game_save_codec::GameSaveCodec;
 use crate::save::file::game_save_round_trip::GameSaveRoundTrip;
 
-/// A round trip of `state` every `every` ticks over a replay whose parts step over `parts`.
 fn round_trip(state: &GameState, every: u64, parts: &[Range<u64>]) -> GameSaveRoundTrip {
   GameSaveRoundTrip::new(
     every,
@@ -65,7 +63,7 @@ fn runs_at_each_tick_it_is_due_through_each_part_of_the_replay_and_keeps_a_faile
     round_trip(&state, 10_726, &[Range { start: 0, end: 10_725 }]).count(),
     0
   );
-  // A load back from tick 5000 to 3000 steps the ticks 3001 to 5000 again, and their round trips with them.
+  // The load from tick 5000 back to 3000 repeats the ticks 3001 to 5000 with their round trips.
   assert_eq!(round_trip(&state, 100, &[0..5_000, 3_000..10_725]).count(), 127);
   assert_eq!(
     checks.get_kept_path(3_100),

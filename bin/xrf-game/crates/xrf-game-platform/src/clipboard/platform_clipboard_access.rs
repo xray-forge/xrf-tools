@@ -1,4 +1,4 @@
-/// Clipboard text backend: SDL in the game, a double in tests. Called only on the main thread, as SDL requires.
+/// Clipboard text backend, called only on the main thread, as SDL requires.
 pub trait PlatformClipboardAccess {
   /// Reads the clipboard text; empty when it holds none.
   ///

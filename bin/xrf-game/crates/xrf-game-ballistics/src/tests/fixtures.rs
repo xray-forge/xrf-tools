@@ -22,19 +22,19 @@ use crate::target::body_ray_hit::BodyRayHit;
 use crate::target::bullet_target::BulletTarget;
 use crate::target::bullet_targets::BulletTargets;
 
-/// Stone no round pierces and none ricochets off.
+/// Stone that no round pierces or ricochets off.
 pub(crate) const STONE: u16 = 1;
 
-/// A bush every round passes.
+/// Bush that every round passes.
 pub(crate) const BUSH: u16 = 2;
 
-/// Planks a piercing of 0.2 goes through.
+/// Planks that a piercing of 0.2 goes through.
 pub(crate) const PLANK: u16 = 3;
 
-/// Ground no round pierces, which rounds may ricochet off.
+/// Ground that no round pierces but rounds may ricochet off.
 pub(crate) const GROUND: u16 = 4;
 
-/// A level of quads, each wound to face its front as X-Ray winds faces.
+/// Level of quads, each wound to face its front as X-Ray winds faces.
 #[derive(Default)]
 pub(crate) struct Level {
   vertices: Vec<Vector3d<f32>>,
@@ -42,8 +42,8 @@ pub(crate) struct Level {
 }
 
 impl Level {
-  /// Ground at `y = 0` 40 m across, centred on the origin, with its underside a metre down, as a level's box reaches
-  /// below its ground.
+  /// Adds ground 40 m across at `y = 0`, centred on the origin, with its underside a metre down, as a level's box
+  /// reaches below its ground.
   pub(crate) fn with_ground(mut self) -> Self {
     for (y, normal) in [(0.0, Vec3::Y), (-1.0, Vec3::NEG_Y)] {
       self.add_quad(
@@ -61,7 +61,7 @@ impl Level {
     self
   }
 
-  /// A wall of `material` across the way at `x`, 3 m high, facing the origin.
+  /// Adds a wall of `material` across the way at `x`, 3 m high, facing the origin.
   pub(crate) fn with_wall(mut self, x: f32, material: u16) -> Self {
     self.add_quad(
       [
@@ -85,7 +85,7 @@ impl Level {
     PhysicsWorld::with_level(&level).expect("a world")
   }
 
-  /// Adds the quad of `corners`, in order around it, facing `normal`, of `material`.
+  /// Adds a quad of `corners`, in order around it, facing `normal`, of `material`.
   fn add_quad(&mut self, corners: [Vec3; 4], normal: Vec3, material: u16) {
     let base: u32 = u32::try_from(self.vertices.len()).expect("a small level");
     let is_facing: bool = (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal) > 0.0;
@@ -112,7 +112,7 @@ impl Level {
   }
 }
 
-/// The test materials.
+/// Creates the test materials.
 pub(crate) fn materials() -> BulletMaterials {
   let material = |shoot_factor: f32, is_ricochet_blocked: bool| BulletMaterial {
     shoot_factor,
@@ -128,8 +128,8 @@ pub(crate) fn materials() -> BulletMaterials {
   ]))
 }
 
-/// A rifle round from a metre above the origin along `direction`, undispersed: 900 m/s, power 0.5, impulse 100, range
-/// 500 m, piercing 0.5.
+/// Creates an undispersed rifle round from a metre above the origin along `direction`: 900 m/s, power 0.5, impulse 100,
+/// range 500 m, piercing 0.5.
 pub(crate) fn shot(direction: Vec3) -> Shot {
   Shot {
     weapon: ObjectId::new(2, 0).expect("an id"),
@@ -151,7 +151,7 @@ pub(crate) fn shot(direction: Vec3) -> Shot {
   }
 }
 
-/// A body of one sphere, its bone 0, of a material.
+/// Body of one sphere, its bone 0, of a material.
 pub(crate) struct SphereBody {
   pub(crate) object: ObjectId,
   pub(crate) center: Vec3,
@@ -159,7 +159,7 @@ pub(crate) struct SphereBody {
   pub(crate) material: u16,
 }
 
-/// Bodies of one sphere each, met where a ray enters them.
+/// Bodies of one sphere each, hit where a ray enters them.
 #[derive(Default)]
 pub(crate) struct SphereBodies(pub(crate) Vec<SphereBody>);
 
@@ -192,7 +192,7 @@ impl BulletTargets for SphereBodies {
   }
 }
 
-/// Ballistics flying through a level and its bodies at 60 steps a second.
+/// Bullets flying through a level and its bodies at 60 steps a second.
 pub(crate) struct Scene {
   config: BallisticsConfig,
   materials: BulletMaterials,
@@ -222,19 +222,19 @@ impl Scene {
     }
   }
 
-  /// Stands `body` in the level.
+  /// Adds `body` to the level.
   pub(crate) fn stand(&mut self, body: SphereBody) -> &mut Self {
     self.bodies.0.push(body);
     self
   }
 
-  /// Fires `shot` at the next step.
+  /// Queues `shot` for the next step.
   pub(crate) fn fire(&mut self, shot: Shot) -> &mut Self {
     self.shots.push(shot);
     self
   }
 
-  /// Steps `steps` times.
+  /// Runs `steps` steps.
   pub(crate) fn run(&mut self, steps: u32) -> &mut Self {
     for _ in 0..steps {
       let shots: Vec<Shot> = std::mem::take(&mut self.shots);

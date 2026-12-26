@@ -15,7 +15,7 @@ use crate::state::game_stores::GameStores;
 use crate::state::level::game_level_state::GameLevelState;
 use crate::state::level::game_nav_floor::GameNavFloor;
 
-/// What movement's knockdowns are lent of the game's state for a step.
+/// State that movement's knockdowns borrow for a step.
 pub(crate) struct GameKnockdowns<'a> {
   pub(crate) world: &'a mut GameWorld<GameStores>,
   pub(crate) level: &'a mut GameLevelState,
@@ -24,8 +24,8 @@ pub(crate) struct GameKnockdowns<'a> {
 }
 
 impl GameKnockdowns<'_> {
-  /// Falls those down a tick on, side by side on `pool`, and gets up those that lay long enough, telling their landings
-  /// to `events`.
+  /// Steps the falls one tick, in parallel on `pool`, gets up creatures that lay long enough, and adds landings to
+  /// `events`.
   pub(crate) fn step(self, pool: Option<&ThreadPool>, events: &mut Vec<MoverEvent>) -> XrfResult {
     let is_falling: bool = Knockdowns::count_falling(&self.world.stores.knockdowns, &self.world.objects) > 0;
 
@@ -35,7 +35,7 @@ impl GameKnockdowns<'_> {
     })
   }
 
-  /// Moves those `hits` struck, and has those `asked` fall and every one of the dead.
+  /// Moves the creatures struck by `hits`, and starts the falls of those in `asked` and of the dead.
   pub(crate) fn knock_back(self, hits: &[Hit], asked: &OrderedMap<ObjectId, Vec3>) -> XrfResult {
     let static_data: &GameStaticData = self.static_data;
 

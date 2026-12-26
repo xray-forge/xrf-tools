@@ -1,7 +1,7 @@
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
-/// Object an open panel outlines: id and last read position in engine space.
+/// Object an open panel outlines.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GamePanelOutline {
   /// Outlined object.

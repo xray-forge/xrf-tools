@@ -2,7 +2,7 @@ use xrf_game_movement::{NavFloor, NavFloorLocation};
 use xrf_game_navigation::{NavigationGrid, NavigationLocation};
 use xrf_math::glam::Vec3;
 
-/// The played level's AI map as movement walks it.
+/// AI map of the played level as the ground for movement.
 pub(crate) struct GameNavFloor<'a> {
   pub(crate) grid: &'a NavigationGrid,
 }
@@ -34,7 +34,7 @@ impl NavFloor for GameNavFloor<'_> {
 }
 
 impl GameNavFloor<'_> {
-  /// Returns `location` of the grid as movement names it.
+  /// Converts a grid `location` to movement's type.
   fn to_floor(NavigationLocation { position, level_vertex }: NavigationLocation) -> NavFloorLocation {
     NavFloorLocation { position, level_vertex }
   }

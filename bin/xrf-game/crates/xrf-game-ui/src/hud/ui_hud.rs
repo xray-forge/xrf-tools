@@ -1,17 +1,18 @@
 use crate::hud::ui_crosshair::UiCrosshair;
 use crate::hud::ui_hud_bar::UiHudBar;
 
-/// The player's heads-up display over the view: a `crosshair` at its centre, `readout` lines bottom right above what
-/// its host keeps there, such as the drawn weapon's rounds, condition `bars` bottom left under the lasting `effects`,
-/// and the `quick` slots in a row bottom centre.
+/// Player's heads-up display over the view.
+///
+/// The `crosshair` is at the centre and the `quick` slots at the bottom centre. The `readout` lines, such as the drawn
+/// weapon's rounds, are at the bottom right, and the condition `bars` at the bottom left under the lasting `effects`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct UiHud {
-  /// `None` hides it, as aiming down the sights does.
+  /// Crosshair, or `None` to hide it, as when aiming down the sights.
   pub crosshair: Option<UiCrosshair>,
   pub readout: Vec<String>,
   pub bars: Vec<UiHudBar>,
-  /// One line a lasting effect, with its time left.
+  /// One line for each lasting effect, with its time left.
   pub effects: Vec<String>,
-  /// One cell a quick slot naming a section, in slot order.
+  /// One cell for each quick slot, in slot order.
   pub quick: Vec<String>,
 }

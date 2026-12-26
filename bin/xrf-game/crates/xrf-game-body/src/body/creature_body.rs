@@ -5,9 +5,10 @@ use xrf_game_archive::{Archived, StateReader, StateWriter};
 
 use crate::model::body_model::BodyModel;
 
-/// An online creature's body: the visual it wears and that visual's body model, shared with every creature wearing it.
-/// Two bodies are the same when they wear the same visual's set; only the visual's name is digested, the set following
-/// from the game's files.
+/// Body of an online creature: its visual and that visual's body model, which is shared by every creature wearing it.
+///
+/// Two bodies are equal when they have the same visual and model. Only the name of the visual is digested, because the
+/// model follows from the game's files.
 #[derive(Clone, Debug)]
 pub struct CreatureBody {
   pub visual: Arc<str>,
@@ -21,7 +22,7 @@ impl PartialEq for CreatureBody {
 }
 
 impl Archived for CreatureBody {
-  /// Writes the visual alone; a load finds its body model again through the resources by the visual's name.
+  /// Writes the visual only. A load finds the body model again through the resources by that name.
   fn write<W: StateWriter>(&self, writer: &mut W) {
     let Self { visual, model: _ } = self;
 

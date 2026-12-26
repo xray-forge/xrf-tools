@@ -10,8 +10,7 @@ use crate::console::commands::camera::game_camera_pose_answer::GameCameraPoseAns
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// What `camera pose` takes: where the camera stands, the point it looks at, which camera, and whether the jump is
-/// covered.
+/// Arguments of `camera pose`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameCameraPoseArguments {
   /// Where the camera stands, x y z in metres in engine space
@@ -41,14 +40,14 @@ pub(crate) struct GameCameraPoseArguments {
   pub(crate) fade: bool,
 }
 
-/// `camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade]`, a verb of the camera group exposed to agents as the call
-/// `pose` (the bridge's `game_pose` tool): stands the actor, a recorded loop command answered at the tick taking it, or
-/// the free camera, presentation's alone and answered at once. A console line and a call's values reach the same `run`
-/// (`GameCameraPose::stand`), each answering its typed answer beside its lines.
+/// `camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade]`: moves the actor or the free camera.
+///
+/// Agents call it as `pose` (the bridge's `game_pose` tool). The actor's pose is a recorded loop command, answered at
+/// the tick that takes it; the free camera is presentation's and answers at once.
 pub(crate) struct GameCameraPoseCommand;
 
 impl GameCameraPoseCommand {
-  /// The farthest a pose's position or target stands from the origin on each axis, in metres.
+  /// Largest distance of a position or target from the origin on each axis, in metres.
   pub(crate) const MOST_COORDINATE: f32 = 100_000.0;
 }
 

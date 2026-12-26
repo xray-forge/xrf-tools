@@ -7,9 +7,7 @@ use xrf_game_presentation::{GameRunning, GameStreamedLevel, GameView};
 use xrf_game_server::{GameRecordingRequest, GameSimulation};
 use xrf_game_state::GameFrame;
 
-/// Running game state as presentation holds it, copied from main thread state and the loop snapshots without asking the
-/// loop: level, the levels the view holds, seed, simulation state, weather cycle, latest frames, and recording or
-/// replay.
+/// Running game as presentation holds it, copied from main thread state and the loop snapshots without a loop read.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GamePresentationStatusGame {
   /// Level shown, as the load named it.
@@ -18,21 +16,20 @@ pub(crate) struct GamePresentationStatusGame {
   pub(crate) levels: Vec<GameStreamedLevel>,
   /// Seed the game was created with.
   pub(crate) seed: u64,
-  /// Simulation state last published by the loop snapshots: running, paused with its reasons, or stepping to a tick.
+  /// Simulation state the loop last published: running, paused with its reasons, or stepping to a tick.
   pub(crate) sim_state: LoopPace,
-  /// Weather cycle last asked to play; `None` where the game has no cycle.
+  /// Weather cycle last requested; `None` when the game has no cycle.
   pub(crate) weather_cycle: Option<String>,
-  /// Latest loop frame; `None` before the first. Its tick, day and elapsed time
-  /// may lag a direct loop read by one tick.
+  /// Latest loop frame; `None` before the first. Its tick, day and elapsed time may lag a direct loop read by one tick.
   pub(crate) latest: Option<Arc<LoopFrame<GameFrame>>>,
-  /// Frame published before `latest`, read with it so the two are a tick apart; `latest` itself while only one was
-  /// published, `None` before the first.
+  /// Frame published before `latest`, one tick apart; `latest` itself while only one was published, `None` before the
+  /// first.
   pub(crate) previous: Option<Arc<LoopFrame<GameFrame>>>,
-  /// File the session records to, a replay's up to its end; `None` when not recording.
+  /// File the session records to, which for a replay ends with the replay; `None` when not recording.
   pub(crate) record_path: Option<PathBuf>,
   /// File the session replays; `None` when not replaying.
   pub(crate) replay_path: Option<PathBuf>,
-  /// Whether the replay still plays, dropping live commands; false once it ends or without a replay.
+  /// Whether a replay is still playing, which drops live commands.
   pub(crate) is_replaying: bool,
 }
 
@@ -40,7 +37,7 @@ impl GamePresentationStatusGame {
   /// Reads the state of `running`, its `simulation` and the levels `view` holds at `now`.
   pub(crate) fn read(running: &GameRunning, simulation: &GameSimulation, view: &GameView, now: Instant) -> Self {
     let recording: Option<&GameRecordingRequest> = simulation.get_recording();
-    // Both frames under the snapshots' one lock, so a tick published between two reads cannot part them.
+    // Both frames are read under one lock, so a tick published in between cannot separate them.
     let frames: Option<LoopRead<GameFrame>> = simulation.get_loop().get_snapshots().read(now);
 
     Self {
@@ -63,7 +60,7 @@ impl GamePresentationStatusGame {
     }
   }
 
-  /// Returns game milliseconds since the start as of the latest frame; `None` before the first frame.
+  /// Returns the game milliseconds since the start at the latest frame, or `None` before the first.
   pub(crate) fn get_elapsed_ms(&self) -> Option<u64> {
     self.latest.as_deref().map(|latest| latest.state.elapsed)
   }

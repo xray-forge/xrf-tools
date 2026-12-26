@@ -5,7 +5,7 @@ use crate::schema::definition_presence::DefinitionPresence;
 use crate::schema::definition_shape::DefinitionShape;
 use crate::tree::definition_text::DefinitionText;
 
-/// The type of a struct's field: an item, an `Option` of one where it may be left out, or a `Vec` where it is a list.
+/// Type of a struct's field: an item, an `Option` of one that may be left out, or a `Vec` for a list.
 pub trait DefinitionField: Sized {
   const PRESENCE: DefinitionPresence;
 
@@ -15,10 +15,10 @@ pub trait DefinitionField: Sized {
   ///
   /// # Errors
   ///
-  /// Returns why it does not, said of the field.
+  /// Returns the reason it does not, phrased with the field as its subject.
   fn check_text(text: &str) -> Result<(), String>;
 
-  /// Reads `field`; `None` where it did not read, told as an issue.
+  /// Reads `field`, or returns `None` and reports an issue when it does not read.
   fn read(reader: &mut DefinitionReader<'_>, field: &DefinitionFieldSchema) -> Option<Self>;
 }
 

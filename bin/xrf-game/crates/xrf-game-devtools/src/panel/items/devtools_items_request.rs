@@ -1,6 +1,6 @@
 /// Items panel request.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DevtoolsItemsRequest {
-  /// Give `count` of the item at this index of `DevtoolsItems::items` to the player.
+  /// Gives the player `count` of the item at this index of `DevtoolsItems::items`.
   Give { item: usize, count: u32 },
 }

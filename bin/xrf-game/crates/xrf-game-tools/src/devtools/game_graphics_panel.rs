@@ -18,35 +18,35 @@ use crate::devtools::game_panel_source::GamePanelSource;
 use crate::timing::game_main_times_text::GameMainTimesText;
 use crate::timing::game_tick_times::GameTickTimes;
 
-/// Game side of the graphics panel: fills it while open with frame times, the frame report, the device and process
-/// memory, the renderer's GPU memory walked by section while its section shows, tick and main thread times, and
-/// editable settings drawn as their groups' schemas describe each. Its asks become console lines, so settings are
-/// bounded and refused as the console does.
+/// Game side of the graphics panel: frame times, the frame report, device, memory, tick and main thread times, and
+/// editable settings.
+///
+/// GPU memory is read by section only while its section shows. Changed settings become console lines, so the console
+/// bounds and refuses them.
 #[derive(Debug, Default)]
 pub(crate) struct GameGraphicsPanel {
   view: DevtoolsGraphicsPanel,
-  /// Settings last handed over, so the list rebuilds only on change.
+  /// Settings last listed; the list is rebuilt only on change.
   shown: Option<GameSettings>,
-  /// The machine's GPUs `render.gpu` offers, listed the first time the panel fills with a GPU started.
+  /// GPUs offered for `render.gpu`.
   gpus: GameGpuChoices,
-  /// The renderer's answer to the last memory ask, while it is awaited.
+  /// Pending answer to the last memory request.
   memory: Option<Pending<Option<RenderMemoryReport>>>,
-  /// When memory was last asked for, so the walk runs once a `MEMORY_EVERY` while its section shows.
+  /// Time of the last memory request.
   memory_asked: Option<Instant>,
 }
 
 impl GameGraphicsPanel {
-  /// Strip span, matching the `timings frame` default.
+  /// Time span of the frame strip, the default of `timings frame`.
   const STRIP_SPAN: Duration = Duration::from_secs(5);
 
-  /// How often memory is asked for while its section shows: each walk costs the frame it runs in 0.3 ms, so it runs at
-  /// the frame report's own pace.
+  /// Minimum gap between memory requests, the frame report's own period; each walk costs its frame 0.3 ms.
   const MEMORY_EVERY: Duration = Duration::from_millis(500);
 
-  /// Answer when the renderer stopped before it walked its memory.
+  /// Failure when the renderer stopped before it read its memory.
   const MEMORY_LOST: &'static str = "the renderer stopped before it read its memory";
 
-  /// Settings groups shown: frame, view, upscaling and how the world plays, whose grass bends with the view's.
+  /// Listed settings groups: frame, view, upscaling and world.
   const GROUPS: [GameSettingsGroup; 4] = [
     GameSettingsGroup::Render,
     GameSettingsGroup::View,
@@ -54,14 +54,14 @@ impl GameGraphicsPanel {
     GameSettingsGroup::World,
   ];
 
-  /// Setting of the panel's GPU pass timing switch.
+  /// Setting behind the panel's GPU pass timing switch.
   const GPU_TIMED_PATH: &'static str = "render.is_gpu_timed";
 
   pub(crate) fn get_view_mut(&mut self) -> &mut DevtoolsGraphicsPanel {
     &mut self.view
   }
 
-  /// Creates the strip from `times`, oldest first, with median, p99 and the `timings frame` line.
+  /// Creates the strip from `times`, oldest first, with their median, p99 and the `timings frame` line.
   fn create_strip(times: Vec<f32>) -> DevtoolsFrameStrip {
     GameFrameTimesSummary::of(times.clone()).map_or_else(DevtoolsFrameStrip::default, |summary| DevtoolsFrameStrip {
       times,
@@ -71,8 +71,9 @@ impl GameGraphicsPanel {
     })
   }
 
-  /// Hands the panel the renderer's answer to the memory ask once it comes, and asks again while the memory section
-  /// shows, once a `MEMORY_EVERY` and never while an ask is awaited; a closed section asks nothing.
+  /// Shows the renderer's answer to the last memory request and sends the next when due.
+  ///
+  /// Nothing is requested while the memory section is closed or a request is pending.
   fn follow_memory(&mut self, context: &GamePanelContext<'_>) {
     let graphics: &mut DevtoolsGraphics = self.view.get_graphics_mut();
 
@@ -105,8 +106,8 @@ impl GamePanelSource for GameGraphicsPanel {
     self.get_view_mut()
   }
 
-  /// Fills the panel: frame times copied under lock and sorted after, the latest report and memory, tick and main
-  /// thread times, and settings relisted only when changed or once the machine's GPUs are listed.
+  /// Shows the latest frame times, report, memory and thread times, and relists settings when they changed or the GPUs
+  /// were listed.
   fn fill(&mut self, context: &GamePanelContext<'_>) {
     let store: &GameSettingsStore = context.settings;
     let times: Vec<f32> = context
@@ -141,7 +142,7 @@ impl GamePanelSource for GameGraphicsPanel {
     self.follow_memory(context);
   }
 
-  /// Takes settings asks as console lines.
+  /// Takes changed settings as console lines.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     self
       .view

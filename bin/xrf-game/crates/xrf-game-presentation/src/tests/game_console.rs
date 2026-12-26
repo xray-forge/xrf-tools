@@ -1,5 +1,4 @@
-//! Presentation's console played alone: settings and bindings, the server's commands wrapped into its own, the free
-//! camera and window input.
+//! Console without the tools: settings, bindings, the server's commands, the free camera and window input.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -122,7 +121,7 @@ fn binds_main_and_second_keys_and_sets_the_sensitivity_through_the_store() {
   assert!(played.store.take_changes().has(GameSettingsGroup::Input));
   assert_eq!(played.store.get().input.bindings.forward.as_deref(), Some("Up"));
 
-  // None restores the tree's binding; unknown actions and keys are refused.
+  // `none` restores the tree's binding, and unknown actions and keys are refused.
   assert_eq!(
     played.run("bind forward none").lines,
     vec!["input.bindings.forward = none"]
@@ -156,7 +155,7 @@ fn helps_with_and_completes_binds_actions_from_every_action_the_game_binds() {
 
   assert_eq!(offered, names, "bind's completion");
 
-  // The help text carries no list of its own, which once left an action out.
+  // The help must not repeat the action list, which could go stale.
   assert!(!played.run("help bind").lines[0].contains("forward"));
   assert!(listed.contains("screenshot"));
   assert_eq!(
@@ -168,8 +167,6 @@ fn helps_with_and_completes_binds_actions_from_every_action_the_game_binds() {
   );
 }
 
-/// The server's commands, wrapped into presentation's, are helped with and completed as its own, those answering later
-/// included, and their supplied lists, as travel's levels, come through presentation's line.
 #[test]
 fn helps_with_completes_and_supplies_the_servers_commands_as_its_own() {
   let mut played: Played = Played::running(LoopSession::default());
@@ -245,7 +242,6 @@ fn free_camera_flies_while_paused_sending_the_loop_nothing() {
 
   assert!(!played.run("camera free on").is_failed, "a pause refuses it not");
   assert!(played.camera_manager.is_free());
-  // Ticks stepped under the flight take nothing from it, and it flies on.
   wait_line(&mut played.ask("step 10"));
   assert_eq!(played.server.wait_still(), tick + 10);
   assert!(played.camera_manager.is_free());

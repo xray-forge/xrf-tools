@@ -2,8 +2,7 @@ use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_movement::WalkMode;
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 
-/// Player settings from the tree's configs, read as a new game starts: walking (`[actor]`), stamina and metabolism
-/// (the section its `condition_sect` names).
+/// Player settings a new game starts with: walking, stamina and metabolism.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GamePlayerConfig {
   pub(crate) walk: WalkMode,
@@ -12,8 +11,8 @@ pub(crate) struct GamePlayerConfig {
 }
 
 impl GamePlayerConfig {
-  /// Reads player settings from `system.ltx`: walking from `[actor]`, stamina and metabolism from the section its
-  /// `condition_sect` names (`[actor]` itself where unset, as `LoadCondition` reads it).
+  /// Reads walking from `[actor]` in `system.ltx`, and stamina and metabolism from the section its `condition_sect`
+  /// names, or `[actor]` when unset (`LoadCondition`).
   pub(crate) fn read(configs: &dyn ConfigSource, issues: &mut ConfigIssues) -> Self {
     let (walk, condition): (WalkMode, String) = configs
       .get_system()

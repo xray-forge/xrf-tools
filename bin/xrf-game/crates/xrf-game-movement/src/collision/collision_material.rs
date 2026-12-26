@@ -1,21 +1,21 @@
 use serde::Serialize;
 use xrf_gamemtl::GameMtlMaterial;
 
-/// What a game material does to the actor crashing on it (`SGameMtl`'s physics and damage factors).
+/// Effect of a game material on an actor crashing on it (`SGameMtl`'s physics and damage factors).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct CollisionMaterial {
-  /// Share of the speed along the surface that counts against it (`fPHFriction`).
+  /// Share of the speed along the surface that counts as contact speed (`fPHFriction`).
   pub friction: f32,
-  /// On the speed a contact counts at (`fBounceDamageFactor`).
+  /// Factor on the contact speed (`fBounceDamageFactor`).
   pub bounce_damage_factor: f32,
-  /// Whether the actor passes into it, which counts the whole speed (`flPassable`).
+  /// Whether the actor passes into the material, which counts the whole speed (`flPassable`).
   pub is_passable: bool,
-  /// Whether it burns, making a crash on it radiation, not a strike (`flInjurious`).
+  /// Whether the material burns, so a crash on it is radiation rather than a strike (`flInjurious`).
   pub is_injurious: bool,
 }
 
 impl CollisionMaterial {
-  /// A material the library lacks, as `SGameMtl`'s constructor makes one.
+  /// Material missing from the library, with the values of `SGameMtl`'s constructor.
   pub const UNKNOWN: Self = Self {
     friction: 1.0,
     bounce_damage_factor: 1.0,
@@ -23,8 +23,8 @@ impl CollisionMaterial {
     is_injurious: false,
   };
 
-  /// `UpdateStaticDamage`: the speed a contact at `fall` m/s into the surface and `slide` along it counts at; one
-  /// passed into counts the whole speed.
+  /// Returns the contact speed of a landing at `fall` m/s into the surface and `slide` m/s along it
+  /// (`UpdateStaticDamage`).
   pub fn get_contact_speed(&self, fall: f32, slide: f32) -> f32 {
     let speed: f32 = if self.is_passable {
       fall.hypot(slide)

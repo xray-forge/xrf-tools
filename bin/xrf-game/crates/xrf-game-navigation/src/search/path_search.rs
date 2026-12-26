@@ -10,7 +10,9 @@ use crate::search::leg_space::LegSpace;
 use crate::search::route_space::RouteSpace;
 
 /// Finds paths over a level a leg at a time (HPA*): a route over its regions, searched anew for each leg, then the leg
-/// over the nodes of the next few regions of it, straightened. A search always ends, so none is ever half done.
+/// over the nodes of its next few regions, straightened.
+///
+/// A search always runs to its end, so none is saved half done.
 #[derive(Debug)]
 pub(crate) struct PathSearch<'a> {
   grid: &'a NavigationGrid,
@@ -19,7 +21,7 @@ pub(crate) struct PathSearch<'a> {
 }
 
 impl<'a> PathSearch<'a> {
-  /// Regions a leg leads ahead on a route longer than that: some 60 m of a shipped map.
+  /// Regions a leg leads ahead on a longer route, some 60 m of a shipped map.
   const LEG_REGIONS: usize = 3;
 
   pub(crate) fn new(grid: &'a NavigationGrid) -> Self {
@@ -30,13 +32,13 @@ impl<'a> PathSearch<'a> {
     }
   }
 
-  /// Nodes and regions its searches looked past so far.
+  /// Returns the number of nodes and regions expanded so far.
   pub(crate) fn get_expanded(&self) -> usize {
     self.routes.get_expanded() + self.legs.get_expanded()
   }
 
-  /// Finds the next leg of the way from `from` to `goal` for a creature walking by `filter`; `None` where no way leads
-  /// there, which is known before searching.
+  /// Returns the next leg of the way from `from` to `goal` for a creature walking by `filter`, or `None` when no way
+  /// leads there.
   pub(crate) fn find_leg(
     &mut self,
     from: NavigationLocation,
@@ -72,9 +74,11 @@ impl<'a> PathSearch<'a> {
     })
   }
 
-  /// Keeps the turns of the way over `nodes` from `from`, each the furthest walked to in a straight line from the one
-  /// before at no more cost than the nodes it leaves out, found by doubling the reach and then halving it. A way ending
-  /// at `goal` leads there from its last turn kept, and the goal is no turn.
+  /// Returns the turns of the way over `nodes` from `from`, each the furthest reached in a straight line at no more
+  /// cost than the nodes left out.
+  ///
+  /// Each turn is found by doubling the reach and then halving it. The last turn leads straight to `goal`, when given,
+  /// and the goal is no turn.
   fn straighten(
     &self,
     from: NavigationLocation,
@@ -89,7 +93,7 @@ impl<'a> PathSearch<'a> {
         _ => self.grid.get_node_location(nodes[place]),
       }
     };
-    // What each node and all before it cost beside the steps.
+    // Extra cost of each node and all before it.
     let costs: Vec<u32> = nodes
       .iter()
       .scan(0, |cost, node| {

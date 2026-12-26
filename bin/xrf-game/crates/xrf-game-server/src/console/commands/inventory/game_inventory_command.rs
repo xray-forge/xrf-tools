@@ -7,15 +7,15 @@ use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::read::inventory::game_inventory_read::GameInventoryRead;
 
-/// What `inventory` takes: the owner whose inventory it lists.
+/// Arguments of `inventory`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryArguments {
   /// The owner's id, as find shows it; the player unless given
   pub(crate) owner: Option<u64>,
 }
 
-/// `inventory [owner]`, the inventory group's own command: lists what an owner holds, the player unless an id is
-/// given, read between ticks. A read of any owner's, so a development run's.
+/// `inventory [owner]`: lists the items of an owner, the player unless an id is given. Read between ticks, in
+/// development runs only.
 pub(crate) struct GameInventoryCommand;
 
 impl CommandDeclaration for GameInventoryCommand {

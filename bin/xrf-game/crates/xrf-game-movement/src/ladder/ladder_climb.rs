@@ -1,27 +1,26 @@
 use xrf_game_archive::Archived;
 use xrf_math::glam::Vec3;
 
-/// Stage of climbing a ladder the actor holds (`CElevatorState::Estate`); letting go of it (`clbNoLadder`) drops the
-/// ladder itself.
+/// Stage of climbing a held ladder (`CElevatorState::Estate`). Letting go (`clbNoLadder`) drops the ladder itself.
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub enum LadderClimb {
-  /// Touching it, not climbing (`clbNone`).
+  /// Touching the ladder without climbing (`clbNone`).
   #[archived(tag = 0)]
   Touching,
-  /// By its upper end, walking (`clbNearUp`).
+  /// Walking by the upper end (`clbNearUp`).
   #[archived(tag = 1)]
   NearUpper,
-  /// By its lower end, walking (`clbNearDown`).
+  /// Walking by the lower end (`clbNearDown`).
   #[archived(tag = 2)]
   NearLower,
-  /// On it, going up or holding still, without gravity (`clbClimbingUp`).
+  /// Going up or holding still on the ladder, without gravity (`clbClimbingUp`).
   #[archived(tag = 3)]
   ClimbingUp,
-  /// On it, going down, without gravity (`clbClimbingDown`).
+  /// Going down the ladder, without gravity (`clbClimbingDown`).
   #[archived(tag = 4)]
   ClimbingDown,
-  /// Stepping off it sideways (`clbDepart`): the ladder is held, unclimbed, until the actor is `from` far enough or
-  /// `seconds` long enough off it.
+  /// Stepping off sideways (`clbDepart`). The ladder is held, unclimbed, until the actor is near an end, far enough
+  /// from `from`, or `seconds` is long enough.
   #[archived(tag = 5)]
   Departing { from: Vec3, seconds: f32 },
 }

@@ -1,4 +1,4 @@
-//! The server's commands, read from their words and run through its registry over a test game with no window.
+//! Server commands, parsed and run over a test game without a window.
 
 mod game_attack_commands;
 mod game_console;

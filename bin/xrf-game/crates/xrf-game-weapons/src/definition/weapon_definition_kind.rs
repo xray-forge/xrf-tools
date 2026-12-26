@@ -1,6 +1,6 @@
 use xrf_game_definition::DefinitionKind;
 
-/// The kind of weapon definitions, each named as the item that fires by it.
+/// Definition kind of weapons. Each definition is named as the item that fires by it.
 #[derive(Clone, Copy, Debug)]
 pub struct WeaponDefinitionKind;
 

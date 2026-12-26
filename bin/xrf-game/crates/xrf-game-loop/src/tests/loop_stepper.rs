@@ -30,7 +30,7 @@ fn applies_the_commands_in_order_before_the_step_from_its_tick() {
 
   stepper.step([TestCommand::SetSpeed(0.5)]).expect("a step");
 
-  // The system moved by the speed its root handed it each step, and the step told what it left.
+  // The system moved by the speed from its context, and the event holds its value after the step.
   assert_eq!(told, vec![3.0]);
   assert_eq!(stepper.get_state().counter.value, 3.5);
   // A step reads the tick it steps from.

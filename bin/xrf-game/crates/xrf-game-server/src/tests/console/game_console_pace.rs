@@ -1,4 +1,4 @@
-//! The server's pace lines: pause and step, and commands sent while paused.
+//! Pause and step commands, and commands sent while paused.
 
 use std::time::Duration;
 
@@ -17,7 +17,7 @@ fn answers_a_command_sent_while_paused_at_once_and_one_to_a_stopped_loop_not_tak
   wait_line(&mut played.ask("pause on"));
   played.server.wait_still();
 
-  // No tick comes to answer it while paused, so it is answered as sent.
+  // No tick answers it while paused, so it is answered when sent.
   assert!(matches!(
     played.server.send(
       GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: -1.0 })),
@@ -29,7 +29,7 @@ fn answers_a_command_sent_while_paused_at_once_and_one_to_a_stopped_loop_not_tak
 
   wait_line(&mut played.ask("pause off"));
 
-  // Sent while running, then the loop stopped before a tick took it: the answer says so rather than waiting.
+  // The loop stops before a tick takes the command, so the reply must end with a failure.
   let mut reply: ConsoleReply = played
     .server
     .send(GameCommand::World(GameWorldCommand::Noclip), "Movement switched");
@@ -95,7 +95,7 @@ fn step_answers_the_tick_it_pauses_at() {
   );
   assert_eq!(played.server.wait_still(), from + 11);
 
-  // Counts it does not take are refused before the loop is asked anything, however large.
+  // Refused before the loop receives anything.
   for (line, refusal) in [
     ("step 0", "ticks is 0, past its bounds 1 to 360000"),
     ("step 360001", "ticks is 360001, past its bounds 1 to 360000"),
@@ -129,7 +129,7 @@ fn refuses_the_pace_and_time_lines_it_does_not_take_in_the_models_words_before_a
     ("time factor inf", "factor is a finite number, not 'inf'"),
     ("time factor 1e39", "factor is a number an f32 holds, not '1e39'"),
     ("time factor 6 fast", "'fast' is past what time factor takes"),
-    // A word that is no verb is the time of day, refused as one; a mistyped verb is refused naming the nearest verb.
+    // A word that is no verb reads as the time of day; a mistyped verb names the nearest one.
     ("time 25:00", "'25:00' is no time of day: give hh:mm, as 22:00"),
     ("time noon", "'noon' is no time of day: give hh:mm, as 22:00"),
     (

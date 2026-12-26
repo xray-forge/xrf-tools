@@ -1,4 +1,4 @@
-//! Follows the registry's online objects as obstacles in the level's physics, step by step.
+//! Follows the registry's online objects as obstacles in the level's physics.
 
 use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
@@ -19,7 +19,6 @@ use crate::obstacle::obstacles::Obstacles;
 use crate::obstacle::obstacles_context::ObstaclesContext;
 use crate::shell::shell_cache::ShellCache;
 
-/// Objects in a registry over an empty level, their obstacles synced on demand.
 struct Scene {
   objects: ObjectRegistry,
   player: ObjectId,
@@ -79,7 +78,6 @@ impl Scene {
       .expect("expect the object created")
   }
 
-  /// Adds an online object of `class` wearing `visual` at `position`.
   fn add(&mut self, class: ClsId, visual: &str, position: Vec3) -> ObjectId {
     let id: ObjectId = Self::create(&mut self.objects, "prop", class, position);
 
@@ -91,7 +89,6 @@ impl Scene {
     id
   }
 
-  /// Adds an online stalker at `position`, alive.
   fn add_stalker(&mut self, position: Vec3) -> ObjectId {
     let id: ObjectId = Self::create(&mut self.objects, "stalker", ClsId::AiStlS, position);
 
@@ -105,7 +102,6 @@ impl Scene {
     self.sync_fallen(None);
   }
 
-  /// As [`Self::sync`], with creature `fallen` off its feet.
   fn sync_fallen(&mut self, fallen: Option<ObjectId>) {
     self.obstacles.sync(ObstaclesContext {
       is_fallen: &|id| fallen == Some(id),
@@ -117,7 +113,6 @@ impl Scene {
     });
   }
 
-  /// Returns the height of what stands under `x, z`, looked for from 3 m up.
   fn find_top(&self, x: f32, z: f32) -> Option<f32> {
     self
       .physics

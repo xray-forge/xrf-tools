@@ -1,4 +1,4 @@
-//! Holds how a skeleton falls limp and is laid under a motion again.
+//! Ragdoll of a skeleton, and its fit under a motion.
 
 use std::f32::consts::FRAC_PI_2;
 use std::iter;
@@ -16,7 +16,6 @@ fn model() -> BodyModel {
   BodyModel::new(FixtureSkeletons::skeleton())
 }
 
-/// The fixture's bones at their binds, moved by `place`.
 fn stand(model: &BodyModel, place: Mat4) -> Vec<Mat4> {
   model
     .pose(&PoseSampler::default(), Vec3::ZERO, Vec3::ZERO)
@@ -41,7 +40,7 @@ fn assert_near(left: &[Mat4], right: &[Mat4]) {
   }
 }
 
-// The root has no shape, so the spine stands for its part, and the head hangs from it.
+// The root has no shape, so its part takes the place of the spine, and the head hangs from it.
 #[test]
 fn makes_a_part_of_each_solid_bone() {
   let model: BodyModel = model();

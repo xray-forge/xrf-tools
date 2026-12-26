@@ -3,7 +3,7 @@ use xrf_game_objects::ObjectId;
 
 use crate::read::game_id_number::GameIdNumber;
 
-/// Online object near the player: identity, distance in metres and the tick it came online.
+/// Online object near the player, with the tick it came online.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameAlifeNearObject {

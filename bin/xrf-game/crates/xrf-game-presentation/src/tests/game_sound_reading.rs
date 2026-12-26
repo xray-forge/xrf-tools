@@ -6,7 +6,6 @@ use xrf_world::{WorldSoundKind, WorldSoundReport, WorldSoundVoiceReport};
 use crate::sound::game_sound_heard::GameSoundHeard;
 use crate::sound::game_sound_reading::GameSoundReading;
 
-/// Creates static voice `id` at `distance` metres, heard at `gain` when the audio took it.
 fn voice(id: u64, distance: Option<f32>, gain: Option<f32>) -> WorldSoundVoiceReport {
   WorldSoundVoiceReport {
     id,
@@ -52,7 +51,7 @@ fn lists_the_voices_the_audio_panel_lists_in_its_order() {
     .filter_map(|voice| voice["id"].as_u64())
     .collect();
 
-  // The loudest first, equals the nearer first, those the audio has not heard after; the fifth left out.
+  // Loudest first, equal gains by distance, unheard ones after; the fifth is left out.
   assert_eq!(listed, [2, 4, 1, 5]);
   assert_eq!(ids, listed, "the reading lists what the panel lists");
   assert_eq!(reading["unlistedVoices"], 1);

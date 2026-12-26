@@ -1,19 +1,19 @@
 use crate::command_real_end::CommandRealEnd;
 use crate::values::command_refusal::CommandRefusal;
 
-/// The bounds of a real number or a point's axes and the precision its type holds them in: each end declared, taken
-/// itself or open, or left to its type's own range, and whether its values are `f32`s, read and written as `f32` so a
-/// value narrows before it is bounded and writes as its type's own shortest form.
+/// Bounds of a real number or of a point's axes, and the precision its type holds.
+///
+/// An `f32` value is narrowed before its bounds are checked and is written in the shortest form of an `f32`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CommandRealBounds {
   pub min: CommandRealEnd,
   pub max: CommandRealEnd,
-  /// Whether its values are `f32`s rather than `f64`s.
+  /// Whether the values are `f32` rather than `f64`.
   pub is_single: bool,
 }
 
 impl CommandRealBounds {
-  /// From `min` to `max`, both taken, as `f64`s.
+  /// Creates `f64` bounds from `min` to `max`, both included.
   pub fn new(min: f64, max: f64) -> Self {
     Self {
       min: CommandRealEnd::Closed(min),
@@ -22,7 +22,7 @@ impl CommandRealBounds {
     }
   }
 
-  /// Whether `value`, a finite one its type holds, is within them.
+  /// Returns whether finite `value` is within the bounds.
   pub fn contains(&self, value: f64) -> bool {
     let is_above: bool = match self.min {
       CommandRealEnd::Undeclared => true,
@@ -38,13 +38,13 @@ impl CommandRealBounds {
     is_above && is_below
   }
 
-  /// `value` as its type holds it: narrowed to the nearest `f32` where its values are `f32`s, which may be infinite.
+  /// Returns `value` in the held precision, narrowed to the nearest `f32` for `f32` values, which may be infinite.
   pub fn hold(&self, value: f64) -> f64 {
     if self.is_single { f64::from(value as f32) } else { value }
   }
 
-  /// `word` read as a number its type holds, an `f32` read as one rather than narrowed from an `f64`; none for a word
-  /// that is no number.
+  /// Reads `word` in the held precision, parsing an `f32` directly rather than narrowing an `f64`; `None` when it is no
+  /// number.
   pub(crate) fn read_word(&self, word: &str) -> Option<f64> {
     if self.is_single {
       word.parse::<f32>().ok().map(f64::from)
@@ -53,7 +53,7 @@ impl CommandRealBounds {
     }
   }
 
-  /// `value`, one it holds, as a line writes it: its type's shortest form that reads back as the same value.
+  /// Formats a held `value` for a line, in its type's shortest form that reads back as the same value.
   pub(crate) fn format_word(&self, value: f64) -> String {
     if self.is_single {
       (value as f32).to_string()
@@ -62,9 +62,10 @@ impl CommandRealBounds {
     }
   }
 
-  /// Refuses `argument`'s `given`, `held` as its type holds it, as past them: past its declared ends, naming those
-  /// alone (`bound above 0`, `bounds 1 to 4`), or past what its type holds where no end is declared on that side,
-  /// naming none.
+  /// Creates the refusal of `argument`'s value `given`, with `held` its value in the held precision.
+  ///
+  /// The refusal names only declared ends (`bound above 0`, `bounds 1 to 4`). A value too large for its type, with no
+  /// end declared on that side, is refused as a number the type does not hold.
   pub(crate) fn refuse(&self, argument: &'static str, given: String, held: f64) -> CommandRefusal {
     let passed: CommandRealEnd = if held > 0.0 { self.max } else { self.min };
 
@@ -93,8 +94,7 @@ impl CommandRealBounds {
     }
   }
 
-  /// `value`, a JSON number given, as a refusal names it: as given, an `f64` whatever its type holds, in exponent form
-  /// where it is far from 1 (`1e39`, which an `f32` narrows past).
+  /// Formats JSON number `value` for a refusal, always as an `f64`, in exponent form when far from 1 (`1e39`).
   pub(crate) fn format_given(value: f64) -> String {
     let is_far: bool = value.is_finite() && value != 0.0 && !(1e-4..1e16).contains(&value.abs());
 
@@ -105,8 +105,7 @@ impl CommandRealBounds {
     }
   }
 
-  /// `value`, one of its declared ends, as a refusal names it: as a line writes it, in exponent form where it is far
-  /// from 1 (`3.4028235e38`), as its type holds it.
+  /// Formats a declared end for a refusal in the held precision, in exponent form when far from 1 (`3.4028235e38`).
   fn format_number(&self, value: f64) -> String {
     let is_far: bool = value.is_finite() && value != 0.0 && !(1e-4..1e16).contains(&value.abs());
 
@@ -117,7 +116,7 @@ impl CommandRealBounds {
     }
   }
 
-  /// Refuses `argument`'s `given` as no number its type holds: an `f32` it narrows past, as `1e39` is.
+  /// Creates the refusal of `given` as a number the type does not hold, such as `1e39` for an `f32`.
   fn refuse_unheld(&self, argument: &'static str, given: String) -> CommandRefusal {
     CommandRefusal::Kind {
       argument,
@@ -130,8 +129,10 @@ impl CommandRealBounds {
     }
   }
 
-  /// `end` as a refusal names it: `above 0` where open, as `open` says, else `0`, after `closed` where given
-  /// (`at least 0`); nothing for an undeclared end, which no text names.
+  /// Formats `end` for a refusal: after `open` when open (`above 0`), after `closed` when closed and given
+  /// (`at least 0`).
+  ///
+  /// An undeclared end formats as an empty string.
   fn format_end(&self, end: CommandRealEnd, closed: Option<&str>, open: &str) -> String {
     match (end, closed) {
       (CommandRealEnd::Open(value), _) => format!("{open} {}", self.format_number(value)),

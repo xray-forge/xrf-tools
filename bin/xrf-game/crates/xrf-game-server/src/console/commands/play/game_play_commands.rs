@@ -9,8 +9,8 @@ use crate::console::commands::play::game_stop_command::GameStopCommand;
 use crate::console::commands::play::game_travel_command::GameTravelCommand;
 use crate::console::game_server_family::GameServerFamily;
 
-/// Console commands for play as a whole: starting a game from a spawn and stopping it, as X-Ray's `start` and
-/// `disconnect`, travelling to another level, quitting, status and hook points.
+/// Console commands for the whole game: start and stop, as X-Ray's `start` and `disconnect`, travel, preload, quit,
+/// status and hook points.
 pub(crate) struct GamePlayCommands;
 
 impl GamePlayCommands {

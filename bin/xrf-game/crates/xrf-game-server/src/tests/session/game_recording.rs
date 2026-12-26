@@ -42,13 +42,10 @@ use crate::session::record::game_replay_parted_field::GameReplayPartedField;
 use crate::session::record::game_replay_session::GameReplaySession;
 use crate::session::record::game_replay_verdict::GameReplayVerdict;
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// GUID of the spawn the recorded walk names.
 const SPAWN_GUID: Uuid = uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7");
 
-/// Returns a recording file unique to the test and run, in an emptied directory of its own.
 fn recording_file(name: &str) -> PathBuf {
   GeneratedResources::create_dir(&format!("game/recording-{name}"))
     .expect("the recording's directory is made")
@@ -68,8 +65,6 @@ fn header() -> GameRecordingHeader {
   }
 }
 
-/// Returns the header a recording of the walk writes: [`header`], naming the fields every state names and the default
-/// rules the walk plays by.
 fn recorded_header() -> GameRecordingHeader {
   header().with_opened(
     GameStateDigests::of(0, &walking_state()).list_fields(),
@@ -77,15 +72,12 @@ fn recorded_header() -> GameRecordingHeader {
   )
 }
 
-/// Creates the codec a walking state's session saves with, as a recorder keeps its loads.
 fn save_codec() -> GameSaveCodec {
   GameSaveCodec {
     context: Arc::new(save_context(&walking_state().static_data)),
   }
 }
 
-/// Creates a recorder of the walk to `file`, starting as [`header`] says and naming the fields every state names,
-/// keeping its loads as a walking state saves.
 fn recorder(file: &Path) -> GameRecorder {
   GameRecorder::open(
     GameRecordingFile::create(file, &header()).expect("the recording starts"),
@@ -95,17 +87,14 @@ fn recorder(file: &Path) -> GameRecorder {
   .expect("the recording's header is written")
 }
 
-/// Records the walk to `file` as the loop thread would: commands seen, tick stepped, step seen.
 fn record_walk(file: &Path) {
   record(file, commands_at);
 }
 
-/// Records to `file` a session taking `commands_at` commands per tick, as the loop thread would.
 fn record(file: &Path, commands_at: impl Fn(u64) -> Vec<GameCommand>) {
   record_over(file, walking_stepper(), commands_at);
 }
 
-/// Records to `file` the session `stepper` steps taking `commands_at` commands per tick, returning it at its end.
 fn record_over(
   file: &Path,
   mut stepper: LoopStepper<GameState>,
@@ -124,12 +113,10 @@ fn record_over(
   stepper
 }
 
-/// Steps a new game through `log` to its end, comparing each tick with `check`.
 fn step_through(replay: LoopReplay<GameState>, check: &mut GameReplayCheck) {
   step_over(walking_stepper(), replay, check);
 }
 
-/// Steps `stepper` through `replay` to its end, comparing each tick with `check`, returning it there.
 fn step_over(
   mut stepper: LoopStepper<GameState>,
   mut replay: LoopReplay<GameState>,
@@ -145,11 +132,9 @@ fn step_over(
   stepper
 }
 
-/// Recording file contents, read a line at a time.
 struct Lines {
   log: LoopCommandLog<GameCommand>,
   digests: BTreeMap<u64, GameRecordedDigest>,
-  /// The fields the header names.
   fields: Vec<String>,
 }
 
@@ -186,9 +171,8 @@ fn read_lines(file: &Path) -> Lines {
   lines
 }
 
-/// Heavy tripwire, after Factorio's save-load tests: the walk with its state saved as a file and loaded back in place
-/// every 70 ticks, walking, sprinting, at the jump's start and in flight, steps to the same digests and progress as the
-/// walk never loaded, so a save keeps whatever the steps after it read.
+/// The saves fall in walking, sprinting, the start of the jump and the flight, so a value missing from the save changes
+/// the later digests.
 #[test]
 fn walks_to_the_same_digests_with_its_state_saved_and_loaded_back_every_70_ticks() {
   let walked: Walked = walk();
@@ -237,7 +221,6 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
   let replayed: GameReplay = GameReplay::read(&file).expect("the recording reads back");
   let commands: usize = (0..WALK_TICKS).map(|tick| commands_at(tick).len()).sum();
 
-  // The file holds every command at its tick, a digest each interval, and where the session stopped.
   assert_eq!(*replayed.get_header(), recorded_header());
   assert_eq!(
     GameReplay::read_header(&file).expect("the header reads"),
@@ -256,15 +239,13 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
   assert_eq!(replay.count_restores(), 0);
   assert_eq!(replay.get_end(), WALK_TICKS);
 
-  // Stepped again from a new game through the file's own lines, headings as their text reads back, the state follows
-  // the recording digest for digest.
+  // Headings are read back from their text, so this also checks that they keep their exact values.
   let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), WALK_TICKS, recorded.fields.clone());
 
   step_through(replay, &mut check);
 
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), recorded.digests.len());
-  // At the recording's end the verdict is handed to whoever shares it: passed.
   assert_eq!(
     check.share_verdict().get().cloned(),
     Some(GameReplayVerdict {
@@ -281,8 +262,7 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
     GameReplayOutcome::Passed
   );
 
-  // Concluded, the check compares nothing more: a live load back to a recorded tick and play of the player's own
-  // part from no digest.
+  // The check has concluded, so a live load back to a recorded tick is not compared.
   let mut live: LoopStepper<GameState> = walking_stepper();
 
   for _ in 0..WALK_TICKS - 100 {
@@ -297,9 +277,6 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
   xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
-/// A quick-load of the recorded walk is kept with the state it put in place, and its replay takes it where it was
-/// taken and follows the recording digest for digest on both sides of it, as `replay` steps a recorded session that
-/// saved and loaded.
 #[test]
 fn records_a_load_with_its_save_and_replays_it_where_it_was_taken() {
   const SAVED_AT: u64 = 600;
@@ -353,7 +330,7 @@ fn records_a_load_with_its_save_and_replays_it_where_it_was_taken() {
 
   assert_eq!(replay.count_restores(), 1);
 
-  // Driven as the loop thread drives it: a load the recording took is put in place before the tick's commands.
+  // As on the loop's thread, a recorded load is restored before the tick's commands.
   loop {
     let tick: u64 = stepper.get_time().tick;
 
@@ -394,8 +371,6 @@ fn records_a_load_with_its_save_and_replays_it_where_it_was_taken() {
   xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
-/// A session opened from a save is recorded with the state it started from, and its replay opens from that state and
-/// follows the recording digest for digest, as `load <save> --record` and then `replay` do.
 #[test]
 fn records_a_session_from_a_save_with_the_state_it_started_from_and_replays_it_from_there() {
   const SAVED_AT: u64 = 300;
@@ -414,7 +389,7 @@ fn records_a_session_from_a_save_with_the_state_it_started_from_and_replays_it_f
       .encode(SAVED_AT, stepper.get_state(), "Quick save")
       .expect("a save")
   };
-  // Opened as a session from a save is: a new game, the save loaded in place before its first step.
+  // A session from a save starts as a new game, and the save is loaded before the first step.
   let open = || {
     let mut stepper: LoopStepper<GameState> = walking_stepper();
 
@@ -543,7 +518,7 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_supplied_at_its_ti
     assert_eq!(stepper.get_state().level.graph_level, Some(NEXT_LEVEL));
   }
 
-  // Kept by the level's name, which the replay asks for at the tick that enters it.
+  // The level is recorded by name, and the replay requests it at the tick that enters it.
   let text: String = xrf_fs::read_to_string(&file).expect("the recording reads");
 
   assert!(text.contains(r#"{"replace_level":{"level":"hilltop"}}"#), "{text}");
@@ -573,7 +548,6 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_supplied_at_its_ti
     check.compare(replayed.get_time().tick, replayed.get_state());
   }
 
-  // Through the level change and after it, digest for digest.
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched() as u64, LEVEL_TICKS / GameStateDigest::INTERVAL);
   assert_eq!(replayed.get_state().level.entered, 1);
@@ -581,8 +555,6 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_supplied_at_its_ti
   xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
-/// A replay recorded again, as `replay` with `--record` runs it, writes its recording line for line, ending where
-/// the recording did while the game plays on.
 #[test]
 fn records_a_replay_again_line_for_line_to_its_end() {
   const PLAYED_ON: u64 = 150;
@@ -601,7 +573,7 @@ fn records_a_replay_again_line_for_line_to_its_end() {
   let mut observer: Box<dyn LoopObserver<GameState>> = observer.expect("an observer");
   let mut stepper: LoopStepper<GameState> = walking_stepper();
 
-  // Past the replay's end the game plays on live, held keys and all, which the recording again leaves out.
+  // After the replay's end the game plays on live, and the new recording leaves that out.
   for tick in 0..WALK_TICKS + PLAYED_ON {
     let commands: Vec<GameCommand> = if tick < log.get_end() {
       log.take_at(tick).collect()
@@ -614,7 +586,7 @@ fn records_a_replay_again_line_for_line_to_its_end() {
     observer.on_step(&stepper);
   }
 
-  // Read with the observer still held: the recording again ended at its tick, not on drop.
+  // The recorder is still alive, so the recording ended at its tick and not on drop.
   assert_eq!(
     xrf_fs::read_to_string(&again).expect("the recording again reads"),
     xrf_fs::read_to_string(&file).expect("the recording reads")
@@ -634,8 +606,7 @@ fn says_where_a_replay_parted_from_its_recording_and_since_when_each_field_did()
   let recorded: Lines = read_lines(&file);
   let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 
-  // The same walk, but for a turn at tick 320 and the day's clock run faster from tick 520, which the recording never
-  // took.
+  // The recording has neither the turn at tick 320 nor the faster clock from tick 520.
   for tick in 0..WALK_TICKS {
     for command in commands_at(tick) {
       log.push(tick, command).expect("in order");
@@ -666,16 +637,16 @@ fn says_where_a_replay_parted_from_its_recording_and_since_when_each_field_did()
 
   step_through(log.into(), &mut check);
 
-  // The three digests before the turn matched; the first after it did not, and only fields are compared past it.
+  // The three digests before the turn match, and the first after it does not.
   assert_eq!(check.get_parted_at(), Some(400));
   assert_eq!(check.count_matched(), 3);
 
-  // The verdict says it parted; recorded again, the parting is expected and passes.
+  // Recorded again, a mismatch is expected, so the replay passes.
   let verdict: GameReplayVerdict = check.share_verdict().get().expect("a verdict").clone();
 
-  // The walk faced on at tick 350, so by the digest the turn shows not in the intent but where it took the player: its
-  // record's place, its mover, its body and the firearm holder following its look. The clock parts at the first digest
-  // after it changed, though the replay had parted before, and what runs by it after.
+  // The walk sets its heading again at tick 350, so by the next digest the turn shows only in the player's position:
+  // its record, mover, body and firearm holder. The clock is found at the first digest after its change, although the
+  // replay had already parted.
   assert_eq!(
     verdict.parted_fields,
     Some(
@@ -717,8 +688,6 @@ fn says_where_a_replay_parted_from_its_recording_and_since_when_each_field_did()
   xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
-/// A recording made before fields were named, its header naming none and its digests holding no values, reads and
-/// replays as before, and its parting says it names no fields.
 #[test]
 fn replays_a_recording_naming_no_fields_and_says_its_parting_names_none() {
   let file: PathBuf = recording_file("fieldless-source");
@@ -803,7 +772,6 @@ fn replays_a_recording_naming_no_fields_and_says_its_parting_names_none() {
   xrf_fs::remove_file(&fieldless).expect("the copy is removed");
 }
 
-/// Returns the walk commands with the day sped up at tick 300 and advanced to 22:00 at tick 800.
 fn timed_walk_at(tick: u64) -> Vec<GameCommand> {
   let mut commands: Vec<GameCommand> = commands_at(tick);
 
@@ -844,7 +812,6 @@ fn records_the_time_set_and_moved_on_and_replays_it_to_every_digest() {
     )
     .collect();
 
-  // Both time commands are in the file as written, and the digests part from the walk's own where the time does.
   assert_eq!(
     times,
     vec![
@@ -868,7 +835,6 @@ fn records_the_time_set_and_moved_on_and_replays_it_to_every_digest() {
   xrf_fs::remove_file(&plain).expect("the recording is removed");
 }
 
-/// Returns the walk commands with a refused time factor sent at tick 300.
 fn refused_walk_at(tick: u64) -> Vec<GameCommand> {
   let mut commands: Vec<GameCommand> = commands_at(tick);
 
@@ -892,7 +858,7 @@ fn records_a_refused_command_and_replays_it_to_the_digests_of_the_walk_without_i
   let recorded: Lines = read_lines(&refused);
   let walked: Lines = read_lines(&plain);
 
-  // The refused command is the tick's as a taken one is, so the file holds it; and it changed nothing.
+  // A refused command is recorded like any other, but changes nothing.
   assert_eq!(recorded.log.len(), walked.log.len() + 1);
   assert!(
     xrf_fs::read_to_string(&refused)
@@ -921,7 +887,6 @@ fn records_a_refused_command_and_replays_it_to_the_digests_of_the_walk_without_i
   xrf_fs::remove_file(&plain).expect("the recording is removed");
 }
 
-/// Returns the walk commands with the player's use key pressed at tick 300, looking at nothing.
 fn used_walk_at(tick: u64) -> Vec<GameCommand> {
   let mut commands: Vec<GameCommand> = commands_at(tick);
 
@@ -943,8 +908,7 @@ fn records_a_use_and_replays_it_to_the_digests_of_the_walk_without_it() {
   let recorded: Lines = read_lines(&used);
   let walked: Lines = read_lines(&plain);
 
-  // The use is the tick's command, kept by the file as the key sent it, not as what it met; meeting nothing, it
-  // changed nothing.
+  // The use is recorded as the key press, not as its target; with no target it changes nothing.
   assert_eq!(recorded.log.len(), walked.log.len() + 1);
   assert!(
     xrf_fs::read_to_string(&used)
@@ -977,10 +941,8 @@ fn records_a_use_and_replays_it_to_the_digests_of_the_walk_without_it() {
   xrf_fs::remove_file(&plain).expect("the recording is removed");
 }
 
-/// Section of the rifles the dropping and searching walks hold.
 const RIFLE: &str = "wpn_test";
 
-/// Creates the walking game whose inventory knows `RIFLE`.
 fn armed_state() -> GameState {
   let mut state: GameState = walking_state();
 
@@ -996,13 +958,10 @@ fn armed_state() -> GameState {
   state
 }
 
-/// Creates a stepper of the walking game whose inventory knows `RIFLE`.
 fn armed_stepper() -> LoopStepper<GameState> {
   LoopStepper::new(STEP, armed_state())
 }
 
-/// Returns the walk commands with a rifle given the player at tick 100 and put away at 200, then taken in hand and the
-/// hand dropped, both at tick 300.
 fn dropping_walk_at(tick: u64) -> Vec<GameCommand> {
   let mut commands: Vec<GameCommand> = commands_at(tick);
   let inventory = |command: InventoryCommand| player_control(GameControl::Inventory(command));
@@ -1061,18 +1020,13 @@ fn records_a_drop_of_the_hand_and_replays_it_to_every_digest_with_the_item_let_g
   xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
-/// The armed walking game, its player alive beside an inventory box, each holding one rifle.
 struct BoxedGame {
   stepper: LoopStepper<GameState>,
-  /// The inventory box.
   holder: ObjectId,
-  /// The rifle in the box.
   boxed: ObjectId,
-  /// The rifle the player holds.
   carried: ObjectId,
 }
 
-/// Creates the armed walking game with an inventory box beside its player.
 fn boxed_game() -> BoxedGame {
   let mut state: GameState = armed_state();
   let objects: &mut ObjectRegistry = &mut state.world.objects;
@@ -1151,7 +1105,6 @@ fn records_a_take_all_and_replays_it_to_every_digest_with_an_item_put_in_meanwhi
   xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
-/// Steps `game_loop` `ticks` ticks under the developer pause and waits until it stands still.
 fn step_paused(game_loop: &GameLoop<GameState>, ticks: u64) {
   let until: u64 = game_loop
     .step(GamePauseReason::DEVELOPER, ticks)
@@ -1171,16 +1124,13 @@ fn step_paused(game_loop: &GameLoop<GameState>, ticks: u64) {
   }
 }
 
-/// Tripwire through a pause: the walk recorded by the loop thread, started paused with commands sent while still and
-/// ticks stepped between, reaches the digests of a straight walk and replays to all of them. The file holds neither
-/// pause nor step.
 #[test]
 fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked_straight() {
   let file: PathBuf = recording_file("stepped");
   let straight: Walked = walk_taking(begun_commands_at);
 
   {
-    // Paced fast, as the pace is the loop's and no step reads it.
+    // A fast clock shortens the test; no step reads the rate.
     let clock: LoopClock = LoopClock::new(Instant::now(), 1_000);
     let game_loop: GameLoop<GameState> = GameLoop::start(
       walking_stepper(),
@@ -1192,7 +1142,7 @@ fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked
       },
     )
     .expect("the loop starts");
-    // The loop returned held after the tick its new game began at.
+    // The loop is held after the first tick of the new game.
     let mut at: u64 = 1;
 
     for tick in (1..WALK_TICKS).filter(|tick| !begun_commands_at(*tick).is_empty()) {
@@ -1207,7 +1157,7 @@ fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked
     }
 
     step_paused(&game_loop, WALK_TICKS - at);
-    // Dropped, the loop stops and its recorder writes where the session ended.
+    // Dropping the loop stops it, and its recorder writes the end tick.
   }
 
   let recorded: Lines = read_lines(&file);

@@ -24,12 +24,10 @@ use crate::movement_error::MovementError;
 use crate::mover::Mover;
 use crate::tests::fixtures::{TestCommand, TestMover, TestWorld, objects, player_id, player_position};
 
-/// The player's mover flying a free camera from the origin, with the default speeds.
 fn flying() -> TestMover {
   TestMover::new(MovementCamera::default(), MovementMode::Fly, MovementModes::default())
 }
 
-/// The player's mover walking from 2 m over the origin, facing `+z`.
 fn walking() -> TestMover {
   TestMover::new(
     MovementCamera::looking_at(Vec3::new(0.0, 2.0, 0.0), Vec3::new(0.0, 2.0, 1.0)),
@@ -77,7 +75,6 @@ fn holds_what_the_player_pressed_until_released() {
   assert!(!movement.get_input().is_held(MovementAction::Accel));
 }
 
-/// Steps `movement` once over `physics`, writing the player record in `objects` and returning its events.
 fn step_once(movement: &mut TestMover, physics: &mut PhysicsWorld, objects: &mut ObjectRegistry) -> Vec<MovementEvent> {
   let mut events: Vec<MovementEvent> = Vec::new();
 
@@ -113,7 +110,6 @@ fn faces_where_presentation_turned_it_and_flies_along_it() {
   movement.apply(press(0, MovementAction::Forward, true));
   step_once(&mut movement, &mut physics, &mut objects);
 
-  // A quarter turn faces `+x`, and the step flew 10 cm along it at 10 m/s.
   assert!(movement.get_camera().get_forward().abs_diff_eq(Vec3::X, 1e-5));
   assert!(
     movement
@@ -179,11 +175,10 @@ fn stands_the_camera_where_a_command_puts_it_and_keeps_it_through_a_step() {
       .get_forward()
       .abs_diff_eq(camera.get_forward(), 1e-5)
   );
-  // A camera stood somewhere did not move there: the player teleported, counted once however many steps follow.
+  // A placed camera teleports the player once, whatever number of steps follow.
   assert_eq!(objects.get_teleports(player_id()).count, 1);
   step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut objects);
   assert_eq!(objects.get_teleports(player_id()).count, 1);
-  // In flight the player is where the camera is.
   assert!(player_position(&objects).abs_diff_eq(camera.position, 1e-5));
 }
 
@@ -214,7 +209,7 @@ fn moves_a_walking_actor_where_a_command_stands_the_camera() {
 
   let events: Vec<MovementEvent> = step_once(&mut movement, &mut physics, &mut objects);
 
-  // Stood there and falling from there in the empty world: a step's fall is millimetres, not the 300 m crossed.
+  // A step's fall in the empty world is millimetres, far under the 300 m crossed.
   assert!(movement.get_walk().character.is_held());
   assert!(movement.get_camera().position.distance(pose.position) < 0.01);
   assert!(
@@ -242,7 +237,6 @@ fn enters_another_level_standing_on_its_arrival_leaving_the_walking_actor_behind
 
   movement.enter_level(feet, MovementHeading::default());
 
-  // Standing on the arrival with the eye over it, facing `+z` as X-Ray's arrival does.
   assert_eq!(
     *movement.get_camera(),
     MovementCamera::facing(feet + Vec3::Y * eye, MovementHeading::default())
@@ -250,8 +244,8 @@ fn enters_another_level_standing_on_its_arrival_leaving_the_walking_actor_behind
   assert!(!movement.get_walk().character.is_held());
   assert_eq!(movement.get_mode(), MovementMode::Walk);
 
-  // The game teleports the player to the level entered, so the next step moves its record on from there, putting the
-  // walking actor into the new world on the arrival.
+  // The game teleports the record on a level entry, so the next step only moves it and creates the actor in the new
+  // world.
   step_once(&mut movement, &mut physics, &mut objects);
   assert_eq!(objects.get_teleports(player_id()).count, 0);
   assert!(movement.get_walk().character.is_held());
@@ -279,7 +273,6 @@ fn tells_stamina_what_the_body_did_instead_of_spending_it() {
     )
     .expect("a step");
 
-  // Flight costs nothing; a walking step tells its activity over the tick's game time, by the time factor.
   assert_eq!(flown, StaminaExertion::of_creature(player_id()));
 
   let mut movement: TestMover = walking();
@@ -342,8 +335,6 @@ fn forgets_a_released_bodys_actor_in_the_physics_world() {
   );
 }
 
-/// A pose or a walk standing a walker past the physics world's frame is refused, the mover left as it was; a flyer is
-/// posed there, as flying never touches the physics world.
 #[test]
 fn refuses_to_stand_or_walk_a_walker_outside_the_physics_world() {
   let config: MovementConfig = MovementConfig::default();

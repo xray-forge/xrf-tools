@@ -3,15 +3,16 @@ use std::path::{Path, PathBuf};
 
 use crate::crash::game_crash_report::GameCrashReport;
 
-/// Crash report store: one directory per crash, named `<UTC time>.<process>` such as `2026-12-07T19-23-25Z.28012`,
-/// holding the report and copies of the run's log and settings, so a crash outlives the logs' pruning. The newest
-/// [`Self::KEPT_REPORTS`] are kept.
+/// Crash report store that keeps the newest [`Self::KEPT_REPORTS`].
+///
+/// Each crash has a directory named `<UTC time>.<process>`, such as `2026-12-07T19-23-25Z.28012`, with the report and
+/// copies of the run's log and settings, so a crash outlives the pruning of logs.
 pub struct GameCrashReports {
   directory: PathBuf,
 }
 
 impl GameCrashReports {
-  /// Reports the store keeps, the new one included.
+  /// Number of reports kept, including the new one.
   pub const KEPT_REPORTS: usize = 10;
 
   /// Report file name within a crash's directory.
@@ -28,8 +29,8 @@ impl GameCrashReports {
     Self { directory }
   }
 
-  /// Writes `report` into a directory of its own with copies of its log and of `settings_file`, after pruning the
-  /// oldest reports, and returns the directory. A copy that fails is logged and left out; the report still stands.
+  /// Writes `report` with copies of its log and of `settings_file` into a new directory, after pruning the oldest
+  /// reports, and returns that directory. A copy that fails is logged and left out.
   ///
   /// # Errors
   ///
@@ -60,8 +61,8 @@ impl GameCrashReports {
     Ok(directory)
   }
 
-  /// Removes the oldest reports so at most [`Self::KEPT_REPORTS`] remain with the new one. Only directories holding a
-  /// report count, so nothing else placed here is touched.
+  /// Removes the oldest reports so that at most [`Self::KEPT_REPORTS`] remain with the new one. Only directories that
+  /// hold a report count, so nothing else here is touched.
   fn prune(&self) {
     let Ok(entries) = xrf_fs::read_dir(&self.directory) else {
       return;

@@ -1,12 +1,11 @@
 use std::fmt;
 
-/// Hold name, such as the developer pause, so releasing one requester's hold never releases another's and the pace can
-/// name holders.
+/// Name of a hold, such as the developer pause, so releasing it never releases another requester's.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct LoopPauseReason(&'static str);
 
 impl LoopPauseReason {
-  /// Creates hold `name` as written in a sentence, such as `developer` or `menu`.
+  /// Creates hold `name` as shown in a sentence, such as `developer` or `menu`.
   pub const fn new(name: &'static str) -> Self {
     Self(name)
   }

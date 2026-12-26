@@ -3,22 +3,21 @@ use xrf_math::glam::Vec3;
 
 use crate::combat::hit_kind::HitKind;
 
-/// A hit a creature takes, `SHit` as `CEntityAlive::Hit` receives it: who struck, with which weapon, on which bone, of
-/// what kind, its power and armour piercing, and how hard and which way it pushes.
+/// Hit that a creature takes, X-Ray's `SHit` as `CEntityAlive::Hit` receives it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Hit {
   pub target: ObjectId,
-  /// The object whose shot or blow it is (`SHit::whoID`).
+  /// Object that fired the shot or struck the blow (`SHit::whoID`).
   pub owner: ObjectId,
-  /// The weapon that struck (`SHit::weaponID`); `None` for a blow of no weapon, as a fall.
+  /// Weapon that struck (`SHit::weaponID`), or `None` for a hit without one, such as a fall.
   pub weapon: Option<ObjectId>,
-  /// The struck bone's name in the target's visual; `None` for a hit on no bone (`BI_NONE`).
+  /// Name of the bone that was hit in the target's visual, or `None` for a hit on no bone (`BI_NONE`).
   pub bone: Option<String>,
   pub kind: HitKind,
   pub power: f32,
   pub armor_piercing: f32,
-  /// Which way it pushes in engine space, unit length (`SHit::dir`); zero for one that pushes nowhere.
+  /// Direction of the push in engine space, of unit length (`SHit::dir`), or zero for no push.
   pub direction: Vec3,
-  /// Impulse in N·s it pushes with (`SHit::impulse`).
+  /// Impulse of the push in N·s (`SHit::impulse`).
   pub impulse: f32,
 }

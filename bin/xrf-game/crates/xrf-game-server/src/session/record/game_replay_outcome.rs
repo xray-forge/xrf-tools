@@ -1,9 +1,8 @@
-/// Whether a replay passed its recording by the recording's end, the game's own fact; what a run ending there exits
-/// with is the caller's.
+/// Outcome of a replay at its recording's end. The caller sets the exit code of a run that ends there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GameReplayOutcome {
-  /// Every digest matched, or the replay was recorded again, its partings expected.
+  /// Every digest matched, or the replay was recorded again, which expects mismatches.
   Passed,
-  /// The replay parted from its recording and was not recorded again.
+  /// A digest differed, and the replay was not recorded again.
   Parted,
 }

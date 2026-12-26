@@ -14,26 +14,25 @@ use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
 use crate::item::item_file::ItemFile;
 
-/// One item section being read, as `CInventoryItem::Load`, the equipment classes' loads and the inventory's screens
-/// read it.
+/// Import of one item section, read as `CInventoryItem::Load`, the equipment classes and the inventory screens do.
 pub(crate) struct ItemImport<'a> {
   name: &'a str,
   section: &'a Section,
   class: ClsId,
   category: ItemCategory,
-  /// The slot it fits, numbered from 1.
+  /// Slot the item fits, numbered from 1.
   slot: Option<u8>,
 }
 
 impl<'a> ItemImport<'a> {
-  /// The slots, numbered from 1, of worn gear with no class of its own.
+  /// Slots, numbered from 1, of worn gear that has no class for itself.
   const HELMET_SLOT: u8 = 12;
   const BACKPACK_SLOT: u8 = 13;
 
-  /// The least share of stamina worn gear leaves, `EPS` in `CCustomOutfit::Load`.
+  /// Smallest share of stamina worn gear leaves, `EPS` in `CCustomOutfit::Load`.
   const LEAST_POWER_LOSS: f32 = 0.0001;
 
-  /// Reads every one of `items`, a file for each sort of class.
+  /// Reads every item of `items` into one file for each sort of class.
   pub(crate) fn read_all(items: &ObjectSections<'a>, notes: &mut Vec<DefinitionImportNote>) -> Vec<DefinitionText> {
     let mut texts: BTreeMap<ItemFile, DefinitionText> = BTreeMap::new();
 
@@ -77,7 +76,7 @@ impl<'a> ItemImport<'a> {
     texts.into_values().collect()
   }
 
-  /// Writes the item to `item`, but for what using it does.
+  /// Writes every field of the item except its usage.
   fn write(&self, item: &mut DefinitionWriter, notes: &mut Vec<DefinitionImportNote>) {
     let is_belt: bool = self.is_set("belt", false);
 
@@ -96,7 +95,7 @@ impl<'a> ItemImport<'a> {
 
     item.write("is_belt", is_belt);
 
-    // Read by the engine only for an item with somewhere else to go.
+    // The engine reads `default_to_ruck` only for an item with a slot or a place on the belt.
     item.write(
       "is_ruck_default",
       (self.slot.is_none() && !is_belt) || self.is_set("default_to_ruck", true),
@@ -118,7 +117,8 @@ impl<'a> ItemImport<'a> {
     self.write_picture(item);
   }
 
-  /// Writes the rounds in a full box, which the game refuses ammo without: one where the section gives none.
+  /// Writes the rounds in a full box, with a note and one round when the section gives none, since the game refuses
+  /// ammo without them.
   fn write_box_size(&self, item: &mut DefinitionWriter, notes: &mut Vec<DefinitionImportNote>) {
     let size: u32 = self.get_whole("box_size");
 
@@ -133,7 +133,7 @@ impl<'a> ItemImport<'a> {
     item.write("box_size", size.clamp(1, u32::from(u16::MAX)));
   }
 
-  /// Writes what the item gives while worn or on the belt, by the keys its class or slot reads.
+  /// Writes the bonuses of worn gear and artefacts, from the keys the item's class or slot reads.
   fn write_gear(&self, item: &mut DefinitionWriter) {
     let alife_class: AlifeClass = AlifeClass::from_cls_id(&self.class);
     let is_outfit: bool = alife_class == AlifeClass::CseAlifeItemCustomOutfit;
@@ -167,8 +167,8 @@ impl<'a> ItemImport<'a> {
     }
   }
 
-  /// Writes the cells it takes and where its picture comes from; nothing for a section that takes no cell or says it
-  /// has no icon.
+  /// Writes the inventory cells and the picture's source, or nothing for a section without cells or marked as having no
+  /// icon.
   fn write_picture(&self, item: &mut DefinitionWriter) {
     let Some(cells) = ItemCells::read(self.section).filter(|_| ItemIcon::read_claim(self.section) != Some(false))
     else {
@@ -195,8 +195,10 @@ impl<'a> ItemImport<'a> {
     }
   }
 
-  /// Returns whether lists offer the item: the SDK's spawn list does (`$spawn`), which a template lacks, and it is no
-  /// weapon or ammo varying another section.
+  /// Returns whether lists offer the item.
+  ///
+  /// The item must be in the SDK's spawn list (`$spawn`), which templates are not, and must not be a weapon or ammo
+  /// variant of another section.
   fn is_listed(&self) -> bool {
     let is_variant: bool = self.category.is_weapon()
       && self
@@ -207,7 +209,7 @@ impl<'a> ItemImport<'a> {
     self.section.get("$spawn").is_some() && !is_variant
   }
 
-  /// Returns the slot the section numbers from 0, -1 for none, as the game numbers it, from 1.
+  /// Returns the slot numbered from 1. The section numbers slots from 0, with -1 for none.
   fn read_slot(name: &str, section: &Section, notes: &mut Vec<DefinitionImportNote>) -> Option<u8> {
     let slot: f32 = section.get_f32("slot").unwrap_or(-1.0).trunc();
 
@@ -231,14 +233,14 @@ impl<'a> ItemImport<'a> {
     None
   }
 
-  /// Writes the text of `key` as `field`; nothing where it is missing or empty.
+  /// Writes the text of `key` as `field`, or nothing when it is missing or empty.
   fn write_text(&self, item: &mut DefinitionWriter, field: &str, key: &str) {
     if let Some(value) = self.section.get(key).map(str::trim).filter(|value| !value.is_empty()) {
       item.write(field, value);
     }
   }
 
-  /// Writes the number of `key` as `field`, 0 where it is missing.
+  /// Writes the number of `key` as `field`, 0 when missing.
   fn write_number(&self, item: &mut DefinitionWriter, field: &str, key: &str) {
     item.write(field, self.get_number(key));
   }
@@ -251,7 +253,7 @@ impl<'a> ItemImport<'a> {
     self.section.get_f32(key).unwrap_or(0.0)
   }
 
-  /// Returns `key` as a whole number from 0, its fraction left off.
+  /// Returns `key` as a whole number from 0, without its fraction.
   #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,

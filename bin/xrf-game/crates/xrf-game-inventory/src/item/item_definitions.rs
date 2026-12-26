@@ -6,17 +6,17 @@ use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::item::item_definition::ItemDefinition;
 
-/// Every item a game knows, read once with its definitions, by the section objects made of it name: a spawn, a
-/// character's supplies and a weapon's ammo all name items by section.
+/// Items of a game by section, read once with its definitions. Spawns, supplies and the ammo of a weapon name items by
+/// section.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct ItemDefinitions {
   items: HashMap<String, ItemDefinition>,
-  /// The ammo sections each weapon fires, its first the one it is made with.
+  /// Ammo sections of each weapon. A new weapon takes the first.
   ammo_classes: HashMap<String, Vec<String>>,
 }
 
 impl ItemDefinitions {
-  /// A table of `items` by section, none firing anything.
+  /// Creates a table of `items` by section, without ammo for any weapon.
   pub fn new(items: impl IntoIterator<Item = (String, ItemDefinition)>) -> Self {
     Self {
       items: items.into_iter().collect(),
@@ -24,15 +24,15 @@ impl ItemDefinitions {
     }
   }
 
-  /// Gives the weapon of `section` the ammo sections it fires.
+  /// Sets the ammo sections of the weapon of `section`.
   pub fn with_ammo_classes(mut self, section: &str, ammo_classes: Vec<String>) -> Self {
     self.ammo_classes.insert(String::from(section), ammo_classes);
     self
   }
 
-  /// Reads every item of `loader`, put under the sections `sections` says they are for, none firing anything.
+  /// Reads every item of `loader`, without ammo for any weapon. `sections` gives the sections of the items.
   ///
-  /// An ammo box with no size, or a size of anything else, is a failure.
+  /// Reports a failure for an ammo box without a size, and for a size on anything else.
   pub fn read(loader: &mut DefinitionLoader, sections: &SectionNames) -> Self {
     let definitions: BTreeMap<String, ItemDefinition> = loader.read::<ItemDefinition>();
 
@@ -54,8 +54,8 @@ impl ItemDefinitions {
     Self::new(sections.key_by_section(definitions))
   }
 
-  /// Returns the warning that `system` holds item sections nothing defines, as a tree whose definitions were never
-  /// written does: a game makes nothing of them. `None` where every one is defined.
+  /// Returns a warning if `system` holds item sections that nothing defines, or `None` where all are defined. The game
+  /// makes no items of such sections.
   pub fn check_sections(&self, system: &ConfigFile) -> Option<ConfigIssue> {
     SectionDefinitionCheck {
       kind: "item",
@@ -68,27 +68,27 @@ impl ItemDefinitions {
     )
   }
 
-  /// The item of `section`; `None` for a section that makes no inventory item.
+  /// Returns the item of `section`, or `None` for a section that makes no inventory item.
   pub fn get(&self, section: &str) -> Option<&ItemDefinition> {
     self.items.get(section)
   }
 
-  /// The class an item of `section` is made as.
+  /// Returns the class of the items made from `section`.
   pub fn get_class(&self, section: &str) -> Option<&ClsId> {
     self.get(section).map(|item| item.class.get())
   }
 
-  /// The ammo sections a weapon of `section` fires; none for anything else.
+  /// Returns the ammo sections of a weapon of `section`. The list is empty for anything else.
   pub fn get_ammo_classes(&self, section: &str) -> &[String] {
     self.ammo_classes.get(section).map_or(&[], Vec::as_slice)
   }
 
-  /// Every item with its section, in no order.
+  /// Returns every item with its section, in no particular order.
   pub fn iter(&self) -> impl Iterator<Item = (&str, &ItemDefinition)> {
     self.items.iter().map(|(section, item)| (section.as_str(), item))
   }
 
-  /// Returns every sound the items' uses make, one several name each time.
+  /// Returns every sound the items' uses make. A sound named several times is repeated.
   pub fn list_sounds(&self) -> impl Iterator<Item = &str> {
     self
       .items

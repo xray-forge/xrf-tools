@@ -1,4 +1,4 @@
-//! Every layer's definitions merged into one tree of texts, each knowing the line that wrote it.
+//! Definitions of all layers merged into one tree of texts, each with the line that wrote it.
 
 pub(crate) mod definition_entry;
 pub(crate) mod definition_key;

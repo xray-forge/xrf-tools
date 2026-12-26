@@ -1,5 +1,4 @@
-//! What only the tools read: the status, frame and weather readings the control endpoint answers, the presentation
-//! status the readout and capture metadata render, and the state the tools draw into the view.
+//! Reads of the tools: status, frame, weather and drawing state, and the presentation status behind them.
 
 pub(crate) mod draw;
 pub(crate) mod game_frame_reading;

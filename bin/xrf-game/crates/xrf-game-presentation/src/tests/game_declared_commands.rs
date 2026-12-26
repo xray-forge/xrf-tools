@@ -104,7 +104,6 @@ fn reads_every_presentation_commands_built_line_back_to_its_arguments() {
   read_back::<GameSettingsSaveCommand>(&CommandNoArguments {});
 }
 
-/// `camera pose` is the camera group's, so a console assembled without the tools exposes it too.
 #[test]
 fn exposes_the_camera_pose_from_the_camera_group() {
   let exposed: Vec<String> = console()

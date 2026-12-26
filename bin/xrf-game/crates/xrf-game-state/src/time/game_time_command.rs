@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-/// Game time change, part of the game state, so taken by the loop at a tick, recorded and replayed.
+/// Change of game time, applied at a tick, recorded and replayed.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum GameTimeCommand {
-  /// Runs the day at `factor` game seconds per simulated second from now, as X-Ray `al_time_factor` sets it.
+  /// Sets the day to run at `factor` game seconds per simulated second from now on (`al_time_factor`).
   SetFactor { factor: f32 },
-  /// Advances game time to the next `time_of_day`, in game milliseconds since midnight, as X-Ray
-  /// `level.change_game_time` does: never back, and not at all when already there. Computed from the time at the tick
-  /// that takes it.
+  /// Advances to the next `time_of_day`, in game milliseconds since midnight (`level.change_game_time`).
+  ///
+  /// Time never goes back, and does not change when already there.
   AdvanceTo { time_of_day: u32 },
 }

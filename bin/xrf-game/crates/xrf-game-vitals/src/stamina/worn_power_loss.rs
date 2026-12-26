@@ -1,7 +1,7 @@
 use xrf_game_archive::Archived;
 
-/// The `power_loss` of what a creature wears in its outfit, helmet and backpack slots, each `None` for an empty slot,
-/// which `CEntityCondition::HitPowerEffect` turns into the share of a walk's or a jump's cost it takes.
+/// `power_loss` of the items in a creature's outfit, helmet and backpack slots, `None` for an empty slot. X-Ray's
+/// `CEntityCondition::HitPowerEffect` turns them into a factor on the cost of a walk or a jump.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct WornPowerLoss {
   pub outfit: Option<f32>,
@@ -10,17 +10,19 @@ pub struct WornPowerLoss {
 }
 
 impl WornPowerLoss {
-  /// What an empty slot counts for (`EPS`).
+  /// Value of an empty slot (`EPS`).
   const EMPTY: f32 = 0.000_1;
 
-  /// Share of the three items' mean taken (`f_power_loss_factor`).
+  /// Factor on the mean of the three items (`f_power_loss_factor`).
   const FACTOR: f32 = 0.5;
 
-  /// Share taken whatever is worn (`f_power_loss_bias`).
+  /// Share of a cost that applies with nothing worn (`f_power_loss_bias`).
   const BIAS: f32 = 0.25;
 
-  /// Returns the share of a cost taken (`HitPowerEffect`): the three items' mean `power_loss`, an empty slot counting
-  /// almost none, by the factor, plus the bias, held to 0 to 1. Nothing worn takes about a quarter, heavy armour more.
+  /// Returns the factor on a cost, from 0 to 1 (`HitPowerEffect`): the mean `power_loss` of the three slots times
+  /// `Self::FACTOR`, plus `Self::BIAS`.
+  ///
+  /// It is about 0.25 with nothing worn, and higher in heavy armour.
   pub fn get_factor(&self) -> f32 {
     let Self {
       outfit,

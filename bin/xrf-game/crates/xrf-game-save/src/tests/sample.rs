@@ -1,6 +1,5 @@
 use crate::{SaveBuild, SaveFile, SaveHeader, SaveKeySpace, SaveLevel, SaveMoment, SaveOrigin, SavePart, SavePlayer};
 
-/// A save's origin as a clean build on Shore makes it.
 pub(crate) fn origin() -> SaveOrigin {
   SaveOrigin {
     build: SaveBuild {
@@ -20,7 +19,6 @@ pub(crate) fn origin() -> SaveOrigin {
   }
 }
 
-/// A save written at `written_unix_ms` with a body of `body` bytes, compressible as state is.
 pub(crate) fn file(written_unix_ms: u64, body: usize) -> SaveFile {
   SaveFile {
     header: SaveHeader {

@@ -8,14 +8,11 @@ use crate::tests::game_crate_tiers::tiers::crate_node::CrateNode;
 use crate::tests::game_crate_tiers::tiers::tier::Tier;
 use crate::tests::game_crate_tiers::tiers::tier_violation::TierViolation;
 
-/// The game's crates and their edges to one another.
 pub(crate) struct CrateGraph {
   pub(crate) crates: Vec<CrateNode>,
 }
 
 impl CrateGraph {
-  /// The packages of `metadata` whose manifest's directory is `root` or below it, compared by path component, and
-  /// their edges to one another, sorted by name.
   pub(crate) fn read(metadata: &CargoMetadata, root: &Path) -> Self {
     let members: Vec<&CargoPackage> = metadata
       .packages
@@ -59,9 +56,8 @@ impl CrateGraph {
     Self { crates }
   }
 
-  /// Every manifest breaking the tiers, by crate in the graph's order: a crate with no tier or an unknown one, then
-  /// each edge to a tier its row does not name. An edge from or to a crate of no known tier is left to that crate's,
-  /// and one naming itself, as benches reach their crate's fixtures, leaves no tier.
+  /// A crate with no known tier is reported once, without its edges. A crate may name itself, as benches do to reach
+  /// their crate's fixtures.
   fn find_violations(&self) -> Vec<TierViolation<'_>> {
     let mut violations: Vec<TierViolation<'_>> = Vec::new();
 
@@ -92,17 +88,14 @@ impl CrateGraph {
     violations
   }
 
-  /// The real graph: the workspace's packages below this crate's directory.
   pub(crate) fn read_game() -> Self {
     Self::read(CargoMetadata::read_game(), game_root())
   }
 
-  /// The messages of the graph's violations.
   pub(super) fn list_violations(&self) -> Vec<String> {
     self.find_violations().iter().map(ToString::to_string).collect()
   }
 
-  /// A graph of two crates, `from` of tier `tier` naming `to` of tier `named` in `table`.
   pub(super) fn of_edge(tier: &str, named: &str, table: &str) -> Self {
     Self {
       crates: vec![

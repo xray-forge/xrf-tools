@@ -10,7 +10,7 @@ use crate::control::read::game_read_line::GameReadLine;
 use crate::control::read::game_read_reply::GameReadReply;
 use crate::devtools::game_audio_panel::GameAudioPanel;
 
-/// What `sound` takes: how many voices to list.
+/// Arguments of `sound`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlSoundArguments {
   /// Voices listed, the loudest first, 50 unless given
@@ -18,15 +18,17 @@ pub(crate) struct GameControlSoundArguments {
   pub(crate) voices: Option<usize>,
 }
 
-/// `sound`: the level's sound as the audio panel shows it. It is read at most once a period, a read inside it
-/// answered by the last with its age, so looping agents cost at most four audio control ticks a second.
+/// `sound`: the level's sound as the audio panel shows it.
+///
+/// A read within [`Self::PERIOD`] of the last one returns that one with its age, so a looping agent costs at most four
+/// audio control ticks a second.
 pub(crate) struct GameControlSoundRead;
 
 impl GameControlSoundRead {
-  /// Minimum gap between sound reads: four a second, as the audio panel reads.
+  /// Minimum gap between sound reads, as in the audio panel.
   pub(crate) const PERIOD: Duration = Duration::from_millis(250);
 
-  /// Most voices a read lists, four times the panel's.
+  /// Limit of voices in one read, four times the panel's.
   pub(crate) const MOST_VOICES: usize = 4 * GameAudioPanel::VOICES;
 }
 

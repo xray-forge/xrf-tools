@@ -4,14 +4,14 @@ use xrf_setting_schema::{
   SettingEntry, SettingField, SettingKind, SettingNode, SettingSchema, SettingValue, SettingWords,
 };
 
-/// The settings a panel edits: the store's settings of its groups, typed, each with what its group's schema says it
-/// takes, so every panel draws a setting as the console bounds it.
+/// Settings a panel edits, each typed and bounded by its group's schema.
 pub(crate) struct GamePanelSettings;
 
 impl GamePanelSettings {
-  /// Lists `store`'s settings in `groups` in declared order, each typed as typed access reads it and with its schema's
-  /// field, resetting to its value in the store's preset: a choice's words labelled as the console writes them, a
-  /// supplied choice's as `supplied` lists them for its list.
+  /// Lists `store`'s settings of `groups` in declared order, each with its schema field and the preset's value to reset
+  /// to.
+  ///
+  /// A choice's words are labelled as the console writes them, and `supplied` returns the choices of a supplied list.
   pub(crate) fn list(
     store: &GameSettingsStore,
     groups: &[GameSettingsGroup],
@@ -59,8 +59,7 @@ impl GamePanelSettings {
       .collect()
   }
 
-  /// Writes a panel's ask to set `path` to `value`, or to unset it for `None`, as the console line, its value in the
-  /// setting's words; `None` for a path that names no setting, which no listed setting has.
+  /// Creates the console line that sets `path` to `value`, or unsets it for `None`; returns `None` for an unknown path.
   pub(crate) fn create_line(path: &str, value: Option<&SettingValue>) -> Option<String> {
     GameSettings::format_entry(path, value).map(|value| format!("{path} {value}"))
   }

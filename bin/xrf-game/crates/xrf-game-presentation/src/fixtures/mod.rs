@@ -1,5 +1,5 @@
-//! Test helpers this crate's tests and a dependent crate's share, behind the `fixtures` feature: view doubles, window
-//! events, audio and directories, the console's lends and answers, and a console played as play holds it.
+//! Test helpers shared with dependent crates behind the `fixtures` feature: view doubles, window events, audio,
+//! directories and consoles.
 
 pub mod fixture_console;
 pub mod fixture_played;

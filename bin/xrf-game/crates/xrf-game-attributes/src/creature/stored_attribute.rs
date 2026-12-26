@@ -2,7 +2,7 @@ use xrf_game_archive::Archived;
 
 use crate::attribute::attribute_id::AttributeId;
 
-/// The base value a creature's row keeps for one stored attribute.
+/// Base value of one stored attribute in a creature's row.
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct StoredAttribute {
   #[archived(required)]

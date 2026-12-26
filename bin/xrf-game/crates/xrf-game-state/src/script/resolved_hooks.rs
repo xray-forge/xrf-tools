@@ -19,38 +19,37 @@ use crate::script::script_callbacks::{BinderUpdate, ScriptCallback};
 use crate::script::script_function::ScriptFunction;
 use crate::script::script_module::ScriptModule;
 
-/// Every hook the game calls, as typed fields resolved once at game start: each system's own, the before-hit guards
-/// scripts bind by the engine's global names, the global event callbacks by kind, and the binder classes by name. A
-/// step calls the function a field holds, with no type check, and looks up by name only a bound object's binder class.
+/// Every hook the game calls, resolved once at game start into typed fields, so a step calls it without a type check.
+/// Only a bound object's binder class is looked up by name.
 #[derive(Clone, Default)]
 pub struct ResolvedHooks {
   pub alife: AlifeHooks,
   pub(crate) characters: CharacterHooks,
   pub(crate) death: DeathHooks,
-  /// Condlist conditions by name, which condlists look up as they are read.
+  /// Condlist conditions by name.
   pub(crate) functions: SimulationFunctions,
   pub(crate) health: HealthHooks,
   pub inventory: InventoryHooks,
-  /// The actor's jump and landing listeners, by the engine's global names.
+  /// Jump and landing listeners of the actor.
   pub(crate) movement: MovementListeners,
   pub(crate) sound: SoundHooks,
   pub(crate) weapons: WeaponHooks,
   pub(crate) before_hit: BeforeHitGuards,
-  /// Callbacks told every object's events of a kind, in registration order.
+  /// Global callbacks by event kind, in registration order.
   pub(crate) callbacks: BTreeMap<CallbackKind, Vec<Arc<ScriptCallback>>>,
-  /// Binder classes' updates by class name, which each bound object's row names.
+  /// Updates of binder classes, by class name.
   pub(crate) binders: BTreeMap<String, Arc<BinderUpdate>>,
 }
 
 impl ResolvedHooks {
-  /// Resolves `module`'s functions and callbacks over the systems' defaults: a before-hit guard or movement listener
-  /// replaces the one of its global name, a binder becomes the class of its name, and a callback joins those of its
-  /// kind.
+  /// Resolves the functions and callbacks of `module` over the systems' defaults.
+  ///
+  /// A before-hit guard or movement listener replaces the one of its global name, a binder defines the class of its
+  /// name, and a callback is added to those of its kind.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a function whose name no hook of its shape has, a function of the wrong shape for
-  /// its hook, and a callback whose kind name no kind has.
+  /// Returns an invalid error when a function's name or shape matches no hook, or a callback names an unknown kind.
   pub fn resolve(module: &ScriptModule) -> XrfResult<Self> {
     let mut hooks: Self = Self::default();
 
@@ -98,7 +97,7 @@ impl ResolvedHooks {
     Ok(hooks)
   }
 
-  /// Returns every hook with its kind and whether it holds its default, in name order, global callbacks under
+  /// Returns every hook with its kind and whether it is the default, in name order, with global callbacks as
   /// `callback.<kind>`.
   pub fn list(&self) -> Vec<HookListing> {
     let mut listings: Vec<HookListing> = [
@@ -132,7 +131,7 @@ impl ResolvedHooks {
 }
 
 impl Debug for ResolvedHooks {
-  /// Formats the hooks' listings, without the functions.
+  /// Formats the hook listings, without the functions.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     formatter
       .debug_struct("ResolvedHooks")

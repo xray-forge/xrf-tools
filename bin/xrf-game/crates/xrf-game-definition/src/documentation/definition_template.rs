@@ -10,16 +10,16 @@ use crate::schema::definition_value_type::DefinitionValueType;
 
 /// Writes a definition of one kind with every field it may hold, for a person to copy and fill in.
 ///
-/// A field it cannot do without is left empty, so the game names each one not filled in yet. Any other is a comment at
-/// its default. Every field stands under the one header by its whole path, so a comment taken off works by itself.
+/// A required field is left empty, so the game reports each one not filled in. Any other is a comment at its default.
+/// Every field has its whole path under one header, so a line works as soon as it is uncommented.
 pub(crate) struct DefinitionTemplate {
   text: String,
-  /// Every part written, with its path: a later field holding the same one refers to it.
+  /// Parts already written, each with its path, so a later field holding the same part refers to it.
   written: Vec<(&'static DefinitionSchema, String)>,
 }
 
 impl DefinitionTemplate {
-  /// Columns a comment is wrapped at.
+  /// Width comments wrap at, in columns.
   const WIDTH: usize = 100;
 
   pub(crate) fn write(kind: &DefinitionKindSchema) -> String {
@@ -35,8 +35,10 @@ impl DefinitionTemplate {
     template.text
   }
 
-  /// Writes the fields of `schema`, the part at `path`. `optional` is the path of the nearest part around them that may
-  /// be left out whole, where there is one: a field it needs is then no field the definition needs.
+  /// Writes the fields of `schema`, the part at `path`.
+  ///
+  /// `optional` is the path of the nearest enclosing part that may be left out. Fields required inside it are not
+  /// required of the definition.
   fn write_fields(&mut self, schema: &'static DefinitionSchema, path: &str, optional: Option<&str>) {
     for field in &schema.fields {
       let path: String = if path.is_empty() {
@@ -77,7 +79,7 @@ impl DefinitionTemplate {
     }
   }
 
-  /// Writes the part `schema` at `path`, or where the same one is written already.
+  /// Writes the part `schema` at `path`, or a reference to the same part written earlier.
   fn write_part(&mut self, schema: &'static DefinitionSchema, path: &str, optional: Option<&str>) {
     let written: Option<String> = self
       .written
@@ -85,7 +87,7 @@ impl DefinitionTemplate {
       .find(|(written, _)| ptr::eq(*written, schema))
       .map(|(_, path)| path.clone());
 
-    // Fields the definition needs are written out wherever they stand. Those a part it may do without needs are listed.
+    // Fields the definition requires are always written in full; an optional part only lists its required ones.
     if let Some(written) = written
       && (optional.is_some() || !schema.is_required())
     {
@@ -99,7 +101,7 @@ impl DefinitionTemplate {
     self.write_fields(schema, path, optional);
   }
 
-  /// Writes the fields the part `schema` at `path` cannot do without, their help standing where the part is written.
+  /// Writes the required fields of the part `schema` at `path`, without help, which stands where the part is written.
   fn write_needed(&mut self, schema: &DefinitionSchema, path: &str) {
     for field in &schema.fields {
       if field.presence != DefinitionPresence::Required {

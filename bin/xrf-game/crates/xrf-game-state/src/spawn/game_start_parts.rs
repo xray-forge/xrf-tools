@@ -5,8 +5,8 @@ use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_spawn_start::GameSpawnStart;
 use crate::spawn::game_start_characters::GameStartCharacters;
 
-/// What a new game's start is made from: the spawn as it places the game, the run's configs and definitions, the
-/// characters already read, the engine whose rules they are picked by, and the seed every draw is keyed by.
+/// Inputs of a new game's start: the placed spawn, the run's configs and definitions, the characters, the engine whose
+/// rules pick them, and the seed of every random draw.
 pub struct GameStartParts<'a> {
   pub spawn: GameSpawnStart,
   pub configs: &'a dyn ConfigSource,

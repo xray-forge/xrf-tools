@@ -7,7 +7,7 @@ use crate::console::commands::inventory::game_inventory_commands::GameInventoryC
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `inventory quick_use` takes: the quick slot, and the owner using what it names.
+/// Arguments of `inventory quick_use`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryQuickUseArguments {
   /// The quick slot by its number, as its quick_use key numbers it
@@ -17,8 +17,8 @@ pub(crate) struct GameInventoryQuickUseArguments {
   pub(crate) owner: Option<u64>,
 }
 
-/// `inventory quick_use <1-4> [owner]`, a verb of the inventory group and the `quick_use_N` keys' act: uses what a
-/// quick slot names through the loop, recorded and refused during replays.
+/// `inventory quick_use <1-4> [owner]`, the action of the `quick_use_N` keys: uses an item of the quick slot's section.
+/// Goes through the loop, so it is recorded, and refused during replays.
 pub(crate) struct GameInventoryQuickUseCommand;
 
 impl CommandDeclaration for GameInventoryQuickUseCommand {

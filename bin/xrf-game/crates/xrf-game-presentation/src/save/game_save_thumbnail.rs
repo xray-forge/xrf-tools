@@ -10,16 +10,18 @@ use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy};
 
 use crate::render::game_view::GameView;
 
-/// A save's thumbnail: the frame shown at the save, shrunk by a whole factor to about `WIDTH` pixels across,
-/// each pixel the mean of the block it stands for, and written as PNG.
+/// Thumbnail of a save: the frame shown at the save, averaged down by a whole factor to about `WIDTH` pixels across, as
+/// PNG.
 pub(crate) struct GameSaveThumbnail;
 
 impl GameSaveThumbnail {
-  /// Width a thumbnail shrinks toward, from at most twice as wide.
+  /// Target width in pixels; a frame less than twice as wide keeps its size.
   pub(crate) const WIDTH: u32 = 320;
 
-  /// Creates the frame a save of the game `view` shows takes as its thumbnail: called on the save's thread, it asks
-  /// for the view's next frame, waits for it the time it is given and encodes it.
+  /// Creates the thumbnail source of a save of the game `view` shows.
+  ///
+  /// It is called on the save's thread, where it requests the view's next frame, waits for it up to the given time and
+  /// encodes it.
   pub(crate) fn create_frame(view: &GameView) -> GameSaveFrame {
     let screenshot = view.share_screenshot();
 
@@ -36,7 +38,7 @@ impl GameSaveThumbnail {
   ///
   /// # Errors
   ///
-  /// Returns why when the frame's pixels do not fill its size or the PNG does not encode.
+  /// Returns the reason when the frame's pixels do not fill its size or the PNG does not encode.
   pub(crate) fn encode(capture: &RenderCapture) -> Result<Vec<u8>, String> {
     let (width, height): (u32, u32) = (capture.width, capture.height);
 
@@ -70,11 +72,11 @@ impl GameSaveThumbnail {
     Ok(png)
   }
 
-  /// Decodes the PNG thumbnail `png` as the saves window shows it.
+  /// Decodes the PNG thumbnail `png` for the saves window.
   ///
   /// # Errors
   ///
-  /// Returns why when `png` does not decode or is not 8-bit RGBA, as [`Self::encode`] writes it.
+  /// Returns the reason when `png` does not decode or is not 8-bit RGBA, as [`Self::encode`] writes it.
   pub(crate) fn decode(png: &[u8]) -> Result<OverlayImage, String> {
     let mut decoder: Decoder<Cursor<&[u8]>> = Decoder::new(Cursor::new(png));
 
@@ -104,7 +106,7 @@ impl GameSaveThumbnail {
     })
   }
 
-  /// Averages each `factor` square block of the `width` pixels wide RGBA `pixels` into one pixel of the result.
+  /// Averages each `factor` by `factor` block of the RGBA `pixels`, `width` pixels wide, into one pixel.
   fn shrink(pixels: &[u8], width: u32, factor: u32, small_width: u32, small_height: u32) -> Vec<u8> {
     let mut small: Vec<u8> = Vec::with_capacity((small_width * small_height * 4) as usize);
     let count: u32 = factor * factor;

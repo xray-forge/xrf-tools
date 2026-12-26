@@ -16,7 +16,7 @@ use crate::movement_context::MovementContext;
 use crate::mover::Mover;
 use crate::tests::fixtures::{objects, player_id};
 
-/// A floor half a metre up that ends at `x`, every point on node 7; nothing stands on it past its end.
+/// Floor half a metre up that ends at `x`, every point of it on node 7.
 struct TestFloor {
   end: f32,
 }
@@ -42,7 +42,6 @@ impl NavFloor for TestFloor {
   }
 }
 
-/// Steps `mover` a tenth of a second over `floor`, asked `input` and to face `yaw`.
 fn step(mover: &mut Mover, objects: &mut ObjectRegistry, floor: Option<&dyn NavFloor>, input: MoveInput, yaw: f32) {
   Movement::step(
     &LoopTime::new(Duration::from_millis(100)),
@@ -82,7 +81,6 @@ fn walks_at_the_velocity_asked_facing_the_heading_asked_apart_from_its_way() {
 
   let stood: ObjectPlace = place(&objects);
 
-  // Along +x while facing +z, on the floor's ground and node.
   assert!(
     stood.position.abs_diff_eq(Vec3::new(0.4, 0.5, 0.0), 1e-6),
     "{}",
@@ -98,7 +96,6 @@ fn turns_its_record_to_the_heading_the_way_travel_faces() {
   let mut objects: ObjectRegistry = objects();
   let mut mover: Mover = Mover::new(MovementMode::NavWalk);
 
-  // A quarter turn from `+z` towards `+x`, standing.
   step(
     &mut mover,
     &mut objects,

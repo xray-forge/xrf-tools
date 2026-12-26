@@ -11,19 +11,19 @@ use crate::source::definition_source::DefinitionSource;
 use crate::source::definition_statement::DefinitionStatement;
 use crate::tree::definition_key::DefinitionKey;
 
-/// One definition file read on its own: every header with its lines, each name checked for its spelling and nothing
-/// compared with another file.
+/// Definition file parsed by itself: its headers with their lines, every name checked for spelling.
 #[derive(Clone, Debug)]
 pub(crate) struct DefinitionFile {
   pub(crate) parts: Vec<DefinitionFilePart>,
 }
 
 impl DefinitionFile {
-  /// The mark some editors open a UTF-8 file with.
+  /// Byte order mark that some editors put at the start of a UTF-8 file.
   const BYTE_ORDER_MARK: &'static [u8] = b"\xEF\xBB\xBF";
 
-  /// Reads `source`; `None` where anything in it does not read, each such thing a failure in `issues`. A file is
-  /// taken whole or not at all, so a header that does not read is never told again as the fields it would have held.
+  /// Parses `source`, or returns `None` when anything in it does not parse, adding each failure to `issues`.
+  ///
+  /// A file is taken whole or not at all, so the fields under a broken header are not reported as missing.
   pub(crate) fn parse(source: &DefinitionSource, issues: &mut DefinitionIssues) -> Option<Self> {
     let file: Arc<str> = Arc::from(source.path.as_str());
     let locate = |line: u32| DefinitionLocation {
@@ -40,7 +40,7 @@ impl DefinitionFile {
     };
     let failures: usize = issues.count_failures();
     let mut parts: Vec<DefinitionFilePart> = Vec::new();
-    // Lines under a header that does not read belong to nothing, and the header is what is told.
+    // Lines under a header that does not parse are skipped, since the header is already reported.
     let mut is_skipping: bool = false;
 
     for item in document.get_items() {
@@ -100,7 +100,7 @@ impl DefinitionFile {
     (issues.count_failures() == failures).then_some(Self { parts })
   }
 
-  /// Decodes and parses `bytes`, or returns the line that stops it and why.
+  /// Decodes and parses `bytes`, or returns the failing line and the reason.
   fn read_document(bytes: &[u8]) -> Result<LtxDocument, (u32, String)> {
     let bytes: &[u8] = bytes.strip_prefix(Self::BYTE_ORDER_MARK).unwrap_or(bytes);
     let text: &str = std::str::from_utf8(bytes).map_err(|error| {
@@ -118,7 +118,7 @@ impl DefinitionFile {
     })
   }
 
-  /// Reads a header into the definition it names and the path inside it, or says why it names none.
+  /// Parses a header into its definition and the path inside it, or returns the reason it is refused.
   fn read_header(
     name: &str,
     operation: LtxSectionOperation,
@@ -170,7 +170,7 @@ impl DefinitionFile {
     ))
   }
 
-  /// Reads the line `name` with its `value` under `part`, or says why it says nothing.
+  /// Parses the line `name` with its `value` under `part`, or returns the reason it is refused.
   fn read_statement(
     part: &DefinitionFilePart,
     name: &str,
@@ -215,7 +215,7 @@ impl DefinitionFile {
     path.split('.').try_for_each(Self::check_segment)
   }
 
-  /// Checks one name between dots. Lowercase alone, so two names never differ by case.
+  /// Checks one name between dots. Only lowercase is allowed, so two names never differ by case alone.
   fn check_segment(segment: &str) -> Result<(), String> {
     if segment.is_empty() {
       return Err(String::from("a name between dots is empty"));

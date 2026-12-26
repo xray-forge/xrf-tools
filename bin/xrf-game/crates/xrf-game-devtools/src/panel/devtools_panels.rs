@@ -7,49 +7,48 @@ use crate::panel::devtools_panel_place::DevtoolsPanelPlace;
 use crate::panel::devtools_panel_row::DevtoolsPanelRow;
 use crate::panel::devtools_panel_width::DevtoolsPanelWidth;
 
-/// Panel windows in the host's egui context, laid out each build in a row from the right edge of the given panel area
-/// in opening order. Each is anchored by its top right corner with the next to its left by real width, so widening
-/// pushes others left and none overlap; widths never shrink until closed. When the row overflows, panels wider than an
-/// equal share are capped and scroll sideways. Dragging a title floats a panel until closed, reopened panels join the
-/// row's left end, tall panels scroll, and close-button closes are recorded.
+/// Windows of the open panels, laid out each build in a row from the right edge of the panel area, in opening order.
+///
+/// Each window is anchored by its top right corner beside the one before, so a wider window pushes the rest to the left
+/// and none overlap. Widths never shrink until closed. When the row does not fit, panels wider than an equal share are
+/// capped and scroll sideways. A panel dragged by its title floats until closed.
 #[derive(Debug, Default)]
 pub struct DevtoolsPanels {
   closed: Vec<DevtoolsPanelKind>,
   row: DevtoolsPanelRow,
   /// Width of each open panel window since opening.
   widths: BTreeMap<DevtoolsPanelKind, DevtoolsPanelWidth>,
-  /// Open count per panel, which gives each opening a fresh window id, since egui never shrinks a window's remembered
+  /// Times each panel was opened. Each opening gets a new window id, since egui never shrinks a window's remembered
   /// size.
   openings: BTreeMap<DevtoolsPanelKind, u32>,
 }
 
 impl DevtoolsPanels {
-  /// Margin from panel area edges and between panels.
+  /// Margin in points from the panel area's edges and between panels.
   const MARGIN: f32 = 8.0;
 
-  /// Distance a docked window may move before it counts as dragged.
+  /// Distance in points that a docked window may move before it counts as dragged.
   const DRAGGED: f32 = 1.0;
 
-  /// Maximum egui passes per build: width changes request another pass, and an opening panel measures itself, caps
-  /// neighbours and corrects their overshoot across passes.
+  /// Most egui passes per build. A changed width needs another pass, and an opening panel is measured, caps its
+  /// neighbours and corrects their excess over several.
   pub const PASSES: std::num::NonZeroUsize = std::num::NonZeroUsize::new(4).unwrap();
 
-  /// Takes the panels closed by close buttons since the last take.
+  /// Takes the panels closed by their buttons since the last take.
   pub fn take_closed(&mut self) -> Vec<DevtoolsPanelKind> {
     std::mem::take(&mut self.closed)
   }
 
-  /// Returns `kind`'s window id since its last opening.
+  /// Returns the window id of `kind`'s last opening.
   pub(crate) fn get_window_id(&self, kind: DevtoolsPanelKind) -> egui::Id {
     let opening: u32 = self.openings.get(&kind).copied().unwrap_or_default();
 
     egui::Id::unique(("devtools_panel", kind.get_name(), opening))
   }
 
-  /// Draws `panels` as windows in `context` within `free`: docked ones in a row from the right edge in opening order,
-  /// then floating ones where dragged.
+  /// Draws `panels` as windows within `free`: the docked row from the right edge, then the floating ones.
   pub(crate) fn show(&mut self, context: &egui::Context, free: egui::Rect, panels: &mut [&mut dyn DevtoolsPanel]) {
-    // Panels first lent in one build join the row in their kinds' order.
+    // Panels first lent in the same build join the row in the order of their kinds.
     panels.sort_by_key(|panel| panel.get_kind());
 
     let open: Vec<DevtoolsPanelKind> = panels.iter().map(|panel| panel.get_kind()).collect();
@@ -64,9 +63,8 @@ impl DevtoolsPanels {
     self.widths.retain(|kind, _| open.contains(kind));
 
     let docked: Vec<DevtoolsPanelKind> = self.row.get_docked().to_vec();
-    // Taken before the row is drawn: a panel its drag takes out of the row in this build was drawn there already, and
-    // drawn again a window applies the pointer's motion of the build to its place a second time, leaving it a whole
-    // motion ahead of the pointer from then on.
+    // Listed before the row is drawn. A panel dragged out of the row in this build is already drawn there; drawn again,
+    // it would apply the pointer's motion twice and stay ahead of the pointer.
     let floating: Vec<DevtoolsPanelKind> = open
       .iter()
       .copied()
@@ -103,8 +101,8 @@ impl DevtoolsPanels {
     }
   }
 
-  /// Draws `panel`'s window at `place` and returns its laid-out rect; records its width, floats it when dragged, and
-  /// records close-button closes.
+  /// Draws `panel`'s window at `place` and returns its rect. It records the window's width, a drag out of the row and a
+  /// click on the close button.
   fn show_window(
     &mut self,
     context: &egui::Context,
@@ -114,19 +112,19 @@ impl DevtoolsPanels {
     let kind: DevtoolsPanelKind = panel.get_kind();
     let id: egui::Id = self.get_window_id(kind);
     let mut is_open: bool = true;
-    // A window that is not resizable lays its content out in the height it was first given: held to the room, the
-    // scroll inside gets that room, and shrinks, the window with it, to content shorter than it.
+    // egui lays out a window that is not resizable in the height it was first given. Given the whole room, its scroll
+    // can use all of it, and shrinks with the window to shorter content.
     let height: f32 = place.free.height() - Self::MARGIN * 2.0;
     let last: DevtoolsPanelWidth = self.widths.get(&kind).copied().unwrap_or_default();
-    // A window held narrower than its content still comes out wider by its scroll bar and spacing, as the last build
-    // measured, so it is held that much narrower.
+    // A window held narrower than its content still comes out wider by its scroll bar and spacing, so the excess
+    // measured in the last build is subtracted.
     let held: Option<f32> = place
       .docked
       .as_ref()
       .and_then(|dock| dock.cap)
       .map(|cap| (cap - last.excess).max(0.0));
     let is_held: bool = held.is_some_and(|held| last.widest > held);
-    // The width egui laid the window out at last, none for a window it has not sized yet.
+    // Width of the window's last layout; `None` before egui sizes it.
     let before: Option<f32> = egui::AreaState::load(context, id)
       .and_then(|state| state.size)
       .map(|size| size.x);
@@ -148,8 +146,8 @@ impl DevtoolsPanels {
       );
 
     window = match &place.docked {
-      // Put where the row stands it in egui's own record, which a drag by the title moves from; a forced position
-      // would undo the drag, and holding it inside the room would read as one.
+      // The row's place goes into egui's own record, from which a drag by the title moves the window. A forced position
+      // would undo the drag, and constraining the window to the room would look like one.
       Some(dock) => {
         if let Some(mut state) = egui::AreaState::load(context, id) {
           state.pivot_pos = Some(dock.corner);
@@ -163,7 +161,7 @@ impl DevtoolsPanels {
         window.default_pos(dock.corner).constrain(false)
       }
       // todo: egui's title drag adds each build's pointer motion to a place it then rounds to whole pixels, so a long
-      // drag over many builds leaves the title up to half a pixel a build off the pointer.
+      // drag leaves the title up to half a pixel per build off the pointer.
       None => window.constrain_to(place.free),
     };
 
@@ -172,12 +170,12 @@ impl DevtoolsPanels {
     }
 
     let shown = window.show(context, |ui| {
-      // Every panel's text is monospace, its fields' too, so tables line up and no panel has to ask for it.
+      // Every panel's text and fields are monospace, so tables line up.
       ui.style_mut().override_text_style = Some(egui::TextStyle::Monospace);
-      // A bar of its own beside the content, so it never covers a table's last column.
+      // A solid bar beside the content never covers a table's last column.
       ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
 
-      // Sideways only while held narrower than its content: a window scrolling sideways would not grow with it.
+      // Sideways only while held narrower than the content: a window that scrolls sideways does not grow with it.
       let scroll: egui::ScrollArea = if is_held {
         egui::ScrollArea::both()
       } else {
@@ -196,18 +194,18 @@ impl DevtoolsPanels {
     let shown = shown?;
     let rect: egui::Rect = shown.response.rect;
 
-    // egui lays a window's content out from the left edge its last width put it at and only then takes its new width,
-    // so a window standing by its right edge that changed width is painted off its place, over a neighbour or cut;
-    // one egui has not sized yet paints nothing. Built again, each stands where its width now puts it.
+    // egui places a window by its last width and only then measures the new one. A window anchored by its right edge is
+    // therefore painted off its place when its width changes, and not at all before it is sized. Another pass places it
+    // right.
     if before.is_none_or(|before| (before - rect.width()).abs() > 0.5) {
       context.request_discard("a developer panel's window changed width");
     }
 
     if let Some(output) = shown.inner {
-      // The window less the width its scroll took, plus its whole content's. egui answers the room the scroll was
-      // offered, not the width it took: one that does not scroll sideways follows its content past that room, as in a
-      // new window's first build, and one that does takes no more than that room. Counted as frame, that overflow
-      // would be kept as the window's width until shut.
+      // The frame is the window's width without its scroll's, and the content's whole width is added to it. egui
+      // reports the room offered to the scroll, not the width it took: content that does not scroll sideways can pass
+      // that room, as in a new window's first build. That overflow, counted as frame, would stay in the window's width
+      // until closed.
       let viewport: f32 = if is_held {
         output.inner_rect.width().min(output.content_size.x)
       } else {

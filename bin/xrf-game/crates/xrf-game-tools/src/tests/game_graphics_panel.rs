@@ -21,7 +21,6 @@ use crate::memory::game_process_memory::GameProcessMemory;
 use crate::tests::fixtures::{console, create_lent, lend_play};
 use crate::timing::game_main_times_text::GameMainTimesText;
 
-/// Returns the value `graphics` shows for the setting at `path`; `None` when absent or unset.
 fn find_value<'a>(graphics: &'a DevtoolsGraphics, path: &str) -> Option<&'a SettingValue> {
   graphics
     .get_settings()
@@ -30,7 +29,6 @@ fn find_value<'a>(graphics: &'a DevtoolsGraphics, path: &str) -> Option<&'a Sett
     .and_then(|setting| setting.value.as_ref())
 }
 
-/// Creates the panel lend over `store`, `frame_times` and `report` with no game running.
 fn lend<'a>(
   store: &'a GameSettingsStore,
   frame_times: &'a Mutex<GameFrameTimes>,
@@ -42,7 +40,6 @@ fn lend<'a>(
   }
 }
 
-/// Takes the console lines `panel` asked since the last call.
 fn take_lines(panel: &mut GameGraphicsPanel) -> Vec<String> {
   panel
     .take_asks()
@@ -91,7 +88,6 @@ fn fills_the_strip_the_report_and_the_render_view_and_upscaling_settings() {
   );
 }
 
-/// A memory view counting its asks, each answered with `allocated` bytes.
 struct CountedView {
   asks: Cell<u32>,
   allocated: u64,
@@ -102,7 +98,7 @@ impl GameMemoryView for CountedView {
     let (reply, answer) = mpsc::channel();
 
     self.asks.set(self.asks.get() + 1);
-    // The receiver holds the answer whatever becomes of the sender.
+    // The receiver may be gone.
     let _ = reply.send(Some(RenderMemoryReport {
       allocated: Some(self.allocated),
       ..RenderMemoryReport::default()

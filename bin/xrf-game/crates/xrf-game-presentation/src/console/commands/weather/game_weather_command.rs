@@ -5,8 +5,7 @@ use crate::console::commands::weather::game_weather_commands::GameWeatherCommand
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// `weather`, the weather group's own command: shows the cycle playing, the time it stands at, its keyframes and its
-/// effect. A read, so a development run's.
+/// `weather`: shows the playing cycle, its time, keyframes and effect. Development runs only.
 pub(crate) struct GameWeatherCommand;
 
 impl CommandDeclaration for GameWeatherCommand {

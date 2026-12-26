@@ -12,7 +12,6 @@ use crate::fixtures::fixture_console::run_line;
 use crate::tests::fixtures::console;
 use crate::view::game_camera_manager::GameCameraManager;
 
-/// Reads `words` after `camera pose` against its declaration into the pose it stands.
 fn read_pose(words: &str) -> Result<GameCameraPose, CommandRefusal> {
   let values: CommandValues = CommandValues::read_words(&GameCameraPoseCommand::signature(), words)?;
 
@@ -73,7 +72,7 @@ fn reads_every_form_of_the_line() {
 fn refuses_a_line_past_its_bounds_in_the_words_it_refuses_the_bridges_call_in() {
   let mut console: GameConsole = console();
   let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
-  // A call's values are read against the signature the console finds by the command's name, as the game takes them.
+  // A call's values are read against the signature found by the command's name.
   let signature: CommandSignature = console
     .find_signature("camera pose")
     .expect("camera pose is registered");
@@ -99,7 +98,7 @@ fn refuses_a_line_past_its_bounds_in_the_words_it_refuses_the_bridges_call_in() 
       Some(json!({ "position": [0, 0, 0], "target": [1, 2, 300_000], "free": true })),
       "target is 300000, past its bounds -100000 to 100000",
     ),
-    // JSON holds no number that is not finite: a line's alone.
+    // JSON has no non-finite numbers, so only a line can give one.
     (
       "camera pose 0 0 0 0 NaN 0 free",
       None,

@@ -5,7 +5,7 @@ use xrf_game_state::{GameRules, GameState};
 use crate::console::commands::rules::game_rules_difficulty_command::GameRulesDifficultyCommand;
 use crate::read::game_read::GameRead;
 
-/// `rules` read: every rule the running game plays by, a line each as its own verb shows it.
+/// Read of `rules`: every rule of the running game, one per line.
 pub(crate) struct GameRulesRead;
 
 impl GameRead for GameRulesRead {

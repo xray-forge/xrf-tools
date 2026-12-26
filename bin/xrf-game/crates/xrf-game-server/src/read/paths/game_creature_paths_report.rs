@@ -3,29 +3,29 @@ use serde::Serialize;
 use crate::read::paths::game_creature_path::GameCreaturePath;
 use crate::read::paths::game_creature_path_state::GameCreaturePathState;
 
-/// Creatures sent somewhere on the level: how many get on how, how far searching their ways is behind, and the ones
-/// nearest the player, nearest first.
+/// Creatures on their way to a goal: counts by state, the queue of path searches, and the nearest to the player,
+/// nearest first.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameCreaturePathsReport {
   pub walking: usize,
-  /// Creatures a hit holds.
+  /// Creatures held by a hit.
   pub held: usize,
   pub searching: usize,
   pub blocked: usize,
   pub arrived: usize,
   pub failed: usize,
-  /// Creatures making way for another, whatever they are counted as above.
+  /// Creatures giving way to another, also counted by their state.
   pub giving_way: usize,
-  /// Legs of ways waiting to be searched.
+  /// Legs of ways waiting for their search.
   pub waiting_legs: usize,
-  /// Ticks the leg waiting the longest has waited; 0 with none.
+  /// Ticks the oldest waiting leg has waited; 0 with none.
   pub longest_wait_ticks: u64,
   pub nearest: Vec<GameCreaturePath>,
 }
 
 impl GameCreaturePathsReport {
-  /// Counts one more creature in `state`.
+  /// Adds a creature in `state` to the counts.
   pub(crate) fn count(&mut self, state: GameCreaturePathState) {
     *match state {
       GameCreaturePathState::Walking => &mut self.walking,
@@ -37,7 +37,7 @@ impl GameCreaturePathsReport {
     } += 1;
   }
 
-  /// Returns how many creatures are in `state`.
+  /// Returns the number of creatures in `state`.
   pub fn get_count(&self, state: GameCreaturePathState) -> usize {
     match state {
       GameCreaturePathState::Walking => self.walking,
@@ -49,7 +49,7 @@ impl GameCreaturePathsReport {
     }
   }
 
-  /// Describes the counts and the search queue, as the panel says them.
+  /// Describes the counts and the search queue.
   pub fn describe(&self) -> Vec<String> {
     let counts: Vec<String> = GameCreaturePathState::ALL
       .into_iter()

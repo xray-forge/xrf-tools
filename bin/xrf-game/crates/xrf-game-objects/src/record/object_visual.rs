@@ -2,21 +2,22 @@ use std::sync::Arc;
 
 use xrf_game_archive::Archived;
 
-/// Visual row (`CSE_Visual::visual_name`): the model an object stands in, a creature's the one its body and look are
-/// read from. The spawn names it, a created creature's or item's section does (`visual`), and a picked specific
-/// character replaces a stalker's with its own (`CSE_ALifeTraderAbstract::set_specific_character`).
+/// Visual row (`CSE_Visual::visual_name`): the model an object is drawn with, and a creature's body is read from.
+///
+/// The spawn or the section names it. A specific character picked for a stalker replaces it
+/// (`CSE_ALifeTraderAbstract::set_specific_character`).
 #[derive(Clone, Debug, Eq, PartialEq, Archived)]
 pub struct ObjectVisual {
-  /// Model name in the meshes directory, without its extension, as `CSE_Visual::set_visual` keeps it; shared, so the
-  /// frames presentation draws from name it without copying.
+  /// Model name in the meshes directory, without its extension (`CSE_Visual::set_visual`); shared, so frames use it
+  /// without copying.
   pub name: Arc<str>,
 }
 
 impl ObjectVisual {
-  /// Extension a model name may carry, which `set_visual` drops.
+  /// Extension dropped from a model name.
   const EXTENSION: &'static str = ".ogf";
 
-  /// The visual of model `name` trimmed and without its extension; `None` for a name left empty.
+  /// Creates the visual of model `name`, trimmed and without its extension; `None` when nothing is left.
   pub fn of_name(name: &str) -> Option<Self> {
     let name: &str = name.trim();
     let stem: usize = name.len().saturating_sub(Self::EXTENSION.len());

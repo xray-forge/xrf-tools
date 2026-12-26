@@ -4,18 +4,18 @@ use xrf_logging::{LogFilter, LogLevels, LogSetup};
 
 use crate::bridge::log::game_logs::GameLogs;
 
-/// The bridge's own logging. Its standard output is the MCP protocol, so the process logger writes to standard error,
-/// which an MCP client keeps in its server log, and to `xrf-game-mcp.<UTC start>.<process>.log` beside the game's logs,
-/// which keeps the last `LogRun::KEPT_RUNS` of them. The name never starts with [`GameLogs::PREFIX`], so no read of the
-/// game's logs takes it. Without `RUST_LOG` it keeps warnings, with the bridge's own info and the logger's first line,
-/// which names the file.
+/// Logging of the bridge itself, whose standard output carries only the MCP protocol.
+///
+/// It writes to standard error, which an MCP client keeps in its server log, and to
+/// `xrf-game-mcp.<UTC start>.<process>.log` beside the game's logs, keeping the last `LogRun::KEPT_RUNS`. The name
+/// lacks `GameLogs::PREFIX`, so reads of the game's logs skip it.
 pub struct GameBridgeLogSetup;
 
 impl GameBridgeLogSetup {
   /// Log file name prefix, the bridge's executable name.
   pub const LOG_NAME: &'static str = "xrf-game-mcp";
 
-  /// Levels without `RUST_LOG`: warnings, and info from the bridge and from the logger naming its file.
+  /// Levels without `RUST_LOG`: warnings, plus info from the bridge and from the logger, which names its file.
   pub const DEFAULT_LEVELS: &'static str = "warn,xrf_logging=info,xrf_game_mcp=info";
 
   /// Installs the process logger at `RUST_LOG` or [`Self::DEFAULT_LEVELS`], before anything logs.
@@ -35,7 +35,7 @@ impl GameBridgeLogSetup {
       watches: None,
     };
 
-    // The logger holds its own handle to the log; the run itself only makes companion files, and the bridge has none.
+    // The logger holds its own handle, and the returned run only creates companion files, which the bridge has none of.
     setup.install();
   }
 }

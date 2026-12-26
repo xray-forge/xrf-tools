@@ -5,9 +5,7 @@ use crate::active::active_effects::ActiveEffects;
 use crate::definition::effect_definitions::EffectDefinitions;
 use crate::system::effect_event::EffectEvent;
 
-/// What effects read and write: the effects and attributes the game knows, the world's active effects and attribute
-/// rows, where events go, where instant changes to attributes other systems keep go for those systems to take, and the
-/// tick rows change on.
+/// Data that effects read and write. Instant changes to attributes of other systems go to `changes` for those systems.
 pub struct EffectsContext<'a> {
   pub definitions: &'a EffectDefinitions,
   pub registry: &'a AttributeRegistry,

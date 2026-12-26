@@ -6,15 +6,15 @@ use xrf_game_state::{GameCommand, GameWorldCommand};
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `spawn` takes: the section of the creature to create.
+/// Arguments of `spawn`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameSpawnArguments {
   /// The monster's or stalker's section
   pub(crate) section: String,
 }
 
-/// `spawn <section>`, X-Ray's `g_spawn`: creates a monster or stalker online ahead of the player through the loop,
-/// recorded and refused during replays.
+/// `spawn <section>`, X-Ray's `g_spawn`: creates a monster or stalker online ahead of the player. Goes through the
+/// loop, so it is recorded, and refused during replays.
 pub(crate) struct GameSpawnCommand;
 
 impl CommandDeclaration for GameSpawnCommand {

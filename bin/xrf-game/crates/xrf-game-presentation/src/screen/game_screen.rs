@@ -10,14 +10,12 @@ use crate::screen::game_player_frame::GamePlayerFrame;
 use crate::screen::game_player_window::GamePlayerWindow;
 use crate::screen::game_search_window::GameSearchWindow;
 
-/// A player's screen open over the game with what it needs while it is, one at a time, as X-Ray's actor menu shows one
-/// mode at a time.
+/// Player's screen open over the game with its subscriptions. Only one is open at a time, as in X-Ray's actor menu.
 #[derive(Debug)]
 pub(crate) enum GameScreen {
-  /// The player's own inventory.
+  /// Player's own inventory.
   Inventory,
-  /// A box or a body searched beside the player's inventory (X-Ray's dead body search mode), its model subscribed to
-  /// while it is searched.
+  /// Search of a box or a body beside the player's inventory, X-Ray's dead body search mode.
   Search {
     holder: ObjectId,
     model: LoopSubscription<Option<GameSearchModel>>,
@@ -35,9 +33,10 @@ impl GameScreen {
     }
   }
 
-  /// Returns whether the screen can no longer stay open: a search once its read refuses the holder, out of reach
-  /// (X-Ray's `CUIActorMenu::CheckDistance`) or by the search rule; one whose subscription the loop has yet to take
-  /// stays.
+  /// Returns whether the screen must close: a search whose holder is out of reach (X-Ray's
+  /// `CUIActorMenu::CheckDistance`) or refused by the search rule.
+  ///
+  /// A search the loop has not subscribed yet stays open.
   pub(crate) fn is_gone(&self) -> bool {
     match self {
       Self::Inventory => false,
@@ -45,8 +44,7 @@ impl GameScreen {
     }
   }
 
-  /// Creates the screen's window beside what the player `carried`, items pictured as `frame` lends them; `None` while
-  /// a search has no model of its holder.
+  /// Creates the screen's window beside what the player `carried`, or `None` while a search has no model of its holder.
   pub(crate) fn create_window(
     &self,
     carried: &GameInventoryModel,

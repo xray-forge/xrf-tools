@@ -5,23 +5,22 @@ use crate::console::devtools_filter::DevtoolsFilter;
 use crate::console::devtools_log::DevtoolsLog;
 use crate::console::devtools_log_scroll::DevtoolsLogScroll;
 
-/// Console drawer rendering of a `DevtoolsLog`: the filter row with its shortcuts and the shown rows, plus whether the
-/// filter field has the keyboard and where the rows are asked to scroll.
+/// View of a `DevtoolsLog` in the drawer: the filter row with its shortcuts, and the shown rows.
 #[derive(Debug, Default)]
 pub(crate) struct DevtoolsLogView {
   is_filtering: bool,
-  /// Scroll asked since the rows were last drawn.
+  /// Scroll requested since the rows were last drawn.
   scroll: Option<DevtoolsLogScroll>,
 }
 
 impl DevtoolsLogView {
-  /// Filter shortcuts with Control while the drawer is open: lower the minimum level, toggle answers-only, and move the
+  /// Shortcuts with Control while the drawer is open: lower the minimum level, toggle answers only, and move the
   /// keyboard to or from the filter field.
   const LEVEL_KEY: egui::Key = egui::Key::L;
   const ANSWERS_KEY: egui::Key = egui::Key::O;
   const TEXT_KEY: egui::Key = egui::Key::F;
 
-  /// Returns whether the filter field has the keyboard, so line keys (Tab, Up, Down, Enter) are not taken for the line.
+  /// Returns whether the filter field has the keyboard, so that the line does not take Tab, Up, Down and Enter.
   pub(crate) fn is_filtering(&self) -> bool {
     self.is_filtering
   }
@@ -36,14 +35,13 @@ impl DevtoolsLogView {
     self.is_filtering = false;
   }
 
-  /// Asks the rows to scroll as they are next drawn.
+  /// Requests `scroll` for the next draw of the rows.
   pub(crate) fn scroll(&mut self, scroll: DevtoolsLogScroll) {
     self.scroll = Some(scroll);
   }
 
-  /// Handles the shortcuts before any field: Control+L lowers `log`'s minimum level, Control+O toggles answers-only,
-  /// Control+F moves the keyboard to or from the filter field, and the keys of each `DevtoolsLogScroll` scroll the rows
-  /// with the keyboard left where it is.
+  /// Takes the shortcuts before any field: Control+L lowers `log`'s minimum level, Control+O toggles answers only,
+  /// Control+F moves the keyboard to or from the filter field, and each `DevtoolsLogScroll` key scrolls the rows.
   pub(crate) fn take_keys(&mut self, log: &mut DevtoolsLog, ui: &mut egui::Ui) {
     let [is_level, is_answers, is_text]: [bool; 3] = [Self::LEVEL_KEY, Self::ANSWERS_KEY, Self::TEXT_KEY]
       .map(|key| ui.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, key)));
@@ -67,8 +65,8 @@ impl DevtoolsLogView {
     }
   }
 
-  /// Draws the filter row over `log`: minimum level and kinds, each clickable like its shortcut, the text field, and a
-  /// shortcut hint.
+  /// Draws the filter row of `log`: the minimum level and the kinds, both clickable, the text field and a shortcut
+  /// hint.
   pub(crate) fn show_filter_row(&mut self, log: &mut DevtoolsLog, ui: &mut egui::Ui) {
     let hint: egui::Color32 = ui.visuals().weak_text_color();
     let filter: DevtoolsFilter = log.get_filter().clone();
@@ -116,7 +114,7 @@ impl DevtoolsLogView {
       }
 
       if self.is_filtering {
-        // Enter gives the keyboard back to the line, the filter kept.
+        // Enter returns the keyboard to the line and keeps the filter.
         if field.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter)) {
           self.is_filtering = false;
         } else {
@@ -132,8 +130,7 @@ impl DevtoolsLogView {
     });
   }
 
-  /// Draws `log`'s shown entries in a bottom-anchored scroll `height` high, scrolled as asked, laying out only visible
-  /// rows.
+  /// Draws `log`'s shown entries in a scroll `height` high, anchored to its bottom, laying out only the visible rows.
   pub(crate) fn show_rows(&mut self, log: &DevtoolsLog, ui: &mut egui::Ui, height: f32) {
     let row_height: f32 = ui.text_style_height(&egui::TextStyle::Monospace);
     let row_step: f32 = row_height + ui.spacing().item_spacing.y;
@@ -145,7 +142,7 @@ impl DevtoolsLogView {
       .max_height(height)
       .stick_to_bottom(true)
       .auto_shrink([false, false])
-      // Asked scrolls land at once, so a key held down moves a page each time it repeats.
+      // Not animated, so a held key moves one page each time it repeats.
       .animated(false)
       .show_rows(ui, row_height, log.count_shown(), |ui, rows| {
         ui.scroll_with_delta(egui::vec2(0.0, scrolled));
@@ -163,8 +160,8 @@ impl DevtoolsLogView {
       });
   }
 
-  /// Returns a row colour from the style: errors and failures in the error colour, warnings in the warning colour,
-  /// debug weak, entered lines strong, others as text.
+  /// Returns the row colour of `kind`: the style's error colour for errors and failures, its warning colour for
+  /// warnings, weak for debug, strong for entered lines, and the text colour otherwise.
   fn get_color(visuals: &egui::Visuals, kind: &DevtoolsEntryKind) -> egui::Color32 {
     match kind {
       DevtoolsEntryKind::Log {

@@ -6,14 +6,14 @@ use crate::definition::creature_condition::CreatureCondition;
 use crate::definition::creature_health_kind::CreatureHealthKind;
 use crate::definition::skin_armor::SkinArmor;
 
-/// How creatures of a sort take hits, bleed and heal.
+/// Way a sort of creature takes hits, bleeds and heals.
 #[derive(Clone, Debug, Default, Definition, PartialEq, Serialize)]
 #[definition(kind = CreatureHealthKind)]
 pub struct CreatureHealthDefinition {
-  /// What hits, wounds and time do to its health.
+  /// Effect of hits, wounds and time on health.
   pub condition: CreatureCondition,
-  /// How hits count on each of its bones.
+  /// Effect of hits on each bone.
   pub hit_scales: BoneHitScales,
-  /// Its hide, which every bullet meets; without it, bullets strike it whole.
+  /// Hide that every bullet meets. Without it, bullets strike with their whole power.
   pub skin: Option<SkinArmor>,
 }

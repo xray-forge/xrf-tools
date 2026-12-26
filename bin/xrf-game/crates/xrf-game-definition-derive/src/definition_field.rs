@@ -6,7 +6,7 @@ use syn::{Error, Field, LitStr, Type, TypePath};
 use crate::definition_help::read_help;
 use crate::definition_literal::DefinitionLiteral;
 
-/// A field's `#[field(..)]`, each key as given.
+/// Keys of a field's `#[field(..)]`.
 #[derive(Default)]
 struct FieldAttribute {
   default: Option<DefinitionLiteral>,
@@ -17,7 +17,7 @@ struct FieldAttribute {
   unit: Option<LitStr>,
 }
 
-/// Describes one field of a definition: its schema, from its name, doc, type and `#[field(..)]`.
+/// Expands a field's schema from its name, doc comment, type and `#[field(..)]`.
 pub(crate) fn describe_field(field: &Field) -> syn::Result<TokenStream> {
   let model: TokenStream = quote!(::xrf_game_definition);
   let ident: &Ident = field.ident.as_ref().expect("named fields");
@@ -61,7 +61,7 @@ pub(crate) fn describe_field(field: &Field) -> syn::Result<TokenStream> {
   Ok(schema)
 }
 
-/// Writes one end of a field's bounds: `included`, or `excluded` for one the number may not reach.
+/// Expands one end of a field's bounds, from the key that includes it or the key that excludes it.
 fn expand_bound(
   field: &Field,
   included: Option<DefinitionLiteral>,
@@ -88,7 +88,7 @@ fn expand_bound(
   })
 }
 
-/// Reads `#[field(..)]`; no key is given where there is none.
+/// Reads the keys of `#[field(..)]`, all empty when the attribute is missing.
 fn read_attribute(field: &Field) -> syn::Result<FieldAttribute> {
   let mut attribute: FieldAttribute = FieldAttribute::default();
 
@@ -125,7 +125,7 @@ fn read_attribute(field: &Field) -> syn::Result<FieldAttribute> {
   Ok(attribute)
 }
 
-/// Whether `ty` is an `Option` or a `Vec`.
+/// Returns whether `ty` is an `Option` or a `Vec`.
 fn is_wrapped(ty: &Type) -> bool {
   matches!(ty, Type::Path(TypePath { qself: None, path, .. }) if path
     .segments

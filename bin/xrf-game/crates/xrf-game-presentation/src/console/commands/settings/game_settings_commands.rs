@@ -5,15 +5,16 @@ use crate::console::commands::settings::game_settings_list_command::GameSettings
 use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
 use crate::console::game_console_family::GameConsoleFamily;
 
-/// Console commands over the settings store: listing and saving the settings, and key bindings. A setting itself is
-/// shown and set by its dotted path, as `input.sensitivity 0.004`.
+/// Console commands that list and save settings and bind keys.
+///
+/// A single setting is shown or set by its dotted path, as `input.sensitivity 0.004`.
 pub(crate) struct GameSettingsCommands;
 
 impl GameSettingsCommands {
-  /// The settings group's name: its verbs list and save them.
+  /// Name of the settings group.
   pub(crate) const SETTINGS: &'static str = "settings";
 
-  /// Registers settings commands.
+  /// Registers the settings commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::of::<GameSettingsListCommand>());
     registry.register(ConsoleCommand::of::<GameSettingsSaveCommand>());

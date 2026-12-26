@@ -7,7 +7,7 @@ use xrf_math::glam::Vec3;
 
 use crate::read::game_read::GameRead;
 
-/// `status` read: the game state the bridge status reports.
+/// Read of `status`: the state the bridge status reports.
 pub struct GameStatusRead;
 
 impl GameRead for GameStatusRead {

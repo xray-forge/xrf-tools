@@ -8,14 +8,15 @@ use crate::item::item_usage::ItemUsage;
 use crate::item::item_use::ItemUse;
 
 impl InventoryMut<'_> {
-  /// `owner` takes one use of `item` once `hooks`' `inventory.use` guard lets it, as `CEatableItem::UseBy` counts it
-  /// down: the item's condition falls to the uses left, and a spent item whose definition removes it leaves its place
-  /// and the hand and is released, as `CInventory::Eat` drops it to be destroyed. What the use does to the owner is the
-  /// caller's to apply, by the section answered.
+  /// Takes one use of `item` by `owner`, if the `inventory.use` guard allows it (`CEatableItem::UseBy`).
+  ///
+  /// The condition of the item falls to the uses left. A spent item that its definition removes is released
+  /// (`CInventory::Eat`). The caller applies the effects of the section returned.
   ///
   /// # Errors
   ///
-  /// Refuses what `Inventory::check_use` refuses, and a use the guard refuses, leaving the item as it was.
+  /// Refuses everything that `Inventory::check_use` refuses, and a use the guard refuses. The item then stays
+  /// unchanged.
   pub fn use_item(
     &mut self,
     registry: &mut ObjectRegistry,

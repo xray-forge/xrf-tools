@@ -1,18 +1,18 @@
 /// System of the simulate phase, in step order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SimulateSystem {
-  /// The sounds of the materials player movement met.
+  /// Sounds of the materials movers' steps, jumps and landings met.
   Sound,
-  /// The level's physics bodies.
+  /// Physics bodies of the level.
   Physics,
   /// Game time.
   Time,
-  /// A-Life's switch, schedule and hooks.
+  /// Online switching, offline updates and hooks of A-Life.
   Alife,
-  /// The visuals objects near the player will need online, read ahead on the game's pool.
+  /// Visuals that objects near the player will need online, read ahead on the game's pool.
   ReadAhead,
-  /// The cycle each walking creature plays.
+  /// Motions of creatures.
   Animation,
-  /// The bodies of creatures come online.
+  /// Bodies of creatures that come online.
   Body,
 }

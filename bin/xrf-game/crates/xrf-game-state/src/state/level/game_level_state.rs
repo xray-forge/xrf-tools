@@ -5,27 +5,25 @@ use xrf_game_movement::MovementLadder;
 use xrf_game_navigation::{Crowd, NavigationGrid};
 use xrf_physics::PhysicsWorld;
 
-/// Played level as the simulation steps it, rebuilt per level: its name, physics world, the obstacles online objects
-/// stand as in it, game graph level (`None` when the graph has no vertices on it), navigation grid, crowd, ladders and
-/// how many levels the game entered before it.
+/// Played level as the simulation steps it, rebuilt on every level change.
 #[derive(Debug)]
 pub struct GameLevelState {
-  /// The level's name in the tree and the game graph, which a save names its level by beside its identity and a
-  /// recording keeps a level change by.
+  /// Name of the level in the tree and the game graph. A save names its level by it and the identity, and a recording
+  /// names a level change by it.
   pub name: String,
   pub physics: PhysicsWorld,
-  /// The bodies online props and creatures stand as in the physics world, made what the registry stands each step.
+  /// Bodies of online props and creatures in the physics world, updated from the registry each step.
   pub obstacles: Obstacles,
   pub graph_level: Option<u8>,
-  /// The level's AI map, read-only; `None` for a level without one, whose creatures stand.
+  /// AI map of the level, read-only; `None` for a level without one, where creatures stand still.
   pub navigation_grid: Option<NavigationGrid>,
-  /// Where every living creature stood as the tick began, gathered anew each tick.
+  /// Positions of all living creatures at the start of the tick, gathered each tick.
   pub crowd: Crowd,
-  /// The level's identity, the hash of its AI map, which a save names its level by.
+  /// Hash of the level's AI map, by which a save names its level.
   pub identity: u64,
-  /// The level's ladders from its climbable objects, read-only.
+  /// Ladders from the level's climbable objects, read-only.
   pub ladders: Arc<[MovementLadder]>,
-  /// Levels the game entered before this one, 0 on the level it started on; set as the level is entered, so a frame
-  /// tells presentation a level change even back to the same level.
+  /// Number of levels the game entered before this one, 0 on the first. It lets presentation see a level change even
+  /// back to the same level.
   pub entered: u32,
 }

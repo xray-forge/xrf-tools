@@ -15,12 +15,12 @@ use crate::console::commands::weapon::game_weapon_reload_command::GameWeaponRelo
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// Console commands for firearms: the player's drawn one, shown as it stands between two ticks or worked as its keys
-/// do, and a creature's attack. Acts go through the loop, so they are recorded, replayed and refused during replays.
+/// Console commands for the player's drawn firearm and a creature's attack. Actions go through the loop, so they are
+/// recorded, and refused during replays.
 pub(crate) struct GameWeaponCommands;
 
 impl GameWeaponCommands {
-  /// The weapon group's name: `weapon` shows the drawn firearm, its verbs work it.
+  /// Name of the weapon command group.
   pub(crate) const WEAPON: &'static str = "weapon";
 
   /// Registers weapon commands.
@@ -37,7 +37,7 @@ impl GameWeaponCommands {
     registry.register(ConsoleCommand::of::<GameAttackCommand>());
   }
 
-  /// Sends the player's weapon `command` to the loop, answering `done` once a tick takes it.
+  /// Sends the player's weapon `command` to the loop, and answers `done` once a tick takes it.
   pub(crate) fn send(line: &mut GameServerLine<'_>, command: WeaponCommand, done: &str) -> ConsoleReply {
     let Some(player) = line.find_player() else {
       return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_PLAYER));

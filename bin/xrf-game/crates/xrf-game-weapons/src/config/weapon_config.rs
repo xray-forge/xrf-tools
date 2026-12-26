@@ -11,53 +11,54 @@ use crate::definition::weapon_misfire::WeaponMisfire;
 use crate::definition::weapon_muzzle::WeaponMuzzle;
 use crate::definition::weapon_sounds::WeaponSounds;
 
-/// Everything of a firearm the game runs it by, made of its definition: angles in radians, rates in seconds a shot.
+/// Runtime values of a firearm, made from its definition. Angles are in radians and fire rates in seconds a shot.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct WeaponConfig {
   pub kind: WeaponKind,
-  /// The name of the hud it is drawn by.
+  /// Name of the hud that draws the weapon.
   pub hud: String,
-  /// Seconds between shots, and in a burst of two or more or a cycled-down start.
+  /// Seconds between shots, normally and at the burst rate.
   pub shot_time: f32,
   pub mode_shot_time: f32,
   /// Whether the first shots of a burst fire at the burst rate.
   pub is_cycle_down: bool,
-  /// Shots a trigger pull fires in each mode, -1 for automatic; empty for a weapon of one mode.
+  /// Shots a trigger pull fires in each mode, -1 for automatic. Empty for a weapon with one mode.
   pub fire_modes: Vec<i8>,
-  /// Rounds a full magazine holds.
+  /// Rounds in a full magazine.
   pub magazine_size: u16,
-  /// Ammo sections it loads, its first the one a new weapon takes.
+  /// Ammo sections the weapon loads. A new weapon takes the first.
   pub ammo_classes: Vec<String>,
   pub misfire: WeaponMisfire,
-  /// Condition the first shot of a pull wears off, and each one after.
+  /// Condition lost by the first shot of a pull, and by each later one.
   pub condition_shot_dec: f32,
   pub condition_queue_shot_dec: f32,
-  /// Whether a shotgun opens, loads a cartridge at a time and closes, and closes an action opened empty after its
-  /// first cartridge.
+  /// Whether a shotgun opens, loads one cartridge at a time and closes, and whether an action opened empty closes after
+  /// its first cartridge.
   pub is_tri_state_reload: bool,
   pub is_empty_close: bool,
-  /// The addons it takes, and the bones of its model they show.
+  /// Addons the weapon takes, and the model bones they show.
   pub addons: WeaponAddons,
-  /// Whether it aims down the sights.
+  /// Whether the weapon aims down the sights.
   pub is_zoom_enabled: bool,
-  /// Seconds the hands take toward the sights and back, about two fifths of the way in that time.
+  /// Seconds the hands take to cover about 0.4 of the way to the sights or back.
   pub aim_hands_time: f32,
-  /// Degrees the first-person lens sees vertically while it is drawn.
+  /// Vertical field of view of the first-person lens while the weapon is drawn, in degrees.
   pub hud_field_of_view: f32,
-  /// The motion mark a reload fills the magazine at; `None` for the first mark the reload motion reaches, else its end.
+  /// Motion mark at which a reload fills the magazine. `None` takes the first mark the reload motion reaches, else its
+  /// end.
   pub reload_mark: Option<String>,
-  /// Whether its model shows the rounds left, whose `lmg_reload` mark then only shows them.
+  /// Whether the model shows the rounds left. Its `lmg_reload` mark then shows them and loads nothing.
   pub has_bullet_bones: bool,
   pub sounds: WeaponSounds,
   pub muzzle: WeaponMuzzle,
   pub ballistics: WeaponBallistics,
-  /// How its shots climb the view from the hip, and while aiming.
+  /// View recoil from the hip, and while aiming.
   pub recoil: CameraRecoil,
   pub zoom_recoil: CameraRecoil,
 }
 
 impl WeaponConfig {
-  /// Makes the firearm `weapon` defines.
+  /// Creates the runtime values of the firearm that `weapon` defines.
   pub fn of_definition(weapon: &DefinedWeapon) -> Self {
     let definition: &WeaponDefinition = &weapon.definition;
     let shot_time: f32 = 60.0 / definition.fire.rate;
@@ -97,20 +98,21 @@ impl WeaponConfig {
     }
   }
 
-  /// Shots a pull fires in mode `index`, -1 for automatic: a weapon listing no modes keeps `CWeaponMagazined`'s endless
-  /// queue (`WEAPON_ININITE_QUEUE`).
+  /// Returns the shots a pull fires in mode `index`, -1 for automatic. A weapon without modes is automatic, X-Ray's
+  /// `WEAPON_ININITE_QUEUE`.
   pub fn get_queue_size(&self, index: u8) -> i8 {
     self.fire_modes.get(usize::from(index)).copied().unwrap_or(-1)
   }
 
-  /// The mode a weapon is made in, the last listed (`m_iCurFireMode = ModesCount - 1`).
+  /// Returns the mode of a new weapon, the last one listed (`m_iCurFireMode = ModesCount - 1`).
   pub fn get_start_fire_mode(&self) -> u8 {
     u8::try_from(self.fire_modes.len().saturating_sub(1)).unwrap_or(u8::MAX)
   }
 
-  /// Seconds the next shot waits once `fired` shots of a pull in a mode firing `queue` shots have gone: the burst rate
-  /// for bursts of two or more, and for a cycled-down weapon's opening shots short of its longest burst
-  /// (`cycleDownCheck`).
+  /// Returns the seconds before the next shot, after `fired` shots of a pull in a mode of `queue` shots.
+  ///
+  /// The burst rate applies to bursts of two or more, and to the opening shots of a cycle-down weapon until one short
+  /// of its longest burst (`cycleDownCheck`).
   pub fn get_shot_time(&self, queue: i8, fired: u32) -> f32 {
     let longest: i8 = self.fire_modes.iter().copied().max().unwrap_or(0);
     let is_cycled_down: bool = self.is_cycle_down && longest > 1 && i64::from(fired) < i64::from(longest) - 1;
@@ -122,7 +124,7 @@ impl WeaponConfig {
     }
   }
 
-  /// Condition shot number `shot` of a pull wears off, `CWeaponMagazined::GetWeaponDeterioration`.
+  /// Returns the condition lost by shot number `shot` of a pull, as X-Ray's `CWeaponMagazined::GetWeaponDeterioration`.
   pub fn get_wear(&self, shot: u32) -> f32 {
     if shot == 1 {
       self.condition_shot_dec
@@ -131,8 +133,8 @@ impl WeaponConfig {
     }
   }
 
-  /// The addon bones of its first-person model shown or hidden, in the order `CWeapon::UpdateHUDAddonsVisibility` sets
-  /// them.
+  /// Returns the shown and hidden addon bones of the first-person model, in the order of X-Ray's
+  /// `CWeapon::UpdateHUDAddonsVisibility`.
   pub fn list_addon_bones(&self) -> Vec<WeaponBoneVisibility> {
     // todo: Weapons carry no attached addons yet, so every attachable addon counts as detached.
     self.addons.list_bones(|_| false)

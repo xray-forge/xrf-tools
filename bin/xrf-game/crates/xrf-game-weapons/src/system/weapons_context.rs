@@ -9,15 +9,12 @@ use crate::hooks::weapon_hooks::WeaponHooks;
 use crate::inventory::holder_inventory::HolderInventory;
 use crate::state::weapon_stores::WeaponStores;
 
-/// What a firearms step reads and writes: the configs, the game's difficulty and the player whose shots it picks the
-/// hit power of, the commands given, the firearms' stores, the views recoil turns, the registry's weapon, item and ammo
-/// rows, the game's random streams, the holders' inventory (their hands, what they carry and the boxes made for them),
-/// the hooks, and the events, sounds and shots it hands on.
+/// Data that a step of the firearms reads and writes, with the events, sounds and shots it produces.
 pub struct WeaponsContext<'a> {
   pub configs: &'a WeaponConfigs,
   pub difficulty: Difficulty,
   pub player: ObjectId,
-  /// The commands each creature is given this step, in order; those to a creature that is no holder go nowhere.
+  /// Commands for each creature in this step, in order. Commands to a creature that is no holder are ignored.
   pub commands: &'a OrderedMap<ObjectId, Vec<WeaponCommand>>,
   pub stores: &'a mut WeaponStores,
   pub views: &'a mut Store<ViewState, Online>,

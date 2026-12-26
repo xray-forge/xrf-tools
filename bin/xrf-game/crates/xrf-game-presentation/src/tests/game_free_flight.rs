@@ -26,12 +26,12 @@ fn flies_where_it_faces_for_as_long_as_a_key_is_held() {
     start + Duration::from_secs(2),
   );
 
-  // Two seconds held at 10 m/s, then standing however long after.
+  // Two seconds held at 10 m/s, then standing.
   assert_near(
     flight.get_camera(start + Duration::from_secs(9)).position,
     Vec3::new(0.0, 0.0, 20.0),
   );
-  // Read for an instant before its last change, it stands at that change.
+  // A time before the last change returns the pose at that change.
   assert_near(flight.get_camera(start).position, Vec3::new(0.0, 0.0, 20.0));
 }
 

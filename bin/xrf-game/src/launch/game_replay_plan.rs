@@ -6,22 +6,20 @@ use xrf_game_server::{GameLoadRequest, GameLoadSource, GameRecordingHeader, Game
 
 use crate::launch::game_replay_mode::GameReplayMode;
 
-/// A recording the command line replays (`replay` or `verify`): the file, what the replay does beside stepping it, and
-/// whether its ticks step back to back, as `verify`'s always do. Its spawn, seed, rules and mode are the recording's,
-/// so the plan names none.
+/// Replay of a recording (`replay` or `verify`). The recording gives the spawn, seed, rules and mode.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameReplayPlan {
-  /// Recording replayed.
+  /// Recording file.
   pub file: PathBuf,
-  /// What the replay does beside stepping the recording.
+  /// Work done beside stepping the recording.
   pub mode: GameReplayMode,
-  /// Whether the replay's ticks step back to back rather than each at its instant (`--fast-forward`).
+  /// Whether ticks step back to back instead of at the game's rate: `--fast-forward`, and always for `verify`.
   pub is_fast_forward: bool,
 }
 
 impl GameReplayPlan {
-  /// Returns the load request of this replay on `tree`: the game its recording's header names, ending the run at the
-  /// recording's end when `is_exit_at_end`, held from its start when `is_paused`.
+  /// Returns the load request of this replay on `tree`, with the game that the recording's header names. The run ends
+  /// with the recording when `is_exit_at_end`, and starts held when `is_paused`.
   ///
   /// # Errors
   ///

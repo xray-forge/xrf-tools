@@ -20,9 +20,8 @@ use crate::scene::inventory_scene::InventoryScene;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::search::holder_search::HolderSearch;
 
-/// A change of every owner's inventory at `tick`, X-Ray's `CInventory` rules writing the world's `InventoryStores`
-/// with the tree's configs: taking, giving, moving, dropping and activating items, and placing what owners brought
-/// online hold. Reads go through [`Self::get`].
+/// Change of the owners' inventories at `tick`, by the rules of X-Ray's `CInventory`: taking, giving, moving, dropping
+/// and activating items, and placing the items of owners brought online. [`Self::get`] gives read access.
 #[derive(Debug)]
 pub struct InventoryMut<'a> {
   pub config: &'a InventoryConfig,
@@ -32,18 +31,19 @@ pub struct InventoryMut<'a> {
 }
 
 impl<'a> InventoryMut<'a> {
-  /// How far an owner's eye reaches an item it takes, in metres: the engine's pickup ray range and its call-of-duty
-  /// pickup's distance (`Actor.cpp`, `Actor_Feel.cpp`).
+  /// Greatest distance from an owner's eye to an item it takes, in metres. X-Ray uses it for the pickup ray and the
+  /// call-of-duty pickup (`Actor.cpp`, `Actor_Feel.cpp`).
   pub const PICKUP_REACH: f32 = 2.0;
 
-  /// How far ahead of an owner's eye it lets a dropped item go, in metres, to lie under there while items have no
-  /// bodies to throw (owner's call).
+  /// Distance ahead of an owner's eye at which it drops an item, in metres. The item then lies on the ground below,
+  /// because items have no physics bodies to throw.
   pub const DROP_AHEAD: f32 = 0.5;
 
-  /// Metres over its feet an owner without an eye lets an item go, clear of a floor the feet stand a little under.
+  /// Height above its feet from which an owner without an eye drops an item, in metres. It clears a floor that the feet
+  /// stand slightly under.
   const DROP_HEIGHT: f32 = 1.0;
 
-  /// A read of the inventory as it stands.
+  /// Returns read access to the current rows.
   pub fn get(&self) -> Inventory<'_> {
     Inventory {
       config: self.config,
@@ -52,7 +52,7 @@ impl<'a> InventoryMut<'a> {
     }
   }
 
-  /// The same change, lent on for a shorter while.
+  /// Returns the same change borrowed for a shorter time.
   pub fn reborrow(&mut self) -> InventoryMut<'_> {
     InventoryMut {
       config: self.config,
@@ -62,15 +62,16 @@ impl<'a> InventoryMut<'a> {
     }
   }
 
-  /// Applies `owner`'s inventory `command` to the rows and `scene`'s registry: an owner with an eye in its world takes
-  /// only within its reach, and searches a box or a body only within `Inventory::SEARCH_REACH` its hooks let; a dropped
-  /// item lands on the ground ahead of the eye, or at an owner's feet without one. Returns the use a `Use` or
-  /// `UseQuick` found usable now, which the game makes at its next tick, as the item's effects are its own; `None` for
-  /// other commands.
+  /// Applies `command` of `owner` to the rows and the registry of `scene`. For a `Use` or `UseQuick` that is possible
+  /// now, it returns the use, which the game makes at its next tick.
+  ///
+  /// An owner with an eye takes items only within [`Self::PICKUP_REACH`], and searches only within
+  /// [`Inventory::SEARCH_REACH`] and where the hooks allow. A dropped item lands on the ground ahead of the eye, or at
+  /// the feet of an owner without one.
   ///
   /// # Errors
   ///
-  /// Refuses an id naming no object, an item out of reach, and what the command's own rule refuses.
+  /// Refuses an id that names no object, an item out of reach, and everything the command's own rule refuses.
   pub fn apply(
     &mut self,
     owner: ObjectId,
@@ -84,7 +85,7 @@ impl<'a> InventoryMut<'a> {
       InventoryCommand::Take { item } => {
         let item: ObjectId = find_id(item)?;
 
-        // Out of another holder, which the owner must be able to search.
+        // The item is in another holder, which the owner must be able to search.
         if let Some(holder) = scene.registry.get_parent(item).filter(|holder| *holder != owner) {
           return self
             .take_from(scene, HolderSearch { owner, holder }, item)
@@ -137,7 +138,7 @@ impl<'a> InventoryMut<'a> {
         self.drop_ahead(scene, owner, item, true).map(|()| None)
       }
       InventoryCommand::Activate { slot } => self.activate(scene.registry, owner, slot).map(|_| None),
-      // The item's effects are the game's, so a use is only checked here and made by `use_item` at the next tick.
+      // The game applies the item's effects, so the use is only checked here. `use_item` makes it at the next tick.
       InventoryCommand::Use { item } => {
         let item: ObjectId = find_id(item)?;
 
@@ -154,14 +155,14 @@ impl<'a> InventoryMut<'a> {
     }
   }
 
-  /// `owner` takes `item` from the world, `CInventory::Take` after `CanTakeItem`: the registry hands it to the owner,
-  /// online or offline with it, and an online one is placed by the item's rules, the actor taking a slotted item in
-  /// hand when none is. Answers where it stands; `None` for an offline owner, whose items stand nowhere until it
-  /// comes online.
+  /// Gives `item` from the world to `owner` and returns its place (`CInventory::Take`, `CanTakeItem`).
+  ///
+  /// An online item is placed by its rules, and the actor takes a slotted item into an empty hand. The result is `None`
+  /// for an offline owner, whose items have no place until it comes online.
   ///
   /// # Errors
   ///
-  /// Refuses an item another holds or the section forbids, an owner that keeps no inventory, and a stalker past its
+  /// Refuses an item held by another or forbidden by its section, an owner without an inventory, and a stalker over its
   /// weight.
   pub fn take(
     &mut self,
@@ -172,7 +173,7 @@ impl<'a> InventoryMut<'a> {
     let read: Inventory<'_> = self.get();
     let kind: InventoryOwner = Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
 
-    // An object of no item section is refused before who holds it is asked.
+    // An object without an item section is refused before its holder is checked.
     read.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
 
     match registry.get_parent(item) {
@@ -196,14 +197,14 @@ impl<'a> InventoryMut<'a> {
     )
   }
 
-  /// Makes a new item of `section` in `owner`'s hands, as `alife():create` with a parent spawns one: made where its
-  /// owner stands and filled as every made item is ([`ItemDefinitions::fill_made`]), held, and with an online owner
-  /// online and placed by `Take`'s rules; an offline owner's item stands nowhere until its owner comes online. Answers
-  /// the new item.
+  /// Creates a new item of `section` in the hands of `owner` and returns it, as `alife():create` with a parent does.
+  ///
+  /// [`ItemDefinitions::fill_made`] fills its rows. The item of an online owner is online and placed as by
+  /// [`Self::take`], and that of an offline owner has no place until the owner comes online.
   ///
   /// # Errors
   ///
-  /// Refuses a section that makes no inventory item, an owner that keeps no inventory, and a registry out of ids.
+  /// Refuses a section that makes no inventory item, an owner without an inventory, and a registry out of ids.
   pub fn give(
     &mut self,
     registry: &mut ObjectRegistry,
@@ -227,13 +228,12 @@ impl<'a> InventoryMut<'a> {
     Ok(item)
   }
 
-  /// Makes `rounds` rounds of ammo `section` in `owner`'s hands as [`Self::give`] makes items, boxed as
-  /// `spawnAmmoForObject` boxes them: full boxes of the section's `box_size`, then one holding the rest. Answers the
-  /// boxes made, none for no rounds.
+  /// Creates `rounds` rounds of ammo `section` in the hands of `owner` and returns the boxes, as X-Ray's
+  /// `spawnAmmoForObject`. The boxes hold `box_size` rounds each, and the last one the rest.
   ///
   /// # Errors
   ///
-  /// Refuses as [`Self::give`] does, and a section boxing no rounds.
+  /// Refuses as [`Self::give`] does, and a section without a box size.
   pub fn give_rounds(
     &mut self,
     registry: &mut ObjectRegistry,
@@ -262,8 +262,8 @@ impl<'a> InventoryMut<'a> {
     Ok(boxes)
   }
 
-  /// Places every item `owner` holds that stands nowhere yet, in the order the registry gives them, as an owner coming
-  /// online takes its children; the actor takes the first slotted one in hand. Answers how many it placed.
+  /// Places every item of `owner` that has no place yet, in the registry's order, and returns how many it placed. The
+  /// actor takes the first slotted one in hand.
   pub fn place_held(&mut self, registry: &ObjectRegistry, owner: ObjectId) -> usize {
     let Some(kind): Option<InventoryOwner> = Inventory::find_owner(registry, owner) else {
       return 0;
@@ -281,7 +281,7 @@ impl<'a> InventoryMut<'a> {
     unplaced.len()
   }
 
-  /// Places what every owner the registry brought online holds, in `lifecycle`'s order.
+  /// Places the items of every owner that came online, in the order of `lifecycle`, and returns how many it placed.
   pub fn place_online(&mut self, registry: &ObjectRegistry, lifecycle: &ObjectLifecycle) -> usize {
     lifecycle
       .get_online()
@@ -290,13 +290,14 @@ impl<'a> InventoryMut<'a> {
       .sum()
   }
 
-  /// Moves `item`, which `owner` holds, to `place`: `CInventory::Slot`, `Belt` or `Ruck` as the UI asks them, the item
-  /// only to its own slot. A slotted item reaching an empty hand is taken in hand; one leaving the hand leaves it
-  /// empty.
+  /// Moves `item`, which `owner` holds, to `place` (`CInventory::Slot`, `Belt`, `Ruck`).
+  ///
+  /// An item fits only its own slot. A slotted item is taken into an empty hand, and moving the item in hand empties
+  /// it.
   ///
   /// # Errors
   ///
-  /// Refuses an item `owner` does not hold, one already there, and a slot or belt that does not take it.
+  /// Refuses an item `owner` does not hold, one already at `place`, and a slot or belt that does not take it.
   pub fn move_to(
     &mut self,
     registry: &ObjectRegistry,
@@ -339,13 +340,12 @@ impl<'a> InventoryMut<'a> {
     Ok(())
   }
 
-  /// `owner` drops `item` where `place` stands it, `CInventory::DropItem`: it leaves its place and the hand, and the
-  /// registry lets it go there.
+  /// Drops `item` of `owner` at `place`, out of its inventory place and the hand (`CInventory::DropItem`). No guard
+  /// runs, and the rules for an owner's own command are those of [`Self::apply`].
   ///
   /// # Errors
   ///
-  /// Refuses an item `owner` does not hold. What an owner's own command may not drop is the command's to refuse
-  /// ([`Self::apply`]), and no guard is asked.
+  /// Refuses an item `owner` does not hold.
   pub fn drop_item(
     &mut self,
     registry: &mut ObjectRegistry,
@@ -366,12 +366,13 @@ impl<'a> InventoryMut<'a> {
     Ok(())
   }
 
-  /// `owner` takes `slot`'s item in hand, or puts it away when it is in hand already, as `CInventory::ActiveWeapon`
-  /// toggles it; slot 0 puts away whatever is. Answers the slot in hand after.
+  /// Takes the item of `slot` in hand, or puts it away if it is in hand already (`CInventory::ActiveWeapon`). Slot 0
+  /// puts away any item. Returns the slot in hand afterwards.
   ///
   /// # Errors
   ///
-  /// Refuses an empty slot and one whose item cannot be taken in hand (`slot_active_N`).
+  /// Refuses an owner without an inventory, an empty slot, and a slot whose item cannot be taken in hand
+  /// (`slot_active_N`).
   pub fn activate(&mut self, registry: &ObjectRegistry, owner: ObjectId, slot: u8) -> Result<u8, InventoryRefusal> {
     Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
 
@@ -392,9 +393,10 @@ impl<'a> InventoryMut<'a> {
     Ok(slot)
   }
 
-  /// `owner` drops `item` where its drops land ([`Self::find_drop_place`]), as its own command asks, `is_from_hand`
-  /// where the command names only the hand: the scene's `inventory.drop` guard is told the rule's answer once and its
-  /// own stands.
+  /// Drops `item` at the place of [`Self::find_drop_place`] by the owner's command. `is_from_hand` marks a command that
+  /// names only the hand.
+  ///
+  /// The `inventory.drop` guard gets the decision of the game's rule once, and its own result replaces it.
   fn drop_ahead(
     &mut self,
     scene: InventorySceneMut<'_>,
@@ -421,8 +423,8 @@ impl<'a> InventoryMut<'a> {
     self.drop_item(scene.registry, owner, item, place)
   }
 
-  /// Why the game's rule keeps `owner`'s command from dropping `item`, as `CActor::g_PerformDrop` and the actor menu
-  /// refuse it: a quest item, or from the hand one in a persistent slot; `None` for one it lets go.
+  /// Returns the reason why the game's rule refuses a drop by command, or `None` for an allowed one
+  /// (`CActor::g_PerformDrop`, the actor menu). It refuses quest items, and the item in hand from a persistent slot.
   fn find_drop_refusal(
     &self,
     registry: &ObjectRegistry,
@@ -444,10 +446,14 @@ impl<'a> InventoryMut<'a> {
     (is_from_hand && is_persistent).then_some(InventoryRefusal::SlotPersistent)
   }
 
-  /// Where an item `owner` drops lands: on the first solid face under the point [`Self::DROP_AHEAD`] ahead of its eye
-  /// along the level's plane, or at its feet without an eye or against a wall, which would else put the item past it.
-  /// The item keeps its owner's level and graph vertex, and its node too where the map does not cover the face; over
-  /// nothing it stays at the height of the feet.
+  /// Returns the place where an item dropped by `owner` lands.
+  ///
+  /// It is the first solid face below a point [`Self::DROP_AHEAD`] ahead of the eye, measured level. An owner without
+  /// an eye or facing a wall drops at its feet, so the item never lands behind the wall. Without ground below, the item
+  /// stays at the height of the feet.
+  ///
+  /// The item takes the owner's level and graph vertex, and its level vertex too where the AI map does not cover the
+  /// face.
   fn find_drop_place(scene: InventoryScene<'_>, owner: ObjectId) -> Result<ObjectPlace, InventoryRefusal> {
     let InventoryScene { registry, world, .. } = scene;
     let standing: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
@@ -474,8 +480,8 @@ impl<'a> InventoryMut<'a> {
     })
   }
 
-  /// Places a newly held `item` by `Take`'s rules for a place not given: its slot where free and allowed, unless it
-  /// goes to the ruck first, else the belt, else the ruck. The actor takes a slotted item in hand when none is.
+  /// Places a newly held `item` in its slot, else on the belt, else in the ruck. An item that goes to the ruck first
+  /// skips the slot and the belt. The actor takes a slotted item into an empty hand.
   pub(crate) fn place(
     &mut self,
     registry: &ObjectRegistry,
@@ -503,8 +509,8 @@ impl<'a> InventoryMut<'a> {
     place
   }
 
-  /// `CCustomOutfit::OnMoveToSlot`: an outfit the actor puts on in `slot` moves to the ruck the helmet and backpack it
-  /// leaves no room for.
+  /// Moves the helmet and backpack to the ruck when the actor puts on an outfit without room for them
+  /// (`CCustomOutfit::OnMoveToSlot`).
   fn ruck_forbidden(&mut self, registry: &ObjectRegistry, owner: ObjectId, kind: InventoryOwner, slot: u8) {
     if kind != InventoryOwner::Actor || slot != InventoryConfig::OUTFIT_SLOT {
       return;
@@ -545,7 +551,7 @@ impl<'a> InventoryMut<'a> {
     self.stores.active.insert(owner, slot, self.tick);
   }
 
-  /// Takes `slot`'s item in hand when the hand is empty and the slot's item may be, as `Slot` activates: never the PDA.
+  /// Takes the item of `slot` into an empty hand, where the slot allows it. The PDA is never taken.
   fn take_in_hand(&mut self, owner: ObjectId, slot: u8) {
     let is_active: bool = self.config.get_slot(slot).is_some_and(|it| it.is_active);
 
@@ -554,7 +560,7 @@ impl<'a> InventoryMut<'a> {
     }
   }
 
-  /// Empties `owner`'s hand when an item leaves the slot in it from `place`.
+  /// Empties the hand of `owner` when the item leaving `place` was in it.
   pub(crate) fn leave_hand(&mut self, owner: ObjectId, place: Option<ItemPlace>) {
     if let Some(ItemPlace::Slot(slot)) = place
       && self.get().get_active_slot(owner) == slot

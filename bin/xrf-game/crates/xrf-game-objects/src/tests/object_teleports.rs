@@ -14,7 +14,6 @@ fn id(index: u32) -> ObjectId {
   ObjectId::of_index(index)
 }
 
-/// Returns object `index`'s place, every object standing at the origin, moved to `position`.
 fn at(registry: &ObjectRegistry, index: u32, position: Vec3) -> ObjectPlace {
   ObjectPlace {
     position,

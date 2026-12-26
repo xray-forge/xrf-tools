@@ -5,56 +5,55 @@ use crate::digest::digest_writer::DigestWriter;
 use crate::digest::state_hasher::StateHasher;
 use crate::reference::state_key::StateKey;
 
-/// A digest kept for each field apart, by its path of names from the root (`world.stores.movers`), beside the whole
-/// digest of the same values: two states that digest apart tell which fields they part in. Each value is taken as the
-/// digest takes it, so the whole is the [`StateHasher`] digest of everything written.
+/// Digests of single fields, each by its path of names from the root (`world.stores.movers`), beside the whole digest.
 ///
-/// With no depth a path runs to the leaf: the items of a list, set or map fold into their field's, and a variant's
-/// payload goes under its name (`driver.Some`). Slower than the digest, for a check that already failed to name what to
-/// look at.
+/// Comparing two of them names the fields that differ between two states. The whole digest equals the [`StateHasher`]
+/// digest of the same values. Writing is slower than the plain digest, so use it after a digest check failed.
 ///
-/// At a depth (`at_depth`) a path holds at most that many field names and is named through structs alone: what a list,
-/// set, map or variant holds folds into the field holding it (`level.graph_level`, never `.Some`), so every state of a
-/// type names the same fields in the same order. A path changes only where a field within the depth begins or ends,
-/// and the field written to is kept between, so a value written costs no lookup.
+/// Without a depth a path runs to the leaf. Items of a list, set or map fold into their field, and a variant's payload
+/// goes under the variant's name (`driver.Some`).
+///
+/// With a depth ([`Self::at_depth`]) a path holds at most that many field names of nested structs. The content of a
+/// list, set, map or variant folds into its field (`level.graph_level`, never `.Some`), so every state of a type has
+/// the same paths in the same order.
 #[derive(Debug, Default)]
 pub struct FieldDigests {
-  /// Most field names a path holds; `None` to run each path to its leaf.
+  /// Most field names in a path; `None` to run each path to its leaf.
   depth: Option<usize>,
-  /// Levels from the root to the value written next.
+  /// Levels from the root to the next value.
   levels: Vec<FieldLevel>,
-  /// The names of the levels a path traces, joined: the field of the value written next.
+  /// Path of the field the next value belongs to.
   path: String,
-  /// Each field's digest, in the order the fields were first written.
+  /// Digest of each field, in the order the fields were first written.
   fields: Vec<FieldDigest>,
   /// Index into `fields` of each path.
   indexes: HashMap<String, usize>,
-  /// Index into `fields` of `path`; `None` until a value is written there after the path changed.
+  /// Index into `fields` of `path`; `None` after the path changed, until the next value.
   current: Option<usize>,
   /// Digest of every value written, whatever its field.
   whole: StateHasher,
 }
 
-/// One field's digest, by its path.
+/// Digest of one field, with its path.
 #[derive(Debug)]
 struct FieldDigest {
   path: String,
   hasher: StateHasher,
 }
 
-/// One level of the walk down to the value written next.
+/// Level on the way down to the next value.
 #[derive(Clone, Copy, Debug)]
 enum FieldLevel {
-  /// A struct's field, empty until the struct names its first.
+  /// Field of a struct, empty until the struct names its first.
   Field(&'static str),
-  /// An enum's variant, by name.
+  /// Variant of an enum, by name.
   Variant(&'static str),
-  /// The items of a list, set or map.
+  /// Items of a list, set or map.
   Sequence,
 }
 
 impl FieldDigests {
-  /// Creates the digests of fields named to `depth` field names at most.
+  /// Creates digests whose paths hold at most `depth` field names.
   pub fn at_depth(depth: usize) -> Self {
     Self {
       depth: Some(depth),
@@ -62,12 +61,12 @@ impl FieldDigests {
     }
   }
 
-  /// Returns the digest of every value written, as one [`StateHasher`] fed the same values returns it.
+  /// Returns the digest of every value written, equal to a [`StateHasher`] digest of the same values.
   pub fn get_whole(&self) -> u64 {
     self.whole.get_hash()
   }
 
-  /// Returns the digest of the field at `path`; `None` when nothing was written there.
+  /// Returns the digest of the field at `path`, or `None` when nothing was written there.
   pub fn get_hash(&self, path: &str) -> Option<u64> {
     self
       .indexes
@@ -75,12 +74,12 @@ impl FieldDigests {
       .map(|index| self.fields[*index].hasher.get_hash())
   }
 
-  /// Lists the paths written, in the order each was first written.
+  /// Lists the written paths, in the order each was first written.
   pub fn list_paths(&self) -> impl Iterator<Item = &str> {
     self.fields.iter().map(|field| field.path.as_str())
   }
 
-  /// Returns the paths whose values `self` and `other` took apart, or only one of them took, in path order.
+  /// Returns the paths, sorted, whose digests differ between `self` and `other` or exist in only one of them.
   pub fn find_differences<'a>(&'a self, other: &'a Self) -> Vec<&'a str> {
     let mut paths: Vec<&str> = self
       .fields
@@ -94,7 +93,7 @@ impl FieldDigests {
     paths
   }
 
-  /// Writes one value, as `write` writes it, into the whole digest and the digest of the field written to now.
+  /// Passes one value, written by `write`, to the whole digest and to the current field's.
   fn feed(&mut self, write: impl Fn(&mut DigestWriter<'_>)) {
     write(&mut DigestWriter::new(&mut self.whole));
 
@@ -103,7 +102,7 @@ impl FieldDigests {
     write(&mut DigestWriter::new(&mut self.fields[index].hasher));
   }
 
-  /// Returns the index of the field written to now, its digest started at its first value.
+  /// Returns the index of the current field, adding it at its first value.
   fn select(&mut self) -> usize {
     if let Some(index) = self.current {
       return index;
@@ -126,8 +125,9 @@ impl FieldDigests {
     index
   }
 
-  /// Returns whether the level at `index` is one a path traces, so a change of it changes the path: every level to the
-  /// leaf, or at a depth a field below it, under fields alone.
+  /// Returns whether the level at `index` is part of the path, so a change to it changes the path.
+  ///
+  /// Without a depth every level is. With one, only a field above the depth whose parents are all fields is.
   fn is_traced(&self, index: usize) -> bool {
     match self.depth {
       None => true,
@@ -140,7 +140,7 @@ impl FieldDigests {
     }
   }
 
-  /// Joins the names of the levels a path traces into `path` after one of them changed.
+  /// Rebuilds `path` from the levels after one of them changed.
   fn retrace(&mut self) {
     let Self {
       depth,

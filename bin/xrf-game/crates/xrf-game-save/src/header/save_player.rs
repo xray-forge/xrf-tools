@@ -1,9 +1,9 @@
 use xrf_game_archive::Archived;
 
-/// The player as a list of saves shows it.
+/// Player's summary for a list of saves.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct SavePlayer {
   pub name: String,
-  /// Health, 0 to 1.
+  /// Health, from 0 to 1.
   pub health: f32,
 }

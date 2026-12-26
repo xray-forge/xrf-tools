@@ -7,7 +7,6 @@ use xrf_math::glam::Vec3;
 use crate::schedule::alife_schedule::AlifeSchedule;
 use crate::tests::fixtures::{OTHER_LEVEL, id, object, registry, schedule};
 
-/// Creates ten objects, with `scheduled` ones given A-Life schedule rows.
 fn objects(scheduled: &[u32]) -> ObjectRegistry {
   let mut objects: ObjectRegistry = registry((0..10).map(|_| object(0.0, ObjectSwitching::ByDistance)).collect());
 
@@ -30,7 +29,7 @@ fn takes_a_fixed_number_in_id_order_and_takes_up_after_the_last_one_taken() {
   assert_eq!(raw(&schedule.take_due(&objects, 2)), vec![1, 3]);
   assert_eq!(schedule.get_next(), id(4));
   assert_eq!(raw(&schedule.take_due(&objects, 2)), vec![4, 6]);
-  // Past the last object the walk wraps round to the first.
+  // After the last object the walk continues at the first.
   assert_eq!(raw(&schedule.take_due(&objects, 2)), vec![8, 1]);
   assert_eq!(raw(&schedule.take_due(&objects, 2)), vec![3, 4]);
 }
@@ -51,7 +50,7 @@ fn passes_over_objects_that_need_no_update_as_it_reaches_them() {
   let mut objects: ObjectRegistry = objects(&[1, 2, 3, 4, 5]);
   let mut schedule: AlifeSchedule = AlifeSchedule::default();
 
-  // Online, a creature dead since its row was made, a smart zone a script steers.
+  // An online object, a creature that died after its row was made, and a smart terrain under script control.
   objects.bring_online(id(2), 0);
   objects.set_schedule(
     id(3),
@@ -73,7 +72,7 @@ fn passes_over_objects_that_need_no_update_as_it_reaches_them() {
 
   assert_eq!(raw(&schedule.take_due(&objects, 10)), vec![1, 5]);
 
-  // Back offline, it is taken again when the walk reaches it.
+  // Offline again, it is taken when the walk reaches it.
   objects.take_offline(id(2));
 
   assert_eq!(raw(&schedule.take_due(&objects, 10)), vec![1, 2, 5]);
@@ -105,7 +104,7 @@ fn walks_past_a_released_object_to_its_slots_next_one() {
 
   assert_eq!(raw(&schedule.take_due(&objects, 2)), vec![1, 2]);
 
-  // Object 2 is released and its slot taken by a newcomer a generation on, which the walk reaches in its turn.
+  // Object 2 is released, and the walk reaches the object of the next generation in its slot.
   assert!(!objects.release(id(2)).is_empty());
 
   let newcomer: ObjectId = objects

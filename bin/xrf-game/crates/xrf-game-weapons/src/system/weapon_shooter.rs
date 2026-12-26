@@ -1,16 +1,16 @@
 use xrf_game_archive::Archived;
 use xrf_game_contract::ShotAim;
 
-/// How a holder moves as a step reads it, what `CActor::GetWeaponAccuracy` reads of its state: its speed, where it
-/// looks from and toward, which its shots fire along and whose change from the last step turns its view
-/// (`fCurAVelocity`), whether it crouches, and whether it moves fast (`isActorAccelerated`: not walking slowly, and not
-/// leaning).
+/// Movement and aim of a holder in a step, as X-Ray's `CActor::GetWeaponAccuracy` reads them.
+///
+/// The change of the aim since the last step is the turning of the view (`fCurAVelocity`). A holder moves fast
+/// (`isActorAccelerated`) while it neither walks slowly nor leans.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct WeaponShooter {
-  /// Metres a second.
+  /// Speed, in metres a second.
   pub speed: f32,
-  /// The eye's place and forward, which its shots fire along; standing still at the origin looking along +Z, the eye's
-  /// first direction (`vPrevCamDir`), by default.
+  /// Position and direction of the eye, along which the shots go. The default is the origin looking along `+z`
+  /// (`vPrevCamDir`).
   pub aim: ShotAim,
   pub is_crouched: bool,
   pub is_accelerated: bool,

@@ -10,7 +10,6 @@ fn hash_of<T: Archived>(value: &T) -> u64 {
   StateHasher::hash_of(value)
 }
 
-/// Returns the hash of `first` then `second` fed into one hasher, as two fields of a state are.
 fn hash_of_pair<A: Archived, B: Archived>(first: &A, second: &B) -> u64 {
   let mut hasher: StateHasher = StateHasher::default();
 
@@ -28,7 +27,7 @@ fn hash_of_bytes(bytes: &[u8]) -> u64 {
   hasher.get_hash()
 }
 
-/// The values every recording's digests rest on: a change here moves every digest.
+/// Recorded digests depend on these values: a change here breaks every recording.
 #[test]
 fn pins_the_hash_of_nothing_a_byte_and_more_than_a_word() {
   assert_eq!(StateHasher::default().get_hash(), PINNED_EMPTY);
@@ -123,8 +122,7 @@ fn tells_none_from_some_zero() {
   );
 }
 
-/// Negative zero differs from zero for later steps, so they digest apart; NaN payloads vary by machine, so every NaN
-/// digests the same.
+/// Negative zero affects later steps differently, and NaN payloads vary by machine.
 #[test]
 fn digests_floats_by_their_bits_and_every_nan_as_one() {
   assert_ne!(hash_of(&-0.0_f32), hash_of(&0.0_f32));

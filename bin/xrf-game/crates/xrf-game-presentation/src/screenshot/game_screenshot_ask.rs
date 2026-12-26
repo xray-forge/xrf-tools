@@ -5,31 +5,33 @@ use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 
-/// Screenshot request to play: kind, filing place and the reply channel for the result. One a console line asks is
-/// taken once the line ran, after the server's effects; the bridge's capture takes its own at once.
+/// Request for a screenshot.
+///
+/// A console line's request is taken after the line ran and the server's effects applied; the bridge's capture is taken
+/// at once.
 #[derive(Debug)]
 pub struct GameScreenshotAsk {
-  /// Picture content.
+  /// Content of the picture.
   pub kind: GameScreenshotKind,
-  /// Filing place.
+  /// Location the file is saved to.
   pub place: GameScreenshotPlace,
-  /// Reply channel for the written file or the reason none was.
+  /// Channel for the result.
   pub reply: Sender<GameScreenshotAnswer>,
 }
 
 impl GameScreenshotAsk {
-  /// Log target of every shot asked, saved or refused.
+  /// Log target of every screenshot.
   pub const TARGET: &'static str = "xrf_game_presentation::screenshot";
 
-  /// Takes the shot of the current view through the taker the game is assembled with (`GameScreenshotTaker`).
+  /// Takes the screenshot of the current view with the context's `GameScreenshotTaker`.
   pub fn take(self, context: &GameLayerContext<'_>) {
     context.screenshot_taker.take(self, context);
   }
 
-  /// Refuses a shot for `reason` on `reply` and logs it.
+  /// Refuses a screenshot for `reason` on `reply` and logs it.
   pub fn refuse(reply: &Sender<GameScreenshotAnswer>, reason: String) {
     log::warn!(target: Self::TARGET, "Screenshot refused: {reason}");
-    // A reply nobody takes any more needs no answer.
+    // A dropped receiver needs no answer.
     let _ = reply.send(Err(reason));
   }
 }

@@ -9,21 +9,21 @@ use crate::stores::offline_policy::OfflinePolicy;
 use crate::stores::row_mut::RowMut;
 use crate::stores::store_row::StoreRow;
 
-/// One kind of per-object data in the game world, a component store as EnTT and Bevy keep one: rows by object slot, so
-/// lookups index directly and walks run in id order, the same every run, passing over blocks of slots without a row, so
-/// a few rows among a large map's objects cost a walk little. Each row keeps its object's full id, so a stale id finds
-/// nothing, and the tick it last changed on: inserting stamps it, and so does a mutable borrow of a lent row
-/// (`RowMut`), or `update_if_changed` once the value it leaves differs. `L` is its [`OfflinePolicy`], `Online` or
-/// `Persistent`: `forget` ends released objects' rows, and offline ones' too in a store of `Online` objects, and
-/// `extract_forgotten` hands the ended rows back to an owner that must undo what they hold elsewhere. The policy is the
-/// store's, not the row type's, so one row type serves stores of either.
+/// One kind of per-object data in the game world, with a row for each object that has it.
+///
+/// Rows are indexed by object slot, so lookups are direct and walks run in id order, the same every run. A walk skips
+/// blocks of slots without rows. Each row has its object's full id, so a stale id finds nothing, and the tick of its
+/// last change. An insert sets that tick, as does a mutable borrow of a row's value ([`RowMut`]).
+///
+/// `L` is the [`OfflinePolicy`], `Online` or `Persistent`. It belongs to the store, so one row type can be in stores of
+/// either. [`Self::forget`] ends the rows of released objects, and of offline ones in an `Online` store.
 #[derive(Clone, Debug)]
 pub struct Store<T, L> {
   slots: Vec<Option<StoreRow<T>>>,
-  /// How many rows each block of [`Self::BLOCK`] slots holds.
+  /// Number of rows in each block of [`Self::BLOCK`] slots.
   blocks: Vec<usize>,
   count: usize,
-  /// The store's offline policy, which holds no value and is never saved.
+  /// Offline policy, which has no value and is never saved.
   policy: PhantomData<L>,
 }
 
@@ -39,7 +39,7 @@ impl<T, L> Default for Store<T, L> {
 }
 
 impl<T: PartialEq, L> PartialEq for Store<T, L> {
-  /// Compares rows with their ids and change ticks, as the digest does: empty slots are room, not content.
+  /// Compares the rows with their ids and change ticks, as the digest does, and ignores empty slots.
   fn eq(&self, other: &Self) -> bool {
     self.count == other.count && self.iter_rows().eq(other.iter_rows())
   }
@@ -48,9 +48,9 @@ impl<T: PartialEq, L> PartialEq for Store<T, L> {
 impl<T: Eq, L> Eq for Store<T, L> {}
 
 impl<T: Archived, L> Archived for Store<T, L> {
-  /// Writes the row count, then each row in id order with its change tick, as its digest does.
+  /// Writes the number of rows, then each row in id order with its change tick.
   fn write<W: StateWriter>(&self, writer: &mut W) {
-    // Slots and blocks are room, not content.
+    // Slots and blocks are capacity, not content.
     let Self {
       slots: _,
       blocks: _,
@@ -100,11 +100,11 @@ impl<T: Archived, L> Archived for Store<T, L> {
 }
 
 impl<T, L> Store<T, L> {
-  /// Slots a walk passes over at once where none holds a row.
+  /// Number of slots a walk skips at once when they have no row.
   const BLOCK: usize = 64;
 
-  /// Inserts `value` at `id`, changed at `tick`, returning the previous value for the same id. A row of an earlier
-  /// object in the slot is replaced, not returned.
+  /// Inserts `value` for `id`, changed at `tick`, and returns the earlier value of the same id. A row of an earlier
+  /// object in the slot is replaced and not returned.
   pub fn insert(&mut self, id: ObjectId, value: T, tick: u64) -> Option<T> {
     let index: usize = Self::get_slot(id);
 
@@ -131,7 +131,7 @@ impl<T, L> Store<T, L> {
     }
   }
 
-  /// Removes and returns the value at `id`.
+  /// Removes the row of `id` and returns its value.
   pub fn remove(&mut self, id: ObjectId) -> Option<T> {
     let index: usize = Self::get_slot(id);
     let slot: &mut Option<StoreRow<T>> = self.slots.get_mut(index)?;
@@ -150,7 +150,7 @@ impl<T, L> Store<T, L> {
     self.find(id).map(|row| &row.value)
   }
 
-  /// Lends `id`'s row for writing at `tick`, which a mutable borrow of its value stamps it changed on.
+  /// Returns the row of `id` for writing at `tick`. A mutable borrow of its value marks it changed.
   pub fn get_mut(&mut self, id: ObjectId, tick: u64) -> Option<RowMut<'_, T>> {
     let row: &mut StoreRow<T> = self
       .slots
@@ -161,7 +161,7 @@ impl<T, L> Store<T, L> {
     Some(RowMut::new(&mut row.value, &mut row.changed_tick, tick))
   }
 
-  /// Lends `id`'s row for writing at `tick` as [`Self::get_mut`] does, first inserting a default one where it has none.
+  /// Returns the row of `id` as [`Self::get_mut`] does, first inserting a default one when there is none.
   pub fn get_mut_or_default(&mut self, id: ObjectId, tick: u64) -> RowMut<'_, T>
   where
     T: Default,
@@ -173,7 +173,7 @@ impl<T, L> Store<T, L> {
     self.get_mut(id, tick).expect("a row was just inserted")
   }
 
-  /// Returns the tick `id`'s row last changed on.
+  /// Returns the tick of the last change to the row of `id`.
   pub fn get_changed_tick(&self, id: ObjectId) -> Option<u64> {
     self.find(id).map(|row| row.changed_tick)
   }
@@ -182,7 +182,7 @@ impl<T, L> Store<T, L> {
     self.find(id).is_some()
   }
 
-  /// Returns the row count.
+  /// Returns the number of rows.
   pub fn len(&self) -> usize {
     self.count
   }
@@ -191,12 +191,12 @@ impl<T, L> Store<T, L> {
     self.count == 0
   }
 
-  /// Iterates values with ids in id order.
+  /// Iterates over the values with their ids, in id order.
   pub fn iter(&self) -> impl Iterator<Item = (ObjectId, &T)> {
     self.iter_rows().map(|row| (row.id, &row.value))
   }
 
-  /// Iterates the values changed on `tick` or later with ids in id order.
+  /// Iterates over the values changed at `tick` or later with their ids, in id order.
   pub fn iter_changed_since(&self, tick: u64) -> impl Iterator<Item = (ObjectId, &T)> {
     self
       .iter_rows()
@@ -204,28 +204,29 @@ impl<T, L> Store<T, L> {
       .map(|row| (row.id, &row.value))
   }
 
-  /// Lends every row for writing at `tick` in id order; only those whose values are borrowed mutably change.
+  /// Iterates over the rows for writing at `tick`, in id order. Only those whose values are borrowed mutably change.
   pub fn iter_mut(&mut self, tick: u64) -> impl Iterator<Item = (ObjectId, RowMut<'_, T>)> {
     self
       .iter_rows_mut()
       .map(move |row| (row.id, RowMut::new(&mut row.value, &mut row.changed_tick, tick)))
   }
 
-  /// Lends every row's value in id order with no row stamped changed, for a load making again the engine objects its
-  /// rows hold by handle: that changes nothing a save or the digest holds, so the change ticks stay as saved. Any other
-  /// write goes through [`Self::get_mut`] or [`Self::iter_mut`].
+  /// Iterates over the values for writing in id order, without marking any row changed.
+  ///
+  /// It is only for a load that creates again the engine objects its rows hold by handle, which changes nothing a save
+  /// or the digest holds. Any other write uses [`Self::get_mut`] or [`Self::iter_mut`].
   pub fn iter_mut_unstamped(&mut self) -> impl Iterator<Item = (ObjectId, &mut T)> {
     self.iter_rows_mut().map(|row| (row.id, &mut row.value))
   }
 
-  /// Every row in id order.
+  /// Iterates over the rows in id order.
   fn iter_rows(&self) -> impl Iterator<Item = &StoreRow<T>> {
     iter::zip(&self.blocks, self.slots.chunks(Self::BLOCK))
       .filter(|(rows, _)| **rows > 0)
       .flat_map(|(_, slots)| slots.iter().flatten())
   }
 
-  /// As [`Self::iter_rows`], for writing.
+  /// Iterates over the rows for writing, in id order.
   fn iter_rows_mut(&mut self) -> impl Iterator<Item = &mut StoreRow<T>> {
     iter::zip(&self.blocks, self.slots.chunks_mut(Self::BLOCK))
       .filter(|(rows, _)| **rows > 0)
@@ -236,30 +237,32 @@ impl<T, L> Store<T, L> {
     self.slots.get(Self::get_slot(id))?.as_ref().filter(|row| row.id == id)
   }
 
-  /// Returns `id`'s slot as a row position.
+  /// Returns the position of the slot of `id`.
   fn get_slot(id: ObjectId) -> usize {
     usize::try_from(id.get_index()).unwrap_or(usize::MAX)
   }
 }
 
 impl<T: Clone + PartialEq, L> Store<T, L> {
-  /// Runs `change` on `id`'s row at `tick`, stamping it changed only when its value then differs from before
-  /// ([`RowMut::update_if_changed`]); `None`, with nothing run, for an id with no row.
+  /// Runs `change` on the row of `id`, marking it changed at `tick` only when its value then differs
+  /// ([`RowMut::update_if_changed`]). Returns `None` without running it when there is no row.
   pub fn update_if_changed<R>(&mut self, id: ObjectId, tick: u64, change: impl FnOnce(&mut T) -> R) -> Option<R> {
     self.get_mut(id, tick).map(|mut row| row.update_if_changed(change))
   }
 }
 
 impl<T, L: OfflinePolicy> Store<T, L> {
-  /// Removes the rows of every object `lifecycle` released, then, when the policy ends rows offline, of every object it
-  /// took offline.
+  /// Removes the rows of every object that `lifecycle` released and, in an `Online` store, of every object it took
+  /// offline.
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
     self.extract_forgotten(lifecycle).for_each(drop);
   }
 
-  /// Removes and yields, as it is walked, the rows `forget` ends with their ids: released objects' first, then, when
-  /// the policy ends rows offline, those of objects taken offline, each in the lifecycle's order. Like `extract_if`, it
-  /// removes only the rows it yields, so a walk stopped early leaves the rest in place.
+  /// Removes the rows that [`Self::forget`] would and yields them with their ids, for an owner that must undo what they
+  /// hold elsewhere.
+  ///
+  /// Released objects come first, then those taken offline, each in the lifecycle's order. Like `extract_if`, it
+  /// removes only the rows it yields, so a walk stopped early leaves the rest.
   pub fn extract_forgotten<'a>(
     &'a mut self,
     lifecycle: &'a ObjectLifecycle,

@@ -7,26 +7,27 @@ use crate::encoding::state_wire::StateWire;
 use crate::reference::state_key::StateKey;
 use crate::reference::state_keys::StateKeys;
 
-/// A save's writing: a name table, then the value, each field under a header naming it by its index in the table and
-/// how its value is framed ([`StateWire`]). Integers are varints, signed ones zigzagged; floats their bits; text,
-/// bytes, structs, sequences and variants a varint byte length then their bytes, so a reader skips what it does not
-/// know. Keys of game data and variant names go through the name table too, so each is written once however often it
-/// is referred to.
+/// Writes a save: a name table, then the value.
+///
+/// Each field starts with a header holding the index of its name and the framing of its value (`StateWire`). Integers
+/// are varints, zigzagged when signed, and floats are their bits. Text, bytes, structs, sequences and variants are a
+/// varint byte length and then their bytes, so a reader can skip them. Game data keys and variant names are in the name
+/// table too, so each is written once.
 pub struct StateEncoder<'a> {
   keys: &'a StateKeys<'a>,
   indexes: HashMap<&'a str, u64>,
   names: Vec<&'a str>,
-  /// The value's bytes, then one buffer per struct, sequence or variant being written, framed when it ends.
+  /// Value's bytes, then one buffer for each open struct, sequence or variant, framed when it ends.
   frames: Vec<Vec<u8>>,
   spare: Vec<Vec<u8>>,
-  /// The name index of the field whose value is written next.
+  /// Name index of the field whose value is written next.
   field: Option<u64>,
-  /// The first reference a key space could not name, kept so writing goes on and its end refuses.
+  /// First key that its space could not name, returned by [`Self::finish`].
   error: Option<XrfError>,
 }
 
 impl<'a> StateEncoder<'a> {
-  /// A writing whose references to game data are named through `keys`.
+  /// Creates an encoder that names references to game data through `keys`.
   pub fn new(keys: &'a StateKeys<'a>) -> Self {
     Self {
       keys,
@@ -39,11 +40,11 @@ impl<'a> StateEncoder<'a> {
     }
   }
 
-  /// Returns the save's bytes: the name table, then the value written.
+  /// Returns the save's bytes: the name table, then the value.
   ///
   /// # Errors
   ///
-  /// When a reference to game data had no key in its space.
+  /// Returns an error when a reference to game data has no key in its space.
   pub fn finish(mut self) -> XrfResult<Vec<u8>> {
     if let Some(error) = self.error.take() {
       return Err(error);
@@ -78,13 +79,13 @@ impl<'a> StateEncoder<'a> {
   }
 
   fn get_frame(&mut self) -> &mut Vec<u8> {
-    // The value's own buffer is never taken before `finish`.
+    // The value's own buffer stays until `finish`.
     let last: usize = self.frames.len() - 1;
 
     &mut self.frames[last]
   }
 
-  /// Writes the pending field's header, if a field's value comes next.
+  /// Writes the header of the pending field, if there is one.
   fn write_header(&mut self, wire: StateWire) {
     if let Some(field) = self.field.take() {
       let header: u64 = (field << StateWire::BITS) | wire.get_number();

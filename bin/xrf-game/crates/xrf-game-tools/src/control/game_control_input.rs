@@ -10,19 +10,20 @@ use crate::control::game_input_steps::GameInputSteps;
 use crate::control::scheduled_input::ScheduledInput;
 use crate::control::waiting_answer::WaitingAnswer;
 
-/// Control endpoint input played as window events, and the requests answered once their input ends. A request's input
-/// starts after earlier input ends, or now; it is answered only after every event is offered and its last step,
-/// trailing wait included, ends. It tracks held keys and buttons, and a leaving bridge releases them and drops
-/// undelivered events and unanswered requests.
+/// Control endpoint input, played as window events, and the requests waiting for it to end.
+///
+/// A request's input starts now or after earlier input ends. The request is answered once all its events are delivered
+/// and its last step, trailing wait included, ends. When the bridge leaves, held keys and buttons are released, and
+/// undelivered events and unanswered requests are dropped.
 #[derive(Debug, Default)]
 pub(crate) struct GameControlInput {
   /// Undelivered input, in due order.
   inputs: VecDeque<ScheduledInput>,
   /// Requests awaiting the end of their last step, in arrival order.
   waiting: VecDeque<WaitingAnswer>,
-  /// Time input was last delivered up to.
+  /// Time up to which input was last delivered.
   delivered: Option<Instant>,
-  /// End of scheduled input, last wait included; the next request starts there.
+  /// End of scheduled input, last wait included, where the next request starts.
   scheduled_until: Option<Instant>,
   /// Keys held by delivered input.
   keys: Vec<PlatformScancode>,
@@ -31,8 +32,11 @@ pub(crate) struct GameControlInput {
 }
 
 impl GameControlInput {
-  /// Schedules `inputs` from `now` or after earlier input, answering `id` when they end; returns why a step cannot be
-  /// played (`GameInputSteps::read`).
+  /// Schedules `inputs` from `now` or after earlier input, to answer `id` when they end.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason when a step cannot be played (`GameInputSteps::read`).
   pub(crate) fn schedule(&mut self, id: String, inputs: Vec<GameInput>, now: Instant) -> Result<(), String> {
     let mut due: Instant = self.scheduled_until.map_or(now, |until| until.max(now));
     let scheduled: Vec<ScheduledInput> = GameInputSteps::read(inputs, &mut due)?;
@@ -48,7 +52,7 @@ impl GameControlInput {
     Ok(())
   }
 
-  /// Appends input due by `now` to `events`, stamped `at`, tracking what it holds.
+  /// Appends input due by `now` to `events`, stamped `at`, and tracks the keys and buttons it holds.
   pub(crate) fn feed(&mut self, now: Instant, at: Duration, events: &mut Vec<PlatformEvent>) {
     while let Some(input) = self.inputs.pop_front_if(|input| input.due <= now) {
       self.hold(&input.kind);
@@ -58,7 +62,7 @@ impl GameControlInput {
     self.delivered = Some(now);
   }
 
-  /// Takes answers of requests whose input was delivered and ended, in arrival order.
+  /// Takes the answers of requests whose input has ended, in arrival order.
   pub(crate) fn take_answered(&mut self) -> Vec<GameResponse> {
     let Some(delivered) = self.delivered else {
       return Vec::new();
@@ -72,7 +76,7 @@ impl GameControlInput {
     answered
   }
 
-  /// Returns when the next event or request end is due; `None` when neither waits.
+  /// Returns when the next event or request end is due, or `None` when neither is pending.
   pub(crate) fn get_due(&self) -> Option<Instant> {
     let input: Option<Instant> = self.inputs.front().map(|input| input.due);
     let answer: Option<Instant> = self.waiting.front().map(|answer| answer.due);
@@ -80,7 +84,7 @@ impl GameControlInput {
     input.into_iter().chain(answer).min()
   }
 
-  /// Releases held input from `now` and forgets a departed bridge's undelivered events and unanswered requests.
+  /// Releases held input at `now` and drops undelivered events and unanswered requests, after the bridge left.
   pub(crate) fn leave(&mut self, now: Instant) {
     let keys = self.keys.drain(..).map(|scancode| PlatformEventKind::Key {
       scancode,
@@ -103,7 +107,7 @@ impl GameControlInput {
     self.scheduled_until = None;
   }
 
-  /// Takes the ids of unanswered requests, so each is answered once when play ends.
+  /// Takes the ids of unanswered requests, to fail each once when play ends.
   pub(crate) fn take_unanswered(&mut self) -> Vec<String> {
     self.waiting.drain(..).map(|answer| answer.id).collect()
   }
@@ -114,7 +118,7 @@ impl GameControlInput {
     self.keys.contains(&scancode)
   }
 
-  /// Tracks what delivered `kind` holds or releases.
+  /// Tracks the key or button that delivered `kind` holds or releases.
   fn hold(&mut self, kind: &PlatformEventKind) {
     match kind {
       PlatformEventKind::Key {

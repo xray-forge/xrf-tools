@@ -1,5 +1,4 @@
-//! A replay run by the server to its recording's end: its verdict told once, before a fault met past the end, a fault
-//! before it returned, and no verdict told of a replay that plays on.
+//! Verdict of a replay at its end, and faults before and after it.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -17,10 +16,8 @@ use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
 use crate::session::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 
-/// Tick the test replay's recording ends at.
 const END: u64 = 4;
 
-/// Check of a replay whose recording ends at [`END`], setting its verdict there as a recording's check does.
 struct EndingCheck(GameReplayVerdictSlot);
 
 impl LoopObserver<GameState> for EndingCheck {
@@ -35,7 +32,6 @@ impl LoopObserver<GameState> for EndingCheck {
   fn on_restore(&mut self, _from: u64, _stepper: &LoopStepper<GameState>) {}
 }
 
-/// Round trip that fails at its tick, at which the loop faults.
 struct FaultAt(u64);
 
 impl LoopRoundTrip<GameState> for FaultAt {
@@ -48,7 +44,6 @@ impl LoopRoundTrip<GameState> for FaultAt {
   }
 }
 
-/// Returns the verdict of the test replay: parted from its recording by tick 2.
 fn parted() -> GameReplayVerdict {
   GameReplayVerdict {
     end: END,
@@ -60,8 +55,6 @@ fn parted() -> GameReplayVerdict {
   }
 }
 
-/// Creates a server on the tree `name` running the test replay, which ends the run at its end when `is_exit_at_end`,
-/// its loop faulting at tick `fault` when given.
 fn replaying(name: &str, is_exit_at_end: bool, fault: Option<u64>) -> GameServer<()> {
   create_played_server_with(name, &[], |session: &mut GameSession| {
     let verdict: GameReplayVerdictSlot = GameReplayVerdictSlot::default();
@@ -79,7 +72,6 @@ fn replaying(name: &str, is_exit_at_end: bool, fault: Option<u64>) -> GameServer
   })
 }
 
-/// Takes the verdicts `server` told since the last take.
 fn take_verdicts(server: &mut GameServer<()>) -> Vec<GameReplayVerdict> {
   server
     .take_notices()
@@ -91,7 +83,6 @@ fn take_verdicts(server: &mut GameServer<()>) -> Vec<GameReplayVerdict> {
     .collect()
 }
 
-/// Waits until `server`'s loop, unpumped, stopped at its fault or stepped past [`END`].
 fn wait_past_end(server: &GameServer<()>) {
   let deadline: Instant = Instant::now() + WAIT;
 

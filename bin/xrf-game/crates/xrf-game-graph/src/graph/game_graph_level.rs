@@ -1,4 +1,4 @@
-/// Game graph level: id, name and config section.
+/// Level of the game graph: its id, name and config section.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameGraphLevel {
   pub id: u8,

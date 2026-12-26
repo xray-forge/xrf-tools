@@ -4,7 +4,7 @@ use clap::Args;
 
 use crate::arguments::game_tree_arguments::GameTreeArguments;
 
-/// What `export-shaders [directory]` takes: where the shaders go, under the tree unless named.
+/// Arguments of `export-shaders [directory]`; the shaders go under the tree when no directory is named.
 #[derive(Clone, Debug, PartialEq, Eq, Args)]
 pub struct GameExportShadersArguments {
   /// Directory the `.wgsl` files are written to, `gamedata\shaders\xrf` under the tree without one: the sources a file

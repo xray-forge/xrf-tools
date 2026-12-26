@@ -1,4 +1,4 @@
-//! Searching boxes and bodies: what the search read offers, and the search window and what its clicks ask.
+//! Searching boxes and bodies: the search model, its window and the commands of clicks.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -16,7 +16,6 @@ use crate::screen::game_player_ask::GamePlayerAsk;
 use crate::screen::game_search_window::GameSearchWindow;
 use crate::tests::fixtures::{RIFLE, armed_game, create, inventory_box, rifle_in};
 
-/// Creates a stalker of `health` `ahead` metres along +Z.
 fn stalker(game: &mut GameState, health: f32, ahead: f32) -> ObjectId {
   let id: ObjectId = create(game, "stalker", ClsId::AiStlS, ahead);
 

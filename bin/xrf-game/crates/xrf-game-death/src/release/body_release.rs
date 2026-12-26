@@ -5,15 +5,18 @@ use crate::release::body_release_scene::BodyReleaseScene;
 use crate::release::corpse::Corpse;
 use crate::release::corpses::Corpses;
 
-/// Body release's rule, as xrf-engine's `ReleaseBodyManager` keeps the corpses lying at once under a cap: a dead
-/// stalker's body is registered unless it may never go, and once more lie than the cap allows, the farthest that lay
-/// long enough beyond the player's reach go, one for each body over it.
+/// Release rule for the bodies of dead stalkers, as xrf-engine's `ReleaseBodyManager`.
+///
+/// It limits the number of corpses. Over the limit, it releases the farthest corpses that have lain long enough and are
+/// not near the player.
 pub struct BodyRelease;
 
 impl BodyRelease {
-  /// Whether `body` may ever be released, as `canReleaseObjectCorpse` decides: no story id and no item `[keep_items]`
-  /// names held. Info portions are not modelled, so none keeps a body; xrf-engine asks only an online body's items,
-  /// this any body's, as the registry holds them.
+  /// Returns whether `body` may ever be released (`canReleaseObjectCorpse`): it has no story id and holds no
+  /// `[keep_items]` item.
+  ///
+  /// Info portions are not modelled, so none keeps a body. xrf-engine checks only the items of an online body, but this
+  /// checks those of any body, because the registry has them.
   pub fn can_release(objects: &ObjectRegistry, loot: &DeathLootConfig, body: ObjectId) -> bool {
     objects
       .get_records()
@@ -27,9 +30,11 @@ impl BodyRelease {
       })
   }
 
-  /// Forgets the registered bodies that are no longer creatures, then picks a body to release for each one over the
-  /// cap, the farthest that may go first (`releaseCorpses`), and forgets the ones it picks. Fewer go when fewer may,
-  /// and none while the cap holds.
+  /// Returns the bodies to release and removes them from `corpses` (`releaseCorpses`). First it removes bodies that are
+  /// no longer creatures.
+  ///
+  /// It picks the farthest releasable body for each one over the limit. It picks fewer where fewer may go, and none
+  /// within the limit.
   pub fn pick(corpses: &mut Corpses, scene: &BodyReleaseScene<'_>) -> Vec<ObjectId> {
     corpses.retain(|corpse| scene.objects.get_creatures().get(corpse.body).is_some());
 
@@ -48,8 +53,10 @@ impl BodyRelease {
     released
   }
 
-  /// Finds the farthest corpse from the player that may go (`getFarthestCorpseToRelease`): dead, lain at least
-  /// `idle_after_death`, farther than `min_distance`, and let go by the scene; the first of equals, in death order.
+  /// Returns the farthest corpse from the player that may be released, the first dead among equals
+  /// (`getFarthestCorpseToRelease`).
+  ///
+  /// It must be dead for at least `idle_after_death`, lie farther than `min_distance`, and be allowed by the scene.
   fn find_farthest(corpses: &Corpses, scene: &BodyReleaseScene<'_>) -> Option<ObjectId> {
     let mut farthest: Option<ObjectId> = None;
     let mut reach: f32 = scene.config.min_distance * scene.config.min_distance;
@@ -68,7 +75,8 @@ impl BodyRelease {
     farthest
   }
 
-  /// Returns the squared distance from the player to `corpse`'s body; `None` for a body no longer dead or placed.
+  /// Returns the squared distance from the player to the body of `corpse`, or `None` for a body that is no longer dead
+  /// or has no place.
   fn find_distance_squared(corpse: &Corpse, scene: &BodyReleaseScene<'_>) -> Option<f32> {
     if scene.objects.get_creatures().get(corpse.body)?.is_alive() {
       return None;
@@ -83,7 +91,7 @@ impl BodyRelease {
     )
   }
 
-  /// Whether `corpse` has lain at least `idle_after_death` by the scene's tick.
+  /// Returns whether `corpse` has lain for at least `idle_after_death` at the scene's tick.
   fn is_idle(corpse: &Corpse, scene: &BodyReleaseScene<'_>) -> bool {
     let ticks: u32 = u32::try_from(scene.tick.saturating_sub(corpse.died)).unwrap_or(u32::MAX);
 

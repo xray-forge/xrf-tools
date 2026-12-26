@@ -1,4 +1,4 @@
-//! Monsters shove and leap at the player, and blasts throw all they reach, through the whole game.
+//! Monsters shove and leap at the player, and blasts throw everyone in reach.
 
 use xrf_game_ballistics::BlastConfigs;
 use xrf_game_behaviour::{AttackJump, AttackOrder};
@@ -24,10 +24,9 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// Where the player stands, within the AI map.
+/// Within the AI map.
 const PLAYER: Vec3 = Vec3::new(0.0, 0.0, 30.0);
 
-/// The bodies of a man, a boar and a dog, and how the two attack.
 const CREATURES: &str = "\
 [creature.stalker]\nbody = stalker\n[creature_body.stalker]\nheight = 1.8\nradius = 0.35\nmass = 80\n\
 [creature.boar]\nbody = boar\nattack = boar\n[creature_body.boar]\nheight = 1\nradius = 0.4\nmass = 250\n\
@@ -37,12 +36,10 @@ const CREATURES: &str = "\
 [creature_attack.dog.jump]\ndelay = 5\nspeed_factor = 1.5\nmin_distance = 2\nmax_distance = 7\nmax_angle = 0.6\n\
 max_height = 2\nstrike_distance = 1.7\nhit.power = 0.1\nhit.impulse = 100\nhit.direction = 0, 0, 1\n";
 
-/// What gas blasts by.
 const CONFIGS: &str =
   "[gas]\nblast = 1\nblast_r = 6\nblast_impulse = 1500\nup_throw_factor = 1\nhit_type_blast = explosion\n";
 
-/// Creates the patrol state with its player on foot at [`PLAYER`], living as its section `stalker` does, and a monster
-/// of `section` online `distance` in front of it, facing it. Returns the monster too.
+/// The monster stands `distance` in front of the player and faces it.
 fn monster_state(section: &str, distance: f32) -> (GameState, ObjectId) {
   let mut state: GameState = patrol_state();
   let configs: ConfigFile = ConfigFile::parse("system.ltx", CONFIGS).expect("the configs");
@@ -91,7 +88,6 @@ fn monster_state(section: &str, distance: f32) -> (GameState, ObjectId) {
   (state, monster)
 }
 
-/// Creates the command telling `attacker` to attack the player.
 fn attack(attacker: ObjectId) -> GameCommand {
   GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
     attacker: attacker.get_raw(),
@@ -147,7 +143,7 @@ fn a_boar_shoves_the_player_off_its_feet_and_away() {
   );
 }
 
-/// Creates the state of [`monster_state`] whose player wears a body that falls.
+/// The player has a body that can fall.
 fn embodied_state(section: &str, distance: f32) -> (GameState, ObjectId) {
   let (mut state, monster) = monster_state(section, distance);
 

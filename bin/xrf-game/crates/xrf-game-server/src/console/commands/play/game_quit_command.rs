@@ -5,7 +5,7 @@ use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// `quit`: asks play to quit the game. Release, as the menu's Quit runs it.
+/// `quit`: requests to quit the game. Available in release runs.
 pub struct GameQuitCommand;
 
 impl CommandDeclaration for GameQuitCommand {

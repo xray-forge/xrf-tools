@@ -16,21 +16,22 @@ use crate::navigation::navigation_location::NavigationLocation;
 use crate::path::path_follower::PathFollower;
 use crate::state::navigation_stores::NavigationStores;
 
-/// Sends creatures aside for those they block, a goal source and game loop system. One blocked for half a second asks
-/// everyone standing on its next metres, and those walking there who come after it in the order of ids, to stand off
-/// its way for a while; where one asked has no room, it stands off that one's way itself. Avoidance alone leaves two
-/// groups meeting in a doorway jammed.
+/// Goal source and game loop system that sends creatures aside for those they block.
+///
+/// A creature blocked for half a second asks those standing on its next metres to stand aside for a while, and those
+/// walking there with a higher rank. When one asked has no room, the blocked creature makes way for it instead.
+/// Avoidance alone leaves two groups that meet in a doorway jammed.
 #[derive(Clone, Copy, Debug)]
 pub struct GiveWayPlanner;
 
 impl GiveWayPlanner {
-  /// Ticks between two times a creature asks.
+  /// Ticks between two requests of a blocked creature.
   const ASK_INTERVAL: u64 = 10;
 
-  /// Ticks one asked stands aside; one in the way again after them is asked anew.
+  /// Ticks a creature asked stands aside. One in the way again afterwards is asked anew.
   const HOLD_TICKS: u64 = 200;
 
-  /// Length in metres of the way kept clear.
+  /// Metres of the way ahead kept clear.
   const WAY_LENGTH: f32 = 5.0;
 
   /// Gap in metres to the way within which a body blocks it.
@@ -39,13 +40,13 @@ impl GiveWayPlanner {
   /// Gap in metres to the way of a place to stand aside.
   const CLEAR_GAP: f32 = 0.1;
 
-  /// Steps from node to node within which a place to stand aside is looked for, 14 m on a shipped map.
+  /// Most steps from node to node to a place to stand aside, 14 m on a shipped map.
   const MOST_STEPS: usize = 20;
 
-  /// Nodes looked at in a tick for places to stand aside: the search that crosses it is the tick's last.
+  /// Nodes a tick may visit for places to stand aside. The search that crosses it is the tick's last.
   const SEARCH_BUDGET: usize = 2048;
 
-  /// Ends the rows whose time is over at the tick of `time`, then lets the blocked ask, the longest blocked first.
+  /// Ends the rows whose time is over, then clears the way of the blocked, the longest blocked first.
   pub fn step(time: &LoopTime, context: GiveWayContext<'_>) {
     let tick: u64 = time.tick;
     let ended: Vec<ObjectId> = context
@@ -95,14 +96,14 @@ impl GiveWayPlanner {
   }
 }
 
-/// A creature blocked on its way, in the order they ask.
+/// Creature blocked on its way, in the order they ask.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 struct BlockedCreature {
   since: u64,
   id: ObjectId,
 }
 
-/// A place one makes way at or to, and how wide that one is.
+/// Place where a creature makes way, and that creature's radius.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct TakenSpot {
   position: Vec3,
@@ -110,31 +111,31 @@ struct TakenSpot {
 }
 
 impl TakenSpot {
-  /// Whether a body of `radius` at `position` leaves room for it.
+  /// Returns whether a body of `radius` at `position` leaves room for this one.
   fn fits(self, position: Vec3, radius: f32) -> bool {
     (self.position - position).with_y(0.0).length() > self.radius + radius
   }
 }
 
-/// The places to stand aside looked for in one tick.
+/// Search of one tick for places to stand aside.
 struct GiveWaySearch<'a> {
   context: GiveWayContext<'a>,
   grid: &'a NavigationGrid,
   tick: u64,
-  /// Nodes looked at so far.
+  /// Number of nodes visited so far.
   looked_at: usize,
 }
 
 impl GiveWaySearch<'_> {
-  /// Asks those on the way of blocked creature `id` to stand aside or, where one has no room, sends it off the way of
-  /// the first of them.
+  /// Asks those on the way of blocked creature `id` to stand aside. When some have no room, it makes way for the first
+  /// of them.
   fn clear_way(&mut self, id: ObjectId) {
     let crowd: &Crowd = self.context.crowd;
     let Some((asker, way)) = crowd.get(id).zip(self.find_way(id)) else {
       return;
     };
     let rank: ObjectId = self.find_rank(id);
-    // The way may lead down a ledge, so those near it are looked for on the floor of each of its points.
+    // The way may lead down a ledge, so bodies are searched on the floor of each of its points.
     let mut asked: Vec<&CrowdBody> = way
       .points
       .iter()
@@ -161,7 +162,7 @@ impl GiveWaySearch<'_> {
     }
   }
 
-  /// Whether one ranked `rank` may ask `body` to stand aside.
+  /// Returns whether a creature ranked `rank` may ask `body` to stand aside.
   fn may_ask(&self, rank: ObjectId, body: &CrowdBody) -> bool {
     match body.stance {
       CrowdStance::Player => false,
@@ -170,9 +171,11 @@ impl GiveWaySearch<'_> {
     }
   }
 
-  /// Has `body` stand aside of `asker`'s `way` with `rank`; false where it has no room to, or is stuck on its way
-  /// there. One that already makes way for a stronger rank keeps to that, and one that does for this rank keeps its
-  /// place while that is off the way and it gets on toward it.
+  /// Makes `body` stand aside of `asker`'s `way` with `rank`, or returns `false` when it has no room to or is stuck on
+  /// its way there.
+  ///
+  /// A body that already makes way for a stronger rank keeps to that. One that does for this rank keeps its place while
+  /// that is off the way and the body gets on toward it.
   fn send_aside(&mut self, body: &CrowdBody, asker: &CrowdBody, way: &WayAhead, rank: ObjectId) -> bool {
     let tick: u64 = self.tick;
     let until: u64 = tick + GiveWayPlanner::HOLD_TICKS;
@@ -218,8 +221,10 @@ impl GiveWaySearch<'_> {
     !(is_stuck && is_kept)
   }
 
-  /// Finds the nearest place for `body` to stand off `way` that it walks to without passing `asker`; `None` with none
-  /// near. A place of one ranked after `rank` will do, as that one is asked aside in turn.
+  /// Returns the nearest place where `body` stands off `way`, walked to without passing `asker`, or `None` with none
+  /// near.
+  ///
+  /// A place taken by a moving creature ranked after `rank` will do, as that one is asked aside in turn.
   fn find_spot(
     &mut self,
     body: &CrowdBody,
@@ -269,7 +274,7 @@ impl GiveWaySearch<'_> {
     None
   }
 
-  /// Lists the places within `body`'s search that others stand aside at or are on their way to.
+  /// Returns the places within `body`'s search where others stand aside or go to.
   fn list_taken(&self, body: &CrowdBody) -> Vec<TakenSpot> {
     let GiveWayContext { crowd, stores, .. } = &self.context;
     let reach: f32 = GiveWayPlanner::MOST_STEPS as f32 * self.grid.get_cell_size() + body.radius;
@@ -288,7 +293,7 @@ impl GiveWaySearch<'_> {
       .collect()
   }
 
-  /// Whether `body` fits at `position` beside the others, but for those walking ranked after `rank`.
+  /// Returns whether `body` fits at `position` beside the others, ignoring moving ones ranked after `rank`.
   fn is_free(&self, position: Vec3, body: &CrowdBody, rank: ObjectId) -> bool {
     self
       .context
@@ -297,7 +302,7 @@ impl GiveWaySearch<'_> {
       .all(|other| other.id == body.id || other.stance > CrowdStance::Standing && self.find_rank(other.id) > rank)
   }
 
-  /// Returns the next stretch of creature `id`'s way; `None` for one going nowhere.
+  /// Returns the next stretch of creature `id`'s way, or `None` for one going nowhere.
   fn find_way(&self, id: ObjectId) -> Option<WayAhead> {
     let body: &CrowdBody = self.context.crowd.get(id)?;
     let path: &PathFollower = self.context.stores.paths.get(id)?;
@@ -308,7 +313,7 @@ impl GiveWaySearch<'_> {
     })
   }
 
-  /// Returns whose place creature `id` has in the order of who gives way.
+  /// Returns the creature whose id ranks creature `id`.
   fn find_rank(&self, id: ObjectId) -> ObjectId {
     self
       .context
@@ -318,7 +323,7 @@ impl GiveWaySearch<'_> {
       .map_or(id, |give_way| give_way.rank)
   }
 
-  /// Returns the speed creature `id` makes way for `asker` at: as fast as that one goes, from its own walk to its run.
+  /// Returns the speed at which creature `id` makes way for `asker`: that one's speed, between this one's walk and run.
   fn find_speed(&self, id: ObjectId, asker: ObjectId) -> f32 {
     let speed: f32 = self.context.stores.paths.get(asker).map_or(0.0, |path| path.goal.speed);
 

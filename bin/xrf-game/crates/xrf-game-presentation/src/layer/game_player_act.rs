@@ -1,12 +1,12 @@
 use xrf_game_state::GameControl;
 
-/// Player input effect on play: a command for the loop, a console line run as a key's or a window opened.
+/// Effect of the player's input on play.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GamePlayerAct {
-  /// The player's control for the loop, which may refuse it.
+  /// Player's control for the loop, which may refuse it.
   Control(GameControl),
-  /// Console line run as a key's, as Escape ends a free camera flight and the noclip key switches the movement.
+  /// Console line run as a key's, such as Escape ending a free camera flight or the noclip key.
   RunConsole(String),
-  /// The player's inventory opened over the game played.
+  /// Opening of the player's inventory.
   OpenInventory,
 }

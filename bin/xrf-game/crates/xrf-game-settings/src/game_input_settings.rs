@@ -3,15 +3,14 @@ use xrf_setting_schema::SettingSchema;
 
 use crate::game_binding_settings::GameBindingSettings;
 
-/// Player input settings: mouse sensitivity, whether lean keys toggle, and key overrides, each action's main (`bind`)
-/// and second (`bind_sec`) key as X-Ray binds them.
+/// Player input settings: mouse sensitivity, lean mode, and each action's main (`bind`) and second (`bind_sec`) key.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct GameInputSettings {
-  /// Look turn in radians per mouse count, in place of X-Ray's `mouse_sens`: above zero, at most 0.1.
+  /// Look turn in radians per mouse count, above 0 and at most 0.1; replaces X-Ray's `mouse_sens`.
   #[setting(min = 0.000_01, max = 0.1)]
   pub sensitivity: f32,
-  /// Whether a lean key leans until pressed again instead of while held (`g_lookout_toggle`, off by default).
+  /// Whether a lean key toggles the lean instead of leaning while held (`g_lookout_toggle`); off by default.
   pub lookout_toggle: bool,
   pub bindings: GameBindingSettings,
   pub bindings_secondary: GameBindingSettings,
@@ -29,6 +28,6 @@ impl Default for GameInputSettings {
 }
 
 impl GameInputSettings {
-  /// Default sensitivity: 0.0025 rad per count.
+  /// Default sensitivity, in radians per mouse count.
   pub const SENSITIVITY: f32 = 0.0025;
 }

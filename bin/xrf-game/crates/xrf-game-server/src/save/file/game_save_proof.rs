@@ -1,13 +1,12 @@
-/// What a load's digest says of the state it read, against the digest the save recorded: proven where the game can
-/// prove it, else kept or parted, which tells but refuses nothing, as another build or game data may digest apart.
+/// Comparison of a loaded state's digest with the one its save recorded. Only a provable save can be refused, as
+/// another build or game data may digest differently.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum GameSaveProof {
-  /// Made by this clean build with the same spawn, level and keys, read back to its digest and loaded as read.
+  /// Same digest, in a save of this clean build with the same spawn, level and keys.
   Proven,
-  /// Read back to its digest and loaded as read, though the game cannot prove it: a build with uncommitted changes, or
-  /// another origin.
+  /// Same digest, in a save the game cannot prove: from a build with uncommitted changes, or of another origin.
   Kept,
-  /// Read back to another digest, which a save of another build, origin or game data may, or loaded as another state
-  /// than was read.
+  /// Another digest, as a save of another build, origin or game data may have, or a load that changed the state it
+  /// read.
   Parted,
 }

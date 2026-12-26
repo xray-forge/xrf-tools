@@ -1,4 +1,4 @@
-//! Stops the walking player at online props and living creatures, which stand as obstacles in the level physics.
+//! Online props and living creatures stop the walking player.
 
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_contract::MovementAction;
@@ -11,13 +11,11 @@ use crate::fixtures::fixture_states::{LEVEL, player_id, press, record, static_da
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_state::GameState;
 
-/// Ticks of 10 ms the player walks forward for: two seconds, metres past where anything stands.
+/// Two seconds, enough to walk metres past any obstacle.
 const WALK_TICKS: u64 = 200;
 
-/// Where every obstacle stands: two metres ahead of the player, along its look.
 const AHEAD: Vec3 = Vec3::new(0.0, 0.0, 2.0);
 
-/// Adds an online object `name` of `class` at `position` to `game`, wearing `visual` when given.
 fn add(game: &mut GameState, name: &str, class: ClsId, position: Vec3, visual: Option<&str>) -> ObjectId {
   let id: ObjectId = game
     .world
@@ -34,7 +32,6 @@ fn add(game: &mut GameState, name: &str, class: ClsId, position: Vec3, visual: O
   id
 }
 
-/// Walks the player of the game `create` makes forward for [`WALK_TICKS`] and returns where its feet end up.
 fn walk(create: impl Fn() -> GameState) -> Vec3 {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(create);
 
@@ -110,8 +107,7 @@ fn stops_the_player_at_a_living_stalker_and_lets_it_pass_a_dead_one() {
   assert!(walk(|| stalker_at(0.0)).z > AHEAD.z + 1.0, "past the dead one");
 }
 
-/// A player touching two creatures at once slides off both the same, whichever body the physics made first: the later
-/// made of the two comes online first here, and a load stands them the other way round.
+/// A load adds the two bodies in the opposite order, which must not change the slide.
 #[test]
 fn stops_the_player_between_two_living_stalkers_closer_than_it_fits() {
   let (mut stepper, left): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {

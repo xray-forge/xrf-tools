@@ -5,33 +5,33 @@ use xrf_physics::{CharacterControllerSettings, ObstacleId, ObstaclePart, Obstacl
 
 use crate::creature::creature_body_definition::CreatureBodyDefinition;
 
-/// The form a creature's body takes in the physics world: a capsule, its mass, and how easily blows knock it down.
+/// Form of a creature's body in the physics world: a capsule, its mass, and how easily blows knock it down.
 #[derive(Clone, Debug, Serialize)]
 pub struct CreatureShape {
-  /// It as others meet it.
+  /// Shape others collide with.
   pub obstacle: ObstacleShape,
   /// Feet to top of head, in metres.
   pub height: f32,
   pub radius: f32,
   /// Kilograms.
   pub mass: f32,
-  /// Least speed in m/s a blast must give it to knock it down.
+  /// Least speed in m/s a blast must give the body to knock it down.
   pub knockdown_speed: f32,
-  /// Times as hard as it struck the hit that killed it moves its body.
+  /// Factor on the impulse of the hit that kills the creature.
   pub fatal_factor: f32,
 }
 
 impl CreatureShape {
-  /// The speed for a creature of no body: what the weaker hand grenade gives a man 5 m away.
+  /// Knockdown speed of a creature without a body: the speed the weaker hand grenade gives a man 5 m away.
   pub const KNOCKDOWN_SPEED: f32 = 0.8;
 
-  /// The factor for a creature of no body, as every shipped one has it but the largest.
+  /// Fatal factor of a creature without a body, the value of every shipped body but the largest.
   pub const FATAL_FACTOR: f32 = 6.0;
 
-  /// Least cylinder between the capsule's caps, as `CPHSimpleCharacter::Create` keeps 0.01 m of one.
+  /// Least height in metres of the cylinder between the capsule's caps, as in `CPHSimpleCharacter::Create`.
   const LEAST_CYLINDER: f32 = 0.01;
 
-  /// Makes the form `body` stands in.
+  /// Creates the form of `body`.
   ///
   /// # Errors
   ///
@@ -47,7 +47,8 @@ impl CreatureShape {
     })
   }
 
-  /// The upright capsule of `body` over a creature's feet, as `CPHSimpleCharacter::Create` sizes one from a box.
+  /// Creates the upright capsule of `body` over a creature's feet, sized from a box as `CPHSimpleCharacter::Create`
+  /// does.
   pub(crate) fn create_capsule(body: &CreatureBodyDefinition) -> ObstaclePart {
     let half_height: f32 = body.height / 2.0;
 
@@ -59,8 +60,10 @@ impl CreatureShape {
     }
   }
 
-  /// Returns the character a creature of the form moves as in the physics world, passing through `own_obstacle`, the
-  /// obstacle it stands as; its slopes and steps are the actor's.
+  /// Returns the character settings a creature of this form moves with, passing through `own_obstacle`, its own
+  /// obstacle.
+  ///
+  /// Slope and step limits are the actor's.
   pub fn to_character(&self, own_obstacle: Option<ObstacleId>) -> CharacterControllerSettings {
     CharacterControllerSettings {
       height: self.height,

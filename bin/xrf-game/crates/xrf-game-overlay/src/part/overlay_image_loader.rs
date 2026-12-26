@@ -5,9 +5,10 @@ use xrf_collections::BTreeMap;
 
 use crate::part::overlay_images::OverlayImages;
 
-/// egui's loader of the overlay's images: it serves each image leased, by its URI, to `egui::Image` and to egui's
-/// texture loader, which uploads it once and frees it once the URI is forgotten. URIs of another scheme are left to
-/// other loaders.
+/// egui image loader serving the leased images by URI.
+///
+/// egui uploads an image on its first use and frees it when the URI is forgotten. URIs of another scheme go to other
+/// loaders.
 #[derive(Debug, Default)]
 pub(crate) struct OverlayImageLoader {
   images: Mutex<BTreeMap<String, Arc<egui::ColorImage>>>,
@@ -19,12 +20,12 @@ impl OverlayImageLoader {
     self.lock().insert(uri, image);
   }
 
-  /// Serves nothing at `uri` any longer.
+  /// Stops serving an image at `uri`.
   pub(crate) fn remove(&self, uri: &str) {
     self.lock().remove(uri);
   }
 
-  /// Returns how many images it serves.
+  /// Returns the number of images it serves.
   pub(crate) fn count(&self) -> usize {
     self.lock().len()
   }
@@ -52,7 +53,7 @@ impl ImageLoader for OverlayImageLoader {
     }
   }
 
-  // The images are their leases' to let go: a forget evicts egui's textures of them alone.
+  // Only a dropped lease removes an image; forgetting it frees egui's texture.
   fn forget(&self, _: &str) {}
 
   fn forget_all(&self) {}

@@ -4,11 +4,12 @@ use log::Level;
 use xrf_collections::HashMap;
 use xrf_game_wire::{GameLaunch, GameRequestKind, GameResponse, GameWaitRequest};
 
-/// Log of a bridge's session under [`GameLaunch::LOG_TARGET`], kept by the endpoint every request and answer passes
-/// through: when it starts driving and leaves, each request as the game takes it and its answer with the time it took.
-/// Requests that change the game (console lines, commands, input, captures, quit, a wait running a line) log at info,
-/// reads, the description and plain waits at debug, as an agent sends many;
-/// a refusal or failure logs at warn whatever the request.
+/// Log of a bridge's session under [`GameLaunch::LOG_TARGET`]: when it starts driving and leaves, each request as the
+/// game takes it, and each answer with the time it took.
+///
+/// Requests that change the game (console lines, commands, input, captures, quit, a wait running a line) log at info.
+/// Reads, the description and plain waits log at debug, since an agent sends many. A refusal or failure always logs at
+/// warn.
 #[derive(Debug, Default)]
 pub(crate) struct GameEndpointReport {
   /// Requests taken and not yet answered, by id.
@@ -17,7 +18,7 @@ pub(crate) struct GameEndpointReport {
   is_driven: bool,
 }
 
-/// One unanswered request: the level its lines log at and when the game took it.
+/// Unanswered request: the level of its log lines, and the time the game took it.
 #[derive(Clone, Copy, Debug)]
 struct GameEndpointTaken {
   level: Level,
@@ -25,10 +26,10 @@ struct GameEndpointTaken {
 }
 
 impl GameEndpointReport {
-  /// Characters of a request line logged; the request still runs whole.
+  /// Characters of a request line that are logged; the whole request still runs.
   const LONGEST_LOGGED: usize = 300;
 
-  /// Logs request `id` of `kind` taken at `now`, and the bridge starting to drive where it is the first.
+  /// Logs request `id` of `kind` taken at `now`, and that the bridge starts to drive when it is the first.
   pub(crate) fn take(&mut self, id: &str, kind: &GameRequestKind, now: Instant) {
     let level: Level = Self::get_level(kind);
 
@@ -42,8 +43,8 @@ impl GameEndpointReport {
     self.taken.insert(id.to_owned(), GameEndpointTaken { level, at: now });
   }
 
-  /// Notes line `id` taken at `now` that is no request this game reads, whose refusal logs as any refusal does; the
-  /// line itself was logged as it was read.
+  /// Records line `id`, taken at `now`, that is no request this game reads, so that its refusal logs like any other.
+  /// The line itself was logged when read.
   pub(crate) fn take_unreadable(&mut self, id: &str, now: Instant) {
     self.drive();
     self.taken.insert(
@@ -55,7 +56,7 @@ impl GameEndpointReport {
     );
   }
 
-  /// Logs the bridge starting to drive where it sent nothing yet.
+  /// Logs that the bridge starts to drive, unless it already does.
   fn drive(&mut self) {
     if !self.is_driven {
       self.is_driven = true;
@@ -92,13 +93,13 @@ impl GameEndpointReport {
     self.is_driven = false;
   }
 
-  /// Returns the number of requests awaiting their answer.
+  /// Returns the number of requests not answered yet.
   #[cfg(test)]
   pub(crate) fn count_taken(&self) -> usize {
     self.taken.len()
   }
 
-  /// Returns the level `kind`'s lines log at.
+  /// Returns the log level of `kind`'s lines.
   pub(crate) fn get_level(kind: &GameRequestKind) -> Level {
     match kind {
       GameRequestKind::Read { .. }

@@ -1,8 +1,9 @@
 use xrf_game_objects::ObjectId;
 
-/// What one hit does to its creature as `ConditionHit` weighs it: the health it takes (`m_fHealthLost`), the stamina it
-/// costs (`m_fDeltaPower`), the radiation it brings (`m_fDeltaRadiation`), the size of the wound it would open before
-/// the draw that widens or narrows it, none for a kind opening none, and what it wears each outfit or helmet it met by.
+/// Effect of one hit before it is applied, as X-Ray's `ConditionHit` weighs it: the health (`m_fHealthLost`), stamina
+/// (`m_fDeltaPower`), radiation (`m_fDeltaRadiation`), wound and wear of the worn armour.
+///
+/// The wound size is the one before the random draw, 0 for a kind that opens none.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct CreatureHarm {
   pub lost: f32,

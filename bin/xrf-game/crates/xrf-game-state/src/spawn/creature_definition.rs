@@ -6,22 +6,22 @@ use xrf_game_navigation::CreatureLocomotionKind;
 
 use crate::spawn::creature_kind::CreatureKind;
 
-/// A creature: what it is made of, each part a definition that creatures alike in it share.
+/// Creature definition; each part is a definition that several creatures can share.
 #[derive(Clone, Debug, Definition)]
 #[definition(kind = CreatureKind)]
 pub struct CreatureDefinition {
-  /// How it takes hits, bleeds and heals; without it, nothing harms it.
+  /// Health, bleeding and healing; without it, nothing harms the creature.
   pub(crate) health: Option<DefinitionReference<CreatureHealthKind>>,
-  /// What each kind of hit is multiplied by; without it, every kind is taken whole.
+  /// Multiplier of each kind of hit; without it, every hit counts in full.
   pub(crate) immunities: Option<DefinitionReference<HitImmunitiesKind>>,
-  /// The body it stands in; without it, others walk through it.
+  /// Body shape; without it, others walk through the creature.
   pub(crate) body: Option<DefinitionReference<CreatureBodyKind>>,
-  /// What it notices and remembers; without it, it notices nothing. The player's is not used.
+  /// Senses and memory; without it, the creature notices nothing. Unused for the player.
   pub(crate) perception: Option<DefinitionReference<CreaturePerceptionKind>>,
-  /// How hits wear it down until it staggers; without it, it never does.
+  /// Stagger by hits; without it, the creature never staggers.
   pub(crate) stagger: Option<DefinitionReference<CreatureStaggerKind>>,
-  /// How it attacks with its body; without it, it attacks with a firearm.
+  /// Attack with the body; without it, the creature attacks with a firearm.
   pub(crate) attack: Option<DefinitionReference<CreatureAttackKind>>,
-  /// How fast it moves and turns; without it, it stays where it is. The player's is not used.
+  /// Movement and turning speeds; without it, the creature stays in place. Unused for the player.
   pub(crate) locomotion: Option<DefinitionReference<CreatureLocomotionKind>>,
 }

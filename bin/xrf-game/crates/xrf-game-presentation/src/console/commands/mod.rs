@@ -1,4 +1,4 @@
-//! Game console commands, one registrar per system, registered as the console is created.
+//! Presentation's console commands, with one registrar per system.
 
 pub(crate) mod camera;
 pub(crate) mod hud;

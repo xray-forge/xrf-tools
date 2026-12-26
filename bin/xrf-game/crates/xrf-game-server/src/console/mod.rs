@@ -1,5 +1,4 @@
-//! The server's console family: the line its commands run against, the running game and the loop's pace lent to
-//! them, the effects its lines ask of play, and its commands.
+//! Console of the server: its commands, the state a line runs against and the effects a line requests.
 
 pub(crate) mod commands;
 pub(crate) mod game_followed_line;

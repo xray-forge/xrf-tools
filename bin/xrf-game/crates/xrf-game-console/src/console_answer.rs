@@ -1,14 +1,13 @@
 use serde_json::Value;
 use xrf_game_command::CommandAnswering;
 
-/// Console answer to a line: lines to show, whether it failed, which the bridge reports as an error, and for a command
-/// that answers a typed value (`CommandAnswering`) that value, which the console shows nothing of and the bridge
-/// gives an agent as its tool's structured content.
+/// Console answer to a line: the lines to show, whether it failed, and an optional typed value.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ConsoleAnswer {
   pub lines: Vec<String>,
   pub is_failed: bool,
-  /// The command's typed answer, as its declared answer writes it; none for an answer of lines alone.
+  /// Typed answer of a `CommandAnswering` command, which the bridge gives an agent as structured content and the
+  /// console never shows.
   pub value: Option<Value>,
 }
 
@@ -22,8 +21,9 @@ impl ConsoleAnswer {
     }
   }
 
-  /// Creates a successful answer of command `C` with `lines` and `answer`, the typed answer it declares. An answer
-  /// serde cannot write, which a derived one never is, answers its lines alone.
+  /// Creates a successful answer of command `C` with `lines` and its typed `answer`.
+  ///
+  /// An answer serde cannot write, which a derived one never is, is dropped and the lines alone remain.
   pub fn answer<C: CommandAnswering>(lines: Vec<String>, answer: &C::Answer) -> Self {
     Self {
       lines,

@@ -4,16 +4,14 @@ use xrf_game_archive::{Archived, StateReader, StateWriter};
 use crate::id::id_entry::IdEntry;
 use crate::id::object_id::ObjectId;
 
-/// Sparse table by object id for data only some objects have, such as online state or a system's per-object data. Rows
-/// are kept in id order, so walks cost the row count and repeat every run; lookups binary-search and inserts or
-/// removals shift later rows. Rows keep full ids, so stale ids find nothing.
+/// Sparse table by object id, for data only some objects have. Rows are sorted by id, so a walk costs the row count.
 ///
-/// Its stamp (`get_stamp`) moves on every change and every `&mut` it lends, so a reader can tell an unchanged table
-/// without comparing rows. The stamp is no state: saves, the digest and equality leave it out.
+/// Lookups binary-search; inserts and removals shift later rows. Stale ids find nothing. The stamp
+/// ([`Self::get_stamp`]) tells an unchanged table without comparing rows; saves, the digest and equality ignore it.
 #[derive(Clone, Debug)]
 pub struct ObjectTable<T> {
   rows: Vec<IdEntry<T>>,
-  /// Changes and lent `&mut`s so far, bumped by the mutating methods alone.
+  /// Count of changes and lent `&mut`s.
   stamp: u64,
 }
 
@@ -27,7 +25,7 @@ impl<T> Default for ObjectTable<T> {
 }
 
 impl<T: PartialEq> PartialEq for ObjectTable<T> {
-  /// Compares rows with their ids, the stamp left out: two tables of the same rows are equal however they came by them.
+  /// Compares rows with their ids, ignoring the stamp.
   fn eq(&self, other: &Self) -> bool {
     self.rows == other.rows
   }
@@ -36,7 +34,7 @@ impl<T: PartialEq> PartialEq for ObjectTable<T> {
 impl<T: Eq> Eq for ObjectTable<T> {}
 
 impl<T: Archived> Archived for ObjectTable<T> {
-  /// Writes the row count, then each row with its id in id order, as its digest does; the stamp is no state.
+  /// Writes the row count, then each row with its id in id order, without the stamp.
   fn write<W: StateWriter>(&self, writer: &mut W) {
     let Self { rows, stamp: _ } = self;
 
@@ -81,7 +79,7 @@ impl<T> ObjectTable<T> {
     Some(self.rows.remove(index).value)
   }
 
-  /// Keeps only the rows `keep` answers `true` for, in one walk, moving the stamp when any went.
+  /// Keeps only the rows for which `keep` returns `true`, advancing the stamp if any was removed.
   pub fn retain(&mut self, mut keep: impl FnMut(ObjectId, &T) -> bool) {
     let before: usize = self.rows.len();
 
@@ -92,7 +90,7 @@ impl<T> ObjectTable<T> {
     }
   }
 
-  /// Returns the stamp, which moves on every change and every `&mut` lent: an equal stamp is an unchanged table.
+  /// Returns the stamp, which advances on every change and every `&mut` lent; an equal stamp means an unchanged table.
   pub fn get_stamp(&self) -> u64 {
     self.stamp
   }
@@ -103,7 +101,7 @@ impl<T> ObjectTable<T> {
     Some(&self.rows[index].value)
   }
 
-  /// Lends the value at `id`, moving the stamp when it does, whether or not the value is then written.
+  /// Returns the value at `id` mutably; finding it advances the stamp, written or not.
   pub fn get_mut(&mut self, id: ObjectId) -> Option<&mut T> {
     let index: usize = self.find(id).ok()?;
 
@@ -130,19 +128,19 @@ impl<T> ObjectTable<T> {
     self.rows.iter().map(|row| (row.id, &row.value))
   }
 
-  /// Iterates values mutably with ids in id order, moving the stamp once for the walk lent.
+  /// Iterates values mutably with ids in id order, advancing the stamp once.
   pub fn iter_mut(&mut self) -> impl Iterator<Item = (ObjectId, &mut T)> {
     self.bump();
 
     self.rows.iter_mut().map(|row| (row.id, &mut row.value))
   }
 
-  /// Moves the stamp on; the mutating methods alone call it.
+  /// Advances the stamp.
   fn bump(&mut self) {
     self.stamp += 1;
   }
 
-  /// Finds `id`'s row, or where to insert it in id order.
+  /// Returns the index of `id`'s row, or the index to insert it at.
   fn find(&self, id: ObjectId) -> Result<usize, usize> {
     self.rows.binary_search_by(|row| row.id.cmp(&id))
   }

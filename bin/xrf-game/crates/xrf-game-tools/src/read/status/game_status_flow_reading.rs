@@ -2,37 +2,36 @@ use serde::Serialize;
 
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
 
-/// Where play stands whatever the game: the flow stage, whether the menu shows, whether window input plays, whether the
-/// game is in the background, whether its window is drawn while hidden and whether the run is a development one. A
-/// status read answers it alone while no game loop runs, and every full status holds it.
+/// Flow, input and window state of a status read: its whole answer while no game loop runs, and a part of every full
+/// status.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameStatusFlowReading {
-  /// Flow stage: `menu` with no game, `loading` or `playing`.
+  /// Flow stage: `menu` without a game, `loading` or `playing`.
   pub(crate) flow: &'static str,
-  /// Whether the menu shows: with no game, or over a game it holds paused.
+  /// Whether the menu shows, without a game or over a paused one.
   pub(crate) menu_open: bool,
   /// Window keyboard and mouse input: `on`, or `off` while only control endpoint input plays.
   pub(crate) window_input: &'static str,
-  /// Whether the game is in the background, heard at the background share and drawn at the background frame rate: its
-  /// window unfocused, minimised or hidden while window input plays; never while it is off.
+  /// Whether the game is in the background: its window unfocused, minimised or hidden while window input plays.
+  ///
+  /// Sound then plays at the background share and frames at the background rate. Never true while window input is off.
   pub(crate) background: bool,
-  /// Whether the window is drawn while hidden, covered or minimised on macOS (`--draw-hidden`, which the MCP bridge
-  /// passes), so loads settle and captures answer wherever it is.
+  /// Whether the window is drawn while covered, or minimised on macOS (`--draw-hidden`, passed by the MCP bridge), so
+  /// loads settle and captures work.
   pub(crate) draw_hidden: bool,
-  /// Whether the game has no window on any screen (`--offscreen`): it is drawn as a shown one is and seen in captures
-  /// alone.
+  /// Whether the game has no window on any screen (`--offscreen`); it is still drawn, and seen only in captures.
   pub(crate) offscreen: bool,
-  /// Whether the run is a development one (`--development`, else the build's: on with debug assertions), running the
-  /// development commands; menu and game alike.
+  /// Whether the run is a development one, which runs development commands: `--development`, or by default a build with
+  /// debug assertions.
   pub(crate) development: bool,
 }
 
 impl GameStatusFlowReading {
-  /// Window input value while it plays, as `game_start` and console `window_input` name it.
+  /// Window input value while it plays, as in `game_start` and the console's `window_input`.
   const ON: &'static str = "on";
 
-  /// Window input value while it plays nothing.
+  /// Window input value while it does not play.
   const OFF: &'static str = "off";
 
   /// Creates the reading of `presentation`.

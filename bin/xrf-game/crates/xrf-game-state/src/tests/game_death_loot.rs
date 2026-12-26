@@ -14,23 +14,22 @@ use crate::spawn::game_custom_data::GameCustomData;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 
-/// A rifle the body holds, worn on death.
+/// Worn on death.
 const RIFLE: &str = "wpn_test";
 
-/// A PDA the body holds, released on death.
+/// Released on death.
 const PDA: &str = "device_pda";
 
-/// Medkits the body holds and its community drops.
+/// Held by the body and also dropped by its community.
 const MEDKIT: &str = "medkit";
 
-/// Ammo the community drops, 30 rounds a box.
+/// Dropped by the community, 30 rounds a box.
 const AMMO: &str = "ammo_test";
 
-/// Character the body is, of community `stalker`.
+/// Of community `stalker`.
 const CHARACTER: &str = "sim_stalker_test";
 
-/// A `drop_manager.ltx` whose `stalker` community always drops two medkits and 45 rounds at the stalker's difficulty,
-/// and four medkits and no ammo at the master's.
+/// Always drops two medkits and 45 rounds at stalker difficulty, and four medkits without ammo at master.
 const DROP_MANAGER: &str = "\
 [ammo_sections]
 ammo_test
@@ -51,7 +50,6 @@ ammo_test = 1
 medkit = 1
 ";
 
-/// A dead stalker of community `stalker` and its rifle, PDA and medkit.
 struct Body {
   game: GameState,
   body: ObjectId,
@@ -60,7 +58,7 @@ struct Body {
   medkit: ObjectId,
 }
 
-/// What a body holds: the sections of its items, sorted, and the rounds of its ammo.
+/// Sorted sections of its items, and the rounds of its ammo.
 #[derive(Debug, PartialEq)]
 struct BodyHeld {
   sections: Vec<String>,
@@ -121,7 +119,6 @@ impl Body {
     }
   }
 
-  /// Creates an object of `section` and `class` on the test level, held by `holder` when given.
   fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, holder: Option<ObjectId>) -> ObjectId {
     let id: ObjectId = objects
       .create(
@@ -140,7 +137,6 @@ impl Body {
     id
   }
 
-  /// What the body holds.
   fn held(&self) -> BodyHeld {
     let objects: &ObjectRegistry = &self.game.world.objects;
     let mut sections: Vec<String> = objects

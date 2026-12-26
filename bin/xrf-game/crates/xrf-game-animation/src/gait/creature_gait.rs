@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// How fast a creature section walks and runs in metres a second, the speeds its cycles are chosen and scaled by.
+/// Walking and running speeds of a creature section, in metres a second. They choose and scale its cycles.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct CreatureGait {
   pub walk_speed: f32,

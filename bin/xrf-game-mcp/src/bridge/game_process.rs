@@ -1,6 +1,6 @@
 use std::path::Path;
 
-/// Game process from its attach file: id and expected executable name, so a reused id is not mistaken for the game.
+/// Process named by an attach file, checked by id and executable name so a reused id is not mistaken for the game.
 pub(crate) struct GameProcess {
   /// Process id.
   id: u32,
@@ -25,8 +25,8 @@ impl GameProcess {
     }
   }
 
-  /// Returns whether the process still runs that executable, asking the system; `None` when it will not say, as for
-  /// another user's process.
+  /// Returns whether the process still runs that executable; `None` when the system will not say, as for another user's
+  /// process.
   #[cfg(windows)]
   #[expect(unsafe_code, reason = "asks Windows about another process through a handle to it")]
   pub(crate) fn is_running(&self) -> Option<bool> {
@@ -42,14 +42,14 @@ impl GameProcess {
       unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE, false, self.id) };
     let handle: HANDLE = match opened {
       Ok(handle) => handle,
-      // Windows names no process by that id any more.
+      // Windows knows no process by that id.
       Err(error) if error.code() == ERROR_INVALID_PARAMETER.to_hresult() => return Some(false),
       Err(_) => return None,
     };
-    // A handle outlives its process, so an exited one is told apart by its handle being signalled.
-    // SAFETY: `handle` was opened above with the right to wait on it; a zero timeout only asks whether it ended.
+    // A handle outlives its process, and an exited process's handle is signalled. SAFETY: `handle` was opened above
+    // with the right to wait on it; a zero timeout only asks whether it ended.
     let is_live: bool = unsafe { WaitForSingleObject(handle, 0) } == WAIT_TIMEOUT;
-    // An exited process has no image left to name.
+    // An exited process has no image name.
     let answer: Option<bool> = if is_live {
       let mut path: Vec<u16> = vec![0; Self::LONGEST_PATH];
       let mut length: u32 = u32::try_from(path.len()).unwrap_or(u32::MAX);
@@ -74,8 +74,10 @@ impl GameProcess {
     answer
   }
 
-  /// Returns whether the process still runs that executable, from its kernel link; `None` when unreadable, as for
-  /// another user's process. A replaced executable links as `<path> (deleted)` and still counts.
+  /// Returns whether the process still runs that executable, from its `/proc` link; `None` when unreadable, as for
+  /// another user's process.
+  ///
+  /// A replaced executable links as `<path> (deleted)` and still counts.
   #[cfg(target_os = "linux")]
   pub(crate) fn is_running(&self) -> Option<bool> {
     match xrf_fs::read_link(format!("/proc/{}/exe", self.id)) {
@@ -89,15 +91,15 @@ impl GameProcess {
     }
   }
 
-  /// Returns whether the process still runs that executable, from the path the kernel keeps for it; `None` when it
-  /// will not say, as for another user's process.
+  /// Returns whether the process still runs that executable, from the path the kernel keeps; `None` when it will not
+  /// say, as for another user's process.
   #[cfg(target_os = "macos")]
   #[expect(unsafe_code, reason = "asks macOS for another process's executable path")]
   pub(crate) fn is_running(&self) -> Option<bool> {
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
 
-    // No process has an id past the kernel's signed one.
+    // The kernel's process ids are signed, so a larger id names no process.
     let Ok(id) = libc::c_int::try_from(self.id) else {
       return Some(false);
     };
@@ -118,7 +120,7 @@ impl GameProcess {
     }
 
     match std::io::Error::last_os_error().raw_os_error() {
-      // macOS names no process by that id any more.
+      // macOS knows no process by that id.
       Some(libc::ESRCH) => Some(false),
       _ => None,
     }

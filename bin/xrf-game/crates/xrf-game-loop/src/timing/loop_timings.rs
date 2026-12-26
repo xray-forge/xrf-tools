@@ -2,14 +2,14 @@ use std::time::Duration;
 
 use crate::timing::loop_timing::LoopTiming;
 
-/// Published tick costs: the whole tick without sleep, the state's step, its named spans, frame assembly and the
-/// subscriptions' models, in that order; tick lateness; and the window's count of ticks late by more than a tick.
-/// Means, worsts and the late count cover the last full window, about a second; latest times update every tick.
+/// Published tick costs and lateness.
+///
+/// Latest times change every tick. Means, worsts and the late count cover the last full window of about a second.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct LoopTimings {
   /// Ticks in the last window; `None` before the first ended.
   pub window: Option<u32>,
-  /// Tick, step, state spans, frame and models, in that order.
+  /// Whole tick, state step, each state span, frame assembly and models, in that order.
   pub spans: Vec<LoopTiming>,
   /// Delay between a tick's due instant and the start of its work.
   pub lateness: LoopTiming,
@@ -29,7 +29,7 @@ impl LoopTimings {
   /// Frame assembly after the step.
   pub const FRAME: &'static str = "frame";
 
-  /// Subscriptions' refresh after the frame: their keys found and the changed models built.
+  /// Refresh of the subscribed models after the frame.
   pub const MODELS: &'static str = "models";
 
   /// Delay between a tick's due instant and the start of its work.

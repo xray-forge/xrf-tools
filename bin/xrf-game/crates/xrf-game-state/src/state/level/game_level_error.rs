@@ -1,13 +1,13 @@
 use std::fmt;
 
-/// Reason a level change is refused, leaving the game on the level it plays.
+/// Reason a level change is refused. The game stays on its level.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameLevelError {
-  /// The level entered has no game graph level, so no vertex to arrive on.
+  /// Entered level is not on the game graph.
   LevelOffGraph { level: String },
-  /// The player stands on no game graph vertex to set out from.
+  /// Player is not on the game graph, so no vertex to depart from.
   PlayerOffGraph,
-  /// The game graph holds no vertex on the level entered.
+  /// Game graph without a vertex on the entered level.
   ArrivalNotFound { level: String },
 }
 

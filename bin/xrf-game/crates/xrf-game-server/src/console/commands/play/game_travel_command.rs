@@ -7,7 +7,7 @@ use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `travel` takes: the level of the game graph to move to.
+/// Arguments of `travel`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameTravelArguments {
   /// A level of the game graph of the game played, by its name in any case
@@ -15,13 +15,12 @@ pub(crate) struct GameTravelArguments {
   pub(crate) level: String,
 }
 
-/// `travel <level>`, X-Ray's `jump_to_level`: asks play to move the game played to a level of its game graph, its word
-/// held to the graph's levels the server's line lists while a game runs. Refused with no game played and while one
-/// replays a recording, which enters its own levels.
+/// `travel <level>`, X-Ray's `jump_to_level`: requests to move the running game to a level of its game graph. Refused
+/// with no game running, during a load, and during a replay, which enters its own levels.
 pub(crate) struct GameTravelCommand;
 
 impl GameTravelCommand {
-  /// The supplied list of the game graph's levels, which the server's line lists while a game runs.
+  /// Name of the list of the game graph's levels, supplied while a game runs.
   pub(crate) const LEVELS: &'static str = "levels";
 }
 

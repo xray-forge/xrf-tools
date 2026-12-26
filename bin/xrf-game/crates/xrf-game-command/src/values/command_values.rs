@@ -3,23 +3,21 @@ use serde_json::{Map, Value};
 use crate::command_signature::CommandSignature;
 use crate::values::command_refusal::CommandRefusal;
 
-/// A command's values: a JSON object of its arguments by name, each checked against its signature and held as its kind
-/// holds it, a keyword and a repeated argument always present and an optional one absent where not given. Read from a
-/// console line's words or from JSON (MCP, a script's table), written back to words for built lines, and read into the
-/// command's arguments' type through serde.
+/// Values of a command: a JSON object of its arguments by name, each checked against the signature.
+///
+/// A keyword and a repeated argument are always present; an optional argument left out is absent.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CommandValues {
   pub(super) values: Map<String, Value>,
 }
 
 impl CommandValues {
-  /// Values read from `given`, a JSON object of arguments by name, checked against `signature`; a null is a value
-  /// left out.
+  /// Reads the values from `given`, a JSON object of arguments by name; a null counts as left out.
   ///
   /// # Errors
   ///
-  /// Refuses anything but an object, a name `signature` has no argument by, a required argument left out, and a value
-  /// of another kind or past its bounds.
+  /// Refuses anything but an object, an unknown name, a missing required argument, and a value of another kind or past
+  /// its bounds.
   pub fn read_json(signature: &CommandSignature, given: &Value) -> Result<Self, CommandRefusal> {
     let given: &Map<String, Value> = given.as_object().ok_or_else(|| CommandRefusal::NotObject {
       command: signature.format_name(),
@@ -55,12 +53,12 @@ impl CommandValues {
     Ok(Self { values })
   }
 
-  /// Argument `name`'s value; none where it was left out or the command has no such argument.
+  /// Returns argument `name`'s value, or `None` when it was left out or the command has no such argument.
   pub fn get(&self, name: &str) -> Option<&Value> {
     self.values.get(name)
   }
 
-  /// The values as the JSON object they are.
+  /// Returns the values as a JSON object.
   pub fn to_value(&self) -> Value {
     Value::Object(self.values.clone())
   }

@@ -5,17 +5,19 @@ use xrf_math::glam::Vec3;
 use crate::state::game_state::GameState;
 
 impl GameState {
-  /// Ticks between scans for visuals to read ahead: half a second at the loop's 10 ms step.
+  /// Ticks between scans for visuals to read ahead: half a second at 10 ms a tick.
   const READ_AHEAD_TICKS: u64 = 50;
 
-  /// Metres past A-Life's online distance an object's visuals are read ahead: a few seconds' run before it comes
-  /// online.
+  /// Distance in metres beyond A-Life's online distance at which visuals are read ahead: a few seconds' run before an
+  /// object comes online.
   const READ_AHEAD_MARGIN: f32 = 60.0;
 
-  /// Starts reading on the game's pool, every [`Self::READ_AHEAD_TICKS`], the visuals objects on the played level
-  /// within A-Life's online distance and [`Self::READ_AHEAD_MARGIN`] of the player need once online: a creature's
-  /// body model and a prop's shell, so their first steps online wait on no file. A read changes nothing a step decides:
-  /// what a visual reads as is the same whether its read ran ahead, ended late or never ran.
+  /// Starts reading the visuals of objects soon to come online, on the game's pool and once every
+  /// [`Self::READ_AHEAD_TICKS`], so their first steps wait for no file.
+  ///
+  /// It covers objects on the played level within A-Life's online distance plus [`Self::READ_AHEAD_MARGIN`] of the
+  /// player: creatures' body models and props' shells. It changes no result of a step, even if a read ends late or
+  /// never runs.
   pub(crate) fn read_ahead(&mut self, tick: u64) {
     if !tick.is_multiple_of(Self::READ_AHEAD_TICKS) {
       return;

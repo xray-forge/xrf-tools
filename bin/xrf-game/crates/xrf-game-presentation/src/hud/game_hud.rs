@@ -5,26 +5,26 @@ use xrf_game_ui::{UiCrosshair, UiHud, UiHudBar};
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::hud::game_hud_frame::GameHudFrame;
 
-/// The player's heads-up display, built from a frame on the main thread: the wire crosshair while a firearm is drawn
-/// and not aimed, a text readout of its rounds loaded and carried, fire mode and ammo, and the player's condition as
-/// `CUIHudStatesWnd` shows it, bars of health, stamina, satiety and radiation under its lasting effects, and its quick
-/// slots, each its key's number, section and count.
+/// Builds the player's HUD from a frame on the main thread.
+///
+/// It has the crosshair of a firearm that is not aimed, a readout of its rounds, fire mode and ammo, and the quick
+/// slots. The condition shows as in `CUIHudStatesWnd`: bars of health, stamina, satiety and radiation, with the lasting
+/// effects.
 pub(crate) struct GameHud;
 
 impl GameHud {
-  /// Bar colours: health red, stamina yellow, satiety amber, radiation green.
+  /// Colours of the health, stamina, satiety and radiation bars.
   const HEALTH: [u8; 4] = [200, 60, 55, 230];
   const POWER: [u8; 4] = [210, 195, 80, 230];
   const SATIETY: [u8; 4] = [200, 135, 60, 230];
   const RADIATION: [u8; 4] = [110, 200, 90, 230];
 
-  /// Bleeding above which health is marked, as `CUIHudStatesWnd::UpdateHealth` lights its drop past `BleedingSpeed()`
-  /// 0.01.
+  /// Bleeding above which health is marked, the 0.01 of `CUIHudStatesWnd::UpdateHealth`.
   const BLEEDING_SHOWN: f32 = 0.01;
 
-  /// Builds the HUD of `frame`: its drawn firearm with the crosshair from `config` opened by its dispersion through a
-  /// lens whose half width has `half_width_tangent`, the player's condition and its quick slots; `None` with none of
-  /// them.
+  /// Creates the HUD of `frame`, or `None` when it has nothing to show.
+  ///
+  /// The crosshair opens with the firearm's dispersion, seen through a lens whose half width has `half_width_tangent`.
   pub(crate) fn create(
     frame: GameHudFrame<'_>,
     config: &GameCrosshairConfig,
@@ -37,7 +37,7 @@ impl GameHud {
       quick,
       is_crosshair_hidden,
     } = frame;
-    // The readout stands while the frame draws a firearm, as its model counts it.
+    // The readout shows only while the frame draws a firearm.
     let weapon: Option<&GameWeaponModel> = weapon.filter(|_| hand.is_some());
     let hand: Option<&GameHandFrame> = hand.filter(|_| !is_crosshair_hidden);
 
@@ -79,8 +79,7 @@ impl GameHud {
     Some(hud)
   }
 
-  /// Writes a lasting effect as its key, its stacks past one and its whole seconds left, rounded up so the last second
-  /// shows until it runs out.
+  /// Formats an effect as its key, its stacks when more than one, and its remaining whole seconds, rounded up.
   pub(crate) fn format_effect(effect: &GameEffectModel) -> String {
     let stacks: String = if effect.stacks > 1 {
       format!(" x{}", effect.stacks)
@@ -94,12 +93,12 @@ impl GameHud {
     }
   }
 
-  /// Writes a quick slot as its key's number, the section and how many of it are held, as the HUD's quick slot cell.
+  /// Formats a quick slot as its number, its section and the count held.
   pub(crate) fn format_quick(quick: &GameQuickModel) -> String {
     format!("{} {} x{}", quick.slot, quick.section, quick.count)
   }
 
-  /// The condition's bars, health marked while it bleeds past the HUD's mark.
+  /// Creates the condition's bars, marking health while the bleeding exceeds [`Self::BLEEDING_SHOWN`].
   fn create_bars(condition: &GameConditionModel) -> Vec<UiHudBar> {
     let bar = |name: &str, share: f32, color: [u8; 4]| UiHudBar {
       name: String::from(name),

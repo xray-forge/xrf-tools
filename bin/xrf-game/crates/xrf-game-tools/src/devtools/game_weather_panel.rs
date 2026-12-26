@@ -19,29 +19,29 @@ use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::read::weather::game_weather_shown::GameWeatherShown;
 
-/// Game side of the weather and time panel: fills it while open with day, pace, requested weather, level cycles,
-/// effects and the view's report and mix, plus why controls are unavailable. Asks become each command's own line
-/// (`create_*_line`), so the panel sets, refuses and answers as the console does.
+/// Game side of the weather and time panel: day, pace, requested weather, cycles, effects, and the view's report and
+/// mix.
+///
+/// Requests become console lines through each command's `create_line`, so the console bounds and refuses them.
 #[derive(Debug, Default)]
 pub(crate) struct GameWeatherPanel {
   view: DevtoolsWeatherPanel,
-  /// Weather the lists were built from, so they rebuild only on change.
+  /// Weather the lists were built from; they are rebuilt only on change.
   shown: Option<GameWeather>,
 }
 
 impl GameWeatherPanel {
-  /// Reason controls are unavailable without a game.
+  /// Reason shown for unavailable controls without a game.
   const NO_GAME: &'static str = GameServerLine::NO_GAME;
 
-  /// Reason time cannot be set during a replay.
+  /// Reason shown for unavailable time controls during a replay.
   const REPLAYING: &'static str = "A replay plays: the recording sets the time";
 
   pub(crate) fn get_view_mut(&mut self) -> &mut DevtoolsWeatherPanel {
     &mut self.view
   }
 
-  /// Shows `weather`'s offered cycles, or every game cycle where the level offers none, its effects and requested
-  /// cycle.
+  /// Lists `weather`'s cycles, effects and requested cycle, with every cycle of the game when the level offers none.
   fn show_names(view: &mut DevtoolsWeather, weather: Option<&GameWeather>) {
     view.cycles = weather.map_or_else(Vec::new, |weather| {
       let names: &GameWeatherNames = weather.get_names();
@@ -56,8 +56,7 @@ impl GameWeatherPanel {
     view.cycle = weather.and_then(GameWeather::get_cycle).map(str::to_owned);
   }
 
-  /// Describes day and weather: `frame`'s time and factor, loop `pace`, requested cycle and `report` lines, or why
-  /// there are none.
+  /// Describes the day and weather: time, factor, `pace`, requested cycle and `report` lines, or why there are none.
   fn create_now(
     frame: Option<&LoopFrame<GameFrame>>,
     pace: Option<&LoopPace>,
@@ -95,8 +94,8 @@ impl GameWeatherPanel {
     lines
   }
 
-  /// Creates the mix table from `report`, grouped as the engine's weather editor groups a keyframe: sun, sky, fog,
-  /// rain, wind, thunderbolts and ambient, then modifiers reaching the camera.
+  /// Creates the mix table from `report`: sun, sky, fog, rain, wind, thunderbolts and ambient, then the modifiers in
+  /// reach.
   fn create_mix(report: &WorldWeatherReport) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
       DevtoolsTableColumn::text("value"),
@@ -153,8 +152,7 @@ impl GamePanelSource for GameWeatherPanel {
     self.get_view_mut()
   }
 
-  /// Fills the panel: day, requested weather and lists (rebuilt on change), the view's report, and why weather or time
-  /// cannot be set (no game, or replay for time).
+  /// Shows the day, requested weather and the view's report, and sets why weather or time cannot be changed.
   fn fill(&mut self, context: &GamePanelContext<'_>) {
     let GameWeatherShown { frame, report } = GameWeatherShown::read(context);
     let pace: Option<&LoopPace> = context.pace.as_ref();
@@ -188,8 +186,9 @@ impl GamePanelSource for GameWeatherPanel {
     };
   }
 
-  /// Takes asks as console lines. One whose value no line takes is refused in the panel, under where it was given,
-  /// until one there is taken.
+  /// Takes requests as console lines.
+  ///
+  /// A value that no line accepts is refused under its control until another is accepted there.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     let weather: &mut DevtoolsWeather = self.view.get_weather_mut();
     let asked: Vec<DevtoolsWeatherRequest> = weather.take_asked();

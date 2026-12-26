@@ -5,9 +5,10 @@ use xrf_spawn::{AlifeClass, ClsId};
 use crate::script::game_object_api::GameObjectApi;
 
 impl GameObjectApi<'_> {
-  /// Creates an item of `section` at `position` on the subject's level and graph vertices (`alife():create`): its id
-  /// and record exist at once, so the script reads its position in the same call; its item rows join and it comes
-  /// online when the yield ends. `None` for a section that makes no item, or a registry out of ids.
+  /// Creates an item of `section` at `position` on the subject's level and graph vertices (`alife():create`).
+  ///
+  /// The id and record exist at once; the item rows follow and the item comes online when the yield ends. Returns
+  /// `None` for a section that makes no item, or when the registry is out of ids.
   pub fn create(&mut self, section: &str, position: Vec3) -> Option<ObjectId> {
     let class: &ClsId = self.items.get_class(section)?;
     let standing: Option<ObjectPlace> = self.world.objects.get_place(self.get_subject());
@@ -28,12 +29,12 @@ impl GameObjectApi<'_> {
     Some(id)
   }
 
-  /// Returns object `id`'s position (`game_object:position()`); `None` for no such object.
+  /// Returns the position of object `id` (`game_object:position()`); `None` when it does not exist.
   pub fn get_position(&self, id: ObjectId) -> Option<Vec3> {
     self.world.objects.get_records().get(id).map(|record| record.position)
   }
 
-  /// Returns object `id`'s section (`game_object:section()`); `None` for no such object.
+  /// Returns the section of object `id` (`game_object:section()`); `None` when it does not exist.
   pub fn get_section(&self, id: ObjectId) -> Option<&str> {
     self
       .world
@@ -43,7 +44,7 @@ impl GameObjectApi<'_> {
       .map(|record| record.section.as_str())
   }
 
-  /// Returns object `id`'s server class; `None` for no such object.
+  /// Returns the server class of object `id`; `None` when it does not exist.
   pub(crate) fn get_class(&self, id: ObjectId) -> Option<AlifeClass> {
     self
       .world

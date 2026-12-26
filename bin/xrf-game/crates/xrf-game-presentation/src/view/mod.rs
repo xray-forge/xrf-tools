@@ -1,5 +1,5 @@
-//! View target, the actor or a free camera, owned by presentation and separate from player control, the player's
-//! control rotation the camera manager keeps, and the provider the world reads each frame's view from.
+//! View of the game: its target, control rotation, camera effects and cover, and the provider the world reads them
+//! from.
 
 pub(crate) mod camera_effects;
 pub(crate) mod game_camera_manager;

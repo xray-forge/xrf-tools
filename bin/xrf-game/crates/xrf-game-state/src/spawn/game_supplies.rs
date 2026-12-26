@@ -8,29 +8,28 @@ use xrf_random::{RandomAddress, RandomStream};
 
 use crate::spawn::game_custom_data::GameCustomData;
 
-/// What each stalker and trader is made holding, at a new game or created in play, as
-/// `CSE_ALifeTraderAbstract::spawn_supplies` and `CSE_ALifeObject::spawn_supplies` do on registering or creating one: a
-/// PDA, the specific character's `<supplies>` unless the custom data keeps them back, then the custom data's own. A
-/// spawn object's custom data is its packet's, a created one's the file its section names (`custom_data`). The actor
-/// starts with only what the spawn parents to it. Draws come from the game seed at a named domain and each owner's id,
-/// so supplies are stable per seed.
+/// Items each stalker and trader is created with (`spawn_supplies` of `CSE_ALifeTraderAbstract` and `CSE_ALifeObject`).
+///
+/// An owner gets a PDA, then its specific character's `<supplies>` unless its custom data skips them, then the supplies
+/// of its custom data. The actor gets only the items the spawn puts under it. Draws are keyed by the game seed and the
+/// owner's id, so supplies are the same for a seed.
 pub(crate) struct GameSupplies<'a> {
   pub(crate) characters: &'a Characters,
-  /// Every object's custom data, each owner's packet text parsed as it is first supplied.
+  /// Custom data of every object; an owner's packet text is parsed when it is first supplied.
   pub(crate) custom_data: &'a mut GameCustomData,
   pub(crate) graph: &'a GameGraph,
   pub(crate) seed: u64,
 }
 
 impl GameSupplies<'_> {
-  /// Section every trader is made with (`spawn_supplies`'s `device_pda`).
+  /// Section of the PDA every trader gets (`device_pda` in `spawn_supplies`).
   const PDA: &'static str = "device_pda";
 
   const DOMAIN: u64 = RandomAddress::domain("inventory.supplies");
 
-  /// Gives every stalker and trader in `objects` but `player` its supplies, placed in `inventory`, in id order as a new
-  /// game registers the spawn's; answers how many items were made and an issue for each supply text that could not be
-  /// read.
+  /// Gives every stalker and trader in `objects` except `player` its supplies, in id order.
+  ///
+  /// Returns the number of items made and an issue for each supply text that does not read.
   pub(crate) fn give(
     &mut self,
     objects: &mut ObjectRegistry,
@@ -53,9 +52,8 @@ impl GameSupplies<'_> {
     (made, issues.iter().map(ToString::to_string).collect())
   }
 
-  /// Gives `owner` alone its supplies as it is created, a start squad's member or a creature made in play, by the same
-  /// rule and draws as [`Self::give`]; nothing for an owner that is no stalker or trader. Answers as [`Self::give`]
-  /// does.
+  /// Gives `owner` alone its supplies, by the same rule and draws as [`Self::give`]; nothing for an owner without a
+  /// trader row.
   pub(crate) fn give_one(
     &mut self,
     objects: &mut ObjectRegistry,
@@ -72,8 +70,8 @@ impl GameSupplies<'_> {
     (made, issues.iter().map(ToString::to_string).collect())
   }
 
-  /// Gives `owner` its PDA, its character's supplies unless its custom data keeps them back, then its custom data's,
-  /// reading each section's custom data file once into `files`; answers how many items were made.
+  /// Gives `owner` its supplies and returns the number of items made. Each section's custom data file is read once into
+  /// `files`.
   fn supply(
     &mut self,
     objects: &mut ObjectRegistry,
@@ -141,8 +139,8 @@ impl GameSupplies<'_> {
     pda + inventory.supply(objects, owner, &character, &mut roll) + inventory.supply(objects, owner, &own, &mut roll)
   }
 
-  /// Reads the supplies of the custom data file `record`'s section names, each file once; none for a section naming no
-  /// file or one that did not read.
+  /// Returns the supplies in the custom data file of `record`'s section, read once per file; empty when there is no
+  /// readable file.
   fn read_section_file(
     &self,
     record: &ObjectRecord,
@@ -170,7 +168,7 @@ impl GameSupplies<'_> {
       .clone()
   }
 
-  /// Reads the supply `text` of the object named `name`; none for no text.
+  /// Reads the supply `text` of the object `name`; empty without text.
   fn read_text(name: &str, text: Option<&str>, issues: &mut ConfigIssues) -> SupplyList {
     let Some(text) = text.filter(|text| !text.trim().is_empty()) else {
       return SupplyList::default();

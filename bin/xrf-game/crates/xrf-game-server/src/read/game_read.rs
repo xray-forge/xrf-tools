@@ -2,22 +2,22 @@ use xrf_game_console::{ConsoleAnswer, Pending};
 use xrf_game_loop::{GameLoop, LoopStepper};
 use xrf_game_state::GameState;
 
-/// Read of the running game asked by the console or a developer panel. It runs on the loop thread between two ticks and
-/// returns a typed report that the main thread turns into console lines or a panel.
+/// Read of the running game for the console or a developer panel. It runs on the loop thread between two ticks, and its
+/// typed report becomes console lines or a panel on the main thread.
 ///
-/// A read sees the state only through a shared borrow and holds plain data, never a sender or hook, so it changes
-/// nothing. It copies bounded data and walks at most one registry table, since it runs inside a tick.
+/// A read borrows the state immutably, so it changes nothing. It runs inside a tick, so it copies bounded data and
+/// walks at most one registry table.
 pub trait GameRead: Send + 'static {
   type Report: Send + 'static;
 
-  /// Reads the state `stepper` holds on the loop thread.
+  /// Reads the state of `stepper` on the loop thread.
   fn read(self, stepper: &LoopStepper<GameState>) -> Self::Report;
 
   /// Returns the console lines for `report` on the main thread.
   fn describe(report: Self::Report) -> ConsoleAnswer;
 
-  /// Asks `game_loop` for this read between two ticks, paused or not (`GameLoop::snapshot`). `map` turns the report
-  /// into the answer, and `lost` is answered when the loop stops before reading.
+  /// Requests this read from `game_loop` between two ticks, paused or not. `map` turns the report into the answer, and
+  /// `lost` is the answer when the loop stops first.
   fn ask<T: 'static>(
     self,
     game_loop: &GameLoop<GameState>,

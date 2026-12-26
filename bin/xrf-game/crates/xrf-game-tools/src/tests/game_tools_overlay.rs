@@ -1,6 +1,4 @@
-//! The tools' half of the overlay on the game's host, joined as the game's overlay joins them: the tools' keys, the
-//! holds and Escape's order, the clipboard, view clicks, and the work area the menu bar, the drawer, the readouts and
-//! the panels share.
+//! Tools' half of the overlay on the game's host: keys, holds, clipboard, clicks and the shared work area.
 
 use std::time::Duration;
 
@@ -19,7 +17,6 @@ use xrf_renderer_contract::RenderUiOverlayVertex;
 use crate::overlay::game_tools_taken::GameToolsTaken;
 use crate::tests::fixtures::{OVERLAY_VIEW as VIEW, ToolsHost, build_tools};
 
-/// Nothing of the game's holding input.
 const NONE: OverlayHolds = OverlayHolds {
   is_drawer: false,
   is_tools: false,
@@ -27,10 +24,8 @@ const NONE: OverlayHolds = OverlayHolds {
   is_menu: false,
 };
 
-/// Tools mode on, as the game holds it.
 const TOOLS: OverlayHolds = OverlayHolds { is_tools: true, ..NONE };
 
-/// Left Control scancode; C, V and A follow.
 const CONTROL: PlatformScancode = PlatformScancode(224);
 const KEY_C: PlatformScancode = PlatformScancode(6);
 const KEY_V: PlatformScancode = PlatformScancode(25);
@@ -71,7 +66,6 @@ fn create_text(text: &str) -> PlatformEvent {
   }
 }
 
-/// Builds `overlay` with `devtools` lent under the game's `holds`, returning its vertices.
 fn build_under(
   host: &mut OverlayHost,
   holds: OverlayHolds,
@@ -86,20 +80,16 @@ fn build_under(
     .collect()
 }
 
-/// Builds the bare view with the drawer alone under `holds`.
 fn build_bare(tools: &mut ToolsHost, holds: OverlayHolds) -> Vec<RenderUiOverlayVertex> {
   build_under(&mut tools.host, holds, OverlayBuild::over(VIEW), tools.drawer.lend())
 }
 
-/// Builds the bare view under `holds` twice, as egui lays a new area out unseen in its first build, returning the
-/// second build's vertices.
+/// Built twice, because egui lays out a new area unseen in its first build.
 fn draw(tools: &mut ToolsHost, holds: OverlayHolds) -> Vec<RenderUiOverlayVertex> {
   build_bare(tools, holds);
   build_bare(tools, holds)
 }
 
-/// Left-clicks `view` coordinates `x`, `y` under `holds` as the bridge does: moves there, then presses and releases
-/// between two builds.
 fn click_in(tools: &mut ToolsHost, view: OverlayView, holds: OverlayHolds, at: PlatformPointer) {
   let button = |is_down: bool| PlatformEvent {
     at: Duration::ZERO,
@@ -120,7 +110,6 @@ fn click(tools: &mut ToolsHost, holds: OverlayHolds, x: f32, y: f32) {
   click_in(tools, VIEW, holds, PlatformPointer { x, y });
 }
 
-/// Creates the host with the drawer open, built until egui has laid it out.
 fn create_open_drawer() -> ToolsHost {
   let mut tools: ToolsHost = ToolsHost::default();
 
@@ -130,7 +119,6 @@ fn create_open_drawer() -> ToolsHost {
   tools
 }
 
-/// Presses `scancode` with Control held, as for copy or paste.
 fn press_with_control(tools: &mut ToolsHost, scancode: PlatformScancode) {
   for event in [
     press(CONTROL),
@@ -142,7 +130,6 @@ fn press_with_control(tools: &mut ToolsHost, scancode: PlatformScancode) {
   }
 }
 
-/// Creates the host with the console open over a record, an entered line and its answer.
 fn create_open_console() -> ToolsHost {
   let mut tools: ToolsHost = ToolsHost::default();
   let console: &mut DevtoolsConsole = tools.drawer.get_layer_mut().get_console_mut();
@@ -168,7 +155,6 @@ fn create_open_console() -> ToolsHost {
   tools
 }
 
-/// Creates a menu bar with one General menu holding Quit.
 fn create_menu_bar() -> DevtoolsMenuBar {
   let mut menu_bar: DevtoolsMenuBar = DevtoolsMenuBar::default();
 
@@ -180,7 +166,6 @@ fn create_menu_bar() -> DevtoolsMenuBar {
   menu_bar
 }
 
-/// Builds the bare view with `menu_bar` lent under `holds`.
 fn build_with_menu_bar(
   tools: &mut ToolsHost,
   holds: OverlayHolds,
@@ -226,7 +211,7 @@ fn console_key_toggles_the_drawer_on_press_only_whatever_holds() {
 
 #[test]
 fn asks_tools_mode_by_its_key_whatever_holds_and_leaves_the_pause_key_to_the_game() {
-  // The tools read their keys before any hold is asked, so what holds cannot change the answer.
+  // The tools' keys are read before any hold.
   let ToolsHost { mut host, mut drawer } = ToolsHost::default();
 
   assert_eq!(
@@ -266,7 +251,7 @@ fn holds_input_while_anything_holds_and_escape_closes_the_front_first() {
   assert_eq!(tools.take(&create_move(10.0, 20.0), VIEW, NONE), OverlayTaken::Passed);
   assert_eq!(tools.take(&close(), VIEW, NONE), OverlayTaken::Passed, "Escape too");
 
-  // Everything open: the drawer shuts here first, then each hold the game owns is asked closed in turn.
+  // The drawer shuts first, then each hold of the game is closed in turn.
   let mut holds: OverlayHolds = OverlayHolds {
     is_drawer: false,
     is_tools: true,
@@ -285,7 +270,7 @@ fn holds_input_while_anything_holds_and_escape_closes_the_front_first() {
     OverlayTaken::CloseAsked(OverlayHold::Tools)
   );
 
-  // The game turns each off as asked, and the next is asked; asked again before, the same one is.
+  // The game turns each hold off on request; until then the same hold is requested again.
   holds.is_tools = false;
 
   assert_eq!(
@@ -435,7 +420,7 @@ fn keeps_a_click_on_the_view_below_the_drawer_in_points_once() {
   );
   assert_eq!(tools.host.take_view_click(), None, "taken once");
 
-  // A window whose own coordinates are half its device pixels reports the click in twice as many points.
+  // The window's points are half its device pixels.
   click_in(
     &mut tools,
     OverlayView {
@@ -472,7 +457,7 @@ fn keeps_no_click_on_the_drawer_or_a_panel() {
   build(&mut tools);
   build(&mut tools);
 
-  // The drawer fills the top 40% of the window, the panel the right of the work area below it.
+  // The drawer fills the top 40% of the window, and the panel the right of the work area below it.
   click(&mut tools, NONE, 640.0, 100.0);
   build(&mut tools);
   click(&mut tools, NONE, 1100.0, 330.0);
@@ -553,7 +538,7 @@ fn keeps_a_click_on_the_view_in_tools_mode_with_the_drawer_shut_but_none_that_cl
     Some(OverlayViewClick { x: 640.0, y: 600.0 })
   );
 
-  // The menu bar's menu button, in the strip's top left corner, inside its margin.
+  // Menu button in the top left corner of the menu bar.
   click(&mut tools, TOOLS, 20.0, 12.0);
   build(&mut tools);
   click(&mut tools, TOOLS, 640.0, 600.0);
@@ -561,7 +546,7 @@ fn keeps_a_click_on_the_view_in_tools_mode_with_the_drawer_shut_but_none_that_cl
 
   assert_eq!(tools.host.take_view_click(), None, "the click closed the menu");
 
-  // egui forgets the closed menu a build later, as many builds pass between two clicks of a hand.
+  // egui forgets the closed menu one build later.
   build(&mut tools);
   click(&mut tools, TOOLS, 640.0, 600.0);
   build(&mut tools);
@@ -591,7 +576,7 @@ fn escape_leaves_tools_mode_with_a_menu_open_and_the_menu_with_it() {
     "a menu open keeps no key from the overlay"
   );
 
-  // The game turns it off as asked, and on again later: no menu shows.
+  // Turned off and on again, no menu shows.
   count(&mut tools, NONE);
   tools.take(&create_move(900.0, 600.0), VIEW, TOOLS);
 
@@ -602,7 +587,7 @@ fn escape_leaves_tools_mode_with_a_menu_open_and_the_menu_with_it() {
 fn a_move_naming_no_place_leaves_the_pointer_where_it_was() {
   let mut tools: ToolsHost = ToolsHost::default();
   let mut menu_bar: DevtoolsMenuBar = create_menu_bar();
-  // Every vertex drawn once the host took a move to `position`, built twice so egui lays out what it took.
+  // Built twice, so egui lays out the pointer's new position.
   let mut move_to = |tools: &mut ToolsHost, position: Option<PlatformPointer>| -> Vec<RenderUiOverlayVertex> {
     tools.take(
       &PlatformEvent {
@@ -621,7 +606,7 @@ fn a_move_naming_no_place_leaves_the_pointer_where_it_was() {
   };
 
   let away: Vec<RenderUiOverlayVertex> = move_to(&mut tools, Some(PlatformPointer { x: 640.0, y: 600.0 }));
-  // The menu bar's menu button, in the strip's top left corner, inside its margin.
+  // Menu button in the top left corner of the menu bar.
   let over: Vec<RenderUiOverlayVertex> = move_to(&mut tools, Some(PlatformPointer { x: 20.0, y: 12.0 }));
 
   assert_ne!(over, away, "the pointer over the menu button lights it");
@@ -659,7 +644,7 @@ fn lays_the_bar_the_drawer_and_the_panels_room_out_from_the_top_between_the_read
       tools.take(&press(DevtoolsKeys::CONSOLE), VIEW, holds);
     }
 
-    // egui sizes a new area on its first pass, where it stands from the next.
+    // egui sizes a new area in its first pass and draws it from the next.
     for _ in 0..2 {
       build_under(
         &mut tools.host,
@@ -744,7 +729,7 @@ fn stands_a_notice_beside_the_frame_readout_clear_of_the_readouts_and_the_panels
       )
     };
 
-    // egui sizes a new area on its first pass, where it stands from the next.
+    // egui sizes a new area in its first pass and draws it from the next.
     build_once(tools);
     build_once(tools)
   };
@@ -787,7 +772,6 @@ fn stands_a_notice_beside_the_frame_readout_clear_of_the_readouts_and_the_panels
       );
     }
 
-    // Gone with the game's word for it: the work area is laid out as before.
     let vertices: Vec<RenderUiOverlayVertex> = build(&mut tools, view, TOOLS, None);
     let work_area: OverlayWorkArea = tools.host.get_work_area();
 

@@ -1,7 +1,8 @@
 use crate::clipboard::platform_clipboard_access::PlatformClipboardAccess;
 
-/// System clipboard on the main thread, read on paste and written on copy. Read and write failures are each logged once
-/// until the clipboard works again.
+/// System clipboard on the main thread, read on paste and written on copy.
+///
+/// A read or write failure is logged once until that operation works again.
 pub struct PlatformClipboard {
   access: Box<dyn PlatformClipboardAccess>,
   /// Whether the last read failed and was logged; `is_write_failing` tracks writes.

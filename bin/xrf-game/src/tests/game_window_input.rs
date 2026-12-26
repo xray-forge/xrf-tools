@@ -10,7 +10,6 @@ use crate::launch::game_launch_plan::GameLaunchPlan;
 use crate::launch::game_launch_run::GameLaunchRun;
 use crate::tests::fixtures::window_event;
 
-/// Returns a frame of window events: window news among player keys, text, mouse and focus.
 fn delivered() -> Vec<PlatformEvent> {
   vec![
     window_event(PlatformEventKind::Key {
@@ -125,7 +124,6 @@ const RIGHT_CONTROL: u16 = 228;
 const RIGHT_SHIFT: u16 = 229;
 const W: u16 = 26;
 
-/// Creates a window key event for `scancode` pressed or released, repeated when `is_repeat`.
 fn key(scancode: u16, is_down: bool, is_repeat: bool) -> PlatformEvent {
   window_event(PlatformEventKind::Key {
     scancode: PlatformScancode(scancode),
@@ -134,7 +132,6 @@ fn key(scancode: u16, is_down: bool, is_repeat: bool) -> PlatformEvent {
   })
 }
 
-/// Returns the `events` `window_input` lets through and whether they asked for input back.
 fn pass(window_input: &mut GameWindowInput, mut events: Vec<PlatformEvent>) -> (Vec<PlatformEvent>, bool) {
   let is_taken_back: bool = window_input.filter(&mut events);
 
@@ -160,8 +157,7 @@ fn the_takeover_chord_asks_the_input_back_while_off_and_reaches_no_layer_nor_lea
       "the chord is kept from the game, never seen as F10: {passed:?}"
     );
 
-    // As the console's line, run by play, turns it on: the chord's keys let go after are kept from the layers, which
-    // never saw them pressed, and the window's other keys play.
+    // Input is back on, but the releases of the chord's keys stay hidden from the layers, which never saw them pressed.
     window_input.set_playing(true);
 
     let (passed, is_taken_back) = pass(
@@ -178,7 +174,7 @@ fn the_takeover_chord_asks_the_input_back_while_off_and_reaches_no_layer_nor_lea
     assert!(!is_taken_back);
     assert_eq!(passed, [key(W, true, false)]);
 
-    // Let go, the same keys play again as any.
+    // Once released, the same keys play again.
     let (passed, _) = pass(
       &mut window_input,
       vec![key(control, true, false), key(control, false, false)],

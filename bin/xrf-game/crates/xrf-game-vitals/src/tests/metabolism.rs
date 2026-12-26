@@ -15,14 +15,12 @@ use crate::stamina::stamina_config::StaminaConfig;
 use crate::system::vitals::Vitals;
 use crate::system::vitals_context::VitalsContext;
 
-/// The actor.
 const ACTOR: ObjectId = ObjectId::of_raw(1).expect("id 1");
 
 fn assert_near(actual: f32, expected: f32) {
   assert!((actual - expected).abs() < 1e-5, "{actual} is not {expected}");
 }
 
-/// The actor's rows, stepped by round rates.
 struct Body {
   config: StaminaConfig,
   metabolism: MetabolismConfig,
@@ -55,7 +53,6 @@ impl Body {
     }
   }
 
-  /// Steps a tick of the actor standing for `game_seconds`.
   fn stand(&mut self, game_seconds: f32) {
     self.tick += 1;
     Vitals::step(VitalsContext {
@@ -142,7 +139,7 @@ fn restores_stamina_by_satiety_after_hunger_and_by_its_boost() {
   body.set(AttributeId::SATIETY, 0.6);
   body.stand(100.0);
 
-  // Satiety at 0.5 after the tick's hunger, times 0.01 a game second.
+  // Satiety is 0.5 after the tick's hunger, and restores 0.01 of that in a game second.
   assert_near(body.get_stamina(), 0.5 + 0.5);
 
   let mut boosted: Body = Body::new();
@@ -165,7 +162,7 @@ fn restores_stamina_by_satiety_after_hunger_and_by_its_boost() {
   boosted.set_stamina(0.0);
   boosted.stand(10.0);
 
-  // Satiety at 0.19 by 0.02 a game second for 10 seconds.
+  // Satiety is 0.19, at a rate of 0.02 a game second for 10 seconds.
   assert_near(boosted.get_stamina(), 0.038);
 }
 

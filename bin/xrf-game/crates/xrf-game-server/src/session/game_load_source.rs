@@ -4,19 +4,17 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use xrf_game_save::SaveRead;
 use xrf_game_state::GameRules;
 
-/// Game a load opens on its level.
+/// Game a load opens: a new one or a save.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GameLoadSource {
-  /// New game played by `rules`, with every random draw keyed by `seed`, so the same seed and rules start the same
-  /// game.
+  /// New game with `rules`, whose random draws are keyed by `seed`. The same seed and rules start the same game.
   New { seed: u64, rules: GameRules },
-  /// The save shown by `name`, already `read` from its store, opened from the spawn it names and loaded on the level
-  /// the spawn starts on.
+  /// Save `read` from the store and shown by `name`. It opens from its spawn, on the level that spawn starts on.
   Saved { name: String, read: Arc<SaveRead> },
 }
 
 impl GameLoadSource {
-  /// Creates a new game played by `rules`, keyed by `seed`, or by a seed made from the wall clock when none is given.
+  /// Creates a new game with `rules`, keyed by `seed` or by a seed from the wall clock.
   pub fn new_game(seed: Option<u64>, rules: GameRules) -> Self {
     Self::New {
       seed: seed.unwrap_or_else(Self::create_seed),
@@ -24,7 +22,7 @@ impl GameLoadSource {
     }
   }
 
-  /// Returns the seed every draw of the game is keyed by: the new game's, or the one the save's file holds.
+  /// Returns the seed of the game's random draws: the new game's or the save's.
   pub(crate) fn get_seed(&self) -> u64 {
     match self {
       Self::New { seed, rules: _ } => *seed,
@@ -32,8 +30,8 @@ impl GameLoadSource {
     }
   }
 
-  /// Returns the rules the game's state is built with: the new game's, or the default ones for a save, whose body
-  /// holds the rules it was played by and puts them in place as it loads.
+  /// Returns the rules the state is created with: the new game's, or the defaults for a save, whose body then sets its
+  /// own.
   pub(crate) fn get_start_rules(&self) -> GameRules {
     match self {
       Self::New { seed: _, rules } => *rules,
@@ -49,7 +47,7 @@ impl GameLoadSource {
     }
   }
 
-  /// Returns the seed a loading picture is picked by: the new game's, 0 for a save, whose seed its file holds.
+  /// Returns the seed that picks the loading picture: the new game's, or 0 for a save.
   pub(crate) fn get_picture_seed(&self) -> u64 {
     match self {
       Self::New { seed, rules: _ } => *seed,
@@ -57,7 +55,7 @@ impl GameLoadSource {
     }
   }
 
-  /// Creates a seed from wall clock nanoseconds, the only clock read for a new game.
+  /// Creates a seed from the wall clock's nanoseconds.
   pub(crate) fn create_seed() -> u64 {
     SystemTime::now()
       .duration_since(UNIX_EPOCH)

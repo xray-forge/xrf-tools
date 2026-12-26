@@ -1,4 +1,4 @@
-//! Holds where a new squad's members stand round its point.
+//! Positions of a new squad's members around its point.
 
 use xrf_math::glam::Vec3;
 

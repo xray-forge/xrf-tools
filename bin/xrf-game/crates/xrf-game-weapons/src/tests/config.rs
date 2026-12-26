@@ -149,8 +149,7 @@ fn a_cycled_down_weapon_opens_at_the_burst_rate() {
   assert_eq!(rifle.get_shot_time(-1, 2), rifle.shot_time);
 }
 
-// What fits is named by the section its item is made by, and an attachable addon's bone is hidden while weapons carry
-// none.
+// The addon's item names its section. An attachable addon's bone is hidden while weapons carry no addons.
 #[test]
 fn a_rifle_reads_the_addons_it_takes_and_hides_those_it_does_not_carry() {
   let configs: WeaponConfigs = configs();
@@ -182,7 +181,7 @@ fn a_rifle_reads_the_addons_it_takes_and_hides_those_it_does_not_carry() {
   assert!(rifle.list_addon_bones().iter().all(|it| !it.is_visible));
 }
 
-// A difficulty with no hit power of its own takes the master's; the round's factors scale the weapon's.
+// A difficulty without its own hit power uses the master's. The factors of the round scale the weapon's values.
 #[test]
 fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
   let configs: WeaponConfigs = configs();

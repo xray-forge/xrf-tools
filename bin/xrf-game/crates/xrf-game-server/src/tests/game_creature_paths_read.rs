@@ -15,7 +15,6 @@ use crate::read::paths::game_creature_path_state::GameCreaturePathState;
 use crate::read::paths::game_creature_paths_read::GameCreaturePathsRead;
 use crate::read::paths::game_creature_paths_report::GameCreaturePathsReport;
 
-/// Creates the patrol field a second after a stalker was sent along its patrol.
 fn walking() -> LoopStepper<GameState> {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), patrol_state());
 
@@ -30,7 +29,6 @@ fn walking() -> LoopStepper<GameState> {
   stepper
 }
 
-/// Reads the one creature on its way.
 fn read_one(stepper: &LoopStepper<GameState>) -> (GameCreaturePathsReport, GameCreaturePath) {
   let report: GameCreaturePathsReport = GameCreaturePathsRead::PANEL.read(stepper);
   let [path] = report.nearest.as_slice() else {

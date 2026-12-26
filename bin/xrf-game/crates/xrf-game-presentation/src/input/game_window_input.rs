@@ -2,32 +2,32 @@ use xrf_game_platform::{PlatformEvent, PlatformEventKind};
 
 use crate::input::game_window_takeover::GameWindowTakeover;
 
-/// Whether window input (keyboard, mouse, gamepads and focus) plays, owned for the run: set by the command line and
-/// `window_input`, and read where window events are taken. Off, only layer-fed input such as the control endpoint
-/// plays, so agent runs keep their pose; Ctrl+Shift+F10 (`GameWindowTakeover`) runs `window_input on`, and close and
-/// resize always work. It belongs to presentation, is never recorded, and turning it off asks play once to release held
-/// layer input (`take_release`).
+/// Whether the window's input (keyboard, mouse, gamepads and focus) plays, kept for the run and never recorded.
+///
+/// The command line and `window_input` set it. While it is off, only input added by layers plays, such as the control
+/// endpoint's, so an agent's run keeps its pose. Ctrl+Shift+F10 (`GameWindowTakeover`) turns it back on, and closing
+/// and resizing the window always work.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GameWindowInput {
   is_playing: bool,
-  /// Whether it was turned off since layers last released input.
+  /// Whether layers must still release the input held when it was turned off.
   is_release_due: bool,
-  /// Takeover chord tracker.
+  /// Tracker of the takeover chord.
   takeover: GameWindowTakeover,
 }
 
 impl Default for GameWindowInput {
-  /// Creates playing window input.
+  /// Creates window input that plays.
   fn default() -> Self {
     Self::of_playing(true)
   }
 }
 
 impl GameWindowInput {
-  /// Log target of window input switched, the bridge's session's, so one filter shows both.
+  /// Log target of window input switches, shared with the bridge's session so one filter shows both.
   pub const LOG_TARGET: &'static str = "xrf_game::control";
 
-  /// Notice the overlay shows while window input is off, saying why and how to restore it.
+  /// Notice the overlay shows while window input is off.
   pub const NOTICE: &'static str = "Window input is off: this window's keyboard and mouse play nothing while \
     an agent drives the game. Press Ctrl+Shift+F10 to take them back (the agent's console line window_input on does \
     too); closing the window quits the game.";
@@ -46,7 +46,7 @@ impl GameWindowInput {
     self.is_playing
   }
 
-  /// Sets whether window input plays, returning whether it changed; turning it off asks play to release layer input.
+  /// Sets whether window input plays, returning whether that changed. Turning it off makes `take_release` due.
   pub fn set_playing(&mut self, is_playing: bool) -> bool {
     if self.is_playing == is_playing {
       return false;
@@ -58,19 +58,20 @@ impl GameWindowInput {
     true
   }
 
-  /// Takes whether layers should release held input.
+  /// Returns whether layers must release held input, once per time it was turned off.
   pub fn take_release(&mut self) -> bool {
     std::mem::take(&mut self.is_release_due)
   }
 
-  /// Returns the notice while window input is off.
+  /// Returns the notice, or `None` while window input plays.
   pub fn get_notice(&self) -> Option<&'static str> {
     (!self.is_playing).then_some(Self::NOTICE)
   }
 
-  /// Drops window input from `events` while off, returning whether the takeover chord asked for it back. It is the only
-  /// place window events are dropped, before layers add theirs; the chord's keys are kept from the game until released,
-  /// so F10 never reaches a layer. While input plays, the chord is ordinary keys.
+  /// Drops window input from `events` while it is off, returning whether the takeover chord requested it back.
+  ///
+  /// It must run before layers add their own events. The chord's keys stay hidden until released, so F10 never reaches
+  /// a layer. While input plays, the chord is ordinary keys.
   pub fn filter(&mut self, events: &mut Vec<PlatformEvent>) -> bool {
     let is_playing: bool = self.is_playing;
     let takeover: &mut GameWindowTakeover = &mut self.takeover;

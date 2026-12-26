@@ -1,6 +1,6 @@
 use xrf_game_definition::DefinitionKind;
 
-/// The kind of hit immunity definitions, each shared by the creatures naming it.
+/// Definition kind of hit immunities. Creatures that name the same definition share it.
 #[derive(Clone, Copy, Debug)]
 pub struct HitImmunitiesKind;
 

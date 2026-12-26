@@ -4,16 +4,18 @@ use xrf_collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::file::config_file::ConfigFile;
 
-/// The config sections definitions are named for. Objects are made by section, whose name may hold a dot; a
-/// definition's name holds none, so it stands there as an underscore.
+/// Config sections that definitions are named after.
+///
+/// A section's name may contain dots, and a definition's name has an underscore for each.
 #[derive(Clone, Debug, Default)]
 pub struct SectionNames {
-  /// The sections of each name that stands for one with a dot, those with a dot first.
+  /// Sections for each definition name that matches one with a dot, the ones with a dot first.
   dotted: HashMap<String, Vec<String>>,
 }
 
 impl SectionNames {
-  /// The sections of `system`, a tree's resolved `system.ltx`; without it, every name is its own section's.
+  /// Reads the section names of `system`, a tree's resolved `system.ltx`. Without it, every name is that of its
+  /// section.
   pub fn of_system(system: Option<&ConfigFile>) -> Self {
     let mut dotted: HashMap<String, Vec<String>> = HashMap::new();
     let Some(system) = system else {
@@ -36,7 +38,7 @@ impl SectionNames {
     Self { dotted }
   }
 
-  /// Returns the name `section` is defined by.
+  /// Returns the name of the definition for `section`.
   pub fn get_name(section: &str) -> Cow<'_, str> {
     if section.contains('.') {
       Cow::Owned(section.replace('.', "_"))
@@ -45,7 +47,7 @@ impl SectionNames {
     }
   }
 
-  /// Returns the section definition `name` is for, the first of several.
+  /// Returns the section that definition `name` is for, the first of several.
   pub fn get_section<'a>(&'a self, name: &'a str) -> &'a str {
     self
       .dotted
@@ -54,7 +56,7 @@ impl SectionNames {
       .map_or(name, String::as_str)
   }
 
-  /// Puts each of `definitions`, by name, under every section it is for.
+  /// Returns `definitions`, given by name, under every section each is for.
   pub fn key_by_section<T: Clone>(&self, definitions: BTreeMap<String, T>) -> BTreeMap<String, T> {
     let mut keyed: BTreeMap<String, T> = BTreeMap::new();
     let mut taken: BTreeSet<&str> = BTreeSet::new();

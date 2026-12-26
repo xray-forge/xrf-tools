@@ -23,11 +23,14 @@ use crate::movement_config::MovementConfig;
 use crate::movement_context::MovementContext;
 use crate::mover::Mover;
 
-/// Creatures' movement: each mover row moves as its controller asks, flying or walking in the physics world by keys, or
-/// walking on the level's AI map at a velocity, and falls through the physics world once launched off that map. The
-/// rules keep no state: a step reads the game's `MovementConfig` and writes the mover, its body, the physics world and
-/// the registry. Teleports of a creature's record are counted by the registry: a step counts poses, and the game counts
-/// new game starts and level entries.
+/// Movement rules of creatures, which move each mover row as its controller asks.
+///
+/// A creature flies or walks in the physics world by keys, or walks the level's AI map at a velocity and falls through
+/// the physics world once launched off it. The rules keep no state: a step reads the game's `MovementConfig` and writes
+/// the mover, its body, the physics world and the registry.
+///
+/// The registry counts teleports of a record. A step makes one for a pose or a recovery, and the game for a new game or
+/// a level entry.
 #[derive(Clone, Copy, Debug)]
 pub struct Movement;
 
@@ -35,12 +38,12 @@ impl Movement {
   /// Depth in metres below the level's lowest face at which a falling creature has left the level.
   const FALL_OUT_DEPTH: f32 = 10.0;
 
-  /// Moves the context's mover by its mode, facing the context's heading, a launch it was given taken first.
+  /// Moves the context's mover one step in its mode, facing the context's heading, after taking any pending launch.
   ///
   /// # Errors
   ///
-  /// Returns an error when the creature has no record or, moved by keys, no body, and when the physics world refuses
-  /// the actor or its move.
+  /// Returns an error when the creature has no record or, moved by keys, no body, or when the physics world refuses the
+  /// actor or its move.
   pub fn step(time: &LoopTime, context: MovementContext<'_>) -> XrfResult<()> {
     match context.mover.mode {
       MovementMode::Fly | MovementMode::Walk => Self::step_character(time, context),
@@ -54,7 +57,7 @@ impl Movement {
     }
   }
 
-  /// Turns the eye of the context's creature, which is down, as its controller turns it: all it does until it gets up.
+  /// Turns the eye of the context's creature, which is down, by its controller, and drops any launch.
   fn face_fallen(context: MovementContext<'_>) {
     context.mover.launch = None;
 
@@ -63,14 +66,15 @@ impl Movement {
     }
   }
 
-  /// Whether `feet` lie so far below the level's lowest face that nothing is left to stop the fall.
+  /// Returns whether `feet` lie so far below the level's lowest face that nothing can stop the fall.
   pub(crate) fn is_out_of_level(physics: &PhysicsWorld, feet: Vec3) -> bool {
     physics
       .get_level_bounds()
       .is_some_and(|bounds| feet.y < bounds.min.y - Self::FALL_OUT_DEPTH)
   }
 
-  /// Walks the context's creature on the AI map at the velocity asked, its record written as a move when it changes.
+  /// Walks the context's creature on the AI map at the requested velocity, moving its record when its place or heading
+  /// changes.
   fn step_nav_walk(
     time: &LoopTime,
     MovementContext {
@@ -91,7 +95,7 @@ impl Movement {
       ..walked
     };
 
-    // What it really moved at, which the floor may have cut short.
+    // Actual velocity, which the floor may have cut short.
     mover.velocity = (walked.position - place.position) / seconds;
 
     if faced != place {
@@ -101,10 +105,13 @@ impl Movement {
     Ok(())
   }
 
-  /// Faces the context's heading and moves its body by the keys held. Flying releases any walking actor; walking
-  /// creates one when missing or after a pose, and an actor fallen out of the level is posed standing where it last
-  /// stood on ground, or held where it is when it never stood. The creature's record then moves to the feet, as a
-  /// teleport after any pose, else as a move. A jump or a landing is then emitted, followed by a completed stride.
+  /// Moves the context's body by the held keys and its record to the feet.
+  ///
+  /// Flying removes any walking actor. Walking creates one when missing or after a pose. An actor fallen out of the
+  /// level is placed back where it last stood on ground, or held where it is when it never did.
+  ///
+  /// The record is teleported after a pose or a recovery, else moved. A jump or a landing is emitted before a completed
+  /// stride.
   fn step_character(time: &LoopTime, context: MovementContext<'_>) -> XrfResult<()> {
     let MovementContext {
       config,
@@ -168,8 +175,8 @@ impl Movement {
         }
       }
 
-      // The walking step reads the camera back from the actor's feet, so a camera stood elsewhere takes the actor
-      // with it: taken out here and put back under the camera below, with no stride across the gap.
+      // The walking step reads the camera back from the actor's feet, so a placed camera needs a new actor: removed
+      // here and created under the camera below, with no stride across the gap.
       if body.teleport.is_some()
         && let Some(character) = body.walk.character.take()
       {
@@ -206,10 +213,10 @@ impl Movement {
     let teleport: Option<TeleportCause> = body.teleport.take();
     let feet: Vec3 = body.get_feet();
     let left: ObjectPlace = Self::get_place(objects, id)?;
-    // A jump would take the creature for one on the floor over its head, so only ground or a pose changes its node.
+    // Only ground or a pose changes the node, as a jump could reach the floor above.
     let is_placed: bool = teleport.is_some() || body.walk.is_on_ground();
-    // Movement follows no graph vertex or level of its own: the creature keeps those the game teleported it to. Off the
-    // map it keeps the node it left.
+    // Movement does not track the graph vertex or the level, so the record keeps those the game teleported it to. Off
+    // the map it keeps the node it left.
     let place: ObjectPlace = ObjectPlace {
       position: feet,
       level_vertex: floor
@@ -235,20 +242,21 @@ impl Movement {
     Ok(())
   }
 
-  /// Returns where mover `id`'s record stands.
+  /// Returns the place of mover `id`'s record.
   pub(crate) fn get_place(objects: &ObjectRegistry, id: ObjectId) -> XrfResult<ObjectPlace> {
     objects
       .get_place(id)
       .ok_or_else(|| XrfError::internal(format!("the game holds no record of its mover {id}")))
   }
 
-  /// Forgets the movers and bodies of creatures `lifecycle` released or took offline, their walking actors leaving the
-  /// physics world, as X-Ray destroys a character's physics shell as it goes offline, those living in the air or
-  /// knocked down standing where they left the ground, and the dead lying as they are.
+  /// Removes the movers and bodies of creatures `lifecycle` released or took offline, and their walking actors from the
+  /// physics world.
+  ///
+  /// The living in the air or knocked down go back to where they left the ground, and the dead lie as they are.
   ///
   /// # Errors
   ///
-  /// Returns an error when the physics world refuses to remove an actor, the bodies not yet reached kept.
+  /// Returns an error when the physics world refuses to remove an actor.
   pub fn forget(
     physics: &mut PhysicsWorld,
     objects: &mut ObjectRegistry,
@@ -275,9 +283,10 @@ impl Movement {
     Ok(())
   }
 
-  /// Makes again, in `physics`, the walking actor of every body a load read back holding one unbound, at its feet and
-  /// in its stance, so the next step walks on as the saved walk did. Its row is not stamped changed: only the engine's
-  /// number changes, which no save or digest holds.
+  /// Creates again in `physics` the walking actor of every body a load read back, at its feet and in its stance, so the
+  /// walk continues as saved.
+  ///
+  /// The rows are not stamped as changed, because only the engine's number changes, which no save or digest holds.
   ///
   /// # Errors
   ///
@@ -289,8 +298,7 @@ impl Movement {
   ) -> XrfResult<()> {
     for (_, body) in bodies.iter_mut_unstamped() {
       if body.walk.character.is_unbound() {
-        // Where the physics left the feet at its last step, which the camera above them gives back only to a rounding,
-        // so the actor steps on from exactly where it was saved.
+        // The footing has the exact feet of the last step, while the camera gives them back only to a rounding.
         let feet: Vec3 = body
           .walk
           .footing
@@ -303,8 +311,7 @@ impl Movement {
     Ok(())
   }
 
-  /// Takes every walking actor of `bodies` out of `physics`, as a load does before replacing them, leaving each walk
-  /// holding none.
+  /// Removes every walking actor of `bodies` from `physics`, before a load replaces them.
   ///
   /// # Errors
   ///
@@ -319,9 +326,10 @@ impl Movement {
     Ok(())
   }
 
-  /// Stops an actor fallen out of the level with no ground it ever stood on where it is, its record left at the feet
-  /// the last step moved it to, as the engine disables a character below the level's floor (`PhOutOfBoundaries`); a
-  /// pose or flight moves it on. Warns once, as the fall stops.
+  /// Holds an actor that fell out of the level without ever standing on ground where it is, as the engine disables a
+  /// character below the level's floor (`PhOutOfBoundaries`).
+  ///
+  /// Its record stays at the feet of the last step until a pose or flight. Warns once, as the fall stops.
   fn hold_out_of_level(mover: &mut Mover, body: &mut CharacterBody) {
     if body.walk.fall != 0.0 || mover.velocity != Vec3::ZERO {
       // The hole it fell through is a gap in the level's collision, worth finding.

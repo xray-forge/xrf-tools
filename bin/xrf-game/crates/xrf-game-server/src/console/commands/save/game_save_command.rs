@@ -8,7 +8,7 @@ use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::save::game_save_answer::GameSaveAnswer;
 
-/// What `save` takes: the name to save as, the rest of the line, the next quick save with none.
+/// Arguments of `save`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameSaveArguments {
   /// The name to save as, spaces and all; the next of three quick saves with none
@@ -16,16 +16,16 @@ pub struct GameSaveArguments {
   pub name: Option<String>,
 }
 
-/// `save [name]`: saves the running game under the name given, the next quick save by default, answering once
-/// written, with the frame the line lends as its thumbnail. Refused with no store, no game played or a save still being
-/// written. Release, as the quick save key and the saves window run it.
+/// `save [name]`: saves the running game under a name, or as the next quick save, and answers once the file is written.
+/// Refused when the run keeps no saves, no game is played, or another save is still being written. Available in release
+/// runs.
 pub struct GameSaveCommand;
 
 impl GameSaveCommand {
-  /// Why a save is refused while no game is played: none opened, or a load holds it.
+  /// Reason a save is refused when no game is open or one is loading.
   pub(crate) const NOT_PLAYED: &'static str = "a save waits for a game played, with no load running";
 
-  /// Describes `answer` as the line's.
+  /// Describes `answer` as the console's.
   fn describe(answer: GameSaveAnswer) -> ConsoleAnswer {
     match answer {
       Ok(written) => ConsoleAnswer::succeed(written.describe()),

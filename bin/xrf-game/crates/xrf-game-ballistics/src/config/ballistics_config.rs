@@ -2,25 +2,26 @@ use serde::Serialize;
 use xrf_game_config::ConfigReader;
 use xrf_math::glam::Vec3;
 
-/// What every bullet flies by, as the tree sets it (`[bullet_manager]`, `CBulletManager::Load`): single player flies
-/// every bullet by the global air resistance, never the round's own.
+/// Flight settings of every bullet from `[bullet_manager]` (`CBulletManager::Load`).
+///
+/// Single player uses the global air resistance, never the round's own.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct BallisticsConfig {
-  /// Metres a second squared pulling down (`gravity_const`).
+  /// Downward acceleration in m/s² (`gravity_const`).
   pub gravity: f32,
-  /// Share of its start velocity a bullet loses a second, until it only falls (`air_resistance_k`).
+  /// Share of the start velocity lost each second, until the bullet only falls (`air_resistance_k`).
   pub air_resistance: f32,
-  /// How much of its speed a ricochet loses by how square it meets the face (`collision_energy_min`).
+  /// Share of its speed a ricochet loses on a head-on hit, less at a shallow angle (`collision_energy_min`).
   pub collision_energy_min: f32,
-  /// The most of its speed a ricochet keeps (`collision_energy_max`).
+  /// Largest share of its speed a ricochet keeps (`collision_energy_max`).
   pub collision_energy_max: f32,
-  /// Metres of flight over which a bullet's chance to hit the player falls from certain to its weapon's
+  /// Metres of flight over which the chance to hit the player falls from 1 to the weapon's
   /// (`hit_probability_max_dist`).
   pub hit_probability_distance: f32,
 }
 
 impl Default for BallisticsConfig {
-  /// The values a missing or invalid key keeps.
+  /// Returns the values a missing or invalid key keeps.
   fn default() -> Self {
     Self {
       gravity: 9.81,
@@ -33,10 +34,10 @@ impl Default for BallisticsConfig {
 }
 
 impl BallisticsConfig {
-  /// Section holding the values.
+  /// Config section of the values.
   pub const SECTION: &'static str = "bullet_manager";
 
-  /// Reads the values from `section`; missing or invalid keys are issues and keep the defaults.
+  /// Reads the values from `section`. Missing or invalid keys are issues and keep the defaults.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();
 
@@ -49,7 +50,7 @@ impl BallisticsConfig {
     }
   }
 
-  /// The pull of gravity as a vector.
+  /// Returns gravity as a vector.
   pub fn get_gravity(&self) -> Vec3 {
     Vec3::new(0.0, -self.gravity, 0.0)
   }

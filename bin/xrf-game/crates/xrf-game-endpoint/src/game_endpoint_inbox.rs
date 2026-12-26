@@ -3,8 +3,7 @@ use std::task::Waker;
 
 use crate::game_endpoint_message::GameEndpointMessage;
 
-/// Delivery target of endpoint messages: the game's channel and the waker that ends its rest, so requests never wait
-/// for the game to look.
+/// Delivery of endpoint messages: the game's channel, and the waker that ends its rest.
 pub(crate) struct GameEndpointInbox {
   /// Channel the game drains between frames.
   pub sender: Sender<GameEndpointMessage>,

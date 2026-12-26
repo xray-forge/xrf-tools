@@ -1,5 +1,5 @@
-//! A new game as the tree's spawn places it: the spawn read in one pass, the start it gives, and what objects take from
-//! it (ladders, custom data, supplies), indexed by spawn id; and what it reads of the run's configs.
+//! New game from the tree's spawn: the spawn read in one pass, the start built from it, and the ladders, custom data
+//! and supplies of its objects.
 
 pub(crate) mod config;
 pub(crate) mod creature_definition;

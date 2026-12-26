@@ -1,20 +1,18 @@
 use crate::session::read::game_session_read_observer::GameSessionReadObserver;
 
-/// A stage of a session's opening that takes long enough to show: the new game's start, which the simulation's read
-/// reads, and the level and then its physics, which the opening reads beside it. The level's AI map reads beside the
-/// start, so it is no stage of its own.
+/// Stage of a session's opening long enough to show. The AI map has no stage, as it reads beside the start.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum GameSessionReadStage {
-  /// The new game's start: spawn objects, A-Life, characters and supplies, and the player and creature configs.
+  /// Start of the new game: spawn objects, A-Life, characters, supplies, and the player and creature configs.
   Start,
-  /// The level read as `xrf-level-source` reads it: its world data, player start and weather.
+  /// Level data, player start and weather.
   Level,
-  /// The level's collision built into its physics world.
+  /// Collision of the level built into its physics world.
   Physics,
 }
 
 impl GameSessionReadStage {
-  /// Runs `work` as this stage, telling `observer` it began and then that it finished, whatever `work` returns.
+  /// Runs `work` as this stage, and reports its begin and finish to `observer`.
   pub(crate) fn run<T>(self, observer: &dyn GameSessionReadObserver, work: impl FnOnce() -> T) -> T {
     observer.begin(self);
 

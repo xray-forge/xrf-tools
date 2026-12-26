@@ -1,4 +1,4 @@
-//! What a later layer may do to an earlier one's definitions, and what a layer may not do to its own.
+//! Changes a layer may make to an earlier layer's definitions, and repeats refused inside one layer.
 
 use crate::source::definition_layer::DefinitionLayer;
 use crate::tests::fixtures::{BASE, Effect, FireMode, Loaded, MOD, RIFLE, Weapon, layer, load, load_layers, load_mod};

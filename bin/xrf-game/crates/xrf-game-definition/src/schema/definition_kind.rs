@@ -1,6 +1,6 @@
-/// The name of a kind of definition, apart from the type its definitions read into: a crate refers to a kind another
-/// crate reads by naming this alone.
+/// Kind of definition, declared apart from the struct its definitions read into, so another crate can refer to the kind
+/// without that struct.
 pub trait DefinitionKind: 'static {
-  /// The word headers name the kind by, `weapon` in `[weapon.wpn_ak74]`.
+  /// Word that names the kind in headers, `weapon` in `[weapon.wpn_ak74]`.
   const NAME: &'static str;
 }

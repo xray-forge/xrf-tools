@@ -1,4 +1,4 @@
-//! The tier rule: each crate names only the tiers its own tier's row allows.
+//! Tier rule: a crate names only the tiers that its own tier's row allows.
 
 mod crate_edge;
 pub(super) mod crate_graph;

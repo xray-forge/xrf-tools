@@ -1,5 +1,4 @@
-/// A tier's row: the tiers its crates may name, the rule it keeps, the fixes for an edge it refuses, best first, and
-/// whether its crates build with no window.
+/// `fixes` are listed best first, and `headless` crates build with no window.
 pub(crate) struct Tier {
   pub(crate) name: &'static str,
   pub(super) names: &'static [&'static str],
@@ -8,7 +7,6 @@ pub(crate) struct Tier {
   pub(crate) headless: bool,
 }
 
-/// The tiers, each a row; a new tier is one more.
 pub(crate) const TIERS: &[Tier] = &[
   Tier {
     name: "foundation",
@@ -138,7 +136,7 @@ pub(crate) const TIERS: &[Tier] = &[
   },
 ];
 
-/// The manifest table declaring a crate's tier, under the key `tier`.
+/// Manifest table that declares a crate's tier, under the key `tier`.
 pub(super) const TIER_TABLE: &str = "[package.metadata.xrf]";
 
 impl Tier {
@@ -146,7 +144,6 @@ impl Tier {
     TIERS.iter().find(|tier| tier.name == name)
   }
 
-  /// Every tier's name, in the table's order, as a message lists them.
   pub(super) fn list_names() -> String {
     TIERS.iter().map(|tier| tier.name).collect::<Vec<&str>>().join(", ")
   }

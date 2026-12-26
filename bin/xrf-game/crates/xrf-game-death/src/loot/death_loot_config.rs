@@ -6,18 +6,17 @@ use xrf_game_contract::Difficulty;
 use crate::loot::death_drop::DeathDrop;
 use crate::loot::drop_count::DropCount;
 
-/// Death loot's rules from `managers\drop_manager.ltx` and the files it includes, as xrf-engine's `DropConfig` reads
-/// them: the items a death keeps, the ammo sections, the items a held weapon lets drop, the drops of each community,
-/// the multipliers of each level and the count bounds of each difficulty. Any other section of numbers is a community's
-/// drops or a level's multipliers by the name it is asked under, as `DropManager` asks it; a tree without the file
-/// keeps every inventory as it was and drops nothing.
+/// Loot rules from `managers\drop_manager.ltx` and the files it includes, as xrf-engine's `DropConfig` reads them.
+///
+/// A section of numbers without a fixed role holds the drops of a community or the multipliers of a level, by the name
+/// it is looked up under. A tree without the file keeps every inventory unchanged and drops nothing.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct DeathLootConfig {
-  /// Items never released nor worn (`[keep_items]`); a body holding one is never released either.
+  /// Items that are never released (`[keep_items]`). A body that holds one is never released either.
   kept: BTreeSet<String>,
-  /// Ammo sections (`[ammo_sections]`), dropped as rounds in one draw rather than item by item.
+  /// Ammo sections (`[ammo_sections]`), dropped as rounds in one draw and not item by item.
   ammo: BTreeSet<String>,
-  /// Items that drop only beside a held one of their sections (`[item_dependence]`).
+  /// Items that drop only while the body holds an item of the listed sections (`[item_dependence]`).
   dependencies: HashMap<String, Vec<String>>,
   /// Every section of numbers read as drops, in key order.
   drops: HashMap<String, Vec<DeathDrop>>,
@@ -28,7 +27,7 @@ pub struct DeathLootConfig {
 }
 
 impl DeathLootConfig {
-  /// The config's path under `configs`.
+  /// Path of the config under `configs`.
   pub const FILE: &'static str = "managers\\drop_manager.ltx";
 
   const KEPT_SECTION: &'static str = "keep_items";
@@ -36,10 +35,10 @@ impl DeathLootConfig {
   const DEPENDENCY_SECTION: &'static str = "item_dependence";
   const COUNT_PREFIX: &'static str = "item_count_";
 
-  /// Multipliers of a level naming no section of its own.
+  /// Multipliers for a level without its own section.
   const DEFAULT_LEVEL: &'static str = "default";
 
-  /// Reads `file`'s sections, each mistyped line an issue in `issues` and skipped.
+  /// Reads the sections of `file`. Each mistyped line adds an issue and is skipped.
   pub fn read(file: &ConfigFile, issues: &mut ConfigIssues) -> Self {
     let mut config: Self = Self::default();
     let names: Vec<&str> = file.get_section_names().collect();
@@ -70,30 +69,32 @@ impl DeathLootConfig {
     config
   }
 
-  /// Whether `section` is never released nor worn by a death.
+  /// Returns whether `[keep_items]` names `section`.
   pub fn is_kept(&self, section: &str) -> bool {
     self.kept.contains(section)
   }
 
-  /// Whether `section` drops as rounds.
+  /// Returns whether `section` drops as rounds.
   pub fn is_ammo(&self, section: &str) -> bool {
     self.ammo.contains(section)
   }
 
-  /// Returns the sections one of which a body must hold for `section` to drop; `None` for an item that always may.
+  /// Returns the sections of which a body must hold one for `section` to drop, or `None` for an item that may always
+  /// drop.
   pub fn get_dependencies(&self, section: &str) -> Option<&[String]> {
     self.dependencies.get(section).map(Vec::as_slice)
   }
 
-  /// Returns what dead of `community` may drop, in key order; none for a community the config names nothing for.
+  /// Returns the possible drops of `community` in key order. The list is empty for a community without a section.
   pub fn get_drops(&self, community: &str) -> &[DeathDrop] {
     self.drops.get(community).map_or(&[], Vec::as_slice)
   }
 
-  /// Returns how many of `section` a drop makes at `difficulty` on `level`: the bounds `item_count_<index>` gives at
-  /// the difficulty's index by the level's multiplier, the `default` section's for a level naming none, and 0 for an
-  /// item its level's section leaves out, as `readIniDropCountByLevel` builds them. `None` for an item the difficulty
-  /// has no count for.
+  /// Returns the count of `section` that a drop makes at `difficulty` on `level`, or `None` for an item without a count
+  /// at that difficulty (`readIniDropCountByLevel`).
+  ///
+  /// The bounds of `item_count_<index>` are multiplied by the level's value, or by that of the `default` section for a
+  /// level without one. An item missing from the level's section has a count of 0.
   pub fn find_count(&self, difficulty: Difficulty, level: &str, section: &str) -> Option<DropCount> {
     let count: &DropCount = self.counts.get(&difficulty.get_index())?.get(section)?;
     let multiplier: f32 = self
@@ -110,17 +111,17 @@ impl DeathLootConfig {
     })
   }
 
-  /// Returns how many items `[keep_items]` names.
+  /// Returns the number of items in `[keep_items]`.
   pub fn count_kept(&self) -> usize {
     self.kept.len()
   }
 
-  /// Returns how many sections of numbers name communities' drops or levels' multipliers.
+  /// Returns the number of sections with drops or multipliers.
   pub fn count_sections(&self) -> usize {
     self.drops.len()
   }
 
-  /// Returns how many difficulties have counts.
+  /// Returns the number of difficulties with counts.
   pub fn count_difficulties(&self) -> usize {
     self.counts.len()
   }
@@ -146,7 +147,7 @@ impl DeathLootConfig {
     self.multipliers.insert(String::from(section.get_name()), multipliers);
   }
 
-  /// Reads a difficulty's count bounds, `min` or `min, max`.
+  /// Reads the count bounds of a difficulty, `min` or `min, max`.
   fn read_counts(section: &mut ConfigReader<'_, '_>) -> HashMap<String, DropCount> {
     let mut counts: HashMap<String, DropCount> = HashMap::default();
 

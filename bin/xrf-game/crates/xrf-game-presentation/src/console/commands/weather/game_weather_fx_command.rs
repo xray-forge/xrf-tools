@@ -6,15 +6,16 @@ use crate::console::commands::weather::game_weather_commands::GameWeatherCommand
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// What `weather fx` takes: the effect to play, the one playing stopped with none.
+/// Arguments of `weather fx`.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameWeatherFxArguments {
   /// The weather effect to play, by its X-Ray name; the one playing stopped with none
   pub effect: Option<String>,
 }
 
-/// `weather fx [effect]`, a verb of the weather group and X-Ray's `level.set_weather_fx`: plays a weather effect, or
-/// stops the one playing. The weather panel runs it.
+/// `weather fx [effect]`, X-Ray's `level.set_weather_fx`: plays a weather effect, or stops the one playing.
+///
+/// The weather panel runs it.
 pub struct GameWeatherFxCommand;
 
 impl CommandDeclaration for GameWeatherFxCommand {

@@ -4,13 +4,13 @@ use syn::{Error, Fields};
 
 use crate::archived_field::ArchivedField;
 
-/// The named fields of a struct or of an enum's variant, written and read as a struct by name.
+/// Named fields of a struct or of an enum's variant, archived as a struct.
 pub(crate) struct ArchivedFields {
   fields: Vec<ArchivedField>,
 }
 
 impl ArchivedFields {
-  /// Reads `fields`, which must be named, every field's error at once.
+  /// Reads `fields`, which must be named, and collects the errors of all of them.
   pub(crate) fn read(fields: &Fields) -> syn::Result<Self> {
     let Fields::Named(named) = fields else {
       return Err(Error::new_spanned(fields, "only named fields are archived"));
@@ -34,14 +34,16 @@ impl ArchivedFields {
     }
   }
 
-  /// The pattern binding every field by name, never with `..`, so a new field is archived as saved or given its kind.
+  /// Expands the pattern that binds every field by name.
+  ///
+  /// It never uses `..`, so a new field is saved unless an attribute says otherwise.
   pub(crate) fn expand_bindings(&self) -> TokenStream {
     let bindings = self.fields.iter().map(ArchivedField::expand_binding);
 
     quote! { { #(#bindings),* } }
   }
 
-  /// Writes the bound fields as a struct into `writer`.
+  /// Expands the writing of the bound fields as a struct into `writer`.
   pub(crate) fn expand_write(&self) -> TokenStream {
     let writes = self.fields.iter().map(ArchivedField::expand_write);
 
@@ -52,7 +54,7 @@ impl ArchivedFields {
     }
   }
 
-  /// An expression reading the fields as a struct from `reader` into `constructor { .. }`, for `owner`.
+  /// Expands an expression that reads the fields from `reader` into `constructor { .. }`, for the type `owner`.
   pub(crate) fn expand_read(&self, owner: &str, constructor: &TokenStream) -> TokenStream {
     let slots = self.fields.iter().filter_map(ArchivedField::expand_slot);
     let arms = self.fields.iter().filter_map(|field| field.expand_arm(owner));

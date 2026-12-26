@@ -16,41 +16,41 @@ use crate::knockdown::state::knockdown_fall::KnockdownFall;
 use crate::knockdown::state::knockdown_stage::KnockdownStage;
 use crate::movement::Movement;
 
-/// A body a step falls: whose it is, its form, and its parts before the step and, once stepped, after it.
+/// Body falling in this step, with its parts before the step and, once stepped, after it.
 struct Fall<'a> {
   id: ObjectId,
   shape: &'a RagdollShape,
   parts: Vec<RigidBodyState>,
-  /// How fast the whole went before the step, in m/s.
+  /// Velocity of the whole body before the step, in m/s.
   went: Vec3,
 }
 
 impl Knockdowns {
-  /// Root mean square speed in m/s of its parts under which a body hardly moves.
+  /// Root mean square speed in m/s of the parts below which a body hardly moves.
   const REST_SPEED: f32 = 0.2;
 
-  /// Seconds a body hardly moves for before it lies.
+  /// Seconds a body hardly moves before it lies.
   const REST_TIME: f32 = 0.3;
 
-  /// Most seconds a body touches the ground for before it is laid down as it is, as one twitching between two stones.
+  /// Most seconds on the ground before a body is laid down as it is, such as one twitching between two stones.
   const MOST_GROUND_TIME: f32 = 5.0;
 
-  /// As [`Self::MOST_GROUND_TIME`] for one moved by keys, whose player waits.
+  /// Most seconds on the ground for a body moved by keys, whose player waits.
   const MOST_ACTOR_GROUND_TIME: f32 = 2.5;
 
-  /// Least change in m/s a tick of what a body touches makes to how the whole goes.
+  /// Least change in m/s per tick, gravity aside, to the whole body's velocity that shows it touches something.
   const TOUCH_SPEED: f32 = 0.05;
 
-  /// Least speed down in m/s at which a body that touches the ground again is heard to land.
+  /// Least downward speed in m/s at which a body touching the ground again counts as a landing.
   const LANDING_SPEED: f32 = 1.0;
 
-  /// Metres round a falling body's centre within which what stands or lies may stop it.
+  /// Metres around a falling body's centre within which standing and lying bodies may stop it.
   const REACH: f32 = 4.0;
 
-  /// Metres under a body's centre its ground is looked for within.
+  /// Metres under a body's centre within which its ground is searched.
   const GROUND_DEPTH: f32 = 1.5;
 
-  /// Falls every falling body for a tick, against the level, what stands, what lies and one another.
+  /// Steps every falling body for a tick, against the level, standing and lying bodies, and one another.
   pub(crate) fn fall(context: &mut KnockdownContext<'_>, events: &mut Vec<MoverEvent>) -> XrfResult {
     let seconds: f32 = context.time.step.as_secs_f32();
     let mut falls: Vec<Fall<'_>> = Self::iter_online(context.knockdowns, context.objects)
@@ -114,8 +114,9 @@ impl Knockdowns {
     context.physics.step_ragdolls(seconds, &mut falling, &still)
   }
 
-  /// Takes the end of the tick of `fall`: the creature's record and eye follow its body, and it lies once at
-  /// rest. Returns its landing, if it met the ground.
+  /// Applies the end of the tick to the creature of `fall` and returns its landing, if it met the ground.
+  ///
+  /// The record and the eye follow the body, which lies once at rest.
   fn settle(context: &mut KnockdownContext<'_>, fall: &Fall<'_>) -> XrfResult<Option<MoverEvent>> {
     let Fall { id, shape, parts, went } = fall;
     let (id, went): (ObjectId, Vec3) = (*id, *went);
@@ -201,7 +202,8 @@ impl Knockdowns {
       .transpose()
   }
 
-  /// The landing of the body of `fall`, now about `center`, which hurts one moved by keys as landing on its feet would.
+  /// Returns the landing of the body of `fall`, now about `center`. It hurts a body moved by keys as a landing on its
+  /// feet would.
   fn find_landing_event(context: &KnockdownContext<'_>, fall: &Fall<'_>, center: Vec3) -> XrfResult<MoverEvent> {
     let Fall { id, went, .. } = *fall;
     let material: Option<u16> = context
@@ -228,8 +230,8 @@ impl Knockdowns {
     })
   }
 
-  /// Ends the fall of creature `id`, which left the level: the living stand where they were knocked down, and the dead
-  /// lie there as they fell.
+  /// Ends the fall of creature `id`, which left the level, where it was knocked down: the living stand there, and the
+  /// dead lie there as they fell.
   fn recover(context: &mut KnockdownContext<'_>, id: ObjectId, place: ObjectPlace) {
     let Some(mut mover) = context.movers.get_mut(id, context.time.tick) else {
       return;

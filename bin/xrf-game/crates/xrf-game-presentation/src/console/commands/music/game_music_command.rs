@@ -5,8 +5,9 @@ use crate::console::commands::music::game_music_commands::GameMusicCommands;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// `music`, the music group's own command: shows the track playing and how far in, or the wait for the next, and
-/// whether a pick or the schedule chose it. A read, so a development run's.
+/// `music`: shows the playing track and its position, or the wait for the next, and whether it was picked or scheduled.
+///
+/// Development runs only.
 pub(crate) struct GameMusicCommand;
 
 impl CommandDeclaration for GameMusicCommand {

@@ -4,7 +4,7 @@ use std::time::Instant;
 use crate::console_answer::ConsoleAnswer;
 use crate::pending::Pending;
 
-/// Reply to a line: an immediate answer, or a later one the caller polls with `try_answer` and never waits on.
+/// Reply to a line: an immediate answer, or a later one polled with `try_answer`.
 #[derive(Debug)]
 pub enum ConsoleReply {
   Now(ConsoleAnswer),
@@ -20,8 +20,7 @@ impl ConsoleReply {
     Self::Later(Pending::new(reply, describe, Self::LOST))
   }
 
-  /// Returns the answer at `now` once available, polling and caching a later one; lost or late answers fail with their
-  /// reason. `None` while waiting.
+  /// Returns the answer once available at `now`, or `None` while waiting; a lost or late answer fails with its reason.
   pub fn try_answer(&mut self, now: Instant) -> Option<&ConsoleAnswer> {
     if let Self::Later(pending) = self
       && let Some(answer) = pending.try_take(now)

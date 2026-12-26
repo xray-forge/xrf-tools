@@ -3,9 +3,9 @@ use xrf_game_presentation::{GameConsoleFamily, GameConsoleState};
 
 use crate::console::game_tools_line::GameToolsLine;
 
-/// The tools' console family: lines run against `GameToolsLine<'a>`, presentation's line with the tools' own state
-/// beside it. It wraps presentation's family, whose commands, the server's among them, run in the line's
-/// `console`.
+/// Tools' console family, whose lines run against `GameToolsLine<'a>`.
+///
+/// It wraps presentation's family, whose commands run in the line's `console`.
 pub(crate) struct GameToolsFamily;
 
 impl ConsoleFamily for GameToolsFamily {

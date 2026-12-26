@@ -9,11 +9,11 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
 impl GameState {
-  /// Launches the creature `command` names as it asks, along where it faces now; it moves so from the next tick.
+  /// Launches the creature of `command` along its present facing; it moves so from the next tick.
   ///
   /// # Errors
   ///
-  /// Refuses an object nothing moves, as one offline or no creature.
+  /// Returns an error for an object without a mover: offline, or no creature.
   pub(crate) fn launch(&mut self, command: GameLaunchCommand) -> Result<(), GameLaunchError> {
     let GameLaunchCommand { creature, forward, up } = command;
     let id: ObjectId = self.find_moved(creature)?;
@@ -26,11 +26,11 @@ impl GameState {
     Ok(())
   }
 
-  /// Has the creature `command` names fall limp at the next tick, thrown as it asks along where it faces now.
+  /// Makes the creature of `command` fall limp at the next tick, thrown along its present facing.
   ///
   /// # Errors
   ///
-  /// Refuses an object nothing moves, as one offline or no creature.
+  /// Returns an error for an object without a mover: offline, or no creature.
   pub(crate) fn knock_down(&mut self, command: GameKnockdownCommand) -> Result<(), GameLaunchError> {
     let GameKnockdownCommand { creature, forward, up } = command;
     let id: ObjectId = self.find_moved(creature)?;
@@ -41,11 +41,11 @@ impl GameState {
     Ok(())
   }
 
-  /// Has creature `creature`, by raw id, stagger at the next tick.
+  /// Makes creature `creature`, a raw id, stagger at the next tick.
   ///
   /// # Errors
   ///
-  /// Refuses an object nothing moves, as one offline or no creature, and one hits never stagger.
+  /// Returns an error for an object without a mover and for a creature hits never stagger.
   pub(crate) fn stagger(&mut self, creature: u64) -> Result<(), GameLaunchError> {
     let id: ObjectId = self.find_moved(creature)?;
 
@@ -62,14 +62,14 @@ impl GameState {
     Ok(())
   }
 
-  /// Returns the creature of raw id `creature`, which has a mover.
+  /// Returns the id of raw id `creature` if it has a mover.
   fn find_moved(&self, creature: u64) -> Result<ObjectId, GameLaunchError> {
     ObjectId::of_raw(creature)
       .filter(|id| self.world.stores.movers.contains(*id))
       .ok_or(GameLaunchError::NoMover { creature })
   }
 
-  /// Returns the change of velocity that throws creature `id` at `forward` m/s along where it faces and `up`.
+  /// Returns the velocity change for creature `id`: `forward` m/s along its facing and `up` m/s.
   fn find_throw(&self, id: ObjectId, forward: f32, up: f32) -> Vec3 {
     let GameStores {
       intents,

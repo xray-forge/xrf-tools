@@ -17,23 +17,27 @@ use crate::mode::walk_state::WalkState;
 use crate::movement::Movement;
 use crate::mover::Mover;
 
-/// Bodies knocked down: one thrown off its feet, or dead, falls as a ragdoll through the physics world until it lies
-/// still, and the living then get up and go on. Where every part is and how it moves stands in its [`Knockdown`] row
-/// and nowhere else, so a fall goes on from a save as it went. Falls are dear, so only [`Self::PART_BUDGET`] parts fall
-/// at once: past it the living are thrown on their feet and the dead wait their turn.
+/// Knocked down bodies. A body thrown off its feet, or dead, falls as a ragdoll until it lies still, and the living
+/// then get up.
+///
+/// The [`Knockdown`] row alone holds the state of every part, so a fall continues from a save unchanged. At most
+/// [`Self::PART_BUDGET`] parts fall at once, because falls are costly: past it the living are thrown on their feet and
+/// the dead wait.
 #[derive(Clone, Copy, Debug)]
 pub struct Knockdowns;
 
 impl Knockdowns {
-  /// Most parts of ragdolls that fall in a tick, about 23 people's.
+  /// Most ragdoll parts that fall in a tick, about 23 people's.
   pub const PART_BUDGET: usize = 256;
 
-  /// Knocks creature `id` down by `blow`; one down already is thrown again from how it lies. Returns `false`, changing
-  /// nothing, for one that cannot fall: without a ragdoll or a mover, flying, or past the budget.
+  /// Knocks creature `id` down by `blow`, throwing one already down again from how it lies.
+  ///
+  /// Returns `false`, changing nothing, for a creature without a ragdoll or a mover, one flying, or one past the
+  /// budget.
   ///
   /// # Errors
   ///
-  /// Returns an error when the creature has no record, or the physics world refuses to let its character go.
+  /// Returns an error when the creature has no record, or the physics world refuses to remove its character.
   pub fn begin(context: &mut KnockdownContext<'_>, id: ObjectId, blow: Blow) -> XrfResult<bool> {
     let place: ObjectPlace = Movement::get_place(context.objects, id)?;
     let Some(shape) = context.ragdolls.find_ragdoll(id) else {
@@ -98,7 +102,7 @@ impl Knockdowns {
     Ok(true)
   }
 
-  /// Pushes the body of creature `id` by `blow` as it falls, as a hit does that knocks none down.
+  /// Applies `blow` to the falling body of creature `id` without starting its fall again.
   pub(crate) fn push(context: &mut KnockdownContext<'_>, id: ObjectId, blow: Blow) {
     if let Some(shape) = context.ragdolls.find_ragdoll(id)
       && let Some(mut down) = context.knockdowns.get_mut(id, context.time.tick)
@@ -110,8 +114,10 @@ impl Knockdowns {
     }
   }
 
-  /// Falls every falling body a tick on, telling its landing to `events`, lays down those come to rest, and has the
-  /// living that lay long enough get up. A body that no longer fits its creature is let go first.
+  /// Steps every falling body and sends landings to `events`, lays down those at rest, and raises the living that lay
+  /// long enough.
+  ///
+  /// A row whose parts no longer match its creature's ragdoll is ended first.
   ///
   /// # Errors
   ///
@@ -123,8 +129,7 @@ impl Knockdowns {
     Self::raise(context)
   }
 
-  /// Ends the knockdown of creature `id`, which something stands elsewhere: a pose, flight or another level. Where it
-  /// goes on from is the caller's.
+  /// Ends the knockdown of creature `id`, which the caller places elsewhere: by a pose, in flight or in another level.
   pub fn end(knockdowns: &mut Store<Knockdown, Persistent>, mover: &mut Mover, id: ObjectId) {
     if knockdowns.remove(id).is_some() {
       mover.mode = MovementMode::Walk;
@@ -133,7 +138,7 @@ impl Knockdowns {
     }
   }
 
-  /// Puts `mover` down at `velocity`, to be stood at `left` where its fall has no end.
+  /// Puts `mover` down at `velocity`, keeping `left` as its return place unless it was falling or down already.
   fn lay_down(mover: &mut Mover, left: Vec3, velocity: Vec3) {
     if !matches!(mover.mode, MovementMode::Falling | MovementMode::Down) {
       mover.fall = FallState::begin(left);
@@ -144,7 +149,7 @@ impl Knockdowns {
     mover.launch = None;
   }
 
-  /// How many parts fall now.
+  /// Returns the number of ragdoll parts falling now.
   pub fn count_falling(knockdowns: &Store<Knockdown, Persistent>, objects: &ObjectRegistry) -> usize {
     Self::iter_online(knockdowns, objects)
       .filter(|(_, down)| down.is_falling())
@@ -152,7 +157,7 @@ impl Knockdowns {
       .sum()
   }
 
-  /// The knockdowns of creatures online, in id order; the dead offline lie as they are.
+  /// Returns the knockdowns of online creatures in id order. The offline dead lie as they are.
   pub(crate) fn iter_online<'a>(
     knockdowns: &'a Store<Knockdown, Persistent>,
     objects: &'a ObjectRegistry,
@@ -160,7 +165,7 @@ impl Knockdowns {
     knockdowns.iter().filter(|(id, _)| objects.is_online(*id))
   }
 
-  /// Returns where the record of a body lying as `parts` stands: under its mass centre, as low as its lowest part.
+  /// Returns the record position of a body lying as `parts`: under its mass centre, at the height of its lowest part.
   pub(crate) fn find_feet(shape: &RagdollShape, parts: &[RigidBodyState]) -> Vec3 {
     let lowest: f32 = parts.iter().map(|part| part.position.y).fold(f32::INFINITY, f32::min);
 

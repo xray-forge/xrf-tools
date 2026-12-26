@@ -1,11 +1,11 @@
 use std::fmt;
 
-/// Reason a control command is refused, changing nothing.
+/// Reason a control command is refused. A refused command changes nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GameControlError {
-  /// The id names no object.
+  /// No object has the id.
   NoObject { creature: u64 },
-  /// The creature has no intent, so no controller takes its input, heading, use key or firearm's commands.
+  /// Creature without an intent, so no controller takes its input, heading, use key or firearm commands.
   NoIntent { creature: u64 },
 }
 

@@ -5,14 +5,14 @@ use xrf_spawn::{AlifeObject, ClsId};
 use crate::id::object_id::ObjectId;
 use crate::record::object_switching::ObjectSwitching;
 
-/// Common record of every game object: section, class, engine-space position and graph vertices, story and spawn ids,
-/// and switching. Read once from the spawn, keeping packet types at that edge. Per-kind data lives in registry concern
-/// tables, and level and holder are registry relations changed only through its methods.
+/// Common record of every game object, with its position and facing in engine space.
+///
+/// Data of one kind of object lives in the registry's concern tables. The level and the holder are registry relations.
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub struct ObjectRecord {
-  /// Config section it is built from.
+  /// Config section the object is built from.
   pub section: String,
-  /// Level-given name.
+  /// Name given by the level, or by [`Self::name_created`] for an object created during play.
   pub name: String,
   #[archived(required)]
   pub class: ClsId,
@@ -21,7 +21,7 @@ pub struct ObjectRecord {
   pub game_vertex: Option<u16>,
   pub level_vertex: Option<u32>,
   pub story_id: Option<u32>,
-  /// Spawn entry (`CSE_Abstract::m_tSpawnID`), the key of X-Ray's spawn registry.
+  /// Id of the spawn entry (`CSE_Abstract::m_tSpawnID`), the key of X-Ray's spawn registry.
   pub spawn_id: u16,
   /// Online and offline switching.
   #[archived(required)]
@@ -29,11 +29,11 @@ pub struct ObjectRecord {
 }
 
 impl ObjectRecord {
-  /// Spawn id of objects created during play, X-Ray's "not from the spawn" (`0xFFFF`).
+  /// Spawn id of objects created during play, which have no spawn entry.
   pub const NO_SPAWN_ID: u16 = u16::MAX;
 
-  /// Returns X-Ray's name for an object created during play (`CALifeSimulatorBase::spawn_item`): section and slot,
-  /// padded to four digits.
+  /// Returns the name of an object created during play: the section and the slot, padded to four digits
+  /// (`CALifeSimulatorBase::spawn_item`).
   pub fn name_created(section: &str, id: ObjectId) -> String {
     format!("{section}{:04}", id.get_index())
   }

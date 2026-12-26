@@ -1,12 +1,12 @@
 use xrf_game_archive::Archived;
 
-/// Ground pace, which sets step loudness and frequency.
+/// Ground pace, which sets the loudness and frequency of steps.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]
 pub enum WalkPace {
-  /// Accel held.
+  /// Walking, with accelerate held.
   #[archived(tag = 0)]
   Walk,
-  /// Default pace.
+  /// Running, the default.
   #[archived(tag = 1)]
   #[default]
   Run,
@@ -19,7 +19,7 @@ pub enum WalkPace {
 }
 
 impl WalkPace {
-  /// Returns the step power at this pace, which sets its sound's volume, as X-Ray's actor animations give it.
+  /// Returns the step power at this pace, which sets the sound's volume, from X-Ray's actor animations.
   pub const fn get_step_power(self) -> f32 {
     match self {
       Self::Walk => 0.25,

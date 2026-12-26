@@ -24,21 +24,19 @@ use crate::movement_config::MovementConfig;
 use crate::movement_context::MovementContext;
 use crate::mover::Mover;
 
-/// What a test tells the player's mover, as the game's commands do: held input and the heading to its controller, a
-/// pose and the noclip toggle to the mover.
+/// Command to the player's mover, routed as in the game: input and heading to the controller, a pose and the noclip
+/// toggle to the mover.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum TestCommand {
   Input(MovementInput),
   Face(MovementHeading),
-  /// Places the camera; a walking actor stands under it.
+  /// Places the camera, with a walking actor under it.
   Pose(MovementCamera),
   /// Toggles between walking and flying.
   Noclip,
 }
 
-/// The player's mover and body with what its controller asks and the settings it moves by, as the game keeps them in
-/// rows and static data: commands go where the game routes them, input and heading to the controller, poses and the
-/// noclip toggle to the mover.
+/// Player's mover and body, with its controller's input and its settings.
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub(crate) struct TestMover {
   #[archived(transient = "the movement config, static data the game never saves or digests")]
@@ -49,12 +47,12 @@ pub(crate) struct TestMover {
   pub heading: MovementHeading,
 }
 
-/// What a test's step lends the mover beyond its own rows.
+/// Inputs of a step beyond the mover's own rows.
 pub(crate) struct TestWorld<'a> {
   pub physics: &'a mut PhysicsWorld,
   pub ladders: &'a [MovementLadder],
   pub objects: &'a mut ObjectRegistry,
-  /// Yaw and pitch the eye faces past the controller's heading, as a recoil kicked the view.
+  /// Yaw and pitch of the eye past the controller's heading, as from recoil.
   pub look: MovementHeading,
   pub capabilities: MovementCapabilities,
   pub time_factor: f32,
@@ -76,7 +74,7 @@ impl TestMover {
     }
   }
 
-  /// Returns the mover crashing on game materials as `materials` says.
+  /// Returns the mover with the crash effects of `materials`.
   pub(crate) fn with_materials(self, materials: CollisionMaterials) -> Self {
     Self {
       config: MovementConfig {
@@ -87,7 +85,7 @@ impl TestMover {
     }
   }
 
-  /// Applies `command` where the game routes it.
+  /// Applies `command` as the game routes it.
   pub(crate) fn apply(&mut self, command: TestCommand) {
     match command {
       TestCommand::Input(input) => self.input.apply(input.kind),
@@ -106,7 +104,7 @@ impl TestMover {
     }
   }
 
-  /// Steps the player's mover over `world`, returning what it exerted.
+  /// Steps the player's mover over `world` and returns its exertion.
   pub(crate) fn step(&mut self, time: &LoopTime, world: TestWorld<'_>) -> XrfResult<StaminaExertion> {
     let TestWorld {
       physics,
@@ -145,7 +143,7 @@ impl TestMover {
     Ok(exertion)
   }
 
-  /// Moves into another level standing at `feet`, facing `heading`.
+  /// Moves into another level, standing at `feet` and facing `heading`.
   pub(crate) fn enter_level(&mut self, feet: Vec3, heading: MovementHeading) {
     self.heading = heading;
     self.body.enter_level(&self.config, feet, heading);
@@ -184,7 +182,7 @@ impl TestMover {
   }
 }
 
-/// Returns the player id in `objects()`.
+/// Returns the player's id in `objects()`.
 pub(crate) fn player_id() -> ObjectId {
   ObjectId::of_index(0)
 }
@@ -242,7 +240,7 @@ pub(crate) fn assert_each_change_digests_apart<T: Archived + Clone>(base: &T, ch
   }
 }
 
-/// Returns the player position in `objects`.
+/// Returns the player's position in `objects`.
 pub(crate) fn player_position(objects: &ObjectRegistry) -> Vec3 {
   objects.get_place(player_id()).expect("the player's place").position
 }

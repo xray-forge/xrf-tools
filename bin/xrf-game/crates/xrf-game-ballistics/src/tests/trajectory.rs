@@ -12,7 +12,7 @@ fn assert_near(actual: Vec3, expected: Vec3) {
   assert!(actual.abs_diff_eq(expected, 1e-3), "{actual} is not {expected}");
 }
 
-// Half a second in at a resistance of 1, the bullet kept half its start velocity and lost a quarter of its way.
+// After half a second at a resistance of 1, half the velocity is left and a quarter of the way is lost.
 #[test]
 fn air_resistance_slows_the_bullet_linearly_under_gravity() {
   let config: BallisticsConfig = BallisticsConfig::default();
@@ -24,8 +24,7 @@ fn air_resistance_slows_the_bullet_linearly_under_gravity() {
   );
 }
 
-// The position's arc ends a tenth of a second short of the resistance stopping the bullet, at 0.9 s, and the bullet
-// falls on with the velocity it has there.
+// The arc ends a tenth of a second before air resistance would stop the bullet, at 0.9 s.
 #[test]
 fn past_its_arc_the_bullet_only_falls() {
   let config: BallisticsConfig = BallisticsConfig::default();
@@ -54,7 +53,7 @@ fn a_bullet_fired_straight_down_falls_by_gravity_alone() {
   assert_near(down.get_velocity(&config, 0.5), Vec3::new(0.0, -50.0 - 4.905, 0.0));
 }
 
-// A straight arc strays nowhere; a falling one strays by its sag at the middle.
+// A falling arc strays from the line by its sag at the middle.
 #[test]
 fn the_pick_error_is_the_arcs_sag_from_the_straight_line() {
   let config: BallisticsConfig = BallisticsConfig {

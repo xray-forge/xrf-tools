@@ -1,17 +1,16 @@
 use serde_json::{Value, json};
 
-/// What a tool answers when it succeeds: its text, and for an exposed command answering a typed value that value, its
-/// structured content by the output schema its tool lists.
+/// Successful tool answer: its text and, for a command with a typed answer, its structured content.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct McpToolResult {
-  /// The text content.
+  /// Text content.
   pub text: String,
-  /// The structured content; none for a tool listing no output schema.
+  /// Structured content by the tool's output schema; `None` for a tool without one.
   pub structured: Option<Value>,
 }
 
 impl McpToolResult {
-  /// The tool call's result: its text as text content, its structured content beside it where it has one.
+  /// Creates the `tools/call` result.
   pub(crate) fn create_result(&self) -> Value {
     let mut result: Value = json!({ "content": [{ "type": "text", "text": self.text }], "isError": false });
 

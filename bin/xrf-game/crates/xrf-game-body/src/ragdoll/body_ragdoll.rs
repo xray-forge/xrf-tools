@@ -10,39 +10,41 @@ use xrf_visual::AnimatedSkeleton;
 use crate::pose::pose_sampler::PoseSampler;
 use crate::ragdoll::body_fit::BodyFit;
 
-/// A visual's skeleton as a body that falls limp, `CPhysicsShell` built from its bones' records: a rigid part for each
-/// bone jointed to another, holding the bones welded to it, and where every bone stands as the parts do.
+/// Ragdoll of a visual's skeleton, X-Ray's `CPhysicsShell`, built from its bone records.
+///
+/// Each bone with a joint to another is a rigid part, which also holds the bones welded to it. The type also gives the
+/// place of every bone for the places of the parts.
 pub struct BodyRagdoll {
   shape: RagdollShape,
-  /// The bone each part stands as.
+  /// Main bone of each part.
   bones: Vec<usize>,
-  /// The part each bone is of.
+  /// Part of each bone.
   bone_parts: Vec<usize>,
-  /// The bone each bone hangs from.
+  /// Parent of each bone.
   bone_parents: Vec<Option<usize>>,
-  /// Every bone, each after the one it hangs from.
+  /// Every bone, each after its parent.
   order: Vec<usize>,
 }
 
 impl BodyRagdoll {
-  /// Least half size of a piece, in metres: thinner, a limb would slip between a step's contacts.
+  /// Least half size of a piece, in metres. A thinner limb would slip between the contacts of a step.
   const LEAST_HALF: f32 = 0.02;
 
-  /// Radius of the ball a part none of whose bones has a shape stands as, in metres.
+  /// Radius of the ball for a part whose bones have no shape, in metres.
   const SHAPELESS_RADIUS: f32 = 0.05;
 
-  /// Least a part weighs, in kilograms: a joint between bodies too far apart in weight does not hold.
+  /// Least mass of a part, in kilograms. A joint between bodies of very different mass does not hold.
   const LEAST_MASS: f32 = 0.5;
 
-  /// Metres along a part's axes that count for how a pose lies over it.
+  /// Distance along a part's axes that counts in the fit of a pose, in metres.
   const FIT_ARM: f32 = 0.1;
 
-  /// The ragdoll of `skeleton`. A bone welded to its parent (`jtRigid`) or without a shape is of its parent's part, any
-  /// other a part of its own.
+  /// Creates the ragdoll of `skeleton`. A bone welded to its parent (`jtRigid`) or without a shape belongs to its
+  /// parent's part, and any other bone is a part.
   ///
   /// # Errors
   ///
-  /// Returns an error for a skeleton without bones or one the physics refuses.
+  /// Returns an error for a skeleton without bones, or one that the physics refuses.
   pub fn new(skeleton: &AnimatedSkeleton) -> XrfResult<Self> {
     let binds: Vec<Mat4> = PoseSampler::default().sample(skeleton);
     let mut bones: Vec<usize> = Vec::new();
@@ -62,7 +64,7 @@ impl BodyRagdoll {
         bones.push(bone);
         is_root_solid = is_solid;
       } else if is_solid && parent == Some(0) && !is_root_solid {
-        // Motions move a root without a shape apart from the body, so its part stands as its first solid bone.
+        // Motions move a root without a shape apart from the body, so its part takes the place of its first solid bone.
         bones[0] = bone;
         is_root_solid = true;
       } else if is_solid && parent.is_some() && record.joint.kind != SkeletonJointKind::Rigid {
@@ -92,7 +94,7 @@ impl BodyRagdoll {
             .map(|&bone| skeleton.get_records()[bone].mass)
             .sum::<f32>()
             .max(Self::LEAST_MASS),
-          // A visual stores each range negated, its ends swapped.
+          // A visual stores each range negated, with its ends swapped.
           ranges: skeleton.get_records()[bone]
             .joint
             .limits
@@ -117,24 +119,26 @@ impl BodyRagdoll {
     })
   }
 
-  /// The jointed form it falls as.
+  /// Returns the jointed shape for the physics.
   pub fn get_shape(&self) -> &RagdollShape {
     &self.shape
   }
 
-  /// The part skeleton bone `bone` is of; the root's past its bones.
+  /// Returns the part of skeleton bone `bone`, or the root's part past the last bone.
   pub fn get_part(&self, bone: usize) -> usize {
     self.bone_parts.get(bone).copied().unwrap_or_default()
   }
 
-  /// Returns where each part stands on a body whose bones are posed as `bones`.
+  /// Returns the place of each part for a body with its bones posed as `bones`.
   pub fn find_places(&self, bones: &[Mat4]) -> Vec<ObstaclePlace> {
     self.bones.iter().map(|&bone| Self::find_place(&bones[bone])).collect()
   }
 
-  /// Every bone of a body lying as `parts`, by bone index: each part's own bone stands as it does, and the rest keep
-  /// their place on it as they have it in the pose `held`, as fingers stay closed on what they held. Parts of another
-  /// ragdoll, as of a save made before the visual changed, stand it as `held`.
+  /// Returns the transform of every bone for a body whose parts lie as `parts`, by bone index.
+  ///
+  /// The main bone of each part follows the part. The other bones keep their place on it from the pose `held`, as
+  /// fingers stay closed on what they held. Parts of another ragdoll, such as from a save made before the visual
+  /// changed, give `held` itself.
   pub fn pose(&self, parts: &[RigidBodyState], held: &[Mat4]) -> Vec<Mat4> {
     if parts.len() != self.bones.len() {
       return held.to_vec();
@@ -149,14 +153,14 @@ impl BodyRagdoll {
       .collect()
   }
 
-  /// Returns how a creature stands for its pose `bones`, given where it stands at the origin facing `+z`, to cover its
-  /// body lying as `parts` best: their mass centres over one another, turned about them so the parts lie nearest.
+  /// Returns the placement at which the pose `bones` covers the body lying as `parts` best. `bones` stand at the origin
+  /// and face `+z`. The mass centres coincide, and the rotation about them brings the parts nearest.
   pub fn fit(&self, bones: &[Mat4], parts: &[RigidBodyState]) -> BodyFit {
     let stood: Vec<ObstaclePlace> = self.find_places(bones);
     let from: Vec3 = self.shape.find_center(stood.iter().copied());
     let to: Vec3 = self.find_center(parts);
-    // The turn that brings the parts nearest: their places, each weighed by how far out it lies, and a hand's breadth
-    // along each one's own axes, which alone tell a turn where the parts stand over one another.
+    // The rotation weighs the place of each part by its distance from the centre, and points [`Self::FIT_ARM`] along
+    // each part's axes. Only the axes show a rotation where the parts stand over one another.
     let (sin, cos): (f32, f32) = iter::zip(&stood, parts)
       .flat_map(|(stood, part)| {
         [Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z].map(|axis| {
@@ -189,8 +193,10 @@ impl BodyRagdoll {
     }
   }
 
-  /// Every bone `weight` of the way from the pose `from` to `to`: each turns on the bone it hangs from while the whole
-  /// moves by its mass centre, so a body neither stretches nor leaves the ground it gets up from.
+  /// Returns the transform of every bone at `weight` of the way from the pose `from` to `to`.
+  ///
+  /// Each bone rotates on its parent while the whole body moves by its mass centre, so a body that gets up neither
+  /// stretches nor leaves the ground.
   pub fn blend(&self, from: &[Mat4], to: &[Mat4], weight: f32) -> Vec<Mat4> {
     let mut bones: Vec<Mat4> = vec![Mat4::IDENTITY; from.len()];
 
@@ -217,12 +223,12 @@ impl BodyRagdoll {
     bones
   }
 
-  /// Returns where the mass of a body lying as `parts` is centred.
+  /// Returns the mass centre of a body lying as `parts`.
   pub fn find_center(&self, parts: &[RigidBodyState]) -> Vec3 {
     self.shape.find_center(parts.iter().map(RigidBodyState::get_place))
   }
 
-  /// Every bone of `skeleton`, each after the bone it hangs from.
+  /// Returns every bone of `skeleton`, each after its parent.
   fn list_from_root(skeleton: &AnimatedSkeleton) -> Vec<usize> {
     let mut bones: Vec<usize> = (0..skeleton.count_bones())
       .filter(|&bone| skeleton.get_parent(bone).is_none())
@@ -237,7 +243,7 @@ impl BodyRagdoll {
     bones
   }
 
-  /// The pieces of the part standing as `bone` and holding the bones `own`, in its own space.
+  /// Creates the pieces of the part with main bone `bone` and the bones `own`, in the part's own space.
   fn create_pieces(skeleton: &AnimatedSkeleton, binds: &[Mat4], bone: usize, own: &[usize]) -> Vec<ObstaclePart> {
     let from: Mat4 = binds[bone].inverse();
     let pieces: Vec<ObstaclePart> = own
@@ -256,8 +262,8 @@ impl BodyRagdoll {
     }
   }
 
-  /// `piece` as a limb: no thinner than [`Self::LEAST_HALF`], and one longer than wide rounded at its ends, on which it
-  /// rolls rather than stands.
+  /// Returns `piece` as a limb, no thinner than [`Self::LEAST_HALF`]. A piece longer than wide gets round ends, on
+  /// which it rolls instead of standing.
   fn round(piece: ObstaclePart) -> ObstaclePart {
     match piece {
       ObstaclePart::Box {
@@ -301,8 +307,8 @@ impl BodyRagdoll {
     }
   }
 
-  /// Which of its own axes `bone` lies along: the nearest to where the first bone hanging from it stands, X for the
-  /// last of a limb.
+  /// Returns the own axis along which `bone` lies, the one nearest to its first child bone. The last bone of a limb
+  /// uses X.
   fn find_twist(skeleton: &AnimatedSkeleton, binds: &[Mat4], bone: usize) -> usize {
     (0..skeleton.count_bones())
       .find(|&child| skeleton.get_parent(child) == Some(bone))

@@ -1,5 +1,4 @@
-//! An import as a whole: the files it writes, the notes on what it left out, the text of a file, and a
-//! config's values as a definition writes them.
+//! Whole import: its files, its notes, and the conversion of config values.
 
 pub(crate) mod config_vector;
 pub(crate) mod definition_import;

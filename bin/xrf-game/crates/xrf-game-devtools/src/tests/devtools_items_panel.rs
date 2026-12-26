@@ -6,11 +6,9 @@ use crate::panel::items::devtools_items_request::DevtoolsItemsRequest;
 
 const SCREEN: egui::Vec2 = egui::vec2(1600.0, 1200.0);
 
-/// Panel over two categories, a rifle and bread in the first, a medkit in the second, drawn frame by frame.
 struct Drawn {
   context: egui::Context,
   panel: DevtoolsItemsPanel,
-  /// Texts the last frame painted, with positions.
   texts: Vec<(String, egui::Pos2)>,
 }
 
@@ -73,7 +71,6 @@ impl Drawn {
     self.texts.iter().any(|(painted, _)| painted == text)
   }
 
-  /// Clicks the `nth` painting of `text`, pressing in one frame and releasing in the next.
   fn click(&mut self, text: &str, nth: usize) {
     let at: egui::Pos2 = self
       .texts

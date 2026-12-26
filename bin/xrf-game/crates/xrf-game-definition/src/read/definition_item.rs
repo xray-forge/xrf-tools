@@ -3,26 +3,27 @@ use crate::read::definition_value::DefinitionValue;
 use crate::schema::definition_field_schema::DefinitionFieldSchema;
 use crate::schema::definition_shape::DefinitionShape;
 
-/// What a field, or each item of a list, holds: a value or a part. A list of values stands on one line, a list of parts
-/// is numbered, so the type of an item says how its list is written.
+/// Content of a field or of a list's item: a value or a part.
+///
+/// The item's type decides how its list is written: values on one line, parts as numbered records.
 pub trait DefinitionItem: Sized {
   fn describe_item() -> DefinitionShape;
 
   fn describe_list() -> DefinitionShape;
 
-  /// Checks that `text` reads into one such item, as no part does.
+  /// Checks that `text` reads into one such item; a part refuses every text.
   ///
   /// # Errors
   ///
-  /// Returns why it does not, said of the field.
+  /// Returns the reason it does not, phrased with the field as its subject.
   fn check_item(_text: &str) -> Result<(), String> {
     Err(String::from("holds fields of its own, not one value"))
   }
 
-  /// Reads `field`; `None` where it is missing or wrong, told as an issue.
+  /// Reads `field`, or returns `None` and reports an issue when it is missing or wrong.
   fn read_item(reader: &mut DefinitionReader<'_>, field: &DefinitionFieldSchema) -> Option<Self>;
 
-  /// Reads `field` as a list, empty where it is left out; `None` where an item is wrong, told as an issue.
+  /// Reads `field` as a list, empty when left out, or returns `None` and reports an issue when an item is wrong.
   fn read_list(reader: &mut DefinitionReader<'_>, field: &DefinitionFieldSchema) -> Option<Vec<Self>>;
 }
 

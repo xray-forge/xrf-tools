@@ -1,6 +1,4 @@
-//! A tree's configs checked with no game: each issue a finding at the config and line that writes the value, a missing
-//! reference said of the line naming it, a notice a warning that passes, and configs that do not resolve one failure.
-//! The definition files are checked beside them, and a start refuses on what the check fails.
+//! Checks of a tree's configs and definition files without a game.
 
 use std::path::PathBuf;
 
@@ -13,7 +11,6 @@ use crate::host::game_definition_files::GameDefinitionFiles;
 use crate::host::game_file_system::GameFileSystem;
 use crate::validation::game_configs_validator::GameConfigsValidator;
 
-/// Hands whose model the tree lacks, and an actor giving no dispersion but what it inherits.
 const SYSTEM: &str = "\
 #include \"items.ltx\"
 
@@ -23,20 +20,17 @@ const SYSTEM: &str = "\
 visual = hands\\missing
 ";
 
-/// How steady an actor is, written as no number.
 const ITEMS: &str = "\
 [actor_base]
 disp_base = steady
 ";
 
-/// Checks a tree generated as `name` holding `files`.
 fn validate(name: &str, files: &[(&str, &str)]) -> XrfResult<Report> {
   let root: PathBuf = GeneratedTree::fill(&format!("game/validator-{name}"), files).expect("the tree is written");
 
   GameConfigsValidator::validate(&GameFileSystem::mount(&root).expect("the tree mounts"))
 }
 
-/// The check `id` of `report`.
 fn check<'a>(report: &'a Report, id: &str) -> &'a CheckReport {
   report
     .checks()
@@ -45,7 +39,6 @@ fn check<'a>(report: &'a Report, id: &str) -> &'a CheckReport {
     .expect("the check ran")
 }
 
-/// Whether `check` made a finding at `subject` whose message starts as `message`.
 fn has(check: &CheckReport, subject: &str, message: &str) -> bool {
   check
     .findings()
@@ -69,7 +62,7 @@ fn places_each_issue_at_the_line_that_writes_the_value() {
   assert_eq!(report.status(), Status::Failed);
   assert_eq!(check(&report, "configs").status(), Status::Passed);
   assert_eq!(weapons.status(), Status::Failed);
-  // The value is written by the parent, and a key nothing writes is told at the actor's own header.
+  // The parent writes the value; a key nothing writes is reported at the actor's own header.
   assert!(
     has(weapons, "configs\\items.ltx:2", "[actor] disp_base: "),
     "{weapons:?}"
@@ -110,8 +103,7 @@ fn names_the_included_file_a_syntax_error_is_in() {
   assert!(message.ends_with("(configs\\items.ltx)"), "{message}");
 }
 
-/// A definition of a kind nothing reads, a patch of one nothing declares, and a file beside them that is no definition
-/// file.
+/// A definition of an unread kind, a patch of an undeclared one, and a file that holds no definitions.
 const DEFINITIONS: [(&str, &str); 3] = [
   ("definitions/ai/base.ltx", "[schedule.patrol]\nsteps = 4\n"),
   ("definitions/weapons.ltx", "\n![weapon.wpn_ak47]\nfire.rate = 600\n"),

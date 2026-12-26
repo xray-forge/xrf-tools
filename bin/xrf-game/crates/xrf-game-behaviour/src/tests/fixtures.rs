@@ -1,4 +1,4 @@
-//! Creatures standing in a row, stepped over hits and sounds given by their indexes.
+//! Creatures standing in a row, with steps over hits and sounds given by their indexes.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,9 +21,10 @@ use crate::perception::memory_capacity::MemoryCapacity;
 use crate::perception::perception::Perception;
 use crate::perception::perception_context::PerceptionContext;
 
-/// Creatures of a section remembering two strikers and three sounds, the first the player, each standing as
-/// many metres along `+x` as its place; every one lives and is online. Sound [`Scene::SOUND`] carries 4 m to them,
-/// [`Scene::FAINT`] a tenth of one.
+/// Living online creatures of a section that remembers two attackers and three sounds, the player first.
+///
+/// Each stands as many metres along `+x` as its index. Sound [`Scene::SOUND`] carries 4 m, and [`Scene::FAINT`] a tenth
+/// of a metre.
 pub(crate) struct Scene {
   pub(crate) definitions: BTreeMap<String, Arc<CreaturePerceptionDefinition>>,
   pub(crate) objects: ObjectRegistry,
@@ -104,7 +105,7 @@ impl Scene {
     id.get_index()
   }
 
-  /// Makes an online object of `section` with no creature row, `index` metres along `+x`.
+  /// Creates an online object of `section` without a creature row, `index` metres along `+x`.
   pub(crate) fn create(objects: &mut ObjectRegistry, section: &str, index: u16) -> ObjectId {
     let id: ObjectId = objects
       .create(
@@ -129,7 +130,7 @@ impl Scene {
     id
   }
 
-  /// The sound `reference` of `kind` creature `maker` makes at `volume`, 2 m along `+x` wherever it stands.
+  /// Creates the cue of sound `reference` of `kind`, made by creature `maker` at `volume` and placed 2 m along `+x`.
   pub(crate) fn cue(maker: u32, kind: SoundKind, reference: &str, volume: f32) -> SoundCue {
     SoundCue {
       kind,
@@ -140,12 +141,13 @@ impl Scene {
     }
   }
 
-  /// Steps perception at `tick` over `cues` alone.
+  /// Runs a perception step at `tick` with only `cues`.
   pub(crate) fn step_sounds(&mut self, tick: u64, cues: &[SoundCue]) {
     self.step_all(tick, &[], cues, &[]);
   }
 
-  /// Steps perception at `tick` over `hits`, each its striker, its target and its power, with `dead` told dead.
+  /// Runs a perception step at `tick` with `hits`, each an attacker, a target and a power, and with `dead` reported
+  /// dead.
   pub(crate) fn step(&mut self, tick: u64, hits: &[(u32, u32, f32)], dead: &[u32]) {
     self.step_all(tick, hits, &[], dead);
   }
@@ -191,7 +193,7 @@ impl Scene {
       .set_creature(ObjectId::of_index(creature), ObjectCreature { health: 0.0 });
   }
 
-  /// Lists what `creature` remembers: each subject, its tick and its strength; `None` for one with no row.
+  /// Lists the subject, tick and strength of each memory of `creature`, or `None` without a row.
   pub(crate) fn recall(&self, creature: u32) -> Option<Vec<(u32, u64, f32)>> {
     self.memories.get(ObjectId::of_index(creature)).map(|memory| {
       memory
@@ -202,7 +204,7 @@ impl Scene {
     })
   }
 
-  /// Lists what `creature` remembers hearing or being struck by: each sense's name, its subject and its strength.
+  /// Lists the sense name, subject and strength of each memory of `creature`.
   pub(crate) fn recall_senses(&self, creature: u32) -> Vec<(&'static str, u32, f32)> {
     self
       .memories

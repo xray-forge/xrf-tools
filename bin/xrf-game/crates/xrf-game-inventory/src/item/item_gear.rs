@@ -1,31 +1,31 @@
 use serde::Serialize;
 use xrf_game_definition::Definition;
 
-/// What an item gives its owner while it is worn or on the belt, and what an outfit leaves room for.
+/// Effect of an item on its owner while worn or on the belt, and the room an outfit leaves.
 #[derive(Clone, Copy, Debug, Definition, PartialEq, Serialize)]
 pub struct ItemGear {
-  /// What it adds to what the actor carries: worn in full, on the belt by its condition.
+  /// Carry weight added for the actor, in full while worn and by the item's condition on the belt.
   #[field(default = 0.0, unit = "kilograms")]
   pub carry_weight: f32,
-  /// What an outfit adds to what a stalker wearing it carries.
+  /// Carry weight an outfit adds for a stalker wearing it.
   #[field(default = 0.0, unit = "kilograms")]
   pub npc_carry_weight: f32,
-  /// The share of walking's and jumping's stamina cost it leaves.
+  /// Factor on the stamina cost of walking and jumping.
   #[field(default = 1.0, above = 0, max = 1)]
   pub power_loss: f32,
-  /// Artefacts the belt holds with this outfit on.
+  /// Artefacts the belt holds while the outfit is worn.
   #[field(default = 0)]
   pub belt_width: u32,
-  /// Whether this outfit leaves room for a helmet.
+  /// Whether the outfit leaves room for a helmet.
   #[field(default = true)]
   pub is_helmet_allowed: bool,
-  /// Whether this outfit leaves room for a backpack.
+  /// Whether the outfit leaves room for a backpack.
   #[field(default = true)]
   pub is_backpack_allowed: bool,
 }
 
 impl Default for ItemGear {
-  /// Gives nothing, takes nothing and leaves room for everything.
+  /// Creates gear without any effect, which leaves room for everything.
   fn default() -> Self {
     Self {
       carry_weight: 0.0,

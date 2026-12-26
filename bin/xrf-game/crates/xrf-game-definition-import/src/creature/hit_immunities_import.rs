@@ -3,11 +3,11 @@ use xrf_game_health::HitImmunities;
 
 use crate::creature::creature_sections::CreatureSections;
 
-/// What an `immunities_sect` multiplies each kind of hit by, as `CHitImmunity::LoadImmunities` reads it.
+/// Import of an `immunities_sect`, the factor on each kind of hit, read as `CHitImmunity::LoadImmunities` does.
 pub(crate) struct HitImmunitiesImport;
 
 impl HitImmunitiesImport {
-  /// The kinds of hit immunities name.
+  /// Hit kinds that immunities name.
   const HITS: [&'static str; 9] = [
     "burn",
     "shock",

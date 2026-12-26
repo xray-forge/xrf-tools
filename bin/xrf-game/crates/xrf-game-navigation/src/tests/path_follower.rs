@@ -8,23 +8,18 @@ use crate::navigation::navigation_grid::NavigationGrid;
 use crate::path::path_follower::PathFollower;
 use crate::tests::fixtures::{LEVEL, World, create, create_field, drawn_grid, goal_on, navigation_grid};
 
-/// Speed a test dog gains or loses in a tick of ten milliseconds, at the 2.5 m/s2 of its section.
+/// A tick of 10 ms at the 2.5 m/s² of the dog's section.
 const CHANGE: f32 = 0.025;
 
-/// Speed a test dog walks at.
 const WALK: f32 = 1.45;
 
-/// Speed a test dog runs at.
 const RUN: f32 = 6.5;
 
-/// A dog's walk over a grid to one goal.
 struct Walk {
   world: World,
   dog: ObjectId,
   goal: MoveGoal,
-  /// Its place after each tick.
   places: Vec<ObjectPlace>,
-  /// The speed asked of its body each tick.
   speeds: Vec<f32>,
 }
 
@@ -42,7 +37,6 @@ impl Walk {
     }
   }
 
-  /// Walks for `ticks`.
   fn run(&mut self, ticks: usize) {
     for _ in 0..ticks {
       self.speeds.push(self.world.send(self.dog, self.goal).velocity.length());
@@ -52,7 +46,6 @@ impl Walk {
     }
   }
 
-  /// Walks until it reached its goal or failed, failing the test after a minute.
   fn finish(&mut self) -> MoveStatus {
     for _ in 0..6_000 {
       self.run(1);
@@ -96,7 +89,7 @@ fn speeds_up_to_its_goals_speed_and_brakes_to_stand_on_it() {
       "sped up by {} at {tick}",
       pair[1] - pair[0]
     );
-    // The last steps are cut to what is left.
+    // The last steps are cut to the distance left.
     assert!(
       pair[0] - pair[1] <= CHANGE * 1.5 || pair[0] < 0.3,
       "braked by {} at {tick}",
@@ -137,7 +130,6 @@ fn goes_round_a_wall_walking_through_its_sharp_bend() {
   assert_eq!(walk.finish(), MoveStatus::Reached);
   assert!(walk.speeds.iter().any(|speed| *speed > 3.0), "ran along the wall");
 
-  // Slowest between its run along the wall and its passing the wall's end.
   let past: usize = walk
     .places
     .iter()
@@ -164,7 +156,7 @@ fn follows_the_plane_of_a_slope_from_node_to_node() {
   let grid: NavigationGrid = navigation_grid();
   let goal: MoveGoal = goal_on(&grid, Vec3::new(2.0, 3.0, 0.0), 1.0);
   let mut walk: Walk = Walk::new(grid, Vec3::ZERO, goal);
-  // By the cell a point rounds into, as the grid finds it.
+  // The grid rounds a point to its cell the same way.
   let ground = |x: f32| match (x + 0.5).floor() as i32 {
     0 => 0.0,
     1 => 0.5 + 0.5 * (x - 1.0),
@@ -214,7 +206,6 @@ fn fails_at_once_where_no_way_leads_and_off_the_map() {
   }
 }
 
-/// A goal that follows somebody moves every tick: a way is searched again only once it moved far for what is left.
 #[test]
 fn keeps_its_way_to_a_goal_that_moved_little_and_walks_it_while_another_is_searched() {
   let grid: NavigationGrid = create_field(Vec3::ZERO, 60, 20, |column, row| {
@@ -247,7 +238,6 @@ fn keeps_its_way_to_a_goal_that_moved_little_and_walks_it_while_another_is_searc
   assert!(walk.position().distance(far.position) <= 0.1);
 }
 
-/// A way of more turns than a path keeps is walked to its end.
 #[test]
 fn keeps_no_more_turns_than_its_most_and_still_arrives() {
   // Walls across the way at every other column, open by turns at either end.

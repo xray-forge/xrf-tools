@@ -1,4 +1,4 @@
-//! Visuals of online A-Life objects and the provider placing them in the world scene.
+//! Visuals of online A-Life objects and of the first-person hands, and the provider that places them in the world.
 
 pub(crate) mod game_creature_cycles;
 pub(crate) mod game_drawn_stand;

@@ -1,4 +1,4 @@
-//! The menu's hold over a game played, beside the server's developer pause.
+//! Menu's hold on a running game, beside the developer pause.
 
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopSession;
@@ -18,7 +18,7 @@ fn menu_holds_the_game_under_its_own_reason_leaving_the_developer_pause_alone() 
   assert!(played.server.read_pace().is_held_by(GamePauseReason::MENU));
   assert!(!played.server.read_pace().is_held_by(GamePauseReason::DEVELOPER));
 
-  // The developer pause stands on its own: closing the menu leaves it holding, and `pause` never opens a menu.
+  // Closing the menu leaves the developer pause on, and `pause` never opens a menu.
   wait_line(&mut played.ask("pause on"));
 
   assert_eq!(

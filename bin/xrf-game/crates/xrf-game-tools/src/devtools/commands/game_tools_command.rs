@@ -7,29 +7,31 @@ use crate::console::game_tools_family::GameToolsFamily;
 use crate::console::game_tools_line::GameToolsLine;
 use crate::devtools::game_panels::GamePanels;
 
-/// What `tools` takes: whether tools mode is on, switched with none.
+/// Arguments of `tools`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameToolsArguments {
   /// Tools mode on, the menu bar and the panels taking the mouse, or off; switched with none
   pub(crate) switch: Option<bool>,
 }
 
-/// `tools [on|off]`: switches tools mode on the tools' open panels (`GamePanels`). It belongs to
-/// presentation, so it works without a game and during replays; F10 and Escape over the tools run it as lines.
+/// `tools [on|off]`: switches tools mode.
+///
+/// It changes only the tools' `GamePanels`, so it works without a game and during replays. F10, and Escape over the
+/// tools, run it as a line.
 pub(crate) struct GameToolsCommand;
 
 impl GameToolsCommand {
-  /// The line turning tools mode on where `is_tools`, else off.
+  /// Creates the line that turns tools mode on when `is_tools`, else off.
   ///
   /// # Errors
   ///
-  /// Refuses what its declaration refuses, which no switch is.
+  /// Refuses arguments outside the declaration, which no switch is.
   pub(crate) fn create_switch_line(is_tools: bool) -> Result<String, CommandRefusal> {
     Self::create_line(&GameToolsArguments { switch: Some(is_tools) })
   }
 
-  /// Runs the line turning tools mode on where `is_tools`, else off, in `context` as a key's, so a run that refuses
-  /// the development line toasts why.
+  /// Runs the line that turns tools mode on when `is_tools`, else off, as a key's line, so a run that refuses it shows
+  /// the reason as a toast.
   pub(crate) fn run_switch_line(context: &mut GameLayerContext<'_>, is_tools: bool) {
     match Self::create_switch_line(is_tools) {
       Ok(line) => {
@@ -39,7 +41,7 @@ impl GameToolsCommand {
     }
   }
 
-  /// Sets tools mode to `switch`, or switches it with none, answering the line that sets the state it stands at.
+  /// Sets tools mode to `switch`, or toggles it when absent, and answers with the line that sets the new state.
   fn switch(panels: &mut GamePanels, switch: Option<bool>) -> ConsoleAnswer {
     let is_tools: bool = switch.unwrap_or_else(|| !panels.is_tools());
 

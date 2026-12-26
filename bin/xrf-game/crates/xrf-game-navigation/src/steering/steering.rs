@@ -20,27 +20,28 @@ use crate::path::path_view::PathView;
 use crate::steering::steering_context::SteeringContext;
 use crate::steering::steering_output::SteeringOutput;
 
-/// Turns the move and the focus picked for a creature into what it asks its body for, moving nobody: every creature
-/// steers over where all stood as the tick began. It keeps no state; a creature's way to its goal is a row of the
-/// world's navigation stores.
+/// Turns the move and the focus picked for a creature into a velocity and a heading, moving nobody.
+///
+/// Every creature steers by the places at the start of the tick, so their order changes nothing. It keeps no state.
 #[derive(Clone, Copy, Debug)]
 pub struct Steering;
 
 impl Steering {
-  /// Distance in metres within which a creature goes round others.
+  /// Metres within which a creature avoids others.
   const NEIGHBOUR_DISTANCE: f32 = 6.0;
 
-  /// Neighbours looked at, the nearest first: more than find room round the largest body.
+  /// Most neighbours considered, the nearest first: more than fit around the largest body.
   const MOST_NEIGHBOURS: usize = 12;
 
-  /// Steers the context's creature at the tick of `time`: along its path to the goal asked, which the planner keeps,
-  /// round whoever it would meet and never into them; standing with its path kept where asked to hold; standing with
-  /// none where asked nothing. It turns to its focus, or else along its way, at its section's rotation rate. `None`
-  /// for a creature with no record.
+  /// Steers the context's creature for the tick of `time`, or returns `None` for one without a record.
+  ///
+  /// It goes along its planned path to the requested goal, round others and never into them. On hold it stands and
+  /// keeps its path, and without a request it stands and loses it. It turns to its focus, or else along its way, at its
+  /// section's rotation rate.
   pub fn steer(time: &LoopTime, mut context: SteeringContext<'_>) -> Option<SteeringOutput> {
     let place: ObjectPlace = context.objects.get_place(context.id)?;
     let seconds: f32 = time.step.as_secs_f32();
-    // A section with no settings neither walks nor turns.
+    // A section without settings neither walks nor turns.
     let settings: Option<&LocomotionSettings> = context
       .objects
       .get_records()
@@ -62,7 +63,7 @@ impl Steering {
         })
         .unwrap_or(Vec3::ZERO),
       Some(MoveRequest::Hold) => {
-        // It stands of itself, so nobody blocks it.
+        // It stands by request, so it does not count as blocked.
         context
           .paths
           .update_if_changed(context.id, time.tick, |path: &mut PathFollower| path.progress = None);
@@ -88,7 +89,7 @@ impl Steering {
     })
   }
 
-  /// Follows the path of the context's creature for `seconds` and returns the velocity it goes at.
+  /// Follows the path of the context's creature for `seconds` and returns the velocity it takes.
   fn follow(
     context: &mut SteeringContext<'_>,
     view: PathView<'_>,
@@ -138,7 +139,7 @@ impl Steering {
     Some(BodyContact::limit(around, picked * (speed * seconds / picked_speed)) / seconds)
   }
 
-  /// Returns the few others nearest to the context's creature, which stands at `position`, the nearest first.
+  /// Returns the others nearest to the context's creature at `position`, the nearest first.
   fn find_neighbours<'a>(context: &SteeringContext<'a>, position: Vec3) -> Vec<&'a CrowdBody> {
     let crowd: &'a Crowd = context.crowd;
     let mut nearest: Vec<(f32, &CrowdBody)> = Vec::with_capacity(Self::MOST_NEIGHBOURS + 1);
@@ -163,9 +164,10 @@ impl Steering {
     nearest.into_iter().map(|(_, other)| other).collect()
   }
 
-  /// Returns `heading` turned the short way toward `way` in the level's plane by `most` radians at most; as it is for a
-  /// way straight up, down or nowhere. Only basic float operations and `ObjectPlace::get_facing`, so it repeats on
-  /// every platform.
+  /// Returns `heading` turned the short way toward `way` in the level's plane by at most `most` radians, or unchanged
+  /// for a vertical or zero `way`.
+  ///
+  /// It uses only basic float operations and `ObjectPlace::get_facing`, so it repeats on every platform.
   fn turn(heading: MovementHeading, way: Vec3, most: f32) -> MovementHeading {
     if way.x == 0.0 && way.z == 0.0 {
       return heading;

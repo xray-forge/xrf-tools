@@ -5,17 +5,17 @@ use xrf_game_state::{GameCommand, GameState};
 
 use crate::crowd_scene::CrowdScene;
 
-/// What ticks took, whole and by system.
+/// Tick times, whole and per system.
 pub(crate) struct TickTimes {
   ticks: u32,
   whole: Duration,
   worst: Duration,
-  /// By system, in the order the game steps them.
+  /// Time per system, in step order.
   systems: Vec<Duration>,
 }
 
 impl TickTimes {
-  /// Least share of the tick a system is told for.
+  /// Smallest share of the tick a system is printed for.
   const LEAST_SHARE: f64 = 0.01;
 
   pub(crate) fn new() -> Self {
@@ -27,7 +27,7 @@ impl TickTimes {
     }
   }
 
-  /// Steps `scene` a tick with `commands`, returning what it took.
+  /// Steps `scene` one tick with `commands` and returns the time taken.
   pub(crate) fn time(&mut self, scene: &mut CrowdScene, commands: Vec<GameCommand>) -> Duration {
     let mut systems: Vec<Duration> = vec![Duration::ZERO; self.systems.len()];
     let began: Instant = Instant::now();
@@ -47,7 +47,7 @@ impl TickTimes {
     taken
   }
 
-  /// Tells the mean of a tick and of each system that takes a share of it, the costliest first.
+  /// Prints the mean time of a tick and of each system above the smallest share, the costliest first.
   pub(crate) fn tell(&self, name: &str) {
     if self.ticks == 0 {
       return;

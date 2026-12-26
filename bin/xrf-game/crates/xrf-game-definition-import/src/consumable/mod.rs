@@ -1,4 +1,4 @@
-//! Food and medicine: what an `S_FOOD` section says of its use, as its item's usage and the effects it puts on.
+//! Import of food and medicine: the usage of `S_FOOD` items and the effects of using them.
 
 pub(crate) mod attribute_key;
 pub(crate) mod consumable_effect;

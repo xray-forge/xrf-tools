@@ -7,16 +7,16 @@ use xrf_game_overlay::{OverlayImageLease, OverlayImages};
 use crate::catalog::game_picture::GamePicture;
 use crate::catalog::game_picture_loader::GamePictureLoader;
 
-/// Pictures as screens show them, by what each is of: a screen asks for one's URI as it draws, and one not made yet is
-/// asked of a worker thread and leased as it comes, shown from the next build. One no screen drew for a while is let
-/// go, its texture freed.
+/// Pictures made on demand by a worker thread and leased to screens by URI.
+///
+/// A finished picture shows from the next build, and one no screen draws for a while is released with its texture.
 pub(crate) struct GamePictures<K> {
-  /// The worker making them; `None` shows none.
+  /// Worker that makes them; `None` shows no pictures.
   loader: Option<GamePictureLoader<K>>,
   pictures: HashMap<K, GamePicture>,
-  /// Those asked for since the last update, by screens holding the pictures shared.
+  /// Keys requested since the last update, through a shared borrow.
   asked: RefCell<Vec<K>>,
-  /// Updates so far, the clock a picture's last use is told by.
+  /// Number of updates so far, the clock of a picture's last use.
   updates: u64,
 }
 
@@ -27,7 +27,7 @@ impl<K> Default for GamePictures<K> {
 }
 
 impl<K> GamePictures<K> {
-  /// Updates a picture is kept for after the last build drawing it, about ten seconds of the overlay's builds.
+  /// Updates a picture is kept after the last build that drew it, about ten seconds.
   const KEEP: u64 = 300;
 
   pub(crate) fn new(loader: Option<GamePictureLoader<K>>) -> Self {
@@ -41,8 +41,9 @@ impl<K> GamePictures<K> {
 }
 
 impl<K: Clone + Eq + Hash> GamePictures<K> {
-  /// The URI `key`'s picture is shown at, `None` while it is made or where it cannot be; asks for it either way, so
-  /// asking each build a picture is drawn keeps it.
+  /// Returns the URI of `key`'s picture, or `None` while it is being made or when it cannot be made.
+  ///
+  /// The call also requests the picture and keeps it alive, so call it in every build that draws it.
   pub(crate) fn find_uri(&self, key: &K) -> Option<&str> {
     self.asked.borrow_mut().push(key.clone());
 
@@ -52,8 +53,7 @@ impl<K: Clone + Eq + Hash> GamePictures<K> {
     }
   }
 
-  /// Updates for a build: leases from `images` what was made since, asks those asked for and never seen, and lets go
-  /// those unasked for long.
+  /// Updates the pictures for a build: leases finished ones from `images`, requests new ones and releases unused ones.
   pub(crate) fn update(&mut self, images: &OverlayImages) {
     self.updates += 1;
 

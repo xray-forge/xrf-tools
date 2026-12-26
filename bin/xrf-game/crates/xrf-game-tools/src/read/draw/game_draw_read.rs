@@ -15,16 +15,17 @@ use crate::read::draw::game_draw_report::GameDrawReport;
 use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
 
-/// Drawing read: per drawn kind, the state it draws on the shown level, copied between ticks through a snapshot that
-/// moves no tick and is never recorded. Each walk covers one registry table or the level's objects; the graph is
-/// shared.
+/// Read of the drawn kinds' state on the shown level.
+///
+/// It copies between ticks through a snapshot, so it advances no tick and is never recorded. Each kind walks one
+/// registry table or the level's objects; the graph is shared, not copied.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameDrawRead {
   pub(crate) kinds: BTreeSet<GameDrawKind>,
 }
 
 impl GameDrawRead {
-  /// Reads squads on `level` with their assigned smart terrains' positions when also on `level`.
+  /// Reads the squads on `level`, each with the position of its assigned smart terrain when that is on `level` too.
   fn read_squads(objects: &ObjectRegistry, level: u8) -> Vec<GameDrawSquad> {
     let records: &IdMap<ObjectRecord> = objects.get_records();
 
@@ -58,8 +59,10 @@ impl GameDrawRead {
       .collect()
   }
 
-  /// Reads the switch around `player`'s record at `status`'s distances and the positions of switching objects on
-  /// `level`; `None` without a player record.
+  /// Reads the switch distances of `status` around `player`'s record, and the objects on `level` that switch by
+  /// distance.
+  ///
+  /// Returns `None` without a player record.
   fn read_switch(
     objects: &ObjectRegistry,
     status: &AlifeStatus,
@@ -141,7 +144,7 @@ impl GameRead for GameDrawRead {
     }
   }
 
-  /// Describes how much was read per kind.
+  /// Describes how many items were read per kind.
   fn describe(report: GameDrawReport) -> ConsoleAnswer {
     ConsoleAnswer::succeed(vec![format!(
       "{} squads, {} smart terrains, {} objects switching by distance, {} ladders, {} paths, {} falls",

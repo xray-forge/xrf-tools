@@ -1,14 +1,13 @@
 use serde::Serialize;
 use xrf_game_config::ConfigReader;
 
-/// How the actor's body changes over time beyond stamina, from its condition section
-/// (`CActorCondition::LoadCondition`): hunger and sobering, each a game second.
-/// Defaults are Call of Pripyat's `[actor_condition]`.
+/// Rates of hunger and sobering from the actor's condition section (`CActorCondition::LoadCondition`), each in a game
+/// second. The defaults are Call of Pripyat's `[actor_condition]`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct MetabolismConfig {
-  /// Satiety lost a game second (`satiety_v`).
+  /// Satiety lost in a game second (`satiety_v`).
   pub satiety_rate: f32,
-  /// Alcohol gained a game second (`alcohol_v`), negative as the body sobers.
+  /// Alcohol gained in a game second (`alcohol_v`). It is negative while the body sobers.
   pub alcohol_rate: f32,
 }
 
@@ -22,8 +21,8 @@ impl Default for MetabolismConfig {
 }
 
 impl MetabolismConfig {
-  /// Reads hunger and sobering from the actor's condition section, each required as X-Ray reads it unconditioned;
-  /// a missing or invalid key is an issue and keeps its default.
+  /// Reads the rates from the actor's condition section. Both keys are required, as in X-Ray. A missing or invalid key
+  /// adds an issue and keeps its default.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();
 

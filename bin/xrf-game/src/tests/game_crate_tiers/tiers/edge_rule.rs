@@ -1,6 +1,5 @@
 use std::fmt::{self, Display, Formatter};
 
-/// What a refused edge prints below itself: the rule it breaks, then its fixes in order, best first.
 pub(crate) struct EdgeRule {
   pub(crate) rule: &'static str,
   pub(crate) fixes: &'static [&'static str],

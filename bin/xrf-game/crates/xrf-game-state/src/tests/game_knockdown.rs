@@ -1,4 +1,4 @@
-//! Knocks creatures and the player off their feet through the whole game: they fall, lie, get up and go on.
+//! Knocked-down creatures and the player fall, lie, get up and go on.
 
 use std::sync::Arc;
 
@@ -15,7 +15,7 @@ use crate::state::game_launch_error::GameLaunchError;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// Ticks a creature is down for at most here: ten seconds.
+/// Ten seconds, the longest a creature is down here.
 const MOST_TICKS: usize = 1000;
 
 fn mode(stepper: &SyncTestStepper, id: ObjectId) -> Option<MovementMode> {
@@ -30,7 +30,6 @@ fn feet(state: &GameState, id: ObjectId) -> Vec3 {
   state.world.objects.get_place(id).expect("a place").position
 }
 
-/// Steps until `is_done`.
 fn step_until(stepper: &mut SyncTestStepper, is_done: impl Fn(&SyncTestStepper) -> bool) {
   for _ in 0..MOST_TICKS {
     if is_done(stepper) {

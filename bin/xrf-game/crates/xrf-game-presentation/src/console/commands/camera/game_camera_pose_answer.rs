@@ -1,9 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::CommandAnswer;
 
-/// What `camera pose` answers beside its lines, the bridge's `game_pose` structured content: where the camera stood,
-/// which, the tick that took the actor's pose and what the view follows. Answered when its lines are: the actor's
-/// pose at the tick taking it, at once while paused and for the free camera.
+/// Typed answer of `camera pose`, the structured content of the bridge's `game_pose`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, CommandAnswer)]
 pub(crate) struct GameCameraPoseAnswer {
   /// Where the camera stands, x y z in metres in engine space

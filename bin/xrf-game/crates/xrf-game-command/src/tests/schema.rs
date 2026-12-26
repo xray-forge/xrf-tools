@@ -3,8 +3,6 @@ use serde_json::{Value, json};
 use crate::command_declaration::CommandDeclaration;
 use crate::tests::fixtures::{Draw, Echo, Give, Pose};
 
-/// A signature's schema is written as the bridge writes its own tools' by hand (points, `game_wait`'s bounds), so an
-/// exposed command's tool reads as they do.
 #[test]
 fn writes_a_schema_in_the_bridge_s_style() {
   let point = |what: &str| {

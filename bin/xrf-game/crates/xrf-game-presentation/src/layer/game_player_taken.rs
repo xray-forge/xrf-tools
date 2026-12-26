@@ -1,16 +1,16 @@
 use xrf_game_contract::MovementInputState;
 
-/// What the loop holds of the player's input by its latest frame.
+/// Player's input as the loop holds it in its latest frame.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct GamePlayerTaken {
-  /// Latest frame tick.
+  /// Tick of the frame.
   pub tick: u64,
-  /// Loads the loop put in place by that frame (`LoopFrame::restores`).
+  /// Number of restores by that frame (`LoopFrame::restores`).
   pub(crate) restores: u64,
-  /// Actor input state after that tick.
+  /// State of the actor's movement keys after that tick.
   pub(crate) held: MovementInputState,
-  /// Whether the actor's weapon has its trigger held.
+  /// Whether the trigger of the actor's weapon is held.
   pub(crate) is_trigger_held: bool,
-  /// Whether the actor's weapon has its sights raised.
+  /// Whether the sights of the actor's weapon are raised.
   pub(crate) is_sights_held: bool,
 }

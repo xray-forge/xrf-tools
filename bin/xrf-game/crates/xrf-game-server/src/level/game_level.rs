@@ -17,7 +17,7 @@ use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::level::game_visual_source::GameVisualSource;
 
-/// Opened game tree level: world data, player start and environment (weather configs and offered cycles), if readable.
+/// Level opened from the game tree, with its start and environment when they read.
 pub struct GameLevel {
   snapshot: Arc<SessionSnapshot<SelectedLevel>>,
   start: Option<LevelStart>,
@@ -25,10 +25,10 @@ pub struct GameLevel {
 }
 
 impl GameLevel {
-  /// Camera height above the origin in metres when the level names no start.
+  /// Camera height above the origin, in metres, for a level without a start.
   const FALLBACK_HEIGHT: f32 = 2.0;
 
-  /// Lists the names of `tree`'s levels with geometry, in order.
+  /// Lists the names of `tree`'s levels that have geometry, sorted.
   ///
   /// # Errors
   ///
@@ -45,9 +45,8 @@ impl GameLevel {
     Ok(names)
   }
 
-  /// Opens level `name` of `host`'s tree, fanning reads out on `pool`, with data derived from its files kept in the
-  /// host's collision cache; one opened before that something still holds, as the world a scene of, is shared, its
-  /// session with it, unless the tree changed since (`GameLevelRegistry`).
+  /// Opens level `name` of `host`'s tree with parallel reads on `pool`. Shares the session of an open level that is
+  /// still held, unless the tree changed since.
   ///
   /// # Errors
   ///
@@ -99,11 +98,11 @@ impl GameLevel {
     Ok(Self::new(snapshot, &search))
   }
 
-  /// The level of `snapshot` with its start and weather, read through `search`.
+  /// Creates the level of `snapshot`, reading its start and weather through `search`.
   fn new(snapshot: Arc<SessionSnapshot<SelectedLevel>>, search: &XraySearch) -> Self {
     let start: Option<LevelStart> = LevelStartPart::get(&snapshot, search);
-    // Kept with the level's parts, so the world's own read of the level's weather takes it from there; one that does
-    // not read leaves the level unlit by any cycle, said once here.
+    // Kept with the level's parts, so later reads share it. A failure leaves the level without a weather cycle and is
+    // logged only here.
     let environment: Option<Arc<LevelEnvironment>> = LevelEnvironmentPart::get(&snapshot, search)
       .inspect_err(|error| log::warn!("The level's weather does not read, so it plays none: {error}"))
       .ok();
@@ -119,13 +118,13 @@ impl GameLevel {
     &self.snapshot
   }
 
-  /// Returns the environment, if it was read.
+  /// Returns the environment, if it read.
   pub(crate) fn get_environment(&self) -> Option<&Arc<LevelEnvironment>> {
     self.environment.as_ref()
   }
 
-  /// Creates the level's visuals, for skeletons and shells alike, read through the host of `tree`, which the level was
-  /// opened from, and the level's one cache of its visuals, which its drawn source reads too.
+  /// Creates the reader of the level's visuals, for skeletons and shells, over the host of `tree`. It shares the visual
+  /// cache of the drawn level.
   pub(crate) fn create_visuals(&self, tree: &GameFileSystem) -> GameLevelVisuals {
     let visuals: Arc<GameVisualSource> = Arc::new(GameVisualSource {
       level: Arc::clone(&self.snapshot),
@@ -138,8 +137,7 @@ impl GameLevel {
     }
   }
 
-  /// Returns the player's start camera in engine space: the level start (an arrival or the actor's eye under open sky),
-  /// else above the origin looking along `+z`.
+  /// Returns the start camera in engine space: the level's start, else above the origin looking along `+z`.
   pub(crate) fn get_start_camera(&self) -> MovementCamera {
     let Some(start) = &self.start else {
       return MovementCamera::looking_at(

@@ -1,5 +1,4 @@
-//! Memoized reads of the state between ticks: a subscriber names a read, the loop rebuilds its model only when the
-//! read's key or the loads put in place change, and the subscriber reads the latest model whenever it likes.
+//! Memoized reads of the state between ticks, which the loop rebuilds only when their inputs change.
 
 pub(crate) mod loop_model;
 pub(crate) mod loop_model_read;

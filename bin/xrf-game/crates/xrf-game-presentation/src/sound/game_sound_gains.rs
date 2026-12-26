@@ -1,20 +1,19 @@
 use serde::Serialize;
 use xrf_audio::{AudioBus, AudioGains};
 
-/// Linear mixer gains as agents read them: master and each bus by its settings volume name. A view because the audio
-/// crate keeps bus gains in an indexed array.
+/// Linear gains of the mixer for agents, with each bus under its volume setting's name.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameSoundGains {
-  /// Master gain, linear.
+  /// Linear gain of the master.
   pub(crate) master: f32,
-  /// Music bus gain, linear.
+  /// Linear gain of the music bus.
   pub(crate) music: f32,
-  /// Ambience bus gain, linear.
+  /// Linear gain of the ambience bus.
   pub(crate) ambience: f32,
-  /// World bus gain, linear.
+  /// Linear gain of the world bus.
   pub(crate) world: f32,
-  /// Previews bus gain, linear.
+  /// Linear gain of the previews bus.
   pub(crate) previews: f32,
 }
 

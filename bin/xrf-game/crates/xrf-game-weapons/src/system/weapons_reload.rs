@@ -9,8 +9,8 @@ use crate::system::holder_context::HolderContext;
 use crate::system::weapons::Weapons;
 
 impl Weapons<'_> {
-  /// `Reload`: lowered from the sights, then a shell-by-shell shotgun opens if it has room and a cartridge to load, and
-  /// anything else reloads if it can (`TryReload`).
+  /// Starts a reload after lowering the weapon from the sights (`Reload`, `TryReload`). A shotgun that loads single
+  /// cartridges opens if it has room and a cartridge to load.
   pub(crate) fn reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     if config.is_tri_state_reload {
       let rounds: u16 = Self::get_rounds(context.objects, hand.item);
@@ -30,8 +30,7 @@ impl Weapons<'_> {
     self.try_reload(hand, config, context);
   }
 
-  /// `kWPN_NEXT`, `SwitchAmmoType`: the next ammo type after the loaded one that a box is carried of goes in at a
-  /// reload started now.
+  /// Starts a reload with the next ammo type that the holder carries a box of (`kWPN_NEXT`, `SwitchAmmoType`).
   pub(crate) fn switch_ammo_type(
     &mut self,
     hand: &mut WeaponHand,
@@ -52,8 +51,10 @@ impl Weapons<'_> {
     self.reload(hand, config, context);
   }
 
-  /// `TryReload`: reloads to clear a jam over loaded rounds, with a box of the type the reload loads or from nothing
-  /// for an unlimited holder, or, on an empty magazine, with the first type a box is carried of; else the weapon idles.
+  /// Starts a reload where one is possible, else idles the weapon (`TryReload`).
+  ///
+  /// A reload needs a jam over loaded rounds, a box of the type to load, or an unlimited holder. An empty magazine
+  /// takes the first type the holder carries.
   fn try_reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let row: ObjectWeapon = Self::get_row(context, hand.item);
     let ammo_type: u8 = hand.next_ammo_type.unwrap_or(row.ammo_type);
@@ -87,7 +88,7 @@ impl Weapons<'_> {
     }
   }
 
-  /// `OnMotionMark` in a reload: clears only the jam where the motion is the jam's, else fills the magazine still owed.
+  /// Handles the reload mark (`OnMotionMark`): clears the jam for a jam's motion, else fills the magazine once.
   pub(crate) fn on_reload_mark(&mut self, hand: &mut WeaponHand, context: &mut HolderContext<'_>) {
     if hand.is_clearing_jam {
       if let Some(mut item) = self.items.get_mut(hand.item, self.tick) {
@@ -109,10 +110,13 @@ impl Weapons<'_> {
     }
   }
 
-  /// `ReloadMagazine`: clears a jam (only that, for the jam's motion), takes the type asked for, else on an empty
-  /// magazine the first type carried, unloads rounds of another type into the boxes, then fills from boxes of the type
-  /// until full or none is left, an emptied box thrown away. An unlimited holder seeks no box: the rounds loaded go
-  /// back to the boxes it carries, and the magazine fills full of the type asked for, taking nothing.
+  /// Clears a jam and fills the magazine (`ReloadMagazine`). The motion of a jam only clears it.
+  ///
+  /// The reload loads the requested type, or for an empty magazine the first type carried. Rounds of another type go
+  /// back to the boxes. Boxes of the type are used until the magazine is full, and an emptied box is removed.
+  ///
+  /// An unlimited holder needs no box. Its loaded rounds go back to the boxes it carries, and the magazine fills with
+  /// the requested type.
   pub(crate) fn reload_magazine(
     &mut self,
     hand: &mut WeaponHand,
@@ -191,9 +195,10 @@ impl Weapons<'_> {
     context.objects.set_weapon(hand.item, row);
   }
 
-  /// `CWeaponShotgun::AddCartridge(1)`: clears a jam, takes the type asked for, then loads one round of the type
-  /// carried, or from nothing for an unlimited holder. Answers whether one went in. The tube here holds one type, so a
-  /// type asked for unloads the other first where X-Ray would stack both.
+  /// Clears a jam and loads one round, and returns whether it went in (`CWeaponShotgun::AddCartridge(1)`). An unlimited
+  /// holder needs no box.
+  ///
+  /// The tube holds one ammo type. A requested type unloads the other first, where X-Ray would stack both.
   pub(crate) fn add_cartridge(
     &mut self,
     hand: &mut WeaponHand,
@@ -246,9 +251,11 @@ impl Weapons<'_> {
     true
   }
 
-  /// `HaveCartridgeInInventory`: always for an unlimited holder, else whether `count` rounds of the loaded type are
-  /// carried. An empty weapon also counts the other types in order and takes the one that makes the count, as X-Ray
-  /// does; a loaded one keeps its type, as the magazine here holds one type.
+  /// Returns whether the holder carries `count` rounds of the loaded type (`HaveCartridgeInInventory`). It is always
+  /// true for an unlimited holder.
+  ///
+  /// An empty weapon adds up the other types in order and switches to the one that reaches the count, as in X-Ray. A
+  /// loaded one keeps its type, because the magazine holds one type.
   pub(crate) fn has_cartridges(
     &self,
     hand: &WeaponHand,

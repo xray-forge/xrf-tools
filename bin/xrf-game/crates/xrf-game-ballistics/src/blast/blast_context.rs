@@ -6,16 +6,16 @@ use crate::blast::blast_configs::BlastConfigs;
 use crate::blast::blast_target::BlastTarget;
 use crate::config::bullet_materials::BulletMaterials;
 
-/// What a blast step reads, the blasts it sets off and where their hits go.
+/// Inputs of a blast step, the blasts to set off and the hits it writes.
 pub struct BlastContext<'a> {
   pub configs: &'a BlastConfigs,
-  /// The level's materials, which stop a blast as they stop bullets.
+  /// Materials of the level, which stop a blast as they stop bullets.
   pub materials: &'a BulletMaterials,
-  /// The blasts to set off, the world's; none is left.
+  /// Blasts to set off, all drained by the step.
   pub blasts: &'a mut Vec<Blast>,
-  /// The level they go off in.
+  /// Level the blasts go off in.
   pub physics: &'a PhysicsWorld,
-  /// Every body they may reach.
+  /// Bodies the blasts may reach.
   pub targets: &'a [BlastTarget],
   pub hits: &'a mut Vec<Hit>,
 }

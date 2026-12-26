@@ -7,11 +7,10 @@ use crate::play::timing::game_main_lap::GameMainLap;
 use crate::play::timing::game_main_part::GameMainPart;
 use crate::play::timing::game_main_window::GameMainWindow;
 
-/// Main thread work costs, always timed and kept on the main thread only: iteration work without the event wait and its
-/// parts, wakeups per second, and overlay builds split into game side, egui run and tessellation with builds
-/// per second. Each keeps the latest and the mean and worst over about a second (`GameMainWindow`). It is data alone,
-/// as the loop's `LoopTimings` are: the developer tools format every view of it (readout, graphics panel,
-/// `timings main`, status `main`).
+/// Costs of the main thread's work, always timed: iterations by part, and overlay builds by stage.
+///
+/// Each cost has its latest value and its mean and worst over about a second (`GameMainWindow`). The developer tools
+/// format them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameMainTimes {
   iterations: GameMainWindow,
@@ -28,13 +27,13 @@ impl Default for GameMainTimes {
 }
 
 impl GameMainTimes {
-  /// Iteration work from start to end, excluding the event wait.
+  /// Work of an iteration, without the event wait.
   pub(crate) const ITERATION: &'static str = "iteration";
 
-  /// Overlay build, from start to handing the frame to the view.
+  /// Overlay build, from its start until the frame is passed to the view.
   pub(crate) const BUILD: &'static str = "build";
 
-  /// Iteration name, then part names.
+  /// Name of the iteration, then of its parts.
   pub const ITERATION_NAMES: [&'static str; 1 + GameMainPart::ALL.len()] = [
     Self::ITERATION,
     GameMainPart::ALL[0].get_name(),
@@ -44,15 +43,15 @@ impl GameMainTimes {
     GameMainPart::ALL[4].get_name(),
   ];
 
-  /// Build name, then game side (lines, panels, tool drawing), egui run and tessellation.
+  /// Name of the build, then of its parts: the game side (lines, panels, tool drawing), the egui run and tessellation.
   pub const BUILD_NAMES: [&'static str; 4] = [Self::BUILD, "game side", "egui run", "tessellation"];
 
-  /// Creates the times from `iterations` and `builds`, named `ITERATION_NAMES` and `BUILD_NAMES`.
+  /// Creates the times from `iterations` and `builds`, whose timings must be `ITERATION_NAMES` and `BUILD_NAMES`.
   pub fn of(iterations: GameMainWindow, builds: GameMainWindow) -> Self {
     Self { iterations, builds }
   }
 
-  /// Records an iteration as `lap` timed it, ended at its last read.
+  /// Records the iteration timed by `lap`, ended at its last read.
   pub fn record_iteration(&mut self, lap: &GameMainLap) {
     self.iterations.record(
       lap.get_at(),
@@ -60,7 +59,7 @@ impl GameMainTimes {
     );
   }
 
-  /// Records an overlay build begun at `began` and ending now, with `game_side` and `layer` build times.
+  /// Records an overlay build from `began` to now, with the `game_side` and `layer` times.
   pub fn record_build(&mut self, began: Instant, game_side: Duration, layer: OverlayBuildTimes) {
     let now: Instant = Instant::now();
 
@@ -75,22 +74,22 @@ impl GameMainTimes {
     );
   }
 
-  /// Returns the iteration timing, then part timings.
+  /// Returns the timing of the iteration, then of its parts.
   pub fn get_iterations(&self) -> &[LoopTiming] {
     self.iterations.get_timings()
   }
 
-  /// Returns main thread wakeups per second over the last whole window; `None` before one ended.
+  /// Returns the main thread's wakeups per second over the last whole window, or `None` before one ended.
   pub fn get_wakeups_per_second(&self) -> Option<f64> {
     self.iterations.get_per_second()
   }
 
-  /// Returns the build timing, then part timings.
+  /// Returns the timing of the build, then of its parts.
   pub fn get_builds(&self) -> &[LoopTiming] {
     self.builds.get_timings()
   }
 
-  /// Returns overlay builds per second over the last whole window; `None` before one ended.
+  /// Returns the overlay builds per second over the last whole window, or `None` before one ended.
   pub fn get_builds_per_second(&self) -> Option<f64> {
     self.builds.get_per_second()
   }

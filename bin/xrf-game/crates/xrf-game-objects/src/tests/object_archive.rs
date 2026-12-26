@@ -30,7 +30,6 @@ fn id(index: u32) -> ObjectId {
   ObjectId::of_index(index)
 }
 
-/// Writes `value` as a save.
 fn encode<T: Archived>(value: &T) -> Vec<u8> {
   let keys: StateKeys<'_> = StateKeys::default();
   let mut encoder: StateEncoder<'_> = StateEncoder::new(&keys);
@@ -39,7 +38,6 @@ fn encode<T: Archived>(value: &T) -> Vec<u8> {
   encoder.finish().expect("a save")
 }
 
-/// Reads a save of `bytes` in `mode`, with the notes a tolerant reading made.
 fn decode<T: Archived>(bytes: &[u8], mode: StateReadMode) -> (T, Vec<String>) {
   let keys: StateKeys<'_> = StateKeys::default();
   let mut reader: StateReader<'_> = StateReader::new(bytes, mode, &keys).expect("a name table");
@@ -49,8 +47,6 @@ fn decode<T: Archived>(bytes: &[u8], mode: StateReadMode) -> (T, Vec<String>) {
   (value, notes)
 }
 
-/// A registry with a row in every table and every index: rows of each concern, a squad, held items, online objects,
-/// teleports and a cut among them, a used character, a released id to reuse, and two levels.
 fn registry() -> ObjectRegistry {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 
@@ -141,8 +137,6 @@ fn reads_a_registry_back_whole_with_its_indexes_rebuilt_and_its_digest_kept() {
   assert_eq!(read.count_on_level(108), registry.count_on_level(108));
 }
 
-/// Pins the bytes a save of a whole registry writes by their digest, so a change to how any record, table or index is
-/// written shows here.
 #[test]
 fn writes_a_registry_as_the_save_bytes_its_digest_pins() {
   let mut hasher: StateHasher = StateHasher::default();
@@ -152,7 +146,6 @@ fn writes_a_registry_as_the_save_bytes_its_digest_pins() {
   assert_eq!(hasher.get_hash(), 0x3dc2_a295_5ddb_09dd);
 }
 
-/// Digests each value through the archive's digest writing and through the hand digests it replaced the bytes of.
 #[test]
 fn digests_leaves_through_the_archive_as_their_hand_digests_do() {
   fn assert_same<T: Archived>(value: &T) {
@@ -217,8 +210,6 @@ struct RecordsAlone {
   records: IdMap<ObjectRecord>,
 }
 
-/// A registry read tolerantly from a save holding its records alone, its allocator missing, reserves every record's
-/// slot again, so the next object created never takes the slot of one that stands.
 #[test]
 fn reserves_every_records_slot_again_when_a_save_lacks_the_allocator() {
   let registry: ObjectRegistry = registry();
@@ -258,8 +249,6 @@ fn refuses_a_registry_save_without_records_even_tolerantly() {
   assert!(reader.read_whole::<ObjectRegistry>().is_err());
 }
 
-/// A stamp is no state: tables of the same rows write the same save and digest whatever their stamps, and read back
-/// equal.
 #[test]
 fn writes_and_digests_a_table_the_same_whatever_its_stamp() {
   let mut map: IdMap<u32> = IdMap::default();

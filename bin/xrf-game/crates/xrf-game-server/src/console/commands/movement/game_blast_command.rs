@@ -7,7 +7,7 @@ use xrf_math::glam::Vec3;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `blast` takes: what explodes and where.
+/// Arguments of `blast`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameBlastArguments {
   /// The exploding section, as grenade_f1
@@ -20,8 +20,8 @@ pub(crate) struct GameBlastArguments {
   pub(crate) z: f32,
 }
 
-/// `blast <section> <x> <y> <z>`: sets off the blast a grenade, rocket or gas tank makes, through the loop, recorded
-/// and refused during replays.
+/// `blast <section> <x> <y> <z>`: sets off the blast of a grenade, rocket or gas tank. Goes through the loop, so it is
+/// recorded, and refused during replays.
 pub(crate) struct GameBlastCommand;
 
 impl CommandDeclaration for GameBlastCommand {

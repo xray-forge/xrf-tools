@@ -13,15 +13,15 @@ use crate::phase::simulate_system::SimulateSystem;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
-/// The simulate phase as the writer of its channels: only its step holds one, so no other phase writes them.
+/// Writer token of the simulate phase's channels: only this phase's step holds one, so no other phase writes them.
 #[derive(Debug)]
 pub(crate) struct SimulatePhase {
   _private: (),
 }
 
 impl GameState {
-  /// Steps simulate `system` with the context built from its fields. A-Life's events are handed on after its own hooks
-  /// heard them.
+  /// Steps simulate `system`, as [`SimulateSystem`] describes each. A-Life's events are reported after its own hooks
+  /// ran.
   pub(crate) fn step_simulate(&mut self, system: SimulateSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: SimulatePhase = SimulatePhase { _private: () };
 
@@ -78,7 +78,7 @@ impl GameState {
         )?;
       }
       SimulateSystem::Animation => {
-        // Lent out of the stores, whose movers, falls and staggers lead the motions.
+        // Taken out of the stores, because the motions also read movers, falls and staggers from them.
         let mut animation: AnimationStores = std::mem::take(&mut self.world.stores.animation);
 
         CreatureMotions::step(
@@ -111,14 +111,14 @@ impl GameState {
           },
         )?;
 
-        // The visuals of the bodies given this tick, read ahead of their first hit, which then finds them read.
+        // Visuals of bodies created this tick are read ahead of their first hit.
         let given = bodies.get_bodies().iter_changed_since(time.tick).map(|(_, body)| body);
 
         self
           .caches
           .get_health_visuals(self.static_data.configs.as_deref(), given);
 
-        // Last, as those off their feet lie by their falls and the motions held.
+        // Last, because lying bodies are posed by their falls and the motions just stepped.
         let GameStores {
           bodies,
           animation,

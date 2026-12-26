@@ -127,7 +127,7 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     });
   }
 
-  // A lone level reads into the target first, then settles as every target's level.
+  // A single word reads as the target first, then as the level of every target.
   let every: GameLogLevelArguments = GameLogLevelArguments {
     target: None,
     level: Some(GameLogLevel::Off),

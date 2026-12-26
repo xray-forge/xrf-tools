@@ -1,5 +1,4 @@
-//! What one visual gives every creature wearing it: its posing skeleton, the shapes a shot strikes and the body it
-//! falls as.
+//! Body model of one visual, shared by every creature wearing it, and the cache of the models.
 
 pub(crate) mod body_model;
 pub(crate) mod body_model_cache;

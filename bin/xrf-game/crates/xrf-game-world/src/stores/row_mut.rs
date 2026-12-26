@@ -1,7 +1,7 @@
 use std::ops::{Deref, DerefMut};
 
-/// A store row lent for writing, as Bevy's `Mut` is: reading leaves it as it was, and a mutable borrow of its value
-/// stamps the row changed at the tick it was lent on.
+/// Row of a store, borrowed for writing. Reading leaves its change tick as it was, and a mutable borrow of its value
+/// sets it.
 #[derive(Debug)]
 pub struct RowMut<'a, T> {
   value: &'a mut T,
@@ -18,17 +18,18 @@ impl<'a, T> RowMut<'a, T> {
     }
   }
 
-  /// Returns the tick the row last changed on, this one once its value was borrowed mutably.
+  /// Returns the tick of the row's last change, the current one after its value was borrowed mutably.
   pub fn get_changed_tick(&self) -> u64 {
     *self.changed_tick
   }
 }
 
 impl<T: Clone + PartialEq> RowMut<'_, T> {
-  /// Runs `change` on the row's value and stamps the row only when the value it leaves differs from a copy taken
-  /// before, as Bevy's `set_if_neq` compares, answering what `change` answers. For a writer that runs every tick and
-  /// mostly leaves its row as it was, so an unchanged row keeps its tick; any other writer borrows the value mutably,
-  /// which stamps it whatever it writes.
+  /// Runs `change` on the value, marks the row changed only when the value then differs from a copy taken before, and
+  /// returns the result of `change`.
+  ///
+  /// Use it in a writer that runs every tick and usually leaves the row as it was. Other writers borrow the value
+  /// mutably, which always marks the row.
   pub fn update_if_changed<R>(&mut self, change: impl FnOnce(&mut T) -> R) -> R {
     let before: T = self.value.clone();
     let answer: R = change(self.value);
@@ -50,7 +51,7 @@ impl<T> Deref for RowMut<'_, T> {
 }
 
 impl<T> DerefMut for RowMut<'_, T> {
-  /// Stamps the row changed at the lending tick, then lends its value.
+  /// Marks the row changed at the current tick, then returns its value.
   fn deref_mut(&mut self) -> &mut T {
     *self.changed_tick = self.tick;
 

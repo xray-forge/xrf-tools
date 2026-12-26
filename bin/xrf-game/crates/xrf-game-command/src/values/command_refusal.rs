@@ -1,64 +1,64 @@
 use std::fmt;
 
-/// Why a command's words or JSON are not values it takes, said in the words the console and the bridge answer with.
+/// Reason a command's words or JSON are refused; its text is shown by the console and the bridge.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CommandRefusal {
-  /// The JSON was not an object of arguments by name.
+  /// JSON that is not an object of arguments by name.
   NotObject { command: String },
-  /// A name the command takes no argument by, beside every name it does.
+  /// Unknown argument name, with every name the command takes.
   Unknown {
     command: String,
     name: String,
     names: Vec<&'static str>,
   },
-  /// A required argument was not given; `usage` is the command's whole usage.
+  /// Missing required argument, with the command's whole usage.
   Missing {
     command: String,
     argument: &'static str,
     usage: String,
   },
-  /// A word past the last the command takes.
+  /// Word past the last one the command takes.
   Extra { command: String, word: String },
-  /// A value not of its argument's kind, as `expected` names it.
+  /// Value of another kind than `expected`.
   Kind {
     argument: &'static str,
     expected: &'static str,
     given: String,
   },
-  /// A switch's word that is neither `on` nor `off`.
+  /// Switch word that is neither `on` nor `off`.
   Switch { given: String },
-  /// A word that is none of a choice's values.
+  /// Word that is none of a choice's values.
   Choice {
     argument: &'static str,
     given: String,
     values: &'static [&'static str],
   },
-  /// A word that is none of the values its host supplies now for a supplied argument (the levels of the game played).
+  /// Word that is none of the values the host lists now for a supplied argument.
   Supplied {
     argument: &'static str,
     given: String,
     values: Vec<String>,
   },
-  /// A number past its argument's one declared bound, named alone (`above 0`, `at most 10`).
+  /// Number past the argument's only declared bound (`above 0`, `at most 10`).
   Bound {
     argument: &'static str,
     given: String,
     bound: String,
   },
-  /// A number past its argument's bounds.
+  /// Number outside the argument's bounds.
   Bounds {
     argument: &'static str,
     given: String,
     min: String,
     max: String,
   },
-  /// A word or text longer than its argument takes, in characters.
+  /// Text longer than the argument takes, in characters.
   Length {
     argument: &'static str,
     length: usize,
     most: usize,
   },
-  /// Values checked against the signature that its arguments' type did not read: the type and its signature disagree.
+  /// Checked values the arguments type did not read, because the type and the signature disagree.
   Read { command: String, error: String },
 }
 

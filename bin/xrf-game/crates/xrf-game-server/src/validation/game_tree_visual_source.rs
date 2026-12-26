@@ -7,13 +7,13 @@ use xrf_material::XrayTextureScope;
 use xrf_vfs::XraySearch;
 use xrf_visual::AnimatedSkeleton;
 
-/// Boned visuals as the tree's shared meshes hold them, with no level open.
+/// Source of skinned visuals from the tree's shared meshes, without an open level.
 pub(crate) struct GameTreeVisualSource {
   reader: SpawnVisualReader,
 }
 
 impl GameTreeVisualSource {
-  /// Creates a source reading through `search`.
+  /// Creates a source that reads through `search`.
   pub(crate) fn new(search: XraySearch) -> Self {
     Self {
       reader: SpawnVisualReader::new(Arc::new(SpawnVisuals::new()), search, XrayTextureScope::shared()),

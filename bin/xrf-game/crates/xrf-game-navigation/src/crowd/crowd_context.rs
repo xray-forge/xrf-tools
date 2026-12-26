@@ -3,8 +3,7 @@ use xrf_game_objects::ObjectRegistry;
 use crate::config::navigation_config::NavigationConfig;
 use crate::state::navigation_stores::NavigationStores;
 
-/// What a crowd is gathered over: the object registry, read for where all stand, the navigation configs, whose
-/// settings tell how wide each is, and the stores, which tell who goes somewhere.
+/// Inputs of gathering a crowd: the registry for places, the configs for radii, and the stores for who walks.
 #[derive(Clone, Copy)]
 pub struct CrowdContext<'a> {
   pub objects: &'a ObjectRegistry,

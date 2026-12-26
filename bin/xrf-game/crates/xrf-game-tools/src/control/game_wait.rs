@@ -12,9 +12,10 @@ use xrf_logging::LogEntry;
 use crate::control::game_wait_goal::GameWaitGoal;
 use crate::control::read::game_read_line::GameReadLine;
 
-/// Wait taken by the control endpoint, polled each frame and on loop or log wakes. Tick and time goals fail at once
-/// when the loop is stopped or stands still short of them; every goal fails at its timeout. A met goal is held until
-/// its console line answers, so a met wait always carries that answer.
+/// Goal wait of the control endpoint, polled each frame and on loop or log wakes.
+///
+/// A tick or time goal fails at once when the loop is stopped or paused short of it, and every goal fails at its
+/// timeout. A met goal is held until its console line answers, so the result always carries that answer.
 #[derive(Debug)]
 pub(crate) struct GameWait {
   /// Request id.
@@ -25,13 +26,13 @@ pub(crate) struct GameWait {
   pub(crate) timeout: Duration,
   /// Deadline.
   pub(crate) deadline: Instant,
-  /// Console line run once armed, until its answer is heard.
+  /// Id of the pending answer to the console line run once armed; `None` when there is none or it was heard.
   pub(crate) console: Option<GameConsoleRequestId>,
-  /// Console line answer, once heard.
+  /// Lines of the console answer, once heard.
   pub(crate) console_lines: Option<Vec<String>>,
-  /// Whether the goal was met, held while the console line is unheard.
+  /// Whether the goal was met, also while the console answer is pending.
   is_met: bool,
-  /// Record a log goal met.
+  /// Record that met a log goal.
   entry: Option<LogEntry>,
 }
 
@@ -50,7 +51,8 @@ impl GameWait {
     }
   }
 
-  /// Records the console line's answer; returns a failure reason when the line was refused, since it can meet nothing.
+  /// Records the console line's answer, returning a failure when the line was refused, since the goal then cannot be
+  /// met.
   pub(crate) fn hear_console(&mut self, answer: ConsoleAnswer) -> Option<String> {
     self.console = None;
 
@@ -63,10 +65,11 @@ impl GameWait {
     None
   }
 
-  /// Returns the answer at `now` against the flow at `stage`, the `levels` the view holds and `game_loop` (`None`
-  /// without a game). Met: flow, tick, time of day, simulation state, matched record and console answer, once the line
-  /// answered. Failed: loop stopped or
-  /// faulted, stands still short of a tick or time goal, or timeout; `None` while waiting.
+  /// Returns the result at `now`, or `None` while waiting.
+  ///
+  /// Goals are checked against the flow at `stage`, the `levels` the view holds and `game_loop`, which is `None`
+  /// without a game. The result holds the flow, tick, time of day, simulation state, matched record and console lines.
+  /// It fails when the loop stopped or faulted, is paused short of a tick or time goal, or at the timeout.
   pub(crate) fn check(
     &mut self,
     stage: GameFlowStage,
@@ -74,8 +77,8 @@ impl GameWait {
     game_loop: Option<&GameLoop<GameState>>,
     now: Instant,
   ) -> Option<Result<Value, String>> {
-    // The pace is published after the frame it stands at, so a pace read before the latest frame is never newer than
-    // it: a still pace read so has no later frame still to come.
+    // The loop publishes its pace after the frame it paused at. Reading the pace first means a paused pace has no newer
+    // frame still to come.
     let pace: Option<LoopPace> = game_loop.map(|game_loop| game_loop.get_snapshots().get_pace());
     let latest: Option<Arc<LoopFrame<GameFrame>>> =
       game_loop.and_then(|game_loop| game_loop.get_snapshots().get_latest());
@@ -89,7 +92,7 @@ impl GameWait {
           self.entry = Some(entry);
         }
       }
-      // Met only once the line run with it answered, as a `start` is taken before its game opens.
+      // Met only after its console line answered, because `start` is accepted before its game opens.
       GameWaitGoal::Flow(goal) => self.is_met |= self.console.is_none() && stage == *goal,
       GameWaitGoal::Level { name, state } => {
         self.is_met |= self.console.is_none() && GameWaitGoal::is_level_reached(name, *state, levels);
@@ -109,8 +112,8 @@ impl GameWait {
 
         self.is_met |= latest.as_deref().is_some_and(|frame| goal.is_reached(frame));
 
-        // Unless the console line run with it is unanswered, as a step it runs is published only by the time it
-        // answers.
+        // While the console line is unanswered, a step it runs may still be unpublished, so the pause is not a failure
+        // yet.
         if !self.is_met
           && self.console.is_none()
           && let Some(LoopPace::Paused { tick, .. }) = &pace
@@ -130,8 +133,8 @@ impl GameWait {
     (now >= self.deadline).then(|| Err(self.describe_timeout(stage, latest.as_deref(), pace.as_ref())))
   }
 
-  /// Describes a goal met at flow `stage` and the latest `frame` with loop `pace`, plus the matched record and console
-  /// answer.
+  /// Creates the result of a met goal from flow `stage`, the latest `frame`, loop `pace`, the matched record and the
+  /// console lines.
   fn describe_met(
     &mut self,
     stage: GameFlowStage,
@@ -159,8 +162,7 @@ impl GameWait {
     Value::Object(met)
   }
 
-  /// Describes a timeout: goal met but console line unheard, or where the flow stood at `stage` and the loop at `frame`
-  /// and `pace`, or that none runs.
+  /// Formats a timeout: a met goal without its console answer, or the flow, tick and pace reached.
   fn describe_timeout(
     &self,
     stage: GameFlowStage,

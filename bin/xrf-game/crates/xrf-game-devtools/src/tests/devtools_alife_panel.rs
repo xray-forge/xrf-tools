@@ -11,12 +11,9 @@ use crate::panel::table::devtools_table_column::DevtoolsTableColumn;
 /// Screen tall enough for every open section, since egui paints only visible content.
 const SCREEN: egui::Vec2 = egui::vec2(1600.0, 2000.0);
 
-/// Panel over one status line, one update line, one nearby object and one squad, drawn frame by frame in its own
-/// context.
 struct Drawn {
   context: egui::Context,
   panel: DevtoolsAlifePanel,
-  /// Texts the last frame painted, with positions.
   texts: Vec<(String, egui::Pos2)>,
 }
 
@@ -71,7 +68,6 @@ impl Drawn {
     drawn
   }
 
-  /// Draws one frame with `events`, keeping the painted texts.
   fn run(&mut self, events: Vec<egui::Event>) {
     let input: egui::RawInput = egui::RawInput {
       screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)),
@@ -96,7 +92,6 @@ impl Drawn {
     self.texts.iter().any(|(painted, _)| painted == text)
   }
 
-  /// Clicks painted `text`, pressing in one frame and releasing in the next.
   fn click(&mut self, text: &str) {
     let at: egui::Pos2 = self
       .texts

@@ -1,4 +1,4 @@
-//! What hits do to how bodies move: a stop, a shove, a throw off the feet, a fall.
+//! Effect of hits on how bodies move: a stop, a shove or a knockdown.
 
 pub(crate) mod body_build;
 pub(crate) mod knockback;

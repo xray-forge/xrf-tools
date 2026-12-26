@@ -11,22 +11,21 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::host::game_text_source::GameTextSource;
 
-/// Tree configs kept for the run: `configs\system.ltx` resolved once and other configs on request, in the tree's
-/// dialect, loose or archived. Systems read them through `xrf-game-config`, and failures become issues, never silent
-/// defaults.
+/// Configs of the game tree in its dialect. `configs\system.ltx` is resolved once and other configs on request.
+/// Failures become issues, never silent defaults.
 pub struct GameConfigs {
   project: LtxProject,
   system: ConfigFile,
 }
 
 impl GameConfigs {
-  /// `system.ltx` path used in issues.
+  /// File name of `system.ltx`, used in issues.
   const SYSTEM_FILE: &'static str = "system.ltx";
 
-  /// Where under `configs` a text stands while it resolves, a name no tree gives a config.
+  /// Path under `configs` a text resolves at; no tree has a config of this name.
   const TEXT_FILE: &'static str = "xrf_text.ltx";
 
-  /// Directory under `configs` naming listed character files.
+  /// Directory under `configs` of the character files.
   const CHARACTERS_PREFIX: &'static str = "gameplay";
 
   /// Opens the configs of `project`, resolving `system.ltx`.
@@ -40,14 +39,13 @@ impl GameConfigs {
     Ok(Self { project, system })
   }
 
-  /// Returns the project the configs resolve in, for reads past `ConfigSource`'s files: the controls and a new game's
-  /// releases.
+  /// Returns the project the configs resolve in, for reads [`ConfigSource`] does not offer.
   pub fn get_project(&self) -> &LtxProject {
     &self.project
   }
 
-  /// Reads NPC profiles and specific characters from the files `[profiles]` lists, as a new game's start takes them;
-  /// unreadable files and repeated ids become its issues.
+  /// Reads NPC profiles and specific characters from the files `[profiles]` lists. Unreadable files and repeated ids
+  /// become issues.
   pub(crate) fn read_characters(&self) -> GameStartCharacters {
     let started: Instant = Instant::now();
     let mut issues: ConfigIssues = ConfigIssues::default();
@@ -60,7 +58,7 @@ impl GameConfigs {
     }
   }
 
-  /// Reads the characters of the files `[profiles]` lists, none where it lists none or they have no path.
+  /// Reads the characters of the files `[profiles]` lists; empty when it lists none or they have no path.
   fn read_listed_characters(&self, issues: &mut ConfigIssues) -> Characters {
     let mut characters: Characters = Characters::default();
     let Some(files) = CharacterListedFiles::from_system_ltx(self.system.get_ltx()) else {
@@ -93,7 +91,7 @@ impl ConfigSource for GameConfigs {
     &self.system
   }
 
-  /// Reads the config at `path`, refusing a missing one, which would otherwise resolve as empty.
+  /// Reads the config at `path`. Refuses a missing one, which would otherwise resolve as empty.
   fn read_file(&self, path: &str) -> XrfResult<ConfigFile> {
     let logical: XrayLogicalPath = self.project.config_path(path)?;
 
@@ -104,7 +102,7 @@ impl ConfigSource for GameConfigs {
     Ok(ConfigFile::of_resolution(path, self.project.read_resolution(&logical)?))
   }
 
-  /// Reads `text` at `TEXT_FILE`, in the tree's dialect.
+  /// Reads `text` as a config at `TEXT_FILE`, in the tree's dialect.
   fn read_text(&self, name: &str, text: &str) -> XrfResult<ConfigFile> {
     let logical: XrayLogicalPath = self.project.config_path(Self::TEXT_FILE)?;
     let source: GameTextSource<'_, _> = GameTextSource {

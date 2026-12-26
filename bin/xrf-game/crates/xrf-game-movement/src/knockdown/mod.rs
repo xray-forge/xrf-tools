@@ -1,4 +1,4 @@
-//! Bodies fallen limp: thrown off their feet or dead, they fall as ragdolls, lie, and the living get up.
+//! Bodies thrown off their feet or dead: they fall as ragdolls, lie, and the living get up.
 
 pub(crate) mod blow;
 pub(crate) mod fallen_eye;

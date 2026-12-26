@@ -4,7 +4,6 @@ use crate::fixtures::fixture_states::{STEP, player_id, state};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_state::GameState;
 
-/// Returns the player's current value of stored `attribute`.
 fn get_attribute(game: &GameState, attribute: AttributeId) -> f32 {
   AttributeValues::new(
     &game.static_data.attributes,
@@ -25,6 +24,6 @@ fn the_player_hungers_as_game_time_runs() {
   let satiety: f32 = get_attribute(game, AttributeId::SATIETY);
 
   assert!(satiety < 1.0, "the player did not hunger");
-  // A hundred small steps round a little apart from one large one.
+  // A hundred small steps round slightly differently from one large one.
   assert!((satiety - expected).abs() < 1e-5, "{satiety} is not {expected}");
 }

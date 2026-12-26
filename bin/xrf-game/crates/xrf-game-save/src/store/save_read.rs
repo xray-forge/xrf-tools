@@ -1,9 +1,9 @@
 use crate::file::save_file::SaveFile;
 
-/// A save read from its directory, and whether its backup stood in for it.
+/// Save read from its directory, or its backup.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SaveRead {
   pub file: SaveFile,
-  /// Why the save itself did not read, when its backup was read instead: the previous save under that name.
+  /// Error of the save itself when its backup, the previous save in the slot, was read instead.
   pub backup_reason: Option<String>,
 }

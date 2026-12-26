@@ -6,18 +6,18 @@ use crate::issue::definition_location::DefinitionLocation;
 use crate::tree::definition_key::DefinitionKey;
 use crate::tree::definition_text::DefinitionText;
 
-/// One definition with every layer merged: its fields by their whole paths.
+/// Definition with every layer merged, its fields by their whole paths.
 #[derive(Clone, Debug)]
 pub(crate) struct DefinitionEntry {
-  /// Which layer declares it, by the layer's place in the load order.
+  /// Index in the load order of the layer that declares the definition.
   pub(crate) layer: usize,
-  /// The header that declares it.
+  /// Location of the header that declares the definition.
   pub(crate) location: DefinitionLocation,
   pub(crate) fields: BTreeMap<String, DefinitionText>,
 }
 
 impl DefinitionEntry {
-  /// Returns the fields under `path` with what each path has past it: `rate` for `fire.rate` under `fire`.
+  /// Returns the fields under `path`, each with the rest of its path: `rate` for `fire.rate` under `fire`.
   pub(crate) fn list_under<'a>(&'a self, path: &str) -> impl Iterator<Item = (&'a str, &'a DefinitionText)> {
     let prefix: String = format!("{path}.");
 
@@ -27,12 +27,12 @@ impl DefinitionEntry {
       .map_while(move |(path, text)| Some((path.strip_prefix(&prefix)?, text)))
   }
 
-  /// Whether anything is written at `path` or under it.
+  /// Returns whether anything is written at `path` or under it.
   pub(crate) fn holds(&self, path: &str) -> bool {
     self.fields.contains_key(path) || self.list_under(path).next().is_some()
   }
 
-  /// Returns the numbers the records of the list at `path` are written under, in order.
+  /// Returns the numbers of the records in the list at `path`, in order.
   pub(crate) fn list_numbers(&self, path: &str) -> BTreeSet<u32> {
     self
       .list_under(path)
@@ -40,7 +40,7 @@ impl DefinitionEntry {
       .collect()
   }
 
-  /// Returns the line to name for something wrong with `path`: the first field written at or under it, else the header.
+  /// Returns the line to report for an issue with `path`: the first field written at or under it, else the header.
   pub(crate) fn locate(&self, path: &str) -> &DefinitionLocation {
     self
       .fields
@@ -52,7 +52,7 @@ impl DefinitionEntry {
       .unwrap_or(&self.location)
   }
 
-  /// Removes the field at `path` and everything under it; `false` where neither is set.
+  /// Removes the field at `path` and everything under it, and returns whether anything was removed.
   pub(crate) fn unset(&mut self, path: &str) -> bool {
     let mut removed: Vec<String> = self
       .list_under(path)
@@ -70,9 +70,10 @@ impl DefinitionEntry {
     !removed.is_empty()
   }
 
-  /// Checks that every numbered list of this definition, `key`, counts from 1 with no gap. A gap is most often a
-  /// record a patch took out, whose place only its author knows. A record named by a word is for the kind's schema to
-  /// tell.
+  /// Checks that every numbered list of this definition, `key`, counts from 1 with no gap.
+  ///
+  /// A gap usually comes from a record that a patch removed. A record named by a word is left for the kind's schema to
+  /// report.
   pub(crate) fn check_lists(&self, key: &DefinitionKey, issues: &mut DefinitionIssues) {
     for list in self.find_lists() {
       let mut names: BTreeMap<&str, &DefinitionLocation> = BTreeMap::new();
@@ -115,17 +116,17 @@ impl DefinitionEntry {
     }
   }
 
-  /// Whether `name` is digits alone, as a record's is.
+  /// Returns whether `name` is only digits, as a record's name must be.
   pub(crate) fn is_numbered(name: &str) -> bool {
     !name.is_empty() && name.chars().all(|it| it.is_ascii_digit())
   }
 
-  /// Reads `name` as a record's number, which is written in one way alone: `1`, never `01`.
+  /// Parses `name` as a record's number, accepting `1` but not `01`.
   fn parse_number(name: &str) -> Option<u32> {
     name.parse().ok().filter(|number: &u32| number.to_string() == name)
   }
 
-  /// Returns the paths whose children any number names.
+  /// Returns the paths that have a child named by digits.
   fn find_lists(&self) -> BTreeSet<&str> {
     let mut lists: BTreeSet<&str> = BTreeSet::new();
 

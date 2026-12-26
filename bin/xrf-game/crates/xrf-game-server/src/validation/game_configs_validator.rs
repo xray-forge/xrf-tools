@@ -14,24 +14,23 @@ use crate::host::game_definition_files::GameDefinitionFiles;
 use crate::host::game_file_system::GameFileSystem;
 use crate::validation::game_tree_visual_source::GameTreeVisualSource;
 
-/// Checks a tree's configs with no game running: `system.ltx` resolved in the tree's dialect, then each kind of
-/// definition read by the reader a new game reads it with, and the definition files loaded as a start loads them. Every
-/// issue is a finding placed at the file and line that writes the value.
+/// Validator of a tree's configs without a running game. It resolves `system.ltx`, reads each kind of definition with
+/// the reader a new game uses, and loads the definition files. Each issue is a finding at the file and line of the
+/// value.
 pub struct GameConfigsValidator;
 
 impl GameConfigsValidator {
-  /// The check that `system.ltx` resolves, which every other check reads.
+  /// Name of the check that `system.ltx` resolves, which every other check of the configs needs.
   const RESOLVE_CHECK: &'static str = "configs";
 
-  /// The check of the definition files.
+  /// Name of the check of the definition files.
   const DEFINITIONS_CHECK: &'static str = "definitions";
 
-  /// Checks the configs of `files`. Configs that do not resolve are the report's one failure, as nothing after them can
-  /// be read.
+  /// Checks the configs of `files`. When `system.ltx` does not resolve, that is the report's only failure.
   ///
   /// # Errors
   ///
-  /// Returns an error when the tree holds no `system.ltx`, or a file cannot be read from the disk.
+  /// Returns an error when the tree has no `system.ltx`, or a file cannot be read from the disk.
   pub fn validate(files: &GameFileSystem) -> XrfResult<Report> {
     let started: Instant = Instant::now();
 
@@ -69,8 +68,8 @@ impl GameConfigsValidator {
     Ok(Report::new(reports))
   }
 
-  /// Reports the definition files as a start loads them. They stand apart from the configs, so either tells its issues
-  /// whatever the other holds.
+  /// Reports the definition files. They do not depend on the configs, so each reports its issues even when the other
+  /// fails.
   fn report_definitions(definitions: &GameDefinitionFiles) -> XrfResult<CheckReport> {
     let rule: RuleId = Self::create_rule(Self::DEFINITIONS_CHECK)?;
     let findings: Vec<Finding> = definitions
@@ -89,8 +88,8 @@ impl GameConfigsValidator {
     Self::judge(Self::DEFINITIONS_CHECK, definitions.elapsed, findings)
   }
 
-  /// Reports each of `checks` with its issues placed. `system.ltx` is resolved again, recording where each value comes
-  /// from, only when there is an issue to place.
+  /// Reports `checks` with the location of each issue. `system.ltx` is resolved again with the source of each value,
+  /// but only when there is an issue.
   fn report_checks(configs: &GameConfigs, checks: &[GameConfigCheck]) -> XrfResult<Vec<CheckReport>> {
     if checks.iter().all(|check| check.issues.is_empty()) {
       return checks
@@ -129,7 +128,7 @@ impl GameConfigsValidator {
       .collect()
   }
 
-  /// Creates the finding of `issue` for the check `name`: its subject `file:line` where `location` is known, else the
+  /// Creates the finding of `issue` for the check `name`. Its subject is `file:line` when `location` is known, else the
   /// file the issue names.
   fn create_finding(name: &str, issue: &ConfigIssue, location: Option<LtxSourceLocation>) -> XrfResult<Finding> {
     let subject: String = location.map_or_else(
@@ -151,12 +150,12 @@ impl GameConfigsValidator {
     })
   }
 
-  /// Judges the check `name`, which took `elapsed`, by its `findings`.
+  /// Creates the report of the check `name` from its `findings` and `elapsed` time.
   fn judge(name: &str, elapsed: Duration, findings: Vec<Finding>) -> XrfResult<CheckReport> {
     Ok(CheckReport::judge(CheckId::new(name)?, Some(elapsed), findings))
   }
 
-  /// The one rule of the check `name`: that its configs read.
+  /// Creates the only rule of the check `name`: its configs must read.
   fn create_rule(name: &str) -> XrfResult<RuleId> {
     Ok(RuleId::new(format!("{name}.read"))?)
   }

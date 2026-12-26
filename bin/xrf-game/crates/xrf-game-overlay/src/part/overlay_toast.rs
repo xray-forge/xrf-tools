@@ -1,7 +1,8 @@
 use std::time::{Duration, Instant};
 
-/// A line shown briefly at the work area's bottom, such as the answer of a line the tools ran, while the drawer, whose
-/// log keeps every answer, is shut: first line, failure flag and arrival time. Plain data without egui types.
+/// Line shown briefly at the bottom of the work area while the drawer is shut, such as a command's answer.
+///
+/// It is plain data without egui types.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OverlayToast {
   pub line: String,

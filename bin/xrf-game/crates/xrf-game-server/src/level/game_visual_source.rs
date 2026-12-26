@@ -9,9 +9,8 @@ use xrf_session::SessionSnapshot;
 use xrf_vfs::{XraySearch, XrayVfsHost};
 use xrf_visual::AnimatedSkeleton;
 
-/// Visuals as the played level reads them, for creatures' bodies and props' shells alike: a boned visual's skeleton
-/// with its model and motion libraries, each library parsed once for every visual naming it, and any visual's header
-/// bounds. Reads go through the level's one `LevelSpawnVisualsPart`, which its drawn source reads too.
+/// Visuals of the played level: skeletons for creature bodies and prop shells, and header bounds. Reads go through the
+/// level's `LevelSpawnVisualsPart`, shared with the drawn level, so each model and motion library is parsed once.
 pub(crate) struct GameVisualSource {
   pub(crate) level: Arc<SessionSnapshot<SelectedLevel>>,
   pub(crate) host: Arc<XrayVfsHost>,

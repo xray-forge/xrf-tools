@@ -5,7 +5,6 @@ use xrf_renderer_contract::RenderSettleReport;
 
 use crate::view::game_cover::GameCover;
 
-/// The renderer's report that numbered cut `settled` settled.
 fn settle(settled: u64) -> RenderSettleReport {
   RenderSettleReport {
     scene: 1,
@@ -14,7 +13,6 @@ fn settle(settled: u64) -> RenderSettleReport {
   }
 }
 
-/// Asks `cover` at `asked` and draws its jump as the cut numbered `cut`.
 fn cover_cut(cover: &mut GameCover, asked: Instant, cut: u64) {
   cover.ask(asked);
 
@@ -23,14 +21,11 @@ fn cover_cut(cover: &mut GameCover, asked: Instant, cut: u64) {
   cover.number_cut(cut);
 }
 
-/// Advances `cover` to `at` against `settled`, answering the fade a frame drawn then carries.
 fn advance(cover: &mut GameCover, settled: u64, at: Instant) -> f32 {
   cover.advance(settle(settled), at);
   cover.get_fade(at)
 }
 
-// A cover stands whole across its jump, however long its cut takes to settle within the deadline, and fades back over
-// its fade once that cut settled.
 #[test]
 fn stands_whole_until_its_cut_settles_then_fades() {
   let mut cover: GameCover = GameCover::default();
@@ -60,15 +55,14 @@ fn stands_whole_until_its_cut_settles_then_fades() {
   );
 }
 
-// The race a count would lose: an earlier jump's cut, drawn and settled but reported only after the cover was asked,
-// never lifts it, so every frame from the ask carries a whole fade until its own cut settles.
+// An earlier jump's cut may be reported settled only after the cover starts, and must not lift it.
 #[test]
 fn fades_every_frame_whole_until_its_own_cut_settles() {
   let mut cover: GameCover = GameCover::default();
   let asked: Instant = Instant::now();
   let frame = |index: u32| asked + Duration::from_millis(33) * index;
 
-  // Cut 3 was declared before the ask; its report comes after, before the cover's jump is drawn at all.
+  // Cut 3 was declared before the cover and is reported after it, before the cover's own jump is drawn.
   cover.ask(asked);
 
   for index in 0..5 {
@@ -96,7 +90,6 @@ fn fades_every_frame_whole_until_its_own_cut_settles() {
   assert!(advance(&mut cover, 4, frame(20) + GameCover::FADE).abs() < 1e-6);
 }
 
-// A jump that never settles lifts its cover at the deadline; one withdrawn takes it down at once.
 #[test]
 fn lifts_at_its_deadline_a_cover_whose_jump_never_settles() {
   let mut cover: GameCover = GameCover::default();
@@ -118,8 +111,6 @@ fn lifts_at_its_deadline_a_cover_whose_jump_never_settles() {
   assert!(cover.get_fade(asked).abs() < 1e-6, "withdrawn");
 }
 
-// While a cover awaits its jump, the view's next jump is drawn as a cut, a snap included; the one after it, and every
-// one once no cover stands, keeps its own kind, and a cut it did not take is never its own.
 #[test]
 fn takes_the_views_next_jump_for_its_own_cut() {
   let mut cover: GameCover = GameCover::default();
@@ -142,8 +133,7 @@ fn takes_the_views_next_jump_for_its_own_cut() {
   assert_eq!(cover.take_teleport(Some(TeleportKind::Snap)), Some(TeleportKind::Snap));
 }
 
-// A level shown anew is waited for by its scene: the place left behind drawing the arrival's jump and settling it lifts
-// nothing, and the new scene's first settled cut does.
+// The old level may still draw and settle the arrival's jump, which must not lift the cover.
 #[test]
 fn covers_a_level_shown_anew_until_its_own_scene_settled_a_cut() {
   let mut cover: GameCover = GameCover::default();
@@ -173,7 +163,6 @@ fn covers_a_level_shown_anew_until_its_own_scene_settled_a_cut() {
   assert!(advance(&mut cover, 1, at(40) + GameCover::FADE).abs() < 1e-6, "gone");
 }
 
-// The deadline counts from the level's showing, so a long wait for the loop to take it never cuts its scene's time.
 #[test]
 fn counts_a_level_covers_deadline_from_its_showing() {
   let mut cover: GameCover = GameCover::default();

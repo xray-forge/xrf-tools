@@ -8,23 +8,24 @@ use xrf_math::glam::Mat4;
 
 use crate::body::creature_poser::CreaturePoser;
 
-/// The bones of a creature off its feet and the tick its row last changed on as they were posed.
+/// Bones of a knocked-down creature, and the last change tick of the row they were posed from.
 #[derive(Debug)]
 struct FallenPose {
   changed: u64,
   bones: Arc<[Mat4]>,
 }
 
-/// The bones of every creature off its feet at the end of the last tick, each kept while its row stands unchanged, so
-/// a field of the dead costs a tick nothing. What a row and its motion give, never saved: a reader that finds none
-/// poses the body itself.
+/// Bones of every knocked-down creature at the end of the last tick, reused while its row is unchanged, so resting
+/// bodies cost a tick nothing.
+///
+/// The cache is not saved; a reader that finds no entry poses the body itself.
 #[derive(Debug, Default)]
 pub(crate) struct FallenPoses {
   poses: BTreeMap<ObjectId, FallenPose>,
 }
 
 impl FallenPoses {
-  /// Returns the bones of creature `id`, whose row last changed on tick `changed`.
+  /// Returns the bones of creature `id` if they were posed from the row changed on tick `changed`.
   pub(crate) fn find(&self, id: ObjectId, changed: Option<u64>) -> Option<&Arc<[Mat4]>> {
     self
       .poses
@@ -33,8 +34,7 @@ impl FallenPoses {
       .map(|pose| &pose.bones)
   }
 
-  /// Poses by `poser` every online creature of `knockdowns` that moved since the last tick, and forgets those no longer
-  /// down.
+  /// Poses every online creature of `knockdowns` whose row changed, and drops those no longer down.
   pub(crate) fn refresh(
     &mut self,
     poser: CreaturePoser<'_>,
@@ -48,7 +48,7 @@ impl FallenPoses {
     for (id, down) in knockdowns.iter().filter(|(id, _)| objects.is_online(*id)) {
       let changed: Option<u64> = knockdowns.get_changed_tick(id);
 
-      // One that gets up moves by the clock, its row unchanged.
+      // A rising creature moves with time while its row is unchanged.
       if !down.is_rising() && self.find(id, changed).is_some() {
         continue;
       }

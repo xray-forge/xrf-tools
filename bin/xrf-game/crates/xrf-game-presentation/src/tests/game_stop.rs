@@ -8,7 +8,6 @@ use xrf_world::WorldHostCamera;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_view_provider::GameViewProvider;
 
-/// Starts a game loop and returns it with a weak handle on the frames it publishes.
 fn start() -> (GameLoop<GameState>, Weak<LoopSnapshots<GameFrame>>) {
   let game_loop: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let frames: Weak<LoopSnapshots<GameFrame>> = Arc::downgrade(game_loop.get_snapshots());

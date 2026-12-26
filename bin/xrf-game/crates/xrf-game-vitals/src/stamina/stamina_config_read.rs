@@ -3,11 +3,12 @@ use xrf_game_config::ConfigReader;
 use crate::stamina::stamina_config::StaminaConfig;
 
 impl StaminaConfig {
-  /// Key of the actor section naming its condition section (`condition_sect`); the actor section itself where unset.
+  /// Key of the actor section that names its condition section (`condition_sect`). Without it, the actor section is
+  /// used.
   pub const CONDITION_SECTION_KEY: &'static str = "condition_sect";
 
-  /// Reads stamina from the actor's condition section. Missing or invalid keys are issues and keep the defaults, as
-  /// X-Ray reads each unconditioned.
+  /// Reads the stamina settings from the actor's condition section. A missing or invalid key adds an issue and keeps
+  /// its default.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();
     let config: Self = Self {

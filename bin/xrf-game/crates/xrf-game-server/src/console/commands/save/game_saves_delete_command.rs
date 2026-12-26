@@ -11,7 +11,7 @@ use crate::console::game_server_line::GameServerLine;
 use crate::save::game_save_delete_answer::GameSaveDeleteAnswer;
 use crate::save::game_server_saves::GameServerSaves;
 
-/// What `saves delete` takes: the save to delete, the rest of the line.
+/// Arguments of `saves delete`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameSavesDeleteArguments {
   /// The save to delete, spaces and all
@@ -19,8 +19,7 @@ pub struct GameSavesDeleteArguments {
   pub name: String,
 }
 
-/// `saves delete <name>`, a verb of the saves group: deletes a save of the run's and its backup, answering once gone.
-/// Release, as the saves window runs it.
+/// `saves delete <name>`: deletes a save and its backup. Available in release runs.
 pub struct GameSavesDeleteCommand;
 
 impl CommandDeclaration for GameSavesDeleteCommand {

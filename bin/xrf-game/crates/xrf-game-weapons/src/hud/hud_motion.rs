@@ -1,22 +1,20 @@
 use serde::Serialize;
 
-/// One variant of a hud motion alias, resolved against the hands: what the hands and the weapon model play, at what
-/// rate, and when a weapon state playing it ends.
+/// Variant of a hud motion alias, resolved against the hands.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct HudMotion {
-  /// The hands' motion.
+  /// Motion of the hands.
   pub motion: String,
-  /// The weapon model's motion (`idle` where its model has none of the name, which only presentation can tell).
+  /// Motion of the weapon model. Presentation plays `idle` where the model lacks it.
   pub item_motion: String,
   pub speed: f32,
-  /// Milliseconds from its start a state playing it ends at, its early end taken off; `None` for a motion that loops
-  /// and never ends a state.
+  /// Milliseconds after which a state playing it ends, with the early end taken off. `None` for a motion that loops.
   pub duration: Option<u32>,
-  /// Each mark interval by name and the millisecond from its start it opens at.
+  /// Name of each mark interval, and the millisecond it opens at.
   pub marks: Vec<(String, u32)>,
 }
 
 impl HudMotion {
-  /// Milliseconds a missing motion stands for, as `player_hud::motion_length` answers an alias with no variant.
+  /// Milliseconds taken for an alias without variants, as X-Ray's `player_hud::motion_length` returns.
   pub const MISSING_DURATION: u32 = 100;
 }

@@ -8,25 +8,25 @@ use xrf_spawn::SpawnPlacedObjects;
 use crate::spawn::spawn_id_index::SpawnIdIndex;
 use crate::spawn::spawned_custom_data::SpawnedCustomData;
 
-/// Every object's custom data, as `CSE_ALifeObject::spawn_ini` gives it: a spawn object's packet's, else the file its
-/// section names under `custom_data`. Kept apart from the spawn A-Life takes over, and every file read at the start, so
-/// the rules reading it in play touch no file. Each packet's text is parsed the first time it is asked for
-/// ([`Self::get`]) and shared from then on, as each file is: an entry depends only on the tree and its spawn id or
-/// section, so a text parsed early or late reads alike.
+/// Custom data of every object, as `CSE_ALifeObject::spawn_ini` finds it: the spawn packet's text, else the file its
+/// section names under `custom_data`.
+///
+/// Files are read at the start, so rules touch no file in play. A packet's text is parsed on first use and then shared;
+/// since it depends only on the tree and the spawn id, the time of parsing does not matter.
 #[derive(Debug)]
 pub(crate) struct GameCustomData {
-  /// Spawn objects' custom data text by spawn id, kept for parsing when asked.
+  /// Custom data text of spawn objects by spawn id.
   spawned: SpawnIdIndex<SpawnedCustomData>,
-  /// Each spawn object's text asked for, by spawn id, parsed once: its config, or why it does not parse.
+  /// Texts parsed so far by spawn id: the config, or the parse error.
   parsed: HashMap<u16, Result<Arc<ConfigFile>, Arc<str>>>,
-  /// The custom data file path each section names, by section.
+  /// Custom data file path by section.
   sections: HashMap<String, String>,
-  /// Each path a section names, read once: its file, or why it does not read.
+  /// Files by path, each read once: the config, or the read error.
   files: HashMap<String, Result<Arc<ConfigFile>, String>>,
 }
 
 impl Default for GameCustomData {
-  /// Holds no object's custom data.
+  /// Creates an empty index.
   fn default() -> Self {
     Self {
       spawned: SpawnIdIndex::new([], |spawned: &SpawnedCustomData| spawned.spawn_id),
@@ -38,7 +38,7 @@ impl Default for GameCustomData {
 }
 
 impl GameCustomData {
-  /// Section key naming the custom data file of an object created from the section.
+  /// Section key naming the custom data file of objects created from the section.
   const SECTION_KEY: &'static str = "custom_data";
 
   /// Indexes the custom data of `placed` spawn objects by spawn id, and reads the section files as [`Self::new`] does.
@@ -51,9 +51,10 @@ impl GameCustomData {
     Self::new(spawned, configs)
   }
 
-  /// Indexes `spawned` texts by spawn id, unparsed, and reads through `configs` the file each section of its
-  /// `system.ltx` names, each path once. A file that does not read is said at debug level and kept as its error, for
-  /// the rule that needs it to tell: a tree may name files for sections nothing is made from.
+  /// Indexes `spawned` texts by spawn id, unparsed, and reads each file named by a section of `system.ltx` once.
+  ///
+  /// A file that does not read is logged at debug level and kept as its error for the rule that needs it, because a
+  /// tree may name files for sections no object uses.
   pub(crate) fn new(spawned: impl IntoIterator<Item = SpawnedCustomData>, configs: &dyn ConfigSource) -> Self {
     let system: &ConfigFile = configs.get_system();
     let mut sections: HashMap<String, String> = HashMap::default();
@@ -87,8 +88,8 @@ impl GameCustomData {
     }
   }
 
-  /// Returns `record`'s custom data: its packet's text parsed, else its section's file; `None` for an object having
-  /// none and for text that does not parse. A packet's text is parsed the first time it is asked for and shared after.
+  /// Returns the custom data of `record`: its packet's text, parsed on first use, else its section's file. `None` when
+  /// it has none or the text does not parse.
   pub(crate) fn get(&mut self, record: &ObjectRecord) -> Option<Arc<ConfigFile>> {
     match self.get_spawned(record.spawn_id) {
       Some(parsed) => parsed.ok(),
@@ -96,9 +97,10 @@ impl GameCustomData {
     }
   }
 
-  /// Returns spawn object `spawn_id`'s packet text parsed, or why it does not parse; `None` for a created object or one
-  /// holding none. The text is parsed the first time it is asked for; one that does not parse is said at debug level
-  /// and kept as its error, so it is neither parsed nor said again.
+  /// Returns the parsed packet text of spawn object `spawn_id`, or its parse error; `None` for a created object or one
+  /// without custom data.
+  ///
+  /// The text is parsed on first use. An error is logged at debug level once and kept.
   pub(crate) fn get_spawned(&mut self, spawn_id: u16) -> Option<Result<Arc<ConfigFile>, Arc<str>>> {
     let spawned: &SpawnedCustomData = self.spawned.find(spawn_id)?;
     let parsed: &Result<Arc<ConfigFile>, Arc<str>> = self.parsed.entry(spawn_id).or_insert_with(|| {
@@ -114,28 +116,27 @@ impl GameCustomData {
     Some(parsed.clone())
   }
 
-  /// Returns the path of the custom data file `section` names, read at the start as every section file is; `None` for
-  /// a section naming none.
+  /// Returns the path of the custom data file `section` names, if any.
   pub(crate) fn find_section_path(&self, section: &str) -> Option<&str> {
     self.sections.get(section).map(String::as_str)
   }
 
-  /// Returns the file at `path` a section names, or why it does not read; `None` for a path no section names.
+  /// Returns the file at `path`, or its read error; `None` for a path no section names.
   pub(crate) fn find_file(&self, path: &str) -> Option<Result<&Arc<ConfigFile>, &str>> {
     self.files.get(path).map(|read| read.as_ref().map_err(String::as_str))
   }
 
-  /// Returns the custom data file `section` names; `None` for a section naming none or a file that does not read.
+  /// Returns the custom data file of `section`; `None` when it names none or the file does not read.
   pub(crate) fn find_section(&self, section: &str) -> Option<&Arc<ConfigFile>> {
     self.find_file(self.find_section_path(section)?)?.ok()
   }
 
-  /// Forgets every text parsed, keeping the texts and the section files, as a new index over them holds.
+  /// Drops the parsed texts, keeping the texts themselves and the section files.
   pub(crate) fn clear(&mut self) {
     self.parsed.clear();
   }
 
-  /// Returns how many packet texts were parsed, each once, whether they parse or not.
+  /// Returns the number of packet texts parsed so far, including failed ones.
   #[cfg(test)]
   pub(crate) fn count_parsed(&self) -> usize {
     self.parsed.len()

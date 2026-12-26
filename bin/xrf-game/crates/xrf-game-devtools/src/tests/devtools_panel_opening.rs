@@ -18,8 +18,6 @@ const SCALE: f32 = 1.5;
 /// Moves in the bridge's `drag`: 300 ms at one move per 25 ms.
 const DRAG_MOVES: usize = 12;
 
-/// The five real panels, audio and A-Life filled as on Shore, with the panel windows in their own context in a
-/// 4K work area.
 struct Opening {
   context: egui::Context,
   windows: DevtoolsPanels,
@@ -28,14 +26,11 @@ struct Opening {
   weather: DevtoolsWeatherPanel,
   inspector: DevtoolsInspectorPanel,
   audio: DevtoolsAudioPanel,
-  /// Texts the last build painted, with rects.
   texts: Vec<(String, egui::Rect)>,
-  /// Open panels in row order: opening order, with same-build openings in kind order.
+  /// Row order: opening order, and the order of kinds within one build.
   row: Vec<DevtoolsPanelKind>,
-  /// Per-build faults with their build numbers.
   faults: Vec<String>,
   built: usize,
-  /// Device pixels per point.
   scale: f32,
 }
 
@@ -44,7 +39,6 @@ impl Opening {
     Self::at_scale(SCALE)
   }
 
-  /// Creates the setup as `new` does, at `scale` pixels per point.
   fn at_scale(scale: f32) -> Self {
     let mut audio: DevtoolsAudioPanel = DevtoolsAudioPanel::default();
     let mut alife: DevtoolsAlifePanel = DevtoolsAlifePanel::default();
@@ -61,7 +55,7 @@ impl Opening {
 
     let context: egui::Context = egui::Context::default();
 
-    // As the host's context lets them.
+    // The same number of passes as the host's context.
     context.options_mut(|options| options.max_passes = DevtoolsPanels::PASSES);
 
     Self {
@@ -80,7 +74,6 @@ impl Opening {
     }
   }
 
-  /// Returns where the last build painted `title`.
   fn find_text(&self, title: &str) -> egui::Rect {
     self
       .texts
@@ -90,9 +83,7 @@ impl Opening {
       .unwrap_or_else(|| panic!("'{title}' is painted"))
   }
 
-  /// Drags `kind`'s window title by `by` device pixels as the bridge's `drag` does, with `open` lent: place, press a
-  /// build later, move a build apart, release a build after, then hold. Returns the title's offset from where the
-  /// pointer travel puts it.
+  /// Drags the title in device pixels as the bridge's `drag` does, and returns its offset from the pointer's travel.
   fn drag_title(&mut self, open: &[DevtoolsPanelKind], kind: DevtoolsPanelKind, by: egui::Vec2) -> egui::Vec2 {
     let grabbed: egui::Pos2 = self.find_text(kind.get_title()).center();
     let travel: egui::Vec2 = by / self.scale;
@@ -118,14 +109,12 @@ impl Opening {
     (self.find_text(kind.get_title()).center() - (grabbed + travel)) * self.scale
   }
 
-  /// Builds `builds` frames with `open` lent, checking the row after each.
   fn hold(&mut self, open: &[DevtoolsPanelKind], builds: usize) {
     for _ in 0..builds {
       self.build(open, Vec::new());
     }
   }
 
-  /// Clicks painted `title` over two builds with `open` lent.
   fn click(&mut self, open: &[DevtoolsPanelKind], title: &str) {
     let at: egui::Pos2 = self
       .texts
@@ -144,8 +133,6 @@ impl Opening {
     self.build(open, vec![press(false)]);
   }
 
-  /// Builds one frame with `open` and `events`, recording row faults: overlapping windows, or the first not at the
-  /// work area's right edge.
   fn build(&mut self, open: &[DevtoolsPanelKind], events: Vec<egui::Event>) {
     let mut joining: Vec<DevtoolsPanelKind> = open.iter().copied().filter(|kind| !self.row.contains(kind)).collect();
 
@@ -170,7 +157,7 @@ impl Opening {
       .collect();
     let mut input: egui::RawInput = egui::RawInput {
       screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)),
-      // A 30-frame-a-second game, so egui's animations run as they do in it.
+      // At 30 frames a second, so egui's animations run as in the game.
       time: Some(self.built as f64 / 30.0),
       events,
       focused: true,
@@ -189,8 +176,7 @@ impl Opening {
 
     output.textures_delta.clear();
 
-    // The panels' window fills, where each window was painted, as far as its clip lets it show; egui paints nothing of
-    // a window it is still sizing.
+    // Fills of the panels' windows, cut to their clips; egui paints nothing of a window it is still sizing.
     let fill: egui::Color32 = egui::Color32::from_black_alpha(220);
     let mut frames: Vec<egui::Rect> = Vec::new();
 
@@ -207,7 +193,7 @@ impl Opening {
       }
     }
 
-    // Each shown window by the fill painted under its title.
+    // A shown window is found by the fill painted under its title.
     let shown: Vec<(DevtoolsPanelKind, egui::Rect)> = open
       .iter()
       .filter_map(|kind| {
@@ -227,7 +213,7 @@ impl Opening {
 
     self.built += 1;
 
-    // egui sizes a new window unseen in the build it opens; after that each is shown every build.
+    // egui sizes a new window unseen in its first build, and shows it in every later one.
     for kind in open.iter().filter(|kind| !joining.contains(kind)) {
       if !shown.iter().any(|(shown, _)| shown == kind) {
         self.faults.push(format!("build {build}: {kind:?} not shown"));
@@ -235,7 +221,7 @@ impl Opening {
     }
 
     for (index, (kind, rect)) in shown.iter().enumerate() {
-      // Painted standing by the right edge egui's record of the window gives it, where the row put it.
+      // The window is painted at the right edge that the row wrote into egui's record.
       let placed: Option<egui::Rect> = self
         .context
         .memory(|memory| memory.area_rect(self.windows.get_window_id(*kind)));
@@ -279,7 +265,7 @@ impl Opening {
 fn keeps_the_row_on_every_build_while_panels_open_one_after_another() {
   use DevtoolsPanelKind::{Alife, Audio, Graphics, Inspector, Weather};
 
-  // Settled between each, and a build apart, as fast as console lines come.
+  // Opened with time to settle between, and one build apart, as fast as console lines come.
   for apart in [BUILDS, 1] {
     let mut opening: Opening = Opening::new();
 
@@ -331,7 +317,7 @@ fn keeps_the_row_on_every_build_while_panels_open_in_one_build() {
 fn keeps_the_row_on_every_build_while_a_panel_widens_as_its_first_read_comes() {
   use DevtoolsPanelKind::{Alife, Audio};
 
-  // Alone, and beside another, its tables coming a few builds after it opens, as the game's first read does.
+  // Alone and beside another panel, with tables that arrive a few builds after it opens, as the game's first read does.
   for open in [&[Alife][..], &[Audio, Alife][..]] {
     let mut opening: Opening = Opening::new();
 
@@ -347,9 +333,9 @@ fn keeps_the_row_on_every_build_while_a_panel_widens_as_its_first_read_comes() {
 fn stands_a_panel_dragged_far_by_its_title_under_where_the_pointer_let_it_go() {
   use DevtoolsPanelKind::{Audio, Graphics};
 
-  // Alone and left of another, as the bridge drags over a thousand pixels, at a scale of one and at 4K's 150 %.
-  // egui's title drag adds each build's motion to a place it rounds to whole pixels, so the title may drift by up to
-  // half a pixel a move; a panel drawn twice in the build it leaves the row stood a whole move ahead.
+  // Over a thousand pixels, alone and left of another panel, at scales 1 and 1.5. egui's title drag rounds each build's
+  // motion to whole pixels, so the title may drift by half a pixel a move. A panel drawn twice in one build would stand
+  // a whole move ahead.
   let drift: f32 = DRAG_MOVES as f32 * 0.5;
   let mut offsets: Vec<String> = Vec::new();
 

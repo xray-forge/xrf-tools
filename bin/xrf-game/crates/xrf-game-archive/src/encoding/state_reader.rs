@@ -12,31 +12,31 @@ use crate::reference::state_key::StateKey;
 use crate::reference::state_keys::StateKeys;
 use crate::reference::state_resources::StateResources;
 
-/// Reads a save [`crate::StateEncoder`] wrote back into values, by field name: an [`Archived`] type asks for its fields
-/// and this answers what the save holds. Every length and count is checked against the bytes left before it is used,
-/// so a damaged save is refused, never trusted.
+/// Reads a save written by [`crate::StateEncoder`] back into [`Archived`] values by field name.
+///
+/// Every length and count is checked against the bytes left before it is used, so a damaged save is refused.
 pub struct StateReader<'a> {
   bytes: &'a [u8],
   position: usize,
   names: Vec<&'a str>,
-  /// Where each struct, sequence or variant being read ends.
+  /// End of each open struct, sequence or variant.
   ends: Vec<usize>,
-  /// How the value of the field just named is framed, checked against how it is read.
+  /// Framing of the current field's value, checked against the type that reads it.
   wire: Option<StateWire>,
   mode: StateReadMode,
   keys: &'a StateKeys<'a>,
   resources: Option<&'a mut dyn StateResources>,
   notes: Vec<StateReadNote>,
-  /// The key a tolerant read just failed to find, and its table, which the item holding it is dropped for.
+  /// Table and key that a tolerant read just failed to find, so the item holding it can be dropped.
   missing_key: Option<(String, String)>,
 }
 
 impl<'a> StateReader<'a> {
-  /// A reader of the save `bytes`, its references to game data found again through `keys`.
+  /// Creates a reader of the save `bytes` that finds references to game data through `keys`.
   ///
   /// # Errors
   ///
-  /// When the name table does not read.
+  /// Returns an error when the name table does not read.
   pub fn new(bytes: &'a [u8], mode: StateReadMode, keys: &'a StateKeys<'a>) -> XrfResult<Self> {
     let mut position: usize = 0;
     let count: u64 = StateVarint::read(bytes, &mut position)?;
@@ -67,17 +67,17 @@ impl<'a> StateReader<'a> {
     })
   }
 
-  /// Gives the resources a load finds again by key, as body models by visual.
+  /// Sets the resources that a load finds by key, such as body models by visual.
   pub fn with_resources(mut self, resources: &'a mut dyn StateResources) -> Self {
     self.resources = Some(resources);
     self
   }
 
-  /// Reads the save's value, which must take every byte left.
+  /// Reads the save's value, which must use every remaining byte.
   ///
   /// # Errors
   ///
-  /// When it does not read as a `T` or bytes are left after it.
+  /// Returns an error when the value does not read as a `T` or bytes are left after it.
   pub fn read_whole<T: Archived>(&mut self) -> XrfResult<T> {
     let value: T = T::read(self)?;
 
@@ -91,7 +91,7 @@ impl<'a> StateReader<'a> {
     Ok(value)
   }
 
-  /// Returns the differences a tolerant reading passed over.
+  /// Returns the differences a tolerant reading accepted.
   pub fn get_notes(&self) -> &[StateReadNote] {
     &self.notes
   }
@@ -183,11 +183,11 @@ impl<'a> StateReader<'a> {
     Ok(self.read_slice()?.to_vec())
   }
 
-  /// Reads a reference into the game data's table `space`, written by key, as the key of this game's table.
+  /// Reads a reference to the game data table `space`, saved by key, and finds it in this game's table.
   ///
   /// # Errors
   ///
-  /// When this game's table has no entry by the saved key.
+  /// Returns an error when this game's table has no such key.
   pub fn read_key(&mut self, space: &str) -> XrfResult<StateKey> {
     let key: &'a str = self.read_name()?;
 
@@ -200,12 +200,13 @@ impl<'a> StateReader<'a> {
     Ok(StateKey::named(index, key))
   }
 
-  /// Reads one item of a list, set or map with `read`. A tolerant reader drops an item naming a key the game no longer
-  /// has, noted, passing to the end of what it framed, and answers `None`; any other error stands.
+  /// Reads one item of a list, set or map with `read`.
+  ///
+  /// A tolerant reader returns `None` for an item that names a missing key, skips the item's bytes and adds a note.
   ///
   /// # Errors
   ///
-  /// As `read`, but for a missing key under a tolerant reader.
+  /// Returns the error of `read`, except for a missing key under a tolerant reader.
   pub fn read_item<T>(&mut self, read: impl FnOnce(&mut Self) -> XrfResult<T>) -> XrfResult<Option<T>> {
     let depth: usize = self.ends.len();
     let error: XrfError = match read(self) {
@@ -216,7 +217,7 @@ impl<'a> StateReader<'a> {
       return Err(error);
     };
 
-    // The item's outermost frame still open ends it; an item that framed nothing ended with its key.
+    // The item ends with its outermost open frame, or, without one, with its key.
     if let Some(end) = self.ends.get(depth).copied() {
       self.position = end;
       self.ends.truncate(depth);
@@ -228,11 +229,11 @@ impl<'a> StateReader<'a> {
     Ok(None)
   }
 
-  /// Returns the resource of `kind` named `key`, as a body model by its visual.
+  /// Returns the resource of `kind` named `key`, such as a body model by its visual.
   ///
   /// # Errors
   ///
-  /// When no resources were given, none of `kind` has that key, or it is not a `T`.
+  /// Returns an error when no resources were set, none of `kind` has that key, or the resource is not a `T`.
   pub fn find_resource<T: Any + Send + Sync>(&mut self, kind: &'static str, key: &str) -> XrfResult<Arc<T>> {
     let Some(resources) = self.resources.as_deref_mut() else {
       return Err(XrfError::not_found(format!(
@@ -246,20 +247,20 @@ impl<'a> StateReader<'a> {
       .map_err(|_| XrfError::internal(format!("The {kind} '{key}' found is not the type its kind names")))
   }
 
-  /// Starts reading a struct, whose fields follow until [`StateReader::read_field`] answers none.
+  /// Starts reading a struct, whose fields follow until [`StateReader::read_field`] returns `None`.
   ///
   /// # Errors
   ///
-  /// When the save holds no struct here.
+  /// Returns an error when the save has no struct here.
   pub fn begin_struct(&mut self) -> XrfResult<()> {
     self.begin_frame()
   }
 
-  /// Returns the name of the struct's next field, whose value is read next; `None` past its last.
+  /// Returns the name of the struct's next field, whose value is read next, or `None` after the last.
   ///
   /// # Errors
   ///
-  /// When the field's header does not read.
+  /// Returns an error when the field's header does not read.
   pub fn read_field(&mut self) -> XrfResult<Option<&'a str>> {
     if self.position == self.get_end() {
       return Ok(None);
@@ -273,12 +274,11 @@ impl<'a> StateReader<'a> {
     Ok(Some(name))
   }
 
-  /// Passes over the value of `owner`'s field `field`, which nothing reads: an error to a strict reader, a note to a
-  /// tolerant one.
+  /// Skips the value of the unknown field `field` of `owner`, with a note.
   ///
   /// # Errors
   ///
-  /// When the reader is strict or the value does not frame.
+  /// Returns an error when the reader is strict or the value is not framed correctly.
   pub fn skip_field(&mut self, owner: &'static str, field: &str) -> XrfResult<()> {
     if self.mode == StateReadMode::Strict {
       return Err(XrfError::serialization(format!(
@@ -303,12 +303,11 @@ impl<'a> StateReader<'a> {
     self.end_frame("struct")
   }
 
-  /// Returns `owner`'s field `field` as read, or, missing from the save, an error to a strict reader and its default to
-  /// a tolerant one, noted.
+  /// Returns `value`, the field `field` of `owner` as read, or its default with a note when the save lacks it.
   ///
   /// # Errors
   ///
-  /// When the field is missing and the reader is strict.
+  /// Returns an error when the field is missing and the reader is strict.
   pub fn take_field<T: Default>(&mut self, owner: &'static str, field: &str, value: Option<T>) -> XrfResult<T> {
     match value {
       Some(value) => Ok(value),
@@ -316,11 +315,11 @@ impl<'a> StateReader<'a> {
     }
   }
 
-  /// As [`StateReader::take_field`], with `default` making the value a missing field takes.
+  /// Returns the value of `default` for the missing field `field` of `owner`, with a note.
   ///
   /// # Errors
   ///
-  /// When the field is missing and the reader is strict.
+  /// Returns an error when the reader is strict.
   pub fn default_field<T>(&mut self, owner: &'static str, field: &str, default: impl FnOnce() -> T) -> XrfResult<T> {
     if self.mode == StateReadMode::Strict {
       return Err(XrfError::serialization(format!(
@@ -336,29 +335,29 @@ impl<'a> StateReader<'a> {
     Ok(default())
   }
 
-  /// The error of a struct missing field `field`, which no default stands for.
+  /// Returns the error for the missing field `field` of `owner`, which has no default.
   pub fn refuse_missing(&self, owner: &'static str, field: &str) -> XrfError {
     XrfError::serialization(format!(
       "{owner}'s field '{field}' is missing from the save and has no default"
     ))
   }
 
-  /// The error of a struct whose field `field` the save holds twice.
+  /// Returns the error for a field `field` of `owner` that the save holds twice.
   pub fn refuse_repeated(&self, owner: &'static str, field: &str) -> XrfError {
     XrfError::serialization(format!("{owner}'s field '{field}' is in the save twice"))
   }
 
-  /// Starts reading a list, set or map, returning its item count, each item read in order.
+  /// Starts reading a list, set or map and returns its item count.
   ///
   /// # Errors
   ///
-  /// When the save holds none here or its count passes the bytes it takes.
+  /// Returns an error when the save has no sequence here or its count exceeds its bytes.
   pub fn begin_sequence(&mut self) -> XrfResult<usize> {
     self.begin_frame()?;
 
     let count: u64 = self.read_raw_varint()?;
 
-    // Every value takes at least one byte, so a count past the bytes left is damage.
+    // Every value takes at least one byte, so a count above the bytes left means damage.
     Self::bounded(count, self.get_end() - self.position, "items")
   }
 
@@ -370,7 +369,7 @@ impl<'a> StateReader<'a> {
   ///
   /// # Errors
   ///
-  /// When the save holds none here or one of another length.
+  /// Returns an error when the save has no array of that length here.
   pub fn begin_array(&mut self, length: usize) -> XrfResult<()> {
     let count: usize = self.begin_sequence()?;
 
@@ -387,11 +386,11 @@ impl<'a> StateReader<'a> {
     self.end_frame("array")
   }
 
-  /// Starts reading an enum, returning its variant's name, its payload, if any, read next.
+  /// Starts reading an enum and returns its variant's name. The payload, if any, is read next.
   ///
   /// # Errors
   ///
-  /// When the save holds no variant here.
+  /// Returns an error when the save has no variant here.
   pub fn begin_variant(&mut self) -> XrfResult<&'a str> {
     self.begin_frame()?;
     self.read_name_unchecked()
@@ -401,7 +400,7 @@ impl<'a> StateReader<'a> {
     self.end_frame("variant")
   }
 
-  /// The error of an enum `owner` with no variant named `name`.
+  /// Returns the error for an unknown variant `name` of the enum `owner`.
   pub fn refuse_variant(&self, owner: &'static str, name: &str) -> XrfError {
     XrfError::serialization(format!("{owner} has no variant '{name}' to read from the save"))
   }
@@ -421,7 +420,7 @@ impl<'a> StateReader<'a> {
     self.ends.last().copied().unwrap_or(self.bytes.len())
   }
 
-  /// Checks how the field just named is framed against `wire`, how it is read; a value inside another is unchecked.
+  /// Checks the framing of the current field against `wire`. A value nested in another is not checked.
   fn expect(&mut self, wire: StateWire) -> XrfResult<()> {
     match self.wire.take() {
       Some(found) if found != wire => Err(XrfError::serialization(format!(

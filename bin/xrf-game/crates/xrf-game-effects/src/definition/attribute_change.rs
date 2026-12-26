@@ -2,11 +2,11 @@ use serde::Serialize;
 use xrf_game_attributes::AttributeId;
 use xrf_game_definition::Definition;
 
-/// A change an effect makes once, as it is put on.
+/// Change that an effect makes once, when it is put on.
 #[derive(Clone, Copy, Debug, Definition, PartialEq, Serialize)]
 pub struct AttributeChange {
-  /// The attribute it changes.
+  /// Attribute to change.
   pub attribute: AttributeId,
-  /// What is added to its value.
+  /// Amount added to the value of the attribute.
   pub amount: f32,
 }

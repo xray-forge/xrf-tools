@@ -9,26 +9,25 @@ use crate::bridge::game_failure::GameFailure;
 use crate::server::mcp_tool_result::McpToolResult;
 use crate::server::mcp_tools::McpTools;
 
-/// MCP server over standard streams speaking newline-delimited JSON-RPC 2.0 like the engine's
-/// (`xrf-engine/cli/mcp/McpStdioServer.ts`): `initialize`, `ping`, `tools/list` and `tools/call`, ignoring
-/// notifications. Calls run one at a time; a start waits for the game to stand ready. Its tools are listed from the
-/// description the bridge holds, for the level of the run it drives; a call after which the bridge holds another
-/// description or level (a game started or attached to describing itself otherwise, or running at another level) lists
-/// them anew and tells the client, `notifications/tools/list_changed` after its answer.
+/// MCP server over newline-delimited JSON-RPC 2.0 on standard streams.
+///
+/// It answers `initialize`, `ping`, `tools/list` and `tools/call`, and ignores notifications. Calls run one at a time,
+/// and a start blocks until the game is ready. When a call changes the bridge's description or run level, the server
+/// lists its tools again and sends `notifications/tools/list_changed` after the answer.
 pub struct McpServer {
   bridge: GameBridge,
-  /// The tools listed, from the bridge's description.
+  /// Listed tools, from the bridge's description.
   tools: McpTools,
-  /// Whether the tools were listed anew since the client was last told.
+  /// Whether the tools changed since the client was last notified.
   is_relisted: bool,
 }
 
 impl McpServer {
-  /// Supported protocol versions, latest first; other requests get the latest.
+  /// Supported protocol versions, latest first; a client requesting another gets the latest.
   pub const PROTOCOL_VERSIONS: [&'static str; 5] =
     ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
 
-  /// Registration and introduction name.
+  /// Server name in registration and `initialize`.
   pub const NAME: &'static str = "xrf-game";
 
   const PARSE_ERROR: i64 = -32_700;
@@ -83,10 +82,10 @@ impl McpServer {
     check did not pass (game_verify_replay's `The replay parted`), or says the game is gone or did not answer. Every tool refuses an argument it does not list and a value past its bound. \
     Ending this session detaches from a game attached to, which plays on, and quits one game_start started.";
 
-  /// The notification telling the client the tools were listed anew.
+  /// Notification that the tool list changed.
   const LIST_CHANGED: &'static str = "notifications/tools/list_changed";
 
-  /// Creates a server whose tools drive the game through `bridge`, listed from the description it holds.
+  /// Creates a server over `bridge`, with tools listed from its description.
   pub fn new(bridge: GameBridge) -> Self {
     Self {
       tools: McpTools::new(bridge.get_described(), bridge.is_development()),
@@ -95,8 +94,8 @@ impl McpServer {
     }
   }
 
-  /// Answers each `input` line on `output` until input ends, then releases the driven game as `game_detach` does:
-  /// attached games keep running, so reconnecting never quits a hand-started game, and bridge-started games quit.
+  /// Answers each `input` line on `output` until input ends, then detaches: attached games keep running and started
+  /// ones quit.
   ///
   /// # Errors
   ///
@@ -127,7 +126,7 @@ impl McpServer {
     Ok(())
   }
 
-  /// Returns the notification telling the client its tools were listed anew, once after they were; `None` otherwise.
+  /// Takes the notification that the tool list changed; `None` when it has not since the last one.
   pub fn take_notification(&mut self) -> Option<Value> {
     std::mem::take(&mut self.is_relisted).then(|| json!({ "jsonrpc": "2.0", "method": Self::LIST_CHANGED }))
   }
@@ -197,8 +196,7 @@ impl McpServer {
     }
   }
 
-  /// Lists the tools anew where the bridge holds a description other than the one they were listed from, or lists for
-  /// a run of another level, marking the client to be told.
+  /// Lists the tools again when the bridge's description or run level changed, and marks the client to be notified.
   fn relist(&mut self) {
     let digest: Option<GameDescriptionDigest> = self.bridge.get_described().map(|described| described.digest);
     let is_development: bool = self.bridge.is_development();

@@ -1,5 +1,3 @@
-/// A family's row: crates from outside the tiers, the tiers that may name them, the rule it keeps, and the fixes for an
-/// edge it refuses, best first.
 pub(super) struct CrateFamily {
   pub(super) name: &'static str,
   pub(super) crates: &'static [&'static str],
@@ -8,7 +6,7 @@ pub(super) struct CrateFamily {
   pub(super) fixes: &'static [&'static str],
 }
 
-/// The families, each a row; a crate in none may be named by every tier.
+/// Every tier may name a crate in no family.
 pub(super) const FAMILIES: &[CrateFamily] = &[
   CrateFamily {
     name: "transport",

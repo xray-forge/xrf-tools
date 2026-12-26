@@ -1,8 +1,4 @@
-//! Holds that an idle tick stamps nothing it leaves as it was: with the player standing armed and a stalker standing
-//! armed beside it, no order given, every store row whose change tick a step moves and every registry table whose
-//! stamp it moves holds a different value after it. A writer rewriting an unchanged value stamps its row or table each
-//! tick, so every subscribed model keyed by it is built again and the digest's change ticks move for nothing; the
-//! failure names each such write.
+//! An idle tick stamps no store row and no registry table whose value it leaves unchanged.
 
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_archive::{Archived, DigestWriter, StateHasher, StateKey, StateWriter};
@@ -14,14 +10,12 @@ use crate::fixtures::fixture_states::{STEP, player_id};
 use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_state::GameState;
 
-/// Ticks stepped before any is checked: the player lands on the floor, both draw their rifles and the stalker's
-/// presentation settles.
+/// Enough to land, draw both rifles and settle the presentation.
 const SETTLE_TICKS: u64 = 200;
 
-/// Idle ticks checked after the settling.
 const CHECKED_TICKS: u64 = 20;
 
-/// The registry tables a subscribed model may key by, each by its field in the digest with its stamp.
+/// Tables a subscribed model may key by, by their field in the digest.
 const TABLES: [RegistryTable; 13] = [
   RegistryTable::new("records", |objects| objects.get_records().get_stamp()),
   RegistryTable::new("creatures", |objects| objects.get_creatures().get_stamp()),
@@ -38,7 +32,6 @@ const TABLES: [RegistryTable; 13] = [
   RegistryTable::new("children", ObjectRegistry::get_children_stamp),
 ];
 
-/// A registry table by its field under `world.objects` and how to read its stamp.
 struct RegistryTable {
   field: &'static str,
   get_stamp: fn(&ObjectRegistry) -> u64,
@@ -50,28 +43,24 @@ impl RegistryTable {
   }
 }
 
-/// A store row by the path of its store in the world (`stores.weapons.holders`) and its object's raw id.
+/// Path of the store (`stores.weapons.holders`) and raw id of the object.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct RowKey {
   store: String,
   id: u64,
 }
 
-/// A store row as one walk found it: its change tick and the digest of its value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct RowSeen {
   changed_tick: u64,
   value: u64,
 }
 
-/// What the state looked like after one step: every store row, and each registry table's stamp with the digest of its
-/// rows.
 struct Snapshot {
   rows: BTreeMap<RowKey, RowSeen>,
   tables: Vec<TableSeen>,
 }
 
-/// One registry table as a snapshot found it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct TableSeen {
   stamp: u64,
@@ -97,8 +86,7 @@ impl Snapshot {
     }
   }
 
-  /// Lists what moved from `before` to `self` with no value changed: each store row whose change tick moved over an
-  /// equal value, and each table whose stamp moved over equal rows.
+  /// Lists the rows and tables stamped again with an equal value.
   fn list_unchanged_writes(&self, before: &Self) -> Vec<String> {
     let mut writes: Vec<String> = self
       .rows
@@ -128,17 +116,15 @@ impl Snapshot {
   }
 }
 
-/// One level of the walk down to the value written next.
 #[derive(Clone, Copy, Debug)]
 enum WalkLevel {
-  /// A struct's field, empty until the struct names its first.
+  /// Empty until the struct names its first field.
   Field(&'static str),
-  /// The items of a list, set or map, or a variant's payload.
+  /// Items of a collection, or the payload of a variant.
   Nested,
 }
 
-/// Which part of a store row a walk is in: a struct whose first field is `id`, then `changed_tick`, then `value`, as
-/// `xrf-game-world`'s rows write themselves.
+/// A row is a struct with the fields `id`, `changed_tick` and `value`, in this order, as `xrf-game-world` writes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RowPart {
   Id,
@@ -146,10 +132,8 @@ enum RowPart {
   Value,
 }
 
-/// A store row being written.
 #[derive(Debug)]
 struct OpenRow {
-  /// The level of the row's struct.
   level: usize,
   part: RowPart,
   id: u64,
@@ -157,9 +141,7 @@ struct OpenRow {
   value: StateHasher,
 }
 
-/// A writing of the world that keeps every store row by its store's path and id, each with its change tick and the
-/// digest of its value, the digest's own writing, so a stamped row whose value did not change is found by comparing
-/// two walks.
+/// Keeps the change tick and the value's digest of every store row, so two walks show rows stamped without a change.
 #[derive(Debug, Default)]
 struct RowWalk {
   levels: Vec<WalkLevel>,
@@ -168,8 +150,7 @@ struct RowWalk {
 }
 
 impl RowWalk {
-  /// Writes one value as `write` writes it into the open row's value, the row's id or change tick taken by `read`; a
-  /// value written where a row's id or tick should be shows the struct is no row.
+  /// A value where the id or the tick should be shows that the struct is not a row.
   fn feed(&mut self, write: impl Fn(&mut DigestWriter<'_>), read: Option<u64>) {
     let Some(row) = &mut self.row else {
       return;
@@ -183,12 +164,10 @@ impl RowWalk {
     }
   }
 
-  /// Returns whether a row's value is being written, below the level of its struct.
   fn is_in_value(&self) -> bool {
     self.row.as_ref().is_some_and(|row| row.part == RowPart::Value)
   }
 
-  /// Closes the row whose struct ends at `level`, keeping it by its store's path.
   fn close(&mut self, level: usize) {
     let Some(row) = self.row.take_if(|row| row.level == level) else {
       return;

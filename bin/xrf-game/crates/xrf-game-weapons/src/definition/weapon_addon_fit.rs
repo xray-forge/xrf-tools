@@ -1,15 +1,15 @@
 use xrf_game_contract::ItemKind;
 use xrf_game_definition::{Definition, DefinitionReference};
 
-/// An addon item that fits a weapon.
+/// Addon item that fits a weapon.
 #[derive(Clone, Debug, Definition, PartialEq)]
 pub struct WeaponAddonFit {
-  /// The item that is attached.
+  /// Item to attach.
   pub item: DefinitionReference<ItemKind>,
-  /// How far right of the weapon's picture its own starts.
+  /// Left edge of the addon's picture, measured right from the left edge of the weapon's.
   #[field(default = 0.0, unit = "inventory cells")]
   pub picture_x: f32,
-  /// How far below the top of the weapon's picture its own starts.
+  /// Top edge of the addon's picture, measured down from the top edge of the weapon's.
   #[field(default = 0.0, unit = "inventory cells")]
   pub picture_y: f32,
 }

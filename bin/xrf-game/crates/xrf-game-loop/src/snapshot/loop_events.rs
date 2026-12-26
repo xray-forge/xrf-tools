@@ -4,8 +4,9 @@ use xrf_collections::VecDeque;
 
 use crate::snapshot::loop_event::LoopEvent;
 
-/// One-off simulation events for presentation, such as steps, objects going online or shots, in tick order. Unlike
-/// frames, which are sampled, events are kept until taken and never dropped or merged.
+/// One-off simulation events for presentation in tick order, such as steps, shots or objects going online.
+///
+/// Events are kept until taken and never dropped or merged, unlike frames, which are sampled.
 #[derive(Debug)]
 pub struct LoopEvents<E> {
   queue: Mutex<VecDeque<LoopEvent<E>>>,

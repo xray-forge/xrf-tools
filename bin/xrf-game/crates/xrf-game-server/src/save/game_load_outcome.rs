@@ -1,7 +1,7 @@
 use crate::save::game_save_load_report::GameSaveLoadReport;
 
-/// What a load did with the save it read: put it in place of the game played, or opened it from its spawn as a new
-/// session, whose opening goes on after the answer and logs what the load says of it.
+/// Outcome of a load: restored into the running game, or opening from its spawn as a new session. The answer does not
+/// wait for the opening, which logs its own result.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum GameLoadOutcome {
   Loaded(GameSaveLoadReport),
@@ -12,8 +12,7 @@ pub(crate) enum GameLoadOutcome {
 }
 
 impl GameLoadOutcome {
-  /// Describes the load as a console answer's lines: what was done first, as a toast shows it alone, then what the load
-  /// says of it.
+  /// Describes the load in console lines. The first line says what was done, and a toast shows only that line.
   pub(crate) fn describe(&self) -> Vec<String> {
     match self {
       Self::Loaded(loaded) => loaded.describe(),

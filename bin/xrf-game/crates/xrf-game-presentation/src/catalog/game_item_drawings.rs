@@ -8,14 +8,15 @@ use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::render::game_icon_drawer::GameIconDrawer;
 
-/// Draws items' pictures from models, each as its configs say. Slow work for a worker thread, never the main
-/// one: it waits for the renderer to draw each not kept from before.
+/// Draws items' pictures from models as their configs say.
+///
+/// It belongs on a worker thread, since it waits for the renderer to draw each picture that is not cached.
 pub(crate) struct GameItemDrawings {
   pub(crate) catalog: Arc<GameItemCatalog>,
   pub(crate) files: ModelFiles,
   pub(crate) drawer: Arc<GameIconDrawer>,
   pub(crate) quality: IconQuality,
-  /// The shaders the renderer draws by (`GameIconDrawer::hash_shaders`).
+  /// Hash of the shaders the renderer draws with (`GameIconDrawer::hash_shaders`).
   pub(crate) shaders: [u8; 16],
 }
 
@@ -24,8 +25,8 @@ impl GameItemDrawings {
   ///
   /// # Errors
   ///
-  /// Returns an error when the catalog lists no such item, its configs keep it from being drawn, its model does not
-  /// read or shows nothing, or the renderer cannot draw.
+  /// Returns an error when the catalog lists no such item, its configs forbid drawing it, its model does not read or
+  /// shows nothing, or the renderer cannot draw.
   pub(crate) fn draw(&self, section: &str) -> XrfResult<OverlayImage> {
     let GameCatalogItem { item, render, .. } = self
       .catalog

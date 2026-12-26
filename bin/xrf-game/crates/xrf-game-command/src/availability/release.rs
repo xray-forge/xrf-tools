@@ -2,8 +2,7 @@ use crate::availability::command_availability::CommandAvailability;
 use crate::availability::command_availability_marker::CommandAvailabilityMarker;
 use crate::availability::command_availability_seal::CommandAvailabilitySeal;
 
-/// A command every run holds, release included (`type Availability = Release;`): one the game's menu, its windows and
-/// the player's keys may send.
+/// Marker of a command that every run holds, which the game's menu, windows and player keys may send.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Release;
 

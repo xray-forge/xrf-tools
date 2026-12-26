@@ -1,17 +1,16 @@
-/// Stage the game's flow stands at.
+/// Stage of the game's flow.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum GameFlowStage {
-  /// No game runs and none loads: a run showing the game shows its menu.
+  /// No game runs or loads.
   Menu,
-  /// A load holds the game: it opens, changes levels or takes a save, or a run showing it has not yet released its view
-  /// of the load.
+  /// A load holds the game: it opens, changes levels or restores a save, or the load's view is not released yet.
   Loading,
-  /// A game is played, on through a seamless level change too.
+  /// A game is played, also during a seamless level change.
   Playing,
 }
 
 impl GameFlowStage {
-  /// Returns the name the status read and the bridge's `flow` wait give it.
+  /// Returns the name used by the status read and the bridge's `flow` wait.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::Menu => "menu",

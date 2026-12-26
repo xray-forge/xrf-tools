@@ -1,18 +1,17 @@
 use crate::hud::ui_crosshair::UiCrosshair;
 use crate::hud::ui_hud::UiHud;
 
-/// Paints a [`UiHud`] into a lent `egui::Ui`, under whatever else its host paints; clicks pass through it.
+/// Painter of a [`UiHud`] into the host's `egui::Ui`, under everything else the host paints; clicks pass through.
 pub struct UiHudView;
 
 impl UiHudView {
-  /// Readout text size in points, larger than a tool's readouts so it reads at a glance.
+  /// Readout text size in points, larger than in the tools, so it reads at a glance.
   const READOUT_SIZE: f32 = 18.0;
 
   /// Bar size in points.
   const BAR_SIZE: egui::Vec2 = egui::vec2(160.0, 8.0);
 
-  /// Paints `hud` over `ui`: its readout bottom right above `below`, what the host keeps there when it keeps any, its
-  /// condition bottom left and its quick slots bottom centre.
+  /// Paints `hud` over `ui`, with the readout above `below`, the rect of the host's block at the bottom right.
   pub fn show(ui: &egui::Ui, hud: &UiHud, below: Option<egui::Rect>) {
     if let Some(crosshair) = hud.crosshair {
       Self::show_crosshair(ui, crosshair);
@@ -59,7 +58,7 @@ impl UiHudView {
       });
   }
 
-  /// Paints the lasting effects bottom left, one a line, over the condition bars, each a name, its fill and its mark.
+  /// Paints the lasting effects at the bottom left, one a line, above the condition bars with their names and marks.
   fn show_condition(ui: &egui::Ui, hud: &UiHud) {
     let screen: egui::Rect = ui.ctx().content_rect();
     let text = |text: &str, color: egui::Color32| {
@@ -109,8 +108,7 @@ impl UiHudView {
       });
   }
 
-  /// Paints the quick slots in a row bottom centre, each a framed cell of its text, as X-Ray's HUD lays its quick slot
-  /// cells out under the view.
+  /// Paints the quick slots as framed cells in a row at the bottom centre, as X-Ray's HUD does.
   fn show_quick(ui: &egui::Ui, hud: &UiHud) {
     let screen: egui::Rect = ui.ctx().content_rect();
 
@@ -143,8 +141,9 @@ impl UiHudView {
       });
   }
 
-  /// Paints `crosshair` at the screen's centre in one-pixel lines, as `CHUDCrosshair::OnRender` draws its line list:
-  /// arms below, above, right and left of the centre, then the dot, a pixel wide.
+  /// Paints `crosshair` at the screen's centre in one-pixel lines, as `CHUDCrosshair::OnRender` does.
+  ///
+  /// The arms go below, above, right and left of the centre, then the dot.
   fn show_crosshair(ui: &egui::Ui, crosshair: UiCrosshair) {
     let screen: egui::Rect = ui.ctx().content_rect();
     let pixel: f32 = 1.0 / ui.ctx().pixels_per_point();

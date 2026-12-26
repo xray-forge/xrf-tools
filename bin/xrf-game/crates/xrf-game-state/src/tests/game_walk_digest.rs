@@ -1,5 +1,4 @@
-//! Tripwires of a repeatable step: the walk on the physics reaches the same digests and state every time, its systems
-//! timed or not, and the digest tells two states apart.
+//! The walk on the physics repeats exactly, timed or not, and the digest tells two states apart.
 
 use std::time::Duration;
 
@@ -15,8 +14,7 @@ use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_state::GameState;
 use crate::state::game_system::GameSystem;
 
-/// Replay tripwire on foot: a walk over a floor with physics stepped every tick reaches the same digests and
-/// state every time. Non-repeating physics, wall clock reads, hash map order or unseeded randomness break it.
+/// Breaks on non-repeating physics, wall clock reads, hash map order or unseeded randomness.
 #[test]
 fn walks_a_recorded_session_on_the_physics_to_the_same_digests_and_state_every_time() {
   let first: Walked = walk();
@@ -24,12 +22,11 @@ fn walks_a_recorded_session_on_the_physics_to_the_same_digests_and_state_every_t
 
   assert_eq!(first.digests.len() as u64, WALK_TICKS / GameStateDigest::INTERVAL);
   assert_eq!(first.digests, second.digests);
-  // The world by its text, as the digest reads it: the walking actor's id in the player's mover remembers its physics
-  // world, so the ids of two worlds never compare equal though they name the same actor.
+  // Compared as text, because actor ids of two physics worlds never compare equal.
   assert_eq!(format!("{:?}", first.world), format!("{:?}", second.world));
   assert!(first.progress == second.progress);
 
-  // The walk went somewhere on its feet, so what repeated is the physics' work, and the state moved between digests.
+  // The player really walked, so the physics repeated, and the state moved between digests.
   let player: Vec3 = first
     .world
     .objects
@@ -43,8 +40,7 @@ fn walks_a_recorded_session_on_the_physics_to_the_same_digests_and_state_every_t
   assert!(first.digests.windows(2).all(|pair| pair[0] != pair[1]));
 }
 
-/// Timed tripwire: the walk stepped with clock-read system spans, as the loop thread steps it, reaches the same digests
-/// and state as an untimed walk, so timing cannot reach what recordings compare.
+/// Timing reads the clock, which must not reach the state.
 #[test]
 fn walks_to_the_same_digests_and_state_with_its_spans_timed_as_untimed() {
   let untimed: Walked = walk();
@@ -68,13 +64,13 @@ fn walks_to_the_same_digests_and_state_with_its_spans_timed_as_untimed() {
   }
 
   assert_eq!(digests, untimed.digests);
-  // The world by its text, its mover's walking actor naming its own physics world.
+  // Compared as text, because the walking actor names its physics world.
   assert_eq!(
     format!("{:?}", stepper.get_state().world),
     format!("{:?}", untimed.world)
   );
   assert!(stepper.get_state().progress == untimed.progress);
-  // The walk's movement and physics took time worth reading, so the spans were timed, not skipped.
+  // The spans were really timed.
   let time_of = |system: GameSystem| -> Duration {
     timed[GameState::SYSTEMS
       .iter()
@@ -100,7 +96,7 @@ fn tells_two_states_apart_by_one_value() {
 
   stepper.step([press(MovementAction::Forward, true)]).expect("a step");
 
-  // The tick aside, the held key alone parts them.
+  // Apart from the tick, only the held key differs.
   assert_ne!(
     GameStateDigest::of(0, stepper.get_state()),
     GameStateDigest::of(0, walking_stepper().get_state())

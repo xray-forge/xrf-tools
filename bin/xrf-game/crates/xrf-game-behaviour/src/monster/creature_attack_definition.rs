@@ -8,19 +8,21 @@ use crate::monster::creature_attack_kind::CreatureAttackKind;
 use crate::monster::monster_jump::MonsterJump;
 use crate::monster::monster_strike::MonsterStrike;
 
-/// How creatures of a sort attack with their bodies.
+/// Attacks that creatures of a sort make with their bodies.
 #[derive(Clone, Debug, Default, Definition, PartialEq, Serialize)]
 #[definition(kind = CreatureAttackKind)]
 pub struct CreatureAttackDefinition {
-  /// Its strikes on its feet, each having its turn.
+  /// Strikes made on the ground, used in turn.
   pub strikes: Vec<MonsterStrike>,
-  /// Its leap at a target no strike reaches; without it, it keeps to the ground.
+  /// Leap at a target that no strike reaches; without it, the creature never leaps.
   pub jump: Option<MonsterJump>,
 }
 
 impl CreatureAttackDefinition {
-  /// Reads every attack of `loader` by name. Bounds that leave nothing between them are failures, and an attack of
-  /// neither strikes nor a leap is a warning.
+  /// Reads every attack of `loader` by name.
+  ///
+  /// A range whose greatest value is below its least is a failure, and an attack with neither strikes nor a leap is a
+  /// warning.
   pub fn read_all(loader: &mut DefinitionLoader) -> BTreeMap<String, Arc<Self>> {
     let attacks: BTreeMap<String, Arc<Self>> = loader.read_shared();
 

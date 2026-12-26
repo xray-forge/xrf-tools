@@ -3,12 +3,11 @@ use std::fmt;
 use serde::de::{self, DeserializeOwned, Deserializer, Visitor};
 use serde::forward_to_deserialize_any;
 
-/// The variant names a unit enum's `Deserialize` reads it by, its renames applied, so a choice's values come from the
-/// declaration serde already reads rather than a list beside it.
+/// Reader of the variant names a unit enum's `Deserialize` accepts, with serde's renames applied.
 pub(crate) struct SerdeVariants;
 
 impl SerdeVariants {
-  /// The names serde reads `T` by; none for a type serde reads as no enum.
+  /// Lists the names serde reads `T` by, empty when `T` is not an enum.
   pub(crate) fn list<T: DeserializeOwned>() -> &'static [&'static str] {
     let mut values: &'static [&'static str] = &[];
     let _read: Result<T, VariantsNoted> = T::deserialize(VariantProbe { values: &mut values });
@@ -17,7 +16,7 @@ impl SerdeVariants {
   }
 }
 
-/// A deserializer reading no value, which notes the variant names an enum asks it for.
+/// Deserializer that reads no value and stores the variant names an enum requests.
 struct VariantProbe<'a> {
   values: &'a mut &'static [&'static str],
 }
@@ -46,7 +45,7 @@ impl<'de> Deserializer<'de> for VariantProbe<'_> {
   }
 }
 
-/// How [`VariantProbe`] ends every read: it reads no value, once the names are noted or none were asked for.
+/// Error that ends every [`VariantProbe`] read.
 #[derive(Debug)]
 struct VariantsNoted;
 

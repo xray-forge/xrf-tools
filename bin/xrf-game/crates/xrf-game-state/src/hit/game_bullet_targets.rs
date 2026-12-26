@@ -10,8 +10,8 @@ use xrf_math::glam::{Mat4, Vec3};
 use crate::body::creature_poser::CreaturePoser;
 use crate::body::fallen_poses::FallenPoses;
 
-/// The bodies bullets meet at a tick: every online creature with a body, posed as [`CreaturePoser`] tells, only once a
-/// line passes within its bind pose's reach.
+/// Bodies bullets can hit at a tick: every online creature with a body, posed by [`CreaturePoser`] only when a line
+/// passes within reach of its bind pose.
 pub(crate) struct GameBulletTargets<'a> {
   pub(crate) poser: CreaturePoser<'a>,
   pub(crate) body_models: &'a BodyModelCache,
@@ -56,7 +56,7 @@ impl BulletTargets for GameBulletTargets<'_> {
 }
 
 impl GameBulletTargets<'_> {
-  /// Whether `ray` passes within `reach` of `center`.
+  /// Returns whether `ray` passes within `reach` of `center`.
   fn is_within(ray: BodyRay, center: Vec3, reach: f32) -> bool {
     let BodyRay {
       start,
@@ -68,7 +68,7 @@ impl GameBulletTargets<'_> {
     (start + direction * along).distance_squared(center) <= reach * reach
   }
 
-  /// The bone shapes of creature `id` the ray meets.
+  /// Returns the bone shapes of creature `id` that `ray` hits.
   fn cast_creature(&self, id: ObjectId, body: &CreatureBody, ray: BodyRay) -> Vec<BodyRayHit> {
     let down: Option<&Knockdown> = self.knockdowns.get(id);
     let lying: Option<&Arc<[Mat4]>> = down

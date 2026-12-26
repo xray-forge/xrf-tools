@@ -4,41 +4,41 @@ use xrf_game_definition::Definition;
 
 use crate::definition::hit_immunities_kind::HitImmunitiesKind;
 
-/// What the power of a hit is multiplied by, by the hit's kind: 1 takes it whole, 0 not at all. xray16: `CHitImmunity`.
+/// Factors on the power of a hit, by the kind of the hit: 1 takes it whole, 0 not at all. xray16: `CHitImmunity`.
 #[derive(Clone, Copy, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = HitImmunitiesKind)]
 pub struct HitImmunities {
-  /// For fire.
+  /// Factor for fire.
   #[field(default = 1.0, min = 0)]
   pub burn: f32,
-  /// For electricity.
+  /// Factor for electricity.
   #[field(default = 1.0, min = 0)]
   pub shock: f32,
-  /// For acid and gas.
+  /// Factor for acid and gas.
   #[field(default = 1.0, min = 0)]
   pub chemical_burn: f32,
-  /// For radiation.
+  /// Factor for radiation.
   #[field(default = 1.0, min = 0)]
   pub radiation: f32,
-  /// For what harms the mind.
+  /// Factor for psychic hits.
   #[field(default = 1.0, min = 0)]
   pub telepatic: f32,
-  /// For claws, teeth and blades.
+  /// Factor for claws, teeth and blades.
   #[field(default = 1.0, min = 0)]
   pub wound: f32,
-  /// For bullets.
+  /// Factor for bullets.
   #[field(default = 1.0, min = 0)]
   pub fire_wound: f32,
-  /// For blows and falls.
+  /// Factor for blows and falls.
   #[field(default = 1.0, min = 0)]
   pub strike: f32,
-  /// For explosions.
+  /// Factor for explosions.
   #[field(default = 1.0, min = 0)]
   pub explosion: f32,
 }
 
 impl Default for HitImmunities {
-  /// Taking every kind whole.
+  /// Creates factors that take every kind of hit in full.
   fn default() -> Self {
     Self {
       burn: 1.0,
@@ -55,7 +55,7 @@ impl Default for HitImmunities {
 }
 
 impl HitImmunities {
-  /// Returns what the power of a hit of `kind` is multiplied by.
+  /// Returns the factor on the power of a hit of `kind`.
   pub fn get(&self, kind: HitKind) -> f32 {
     match kind {
       HitKind::Burn | HitKind::LightBurn => self.burn,
@@ -70,7 +70,7 @@ impl HitImmunities {
     }
   }
 
-  /// Returns every immunity by its field.
+  /// Returns every factor with its field.
   pub fn list(&self) -> [(&'static str, f32); 9] {
     [
       ("burn", self.burn),

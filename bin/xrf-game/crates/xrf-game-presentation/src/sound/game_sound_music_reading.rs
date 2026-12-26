@@ -3,25 +3,24 @@ use std::time::Duration;
 use serde::Serialize;
 use xrf_world::WorldSoundMusicReport;
 
-/// Where a level's music stands as agents read it, its times named with their units, as [`WorldSoundMusicReport`]
-/// keeps them.
+/// Level music for agents, from [`WorldSoundMusicReport`].
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameSoundMusicReading<'a> {
-  /// The track playing, by its entry's name; null between tracks.
+  /// Name of the playing track; null between tracks.
   pub(crate) track: Option<&'a str>,
-  /// Milliseconds it has played.
+  /// Milliseconds the track has played.
   #[serde(with = "xrf_units::duration_ms")]
   pub(crate) position_ms: Duration,
-  /// Milliseconds it plays, nought between tracks.
+  /// Length of the track in milliseconds; zero between tracks.
   #[serde(with = "xrf_units::duration_ms")]
   pub(crate) length_ms: Duration,
-  /// Level milliseconds until the next pick, zero while a track plays.
+  /// Level milliseconds until the next pick; zero while a track plays.
   #[serde(with = "xrf_units::duration_ms")]
   pub(crate) wait_ms: Duration,
-  /// The track played by hand in place of the schedule; null while the schedule picks.
+  /// Track picked by hand; null while the schedule picks.
   pub(crate) chosen: Option<&'a str>,
-  /// Every track the level has, by name, sorted.
+  /// Names of the level's tracks, sorted.
   pub(crate) tracks: &'a [String],
 }
 

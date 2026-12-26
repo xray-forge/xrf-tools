@@ -12,20 +12,20 @@ use crate::body::creature_body::CreatureBody;
 use crate::model::body_model::BodyModel;
 use crate::model::body_model_cache::BodyModelCache;
 
-/// Creature bodies, a game loop system: gives every online creature the body model of the visual its record names,
-/// read through the cache the first time a visual is worn, so one spawned in play is hit as one placed at the start.
-/// A creature that names no visual, or whose visual's skeleton does not read, has its reason kept and said at warning
-/// level instead, never left silently unhittable; it is tried again once it comes back online. A creature with a body
-/// changing its visual online is given the new one's set.
+/// Loop system that gives every online creature the body model of the visual its record names.
+///
+/// A model is read through the cache when a creature first wears its visual. A creature without a visual, or whose
+/// visual's skeleton cannot be read, has no body and cannot be hit. The reason is kept and logged as a warning, and the
+/// creature is tried again when it next comes online. A change of visual gives an online creature a new body.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct CreatureBodies {
   bodies: Store<CreatureBody, Online>,
-  /// Why each online creature without a body has none.
+  /// Reason why each online creature without a body has none.
   missing: Store<String, Online>,
 }
 
 impl CreatureBodies {
-  /// Returns creature `id`'s body; `None` for one offline, not a creature or without one.
+  /// Returns the body of creature `id`, or `None` for an object that is offline, no creature or without a body.
   pub fn get(&self, id: ObjectId) -> Option<&CreatureBody> {
     self.bodies.get(id)
   }
@@ -34,13 +34,13 @@ impl CreatureBodies {
     &self.bodies
   }
 
-  /// Returns why each online creature without a body has none.
+  /// Returns the reason for each online creature without a body.
   pub fn get_missing(&self) -> &Store<String, Online> {
     &self.missing
   }
 
-  /// Creature `id`'s body from the visual its record names; why it has none when it names none or the visual's
-  /// skeleton does not read.
+  /// Creates the body of creature `id` from the visual its record names. Fails with the reason when it names none or
+  /// the visual's skeleton cannot be read.
   fn attach(id: ObjectId, objects: &ObjectRegistry, models: &mut BodyModelCache) -> Result<CreatureBody, String> {
     let visual: &ObjectVisual = objects
       .get_visuals()
@@ -59,7 +59,8 @@ impl CreatureBodies {
     })
   }
 
-  /// Whether creature `id` needs its body read: it has none and no kept reason, or wears another visual than its body.
+  /// Returns whether creature `id` needs its body read: it has neither a body nor a kept reason, or it wears another
+  /// visual.
   fn needs_body(&self, id: ObjectId, objects: &ObjectRegistry) -> bool {
     match self.bodies.get(id) {
       Some(body) => objects
@@ -72,7 +73,7 @@ impl CreatureBodies {
 }
 
 impl LoopSystem for CreatureBodies {
-  /// No external commands: creatures coming online give their bodies.
+  /// The system takes no commands. Creatures that come online get their bodies in its step.
   type Command = Infallible;
   type Error = Infallible;
   type CommandContext<'a> = ();
@@ -83,7 +84,7 @@ impl LoopSystem for CreatureBodies {
     match command {}
   }
 
-  /// Gives each online creature without a body, or wearing a new visual, its body, in id order.
+  /// Gives a body to each online creature without one or with a new visual, in id order.
   fn step(
     &mut self,
     time: &LoopTime,
@@ -109,7 +110,7 @@ impl LoopSystem for CreatureBodies {
     Ok(())
   }
 
-  /// Drops the bodies and kept reasons of creatures released or taken offline.
+  /// Removes the bodies and kept reasons of creatures that were released or went offline.
   fn apply_deferred(&mut self, lifecycle: &ObjectLifecycle) {
     let Self { bodies, missing } = self;
 

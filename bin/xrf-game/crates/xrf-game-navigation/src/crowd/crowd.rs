@@ -9,27 +9,29 @@ use crate::crowd::crowd_stance::CrowdStance;
 use crate::goal::move_status::MoveStatus;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
 
-/// Every living online creature where it stood as the tick began, by the cell of the level's plane it stood in (Detour
-/// `dtProximityGrid`): who is near a point is found by looking at the cells round it, not at everyone. Gathered anew
-/// each tick before anyone moves and never saved.
+/// Living online creatures on their feet as they stood when the tick began, sorted by cell of the level's plane (Detour
+/// `dtProximityGrid`).
+///
+/// A search for bodies near a point looks only at the cells around it. The crowd is gathered each tick before anyone
+/// moves, and never saved.
 #[derive(Clone, Debug, Default)]
 pub struct Crowd {
-  /// In id order.
+  /// Bodies in id order.
   bodies: Vec<CrowdBody>,
-  /// In cell order, a cell's in id order.
+  /// Cells in order, and the bodies of one in id order.
   cells: Vec<CrowdCell>,
   /// Radius in metres of the widest body.
   widest: f32,
 }
 
 impl Crowd {
-  /// Side of a cell in metres: the reach creatures look round themselves for others, so that takes nine cells.
+  /// Side of a cell in metres: the distance within which creatures avoid others, so a search takes nine cells.
   const CELL_SIZE: f32 = 6.0;
 
   /// Height in metres between two bodies past which they stand on different floors.
   const FLOOR_HEIGHT: f32 = 2.0;
 
-  /// Makes the crowd `members`, given in id order, as they stand in `context`.
+  /// Gathers `members`, given in id order, as they stand in `context`.
   pub fn gather(&mut self, members: impl Iterator<Item = CrowdMember>, context: CrowdContext<'_>) {
     self.bodies.clear();
     self
@@ -47,7 +49,7 @@ impl Crowd {
     self.widest = self.bodies.iter().fold(0.0, |widest, body| widest.max(body.radius));
   }
 
-  /// Returns creature `id`'s body; `None` for one not in the crowd.
+  /// Returns the body of creature `id`, or `None` for one not in the crowd.
   pub fn get(&self, id: ObjectId) -> Option<&CrowdBody> {
     self
       .bodies
@@ -56,8 +58,8 @@ impl Crowd {
       .map(|index| &self.bodies[index])
   }
 
-  /// Returns the bodies whose middle is within `reach` metres of `position` in the level's plane on its floor, in the
-  /// order of their cells.
+  /// Returns the bodies on the floor of `position` whose middle is within `reach` metres of it in the level's plane, in
+  /// the order of their cells.
   pub fn find_near(&self, position: Vec3, reach: f32) -> impl Iterator<Item = &CrowdBody> {
     let rows: [i32; 2] = [Self::find_cell(position.z - reach), Self::find_cell(position.z + reach)];
 
@@ -79,15 +81,15 @@ impl Crowd {
       })
   }
 
-  /// Returns the bodies whose sides are within `gap` metres of a body of `radius` at `position` in the level's plane on
-  /// its floor, in the order of their cells.
+  /// Returns the bodies on the floor of `position` whose sides are within `gap` metres of a body of `radius` there, in
+  /// the order of their cells.
   pub fn find_beside(&self, position: Vec3, radius: f32, gap: f32) -> impl Iterator<Item = &CrowdBody> {
     self
       .find_near(position, radius + gap + self.widest)
       .filter(move |body| (body.position - position).with_y(0.0).length() <= radius + gap + body.radius)
   }
 
-  /// Returns the nodes that still bodies stand on.
+  /// Returns the nodes under still bodies.
   pub(crate) fn find_occupied_nodes(&self) -> HashSet<u32> {
     self
       .bodies
@@ -97,7 +99,7 @@ impl Crowd {
       .collect()
   }
 
-  /// Returns the body of `member` as it stands in `context`; `None` for one no longer there.
+  /// Returns the body of `member` as it stands in `context`, or `None` for one no longer there.
   fn find_body_of(member: CrowdMember, context: CrowdContext<'_>) -> Option<CrowdBody> {
     let CrowdMember {
       id,
@@ -133,17 +135,17 @@ impl Crowd {
     })
   }
 
-  /// Returns the cell along one axis that `coordinate` lies in.
+  /// Returns the index along one axis of the cell `coordinate` lies in.
   fn find_cell(coordinate: f32) -> i32 {
     (coordinate / Self::CELL_SIZE).floor() as i32
   }
 }
 
-/// A body's place among the crowd's cells.
+/// Cell of a body in the crowd.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 struct CrowdCell {
   column: i32,
   row: i32,
-  /// The body's place among the crowd's.
+  /// Index of the body in the crowd's bodies.
   index: usize,
 }

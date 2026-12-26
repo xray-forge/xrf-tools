@@ -4,7 +4,7 @@ use syn::{Data, DataEnum, DeriveInput, Error, Fields, LitStr};
 
 use crate::definition_help::read_help;
 
-/// Expands `#[derive(DefinitionChoice)]`: an enum of plain variants reads from one word each.
+/// Expands `#[derive(DefinitionChoice)]`: an enum of plain variants, each read from one word.
 pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   let model: TokenStream = quote!(::xrf_game_definition);
   let name: &Ident = &input.ident;
@@ -47,7 +47,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   })
 }
 
-/// Writes a variant's name as definition files write names: `HasDuration` as `has_duration`.
+/// Returns a variant's name in snake case: `has_duration` for `HasDuration`.
 fn format_snake_case(name: &str) -> String {
   let mut word: String = String::with_capacity(name.len());
 

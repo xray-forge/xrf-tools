@@ -6,7 +6,6 @@ use crate::saves::ui_saves_row::UiSavesRow;
 use crate::saves::ui_saves_view::UiSavesView;
 use crate::tests::fixtures;
 
-/// Creates the window listing one save that reads, offering saving when `can_save`.
 fn create_saves(can_save: bool) -> RefCell<UiSaves> {
   let mut saves: UiSaves = UiSaves::default();
 
@@ -16,7 +15,6 @@ fn create_saves(can_save: bool) -> RefCell<UiSaves> {
   RefCell::new(saves)
 }
 
-/// Shows `saves` and takes what this build asked.
 fn show(saves: &RefCell<UiSaves>) -> impl Fn(&egui::Ui) -> Vec<UiSavesAction> + '_ {
   |ui: &egui::Ui| {
     let mut saves = saves.borrow_mut();
@@ -26,7 +24,6 @@ fn show(saves: &RefCell<UiSaves>) -> impl Fn(&egui::Ui) -> Vec<UiSavesAction> + 
   }
 }
 
-/// A save is loaded by its row's button, and Back leaves the window.
 #[test]
 fn loads_a_save_listed_and_goes_back() {
   let saves: RefCell<UiSaves> = create_saves(true);
@@ -38,7 +35,6 @@ fn loads_a_save_listed_and_goes_back() {
   assert_eq!(fixtures::click(show(&saves), "Back"), [UiSavesAction::Back]);
 }
 
-/// A deletion asks its confirm in the row first; No cancels it, Yes asks it.
 #[test]
 fn deletes_a_save_only_once_confirmed() {
   let saves: RefCell<UiSaves> = create_saves(true);
@@ -57,8 +53,6 @@ fn deletes_a_save_only_once_confirmed() {
   assert_eq!(saves.borrow().get_deleting(), None);
 }
 
-/// A new save takes the name typed, trimmed, only while a game is played; a listing dropping a save drops its
-/// confirm.
 #[test]
 fn saves_under_the_name_typed_while_a_game_is_played() {
   let saves: RefCell<UiSaves> = create_saves(true);

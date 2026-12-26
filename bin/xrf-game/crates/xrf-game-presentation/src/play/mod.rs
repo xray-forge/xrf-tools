@@ -1,6 +1,4 @@
-//! The play cycle on the main thread: the flow between no game, the menu, a load and a game played, the running game
-//! and the levels its view holds, the window's first show, the cursor, the frame loop over the layers and its timing,
-//! and how play ended.
+//! Play cycle on the main thread: the flow, the running game with its levels, the frame loop and its timing.
 
 pub(crate) mod game_arrival_preload;
 pub(crate) mod game_cursor;

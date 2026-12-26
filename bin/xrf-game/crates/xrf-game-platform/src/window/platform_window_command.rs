@@ -1,7 +1,7 @@
 use crate::window::platform_size::PlatformSize;
 use crate::window::platform_window_mode::PlatformWindowMode;
 
-/// Window command from the game.
+/// Command to the game window.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PlatformWindowCommand {
   /// Shows and raises the initially hidden window.

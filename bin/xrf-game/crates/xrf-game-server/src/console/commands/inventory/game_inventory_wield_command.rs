@@ -7,7 +7,7 @@ use crate::console::commands::inventory::game_inventory_commands::GameInventoryC
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `inventory wield` takes: the slot, and the owner wielding it.
+/// Arguments of `inventory wield`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryWieldArguments {
   /// The slot to take in hand by its number, put away when in hand already; 0 puts everything away
@@ -16,9 +16,8 @@ pub(crate) struct GameInventoryWieldArguments {
   pub(crate) owner: Option<u64>,
 }
 
-/// `inventory wield <slot> [owner]`, a verb of the inventory group and the slot keys' act (`CInventory::Action`'s
-/// `kWPN_1` to `kWPN_6`): takes a slot's item in hand, or puts it away, through the loop, recorded and refused during
-/// replays.
+/// `inventory wield <slot> [owner]`, the action of the slot keys (`kWPN_1` to `kWPN_6` in `CInventory::Action`): takes
+/// a slot's item in hand, or puts it away. Goes through the loop, so it is recorded, and refused during replays.
 pub(crate) struct GameInventoryWieldCommand;
 
 impl CommandDeclaration for GameInventoryWieldCommand {

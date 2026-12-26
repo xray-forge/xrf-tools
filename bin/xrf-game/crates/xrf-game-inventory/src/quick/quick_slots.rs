@@ -1,29 +1,29 @@
 use xrf_game_archive::Archived;
 
-/// An owner's quick slots, X-Ray's `g_quick_use_slots` (console `slot_0` to `slot_3`, saved with the actor), numbered
-/// from 1 as their keys `quick_use_1` to `quick_use_4` are: the item section each names, which its key uses one of. A
-/// slot names a section, not an item, so it outlives the items it uses and shows a count of none when none is carried.
+/// Quick slots of an owner, X-Ray's `g_quick_use_slots` (console `slot_0` to `slot_3`, saved with the actor).
+///
+/// Each slot names an item section, and its key (`quick_use_1` to `quick_use_4`) uses one item of it. The slot keeps
+/// the section after its last item is used, and then shows a count of none.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
 pub struct QuickSlots {
   pub sections: [Option<String>; Self::COUNT],
 }
 
 impl QuickSlots {
-  /// How many an owner has, `quick_use_1` to `quick_use_4`.
+  /// Number of quick slots, `quick_use_1` to `quick_use_4`.
   pub const COUNT: usize = 4;
 
-  /// Returns the section quick slot `slot` names, numbered from 1 as its key; `None` for an empty slot or one that is
-  /// not.
+  /// Returns the section in quick slot `slot`, numbered from 1, or `None` for an empty or unknown slot.
   pub fn get(&self, slot: u8) -> Option<&str> {
     self.sections.get(Self::find_index(slot)?)?.as_deref()
   }
 
-  /// Returns the place in `sections` of quick slot `slot`, numbered from 1; `None` for 0 or one past the last.
+  /// Returns the index in `sections` of quick slot `slot`, numbered from 1, or `None` for an unknown slot.
   pub fn find_index(slot: u8) -> Option<usize> {
     usize::from(slot).checked_sub(1).filter(|index| *index < Self::COUNT)
   }
 
-  /// Returns whether no slot names a section.
+  /// Returns whether every slot is empty.
   pub fn is_empty(&self) -> bool {
     self.sections.iter().all(Option::is_none)
   }

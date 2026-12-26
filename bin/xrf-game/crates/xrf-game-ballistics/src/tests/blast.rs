@@ -1,4 +1,4 @@
-//! Sets blasts off by bodies near and far, in the open and behind walls.
+//! Sets off blasts near and far, in the open and behind walls.
 
 use xrf_game_config::ConfigFile;
 use xrf_game_contract::{Hit, HitKind};
@@ -34,7 +34,6 @@ fn target(index: u32, feet: Vec3) -> BlastTarget {
   }
 }
 
-/// Sets a grenade off at the origin of `level` and returns its hits on bodies standing at `feet`.
 fn explode(level: &Level, feet: &[Vec3]) -> Vec<Hit> {
   let physics: PhysicsWorld = level.build();
   let targets: Vec<BlastTarget> = (1..).zip(feet).map(|(index, feet)| target(index, *feet)).collect();

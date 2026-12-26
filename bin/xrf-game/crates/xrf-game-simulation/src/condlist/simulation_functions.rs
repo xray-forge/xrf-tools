@@ -5,29 +5,30 @@ use xrf_game_hooks::{HookKind, HookListing};
 
 use crate::condlist::simulation_info_portions::SimulationInfoPortions;
 
-/// Condlist condition function (`=name(a:b)`, `!name(a:b)`): whether it holds for the info portions and parameters.
+/// Condition function of a condlist (`=name(a:b)`, `!name(a:b)`), which takes the info portions and its parameters.
 pub type SimulationCondition = dyn Fn(&SimulationInfoPortions, &[String]) -> bool + Send + Sync;
 
-/// Condlist condition functions by name, like X-Ray's `xr_conditions[name]`, which mod scripts add or replace before
-/// the game starts. None are implemented yet: an unknown condition returns false where X-Ray aborts. Effects will be
-/// `xr_effects.<name>` entries once picks run them.
+/// Condition functions of condlists by name, X-Ray's `xr_conditions[name]`, which mod scripts add or replace before the
+/// game starts.
+///
+/// None is implemented yet. An unknown condition returns false, where X-Ray aborts.
 #[derive(Clone, Default)]
 pub struct SimulationFunctions {
   conditions: BTreeMap<String, Arc<SimulationCondition>>,
 }
 
 impl SimulationFunctions {
-  /// Sets condition `name` to `condition`, returning the one it held, for wrapping.
+  /// Sets condition `name` to `condition` and returns the earlier one, so it can be wrapped.
   pub fn set_condition(&mut self, name: &str, condition: Arc<SimulationCondition>) -> Option<Arc<SimulationCondition>> {
     self.conditions.insert(String::from(name), condition)
   }
 
-  /// Returns condition `name`, if set.
+  /// Returns condition `name`, if it is set.
   pub fn find_condition(&self, name: &str) -> Option<&SimulationCondition> {
     self.conditions.get(name).map(|condition| &**condition)
   }
 
-  /// Lists every condition set, by its script name (`xr_conditions.<name>`) in name order; none is a default.
+  /// Lists every condition by its script name (`xr_conditions.<name>`), in name order. None is a default.
   pub fn list(&self) -> Vec<HookListing> {
     self
       .conditions
@@ -42,7 +43,7 @@ impl SimulationFunctions {
 }
 
 impl std::fmt::Debug for SimulationFunctions {
-  /// Formats the condition names, without the functions.
+  /// Formats the names of the conditions.
   fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
     formatter.debug_set().entries(self.conditions.keys()).finish()
   }

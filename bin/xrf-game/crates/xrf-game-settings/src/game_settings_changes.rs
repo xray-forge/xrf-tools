@@ -2,8 +2,7 @@ use xrf_collections::BTreeSet;
 
 use crate::game_settings_group::GameSettingsGroup;
 
-/// Settings changed since the last take, by group, so each game part applies only what it reads; the window applies
-/// none until reopened.
+/// Groups with settings changed since the last take, so each part of the game applies only its groups.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GameSettingsChanges {
   groups: BTreeSet<GameSettingsGroup>,

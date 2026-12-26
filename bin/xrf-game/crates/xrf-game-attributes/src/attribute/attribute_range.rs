@@ -1,4 +1,4 @@
-/// The values an attribute's current value is held to.
+/// Range of an attribute's current value.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AttributeRange {
   pub min: f32,
@@ -6,10 +6,10 @@ pub struct AttributeRange {
 }
 
 impl AttributeRange {
-  /// From 0 to 1, a share.
+  /// Share from 0 to 1.
   pub const SHARE: Self = Self { min: 0.0, max: 1.0 };
 
-  /// From 0 up, a rate or a factor no modifier may turn negative.
+  /// Rate or factor that no modifier may make negative.
   pub const NON_NEGATIVE: Self = Self {
     min: 0.0,
     max: f32::MAX,
@@ -21,7 +21,7 @@ impl AttributeRange {
     max: f32::MAX,
   };
 
-  /// Returns `value` held to the range.
+  /// Returns `value` limited to the range.
   pub fn clamp(self, value: f32) -> f32 {
     value.clamp(self.min, self.max)
   }

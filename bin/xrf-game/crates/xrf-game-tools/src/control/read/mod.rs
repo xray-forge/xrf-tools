@@ -1,5 +1,4 @@
-//! The reads the control endpoint answers, each declared once: its name, what it answers, what it takes and what it
-//! runs, listed in one place that the game's description and the dispatch of a `read` request both go by.
+//! Reads the control endpoint answers: their declarations and the list that dispatches and describes them.
 
 pub(crate) mod declared;
 pub(crate) mod game_read_declaration;

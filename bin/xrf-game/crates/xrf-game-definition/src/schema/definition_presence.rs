@@ -1,10 +1,10 @@
-/// What a field left out means.
+/// Meaning of a field left out.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DefinitionPresence {
-  /// A failure. A part has none of its own: what it holds decides.
+  /// Failure, except for a part, which is required only when a field it holds is.
   Required,
-  /// Nothing: the field is unset, or its list empty.
+  /// Unset field, or an empty list.
   Optional,
-  /// This text, as though it were written.
+  /// Default text, read as if it were written.
   Default(&'static str),
 }

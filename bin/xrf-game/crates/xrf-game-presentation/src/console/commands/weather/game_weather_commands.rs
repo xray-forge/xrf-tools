@@ -6,15 +6,16 @@ use crate::console::commands::weather::game_weather_list_command::GameWeatherLis
 use crate::console::commands::weather::game_weather_set_command::GameWeatherSetCommand;
 use crate::console::game_console_family::GameConsoleFamily;
 
-/// Console commands for level weather: what plays, what the level offers, and playing cycles or effects by X-Ray
-/// script names. They belong to presentation and are neither recorded nor saved.
+/// Console commands for level weather, naming cycles and effects as X-Ray's scripts do.
+///
+/// They belong to presentation and are neither recorded nor saved.
 pub(crate) struct GameWeatherCommands;
 
 impl GameWeatherCommands {
-  /// The weather group's name: `weather` shows what plays, its verbs list and play.
+  /// Name of the weather group; entered alone, it shows what plays.
   pub(crate) const WEATHER: &'static str = "weather";
 
-  /// Registers weather commands.
+  /// Registers the weather commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     registry.register(ConsoleCommand::of::<GameWeatherCommand>());
     registry.register(ConsoleCommand::of::<GameWeatherListCommand>());

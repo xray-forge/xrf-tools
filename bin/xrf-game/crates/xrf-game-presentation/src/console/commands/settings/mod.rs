@@ -1,5 +1,4 @@
-//! The commands over the settings store, listing and saving the settings and binding keys, declared, and their
-//! registrar.
+//! Settings commands: `settings list`, `settings save` and `bind`, and their registrar.
 
 pub(crate) mod game_bind_command;
 pub(crate) mod game_settings_commands;

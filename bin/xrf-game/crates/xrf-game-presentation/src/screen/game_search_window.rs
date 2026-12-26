@@ -5,13 +5,11 @@ use xrf_game_ui::{UiSearch, UiSearchAction, UiSearchItem};
 
 use crate::screen::game_player_ask::GamePlayerAsk;
 
-/// The search window over the holder's model: `xrf-game-ui`'s model of a holder searched beside the player's
-/// inventory, and what each click asks of the game.
+/// Conversion between a searched holder's model and `xrf-game-ui`'s search window.
 pub(crate) struct GameSearchWindow;
 
 impl GameSearchWindow {
-  /// The window searching `searchable` beside the player's `inventory`: the holder's name, the player's weight, and
-  /// both sides' items.
+  /// Creates the window that searches `searchable` beside the player's `inventory`.
   pub(crate) fn create(searchable: &GameSearchModel, inventory: &GameInventoryModel) -> UiSearch {
     UiSearch {
       title: searchable.name.clone(),
@@ -21,7 +19,7 @@ impl GameSearchWindow {
         .iter()
         .map(|item| Self::create_item(item, !item.is_kept))
         .collect(),
-      // What the player may keep to itself it may still take.
+      // Items the player cannot give away can still be taken.
       searched: searchable
         .items
         .iter()
@@ -30,7 +28,7 @@ impl GameSearchWindow {
     }
   }
 
-  /// What `action` asks of the player searching `holder`.
+  /// Returns the request of the player searching `holder` for the window's `action`.
   pub(crate) fn read(action: UiSearchAction, holder: ObjectId) -> GamePlayerAsk {
     let holder: u64 = holder.get_raw();
 
@@ -42,7 +40,7 @@ impl GameSearchWindow {
     }))
   }
 
-  /// The row of `item`, offered to the other side where `is_movable`.
+  /// Creates the row of `item`, which can move to the other side when `is_movable`.
   fn create_item(item: &GameItemModel, is_movable: bool) -> UiSearchItem {
     UiSearchItem {
       id: item.id.get_raw(),

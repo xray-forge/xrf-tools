@@ -7,17 +7,18 @@ use png::{Decoder, Reader};
 use serde_json::Value;
 use xrf_game_presentation::GameScreenshotPlace;
 
-/// Screenshot PNG: 8-bit RGBA as read back from the renderer, display-encoded and tagged sRGB, with the metadata JSON
-/// in one UTF-8 `iTXt` chunk under the keyword `xrf-game`, so the file carries it wherever it is copied.
+/// Screenshot PNG: 8-bit RGBA tagged as sRGB, with the metadata JSON in one UTF-8 `iTXt` chunk under the keyword
+/// `xrf-game`.
 pub(crate) struct GameScreenshotPng;
 
 impl GameScreenshotPng {
   /// Keyword of the metadata text chunk.
   pub(crate) const KEYWORD: &'static str = "xrf-game";
 
-  /// Returns the lossless compression level for a shot filed at `place`. Player screenshots are kept, so they use the
-  /// balanced level (13.7 MB for a 4K Zaton frame in 1.7 s); captures are read once, so they use the fast level
-  /// (17.3 MB in 44 ms).
+  /// Returns the lossless compression level for a shot filed at `place`.
+  ///
+  /// Player screenshots are kept, so they use the balanced level (13.7 MB for a 4K Zaton frame in 1.7 s). Captures are
+  /// read once, so they use the fast level (17.3 MB in 44 ms).
   pub(crate) fn get_compression(place: GameScreenshotPlace) -> Compression {
     match place {
       GameScreenshotPlace::Screenshots => Compression::Balanced,
@@ -25,7 +26,7 @@ impl GameScreenshotPng {
     }
   }
 
-  /// Encodes `pixels`, `width` by `height` RGBA, at `compression` with the `metadata` JSON in its text chunk.
+  /// Encodes `pixels`, `width` by `height` RGBA, at `compression` with the `metadata` JSON in the text chunk.
   ///
   /// # Errors
   ///
@@ -69,7 +70,7 @@ impl GameScreenshotPng {
     Ok(png)
   }
 
-  /// Returns the metadata the PNG `bytes` carry under [`Self::KEYWORD`]; `None` when absent or not a PNG.
+  /// Returns the metadata of the PNG `bytes` under [`Self::KEYWORD`], or `None` when absent or not a PNG.
   #[cfg(test)]
   pub(crate) fn read_metadata(bytes: &[u8]) -> Option<Value> {
     let reader: Reader<Cursor<&[u8]>> = Decoder::new(Cursor::new(bytes)).read_info().ok()?;

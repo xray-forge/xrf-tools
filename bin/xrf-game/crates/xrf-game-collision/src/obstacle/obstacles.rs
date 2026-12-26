@@ -13,25 +13,25 @@ use crate::obstacle::obstacle_stand::ObstacleStand;
 use crate::obstacle::obstacles_context::ObstaclesContext;
 use crate::shell::shell_cache::ShellCache;
 
-/// What the player collides with besides the level: an obstacle for every online object that holds a body in X-Ray,
-/// followed from the registry each step before anything moves. A living creature stands in its section's character
-/// form where it stands, moved as it moves; an item or a prop of a shell-holding class, held by none, stands still in
-/// its visual's shell where its record puts it. The player, the dead, those knocked down, held items and objects of no
-/// such class stand as nothing. The bodies live in the level's physics, which no save or digest holds, so they are what
-/// the registry makes them on every step of every run, a loaded one included.
+/// Obstacles the player collides with besides the level, synced from the object registry before anything moves each
+/// step.
+///
+/// A living creature is a kinematic capsule. An item or a prop of a shell-holding class that nothing holds is a static
+/// body in its visual's shell. The player, the dead, those knocked down and held items are not obstacles.
+///
+/// The bodies live in the level's physics, which no save or digest holds, so they always follow from the registry
+/// alone.
 #[derive(Debug, Default)]
 pub struct Obstacles {
-  /// Every object standing as an obstacle, in id order, so bodies are made and removed in an order no step's history
-  /// changes.
+  /// Obstacle entries in id order, so bodies are made and removed in an order that does not depend on earlier steps.
   entries: BTreeMap<ObjectId, ObstacleEntry>,
-  /// Syncs run, marking each entry found standing.
+  /// Number of syncs run, which marks each entry found standing.
   sweeps: u64,
 }
 
 impl Obstacles {
-  /// Classes other than items whose objects hold a physics shell in X-Ray (`CPhysicsShellHolder`): physics,
-  /// destroyable, breakable and skeleton objects, hanging lamps, cars, helicopters, mounted guns and search lights;
-  /// and inventory boxes, which X-Ray leaves without one (owner: the player stops at a box it sees).
+  /// Classes other than items that hold a physics shell in X-Ray (`CPhysicsShellHolder`), and inventory boxes, which
+  /// X-Ray gives none.
   const PROP_CLASSES: &'static [ClsId] = &[
     ClsId::OPhysS,
     ClsId::ODstrS,
@@ -45,8 +45,8 @@ impl Obstacles {
     ClsId::SInvBox,
   ];
 
-  /// Returns the character creature `id` leaves the ground as: its section's form among `creatures`, passing through
-  /// the obstacle it stands as to others; `None` for one of no form.
+  /// Returns the character creature `id` is launched as, passing through its own obstacle, or `None` for one without a
+  /// form.
   pub fn find_character(
     &self,
     creatures: &CreatureShapes,
@@ -58,10 +58,11 @@ impl Obstacles {
     Some(shape.to_character(self.find(id).and_then(|entry| entry.obstacle)))
   }
 
-  /// Makes the obstacles what the registry stands now, in id order: makes those missing, makes again those whose form
-  /// changed, places again those that moved, and sweeps those whose object went offline, was taken or died. An object
-  /// standing as it did costs a few lookups and no allocation. A shell that gives none or a body the world refuses
-  /// stands as nothing until the object's form or place changes.
+  /// Matches the obstacles to the online objects, in id order.
+  ///
+  /// Creates missing bodies, rebuilds those whose form changed, moves those that moved, and removes those whose object
+  /// went offline, was taken or died. A visual without a shell or a body the world refuses is retried only when the
+  /// object's form or place changes.
   pub fn sync(&mut self, context: ObstaclesContext<'_>) {
     let ObstaclesContext {
       objects,
@@ -135,16 +136,16 @@ impl Obstacles {
     });
   }
 
-  /// Takes every obstacle out of `physics`, as a load does before replacing the registry they stand for, so the next
-  /// sync makes them all anew in id order, whatever stood before.
+  /// Removes every obstacle from `physics`, before a load replaces the registry. The next sync makes them anew in id
+  /// order.
   pub fn release(&mut self, physics: &mut PhysicsWorld) {
     for (id, mut entry) in std::mem::take(&mut self.entries) {
       Self::remove(physics, id, entry.obstacle.take());
     }
   }
 
-  /// Reads the shell of every visual an online prop of `objects` wears into `shells`, at once on the current thread
-  /// pool, as a game opens, so its first steps read none.
+  /// Reads the shell of every online prop's visual into `shells` on the current thread pool, so the first steps read
+  /// none.
   pub fn prefetch(objects: &ObjectRegistry, shells: &mut ShellCache) {
     shells.prefetch(
       objects
@@ -155,12 +156,12 @@ impl Obstacles {
     );
   }
 
-  /// Returns what object `id` stands as; `None` for one standing as nothing.
+  /// Returns the obstacle of object `id`, or `None` for one that is no obstacle.
   pub fn find(&self, id: ObjectId) -> Option<&ObstacleEntry> {
     self.entries.get(&id)
   }
 
-  /// Returns the bodies standing within `reach` metres of any of `centers`, in id order.
+  /// Returns the bodies within `reach` metres of any of `centers`, in id order.
   pub fn list_near(&self, centers: &[Vec3], reach: f32) -> Vec<StillBody<'_>> {
     self
       .entries
@@ -176,13 +177,13 @@ impl Obstacles {
       .collect()
   }
 
-  /// Returns how many objects stand as a body in the world.
+  /// Returns the number of objects with a body in the world.
   pub fn count(&self) -> usize {
     self.entries.values().filter(|entry| entry.obstacle.is_some()).count()
   }
 
-  /// What online object `id` stands as now; `None` for one standing as nothing: a creature dead or of a section with
-  /// no form, or an object that is no prop.
+  /// Returns the form and place of online object `id` now, or `None` for one that is no obstacle: neither a prop nor a
+  /// living creature whose section has a form.
   fn find_stand<'a>(
     id: ObjectId,
     objects: &'a ObjectRegistry,
@@ -204,8 +205,8 @@ impl Obstacles {
     })
   }
 
-  /// The visual object `id` stands in as a prop, online or not: an item or an object of a shell-holding class, held by
-  /// none, wearing one; `None` for any other.
+  /// Returns the visual of object `id` when it is a prop, online or not: an item or an object of a shell-holding class
+  /// that nothing holds.
   pub fn find_prop_visual(id: ObjectId, objects: &ObjectRegistry) -> Option<&Arc<str>> {
     if objects.get_parent(id).is_some() || objects.get_creatures().get(id).is_some() {
       return None;
@@ -220,7 +221,7 @@ impl Obstacles {
       .map(|visual| &visual.name)
   }
 
-  /// Makes object `id`'s body of `shape` as `stand` places it; `None`, said once, when the world refuses it.
+  /// Creates the body of object `id` where `stand` places it, or logs why the world refuses it and returns `None`.
   fn create(
     physics: &mut PhysicsWorld,
     id: ObjectId,
@@ -233,7 +234,7 @@ impl Obstacles {
       .ok()
   }
 
-  /// Removes object `id`'s body, if it has one.
+  /// Removes the body of object `id`, if it has one.
   fn remove(physics: &mut PhysicsWorld, id: ObjectId, obstacle: Option<ObstacleId>) {
     if let Some(obstacle) = obstacle
       && let Err(error) = physics.remove_obstacle(obstacle)

@@ -6,7 +6,7 @@ use xrf_game_state::{GameCommand, GameWorldCommand};
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `launch` takes: the creature thrown and how fast.
+/// Arguments of `launch`: the creature and the velocity it is thrown at.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameLaunchArguments {
   /// The online creature's id, as find shows it
@@ -19,8 +19,8 @@ pub(crate) struct GameLaunchArguments {
   pub(crate) forward: Option<f32>,
 }
 
-/// `launch <creature> <up> [forward]`: throws a creature, the player included, off its feet as a jump or a blast does,
-/// through the loop, recorded and refused during replays.
+/// `launch <creature> <up> [forward]`: throws a creature or the player off its feet, as a jump or a blast does. Goes
+/// through the loop, so it is recorded, and refused during replays.
 pub(crate) struct GameLaunchCommand;
 
 impl CommandDeclaration for GameLaunchCommand {

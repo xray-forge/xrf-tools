@@ -1,5 +1,4 @@
-//! Quick slots: a section named in a slot, used through the first item of it with a use left on the belt or in the
-//! ruck, as `CInventory::GetAny` finds it.
+//! Quick slots: the item each one finds and uses.
 
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRegistry};
 
@@ -15,7 +14,6 @@ const WORLD: FixtureWorld = FixtureWorld {
   ground: None,
 };
 
-/// A living actor holding two flasks in its ruck, each of one use and kept once drunk.
 fn holding_two_flasks() -> (ObjectRegistry, TestInventory, ObjectId, [ObjectId; 2]) {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();

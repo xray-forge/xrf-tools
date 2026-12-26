@@ -1,7 +1,8 @@
 use std::time::Duration;
 
-/// Published timing of one part of the tick: name, latest time, and mean and worst over the last window. Latest is
-/// `None` before the first tick; mean and worst before the first window ends.
+/// Published timing of one part of the tick: its latest time, and mean and worst over the last window.
+///
+/// The latest is `None` before the first tick, and mean and worst before the first window ends.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LoopTiming {
   pub name: &'static str,

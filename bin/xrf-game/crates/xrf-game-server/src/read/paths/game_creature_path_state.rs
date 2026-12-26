@@ -1,25 +1,25 @@
 use serde::Serialize;
 
-/// How a creature sent somewhere gets on.
+/// Progress of a creature on its way to a goal.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum GameCreaturePathState {
   /// On its way.
   Walking,
-  /// Standing off a hit, its way kept.
+  /// Stopped by a hit, with its way kept.
   Held,
-  /// Waiting for its first leg to be searched.
+  /// Waiting for the search of its first leg.
   Searching,
-  /// Not getting on for long though its way leads on, as others stand in it.
+  /// Making no progress for a while, as others stand in its way.
   Blocked,
-  /// At its goal, or beside whoever stands on it.
+  /// At its goal, or beside the creature that stands on it.
   Arrived,
   /// No way leads to its goal.
   Failed,
 }
 
 impl GameCreaturePathState {
-  /// Every state in the order they are counted.
+  /// Every state, in the order they are counted.
   pub const ALL: [Self; 6] = [
     Self::Walking,
     Self::Held,
@@ -29,7 +29,7 @@ impl GameCreaturePathState {
     Self::Failed,
   ];
 
-  /// Returns the word the panel and the summary say.
+  /// Returns the name shown by the panel and the summary.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::Walking => "walking",

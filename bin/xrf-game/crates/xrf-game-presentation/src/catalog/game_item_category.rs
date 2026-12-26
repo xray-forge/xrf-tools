@@ -1,10 +1,10 @@
 use xrf_game_inventory::ItemCategory;
 
-/// Which category the item lists and icon looks shared with the editor know an item's own as.
+/// Conversion of the game's item categories to those of the item lists and icon looks shared with the editor.
 pub(crate) struct GameItemCategory;
 
 impl GameItemCategory {
-  /// Returns `category` as those lists and looks name it.
+  /// Returns the shared category of `category`.
   pub(crate) const fn get_listed(category: ItemCategory) -> xrf_item::ItemCategory {
     match category {
       ItemCategory::Artefacts => xrf_item::ItemCategory::Artefacts,

@@ -1,7 +1,4 @@
-//! Screenshots as play asks for them, from console `screenshot`, the screenshot key, the tools' menu bar and the
-//! bridge's captures: what a picture holds, where it is filed, the ask, its answer, and the taker the game is assembled
-//! with, which the developer tools' writer is (`GameScreenshotTaker`). Presentation's, never recorded: a shot works
-//! paused, from a free camera and during replays, in every run.
+//! Screenshots: their kind, location, request, answer and taker. They are never recorded and work in every run.
 
 pub(crate) mod game_screenshot_answer;
 pub(crate) mod game_screenshot_ask;

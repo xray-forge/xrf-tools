@@ -2,7 +2,7 @@ use xrf_game_config::{ConfigFile, SectionNames};
 use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_weapons::WeaponDefinitions;
 
-/// Reads the weapons and rounds `definitions` defines for the sections of `system`, each without an issue.
+/// Reads the weapons and rounds of `definitions` for the sections of `system` and asserts that they have no issue.
 pub fn read_weapon_definitions(system: &ConfigFile, definitions: &str) -> WeaponDefinitions {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
     files: vec![DefinitionSource {

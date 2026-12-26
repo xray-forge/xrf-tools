@@ -1,8 +1,9 @@
-/// A table of game data that state refers to by index, as effects by `EffectId`, which a save names by key: the index
-/// holds only within one game, the key across a table that grew or moved. Its entries are indexed from 0 to its count,
-/// so a save's header can list every key the game knew.
+/// Table of game data that state refers to by index, such as effects by `EffectId`, and a save by key.
+///
+/// An index is valid within one game only, while a key survives a table that grows or is reordered. Indexes run from 0
+/// to the count, so a save's header can list every key.
 pub trait StateKeySpace {
-  /// The name its references write, as `effects`.
+  /// Returns the table's name in references, such as `effects`.
   fn get_space(&self) -> &'static str;
 
   /// Returns the key of the entry at `index`.
@@ -11,6 +12,6 @@ pub trait StateKeySpace {
   /// Returns the index of the entry named `key`.
   fn find_index(&self, key: &str) -> Option<u32>;
 
-  /// How many entries it holds, indexed from 0.
+  /// Returns the number of entries.
   fn get_count(&self) -> u32;
 }

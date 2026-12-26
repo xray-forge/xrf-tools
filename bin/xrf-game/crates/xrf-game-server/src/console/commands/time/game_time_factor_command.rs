@@ -8,7 +8,7 @@ use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::read::game_time_factor_read::GameTimeFactorRead;
 
-/// What `time factor` takes: the factor to set, shown with none.
+/// Arguments of `time factor`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameTimeFactorArguments {
   /// Game seconds a second, above 0; shown with none
@@ -16,9 +16,8 @@ pub struct GameTimeFactorArguments {
   pub factor: Option<f32>,
 }
 
-/// `time factor [factor]`, a verb of the time group and X-Ray's `al_time_factor`: shows how many game seconds a second
-/// the day runs, or sets it through the loop, recorded and refused during replays. A factor is above 0, as in X-Ray,
-/// held so as the `f32` it is.
+/// `time factor [factor]`, X-Ray's `al_time_factor`: shows the game seconds that pass in a second, or sets them. The
+/// factor is above 0. A change goes through the loop, so it is recorded, and refused during replays.
 pub struct GameTimeFactorCommand;
 
 impl CommandDeclaration for GameTimeFactorCommand {

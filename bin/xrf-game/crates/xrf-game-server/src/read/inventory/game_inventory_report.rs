@@ -1,7 +1,7 @@
 use xrf_game_state::GameInventoryModel;
 
-/// An owner's inventory as `inventory` reads it: who, its inventory as the window shows it, and for the player the
-/// weight it stops walking past. `None` names no owner the read found.
+/// Inventory of an owner, as `inventory` shows it. `owner` is `None` when the read found none, and only the player has
+/// a walking limit.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GameInventoryReport {
   pub(crate) owner: Option<(u64, String)>,
@@ -10,8 +10,7 @@ pub(crate) struct GameInventoryReport {
 }
 
 impl GameInventoryReport {
-  /// Describes the owner and its weights on one line, then one item a line, or that it holds nothing, then one quick
-  /// slot a line.
+  /// Describes the owner and its weights, then its items and quick slots, one per line.
   pub(crate) fn describe(&self) -> Result<Vec<String>, String> {
     let Some((id, name)) = &self.owner else {
       return Err(String::from(
@@ -42,7 +41,7 @@ impl GameInventoryReport {
       .map(|item| item.section.len())
       .max()
       .unwrap_or_default();
-    // An id with a generation runs past six digits; the column widens to the longest so the sections stay aligned.
+    // Ids with a generation pass six digits, so the column widens to the longest.
     let ids: usize = inventory
       .items
       .iter()

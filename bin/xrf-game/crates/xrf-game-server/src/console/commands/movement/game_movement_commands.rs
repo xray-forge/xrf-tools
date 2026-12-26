@@ -7,7 +7,7 @@ use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
 use crate::console::commands::movement::game_stagger_command::GameStaggerCommand;
 use crate::console::game_server_family::GameServerFamily;
 
-/// Console commands for creatures' movement, each sent through the loop so it is recorded and replayed.
+/// Console commands for creature movement. They go through the loop, so they are recorded and replayed.
 pub(crate) struct GameMovementCommands;
 
 impl GameMovementCommands {

@@ -1,5 +1,5 @@
-//! A game's session, opened before its loop steps: what a load asks for, the state opened on its level over what was
-//! read (`read/`), the recording it writes or replays (`record/`), and the levels it moves to.
+//! Session of a game: its load request, the state opened before the loop steps, its input (`read`) and its recording
+//! (`record`).
 
 pub(crate) mod game_level_loader;
 pub(crate) mod game_level_session;

@@ -17,45 +17,47 @@ use crate::state::weapon_stores::WeaponStores;
 use crate::system::holder_context::HolderContext;
 use crate::system::weapons_context::WeaponsContext;
 
-/// Firearms as `CWeaponMagazined`, `CWeaponShotgun` and `CWeaponBM16` run them, for every holder: the weapon in a
-/// holder's hand shows, idles, fires its queue at its rate, reloads from the boxes it carries, jams as it wears,
-/// switches fire modes, aims and hides, each state timed by the hud motion it plays. The rules keep no state: a step
-/// lends one holder's row at a time, in id order, to this view of it, and writes it back, stamped only if it changed.
-/// A step acts on the commands it is given in order before it moves the motions and the queue on, as `CWeapon::Action`
-/// acts between frames.
+/// Firearm rules for one holder in a step, as X-Ray's `CWeaponMagazined`, `CWeaponShotgun` and `CWeaponBM16`.
+///
+/// The weapon in the holder's hand shows, idles, fires, reloads, jams, switches fire modes, aims and hides. The hud
+/// motions time each state. [`Self::step`] lends each holder's row to this view in id order, and stamps the row only if
+/// it changed. Commands apply in order before the motions and shots move on, as X-Ray's `CWeapon::Action` runs between
+/// frames.
 #[derive(Debug)]
 pub struct Weapons<'a> {
   configs: &'a WeaponConfigs,
-  /// Microseconds of loop time stepped, the clock motions run on, and the tick being stepped.
+  /// Weapons clock in microseconds of loop time, and the current tick.
   pub(crate) now: u64,
   pub(crate) tick: u64,
   pub(crate) hand: Option<WeaponHand>,
-  /// Each online firearm's fire mode and jam, kept once it was drawn.
+  /// Fire mode and jam of each online firearm, kept once it was drawn.
   pub(crate) items: &'a mut Store<WeaponItem, Online>,
-  /// The holder's dispersion, which the crosshair shows and each shot draws from.
+  /// Dispersion of the holder, which the crosshair shows and each shot uses.
   pub(crate) dispersion: WeaponDispersion,
-  /// The holder's eye forward at the last step, from which the view's turning is measured.
+  /// View direction of the holder at the last step, from which the turning of the view is measured.
   pub(crate) view: Vec3,
-  /// Which of a weapon's hit powers the holder's shots carry.
+  /// Difficulty whose hit power the holder's shots use.
   pub(crate) difficulty: Difficulty,
-  /// The holder's camera recoil while its shots climb or relax.
+  /// Camera recoil of the holder while it climbs or relaxes.
   pub(crate) recoil: Option<WeaponRecoil>,
 }
 
 impl<'a> Weapons<'a> {
-  /// Kind of the draws picking which variant of a hud motion plays.
+  /// Random domain of the draws that pick a variant of a hud motion.
   pub(crate) const MOTION_DOMAIN: u64 = RandomAddress::domain("weapons.motion");
 
-  /// Kind of the draws picking which variant of a sound layer plays.
+  /// Random domain of the draws that pick a file of a sound layer.
   pub(crate) const SOUND_DOMAIN: u64 = RandomAddress::domain("weapons.sound");
 
-  /// Kind of the draws deciding whether a shot misfires.
+  /// Random domain of the draws that decide a misfire.
   pub(crate) const MISFIRE_DOMAIN: u64 = RandomAddress::domain("weapons.misfire");
 
-  /// Moves the clock on, then steps each holder in id order: draws or puts away the weapon its hand asks for, takes its
-  /// commands of the context in order, then moves its motion, queue and recoil on. Each thing done goes to the events,
-  /// then to its sounds; a recoil turns the holder's view where it has one. The player's shots carry the game's
-  /// difficulty's hit power, every other holder's the master's, as X-Ray's NPCs fire `fvHitPower[egdMaster]`.
+  /// Moves the clock on and steps each holder in id order: the weapon in hand, then the commands, then the motion,
+  /// shots and recoil. Adds the events, their sounds and the shots to the context, and turns the view of a holder that
+  /// has one.
+  ///
+  /// The player's shots use the hit power of the game's difficulty. Every other holder's use the master's, as X-Ray's
+  /// NPCs do (`fvHitPower[egdMaster]`).
   pub fn step(time: &LoopTime, context: WeaponsContext<'_>) {
     let WeaponsContext {
       configs,
@@ -78,7 +80,7 @@ impl<'a> Weapons<'a> {
 
     *now += u64::try_from(time.step.as_micros()).unwrap_or(u64::MAX);
 
-    // A holder idling with its weapon, or with none, steps to what it held.
+    // The row is stamped only if the step changed it, which it does not for a holder idling or with empty hands.
     for (id, mut row) in holders.iter_mut(time.tick) {
       row.update_if_changed(|holder: &mut WeaponHolder| {
         let mut weapons: Weapons<'_> = Weapons {
@@ -123,7 +125,7 @@ impl<'a> Weapons<'a> {
     Self::choose_sounds(configs, &events[first..], objects, random, time.tick, cues);
   }
 
-  /// The configs, lent apart from the view so a step may hold one while it changes the hand.
+  /// Returns the configs with the lifetime of the step, so a caller may hold one while it changes the hand.
   pub(crate) fn share_configs(&self) -> &'a WeaponConfigs {
     self.configs
   }
@@ -132,7 +134,7 @@ impl<'a> Weapons<'a> {
     self.configs
   }
 
-  /// The fire mode and jam of `weapon`, starting at its config's last mode unjammed.
+  /// Returns the fire mode and jam of `weapon`. A new row starts unjammed in the last mode of its config.
   pub(crate) fn get_item_or_new(&mut self, weapon: ObjectId, config: &WeaponConfig) -> RowMut<'_, WeaponItem> {
     if !self.items.contains(weapon) {
       self.items.insert(
@@ -151,22 +153,22 @@ impl<'a> Weapons<'a> {
       .expect("a firearm's state was just inserted")
   }
 
-  /// Whether `weapon` is jammed.
+  /// Returns whether `weapon` is jammed.
   pub(crate) fn is_misfired(&self, weapon: ObjectId) -> bool {
     self.items.get(weapon).is_some_and(|item| item.is_misfired)
   }
 
-  /// `weapon`'s next stream of `domain` this tick, so one weapon's draws never shift another's.
+  /// Returns the next random stream of `weapon` in `domain` this tick. Draws of one weapon never shift another's.
   pub(crate) fn next_stream(&self, domain: u64, weapon: ObjectId, random: &mut RandomStreams) -> RandomStream {
     random.next(domain, weapon, self.tick)
   }
 
-  /// A whole number below `bound` drawn from `stream`; zero for a bound of one or none.
+  /// Returns a whole number below `bound` drawn from `stream`, or zero for a bound of zero or one.
   pub(crate) fn draw_below(mut stream: RandomStream, bound: usize) -> usize {
     usize::try_from(stream.below(bound as u64)).unwrap_or(0)
   }
 
-  /// Where `holder` stands, the place its weapon sounds from.
+  /// Returns the position of `holder`, from which its weapon sounds.
   pub(crate) fn get_holder_position(objects: &ObjectRegistry, holder: ObjectId) -> Vec3 {
     objects.get_place(holder).map_or(Vec3::ZERO, |place| place.position)
   }

@@ -1,5 +1,4 @@
-//! The levels a replay enters, read by the server at the tick the replay waits for each: to every digest of the
-//! recording, under a load its view releases, stopped while one is read, and ended by one that does not read.
+//! Levels a replay enters, read by the server while the replay waits.
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -34,13 +33,10 @@ use crate::session::record::game_replay_verdict::{GameReplayVerdict, GameReplayV
 use crate::tests::fixtures::ShownParts;
 use crate::tests::session::fixtures::level_files;
 
-/// Ticks the test replay enters `hilltop` and then `shore` again at.
 const ENTERED_AT: [u64; 2] = [50, 150];
 
-/// Tick the test replay ends at.
 const END: u64 = 260;
 
-/// Returns the replay of a session that only entered `hilltop` and then `shore` again.
 fn replay() -> LoopReplay<GameState> {
   let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 
@@ -55,14 +51,12 @@ fn replay() -> LoopReplay<GameState> {
   log.into()
 }
 
-/// Returns the codec `session`'s saves are written by.
 fn codec(session: &GameSession) -> GameSaveCodec {
   GameSaveCodec {
     context: Arc::clone(&session.save_context),
   }
 }
 
-/// Creates the recorder of `session`, a replay to [`END`], to `file`.
 fn recorder(file: &Path, session: &GameSession) -> GameRecorder {
   let header: GameRecordingHeader = GameRecordingHeader {
     version: GameRecordingHeader::VERSION,
@@ -84,17 +78,14 @@ fn recorder(file: &Path, session: &GameSession) -> GameRecorder {
   .ending_at(GameRecorderEnd { tick: END, loads: 0 })
 }
 
-/// Returns `server`'s running game.
 fn simulation<P: GameLoadParts>(server: &GameServer<P>) -> &GameSimulation {
   server.get_simulation().expect("a game runs")
 }
 
-/// Returns the tick `server`'s loop stands at.
 fn read_tick<P: GameLoadParts>(server: &GameServer<P>) -> u64 {
   simulation(server).get_latest().expect("a frame").tick
 }
 
-/// Pumps `server` until its replay begins to read the level it waits for, returning the load and the level's name.
 fn wait_level<P: GameLoadParts>(server: &mut GameServer<P>) -> (GameLoadId, String) {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -118,7 +109,6 @@ fn wait_level<P: GameLoadParts>(server: &mut GameServer<P>) -> (GameLoadId, Stri
   }
 }
 
-/// Pumps `server` until its replay entered the level it waited for, returning the level's name.
 fn wait_entered<P: GameLoadParts>(server: &mut GameServer<P>) -> String {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -137,11 +127,10 @@ fn wait_entered<P: GameLoadParts>(server: &mut GameServer<P>) -> String {
   }
 }
 
-/// Runs `server`'s fast-forwarded replay to its end, each level asked for and entered at its tick.
 fn run_to_end(server: &mut GameServer<()>) {
   for (tick, level) in ENTERED_AT.into_iter().zip(["hilltop", "shore"]) {
     assert_eq!(wait_level(server).1, level);
-    // The loop stands at the tick that takes the level until a pump supplies it.
+    // The loop waits at the tick that takes the level until a pump supplies it.
     assert_eq!(read_tick(server), tick, "asked for at its tick and not before");
     assert_eq!(wait_entered(server), level);
     assert_eq!(simulation(server).get_level(), level);
@@ -224,7 +213,7 @@ fn holds_a_replay_one_tick_into_each_level_it_enters_until_its_view_releases_it(
     assert_eq!(wait_entered(&mut server), level);
     assert_eq!(server.get_stage(), GameFlowStage::Loading, "its view still shows it");
 
-    // Time enough for a fast-forwarded loop let go to run many ticks.
+    // Long enough for a released fast-forwarded loop to run many ticks.
     std::thread::sleep(Duration::from_millis(30));
     assert_eq!(
       read_tick(&server),
@@ -238,13 +227,12 @@ fn holds_a_replay_one_tick_into_each_level_it_enters_until_its_view_releases_it(
   }
 }
 
-/// Asserts that `server`'s loop, stepping many ticks for the developer across the level change `load`, stands by the
-/// developer's hold alone once the change is released, its step ended by the change.
+/// The level change ends a developer's long step, so after its release only the developer's pause holds the loop.
 fn assert_step_ended(server: &mut GameServer<ShownParts>, load: GameLoadId) {
   wait_entered(server);
   server.release(load);
 
-  // Answered once the loop took the release sent before it.
+  // The loop answers this after it took the release.
   simulation(server)
     .get_loop()
     .snapshot(|_| ())

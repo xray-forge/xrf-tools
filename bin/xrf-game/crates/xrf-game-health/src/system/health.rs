@@ -19,13 +19,11 @@ use crate::state::health_stores::HealthStores;
 use crate::system::health_context::HealthContext;
 use crate::wound::creature_wounds::CreatureWounds;
 
-/// Every creature's health as hits and wounds take it, X-Ray's `CEntityAlive::Hit` and `CEntityCondition` for creatures
-/// with a creature row and a creature section: each hit weakened by the creature's rank and bone armour or hide, the
-/// outfit and helmet it wears, which it wears in turn, its immunity and its bone's scale, opening a wound where it
-/// cuts; an online creature bleeding by its wounds, which close, and regaining health; the tick's losses then applied
-/// together as `UpdateConditions` applies its delta, sparing a creature its last chance where its condition grants one.
-/// The rules keep no state: this reads the creatures' definitions, the visuals' configs and the world's spans and
-/// wounds, and a step writes the world.
+/// Health of the creatures under hits, wounds and time, as X-Ray's `CEntityAlive::Hit` and `CEntityCondition`.
+///
+/// A hit is weakened by rank, bone armour or hide, worn armour, immunity and the scale of its bone, and it opens a
+/// wound. Online creatures bleed, close their wounds and regain health. A step then applies all changes of the tick
+/// together, as `UpdateConditions` does, and spares a creature that still has its last chance.
 #[derive(Clone, Copy, Debug)]
 pub struct Health<'a> {
   configs: &'a HealthConfigs,
@@ -34,13 +32,13 @@ pub struct Health<'a> {
 }
 
 impl<'a> Health<'a> {
-  /// Health no creature falls below (`MIN_HEALTH`).
+  /// Lowest health of a creature (`MIN_HEALTH`).
   pub const MIN_HEALTH: f32 = -0.01;
 
-  /// Health no creature rises above (`MAX_HEALTH`).
+  /// Highest health of a creature (`MAX_HEALTH`).
   pub const MAX_HEALTH: f32 = 1.0;
 
-  /// Reads health by the game's `configs` and the `visuals` read so far over the world's spans and wounds.
+  /// Creates a view of health from the configs, the visuals read so far and the state of the world.
   pub fn new(configs: &'a HealthConfigs, visuals: &'a CreatureVisualConfigs, stores: &'a HealthStores) -> Self {
     Self {
       configs,
@@ -49,12 +47,11 @@ impl<'a> Health<'a> {
     }
   }
 
-  /// Takes each hit's loss, in order, wearing the outfit and helmet it met before the next hit, takes each instant
-  /// change to health and wounds (health a regain or loss, wounds closing at once), opens each hit's wound, adds what
-  /// each online creature bleeds, its radiation harms, and it regains over the tick's game time, applies the sums in
-  /// id order to the living alone, closes wounds by that time and changes radiation by it and the hits, then tells
-  /// what each hit took and opened and the health its creature stands at, and each creature set to no health since the
-  /// last step, then each the step took from alive to dead. Spans that ended are forgotten.
+  /// Applies the tick's hits, instant changes, bleeding, radiation and healing to the creatures, and adds the damage
+  /// and deaths to the context.
+  ///
+  /// Hits apply in order, and each wears the outfit and helmet before the next. The losses are then summed and applied
+  /// in id order to living creatures only. Wounds close and radiation changes by the game time of the tick.
   pub fn step(time: &LoopTime, context: HealthContext<'_>) {
     let HealthContext {
       configs,
@@ -83,7 +80,7 @@ impl<'a> Health<'a> {
         continue;
       };
 
-      // Worn before the next hit meets it, as each hit wears it in turn.
+      // The wear applies before the next hit meets the same armour.
       for (item, wear) in &harm.wear {
         Self::wear(objects, *item, *wear);
       }
@@ -94,7 +91,7 @@ impl<'a> Health<'a> {
     }
 
     Self::tell_killed(&mut stores.killed, &*objects, &last_hits, &mut *deaths);
-    // Before the tick's hits open their wounds, as a use comes between frames.
+    // Changes come before the tick's hits open their wounds, as an item use falls between X-Ray's frames.
     Self::take_changes(configs, &mut stores.wounds, changes, &mut losses, objects, time.tick);
 
     let opened: Vec<f32> = Self::open_wounds(&harms, &mut stores.wounds, objects, random, time.tick);
@@ -120,7 +117,7 @@ impl<'a> Health<'a> {
         continue;
       };
 
-      // The dead take no loss, as `UpdateCondition` returns at no health; their hits still land and are told.
+      // The dead lose no health, as X-Ray's `UpdateCondition` returns early. Their hits still land and are reported.
       if !creature.is_alive() {
         continue;
       }
@@ -159,7 +156,7 @@ impl<'a> Health<'a> {
       game_step,
       time.tick,
     );
-    // After the losses, as `UpdateRadiation` harms by what the creature held as the tick began.
+    // Radiation changes last, because X-Ray's `UpdateRadiation` harms by the radiation held when the tick began.
     Self::irradiate(configs, registry, attributes, &harms, objects, game_step, time.tick);
     damages.extend(harms.into_iter().zip(opened).map(|((hit, harm), wound)| {
       CreatureDamage {
@@ -180,23 +177,22 @@ impl<'a> Health<'a> {
     self.configs
   }
 
-  /// Returns what each visual read so far gives its creatures' hits.
+  /// Returns the configs of the visuals read so far.
   pub fn get_visuals(&self) -> &'a CreatureVisualConfigs {
     self.visuals
   }
 
-  /// Returns the last tick creature `id` is spared harm until; `None` when not spared.
+  /// Returns the tick until which creature `id` is spared, or `None` if it is not spared.
   pub(crate) fn get_spared_until(&self, id: ObjectId) -> Option<u64> {
     self.stores.spared.get(id).copied()
   }
 
-  /// Returns creature `id`'s open wounds; `None` for one with none.
+  /// Returns the open wounds of creature `id`, or `None` for a creature without wounds.
   pub fn get_wounds(&self, id: ObjectId) -> Option<&'a CreatureWounds> {
     self.stores.wounds.get(id)
   }
 
-  /// Wears `item`'s condition by `wear`, held between broken and new (`ChangeCondition`); nothing for an item with no
-  /// row.
+  /// Lowers the condition of `item` by `wear`, down to 0 (`ChangeCondition`). An item without a row is left alone.
   fn wear(objects: &mut ObjectRegistry, item: ObjectId, wear: f32) {
     if let Some(row) = objects.get_items().get(item).copied() {
       objects.set_item(
@@ -208,9 +204,10 @@ impl<'a> Health<'a> {
     }
   }
 
-  /// Tells the death of each creature in `killed` still without health, in id order, its killer the owner of the tick's
-  /// last hit on it as the engine takes who hit it last, and forgets them all. A creature with no health left at the
-  /// step's start takes no other death from its hits.
+  /// Reports the death of each creature in `killed` that still has no health, in id order, and clears the list.
+  ///
+  /// The killer is the owner of the tick's last hit on the creature. A creature without health at the start of the step
+  /// dies here and not by its hits.
   fn tell_killed(
     killed: &mut Store<u64, Persistent>,
     objects: &ObjectRegistry,
@@ -238,10 +235,10 @@ impl<'a> Health<'a> {
     }
   }
 
-  /// Applies creature `id`'s summed `loss` to its health at `tick` as `UpdateConditions` does: nothing while `spared`
-  /// says so; else a loss that would take a creature above its killing threshold below zero leaves it at its
-  /// last-chance health and spares it its invulnerable time, and any other is taken whole; health is held within its
-  /// bounds. Returns the health it stands at.
+  /// Applies the summed `loss` to the health of creature `id` and returns its new health (`UpdateConditions`).
+  ///
+  /// A spared creature loses nothing. A creature above its killing threshold whose loss would take it below zero is
+  /// left at its last-chance health and spared for its invulnerable time. Health stays within its limits.
   fn apply_loss(
     spared: &mut Store<u64, Persistent>,
     id: ObjectId,
@@ -270,7 +267,7 @@ impl<'a> Health<'a> {
     health.clamp(Self::MIN_HEALTH, Self::MAX_HEALTH)
   }
 
-  /// Forgets the spans of `spared` that ended before `tick`.
+  /// Removes the times of `spared` that ended before `tick`.
   fn forget_ended(spared: &mut Store<u64, Persistent>, tick: u64) {
     let ended: Vec<ObjectId> = spared
       .iter()
@@ -283,9 +280,11 @@ impl<'a> Health<'a> {
     }
   }
 
-  /// Starts the limp of each online creature whose health, or whose stamina as `find_stamina` tells it with its own
-  /// thresholds, stands below where a limp begins, and ends it once both stand above where it ends
-  /// (`CActorCondition::IsLimping`); between the two each keeps as it was. Runs once the tick changed both.
+  /// Starts and ends the limp of online creatures by health and stamina (`CActorCondition::IsLimping`). It must run
+  /// after the tick changed both.
+  ///
+  /// A limp starts when either value is below its start limit and ends when both are above their end limits.
+  /// `find_stamina` gives a creature's stamina with its own limits.
   pub fn limp(
     configs: &HealthConfigs,
     stores: &mut HealthStores,
@@ -314,7 +313,7 @@ impl<'a> Health<'a> {
     }
   }
 
-  /// Ticks of `step` a span of `span` lasts, a part of one counting whole; none for a step of no length.
+  /// Returns the ticks of length `step` that `span` lasts, rounded up, or 0 for a step without length.
   fn count_ticks(span: Duration, step: Duration) -> u64 {
     match step.as_nanos() {
       0 => 0,

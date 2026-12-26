@@ -9,8 +9,10 @@ use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
 
-/// Game side of a panel listing creatures as `L` reads them: a loop read at most four times a second while open, one
-/// in flight, turned into lines and a table whose clicked row inspects its creature.
+/// Game side of a panel listing creatures as `L` reads them, at most four times a second while open, one read in
+/// flight.
+///
+/// A clicked row inspects its creature.
 pub(crate) struct GameCreaturesPanel<L: GameCreatureList> {
   view: DevtoolsCreaturesPanel,
   read: GamePanelRead<L::Read>,
@@ -39,7 +41,7 @@ impl<L: GameCreatureList> GamePanelSource for GameCreaturesPanel<L> {
     self.get_view_mut()
   }
 
-  /// Fills the panel: shows an arrived read, asks the next when due (not without a game), and shows the data's age.
+  /// Shows an arrived read with its age and requests the next when due and a game runs.
   fn fill(&mut self, context: &GamePanelContext<'_>) {
     let now: Instant = context.now;
     let creatures: &mut DevtoolsCreatures = self.view.get_creatures_mut();
@@ -65,7 +67,7 @@ impl<L: GameCreatureList> GamePanelSource for GameCreaturesPanel<L> {
     };
   }
 
-  /// Drops the read in flight while shut.
+  /// Drops the read in flight.
   fn shut(&mut self) {
     self.read.let_go();
   }

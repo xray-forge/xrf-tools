@@ -13,12 +13,10 @@ use crate::planning::path_planner::PathPlanner;
 use crate::planning::path_request::PathRequest;
 use crate::tests::fixtures::{LEVEL, World, create, create_field, drawn_grid, goal_on};
 
-/// Creates a dog of `world` at `position`.
 fn dog(world: &mut World, position: Vec3) -> ObjectId {
   create(&mut world.objects, "dog", ClsId::SmDogS, position, LEVEL)
 }
 
-/// Lists which of `dogs` still wait for a leg.
 fn list_waiting(world: &World, dogs: &[ObjectId]) -> Vec<ObjectId> {
   dogs
     .iter()
@@ -33,8 +31,7 @@ fn list_waiting(world: &World, dogs: &[ObjectId]) -> Vec<ObjectId> {
     .collect()
 }
 
-/// Creates a hall 96 m a side that a wall parts but for a gap at its far end, and `count` dogs on one side of it, each
-/// sent to the other: a search looks past most of the hall.
+/// A search from one side of the hall to the other expands most of its nodes.
 fn create_crowd(count: usize) -> (World, Vec<PathRequest>) {
   let grid: NavigationGrid = create_field(Vec3::ZERO, 96, 60, |column, row| {
     (column != 40 || row > 57).then_some(0)
@@ -91,7 +88,6 @@ fn searches_a_stronger_source_first_then_the_longest_waiting() {
   let mut waiting: Vec<ObjectId> = list_waiting(&world, &ids);
   let (strong, old): (ObjectId, ObjectId) = (waiting[waiting.len() - 1], waiting[waiting.len() - 2]);
 
-  // The last of the queue is sent by a formation now, and the one before it has waited longer than any.
   requests
     .iter_mut()
     .filter(|request| request.id == strong)
@@ -116,7 +112,6 @@ fn searches_a_stronger_source_first_then_the_longest_waiting() {
 
     searched.extend(waiting.iter().filter(|id| !left.contains(id)));
 
-    // Whoever is searched in the tick of the first two is one of them or comes after both.
     if searched.contains(&old) {
       assert!(searched.contains(&strong));
     }
@@ -129,7 +124,6 @@ fn searches_a_stronger_source_first_then_the_longest_waiting() {
   }
 }
 
-/// A goal another stands on is reached beside them, and walked to once they leave.
 #[test]
 fn stops_beside_whoever_stands_on_its_goal_and_goes_on_once_they_leave() {
   let grid: NavigationGrid = drawn_grid(&["..........", "..........", ".........."]);

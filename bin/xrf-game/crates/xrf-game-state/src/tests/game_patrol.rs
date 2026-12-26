@@ -12,16 +12,12 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// Length of a session in ticks.
 const TICKS: u64 = 1_000;
 
-/// Tick the walk starts at.
 const FOLLOWED: u64 = 10;
 
-/// Tick the walk stops at.
 const STOPPED: u64 = 700;
 
-/// Returns the session's commands at `tick`: the walker follows the patrol, then stops.
 fn commands_at(tick: u64) -> Vec<GameCommand> {
   match tick {
     FOLLOWED => vec![GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))],
@@ -32,7 +28,6 @@ fn commands_at(tick: u64) -> Vec<GameCommand> {
   }
 }
 
-/// Returns where the walker stands in `stepper`'s state.
 fn walker_at(stepper: &SyncTestStepper) -> Vec3 {
   stepper
     .get_state()
@@ -44,7 +39,6 @@ fn walker_at(stepper: &SyncTestStepper) -> Vec3 {
     .position
 }
 
-/// Returns the squad session's commands at `tick`: the squad follows the patrol, then stops.
 fn squad_commands_at(tick: u64) -> Vec<GameCommand> {
   match tick {
     FOLLOWED => vec![GameCommand::World(GameWorldCommand::Patrol(PatrolCommand::Follow {
@@ -59,7 +53,6 @@ fn squad_commands_at(tick: u64) -> Vec<GameCommand> {
   }
 }
 
-/// Steps the game `create` makes [`TICKS`] ticks taking the commands of `commands_at`, showing `observe` each step.
 fn step_session(
   create: impl Fn() -> GameState,
   commands_at: fn(u64) -> Vec<GameCommand>,
@@ -83,7 +76,7 @@ fn walks_a_squad_that_follows_a_patrol_until_it_stops() {
     let state: &GameState = stepper.get_state();
 
     if tick == STOPPED - 1 {
-      // Both followers hold their slots behind the walking commander, the squad's record on it.
+      // Both followers are in their slots behind the walking commander, and the squad's record is on it.
       assert_eq!(
         state
           .world
@@ -104,7 +97,7 @@ fn walks_a_squad_that_follows_a_patrol_until_it_stops() {
           .map(|record| record.position),
         Some(walker_at(stepper))
       );
-      // From 20 m and 40 m off, each ran more than 10 m nearer.
+      // From 20 m and 40 m away, each came more than 10 m closer.
       followers_walked = squad_members()[1..].iter().zip([20.0, 40.0]).all(|(member, start)| {
         let at: Vec3 = state
           .world
@@ -135,7 +128,7 @@ fn walks_a_creature_that_follows_a_patrol_until_it_stops() {
     }
   });
 
-  // The walker walked several metres while it followed, and stood where the stop found it.
+  // It walked while it followed, then stayed where it stopped.
   assert!(stopped_at.distance(start) > 3.0, "{start} to {stopped_at}");
   assert_eq!(walker_at(&stepper), stopped_at);
   assert!(stepper.get_state().world.stores.navigation.routes.is_empty());
@@ -173,7 +166,7 @@ fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
   assert_eq!(motion_at(&stepper).started, walking.started, "the walk plays on");
 }
 
-/// Follows the patrol for three seconds on a level of `navigation_grid`, answering where the walker then stands.
+/// Follows for three seconds.
 fn follow_on(navigation_grid: Option<NavigationGrid>) -> ObjectPlace {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
     let mut state: GameState = patrol_state();
@@ -201,8 +194,7 @@ fn follow_on(navigation_grid: Option<NavigationGrid>) -> ObjectPlace {
     .expect("the walker's place")
 }
 
-/// The level's AI map is the ground creatures walk on: it stands them on its plane and names the node under them, and
-/// on a level without one they stand.
+/// The AI map gives a creature its ground and its node.
 #[test]
 fn walks_a_creature_on_the_levels_ai_map_and_stands_it_without_one() {
   let walked: ObjectPlace = follow_on(Some(navigation_grid(250)));

@@ -3,10 +3,8 @@ use std::time::{Duration, Instant};
 
 use crate::pending::Pending;
 
-/// Lost reason of the tests' pending answers.
 const LOST: &str = "the asked thread stopped";
 
-/// Formats a number as the tests' answer.
 fn describe(number: u32) -> String {
   format!("{number} came")
 }
@@ -49,7 +47,6 @@ fn answers_its_deadlines_reason_once_past_it_keeping_the_earlier_and_taking_an_a
     Some(Err(String::from("late")))
   );
 
-  // An answer that came is the answer, whenever it is polled.
   let (came, answer) = mpsc::channel::<u32>();
   let mut answered: Pending<String> = Pending::new(answer, describe, LOST).until(now, "late");
 

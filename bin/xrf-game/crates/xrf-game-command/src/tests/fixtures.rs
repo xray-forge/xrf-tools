@@ -7,11 +7,11 @@ use crate::command_declaration::CommandDeclaration;
 use crate::command_exposure::CommandExposure;
 use crate::command_no_arguments::CommandNoArguments;
 
-/// A pose as the console's `camera pose` takes it: two points, the second optional, and two keywords.
+/// `camera pose`: two points, the second optional, and two keywords.
 pub(super) struct Pose;
 
 impl Pose {
-  /// The farthest a coordinate may stand from the origin either way, in metres, as the bridge's pose takes it.
+  /// Largest coordinate either way, in metres.
   pub(super) const MOST_COORDINATE: f32 = 100_000.0;
 }
 
@@ -51,7 +51,7 @@ pub(super) struct PoseArguments {
   pub(super) fade: bool,
 }
 
-/// `draw` as the console takes it: an optional choice, then an optional switch.
+/// `draw`: an optional choice, then an optional switch.
 pub(super) struct Draw;
 
 impl CommandDeclaration for Draw {
@@ -72,7 +72,7 @@ pub(super) struct DrawArguments {
   pub(super) switch: Option<bool>,
 }
 
-/// What `draw` draws.
+/// Choices of `draw`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum DrawKind {
@@ -84,7 +84,7 @@ pub(super) enum DrawKind {
   Ladders,
 }
 
-/// `weather set`, a group's verb: a word of a list the host supplies and a keyword.
+/// `weather set`, a group's verb: a word of a supplied list and a keyword.
 pub(super) struct WeatherSet;
 
 impl CommandDeclaration for WeatherSet {
@@ -106,7 +106,7 @@ pub(super) struct WeatherSetArguments {
   pub(super) cut: bool,
 }
 
-/// `echo`: a bounded whole number and real, both optional, then the rest of the line.
+/// `echo`: an optional bounded whole number and real, then the rest of the line.
 pub(super) struct Echo;
 
 impl CommandDeclaration for Echo {
@@ -148,7 +148,7 @@ pub(super) struct GiveArguments {
   pub(super) sections: Vec<String>,
 }
 
-/// `scale`: a real bounded open at both ends, an `f32` at its type's own bounds, and a whole number bounded open.
+/// `scale`: a real with two open ends, an `f32` limited only by its type, and a whole number with open ends.
 pub(super) struct Scale;
 
 impl CommandDeclaration for Scale {
@@ -171,7 +171,7 @@ pub(super) struct ScaleArguments {
   pub(super) steps: Option<u8>,
 }
 
-/// `rate`: reals each bounded at one end alone, the other end left to their types' own range.
+/// `rate`: reals with one declared end each.
 pub(super) struct Rate;
 
 impl CommandDeclaration for Rate {
@@ -195,7 +195,7 @@ pub(super) struct RateArguments {
   pub(super) ceiling: f64,
 }
 
-/// `quit`: a command that takes no argument.
+/// `quit`: a command without arguments.
 pub(super) struct Quit;
 
 impl CommandDeclaration for Quit {

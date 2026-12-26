@@ -11,11 +11,11 @@ use xrf_renderer_contract::{RenderAntialiasing, RenderFrameReport};
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 
-/// Screenshot metadata written into the file as JSON and returned to bridge captures, following reading rules:
-/// camelCase, unknown values present as `null` with a named `...Absent` reason, and units in number names. Rendered
-/// from `GamePresentationStatus` on the main thread at the request, so it shares fields with the status read and
-/// readout; tick, day and elapsed time come from the latest loop frame. It holds no paths or user names, so the
-/// recording file is left out.
+/// Screenshot metadata, written into the file as JSON and returned with bridge captures.
+///
+/// Names are camelCase, numbers name their unit, and an unknown value is null with a named `...Absent` reason. It is
+/// created from `GamePresentationStatus` at the request, so it agrees with the status read. It holds no paths or user
+/// names, so the recording file is left out.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameScreenshotMetadata {
@@ -25,7 +25,7 @@ pub(crate) struct GameScreenshotMetadata {
   pub(crate) level: Option<String>,
   /// Request time in UTC, as RFC 3339 to the millisecond.
   pub(crate) taken_at_utc: String,
-  /// Reason the game fields are null: no game runs yet.
+  /// Reason the game fields are null: no game runs.
   pub(crate) game_absent: Option<&'static str>,
   /// Tick of the latest loop frame.
   pub(crate) tick: Option<u64>,
@@ -39,7 +39,7 @@ pub(crate) struct GameScreenshotMetadata {
   pub(crate) game_elapsed_ms: Option<u64>,
   /// Seed the game was created with.
   pub(crate) seed: Option<u64>,
-  /// Whether the loop stood still, paused or between steps.
+  /// Whether the loop was paused.
   pub(crate) is_paused: Option<bool>,
   /// Whether a recorded session was replaying.
   pub(crate) is_replaying: Option<bool>,
@@ -47,19 +47,22 @@ pub(crate) struct GameScreenshotMetadata {
   pub(crate) weather_cycle: Option<String>,
   /// View target: `actor` or `free`.
   pub(crate) view: &'static str,
-  /// Camera the picture was drawn through, actor eyes or free camera.
+  /// Camera the picture was drawn through, the actor's eyes or a free camera.
   pub(crate) camera: Option<GameCameraReading>,
-  /// Whether the picture includes the developer overlay: readouts, panels, menu bar, toast and notice. Only a tools
-  /// shot of a development run does, a release run assembling no developer overlay.
+  /// Whether the picture includes the developer overlay: readouts, panels, menu bar, toast and notice.
+  ///
+  /// Only a tools shot of a development run does.
   pub(crate) is_developer_layer_shown: bool,
-  /// Overlays the developer tools drew into the view, by `draw` names, whether or not the picture holds them.
+  /// Overlays the tools drew into the view, by `draw` names, also when the picture leaves them out.
   pub(crate) drawn: Vec<&'static str>,
-  /// Whether the picture includes view drawing over the world: `drawn` kinds, level volumes, inspected object outline
-  /// and actor marker. A clean shot holds none, nor does a release run's, which draws nothing into the view.
+  /// Whether the picture includes what the tools draw over the world: `drawn` kinds, level volumes, the inspected
+  /// object's outline and the actor marker.
+  ///
+  /// Only a tools shot of a development run does.
   pub(crate) is_drawn_shown: bool,
-  /// HUD parts the player hid, by `hud` names. A clean shot shows the weapon alone of them, and only unhidden.
+  /// Hidden HUD parts, by `hud` names; a clean shot shows only the weapon, and only when it is not hidden.
   pub(crate) hud_hidden: Vec<&'static str>,
-  /// Debug view shown, by `debug_view` name, or `off`; both kinds show it, as it is the picture itself.
+  /// Debug view shown, by its `view debug` name, or `off`; it shows in both kinds of shot.
   pub(crate) debug_view: &'static str,
   /// View width in device pixels.
   pub(crate) drawn_width_px: Option<u32>,
@@ -71,7 +74,7 @@ pub(crate) struct GameScreenshotMetadata {
   pub(crate) render_height_px: Option<u32>,
   /// Antialiasing method, which also upscales when temporal.
   pub(crate) antialiasing: Option<RenderAntialiasing>,
-  /// Reason sizes and antialiasing are null: the renderer reported no frame yet.
+  /// Reason sizes and antialiasing are null: the renderer has reported no frame yet.
   pub(crate) frame_report_absent: Option<&'static str>,
   /// Game version.
   pub(crate) version: &'static str,
@@ -83,7 +86,7 @@ impl GameScreenshotMetadata {
   /// Reason the frame fields are null.
   const NO_FRAME_REPORT: &'static str = "the renderer reported no frame yet";
 
-  /// Creates the metadata of a `kind` shot from the latest frame `report` and the game `status` at the request.
+  /// Creates the metadata of a `kind` shot from the latest frame `report` and the game's `status` at the request.
   pub(crate) fn of(
     status: &GamePresentationStatus,
     report: Option<&RenderFrameReport>,
@@ -91,7 +94,7 @@ impl GameScreenshotMetadata {
   ) -> Self {
     let game: Option<&GamePresentationStatusGame> = status.game.as_ref();
     let frame: Option<&GameFrame> = status.get_latest().map(|latest| &latest.state);
-    // The developer overlay, which also draws into the view, is assembled in a development run alone.
+    // Only a development run has the developer overlay, which also draws into the view.
     let is_developer_shown: bool = kind.is_tools() && status.is_development;
 
     Self {

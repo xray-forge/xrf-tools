@@ -1,7 +1,7 @@
 use clap::ValueEnum;
 use xrf_game_presentation::GameWindowInput;
 
-/// Whether window input plays from the start, as `--window-input` names it.
+/// Value of `--window-input`: whether window input plays from the start.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
 pub enum GameWindowInputArgument {
   /// Window input plays.
@@ -12,7 +12,7 @@ pub enum GameWindowInputArgument {
 }
 
 impl From<GameWindowInputArgument> for GameWindowInput {
-  /// Creates window input from `--window-input`, playing when it says on.
+  /// Creates window input that plays when `argument` is `On`.
   fn from(argument: GameWindowInputArgument) -> Self {
     Self::of_playing(argument == GameWindowInputArgument::On)
   }

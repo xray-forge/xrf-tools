@@ -3,20 +3,22 @@ use xrf_game_contract::{MovementHeading, WeaponCommand};
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_movement::MovementInput;
 
-/// What a creature's controller is told, as X-Ray's actor takes its keys: held input and the heading to its intent, the
-/// use key and the firearm's commands to its requests, and changes of its own inventory.
+/// Instruction to a creature's controller, like the keys of X-Ray's actor.
+///
+/// Input and heading change its intent, the use key and firearm commands join its requests, and inventory commands
+/// change its inventory.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum GameControl {
   /// Input already mapped through bindings, with its time on the platform event clock.
   Input(MovementInput),
-  /// The absolute heading presentation turned the view to; movement moves along it but never turns the view itself.
+  /// Absolute heading presentation turned the view to; movement follows it but never turns the view.
   Face(MovementHeading),
-  /// Fires, aims, reloads or switches the mode of the firearm in the creature's hands.
+  /// Fires, aims, reloads or changes the mode of the firearm in hand.
   Weapon(WeaponCommand),
-  /// Takes, puts, moves, drops, uses or takes in hand one of the creature's items.
+  /// Takes, puts, moves, drops, uses or equips an item.
   Inventory(InventoryCommand),
-  /// Acts on what the creature looks at as the next tick finds it, as X-Ray's use key does: takes the item, or tells
-  /// the holder searched (`GameEvent::Search`).
+  /// Uses what the creature looks at when the next tick runs, as X-Ray's use key does: takes the item, or reports the
+  /// holder as searched (`GameEvent::Search`).
   Use,
 }

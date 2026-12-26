@@ -1,27 +1,27 @@
 use serde::Serialize;
 
-/// What a creature off its feet, or worn down by hits, does.
+/// State of a creature off its feet or worn down by hits.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum GameCreatureFallState {
-  /// Its body falls limp, until it hardly moves.
+  /// Falling limp, until the body hardly moves.
   Falling,
   /// Alive at rest, about to get up.
   Lying,
-  /// Alive at rest for longer than it need, as there is no room to stand.
+  /// Alive at rest past its time to get up, as it has no room to stand.
   Pinned,
   /// Getting up.
   Rising,
-  /// On its feet, held by a motion hits brought on.
+  /// On its feet, playing a stagger motion.
   Staggering,
-  /// On its feet, worn by hits that have yet to stagger it.
+  /// On its feet, worn down by hits but not staggered yet.
   Worn,
   /// Dead at rest.
   Dead,
 }
 
 impl GameCreatureFallState {
-  /// Every state in the order they are counted.
+  /// Every state, in the order they are counted.
   pub const ALL: [Self; 7] = [
     Self::Falling,
     Self::Lying,
@@ -32,7 +32,7 @@ impl GameCreatureFallState {
     Self::Dead,
   ];
 
-  /// Returns the word the panel and the summary say.
+  /// Returns the name shown by the panel and the summary.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::Falling => "falling",

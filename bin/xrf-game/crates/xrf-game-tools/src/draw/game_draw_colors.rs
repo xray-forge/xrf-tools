@@ -2,7 +2,8 @@
 pub(crate) struct GameDrawColors;
 
 impl GameDrawColors {
-  /// Inspected object outline and box, and the mark of an undrawn one: amber `#f5aa4d`, the level viewer's accent.
+  /// Outline and box of the inspected object, and the mark of an undrawn one: amber `#f5aa4d`, the level viewer's
+  /// accent.
   pub(crate) const SELECTION: [f32; 3] = [0.961, 0.667, 0.302];
 
   /// Actor marker while the view follows something else: cyan `#00e5ff`.
@@ -32,28 +33,28 @@ impl GameDrawColors {
   /// Ladder boxes: yellow `#ffd600`.
   pub(crate) const LADDER: [f32; 3] = [1.0, 0.839, 0.0];
 
-  /// A ladder's climbing side and points: white `#ffffff`.
+  /// Climbing side and points of a ladder: white `#ffffff`.
   pub(crate) const LADDER_FRONT: [f32; 3] = [1.0, 1.0, 1.0];
 
-  /// Way of a creature getting on: teal `#1de9b6`.
+  /// Path of a creature walking or arrived: teal `#1de9b6`.
   pub(crate) const PATH: [f32; 3] = [0.114, 0.914, 0.714];
 
-  /// Way of a creature making way for another: orange `#ff9100`.
+  /// Path of a creature giving way to another: orange `#ff9100`.
   pub(crate) const PATH_GIVING_WAY: [f32; 3] = [1.0, 0.569, 0.0];
 
-  /// Way of a creature blocked or with no way: light red `#ff5252`.
+  /// Path of a creature blocked or without a way: light red `#ff5252`.
   pub(crate) const PATH_BLOCKED: [f32; 3] = [1.0, 0.322, 0.322];
 
-  /// Body falling: red `#ff3d00`.
+  /// Falling body: red `#ff3d00`.
   pub(crate) const FALL: [f32; 3] = [1.0, 0.239, 0.0];
 
-  /// Living body lying: orange `#ffab40`.
+  /// Living body on the ground: orange `#ffab40`.
   pub(crate) const FALL_LYING: [f32; 3] = [1.0, 0.671, 0.251];
 
   /// Body getting up: near white `#f5f5f5`.
   pub(crate) const FALL_RISING: [f32; 3] = [0.961, 0.961, 0.961];
 
-  /// Dead body lying: dark grey `#757575`.
+  /// Dead body on the ground: dark grey `#757575`.
   pub(crate) const FALL_DEAD: [f32; 3] = [0.459, 0.459, 0.459];
 
   /// Creature staggering: violet `#7c4dff`.

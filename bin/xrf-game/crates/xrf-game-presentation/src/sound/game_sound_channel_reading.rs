@@ -3,12 +3,11 @@ use std::time::Duration;
 use serde::Serialize;
 use xrf_world::WorldSoundChannelReport;
 
-/// One sound channel of the ambient playing as agents read it, its wait named with its unit, as
-/// [`WorldSoundChannelReport`] keeps it.
+/// Sound channel of the playing ambient for agents, from [`WorldSoundChannelReport`].
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameSoundChannelReading<'a> {
-  /// The `sound_channels.ltx` section.
+  /// Section in `sound_channels.ltx`.
   pub(crate) channel: &'a str,
   /// Level milliseconds until its next sound.
   #[serde(with = "xrf_units::duration_ms")]

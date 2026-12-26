@@ -11,16 +11,17 @@ use xrf_renderer_contract::{
 
 use crate::game_settings::GameSettings;
 
-/// Named base for game settings, overridden by the settings file and arguments.
+/// Named base for game settings, which the settings file and arguments override.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum GamePreset {
-  /// Every enhanced mode in linear light, each at the cheapest quality measured to look as its best, except ray
-  /// reconstruction and traced occlusion.
+  /// Every enhanced mode in linear light, except ray reconstruction and traced occlusion.
+  ///
+  /// Each runs at the cheapest quality that looks as good as its best.
   #[default]
   High,
-  /// High, its trees' shadows swaying in every cascade and twice as often: the nearest two at 60 a second, the far two
-  /// at 30.
+  /// High, with tree shadows swaying in every cascade and twice as often: 60 times a second in the nearest two, 30 in
+  /// the far two.
   Ultra,
 }
 
@@ -52,7 +53,7 @@ impl GamePreset {
     }
   }
 
-  /// Returns the preset as the panels name it to a user.
+  /// Returns the preset's name as panels show it.
   pub fn get_label(self) -> &'static str {
     match self {
       Self::High => "High preset",
@@ -88,21 +89,21 @@ impl GamePreset {
     view.ambient_occlusion.gtao.steps = 3;
     view.ambient_occlusion.rtao.rays = 2;
     view.ambient_occlusion.vbao.steps = 8;
-    // The temporal resolve the cut-outs' hashed alpha and the jitter are for: DLSS at the window's size, which a GPU
-    // or build without it resolves with FSR.
+    // Temporal antialiasing resolves the cut-outs' hashed alpha and the jitter. DLSS runs at the window's size, and a
+    // GPU or build without it uses FSR.
     view.antialiasing = RenderAntialiasing::Dlss;
-    // Linear light, the weathers' and the lamps' authored levels shown through Khronos' PBR Neutral, which keeps their
-    // hues where the engine's curve bends them.
+    // Linear light with Khronos' PBR Neutral, which keeps the hues that the engine's curve shifts.
     view.color_space = RenderColorSpace::Linear;
     view.display_transform = RenderDisplayTransform::PbrNeutral;
-    // The sky's bands smoothed in its own textures, which leaves the rest of the frame as drawn.
+    // Smooths the sky's bands in its textures, leaving the rest of the frame unchanged.
     view.debanding.mode = RenderDebandingMode::Smoothed;
     view.mip_chain_bloom.mode = RenderBloomMode::MipChain;
     view.fog.mode = RenderFogMode::Height;
     view.glass.mode = RenderGlassMode::Refractive;
-    // The flow-field foliage motion, each tuft stood along its ground's slope, planted to 250 m (at 150 m the far
-    // slopes seen from a rise stand bare; 250 m costs 0.1 to 0.25 ms more) and casting its own shadows in the sun's two
-    // nearest cascades out to 75 m, where a third cascade's cards cost more than they show.
+    // Foliage follows the wind's flow field and the ground's slope.
+    //
+    // At 150 m the far slopes seen from a rise are bare; 250 m costs 0.1 to 0.25 ms more. Shadows reach 75 m in the
+    // nearest two cascades, since a third costs more than it shows.
     view.grass.foliage.mode = RenderFoliageMode::FlowField;
     view.grass.is_aligned = true;
     view.grass.is_shadowed = true;
@@ -111,53 +112,51 @@ impl GamePreset {
     view.grass.shadow_radius = 75.0;
     view.indirect_light.mode = RenderIndirectLightMode::ScreenSpace;
     view.indirect_light.steps = 2;
-    // The opaque surfaces' depth drawn first, so a pixel under stacked walls, decks and trunks is shaded once.
+    // A depth prepass shades a pixel under stacked walls, decks and trunks once.
     view.is_depth_prepassed = true;
     view.is_occlusion_culled = true;
-    // The lights' shadows filtered soft.
     view.lights.shadow_filter = RenderLightShadowFilter::Soft;
-    // Trees stand in as impostors twice as far as the engine's: a clump's screen area falls with its distance squared
-    // and the thresholds are squared, so half the engine's `r_ssaLOD_A` and `r_ssaLOD_B`.
+    // Impostors replace trees twice as far away as the engine's `r_ssaLOD_A` and `r_ssaLOD_B`. A clump's screen area
+    // falls with distance squared and the thresholds are squared, so half of each does that.
     view.lod.ssa_a /= 2.0;
     view.lod.ssa_b /= 2.0;
-    // The terrain marched over its details' heights at the default steps, which looked as 16 did.
+    // Terrain details at the default step count, which looks as good as 16.
     view.parallax.mode = RenderParallaxMode::Occlusion;
-    // Wet surfaces that build up and dry, puddles, and drops bending the scene behind them.
+    // Wet surfaces build up and dry, with puddles and refracting drops.
     view.rain.mode = RenderRainMode::Puddles;
     view.rain.drops = RenderRainDropsMode::RefractiveDrops;
-    // Traced where the GPU traces rays, at the default half size, roughness and interval (a missed pixel traced every
-    // other frame). The rays go their full 200 m, so a river shows the trees past a bridge as far as they stand, at no
-    // cost measured over 150 m.
+    // Reflections are traced where the GPU supports it, at the default half size, roughness and interval, which traces
+    // a missed pixel every other frame. 200 m shows the trees past a bridge over a river and costs no more than 150 m.
     view.reflections.distance = 200.0;
     view.reflections.mode = RenderReflectionMode::ScreenSpace;
     view.reflections.is_traced = true;
     view.reflections.probe = RenderReflectionProbeResolution::R1024;
     view.reflections.steps = 96;
     view.reflections.trace_roughness = defaults.reflections.trace_roughness;
-    // Contact shadows under the cascades at the default lights and half the frame's size, in the fewest steps under
-    // which the ground beneath a tuft did not flicker: at 16 or 20 dark marks came and went there, and 24 cost 0.03 ms
-    // more than 16 at 4K, where the full size costs 0.23; the cascades' default filter; the trees swaying in the near
-    // two cascades alone, which Ultra sways in all four.
+    // Contact shadows at half the frame's size with the default lights and filter.
+    //
+    // 24 steps are the fewest without dark marks flickering under grass tufts; 16 and 20 flicker. They cost 0.03 ms
+    // more than 16 at 4K, where the full size costs 0.23 ms. Trees sway in the near two cascades only.
     view.shadows.contact.mode = RenderContactShadowMode::ScreenSpace;
     view.shadows.contact.steps = 24;
     view.shadows.sway_cascades = 2;
-    // The terrain's details hex tiled, so no repeat of the ground lines up with the next.
+    // Hex tiling hides the repeats of the terrain's details.
     view.terrain.tiling = RenderTerrainTiling::HexTiling;
-    // The physical light levels' sun in the atmosphere's colour alone.
+    // The physical sun takes only the atmosphere's colour.
     view.sun_tint = 0.0;
-    // The scene held as linear light and tonemapped once at the viewport's size, as an upscaler wants it.
+    // The scene stays linear until one tonemap at the viewport's size, as an upscaler needs.
     view.tonemap = RenderTonemapMode::Output;
-    // The sun and every lamp scattered in one froxel volume, in the engine's shafts' place, out to 200 m.
+    // The sun and every lamp scatter in one froxel volume out to 200 m, which replaces the engine's sun shafts.
     view.volumetric.mode = RenderVolumetricMode::Froxels;
     view.volumetric.distance = 200.0;
     view.water.mode = RenderWaterMode::Refractive;
 
     settings.render.texture_filtering = RenderTextureFiltering::Anisotropic16;
-    // The engine's full texture quality, `texture_lod 0`, skipping no mip level.
+    // Skips no mip level, the engine's full texture quality (`texture_lod 0`).
     settings.render.texture_lod = 0;
-    // NVIDIA Reflex Low Latency where the GPU has it; Boost left to the player, as it costs power.
+    // NVIDIA Reflex Low Latency where the GPU has it. Boost is left to the player, since it costs power.
     settings.render.low_latency = RenderLowLatency::On;
-    // 30 frames a second while the game is in the background: its window unfocused or minimised.
+    // 30 frames a second while the window is unfocused or minimised.
     settings.render.frame_rate.background_limit = Some(30);
 
     settings

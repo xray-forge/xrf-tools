@@ -14,13 +14,13 @@ use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_task::GameLoadTask;
 use crate::session::game_level_loader::GameLevelLoader;
 
-/// A level read as a load while the running game plays on, unheld: what the parts `P` show it by, read through the
-/// level opened for the world, for a run showing the game to keep loaded beside the level played. Its simulated part is
-/// not read, so no loop takes it. It reads under a handle of its own, behind the loads of the level played, unless a
-/// travel to its level takes it over ([`Self::hurry`]). Dropped early, its read never starts where it has not, else
-/// finishes alone with its result discarded.
+/// Level read while the running game plays on, to keep loaded beside the played one. Only its session and the parts `P`
+/// that show it are read, not its simulated part.
+///
+/// It reads behind the played level's loads until a level change takes it over ([`Self::hurry`]). Dropped early, a read
+/// that has not started never runs, and a running one finishes with its result discarded.
 pub(crate) struct GamePreload<P: GameLoadParts> {
-  /// The level's name.
+  /// Name of the level.
   name: String,
   reading: GameLoadTask<XrfResult<GameServerPreloaded<P>>>,
   handle: LoadHandle,
@@ -28,11 +28,11 @@ pub(crate) struct GamePreload<P: GameLoadParts> {
 }
 
 impl<P: GameLoadParts> GamePreload<P> {
-  /// The priority a preload reads at: a level kept loaded, behind the one played.
+  /// Priority of a preload, below the loads of the played level.
   const PRIORITY: StreamingPriority = StreamingPriority::Low;
 
-  /// Starts reading level `name` of `levels`, shown through the parts' run `host`, as a load of `workers` under a
-  /// handle of its own, waking the runner through `waker` once it is read.
+  /// Starts reading level `name` of `levels` on `workers`, with its view parts read through `host`. Wakes `waker` once
+  /// read.
   pub(crate) fn start(
     levels: GameLevelLoader,
     host: Arc<P::Host>,
@@ -59,17 +59,17 @@ impl<P: GameLoadParts> GamePreload<P> {
     }
   }
 
-  /// Raises its read to the priority of a level shown, as a travel to its level waits for it.
+  /// Raises the read to the priority of a shown level, for a level change that waits for it.
   pub(crate) fn hurry(&self) {
     self.handle.set_priority(StreamingPriority::Highest);
   }
 
-  /// Returns the name of the level it reads.
+  /// Returns the name of the level.
   pub(crate) fn get_name(&self) -> &str {
     &self.name
   }
 
-  /// Tells the level in `notices` once read, or logs why it was not. Returns whether its read ended.
+  /// Adds the level to `notices` once read, or logs its failure. Returns whether the read has ended.
   pub(crate) fn advance(&self, notices: &mut Vec<GameServerNotice<P>>) -> bool {
     let read: Option<XrfResult<GameServerPreloaded<P>>> = self
       .reading
@@ -92,7 +92,7 @@ impl<P: GameLoadParts> GamePreload<P> {
     }
   }
 
-  /// Reads level `name` for the world and what the parts show it by through their run `host`, on `pool`.
+  /// Reads level `name` and the parts that show it through `host`, on `pool`.
   fn read(
     levels: &GameLevelLoader,
     host: &P::Host,

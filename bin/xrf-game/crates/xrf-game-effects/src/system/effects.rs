@@ -18,17 +18,19 @@ use crate::system::effect_application::EffectApplication;
 use crate::system::effect_event::EffectEvent;
 use crate::system::effects_context::EffectsContext;
 
-/// The effects on creatures, Unreal's `UAbilitySystemComponent` reduced to its effect container: putting effects on by
-/// their stacking, counting lasting ones down and taking them off, and keeping each creature's attribute modifiers the
-/// sum of what is on it. The rules keep no state: a step reads the game's definitions and writes the world's rows.
+/// Rules for the effects on creatures: putting them on by their stacking, counting them down and taking them off. They
+/// are like the effect container of Unreal's `UAbilitySystemComponent`.
+///
+/// The attribute modifiers of a creature are always the sum of the effects on it.
 #[derive(Clone, Copy, Debug)]
 pub struct Effects;
 
 impl Effects {
-  /// Puts `application`'s effects on its target in order: instant changes to stored attributes are made in the target's
-  /// row and those to attributes other systems keep (health, stamina, wounds) go to the context's changes, for those
-  /// systems to take; none goes to a configured attribute, as `EffectDefinitions::read` fails one. Lasting effects
-  /// stack by their group's policy; the target's modifiers are summed again once.
+  /// Puts the effects of `application` on its target, in order.
+  ///
+  /// Instant changes to stored attributes apply to the target's row. Those to attributes of other systems (health,
+  /// stamina, wounds) are added to the context's changes for those systems. Lasting effects stack by the policy of
+  /// their group, and the target's modifiers are summed again once.
   pub fn apply(application: EffectApplication<'_>, context: EffectsContext<'_>) {
     let EffectsContext {
       definitions,
@@ -59,7 +61,7 @@ impl Effects {
             attribute: change.attribute,
             amount: change.amount,
           }),
-          // `EffectDefinitions::read` fails these: a rate has no value to change.
+          // A configured attribute has no value to change, and `EffectDefinitions::read` reports such a definition.
           Some(AttributeBase::Configured) | None => {}
         }
       }
@@ -112,8 +114,8 @@ impl Effects {
     Self::set_modifiers(attributes, target, sums, tick);
   }
 
-  /// Counts every lasting effect down by the tick's step and takes off those whose time ran out, summing their
-  /// creatures' modifiers again.
+  /// Counts down every lasting effect by the tick's step, removes those whose time ran out, and sums the modifiers of
+  /// their creatures again.
   pub fn step(time: &LoopTime, context: EffectsContext<'_>) {
     let EffectsContext {
       definitions,
@@ -126,7 +128,7 @@ impl Effects {
     let mut changed: Vec<ObjectId> = Vec::new();
 
     for (target, mut row) in active.iter_mut(tick) {
-      // A row of effects lasting until taken off is read alone, so it keeps its changed tick.
+      // A row with only infinite effects is left unwritten, so it keeps its changed tick.
       if row.effects.iter().all(|held| held.remaining.is_none()) {
         continue;
       }
@@ -134,10 +136,9 @@ impl Effects {
       let before: usize = row.effects.len();
 
       for held in &mut row.effects {
-        // X-Ray counts a booster down in real seconds (`CActorCondition::UpdateBoosters` takes the frame's game time
-        // over the time factor), while the rates it raises run in game time; the loop's step is real time, so a
-        // booster lasts as long as in X-Ray whatever the clock's factor. One clock would be the obvious fix, and the
-        // wrong one here: it would change every item's total effect.
+        // The countdown uses real seconds, although the rates it modifies use game time. X-Ray does the same:
+        // `CActorCondition::UpdateBoosters` divides the frame's game time by the time factor. A single clock would
+        // change the total effect of every item.
         held.remaining = held.remaining.map(|remaining| remaining.saturating_sub(time.step));
       }
 
@@ -170,7 +171,7 @@ impl Effects {
     }
   }
 
-  /// Applies `put` to `held`, an effect of the same definition, by its definition's policy.
+  /// Applies `put` to `held`, an effect of the same definition, by the policy of the definition.
   fn stack(held: &mut ActiveEffect, put: ActiveEffect, definition: &EffectDefinition) {
     match definition.stacking.policy {
       StackPolicy::Replace => *held = put,
@@ -191,7 +192,7 @@ impl Effects {
     }
   }
 
-  /// Returns the modifiers of the effects in `row` summed per attribute.
+  /// Returns the summed modifiers of the effects in `row`, by attribute.
   fn sum_modifiers(definitions: &EffectDefinitions, row: Option<&ActiveEffects>) -> Vec<AttributeAggregate> {
     let mut sums: HashMap<AttributeId, AttributeAggregate> = HashMap::new();
 
@@ -211,7 +212,7 @@ impl Effects {
     sums.into_values().collect()
   }
 
-  /// Writes `aggregates` into `target`'s attribute row, putting one in only where they change something.
+  /// Writes `aggregates` to the attribute row of `target`. A missing row is created only if they change something.
   fn set_modifiers(
     attributes: &mut Store<CreatureAttributes, Online>,
     target: ObjectId,
@@ -225,7 +226,7 @@ impl Effects {
     Self::change_row(attributes, target, tick, |row| row.set_aggregates(aggregates));
   }
 
-  /// Runs `change` on `target`'s attribute row, put in empty where it has none.
+  /// Applies `change` to the attribute row of `target`, and creates an empty row if it has none.
   fn change_row(
     attributes: &mut Store<CreatureAttributes, Online>,
     target: ObjectId,

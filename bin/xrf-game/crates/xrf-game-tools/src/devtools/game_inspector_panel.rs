@@ -16,22 +16,23 @@ use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_outline::GamePanelOutline;
 use crate::devtools::game_panel_source::GamePanelSource;
 
-/// Game side of the inspector: follows the last object asked for, reading it from the loop at most four times a second
-/// while open, one read in flight. A view click is picked asynchronously, and the drawn slot resolved to an object id
-/// is inspected through the console's `inspect`, so every path ends in one place. While open it outlines the object
-/// from the ask until a read finds it gone (`get_outline`).
+/// Game side of the inspector: reads the last inspected object at most four times a second while open, one read in
+/// flight.
+///
+/// A click on the view is picked asynchronously, and the slot it meets is resolved to an object id and inspected
+/// through the console's `inspect`. The object is outlined while the panel is open until a read finds it gone.
 pub(crate) struct GameInspectorPanel {
   view: DevtoolsInspectorPanel,
   read: GamePanelRead<GameInspectRead>,
   /// Pick in flight.
   pick: Option<Pending<XrfResult<RenderPick>>>,
-  /// Object shown; `None` before the first.
+  /// Shown object; `None` before the first.
   shown: Option<ObjectId>,
-  /// Position from the last read; `None` before one came.
+  /// Position from the last read; `None` before the first.
   place: Option<Vec3>,
-  /// Whether a read found the object missing from the registry.
+  /// Whether the last read found the object missing from the registry.
   is_gone: bool,
-  /// Object outlined at the last fill; `None` while shut.
+  /// Outlined object at the last fill; `None` while shut.
   outline: Option<GamePanelOutline>,
   asks: Vec<GamePanelAsk>,
 }
@@ -63,7 +64,7 @@ impl GameInspectorPanel {
     &mut self.view
   }
 
-  /// Asks the view what it draws under `click`, when a game runs to resolve it.
+  /// Requests a pick of what the view draws under `click`, or shows the reason when no game runs.
   fn pick_at(&mut self, context: &GamePanelContext<'_>, click: OverlayViewClick) {
     let inspector: &mut DevtoolsInspector = self.view.get_inspector_mut();
 
@@ -81,7 +82,7 @@ impl GameInspectorPanel {
     inspector.picked = Some(format!("Picking at {:.0}, {:.0}", click.x, click.y));
   }
 
-  /// Takes an arrived pick: a drawn object's slot is resolved to its object; the level or nothing is reported as such.
+  /// Takes an arrived pick: an object's slot is read from the loop, and any other result is only described.
   fn poll_pick(&mut self, context: &GamePanelContext<'_>) {
     let Some(answer) = self.pick.as_mut().and_then(|pick| pick.try_take(context.now)) else {
       return;
@@ -107,7 +108,7 @@ impl GameInspectorPanel {
         }
         None => String::from(GameServerLine::NO_GAME),
       },
-      // The renderer's space is the engine's mirrored through `z`; the engine's axes are what the readouts write.
+      // The renderer's space is the engine's mirrored through `z`; readouts use the engine's axes.
       Ok(Ok(RenderPick {
         hit: Some(RenderLevelHit::Surface { point, .. } | RenderLevelHit::Helper { point, .. }),
         ..
@@ -123,15 +124,14 @@ impl GameInspectorPanel {
     self.view.get_inspector_mut().picked = Some(picked);
   }
 
-  /// Switches to the object last asked for when it differs from the shown one, reading it at once and dropping the pick
-  /// note.
+  /// Switches to the last inspected object when it changed, reading it at once and clearing the pick note.
   fn follow(&mut self, context: &GamePanelContext<'_>) {
     let Some(id) = context.inspected.filter(|id| self.shown != Some(*id)) else {
       return;
     };
     let inspector: &mut DevtoolsInspector = self.view.get_inspector_mut();
 
-    // What a pick met says nothing of an object asked from elsewhere; a pick's own object is shown before it is asked.
+    // The pick note belongs to the previous object: a picked object is already shown before it is inspected.
     self.shown = Some(id);
     self.place = None;
     self.is_gone = false;
@@ -150,8 +150,10 @@ impl GameInspectorPanel {
     }
   }
 
-  /// Takes an arrived read: a picked slot's object becomes shown and is inspected through the console; the shown object
-  /// is refreshed, or marked gone with its last lines kept.
+  /// Takes an arrived read.
+  ///
+  /// A picked slot's object becomes shown and is inspected through the console. The shown object is refreshed, or
+  /// marked gone with its last lines kept.
   fn poll_read(&mut self, now: Instant) {
     if !self.read.poll(now) {
       return;
@@ -193,7 +195,7 @@ impl GameInspectorPanel {
     }
   }
 
-  /// Shows `object`'s section lines in `inspector`, or none.
+  /// Shows `object`'s lines by section in `inspector`, or clears them.
   fn show_lines(inspector: &mut DevtoolsInspector, object: Option<&GameInspectObject>) {
     inspector.object = object.map_or_else(Vec::new, GameInspectObject::describe_object);
     inspector.place = object.map_or_else(Vec::new, GameInspectObject::describe_place);
@@ -222,8 +224,8 @@ impl GamePanelSource for GameInspectorPanel {
     self.get_view_mut()
   }
 
-  /// Fills the panel: picks at the lent click, takes arrived answers, follows the asked object, reads it again when due
-  /// (not without a game), and shows the data's age.
+  /// Picks at the click, takes arrived answers, follows the inspected object and reads it again when due and a game
+  /// runs.
   fn fill(&mut self, context: &GamePanelContext<'_>) {
     let now: Instant = context.now;
 
@@ -260,19 +262,19 @@ impl GamePanelSource for GameInspectorPanel {
     });
   }
 
-  /// Drops the read, pick and outline while shut, so stale answers are not taken on reopening.
+  /// Drops the read, the pick and the outline, so stale answers are not shown on reopening.
   fn shut(&mut self) {
     self.read.let_go();
     self.pick = None;
     self.outline = None;
   }
 
-  /// Returns the outlined object, from the ask until a read finds it gone.
+  /// Returns the outlined object, unless a read found it gone.
   fn get_outline(&self) -> Option<GamePanelOutline> {
     self.outline
   }
 
-  /// Takes the picked object as a console line inspecting it.
+  /// Takes the picked object as a console line that inspects it.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     std::mem::take(&mut self.asks)
   }

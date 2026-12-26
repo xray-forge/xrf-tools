@@ -2,12 +2,10 @@ use xrf_ltx::Ltx;
 
 use crate::import::definition_import::DefinitionImport;
 
-/// Imports `system`, sections as a resolved config gives them.
 fn import(system: &str) -> DefinitionImport {
   DefinitionImport::read(&Ltx::read_from_str(system).expect("the config")).expect("imported")
 }
 
-/// The one file `import` gives, its lines ended by a line feed alone.
 fn text(import: &DefinitionImport) -> String {
   assert_eq!(import.files.len(), 1);
   assert_eq!(import.files[0].path, "items/consumables.ltx");

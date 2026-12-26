@@ -1,6 +1,4 @@
-//! A load's progress by stage as the simulation reads it, which whoever shows the load follows, the parts a run showing
-//! the game reads beside it, the load that holds the game until both have ended, the thread each load reads on, a new
-//! game's opening, a level change, a level preloaded while the game plays and a save put in place.
+//! Loads of the server: their progress and view parts, and the opening, level change, preload and restore they run.
 
 pub(crate) mod game_load;
 pub(crate) mod game_load_id;

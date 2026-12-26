@@ -2,9 +2,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_state::GameStateDigests;
 use xrf_text::UrlBase64;
 
-/// A state digest as a recording keeps it: the whole state's, as sixteen hexadecimal digits, and the 32-bit value of
-/// each field ([`GameStateDigests::get_value`]) in the order the recording's header names them, none in a recording
-/// that names no fields. A line holds the values as URL-safe Base64 of their little-endian bytes, four bytes a field.
+/// State digest in a recording: the whole state's, as sixteen hexadecimal digits, and the 32-bit value of each field
+/// the header names, in its order. A line holds the values as URL-safe Base64 of their little-endian bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameRecordedDigest {
   pub(crate) whole: String,
@@ -12,10 +11,10 @@ pub(crate) struct GameRecordedDigest {
 }
 
 impl GameRecordedDigest {
-  /// Bytes a field's value takes in a line.
+  /// Bytes of a field's value in a line.
   const VALUE_BYTES: usize = 4;
 
-  /// Creates the digest `digests` record, the values of the fields `names` in their order; a field the state does not
+  /// Creates the recorded form of `digests`, with the values of the fields `names` in order. A field the state does not
   /// name records 0.
   pub(crate) fn of(digests: &GameStateDigests, names: &[String]) -> Self {
     Self {
@@ -24,7 +23,7 @@ impl GameRecordedDigest {
     }
   }
 
-  /// Reads a digest line's `whole` digest and its `fields` values.
+  /// Reads the `whole` digest and the `fields` values of a digest line.
   ///
   /// # Errors
   ///
@@ -46,15 +45,15 @@ impl GameRecordedDigest {
     })
   }
 
-  /// Formats the field values as a line holds them; empty for none.
+  /// Formats the field values for a line; empty for none.
   pub(crate) fn format_fields(&self) -> String {
     let bytes: Vec<u8> = self.fields.iter().flat_map(|value| value.to_le_bytes()).collect();
 
     UrlBase64::encode(bytes)
   }
 
-  /// Returns the fields `digests` parts from this digest in, by path: those of `names`, the recording's, whose value
-  /// differs or which the state does not name, in their order, then those the state names and the recording does not.
+  /// Finds the fields in which `digests` differs from this digest, by path. Those of the recording's `names` come
+  /// first, then the fields only the state names.
   pub(crate) fn find_parted_fields(&self, names: &[String], digests: &GameStateDigests) -> Vec<String> {
     let parted = names
       .iter()

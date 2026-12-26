@@ -3,7 +3,6 @@ use xrf_renderer_contract::RenderCapture;
 
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
 
-/// A frame twice the thumbnail's width shrinks by two, each pixel the mean of its block, and decodes back as written.
 #[test]
 fn decodes_the_thumbnail_it_encodes() {
   let (width, height): (u32, u32) = (GameSaveThumbnail::WIDTH * 2, 4);
@@ -26,7 +25,7 @@ fn decodes_the_thumbnail_it_encodes() {
 
   assert_eq!((thumbnail.width, thumbnail.height), (GameSaveThumbnail::WIDTH, 2));
   assert_eq!(thumbnail.rgba.len(), (GameSaveThumbnail::WIDTH * 2 * 4) as usize);
-  // The first pixel averages x 0 and 1 of rows 0 and 1: red 0.5 rounds to 1, green 30.
+  // The first pixel averages `x` 0 and 1 of rows 0 and 1: red 0.5 rounds to 1, green is 30.
   assert_eq!(&thumbnail.rgba[..4], &[1, 30, 200, 255]);
 }
 

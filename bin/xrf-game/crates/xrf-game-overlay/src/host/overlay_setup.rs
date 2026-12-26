@@ -1,16 +1,16 @@
 use std::num::NonZeroUsize;
 
-/// How the game sets the host up once: the egui passes a build may take, and characters never typed.
+/// One-time setup of the host.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OverlaySetup {
-  /// Most egui passes a build takes, as content that measures itself asks for another to settle its layout.
+  /// Most egui passes a build takes; content that measures itself needs another to settle its layout.
   pub passes: NonZeroUsize,
-  /// Characters dropped from what is typed, such as a key's own character arriving as text with the key it opens.
+  /// Characters dropped from typed text, such as the one produced by the console's key.
   pub ignored_text: &'static [char],
 }
 
 impl Default for OverlaySetup {
-  /// One pass a build, every character typed.
+  /// Creates a setup with one pass a build and no ignored characters.
   fn default() -> Self {
     Self {
       passes: NonZeroUsize::MIN,

@@ -3,14 +3,12 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use crate::platform_waker::PlatformWaker;
 
-/// Waker counting pushed events instead of using the platform queue.
 struct Counted {
   waker: PlatformWaker,
   pushed: Arc<AtomicU32>,
 }
 
 impl Counted {
-  /// Creates an attached waker whose pushes always succeed.
   fn attach() -> Self {
     let counted: Self = Self {
       waker: PlatformWaker::default(),
@@ -36,7 +34,7 @@ impl Counted {
 fn a_wake_before_the_platform_takes_the_waker_calls_nothing_of_sdl() {
   let waker: PlatformWaker = PlatformWaker::default();
 
-  // No platform runs and no library is loaded: both wakes only note themselves.
+  // No platform runs, so both wakes are only noted.
   waker.wake();
   waker.to_waker().wake();
   waker.settle();
@@ -71,7 +69,6 @@ fn counts_the_wakes_asked_while_its_event_waits_as_one_and_pushes_again_once_it_
   counted.waker.wake();
   assert_eq!(counted.count(), 1);
 
-  // The platform took the event.
   counted.waker.settle();
   counted.waker.wake();
   assert_eq!(counted.count(), 2);
@@ -81,15 +78,14 @@ fn counts_the_wakes_asked_while_its_event_waits_as_one_and_pushes_again_once_it_
 fn pushes_again_after_an_event_pushed_and_taken_within_the_pass_that_took_the_one_before() {
   let counted: Counted = Counted::attach();
 
-  // One pass of the platform over its queue: it takes a wake's event, a thread wakes meanwhile and its event is
-  // taken by the same pass.
+  // One pass takes a wake's event and another pushed during the pass.
   counted.waker.wake();
   counted.waker.settle();
   counted.waker.wake();
   counted.waker.settle();
   assert_eq!(counted.count(), 2);
 
-  // Nothing waits in the queue now, so the next wake must push, or the main thread would rest through it.
+  // The queue is empty, so the next wake must push.
   counted.waker.wake();
   assert_eq!(counted.count(), 3);
 }
@@ -101,7 +97,6 @@ fn tries_again_at_the_next_wake_after_an_event_that_could_not_be_pushed() {
   let counted: Arc<AtomicU32> = Arc::clone(&tried);
 
   waker.attach_push(move || {
-    // The first push fails, as a full queue refuses one.
     if counted.fetch_add(1, Ordering::AcqRel) == 0 {
       return Err(String::from("the queue is full"));
     }
@@ -113,7 +108,7 @@ fn tries_again_at_the_next_wake_after_an_event_that_could_not_be_pushed() {
   waker.wake();
   assert_eq!(tried.load(Ordering::Acquire), 2);
 
-  // The second was pushed and waits: a third wake counts as it.
+  // The second push is still queued, so a third wake counts as it.
   waker.wake();
   assert_eq!(tried.load(Ordering::Acquire), 2);
 }

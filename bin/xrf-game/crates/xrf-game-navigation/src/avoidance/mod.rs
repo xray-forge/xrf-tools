@@ -1,4 +1,4 @@
-//! Avoidance layer: the velocity a creature wants in, one that meets nobody out.
+//! Avoidance layer: turns a creature's wanted velocity into one that meets nobody.
 
 pub(crate) mod avoidance_context;
 pub(crate) mod body_contact;

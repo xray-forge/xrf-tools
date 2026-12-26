@@ -3,27 +3,26 @@ use std::time::Duration;
 use crate::schedule::alife_schedule_report::AlifeScheduleReport;
 use crate::switch::alife_switch_report::AlifeSwitchReport;
 
-/// Snapshot of A-Life and its registry for readers on other threads: counts and a few numbers, formatted the same for
-/// every reader.
+/// Snapshot of A-Life and its registry for readers on other threads.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AlifeStatus {
-  /// Registry objects; the other counts are online objects, squads and squad members.
+  /// Number of objects in the registry; the next counts are of online objects, squads and squad members.
   pub objects: usize,
   pub online: usize,
   pub squads: usize,
   pub members: usize,
-  /// Online switch distance in metres; offline distance follows.
+  /// Online switch distance in metres, followed by the offline one.
   pub online_distance: f32,
   pub offline_distance: f32,
   /// Simulated time left before the next update.
   pub until_update: Duration,
-  /// Result of the last update's sweep and schedule.
+  /// Result of the last update's sweep.
   pub last_switch: AlifeSwitchReport,
   pub last_schedule: AlifeScheduleReport,
 }
 
 impl AlifeStatus {
-  /// Describes the state, one line each: counts, distances and time to the next update.
+  /// Describes the counts, the distances and the time to the next update, one line each.
   pub fn describe_state(&self) -> Vec<String> {
     vec![
       format!(
@@ -39,7 +38,7 @@ impl AlifeStatus {
     ]
   }
 
-  /// Describes the last update, one line each: sweep and schedule, with their ticks.
+  /// Describes the last update's sweep and schedule with their ticks, one line each.
   pub fn describe_update(&self) -> Vec<String> {
     vec![self.last_switch.describe(), self.last_schedule.describe()]
   }

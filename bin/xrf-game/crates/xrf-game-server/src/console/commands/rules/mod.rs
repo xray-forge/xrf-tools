@@ -1,5 +1,4 @@
-//! The rules group, `rules` listing the rules the running game plays by and `rules difficulty` showing or setting its
-//! difficulty, declared, and its registrar.
+//! Console commands of the `rules` group.
 
 pub(crate) mod game_rules_command;
 pub(crate) mod game_rules_commands;

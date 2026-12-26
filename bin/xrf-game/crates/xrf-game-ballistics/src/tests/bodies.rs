@@ -1,4 +1,4 @@
-//! Holds how bullets meet bodies among the level's faces.
+//! Checks bullets against bodies among the level's faces.
 
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
@@ -8,7 +8,6 @@ use crate::hit::bullet_hit_outcome::BulletHitOutcome;
 use crate::target::bullet_target::BulletTarget;
 use crate::tests::fixtures::{Level, PLANK, STONE, Scene, SphereBody, shot};
 
-/// The id index of the fixtures' shooter.
 const OWNER: u32 = 1;
 
 fn body(index: u32, x: f32, material: u16) -> SphereBody {
@@ -31,7 +30,6 @@ fn target(index: u32) -> Option<BulletTarget> {
   })
 }
 
-// The body 5 m off is nearer than the wall, and its stone stops the round where it enters, facing back along the way.
 #[test]
 fn a_bullet_strikes_a_body_before_the_wall_behind_it() {
   let mut scene: Scene = Scene::new(Level::default().with_wall(10.0, STONE).build());
@@ -47,7 +45,6 @@ fn a_bullet_strikes_a_body_before_the_wall_behind_it() {
   assert!(scene.get_bullets().is_empty());
 }
 
-// The round's piercing beats the body's planks, so it goes on to the wall.
 #[test]
 fn a_bullet_pierces_a_body_and_strikes_what_is_behind() {
   let mut scene: Scene = Scene::new(Level::default().with_wall(10.0, STONE).build());
@@ -63,7 +60,6 @@ fn a_bullet_pierces_a_body_and_strikes_what_is_behind() {
   );
 }
 
-// A body behind the wall is never reached.
 #[test]
 fn a_bullet_stopped_by_a_wall_spares_the_body_behind() {
   let mut scene: Scene = Scene::new(Level::default().with_wall(4.0, STONE).build());
@@ -73,7 +69,7 @@ fn a_bullet_stopped_by_a_wall_spares_the_body_behind() {
   assert_eq!(targets(&scene.hits), vec![(None, STONE, BulletHitOutcome::Stuck)]);
 }
 
-// The shooter's own body 2 m along the way is left out while the bullet has flown less than 3 m.
+// The shooter's own body is ignored for the first 3 m of flight.
 #[test]
 fn a_bullet_leaves_its_shooter_near_it() {
   let mut scene: Scene = Scene::new(Level::default().with_wall(10.0, STONE).build());

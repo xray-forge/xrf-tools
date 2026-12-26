@@ -5,7 +5,7 @@ use xrf_collections::BTreeMap;
 
 use crate::creature::creature_shape::CreatureShape;
 
-/// The form each creature stands in for others to collide with, by the section objects made of it name.
+/// Form each creature collides in, by its section.
 #[derive(Clone, Debug, Default, Serialize)]
 #[serde(transparent)]
 pub struct CreatureShapes {
@@ -13,14 +13,14 @@ pub struct CreatureShapes {
 }
 
 impl CreatureShapes {
-  /// A table of `shapes` by section.
+  /// Creates a table of `shapes` by section.
   pub fn new(shapes: impl IntoIterator<Item = (String, Arc<CreatureShape>)>) -> Self {
     Self {
       shapes: shapes.into_iter().collect(),
     }
   }
 
-  /// Returns the form a creature of `section` stands in; `None` for one of no body.
+  /// Returns the form of a creature of `section`, or `None` for one without a body.
   pub fn find(&self, section: &str) -> Option<&CreatureShape> {
     self.shapes.get(section).map(Arc::as_ref)
   }

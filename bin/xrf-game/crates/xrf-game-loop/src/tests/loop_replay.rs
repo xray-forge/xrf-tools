@@ -5,7 +5,6 @@ use crate::record::loop_logged_restore::LoopLoggedRestore;
 use crate::record::loop_replay::LoopReplay;
 use crate::tests::test_state::{TestCommand, TestState};
 
-/// A load putting nothing in place, saved at `tick`.
 fn restore(tick: u64) -> LoopLoggedRestore<TestState> {
   LoopLoggedRestore {
     tick,
@@ -13,7 +12,6 @@ fn restore(tick: u64) -> LoopLoggedRestore<TestState> {
   }
 }
 
-/// A log of one command at `tick`.
 fn log_at(tick: u64) -> LoopCommandLog<TestCommand> {
   let mut log: LoopCommandLog<TestCommand> = LoopCommandLog::default();
 
@@ -34,7 +32,7 @@ fn takes_each_load_where_the_part_before_it_ends_and_ends_with_the_last_part() {
   assert_eq!(replay.get_end(), 5);
   assert_eq!(replay.get_part_end(), 6);
   assert!(replay.take_restore(5).is_none());
-  // Past the replay's end tick, yet in its first part: it has not ended.
+  // Past the last part's end tick, but still in the first part.
   assert!(!replay.is_ended(5));
   assert_eq!(replay.take_at(2).count(), 1);
   assert_eq!(replay.take_restore(6).map(|restore| restore.tick), Some(3));

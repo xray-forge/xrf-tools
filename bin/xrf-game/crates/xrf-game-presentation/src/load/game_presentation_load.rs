@@ -11,7 +11,7 @@ use crate::level::game_loading_picture::GameLoadingPicture;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_presentation_start::GamePresentationStart;
 
-/// What the windowed game reads beside each load: its host, the loading picture, a new game's start and the level's
+/// Parts the windowed game reads beside each load: its host, the loading picture, a new game's start and the level's
 /// drawn source.
 pub struct GamePresentationLoad;
 
@@ -38,7 +38,7 @@ impl GameLoadParts for GamePresentationLoad {
     GamePresentationStart::read(game, spawn)
   }
 
-  /// The level's drawn source shares the visuals the session's bodies and shells read through.
+  /// Reads the level's drawn source, which shares its visuals with the session's bodies and shells.
   fn read_level(host: &Self::Host, tree: &GameFileSystem, level: &GameLevel, pool: &ThreadPool) -> Self::Level {
     pool.install(|| {
       xrf_profiler::scope!("load level source");

@@ -17,7 +17,6 @@ use crate::monster::monster_jump::MonsterJump;
 use crate::monster::monster_strike::MonsterStrike;
 use crate::monster::strike_hit::StrikeHit;
 
-/// A strike to every side ahead of `impulse` along `direction`, made on the run or not.
 fn strike(is_running: bool, impulse: f32, direction: Vec3) -> MonsterStrike {
   MonsterStrike {
     is_running,
@@ -71,7 +70,7 @@ fn fails_an_attack_whose_bounds_leave_nothing_between_them_and_warns_of_one_that
 
 #[test]
 fn reaches_no_farther_and_no_wider_than_its_angles_on_the_side_x_ray_counts_them() {
-  // Half a radian to the left alone, for one facing +x, whose left is +z.
+  // Half a radian to the left only; for a facing of +x, left is +z.
   let reach: AttackReach = AttackReach {
     distance: 2.0,
     min_yaw: Some(0.0),

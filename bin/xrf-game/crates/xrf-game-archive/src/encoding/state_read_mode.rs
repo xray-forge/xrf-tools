@@ -1,9 +1,8 @@
-/// How a reader meets a save that differs from the types reading it.
+/// Reaction of a reader to a save that differs from the types.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StateReadMode {
-  /// A field no type reads is skipped and one a type reads but the save lacks takes its default, both noted: a save
-  /// from an older or newer game still loads.
+  /// Skips an unknown field and gives a missing one its default, with a note for each, so older and newer saves load.
   Tolerant,
-  /// Either is an error, as a test reads, so a write and a read that drifted apart show.
+  /// Fails on an unknown or missing field, as tests need to find a write and a read that differ.
   Strict,
 }

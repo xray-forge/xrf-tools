@@ -1,15 +1,15 @@
 use xrf_error::{XrfError, XrfResult};
 
-/// Whether the loop steps, so presentation can stop on a dead loop.
+/// Status of the loop, so presentation can stop on a dead one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LoopStatus {
   Running,
-  /// A step faulted or the thread panicked; the loop stopped at `tick`.
+  /// Fault or panic that stopped the loop at `tick`.
   Faulted {
     tick: u64,
     message: String,
   },
-  /// The loop was stopped, as dropping it does.
+  /// Loop stopped normally, as when dropped.
   Stopped,
 }
 
@@ -18,7 +18,7 @@ impl LoopStatus {
   ///
   /// # Errors
   ///
-  /// Returns the fault a step met, or the thread end.
+  /// Returns the fault that stopped the loop, or an error for a stopped loop.
   pub fn check(&self) -> XrfResult<()> {
     match self {
       Self::Running => Ok(()),

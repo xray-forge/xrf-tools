@@ -3,7 +3,7 @@ use xrf_collections::BTreeMap;
 
 use crate::hud::hud_motion::HudMotion;
 
-/// A hud's motions by alias, resolved against the hands, each with the variants a play draws one of.
+/// Motion variants of a hud by alias, resolved against the hands. A play draws one of them.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(transparent)]
 pub struct HudMotions {
@@ -15,17 +15,17 @@ impl HudMotions {
     Self { motions }
   }
 
-  /// Whether the section names `alias`, `HudAnimationExist`.
+  /// Returns whether the hud has `alias`, X-Ray's `HudAnimationExist`.
   pub fn has(&self, alias: &str) -> bool {
     self.motions.contains_key(alias)
   }
 
-  /// The variants of `alias`; empty for one the section does not name or whose motions the hands lack.
+  /// Returns the variants of `alias`. The list is empty for an unknown alias, or one whose motions the hands lack.
   pub fn get_variants(&self, alias: &str) -> &[HudMotion] {
     self.motions.get(alias).map_or(&[], Vec::as_slice)
   }
 
-  /// Variant `index` of `alias`, as a play drew it.
+  /// Returns variant `index` of `alias`.
   pub fn get(&self, alias: &str, index: u8) -> Option<&HudMotion> {
     self.get_variants(alias).get(usize::from(index))
   }

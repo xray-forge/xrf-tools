@@ -9,24 +9,24 @@ use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 
-/// View state as presentation holds it: view target, render camera, overlays drawn, HUD parts hidden and debug view.
+/// View state as presentation holds it.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GamePresentationStatusView {
   /// View target: the actor, or a free camera with its flight.
   pub(crate) view_target: GameViewTarget,
-  /// Camera the view is drawn through at the status instant, actor eyes or free camera, as the view provider reads it;
-  /// `None` while no game runs or before the first loop frame.
+  /// Camera the view is drawn through at the read, the actor's eyes or a free camera; `None` without a game or before
+  /// the first loop frame.
   pub(crate) camera: Option<MovementCamera>,
   /// Overlay kinds drawn into the view.
   pub(crate) drawn: BTreeSet<GameDrawKind>,
   /// HUD parts the player hid.
   pub(crate) hud_hidden: BTreeSet<GameHudPart>,
-  /// Debug view shown instead of the normal picture, or the normal picture.
+  /// Debug view shown instead of the normal picture, or the normal picture itself.
   pub(crate) debug_view: GameDebugView,
 }
 
 impl GamePresentationStatusView {
-  /// Reads the view state of `context` at `now`, what the tools draw from `panels`.
+  /// Reads the view state of `context` at `now`, with the tools' drawings and debug view from `panels`.
   pub(crate) fn read(context: &GameLayerContext<'_>, panels: &GamePanels, now: Instant) -> Self {
     let camera_manager: &GameCameraManager = context.flow.get_camera_manager();
 

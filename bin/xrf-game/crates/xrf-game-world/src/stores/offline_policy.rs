@@ -1,7 +1,6 @@
-/// What a [`crate::Store`]'s rows do as their object goes offline: every row ends at its object's release, and a store
-/// of this policy decides whether it also ends as the object goes offline. A store names its policy in its type, so a
-/// reader of the declaration knows whether rows of offline objects can be there.
+/// Policy of a [`crate::Store`] for the rows of an object that goes offline. Every row ends when its object is
+/// released.
 pub trait OfflinePolicy {
-  /// Whether an object's rows end as it goes offline, besides at its release.
+  /// Whether an object's rows also end when it goes offline.
   const ENDS_OFFLINE: bool;
 }

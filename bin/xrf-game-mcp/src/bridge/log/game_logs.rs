@@ -18,9 +18,9 @@ use crate::bridge::log::game_log_read::GameLogRead;
 use crate::bridge::log::game_log_start::GameLogStart;
 use crate::bridge::log::game_log_tail::GameLogTail;
 
-/// Game log files read from disk, so hung or crashed games still have readable logs. Logs are read record by record
-/// (`LogRecords`) regardless of size. With a driven game the read uses that process's log; otherwise the log a found
-/// mark names, else the newest. The answer's first line says which.
+/// Game log files on disk, readable even when the game hangs or crashed.
+///
+/// A read uses the driven game's log, else the log a mark names, else the newest. The answer's first line says which.
 pub struct GameLogs {
   /// Game log directories, best first.
   directories: Vec<PathBuf>,
@@ -34,8 +34,7 @@ impl GameLogs {
   /// beside them never have it.
   pub(crate) const PREFIX: &'static str = "xrf-game.";
 
-  /// Initial tail read window from the log's end, quadrupled until it holds enough; covers a few thousand records in
-  /// milliseconds.
+  /// First window read from the log's end, a few thousand records; quadrupled until it holds enough.
   const FIRST_WINDOW: u64 = 256 * 1024;
 
   /// Error record lines included beside panics for a dead game.
@@ -58,9 +57,10 @@ impl GameLogs {
     Self { directories }
   }
 
-  /// Reads `query` records from the log of `driven`'s process, or the marked or newest log when none is driven, with
-  /// the log path and the next mark. Without a mark it reads back from the end, widening its window until it has enough
-  /// lines or reaches the top; with one it reads from the mark.
+  /// Reads `query` records from the log the type's rule picks, with the log path and the next mark.
+  ///
+  /// With a mark it reads on from there. Without one it reads back from the end, widening its window until it has
+  /// enough lines or reaches the top.
   ///
   /// # Errors
   ///
@@ -118,8 +118,7 @@ impl GameLogs {
     ))
   }
 
-  /// Reads warnings and errors (`GameErrors`) from `driven`'s log, or the marked or newest log, since start or after
-  /// `after`, with the log path and the next mark.
+  /// Reads warnings and errors (`GameErrors`) since the log's start or `after`, with the log path and the next mark.
   ///
   /// # Errors
   ///
@@ -144,8 +143,7 @@ impl GameLogs {
     ))
   }
 
-  /// Describes a departed game's log end: each panic whole, then its last error records, from `process`'s log, else the
-  /// newest.
+  /// Describes the end of `process`'s log, else of the newest: each panic whole, then the last error records.
   pub(crate) fn describe_end(&self, process: u32) -> String {
     let found: Option<PathBuf> = self
       .find_newest(|name| Self::is_process_log(name, process))

@@ -6,7 +6,7 @@ use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::read::weapon::game_weapon_read::GameWeaponRead;
 
-/// `weapon`, the weapon group's own command: shows the player's drawn firearm as it stands between two ticks.
+/// `weapon`: shows the player's drawn firearm.
 pub(crate) struct GameWeaponCommand;
 
 impl CommandDeclaration for GameWeaponCommand {

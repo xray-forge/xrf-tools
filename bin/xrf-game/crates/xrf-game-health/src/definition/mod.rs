@@ -1,4 +1,4 @@
-//! What creatures and the armour they wear give their hits, as definition files say it.
+//! Definitions of creature health and worn armour.
 
 pub(crate) mod armor_bullets;
 pub(crate) mod armor_definition;

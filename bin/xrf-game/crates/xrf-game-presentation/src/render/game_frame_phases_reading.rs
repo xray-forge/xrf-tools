@@ -1,28 +1,28 @@
 use serde::Serialize;
 use xrf_renderer_contract::RenderFramePhases;
 
-/// Render thread phases as agents read them: each phase's mean milliseconds a frame over the report's span, named with
-/// its unit, as [`RenderFramePhases`] keeps them.
+/// Phases of the render thread for agents, from [`RenderFramePhases`], in mean milliseconds a frame over the report's
+/// span.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameFramePhasesReading {
-  /// Moving the cameras and weathers on, feeding the scenes and uploading arrived textures.
+  /// Advancing cameras and weather, feeding the scenes and uploading textures.
   pub(crate) update_ms: f32,
   /// Waiting for the window's next image.
   pub(crate) acquire_ms: f32,
-  /// Asking for what each view draws with.
+  /// Requesting the resources each view draws with.
   pub(crate) load_ms: f32,
-  /// Readying the frame: uniforms, culling arguments, lights, particles and water.
+  /// Preparing uniforms, culling arguments, lights, particles and water.
   pub(crate) prepare_ms: f32,
-  /// Recording the level's passes and the window's own.
+  /// Recording the passes of the level and the window.
   pub(crate) record_ms: f32,
-  /// Readying the window pass's pipelines.
+  /// Preparing the pipelines of the window pass.
   pub(crate) compose_ms: f32,
-  /// Encoding what was recorded into the graphics API's commands.
+  /// Encoding the recorded passes into commands of the graphics API.
   pub(crate) encode_ms: f32,
-  /// Handing the encoded frame to the queue.
+  /// Submitting the encoded frame to the queue.
   pub(crate) submit_ms: f32,
-  /// Presenting it.
+  /// Presenting the frame.
   pub(crate) present_ms: f32,
 }
 

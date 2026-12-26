@@ -1,5 +1,4 @@
-//! The game's own facts the wire restates for the bridge, held equal here: the game names no wire, so a fact changed on
-//! one side alone fails here rather than leaving the bridge refusing what the game takes, or the reverse.
+//! Game facts that the wire restates for the bridge, checked to be equal.
 
 use std::sync::Arc;
 

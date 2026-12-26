@@ -10,18 +10,18 @@ use crate::knockdown::state::knockdown::Knockdown;
 use crate::movement_config::MovementConfig;
 use crate::mover::Mover;
 
-/// What bodies are knocked down in: their rows, movers and records, the physics world they fall through and the AI map
-/// they get up onto.
+/// Inputs of the knockdown rules: the rows, movers and records of the bodies, the physics world they fall through and
+/// the AI map they get up onto.
 pub struct KnockdownContext<'a> {
   pub time: LoopTime,
   pub config: &'a MovementConfig,
   pub knockdowns: &'a mut Store<Knockdown, Persistent>,
   pub movers: &'a mut Store<Mover, Online>,
-  /// The bodies of those moved by keys, whose eyes fall with them.
+  /// Bodies of creatures moved by keys, whose eyes fall with them.
   pub bodies: &'a mut Store<CharacterBody, Online>,
   pub objects: &'a mut ObjectRegistry,
   pub physics: &'a mut PhysicsWorld,
   pub ragdolls: &'a dyn KnockdownBodies,
-  /// The level's AI map; `None` for a level without one.
+  /// AI map of the level; `None` for a level without one.
   pub floor: Option<&'a dyn NavFloor>,
 }

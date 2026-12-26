@@ -7,23 +7,23 @@ use xrf_ogf::{OgfBone, OgfBoneIkData};
 use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit};
 use xrf_visual::AnimatedSkeleton;
 
-/// A bone of [`CrowdPerson`], unturned, with a box about its middle.
+/// Bone of [`CrowdPerson`], unrotated, with a box around its middle.
 struct PersonBone {
   name: String,
   parent: String,
-  /// Where it stands from its parent.
+  /// Offset from the parent bone.
   position: Vector3d,
-  /// Where its box's middle is from it.
+  /// Offset of the box's middle from the bone.
   center: Vector3d,
   half_extents: Vector3d,
   mass: f32,
 }
 
-/// A person of 80 kg and 1.8 m who falls limp as 11 jointed boxes, as a shipped stalker does.
+/// Person of 80 kg and 1.8 m with a ragdoll of 11 jointed boxes, as many as a shipped stalker.
 pub(crate) struct CrowdPerson;
 
 impl CrowdPerson {
-  /// How far each joint turns either way about each axis, in radians.
+  /// Limit of each joint either way about each axis, in radians.
   const BEND: f32 = 0.7;
 
   pub(crate) fn render() -> Arc<AnimatedSkeleton> {

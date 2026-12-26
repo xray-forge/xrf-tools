@@ -8,13 +8,16 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
 impl GameState {
-  /// Gives creature `command.attacker` the order to attack its target from this tick, making it a holder of firearms
-  /// if it was none and is no monster, whose shots carry the master's power as every holder's but the player's do; or
-  /// takes its order back when the command names no target, its trigger let go and its hands left as they are.
+  /// Orders creature `command.attacker` to attack its target from this tick, or ends its attack when the command names
+  /// no target.
+  ///
+  /// An attacker that is not a monster becomes a firearm holder if it was none; its shots have the master difficulty's
+  /// power, as those of every holder but the player. Ending an attack releases the trigger and leaves the hands as they
+  /// are.
   ///
   /// # Errors
   ///
-  /// Refuses an attacker that is no online creature and a target that is no creature.
+  /// Returns an error for an attacker that is not an online creature and for a target that is not a creature.
   pub(crate) fn attack(&mut self, command: GameAttackCommand) -> Result<(), GameAttackError> {
     let tick: u64 = self.progress.time.get_tick();
     let objects: &ObjectRegistry = &self.world.objects;

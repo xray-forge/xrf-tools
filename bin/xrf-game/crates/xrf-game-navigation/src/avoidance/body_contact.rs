@@ -4,29 +4,31 @@ use crate::avoidance::avoidance_context::AvoidanceContext;
 use crate::crowd::crowd_body::CrowdBody;
 use crate::navigation::navigation_location::NavigationLocation;
 
-/// Keeps bodies solid: none moves into another, and none is pushed. Each may cross half the gap between two, so both
-/// may move at once, from where they stood as the tick began, and never meet, whoever moves first.
+/// Keeps bodies solid: none moves into another, and none is pushed.
+///
+/// Each body may cross half the gap to another, measured from the start of the tick, so two that move at once never
+/// meet.
 pub(crate) struct BodyContact;
 
 impl BodyContact {
-  /// Times each neighbour is looked at, as sliding off one may lead into another.
+  /// Times each neighbour is checked, as sliding off one may lead into another.
   const PASSES: usize = 2;
 
-  /// How deep in metres two bodies may press into each other: with it two stalkers get past each other in a passage one
-  /// cell wide, whose edges a walk keeps a margin from.
+  /// Metres two bodies may press into each other, so that two stalkers can pass in a passage one cell wide.
   const SKIN: f32 = 0.02;
 
-  /// Height in metres a step leads up or down past which it is a ledge.
+  /// Height in metres up or down past which a step is a ledge.
   const LEDGE_HEIGHT: f32 = 1.0;
 
-  /// Room in metres kept from others at a landing: they do not see who comes down and may step nearer meanwhile.
+  /// Metres kept from others at a landing, as they do not avoid a creature that comes down and may step nearer
+  /// meanwhile.
   const LANDING_GAP: f32 = 0.1;
 
-  /// How far in metres rounding may lead into another.
+  /// Metres rounding may lead into another body.
   const TOLERANCE: f32 = 1e-5;
 
-  /// Returns as much of `offset`, a tick's move of the context's creature, as others and the walls leave it: it slides
-  /// along both.
+  /// Returns the part of `offset`, a tick's move of the context's creature, that others and the walls allow. The
+  /// creature slides along both.
   pub(crate) fn limit(context: AvoidanceContext<'_>, offset: Vec3) -> Vec3 {
     let AvoidanceContext {
       grid, body, neighbours, ..
@@ -60,7 +62,7 @@ impl BodyContact {
     let reached: Vec3 = (walk.location.position - body.position).with_y(0.0);
     let left: Vec3 = offset - reached;
 
-    // The edges of cells run along the axes, so a wall leaves one of the two.
+    // The edges of cells run along the axes, so a wall blocks one of the two.
     [Vec3::new(left.x, 0.0, 0.0), Vec3::new(0.0, 0.0, left.z)]
       .into_iter()
       .filter_map(|along| {
@@ -78,8 +80,8 @@ impl BodyContact {
       .unwrap_or(Vec3::ZERO)
   }
 
-  /// Whether nobody stands where the context's creature gets down to at `landing`, a ledge's height under it: whoever
-  /// does is on another floor and no neighbour.
+  /// Returns whether `landing` is free for the context's creature when it lies a ledge's height away, where bodies are
+  /// on another floor and so no neighbours.
   fn is_landing_free(context: AvoidanceContext<'_>, landing: NavigationLocation) -> bool {
     let AvoidanceContext { crowd, body, .. } = context;
 
@@ -89,7 +91,7 @@ impl BodyContact {
         .all(|other| other.id == body.id)
   }
 
-  /// Whether moving by `offset` leads into no neighbour.
+  /// Returns whether moving by `offset` leads into no neighbour.
   fn is_free(context: AvoidanceContext<'_>, offset: Vec3) -> bool {
     context.neighbours.iter().all(|other| {
       Self::find_overstep(context.body, other, offset)
@@ -97,7 +99,8 @@ impl BodyContact {
     })
   }
 
-  /// Returns the part of `offset` that takes `body` past half the gap to `other`; `None` where it stays short of it.
+  /// Returns the part of `offset` that takes `body` past half the gap to `other`, or `None` when it stays short of
+  /// that.
   fn find_overstep(body: &CrowdBody, other: &CrowdBody, offset: Vec3) -> Option<Vec3> {
     let way: Vec3 = body.measure_to(other);
     let distance: f32 = way.length();

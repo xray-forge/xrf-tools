@@ -1,4 +1,4 @@
-//! What a body off its feet keeps between steps: its parts and how far its fall or its rise is.
+//! State of a body off its feet between steps: its parts and the progress of its fall or rise.
 
 pub(crate) mod fallen_part;
 pub(crate) mod knockdown;

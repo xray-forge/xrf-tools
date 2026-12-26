@@ -1,4 +1,4 @@
-//! The inventory window: its buttons by what each item allows, and what a click on each answers.
+//! Buttons of the inventory window and the actions they return.
 
 use crate::inventory::ui_inventory::UiInventory;
 use crate::inventory::ui_inventory_action::UiInventoryAction;
@@ -9,13 +9,12 @@ use crate::item::ui_item_picture::UiItemPicture;
 use crate::item::ui_item_picture_view::UiItemPictureView;
 use crate::tests::fixtures::{click, list_buttons, list_labels};
 
-/// A rifle in its slot and bread of two uses in the ruck, named in quick slot 2.
 fn inventory() -> UiInventory {
   let item = |id: u64, name: &str, uses: Option<&str>| UiInventoryItem {
     id,
     name: String::from(name),
     section: String::from(name),
-    // One drawn while its picture decodes, one with none.
+    // One picture still decodes and the other item has none.
     picture: uses.map(|_| UiItemPicture {
       cells: [1, 1],
       uri: None,
@@ -119,7 +118,7 @@ fn sizes_a_picture_by_its_cells_whatever_its_pixels() {
     UiItemPictureView::get_size(&picture([5, 2]), 24.0, room),
     egui::vec2(120.0, 48.0)
   );
-  // Six cells across would be 144 points: shrunk to the room's 120, its shape kept.
+  // Six cells across would be 144 points, so the picture shrinks to the room's 120 in its shape.
   assert_eq!(
     UiItemPictureView::get_size(&picture([6, 1]), 24.0, room),
     egui::vec2(120.0, 20.0)

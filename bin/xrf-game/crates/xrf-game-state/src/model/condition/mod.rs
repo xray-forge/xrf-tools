@@ -1,4 +1,4 @@
-//! The player's condition as the HUD's bars show it.
+//! Model of the player's condition for the HUD's bars.
 
 pub(crate) mod game_condition_model;
 pub(crate) mod game_condition_model_read;

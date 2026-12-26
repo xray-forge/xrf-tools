@@ -3,13 +3,13 @@ use xrf_weapon::WeaponAddonStatus;
 
 use crate::definition::weapon_addon_fit::WeaponAddonFit;
 
-/// A weapon's place for one kind of addon: it takes what fits, has one built in, or takes none.
+/// Slot of a weapon for one kind of addon. It takes fitting items, has an addon built in, or takes none.
 #[derive(Clone, Debug, Default, Definition, PartialEq)]
 pub struct WeaponAddonSlotDefinition {
-  /// Whether the weapon comes with one that never leaves it.
+  /// Whether the addon is built in and never leaves the weapon.
   #[field(default = false)]
   pub is_built_in: bool,
-  /// The items that fit, of which it carries one at most.
+  /// Items that fit. The weapon carries one of them at most.
   pub fits: Vec<WeaponAddonFit>,
 }
 

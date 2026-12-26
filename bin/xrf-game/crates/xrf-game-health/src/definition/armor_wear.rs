@@ -2,40 +2,40 @@ use serde::Serialize;
 use xrf_game_contract::HitKind;
 use xrf_game_definition::Definition;
 
-/// How much of its condition armour loses to a hit of power 1, by the hit's kind.
+/// Condition that armour loses to a hit of power 1, by the kind of the hit.
 #[derive(Clone, Copy, Debug, Default, Definition, PartialEq, Serialize)]
 pub struct ArmorWear {
-  /// To fire.
+  /// Loss to fire.
   #[field(default = 0.0, min = 0)]
   pub burn: f32,
-  /// To electricity.
+  /// Loss to electricity.
   #[field(default = 0.0, min = 0)]
   pub shock: f32,
-  /// To acid and gas.
+  /// Loss to acid and gas.
   #[field(default = 0.0, min = 0)]
   pub chemical_burn: f32,
-  /// To radiation.
+  /// Loss to radiation.
   #[field(default = 0.0, min = 0)]
   pub radiation: f32,
-  /// To what harms the mind.
+  /// Loss to psychic hits.
   #[field(default = 0.0, min = 0)]
   pub telepatic: f32,
-  /// To claws, teeth and blades.
+  /// Loss to claws, teeth and blades.
   #[field(default = 0.0, min = 0)]
   pub wound: f32,
-  /// To a bullet on a bone it armours.
+  /// Loss to a bullet on a bone with armour.
   #[field(default = 0.0, min = 0)]
   pub fire_wound: f32,
-  /// To blows and falls.
+  /// Loss to blows and falls.
   #[field(default = 0.0, min = 0)]
   pub strike: f32,
-  /// To explosions.
+  /// Loss to explosions.
   #[field(default = 0.0, min = 0)]
   pub explosion: f32,
 }
 
 impl ArmorWear {
-  /// Returns what a hit of `kind` wears it by.
+  /// Returns the condition lost to a hit of `kind`.
   pub fn get(&self, kind: HitKind) -> f32 {
     match kind {
       HitKind::Burn | HitKind::LightBurn => self.burn,
@@ -50,7 +50,7 @@ impl ArmorWear {
     }
   }
 
-  /// Returns every wear by its field.
+  /// Returns every loss with its field.
   pub fn list(&self) -> [(&'static str, f32); 9] {
     [
       ("burn", self.burn),

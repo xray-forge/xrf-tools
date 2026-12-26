@@ -12,7 +12,7 @@ use crate::state::game_spawn_error::GameSpawnError;
 use crate::state::level::game_level_error::GameLevelError;
 use crate::time::game_time_error::GameTimeError;
 
-/// Reason the game state refuses a command, by refusing system, in that system's words.
+/// Reason the game state refuses a command, by the system that refused it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GameError {
   Control(GameControlError),

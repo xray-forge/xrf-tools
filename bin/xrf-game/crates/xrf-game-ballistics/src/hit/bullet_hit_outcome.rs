@@ -1,12 +1,12 @@
-/// What became of a bullet meeting a face (`CBulletManager::ObjectHit`).
+/// Outcome of a bullet meeting a surface (`CBulletManager::ObjectHit`).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum BulletHitOutcome {
-  /// Went through untouched: the material lets every bullet pass, like a bush.
+  /// Went through untouched, as through a bush.
   Passed,
-  /// Glanced off, slowed by how square it met the face.
+  /// Glanced off, losing more speed the squarer it met the surface.
   Ricocheted,
   /// Stopped in the material, too weak to pierce it.
   Stuck,
-  /// Went through, slowed by the share of its piercing the material took, its way bent a little.
+  /// Went through, slowed by the share of its piercing the material took and bent a little.
   Pierced,
 }

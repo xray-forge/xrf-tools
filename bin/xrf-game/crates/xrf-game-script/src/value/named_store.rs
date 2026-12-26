@@ -3,25 +3,26 @@ use xrf_game_archive::Archived;
 
 use crate::value::script_value::ScriptValue;
 
-/// The values mods keep on one object by name, as scripts keep `se_save_var` and per-object tables: ordered by name,
-/// so saves and digests read them in one order.
+/// Values mods keep on one object by name, as with `se_save_var` and per-object tables.
+///
+/// They are ordered by name, so saves and digests always read them in the same order.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct NamedStore {
   values: BTreeMap<String, ScriptValue>,
 }
 
 impl NamedStore {
-  /// Returns the value named `name`; `None` when none is kept.
+  /// Returns the value named `name`, if kept.
   pub fn get(&self, name: &str) -> Option<&ScriptValue> {
     self.values.get(name)
   }
 
-  /// Keeps `value` as `name`, returning the value it replaced.
+  /// Keeps `value` as `name` and returns the value it replaced.
   pub fn set(&mut self, name: &str, value: ScriptValue) -> Option<ScriptValue> {
     self.values.insert(String::from(name), value)
   }
 
-  /// Forgets the value named `name`, returning it.
+  /// Removes the value named `name` and returns it.
   pub fn remove(&mut self, name: &str) -> Option<ScriptValue> {
     self.values.remove(name)
   }

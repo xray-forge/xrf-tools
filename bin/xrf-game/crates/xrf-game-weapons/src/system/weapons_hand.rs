@@ -15,8 +15,10 @@ use crate::system::holder_context::HolderContext;
 use crate::system::weapons::Weapons;
 
 impl Weapons<'_> {
-  /// Matches the drawn weapon to the holder's hand: a weapon no longer in hand hides first, as `CInventory::Activate`
-  /// waits for the old item's hide, and one the holder no longer holds goes at once; then the firearm in hand shows.
+  /// Matches the drawn weapon to the item in the holder's hand.
+  ///
+  /// A weapon no longer in hand hides first, as X-Ray's `CInventory::Activate` waits for the old item. A weapon the
+  /// holder no longer carries is removed at once. Then the firearm in hand is shown.
   pub(crate) fn sync_hand(&mut self, context: &mut HolderContext<'_>) {
     let target: Option<ObjectId> = context
       .inventory
@@ -55,9 +57,9 @@ impl Weapons<'_> {
     }
   }
 
-  /// Moves the drawn weapon's motion and queue on by `delta` seconds, `CHudItem::UpdateCL` then
-  /// `CWeaponMagazined::UpdateCL`, a shot's misfire chance as `misfire` leaves it; a weapon whose hide ended goes and
-  /// the next shows.
+  /// Moves the motion and the shots of the drawn weapon on by `delta` seconds (`CHudItem::UpdateCL`,
+  /// `CWeaponMagazined::UpdateCL`). `misfire` modifies the misfire chance of each shot. Once a weapon is hidden, the
+  /// next one is shown.
   pub(crate) fn update(&mut self, delta: f32, misfire: &WeaponMisfireModifier, context: &mut HolderContext<'_>) {
     let Some(mut hand) = self.hand.take() else {
       return;
@@ -80,7 +82,7 @@ impl Weapons<'_> {
     self.hand = Some(hand);
   }
 
-  /// Takes one command for the drawn weapon; none drawn ignores it.
+  /// Applies `command` to the drawn weapon. Without one it does nothing.
   pub(crate) fn act(&mut self, command: WeaponCommand, context: &mut HolderContext<'_>) {
     let Some(mut hand) = self.hand.take() else {
       return;
@@ -90,7 +92,7 @@ impl Weapons<'_> {
     self.hand = Some(hand);
   }
 
-  /// Whether `item` is a firearm modelled here with its registry row.
+  /// Returns whether `item` is a supported firearm with a registry row.
   fn is_firearm(&self, objects: &ObjectRegistry, item: ObjectId) -> bool {
     objects.get_weapons().get(item).is_some()
       && objects
@@ -99,8 +101,8 @@ impl Weapons<'_> {
         .is_some_and(|record| self.get_configs().get(&record.section).is_some())
   }
 
-  /// Passes the motion's reload mark and its end: a mark reloads once, an end reports to the state it was played as.
-  /// Answers whether the weapon stays drawn.
+  /// Handles the reload mark and the end of the current motion, and returns whether the weapon stays drawn. The mark
+  /// reloads once. The end goes to the state the motion was played as.
   fn update_motion(&mut self, hand: &mut WeaponHand, context: &mut HolderContext<'_>) -> bool {
     let now: u64 = self.now;
     let Some(motion) = hand.motion.as_mut() else {
@@ -130,7 +132,7 @@ impl Weapons<'_> {
     true
   }
 
-  /// `OnAnimationEnd` of the classes: what a motion ended as moves the weapon on. Answers whether it stays drawn.
+  /// Moves the weapon on from a motion that ended as `state`, and returns whether it stays drawn (`OnAnimationEnd`).
   fn on_motion_end(&mut self, hand: &mut WeaponHand, state: WeaponState, context: &mut HolderContext<'_>) -> bool {
     let configs: &WeaponConfigs = self.share_configs();
     let Some(config) = configs.get(&hand.section) else {
@@ -174,7 +176,8 @@ impl Weapons<'_> {
     true
   }
 
-  /// `OnStateSwitch`: enters `state` and plays what it starts with. A shotgun loading shell by shell enters its stage.
+  /// Enters `state` and starts its motion and sounds (`OnStateSwitch`). A shotgun that loads single cartridges enters
+  /// its reload stage.
   pub(crate) fn switch_state(&mut self, hand: &mut WeaponHand, state: WeaponState, context: &mut HolderContext<'_>) {
     let configs: &WeaponConfigs = self.share_configs();
     let Some(config) = configs.get(&hand.section) else {
@@ -203,7 +206,7 @@ impl Weapons<'_> {
         self.play_show(hand, config, context);
       }
       WeaponState::Hiding if previous != WeaponState::Hiding => {
-        // `on_weapon_hide`: the recoil stops where it stands.
+        // The recoil stops where it stands (`on_weapon_hide`).
         self.recoil = None;
         self.zoom_out(hand, config, context);
         hand.is_working = false;
@@ -216,14 +219,15 @@ impl Weapons<'_> {
     }
   }
 
-  /// `switch2_Idle`: the pull's count reset, free to act, the idle playing.
+  /// Enters idle: resets the shot count, allows other actions and plays the idle motion (`switch2_Idle`).
   fn enter_idle(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     hand.shots = 0;
     hand.is_pending = false;
     self.play_idle(hand, config, context);
   }
 
-  /// `switch2_Reload`: the trigger let go, the magazine owed its fill, the reload sound and motion.
+  /// Enters a reload: releases the trigger, marks the magazine for filling, and plays the sound and motion
+  /// (`switch2_Reload`).
   fn enter_reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let rounds: u16 = Self::get_rounds(context.objects, hand.item);
     let is_misfired: bool = self.is_misfired(hand.item);
@@ -243,7 +247,8 @@ impl Weapons<'_> {
     hand.is_pending = true;
   }
 
-  /// `CWeaponShotgun::OnStateSwitch` for a reload: a full tube or no cartridge closes at once, else the stage plays.
+  /// Enters the current stage of a shotgun's reload (`CWeaponShotgun::OnStateSwitch`). A full tube or a holder without
+  /// cartridges closes the action at once.
   fn enter_tri_state(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let rounds: u16 = Self::get_rounds(context.objects, hand.item);
 
@@ -270,7 +275,8 @@ impl Weapons<'_> {
     }
   }
 
-  /// `switch2_EndReload`: free again, the close sound and motion, the empty one where the reload began empty.
+  /// Closes a shotgun's action and allows other actions again (`switch2_EndReload`). A reload that began empty uses the
+  /// empty sound and motion.
   fn close_action(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let alias: &str = if hand.was_empty && self.has_motion(config, "anm_close_empty") {
       "anm_close_empty"
@@ -289,8 +295,8 @@ impl Weapons<'_> {
     self.play(hand, alias, WeaponState::Reload, config, context);
   }
 
-  /// `CWeaponShotgun::OnAnimationEnd` for a reload: open leads to adding, each added cartridge to the next until none
-  /// goes in, and the close to idle.
+  /// Moves a shotgun's reload on after a motion (`CWeaponShotgun::OnAnimationEnd`). Opening leads to adding cartridges
+  /// until none goes in, and closing leads to idle.
   fn on_tri_state_end(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     match hand.reload_stage {
       WeaponReloadStage::Open => {
@@ -318,7 +324,7 @@ impl Weapons<'_> {
     }
   }
 
-  /// `UpdateFireMode`: turns the mode forward or back around the list.
+  /// Switches to the next or previous fire mode, wrapping around the list (`UpdateFireMode`).
   pub(crate) fn turn_fire_mode(&mut self, hand: &WeaponHand, config: &WeaponConfig) {
     let count: usize = config.fire_modes.len();
 

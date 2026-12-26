@@ -20,10 +20,8 @@ use crate::tests::fixtures::{
   wait_screenshot,
 };
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// Starts a writer filing screenshots and captures into `directory`, waking nobody.
 fn start_writer(directory: &Path) -> GameScreenshotWriter {
   GameScreenshotWriter::start(
     GameScreenshotDirectories {
@@ -35,7 +33,6 @@ fn start_writer(directory: &Path) -> GameScreenshotWriter {
   .expect("the writer's thread starts")
 }
 
-/// Returns the sorted file names in `directory`; empty when it was never created.
 fn list_files(directory: &Path) -> Vec<String> {
   let mut names: Vec<String> = xrf_fs::read_dir(directory)
     .map(|entries| {
@@ -127,7 +124,7 @@ fn a_screenshot_carries_its_metadata_in_one_text_chunk_read_back_whole() {
   let read_fields: &Map<String, Value> = read.as_object().expect("an object");
   let written_fields: &Map<String, Value> = written.as_object().expect("an object");
 
-  // Field for field, nulls present: nothing written is lost and nothing more is read.
+  // Every field is read back, nulls included.
   assert_eq!(read_fields.len(), written_fields.len());
 
   for (field, value) in written_fields {
@@ -154,7 +151,7 @@ fn a_screenshot_carries_its_metadata_in_one_text_chunk_read_back_whole() {
 fn the_writer_refuses_a_ninth_shot_while_eight_are_written() {
   let directory: PathBuf = temporary_directory("screenshot-full");
   let writer: GameScreenshotWriter = start_writer(&directory);
-  // Their frames held back, every job waits.
+  // No job gets its frame, so all of them wait.
   let held: Vec<GameScreenshotJobFixture> = (0..GameScreenshotWriter::MOST_PENDING)
     .map(|_| screenshot_job(GameScreenshotKind::Tools, GameScreenshotPlace::Captures))
     .collect();
@@ -214,7 +211,7 @@ fn the_writer_ends_with_the_game_answering_what_waits_and_leaving_no_temporary_f
     .expect("the writer waits for it");
   writer.write(undrawn);
 
-  // Dropped on a thread of its own, so a writer that never ends fails the test rather than hanging it.
+  // Dropped on another thread, so a writer that never ends fails the test rather than hanging it.
   let (ended, end): (Sender<()>, Receiver<()>) = mpsc::channel();
   let started: Instant = Instant::now();
 
@@ -255,7 +252,7 @@ fn the_writer_answers_a_frame_that_never_came_after_its_wait() {
     answer,
   } = screenshot_job(GameScreenshotKind::Tools, GameScreenshotPlace::Captures);
 
-  // Asked a whole wait ago, as a minimised window that draws nothing leaves it.
+  // Requested a whole wait ago, as when a minimised window draws nothing.
   job.asked = Instant::now()
     .checked_sub(GameScreenshotJob::FRAME_WAIT)
     .expect("the clock runs long enough");
@@ -277,7 +274,7 @@ fn a_frame_that_came_while_other_shots_were_written_is_taken_however_late_the_wr
   let GameScreenshotJobFixture { mut job, frame, answer } =
     screenshot_job(GameScreenshotKind::Clean, GameScreenshotPlace::Screenshots);
 
-  // Drawn as asked, but reached by the writer only past the wait, as a burst's last waits behind the others' encoding.
+  // The frame came in time, but the writer reaches the job only past the wait.
   frame.send(Ok(screenshot_copy(2, 2))).expect("held for the writer");
   job.asked = Instant::now()
     .checked_sub(GameScreenshotJob::FRAME_WAIT)
@@ -294,7 +291,6 @@ fn a_frame_that_came_while_other_shots_were_written_is_taken_however_late_the_wr
 fn a_screenshot_s_metadata_names_every_number_s_unit() {
   let mut metadata: GameScreenshotMetadata = screenshot_metadata(GameScreenshotKind::Tools);
 
-  // Every size known, as once the renderer reported a frame.
   metadata.drawn_width_px = Some(3840);
   metadata.drawn_height_px = Some(2160);
   metadata.render_width_px = Some(1920);
@@ -302,7 +298,7 @@ fn a_screenshot_s_metadata_names_every_number_s_unit() {
 
   let written: Value = serde_json::to_value(metadata).expect("JSON");
   let units: [&str; 3] = ["Px", "Ms", "S"];
-  // Plainly a tick, a seed and game seconds a real second, as the status read names them.
+  // Tick, seed and time factor need no unit in the name.
   let plain: [&str; 3] = ["tick", "seed", "timeFactor"];
 
   for (field, value) in written.as_object().expect("an object") {

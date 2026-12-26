@@ -1,31 +1,22 @@
-//! The direction the root crate's modules depend in, read from its own sources: the developer tools' crates are named
-//! only by the run's assembly in `src/run/` and `main`, never by the arguments, the launch plan, the description,
-//! directories, crash reports or logging. Cargo's graph holds the rest (`game_crate_tiers`): presentation's tier
-//! refuses the tools, the wire and the root, and the tools' tier refuses the root, so neither crate reaches back into
-//! it; inside the root only this test holds which modules may name the tools. A path is caught wherever it is named: a
-//! `use` at any depth, grouped or `pub`, and a qualified path in an expression or a type, `super::` resolved by file.
-//! It takes no exceptions.
+//! Only the run's assembly in `src/run/` and `main` name the developer tools' crates; `game_crate_tiers` holds the
+//! rest.
 
 use std::path::{Path, PathBuf};
 
 use crate::tests::fixtures::list_rust_sources;
 
-/// One part of the crate the rest of the root never depends on: its own `sources`, whose module paths it is named by,
-/// and the `crates` it owns, which no file outside its sources and its `homes` names.
 struct Layer {
   name: &'static str,
-  /// The layer's sources, which name it freely: a directory below the sources, ending in `/`, or one file. Each but
-  /// the crate's root files is the module path the layer is named by (`tools/` is `crate::tools`, `run/game_run.rs`
-  /// `crate::run::game_run`).
+  /// Files, or directories ending in `/`, that name the layer freely. Their module path also names it:
+  /// `run/game_run.rs` is `crate::run::game_run`.
   sources: &'static [&'static str],
   crates: &'static [&'static str],
-  /// The files besides its own that may name the layer, written as `sources` are.
+  /// Other files that may name the layer, written as `sources` are.
   homes: &'static [&'static str],
-  /// What a file naming the layer from outside does instead, said with its refusals.
+  /// Advice printed with the layer's refusals.
   fixes: &'static str,
 }
 
-/// The developer tools: their crates, named by the run's assembly and `main`; none of the root's own modules.
 const TOOLS: Layer = Layer {
   name: "developer tools",
   sources: &[],
@@ -36,13 +27,11 @@ const TOOLS: Layer = Layer {
           it declares, as `GameScreenshotTaker`",
 };
 
-/// The layers, each a row; a new layer is one more.
 const LAYERS: &[Layer] = &[TOOLS];
 
-/// The crate's test modules, which compose every layer and are checked by none.
+/// Test modules compose every layer, so none is checked.
 const SKIPPED: &str = "tests";
 
-/// One token of a source with comments, strings and characters left out, and the line it starts on.
 #[derive(Clone, Debug, PartialEq)]
 enum TokenKind {
   Ident(String),
@@ -60,21 +49,18 @@ struct Token {
   line: usize,
 }
 
-/// A path a source names, from its root, with the line it is named on.
 struct NamedPath {
   segments: Vec<String>,
   line: usize,
 }
 
-/// A path a layer may not name, where it is named and the edge it makes.
 struct Violation {
   file: String,
   line: usize,
   edge: String,
 }
 
-/// Reads a source into tokens: comments, string and character literals and lifetimes are left out, so a path is only
-/// what the code names.
+/// Leaves out comments, string and character literals and lifetimes, so that only code names a path.
 struct Lexer;
 
 impl Lexer {
@@ -165,7 +151,6 @@ impl Lexer {
     tokens
   }
 
-  /// Skips a string whose body starts at `at`, escapes included, returning where it ends.
   fn skip_string(chars: &[char], mut at: usize, line: &mut usize) -> usize {
     while at < chars.len() {
       match chars[at] {
@@ -202,7 +187,7 @@ impl Lexer {
     chars.get(next) == Some(&'"') && (at == 0 || !(chars[at - 1].is_alphanumeric() || chars[at - 1] == '_'))
   }
 
-  /// Skips a raw string starting at `at` (`r"…"`, `br#"…"#`), returning where it ends.
+  /// Skips `r"…"` and `br#"…"#` from `at`.
   fn skip_raw_string(chars: &[char], mut at: usize, line: &mut usize) -> usize {
     while chars[at] != '#' && chars[at] != '"' {
       at += 1;
@@ -232,11 +217,11 @@ impl Lexer {
     at
   }
 
-  /// Skips a character literal or a lifetime whose quote is at `at`, returning where it ends.
+  /// Skips a character literal or a lifetime.
   fn skip_quote(chars: &[char], at: usize) -> usize {
     match (chars.get(at + 1), chars.get(at + 2)) {
       (Some('\\'), _) => {
-        // Past the escaped character, which may itself be a quote.
+        // The escaped character may itself be a quote.
         let mut end: usize = at + 3;
 
         while end < chars.len() && chars[end] != '\'' {
@@ -259,11 +244,9 @@ impl Lexer {
   }
 }
 
-/// Finds every path a source names from a root: `crate`, `super` resolved against the file's module, and any
-/// crate's name.
+/// Finds every path from a root: `crate`, `super` resolved against the file's module, and any crate's name.
 struct PathFinder<'a> {
   tokens: &'a [Token],
-  /// The module path of the file read: its directories, and its stem unless it is a `mod.rs`.
   module: Vec<String>,
 }
 
@@ -304,7 +287,6 @@ impl PathFinder<'_> {
     paths
   }
 
-  /// Whether `super::` stands at `at`.
   fn is_super(&self, at: usize) -> bool {
     let is_named: bool = matches!(
       self.tokens.get(at).map(|token| &token.kind),
@@ -314,7 +296,7 @@ impl PathFinder<'_> {
     is_named && self.tokens.get(at + 1).map(|token| &token.kind) == Some(&TokenKind::PathSeparator)
   }
 
-  /// Whether the identifier at `at` starts a path: nothing joins it to a path before, unless a leading `::` does.
+  /// A leading `::` still starts a path.
   fn is_root(&self, at: usize) -> bool {
     if at == 0 || self.tokens[at - 1].kind != TokenKind::PathSeparator {
       return true;
@@ -326,7 +308,6 @@ impl PathFinder<'_> {
     )
   }
 
-  /// Reads the path or `use` tree starting at `at` below `prefix` into `paths`.
   fn read_tree(&self, at: usize, prefix: Vec<String>, paths: &mut Vec<NamedPath>) {
     let Some(token) = self.tokens.get(at) else {
       return;
@@ -392,14 +373,12 @@ impl PathFinder<'_> {
 }
 
 impl Layer {
-  /// Whether `file`, relative to the sources, names the layer freely: one of its own sources or its homes.
   fn holds(&self, file: &str) -> bool {
     [self.sources, self.homes]
       .iter()
       .any(|sources| sources.iter().any(|source| Self::is_within(file, source)))
   }
 
-  /// Whether `file` is `source`: the file itself, or one below it when it is a directory.
   fn is_within(file: &str, source: &str) -> bool {
     match source.strip_suffix('/') {
       Some(directory) => file.strip_prefix(directory).is_some_and(|rest| rest.starts_with('/')),
@@ -407,8 +386,7 @@ impl Layer {
     }
   }
 
-  /// Returns the module path `source` is named by (`run/game_run.rs` is `run::game_run`); `None` for the crate's root
-  /// files, which nothing names by path.
+  /// Returns `None` for the crate's root files, which nothing names by path.
   fn find_module(source: &str) -> Option<Vec<&str>> {
     let module: &str = match source.strip_suffix('/') {
       Some(directory) => directory,
@@ -419,8 +397,6 @@ impl Layer {
     Some(module.split('/').collect())
   }
 
-  /// The path into the layer that `path` names (`crate::tools::draw::game_draw_kind::…`, `xrf_game_devtools`); `None`
-  /// where it names nothing of the layer.
   fn reach(&self, path: &NamedPath) -> Option<String> {
     let segments: Vec<&str> = path.segments.iter().map(String::as_str).collect();
 
@@ -437,7 +413,6 @@ impl Layer {
   }
 }
 
-/// Lists every source of the crate below `src` relative to it, `tests/` left out.
 fn list_sources(src: &Path) -> Vec<PathBuf> {
   list_rust_sources(src)
     .iter()
@@ -446,7 +421,6 @@ fn list_sources(src: &Path) -> Vec<PathBuf> {
     .collect()
 }
 
-/// The module path of `file`: its directories and its stem, a `mod.rs` or `lib.rs` its directory alone.
 fn module_of(file: &str) -> Vec<String> {
   let mut module: Vec<String> = file.split('/').map(String::from).collect();
   let stem: String = module.pop().unwrap_or_default();
@@ -459,7 +433,6 @@ fn module_of(file: &str) -> Vec<String> {
   module
 }
 
-/// Every path into `layer` that `source`, the file `file` of the crate, names; none for a file of the layer itself.
 fn find_violations(layer: &Layer, file: &str, source: &str) -> Vec<Violation> {
   if layer.holds(file) {
     return Vec::new();
@@ -488,13 +461,10 @@ fn src() -> PathBuf {
   Path::new(env!("CARGO_MANIFEST_DIR")).join("src")
 }
 
-/// Reads `file` of the crate's sources, relative to them.
 fn read_source(src: &Path, file: &str) -> String {
   xrf_fs::read_to_string(src.join(file)).expect("a source reads")
 }
 
-/// The refusals `source`, the file `file` of the crate, earns from every layer: where it names one from outside its
-/// sources and homes, the path it names and the layer.
 fn refuse(file: &str, source: &str) -> Vec<String> {
   LAYERS
     .iter()
@@ -598,7 +568,6 @@ use xrf_game_wire::GameLaunch;
   }
 }
 
-/// A layer of the self-test alone: module `tools` and crate `xrf_tools`.
 const FIXTURE_LAYER: Layer = Layer {
   name: "tools",
   sources: &["tools/"],

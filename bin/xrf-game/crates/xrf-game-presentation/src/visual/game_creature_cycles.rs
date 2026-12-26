@@ -3,8 +3,7 @@ use std::sync::Arc;
 use xrf_game_animation::{CreatureCycle, CreatureKind, CreatureMotion};
 use xrf_world::{WorldHostCycle, WorldObjectKey};
 
-/// The motions of each walking creature's cycle as `CreatureKind::get_motions` names them, one `Arc` per motion, by
-/// kind and cycle, and each kind's death fallback.
+/// Shared motion names of each creature kind's cycles (`CreatureKind::get_motions`) and of its death fallback.
 pub(crate) struct GameCreatureCycles {
   stalker: [Vec<Arc<str>>; 3],
   monster: [Vec<Arc<str>>; 3],
@@ -13,7 +12,7 @@ pub(crate) struct GameCreatureCycles {
 }
 
 impl GameCreatureCycles {
-  /// The cycles by speed in the order the tables keep them.
+  /// Cycles chosen by speed, in the order of the tables.
   const CYCLES: [CreatureCycle; 3] = [CreatureCycle::Idle, CreatureCycle::Walk, CreatureCycle::Run];
 
   pub(crate) fn new() -> Self {
@@ -31,10 +30,11 @@ impl GameCreatureCycles {
     }
   }
 
-  /// Appends the motions `key` plays for the loop's `motion`, from the tick it began on and at its rate, held still
-  /// while `is_paused`. A stalker's head, the last motion of a cycle by speed, plays on through every such cycle; a
-  /// death motion plays alone, its fallback in place where the visual lacks it, and holds its last frame; a stagger
-  /// plays alone too, chosen by what the visual has.
+  /// Appends the motions `key` plays for the loop's `motion`, from its starting tick at its rate, or held while
+  /// `is_paused`.
+  ///
+  /// A stalker's head, the last motion of each speed cycle, plays on across them. A death or stagger motion plays
+  /// alone; a death uses its fallback when the visual lacks the motion.
   pub(crate) fn append(
     &self,
     key: WorldObjectKey,

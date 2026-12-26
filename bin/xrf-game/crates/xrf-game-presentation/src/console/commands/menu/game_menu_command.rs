@@ -6,16 +6,17 @@ use xrf_game_server::GameFlowStage;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// What `menu` takes: whether to open the menu or close it, switched with none.
+/// Arguments of `menu`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameMenuArguments {
   /// Open the menu on or close it off; switched with none
   pub(crate) switch: Option<bool>,
 }
 
-/// `menu [on|off]`: over a game played holds or releases it under the menu's own reason, as Escape does; with no game
-/// the menu shows already and cannot close; while a game loads it refuses, as the load's view covers the window.
-/// Release, as Escape and the menu's Resume run it.
+/// `menu [on|off]`: opens or closes the main menu over a game, pausing or resuming it, as Escape does.
+///
+/// Without a game the menu already shows and cannot close. While a game loads the command is refused, since the loading
+/// view covers the window. Release runs have it too.
 pub(crate) struct GameMenuCommand;
 
 impl CommandDeclaration for GameMenuCommand {

@@ -1,4 +1,4 @@
-//! Three numbers on one line, as a position or a colour is written.
+//! Vectors, written as three numbers on one line.
 
 use xrf_math::glam::Vec3;
 
@@ -19,7 +19,6 @@ struct Light {
   position: Vec3,
 }
 
-/// Reads the light `fields` write, and each issue as it is shown.
 fn read(fields: &str) -> (Option<Light>, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[layer(&[(BASE, &format!("[effect.lamp]\n{fields}\n"))])]);
   let light: Option<Light> = loader.read::<Light>().remove("lamp");

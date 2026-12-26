@@ -1,5 +1,5 @@
 use std::time::Duration;
 
-/// The frame a save takes as its thumbnail, made by a run that shows the game: called once the save was accepted, on
-/// the save's thread, with the time left to wait for a frame drawn, it answers the frame as PNG, or why there is none.
+/// Function that returns the frame for a save's thumbnail as PNG, or the reason there is none. It is called on the
+/// save's thread with the time left to wait for a drawn frame.
 pub type GameSaveFrame = Box<dyn FnOnce(Duration) -> Result<Vec<u8>, String> + Send>;

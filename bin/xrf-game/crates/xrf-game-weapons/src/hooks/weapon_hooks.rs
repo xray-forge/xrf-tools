@@ -3,20 +3,21 @@ use std::sync::Arc;
 use xrf_game_hooks::{Hook, HookKind, HookListing};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
-/// Misfire chance modifier: given the registry, the weapon about to fire and the chance its condition gives, returns
-/// the chance to draw against.
+/// Misfire chance modifier. It takes the registry, the weapon about to fire and the chance of its condition, and
+/// returns the chance to draw against.
 pub type WeaponMisfireModifier = dyn Fn(&ObjectRegistry, ObjectId, f32) -> f32 + Send + Sync;
 
-/// The firearms' hooks, each holding a default that keeps the game's own choice until a script replaces it. What a
-/// firearm did reaches scripts as callbacks after the step, not through a hook inside it.
+/// Script hooks of the firearms. Each holds a default that keeps the game's own choice until a script replaces it.
+///
+/// Scripts receive the actions of a firearm as callbacks after the step, not through a hook.
 #[derive(Clone, Debug)]
 pub struct WeaponHooks {
-  /// A shot's misfire chance, as a script's `xr_weapon_jam.GetConditionMisfireProbability` answers it for a stalker's.
+  /// Misfire chance of a shot, X-Ray's script function `xr_weapon_jam.GetConditionMisfireProbability` for stalkers.
   pub misfire: Hook<WeaponMisfireModifier>,
 }
 
 impl Default for WeaponHooks {
-  /// Keeps the chance the condition gives.
+  /// Creates hooks that keep the chance given by the condition.
   fn default() -> Self {
     Self {
       misfire: Hook::new(
@@ -29,7 +30,7 @@ impl Default for WeaponHooks {
 }
 
 impl WeaponHooks {
-  /// Lists every hook with its kind and whether it holds its default.
+  /// Returns every hook with its kind and whether it holds its default.
   pub fn list(&self) -> Vec<HookListing> {
     let Self { misfire } = self;
 

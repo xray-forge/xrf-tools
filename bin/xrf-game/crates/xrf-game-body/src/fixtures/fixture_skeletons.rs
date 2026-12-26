@@ -13,7 +13,7 @@ use xrf_visual::{AnimatedSkeleton, AnimationLibrary};
 
 use crate::model::skeleton_source::SkeletonSource;
 
-/// Skeletons by visual for a dependent crate's tests, counting every read; a visual it lacks does not read.
+/// Skeletons by visual for the tests of dependent crates. It counts every read, and a visual it lacks cannot be read.
 #[derive(Default)]
 pub struct FixtureSkeletons {
   pub skeletons: BTreeMap<String, Arc<AnimatedSkeleton>>,
@@ -21,12 +21,12 @@ pub struct FixtureSkeletons {
 }
 
 impl FixtureSkeletons {
-  /// The visual [`Self::of_fixture`] holds its skeleton as.
+  /// Visual under which [`Self::of_fixture`] stores its skeleton.
   pub const VISUAL: &'static str = "actors\\stalker_neutral\\stalker_neutral_1";
 
   const ZERO: Vector3d = Vector3d { x: 0.0, y: 0.0, z: 0.0 };
 
-  /// Holds [`Self::skeleton`] as [`Self::VISUAL`].
+  /// Creates a set with [`Self::skeleton`] as [`Self::VISUAL`].
   pub fn of_fixture() -> Self {
     Self {
       skeletons: BTreeMap::from([(String::from(Self::VISUAL), Self::skeleton())]),
@@ -34,10 +34,11 @@ impl FixtureSkeletons {
     }
   }
 
-  /// Holds as [`Self::VISUAL`] a skeleton playing two motions, as first-person hands do: `Hand_Draw`, its name written
-  /// with capitals, 30 frames at twice the rate holding its end, marked `draw` from 0.2 to 0.3 and from 0.4 to 0.45
-  /// seconds, and `hand_idle`, a loop of 60 frames at its own rate with no mark. They are timed by and never posed:
-  /// neither drives a bone.
+  /// Creates a set with a skeleton of two motions as [`Self::VISUAL`], for the timing of first-person hands. Neither
+  /// motion moves a bone.
+  ///
+  /// `Hand_Draw`, named with capitals, has 30 frames at twice the rate and holds its end. Its `draw` mark is open from
+  /// 0.2 to 0.3 and from 0.4 to 0.45 seconds. `hand_idle` is a loop of 60 frames at its own rate without marks.
   pub fn of_hands() -> Self {
     let draw: SkeletonMotion = SkeletonMotion {
       definition: SkeletonMotionDefinition {
@@ -68,13 +69,15 @@ impl FixtureSkeletons {
     }
   }
 
-  /// A root without a shape, a spine with a box 0.4 m across a metre up and one forward of it, and a head above with
-  /// a sphere marked not pickable; no motions, so every pose is the binds.
+  /// Creates a skeleton without motions, so every pose is the bind pose.
+  ///
+  /// It has a root without a shape, a spine a metre up with a box 0.4 m across a metre ahead of it, and a head above
+  /// with a sphere marked not pickable.
   pub fn skeleton() -> Arc<AnimatedSkeleton> {
     Self::create(Vec::new())
   }
 
-  /// The bones of [`Self::skeleton`] playing the motions of `libraries`.
+  /// Creates the bones of [`Self::skeleton`] with the motions of `libraries`.
   fn create(libraries: Vec<Arc<AnimationLibrary>>) -> Arc<AnimatedSkeleton> {
     let bones: Vec<OgfBone> = vec![
       Self::bone("root", ""),
@@ -94,12 +97,12 @@ impl FixtureSkeletons {
     Arc::new(AnimatedSkeleton::new(&bones, &records, libraries).expect("expect the records to pair with the bones"))
   }
 
-  /// Returns how many skeletons were asked for, read or not.
+  /// Returns the number of skeletons requested, readable or not.
   pub fn count_reads(&self) -> usize {
     self.reads.load(Ordering::Relaxed)
   }
 
-  /// A looping motion of `name` at its own rate, on every partition and unmarked.
+  /// Creates a looping motion named `name` at its own rate, on every partition and without marks.
   fn definition(name: &str) -> SkeletonMotionDefinition {
     SkeletonMotionDefinition {
       name: String::from(name),
@@ -114,7 +117,7 @@ impl FixtureSkeletons {
     }
   }
 
-  /// `frames` frames keying no bone.
+  /// Creates a payload of `frames` frames without keys for any bone.
   fn payload(name: &str, frames: u32) -> SkeletonMotionPayload {
     SkeletonMotionPayload {
       label: String::from(name),
@@ -135,7 +138,7 @@ impl FixtureSkeletons {
     }
   }
 
-  /// A bone record bound at `position`, unturned, with a shape of `kind` carrying `flags`.
+  /// Creates a bone record bound at `position` without rotation, with a shape of `kind` and `flags`.
   fn record(position: Vector3d, (kind, flags): (SkeletonBoneShapeKind, u16), material: &str) -> OgfBoneIkData {
     OgfBoneIkData {
       version: 1,

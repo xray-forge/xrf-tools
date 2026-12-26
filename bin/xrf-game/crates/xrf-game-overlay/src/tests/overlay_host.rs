@@ -17,7 +17,6 @@ use crate::part::overlay_loading::OverlayLoading;
 use crate::part::overlay_toast::OverlayToast;
 use crate::tests::fixtures::{self, EmptyContent, TestContent, VIEW};
 
-/// Tools mode on alone.
 const TOOLS: OverlayHolds = OverlayHolds {
   is_drawer: false,
   is_tools: true,
@@ -39,7 +38,7 @@ fn names_the_hold_in_front_by_escapes_order_and_picks_under_the_developers_alone
   assert!(!OverlayHolds::default().is_any());
 
   for (index, hold) in OverlayHold::ORDER.into_iter().enumerate() {
-    // Every hold behind this one shut.
+    // This hold and every one behind it.
     let holds: OverlayHolds = OverlayHold::ORDER[index..]
       .iter()
       .fold(OverlayHolds::default(), |holds, hold| OverlayHolds {
@@ -50,7 +49,7 @@ fn names_the_hold_in_front_by_escapes_order_and_picks_under_the_developers_alone
       });
 
     assert_eq!(holds.get_front(), Some(hold), "{holds:?}");
-    // The drawer or tools mode among them picks; a screen or the menu alone does not.
+    // Only the drawer and tools mode pick.
     assert_eq!(holds.is_picking(), index < 2, "{holds:?}");
   }
 }
@@ -258,7 +257,7 @@ fn shows_a_toast_while_the_drawer_is_shut_a_failure_in_the_error_colour_until_it
     "a failure in the error colour"
   );
 
-  // Past its time it is gone, by the build alone.
+  // The toast expires on the next build, without input.
   let old: Instant = Instant::now()
     .checked_sub(OverlayToast::LIFE + Duration::from_secs(1))
     .expect("a clock this far on");
@@ -267,7 +266,7 @@ fn shows_a_toast_while_the_drawer_is_shut_a_failure_in_the_error_colour_until_it
 
   assert_eq!(draw(&mut host, OverlayHolds::default()).len(), plain);
 
-  // None while the drawer shows the answer in its log; opening it lets a toast shown go.
+  // An open drawer dismisses a toast.
   let drawer: OverlayHolds = OverlayHolds {
     is_drawer: true,
     ..OverlayHolds::default()
@@ -379,7 +378,7 @@ fn times_each_build_by_its_run_and_its_tessellation_and_nothing_before_the_first
   let took: Duration = began.elapsed();
   let times: OverlayBuildTimes = host.get_build_times();
 
-  // The first build lays the font atlas out, so its run takes some time on any machine.
+  // The first build lays out the font atlas, so it takes measurable time on any machine.
   assert!(times.run > Duration::ZERO, "{times:?}");
   assert!(times.run + times.tessellation <= took, "{times:?} within {took:?}");
 }

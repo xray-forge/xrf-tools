@@ -2,8 +2,7 @@ use std::time::Duration;
 
 use crate::read::archive::game_state_check_part::GameStateCheckPart;
 
-/// What `state_check` found on the loop thread: what a save's snapshot, a copy of every part it keeps, cost, and each
-/// part written and read back.
+/// Result of `state_check`: the time of the snapshot and the check of each part.
 #[derive(Clone, Debug)]
 pub(crate) struct GameStateCheckReport {
   pub(crate) tick: u64,

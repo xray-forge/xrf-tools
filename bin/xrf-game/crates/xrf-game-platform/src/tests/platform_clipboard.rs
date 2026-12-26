@@ -7,20 +7,17 @@ use log::{LevelFilter, Log, Metadata, Record};
 use crate::clipboard::platform_clipboard::PlatformClipboard;
 use crate::clipboard::platform_clipboard_access::PlatformClipboardAccess;
 
-/// Process logger keeping log messages for tests.
 struct KeptLog(Mutex<Vec<String>>);
 
 impl KeptLog {
-  /// Installs the logger if needed and returns it.
   fn install() -> &'static Self {
-    // Another test may have installed it first; either way it is this one.
+    // Another test may have installed the same logger first.
     let _ = log::set_logger(&KEPT_LOG);
     log::set_max_level(LevelFilter::Info);
 
     &KEPT_LOG
   }
 
-  /// Counts kept messages containing `part`.
   fn count(&self, part: &str) -> usize {
     self
       .0
@@ -50,7 +47,6 @@ impl Log for KeptLog {
 
 static KEPT_LOG: KeptLog = KeptLog(Mutex::new(Vec::new()));
 
-/// Double contents and refusal flag, shared with the test.
 #[derive(Default)]
 struct Held {
   text: String,
@@ -58,7 +54,6 @@ struct Held {
   is_refusing: bool,
 }
 
-/// In-memory clipboard that refuses while told to.
 struct TestClipboard(Rc<RefCell<Held>>);
 
 impl PlatformClipboardAccess for TestClipboard {
@@ -87,7 +82,6 @@ impl PlatformClipboardAccess for TestClipboard {
   }
 }
 
-/// Clipboard over the double, and the double's contents.
 struct Tested {
   clipboard: PlatformClipboard,
   held: Rc<RefCell<Held>>,
@@ -132,7 +126,7 @@ fn logs_a_refusing_clipboard_once_until_it_answers_again() {
   assert_eq!(log.count("the test refuses a read"), 1);
   assert_eq!(log.count("the test refuses a write"), 1);
 
-  // Answering again, a later refusal is told again.
+  // A success allows the next failure to be logged again.
   held.borrow_mut().is_refusing = false;
   clipboard.write("text");
   held.borrow_mut().is_refusing = true;

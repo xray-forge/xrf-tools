@@ -2,10 +2,10 @@ use std::time::Duration;
 
 use crate::timing::loop_timing::LoopTiming;
 
-/// Running window sums of a list of timings. Each recorded time becomes the latest at once and is added to its sum; the
-/// window's end sets means and worsts. Windows follow each other rather than slide, so recording is a sum and a
-/// comparison, with no history kept and no allocation. The caller sets window length: a second of ticks on the loop, a
-/// second of clock on the main thread.
+/// Sums of a list of timings over the running window.
+///
+/// A recorded time becomes the latest at once; the window's end sets means and worsts. Windows follow each other rather
+/// than slide, so recording keeps no history and allocates nothing. The caller ends each window.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LoopTimingSums {
   /// Running sum per timing, in timing order.
@@ -30,8 +30,9 @@ impl LoopTimingSums {
     }
   }
 
-  /// Records one time per timing from `times`, in order, as its latest and into its sum. Extra times are ignored;
-  /// timings without one keep their latest and sum nothing.
+  /// Records `times` in timing order as the latest and into the sums.
+  ///
+  /// Extra times are ignored; a timing without one keeps its latest.
   pub fn record(&mut self, timings: &mut [LoopTiming], times: impl IntoIterator<Item = Duration>) {
     for ((sum, timing), time) in self.sums.iter_mut().zip(timings.iter_mut()).zip(times) {
       timing.last = Some(time);
@@ -47,8 +48,9 @@ impl LoopTimingSums {
     self.count
   }
 
-  /// Ends the running window, writing each mean and worst into `timings` and starting the next; returns the record
-  /// count, or `None` for an empty window, which leaves `timings` unchanged.
+  /// Ends the running window, writing means and worsts into `timings`, and returns its record count.
+  ///
+  /// An empty window returns `None` and leaves `timings` unchanged.
   pub fn end(&mut self, timings: &mut [LoopTiming]) -> Option<u32> {
     let count: u32 = self.count;
 

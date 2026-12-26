@@ -4,20 +4,21 @@ use crate::archived::archived::Archived;
 use crate::archived::state_writer::StateWriter;
 use crate::encoding::state_reader::StateReader;
 
-/// An engine object the game's state holds by the engine's number, as a walker's physics controller. The number means
-/// nothing outside the engine's world, so a save and the digest keep only whether one is held; a load reads a held one
-/// back unbound, for the game to make again in its own world before anything steps.
+/// Engine object that the game's state holds by the engine's number, such as a walker's physics controller.
+///
+/// The number has no meaning outside the running engine, so a save and the digest keep only whether a handle is held. A
+/// load reads a held one as [`Self::Unbound`], and the game must create the object again before the next step.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum StateHandle<H> {
   #[default]
   None,
   Bound(H),
-  /// Held when saved and not yet made again: what a load reads a held handle as.
+  /// Held handle after a load, whose object is not created yet.
   Unbound,
 }
 
 impl<H: Copy> StateHandle<H> {
-  /// The engine's handle, when one is bound.
+  /// Returns the engine's handle when one is bound.
   pub fn get(&self) -> Option<H> {
     match self {
       Self::Bound(handle) => Some(*handle),
@@ -25,17 +26,17 @@ impl<H: Copy> StateHandle<H> {
     }
   }
 
-  /// Takes the handle out, leaving none held, and returns the engine's handle when one was bound.
+  /// Removes the handle and returns it when it was bound.
   pub fn take(&mut self) -> Option<H> {
     std::mem::take(self).get()
   }
 
-  /// Whether one is held, bound or waiting to be made again.
+  /// Returns whether a handle is held, bound or not.
   pub fn is_held(&self) -> bool {
     !matches!(self, Self::None)
   }
 
-  /// Whether one is held that a load has not yet made again.
+  /// Returns whether a handle is held but its object is not created yet.
   pub fn is_unbound(&self) -> bool {
     matches!(self, Self::Unbound)
   }

@@ -118,7 +118,7 @@ exactly.
 
 A supplied list (`#[argument(supplied = ..)]`, `CommandKind::Supplied`) is a word from a list only the host knows at run
 time. The model names the list (`levels`) and the host fills it. `hold_supplied` checks read values against the list the
-host gives under that name: words in any case, JSON exactly. A word matching nothing is refused with the list's name.
+host gives under that name: words in any case, JSON exactly. A word matching nothing is refused with the listed values.
 When the host currently has no list, the word passes unchanged. The schema stays a bounded string.
 
 ## Answers

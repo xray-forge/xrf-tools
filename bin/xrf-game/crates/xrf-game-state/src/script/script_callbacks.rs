@@ -9,14 +9,15 @@ use xrf_game_script::CallbackKind;
 use crate::script::game_object_api::GameObjectApi;
 use crate::script::script_event::ScriptEvent;
 
-/// An event callback: told the object it fires on and the event, with the world behind the API.
+/// Event callback, called with the object the event fires on.
 pub(crate) type ScriptCallback = dyn Fn(&mut GameObjectApi<'_>, ObjectId, &ScriptEvent) + Send + Sync;
 
-/// A binder class's update (`object_binder:update`): told its object and the tick's step.
+/// Update of a binder class (`object_binder:update`), called with its object and the tick's step.
 pub(crate) type BinderUpdate = dyn Fn(&mut GameObjectApi<'_>, ObjectId, Duration) + Send + Sync;
 
-/// The callback functions scripts set on objects, by object and kind, outside the saved state. A save keeps only the
-/// kinds set, in the script stores; nothing makes the functions again from them, so a load clears them.
+/// Callback functions scripts set on objects, by object and kind.
+///
+/// They are not saved: a save keeps only which kinds are set, and a load clears the functions.
 #[derive(Clone, Default)]
 pub(crate) struct ScriptCallbacks {
   functions: BTreeMap<(ObjectId, CallbackKind), Arc<ScriptCallback>>,
@@ -31,7 +32,7 @@ impl ScriptCallbacks {
     };
   }
 
-  /// Returns `object`'s callback of `kind`, shared so the caller may lend the world out while it calls.
+  /// Returns `object`'s callback of `kind`, shared so the caller can lend out the world during the call.
   pub(crate) fn get(&self, object: ObjectId, kind: CallbackKind) -> Option<Arc<ScriptCallback>> {
     self.functions.get(&(object, kind)).map(Arc::clone)
   }
@@ -40,14 +41,14 @@ impl ScriptCallbacks {
     self.functions.is_empty()
   }
 
-  /// Forgets the functions of released objects.
+  /// Drops the functions of released objects.
   pub(crate) fn forget(&mut self, lifecycle: &ObjectLifecycle) {
     self.functions.retain(|(object, _), _| !lifecycle.is_released(*object));
   }
 }
 
 impl Debug for ScriptCallbacks {
-  /// Formats which object holds which callback kinds, without the functions.
+  /// Formats the callback kinds set on each object, without the functions.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     formatter
       .debug_struct("ScriptCallbacks")

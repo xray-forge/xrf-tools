@@ -1,10 +1,10 @@
-/// A-Life panel request: inspect the object of a clicked row, by its index in the rows the game last filled.
+/// Request to inspect the object of a clicked row, by its index in the rows the game last filled.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DevtoolsAlifeRequest {
-  /// Online object at this nearest-objects row.
+  /// Row of the nearest online objects.
   Object(usize),
-  /// Squad at this nearby-squads row.
+  /// Row of the nearby squads.
   Squad(usize),
-  /// Object at this event row, newest first.
+  /// Row of the events, newest first.
   Event(usize),
 }

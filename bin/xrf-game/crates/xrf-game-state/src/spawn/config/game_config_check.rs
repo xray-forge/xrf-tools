@@ -6,20 +6,19 @@ use xrf_game_config::{ConfigIssues, ConfigSource};
 use crate::spawn::config::game_weapon_configs::GameWeaponConfigs;
 use crate::spawn::game_definitions::GameDefinitions;
 
-/// One kind of definition of a tree's configs read for its issues alone, by the reader a new game reads it with, so a
-/// check refuses what a game would get wrong.
+/// Check of one kind of definition, made with the same reader as a new game and keeping only its issues.
 #[derive(Clone, Debug)]
 pub struct GameConfigCheck {
-  /// What was read, such as `weapons`.
+  /// Name of the kind, such as `weapons`.
   pub name: &'static str,
   pub issues: ConfigIssues,
-  /// How long the read took.
+  /// Duration of the read.
   pub elapsed: Duration,
 }
 
 impl GameConfigCheck {
-  /// Reads every kind of definition checked today from `configs`: what `definitions` do not say yet of
-  /// the weapons, their hands' model through `skeletons`, and the item and creature sections they leave out.
+  /// Checks the weapons, with their hands' model read through `skeletons`, and the item and creature sections
+  /// `definitions` leave undefined.
   pub fn run_all(
     configs: &dyn ConfigSource,
     skeletons: &dyn SkeletonSource,
@@ -42,7 +41,7 @@ impl GameConfigCheck {
     ]
   }
 
-  /// Runs `read` as the check `name`, timed.
+  /// Runs `read` as the check `name` and times it.
   fn run(name: &'static str, read: impl FnOnce(&mut ConfigIssues)) -> Self {
     let started: Instant = Instant::now();
     let mut issues: ConfigIssues = ConfigIssues::default();

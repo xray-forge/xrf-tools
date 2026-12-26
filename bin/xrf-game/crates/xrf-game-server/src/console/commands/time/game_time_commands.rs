@@ -4,8 +4,7 @@ use crate::console::commands::time::game_time_factor_command::GameTimeFactorComm
 use crate::console::commands::time::game_time_of_day_command::GameTimeOfDayCommand;
 use crate::console::game_server_family::GameServerFamily;
 
-/// Console commands for game time. Changes go through the loop, so they are recorded, replayed and refused during
-/// replays; reads happen between ticks.
+/// Console commands for game time. Changes go through the loop, so they are recorded, and refused during replays.
 pub(crate) struct GameTimeCommands;
 
 impl GameTimeCommands {

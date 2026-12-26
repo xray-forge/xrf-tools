@@ -5,25 +5,28 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::loot::death_loot_plan::DeathLootPlan;
 
-/// Death loot modifier: given the registry, the body and the loot the rules planned, returns the loot it gets, as
-/// scripts change a corpse's drop (`death_manager`, `DropManager`).
+/// Death loot modifier. It takes the registry, the body and the planned loot, and returns the loot the body gets.
+///
+/// Scripts change a corpse's drop with it (`death_manager`, `DropManager`).
 pub type DeathLootModifier = dyn Fn(&ObjectRegistry, ObjectId, DeathLootPlan) -> DeathLootPlan + Send + Sync;
 
-/// Body release guard: given the registry and a dead stalker's body the rules would let go, answers whether it may be
-/// released, as scripts keep a body (`canReleaseObjectCorpse`'s known info).
+/// Body release guard. It takes the registry and the body of a dead stalker that the rules would release, and returns
+/// whether it may be released.
+///
+/// Scripts keep a body with it (the known info of `canReleaseObjectCorpse`).
 pub type DeathReleaseGuard = dyn Fn(&ObjectRegistry, ObjectId) -> bool + Send + Sync;
 
-/// Death's hooks, each holding a default that keeps the game's own rules until a script replaces it.
+/// Script hooks of death. Each holds a default that keeps the game's own rules until a script replaces it.
 #[derive(Clone, Debug)]
 pub struct DeathHooks {
-  /// The loot a dead stalker's body gets, asked once the rules planned it and before anything changes.
+  /// Loot of a dead stalker's body. It runs once, after the rules planned the loot and before anything changes.
   pub loot: Hook<DeathLootModifier>,
-  /// Whether a dead stalker's body may be released, asked as it is registered and again as it would go.
+  /// Whether a dead stalker's body may be released. It runs when the body is registered and again before its release.
   pub can_release: Hook<DeathReleaseGuard>,
 }
 
 impl Default for DeathHooks {
-  /// Keeps the planned loot and lets every body the rules let go.
+  /// Creates hooks that keep the planned loot and release every body the rules allow.
   fn default() -> Self {
     Self {
       loot: Hook::new(
@@ -41,7 +44,7 @@ impl Default for DeathHooks {
 }
 
 impl DeathHooks {
-  /// Lists every hook with its kind and whether it holds its default.
+  /// Returns every hook with its kind and whether it holds its default.
   pub fn list(&self) -> Vec<HookListing> {
     let Self { loot, can_release } = self;
 

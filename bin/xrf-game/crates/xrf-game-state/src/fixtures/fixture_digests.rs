@@ -1,9 +1,9 @@
-//! The check of the state's digest with its fields against a pin.
+//! Check of the state's digest and its fields against a pin.
 
 use crate::state::digest::game_state_digests::GameStateDigests;
 
-/// Returns the fields block a pin keeps of `digests`: a line a field, its path and value in eight hexadecimal digits,
-/// in the order the state writes them.
+/// Returns the pinned text of `digests`: one line per field with its path and value in eight hexadecimal digits, in the
+/// order the state writes them.
 fn format_fields(digests: &GameStateDigests) -> String {
   digests
     .list_fields()
@@ -12,9 +12,8 @@ fn format_fields(digests: &GameStateDigests) -> String {
     .collect()
 }
 
-/// Checks `digests` against the pin `name`: its root digest `root`, the authority recordings follow, and its fields
-/// block `fields` ([`format_fields`]), which tells a moved root where it moved. Either failing, the failure lists the
-/// fields moved and prints the block to paste.
+/// Asserts that `digests` match the pin `name`: the digest `root`, which recordings follow, and the text of its
+/// `fields` ([`format_fields`]). A failure lists the moved fields and prints the block to paste.
 pub fn assert_pinned(digests: &GameStateDigests, name: &str, root: &str, fields: &str) {
   let block: String = format_fields(digests);
   let pinned: Vec<(&str, &str)> = fields.lines().filter_map(|line| line.trim().split_once(' ')).collect();

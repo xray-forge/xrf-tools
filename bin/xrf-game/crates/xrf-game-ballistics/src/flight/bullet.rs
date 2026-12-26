@@ -7,8 +7,7 @@ use crate::config::ballistics_config::BallisticsConfig;
 use crate::flight::bullet_density::BulletDensity;
 use crate::flight::bullet_trajectory::BulletTrajectory;
 
-/// A bullet in flight (`SBullet`): where it stands and heads on its trajectory, how fast, how far it flew of its
-/// range, and what it carries into what it meets.
+/// Bullet in flight (`SBullet`).
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub struct Bullet {
   #[archived(required)]
@@ -22,29 +21,31 @@ pub struct Bullet {
   pub direction: Vec3,
   /// Metres a second.
   pub speed: f32,
-  /// Speed it left the barrel at, which its hit power scales by.
+  /// Speed at the muzzle, which scales the hit power.
   pub max_speed: f32,
   pub trajectory: BulletTrajectory,
-  /// Seconds since its trajectory last started.
+  /// Seconds since the trajectory last started.
   pub life_time: f32,
-  /// Metres flown, and the most it flies.
+  /// Metres flown.
   pub distance: f32,
+  /// Range in metres.
   pub max_distance: f32,
   pub power: f32,
   pub impulse: f32,
   pub armor_piercing: f32,
-  /// Chance, from 0 to 1, that it hits the player it meets once it flew [`BallisticsConfig::hit_probability_distance`].
+  /// Chance from 0 to 1 to hit the player, reached after [`BallisticsConfig::hit_probability_distance`] of flight.
   #[archived(default = "Bullet::certain_hit")]
   pub hit_probability: f32,
-  /// Whether it may still ricochet, once at most, and whether it did on its last trace.
+  /// Whether the bullet may still ricochet, once at most.
   pub is_ricochet_allowed: bool,
+  /// Whether the bullet ricocheted on its last trace.
   pub has_ricocheted: bool,
-  /// The material it is inside, if it went in by a face's front.
+  /// Material the bullet is inside, entered through a face's front.
   pub density: Option<BulletDensity>,
 }
 
 impl Bullet {
-  /// `SBullet::Init`: one of `shot`'s pellets leaving toward `direction`, a unit vector.
+  /// Creates one pellet of `shot` leaving toward the unit vector `direction` (`SBullet::Init`).
   pub fn fire(shot: &Shot, direction: Vec3) -> Self {
     Self {
       weapon: shot.weapon,
@@ -71,15 +72,17 @@ impl Bullet {
     }
   }
 
-  /// The chance it hits the player `distance` metres on from where it stands: certain at the muzzle, falling evenly to
-  /// its weapon's over [`BallisticsConfig::hit_probability_distance`].
+  /// Returns the chance to hit the player `distance` metres ahead.
+  ///
+  /// The chance falls linearly from 1 at the muzzle to the weapon's over
+  /// [`BallisticsConfig::hit_probability_distance`].
   pub(crate) fn get_hit_chance(&self, config: &BallisticsConfig, distance: f32) -> f32 {
     let share: f32 = ((self.distance + distance) / config.hit_probability_distance).min(1.0);
 
     1.0 + (self.hit_probability - 1.0) * share
   }
 
-  /// The chance of a bullet saved without one, which hits whatever it meets.
+  /// Returns the chance of a bullet saved without one, which always hits.
   fn certain_hit() -> f32 {
     1.0
   }

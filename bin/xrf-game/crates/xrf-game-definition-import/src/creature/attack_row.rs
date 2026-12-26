@@ -2,22 +2,24 @@ use std::f32::consts::FRAC_PI_2;
 
 use xrf_game_definition::DefinitionWriter;
 
-/// One way a monster strikes, a row of the section its `attack_params` names (`SAAParam`).
+/// Strike of a monster, a row of its `attack_params` section (`SAAParam`).
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct AttackRow {
   power: f32,
   impulse: f32,
   direction: [f32; 3],
-  /// The least and the most angle to its left.
+  /// Smallest and largest angle to the left, in radians.
   yaw: [f32; 2],
-  /// The least and the most angle up.
+  /// Smallest and largest angle up, in radians.
   pitch: [f32; 2],
   distance: f32,
 }
 
 impl AttackRow {
-  /// Reads `text`: when in its motion it lands, which nothing reads, its power, its impulse and that's direction, the
-  /// angles it reaches and how far. `None` for anything but eleven numbers.
+  /// Parses eleven numbers, or returns `None` for anything else.
+  ///
+  /// They are the time of the hit within its motion, which is dropped, the power, the impulse, the impulse's direction
+  /// (3), the yaw range (2), the pitch range (2) and the distance.
   pub(crate) fn parse(text: &str) -> Option<Self> {
     let numbers: Vec<f32> = text
       .split(',')
@@ -47,7 +49,7 @@ impl AttackRow {
     })
   }
 
-  /// Writes what it does to its target to the fields under `path`.
+  /// Writes the hit on the target to the fields under `path`.
   pub(crate) fn write_hit(&self, attack: &mut DefinitionWriter, path: &str) {
     let [x, y, z] = self.direction;
 
@@ -56,8 +58,9 @@ impl AttackRow {
     attack.write(&format!("{path}.direction"), format_args!("{x}, {y}, {z}"));
   }
 
-  /// Writes where it finds its target to the fields under `path`, an angle of a quarter turn or more left
-  /// out.
+  /// Writes the distance and angles of the reach to the fields under `path`.
+  ///
+  /// Angles are clamped to a quarter turn, and one at that limit is left out.
   pub(crate) fn write_reach(&self, attack: &mut DefinitionWriter, path: &str) {
     let ([min_yaw, max_yaw], [min_pitch, max_pitch]) = (self.yaw, self.pitch);
 

@@ -6,8 +6,6 @@ use crate::panel::weather::devtools_weather_request::DevtoolsWeatherRequest;
 /// Screen tall enough for every open section, since egui paints only visible content.
 const SCREEN: egui::Vec2 = egui::vec2(1600.0, 2000.0);
 
-/// Creates running-game weather: two cycles with the second requested, an effect, 09:12 at six game seconds per second,
-/// and the next keyframe at 10:00.
 fn create_weather() -> DevtoolsWeather {
   let mut weather: DevtoolsWeather = DevtoolsWeather::default();
 
@@ -21,16 +19,13 @@ fn create_weather() -> DevtoolsWeather {
   weather
 }
 
-/// Panel drawn frame by frame in its own context, as the layer draws it in a window.
 struct Drawn {
   context: egui::Context,
   panel: DevtoolsWeatherPanel,
-  /// Texts the last frame painted, with positions.
   texts: Vec<(String, egui::Pos2)>,
 }
 
 impl Drawn {
-  /// Creates the panel showing `weather`, drawn once.
   fn new(weather: DevtoolsWeather) -> Self {
     let mut panel: DevtoolsWeatherPanel = DevtoolsWeatherPanel::default();
 
@@ -50,7 +45,6 @@ impl Drawn {
     drawn
   }
 
-  /// Draws one frame with `events`, keeping the painted texts.
   fn run(&mut self, events: Vec<egui::Event>) {
     let input: egui::RawInput = egui::RawInput {
       screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)),
@@ -75,7 +69,6 @@ impl Drawn {
     self.texts.iter().any(|(painted, _)| painted == text)
   }
 
-  /// Returns a point just inside where the last frame painted `text`.
   fn find(&self, text: &str) -> egui::Pos2 {
     self
       .texts
@@ -86,8 +79,7 @@ impl Drawn {
       .unwrap_or_else(|| panic!("'{text}' is not painted: {:?}", self.texts))
   }
 
-  /// Clicks painted `text` over two frames, then draws one more, since a list popup appears the frame after its opening
-  /// click.
+  /// Draws one more frame, since a list popup appears the frame after its opening click.
   fn click(&mut self, text: &str) {
     let at: egui::Pos2 = self.find(text);
     let button = |pressed: bool| egui::Event::PointerButton {
@@ -102,7 +94,6 @@ impl Drawn {
     self.run(Vec::new());
   }
 
-  /// Presses and releases `key` in one frame.
   fn press(&mut self, key: egui::Key) {
     let event = |pressed: bool| egui::Event::Key {
       key,
@@ -325,7 +316,7 @@ fn draws_the_pace_disabled_under_its_reason_while_no_game_runs_and_live_while_a_
 
   assert!(drawn.take_asked().is_empty());
 
-  // A replay sets the time, not the pace: the time's reason leaves the pace usable.
+  // A replay sets the time of day but not the ticks' rate, so pause and steps still work.
   let mut weather: DevtoolsWeather = create_weather();
 
   weather.time_unavailable = Some(String::from("A replay plays: the recording sets the time"));

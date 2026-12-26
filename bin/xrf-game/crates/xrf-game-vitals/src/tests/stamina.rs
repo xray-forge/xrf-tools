@@ -16,7 +16,6 @@ use crate::stamina::worn_power_loss::WornPowerLoss;
 use crate::system::vitals::Vitals;
 use crate::system::vitals_context::VitalsContext;
 
-/// Settings that only walking spends by: no restore while moving, none standing.
 fn without_restore() -> StaminaConfig {
   StaminaConfig {
     stand_power: 0.0,
@@ -25,7 +24,6 @@ fn without_restore() -> StaminaConfig {
   }
 }
 
-/// The share of a cost taken with nothing worn.
 fn unequipped() -> f32 {
   WornPowerLoss::default().get_factor()
 }
@@ -42,9 +40,9 @@ fn takes_about_a_quarter_unequipped_and_more_in_heavier_armour() {
     backpack: None,
   };
 
-  // f_power_loss_bias 0.25 plus the mean of three empty slots' EPS by f_power_loss_factor 0.5.
+  // The bias is 0.25, and the mean of three empty slots is counted by the factor 0.5.
   assert!((unequipped() - 0.25).abs() < 1e-4);
-  // An outfit of power_loss 0.1: (0.1 + 2 EPS) / 3 * 0.5 + 0.25.
+  // An outfit of `power_loss` 0.1 gives (0.1 + 2 EPS) / 3 * 0.5 + 0.25.
   assert!((light.get_factor() - (0.1 / 6.0 + 0.25)).abs() < 1e-4);
   assert!(heavy.get_factor() > light.get_factor());
   assert!((heavy.get_factor() - (0.9 / 6.0 + 0.25)).abs() < 1e-4);
@@ -62,7 +60,7 @@ fn spends_by_activity_through_the_worn_loss() {
   };
   let walking: f32 = config.walk_power * 100.0 * unequipped();
 
-  // walk_power 0.0002 a game second, a quarter of it taken unequipped, times the pace's factor.
+  // The cost is `walk_power` 0.0002 a game second times the pace's factor. A quarter of it applies unequipped.
   assert!((walking - 0.005).abs() < 1e-5);
   assert!((spent_by(StaminaActivity::Walking) - walking).abs() < 1e-6);
   assert!((spent_by(StaminaActivity::Running) - walking * config.run_factor).abs() < 1e-6);
@@ -94,7 +92,7 @@ fn heavy_armour_drains_walking_faster() {
     backpack: Some(1.0),
   });
 
-  // Every slot at power_loss 1: half the cost on top of the bias, three times nothing worn.
+  // With `power_loss` 1 in every slot, the factor is 0.75, three times that of nothing worn.
   assert!((exoskeleton / bare - 0.75 / unequipped()).abs() < 1e-3);
 }
 
@@ -106,7 +104,7 @@ fn restores_standing_and_by_satiety_and_never_past_full() {
   stamina.set_value(0.5, &config);
   stamina.spend(&config, StaminaActivity::Standing, 10.0, config.satiety_restore);
 
-  // stand_power -0.005 and satiety_power_v 0.00325 a game second.
+  // The rates are `stand_power` -0.005 and `satiety_power_v` 0.00325 a game second.
   assert!((stamina.get_value() - (0.5 + 0.0825)).abs() < 1e-5);
 
   stamina.spend(&config, StaminaActivity::Standing, 1000.0, config.satiety_restore);
@@ -128,16 +126,16 @@ fn latches_sprint_and_walk_between_their_thresholds() {
   let config: StaminaConfig = StaminaConfig::default();
   let mut stamina: Stamina = Stamina::default();
 
-  // Under cant_sprint_power_begin 0.08: neither a sprint nor a jump.
+  // The value is below `cant_sprint_power_begin`, 0.08.
   stamina.set_value(0.07, &config);
   assert!(!stamina.can_sprint() && !stamina.can_jump());
   assert!(stamina.can_walk());
 
-  // Between begin and end the latch holds.
+  // The latch holds between begin and end.
   stamina.set_value(0.09, &config);
   assert!(!stamina.can_sprint());
 
-  // Over cant_sprint_power_end 0.10 it lets go.
+  // The value is above `cant_sprint_power_end`, 0.10.
   stamina.set_value(0.11, &config);
   assert!(stamina.can_sprint() && stamina.can_jump());
 
@@ -193,7 +191,6 @@ fn reads_the_trees_condition_section() {
   assert!((config.overweight_jump_factor - 10.0).abs() < f32::EPSILON);
 }
 
-/// Creates stamina carrying `carried` of a 50 kg limit, its outfit adding `extra`, under the default settings.
 fn carrying(carried: f32, extra: f32) -> Stamina {
   let mut stamina: Stamina = Stamina::default();
 
@@ -221,7 +218,8 @@ fn a_load_adds_to_walking_and_more_past_the_carry_limit() {
     1.0 - stamina.get_value()
   };
 
-  // Half the limit adds half walk_weight_power; 1.5 times it adds 1.5 times it by overweight_walk_k.
+  // Half the limit adds half of `walk_weight_power`. A load of 1.5 times the limit adds 1.5 times it, times
+  // `overweight_walk_k`.
   let half: f32 = (config.walk_power + config.walk_weight_power * 0.5) * 100.0 * unequipped();
   let over: f32 =
     (config.walk_power + config.walk_weight_power * 1.5 * config.overweight_walk_factor) * 100.0 * unequipped();
@@ -242,7 +240,7 @@ fn a_load_adds_to_a_jump() {
 
 #[test]
 fn stops_the_actor_past_its_walk_weight_and_its_equipments_addition() {
-  // max_walk_weight 100: 100 kg still walks, 101 kg does not, unless the outfit adds to the limit.
+  // `max_walk_weight` is 100 kg, and the outfit adds to the limit.
   assert!(carrying(100.0, 0.0).can_walk());
   assert!(carrying(101.0, 0.0).is_overloaded());
   assert!(!carrying(101.0, 0.0).can_walk());
@@ -261,11 +259,11 @@ fn its_capabilities_follow_each_latch_and_the_load() {
   };
   let free: MovementCapabilities = MovementCapabilities::default();
 
-  // A mover with no stamina row moves as one at rest does.
+  // A mover without a stamina row moves as one at rest.
   assert_eq!(MovementCapabilities::from(&Stamina::default()), free);
-  // A limp, under limping_power_begin 0.18, is not the stamina's to tell.
+  // The value is below `limping_power_begin`, 0.18, but stamina does not decide a limp.
   assert_eq!(at(0.15), free);
-  // Winded under cant_sprint_power_begin 0.08.
+  // The value is below `cant_sprint_power_begin`, 0.08.
   assert_eq!(
     at(0.05),
     MovementCapabilities {
@@ -274,7 +272,7 @@ fn its_capabilities_follow_each_latch_and_the_load() {
       ..free
     }
   );
-  // Exhausted under cant_walk_power_begin 0.0015: nothing at all.
+  // The value is below `cant_walk_power_begin`, 0.0015.
   assert_eq!(
     at(0.001),
     MovementCapabilities {
@@ -284,7 +282,7 @@ fn its_capabilities_follow_each_latch_and_the_load() {
       ..free
     }
   );
-  // Overloaded at full stamina: no move, every other latch off.
+  // The stamina is full, so only the overload stops the creature.
   assert_eq!(
     MovementCapabilities::from(&carrying(101.0, 0.0)),
     MovementCapabilities {

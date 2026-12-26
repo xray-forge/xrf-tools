@@ -10,18 +10,19 @@ use crate::state::game_spawn_error::GameSpawnError;
 use crate::state::game_state::GameState;
 
 impl GameState {
-  /// How far ahead of the player's view a spawned creature stands, in metres.
+  /// Distance in metres from the player to a spawned creature, along the view.
   const SPAWN_AHEAD: f32 = 4.0;
 
-  /// Creates the monster or stalker `command` names online ahead of the player, on the AI map's ground where it
-  /// reaches, as `alife():create` creates one: named and switched as X-Ray names and switches a created object, then
-  /// made as every creature is ([`Self::make_creature`]): at full health in its section's visual, a stalker with a
-  /// specific character and its supplies, which come online with it. Its body comes at the next body step.
+  /// Creates the monster or stalker of `command` online ahead of the player, on the AI map's ground where it reaches.
+  ///
+  /// It is named and switched as X-Ray does for an object created by `alife():create`, then completed by
+  /// [`Self::make_creature`] at full health. A stalker gets a character and supplies, which come online with it. Its
+  /// body is made at the next body step.
   ///
   /// # Errors
   ///
-  /// Returns why nothing was created: no configs, a section without a known monster or stalker class or a visual, no
-  /// player or no free id.
+  /// Returns an error, creating nothing, without configs, a player or a free id, and for a section without a visual or
+  /// a known monster or stalker class.
   pub(crate) fn spawn(&mut self, command: &GameSpawnCommand) -> Result<ObjectId, GameSpawnError> {
     let section: &str = &command.section;
     let (class, creature): (ClsId, SimulationCreature) = self.read_spawned(section)?;
@@ -52,7 +53,7 @@ impl GameState {
     Ok(id)
   }
 
-  /// The class `system.ltx` gives `section` and what it makes a creature with, which must name a visual.
+  /// Returns the class of `section` in `system.ltx` and its creature config, which must name a visual.
   fn read_spawned(&self, section: &str) -> Result<(ClsId, SimulationCreature), GameSpawnError> {
     let system: &ConfigFile = self
       .static_data
@@ -80,8 +81,9 @@ impl GameState {
     Ok((class, creature))
   }
 
-  /// Where a spawned monster stands: [`Self::SPAWN_AHEAD`] along the player's view in the level's plane, on the AI
-  /// map's ground where it reaches, else at the player's height on its vertices, facing as a created object does.
+  /// Returns the place of a spawned creature: [`Self::SPAWN_AHEAD`] along the player's horizontal view, facing as a
+  /// created object does. It is on the AI map's ground, or at the player's height and vertices where the map does not
+  /// reach.
   fn find_spawn_place(&self) -> Result<ObjectPlace, GameSpawnError> {
     let standing: ObjectPlace = self
       .world

@@ -3,9 +3,10 @@ use xrf_game_archive::Archived;
 
 use crate::id::object_id::ObjectId;
 
-/// Id allocator. Freed slots are reused before new ones, lowest first, so tables stay dense and order repeats every
-/// run; reuse bumps the generation so old ids name nothing, and exhausted slots are retired. X-Ray's `CID_Generator`
-/// prefers unused ids because its 16-bit ids have no generation, and still runs out.
+/// Id allocator that reuses freed slots before new ones, lowest first, so tables stay dense and the order repeats.
+///
+/// Reuse raises the generation, and a slot past its last generation is retired. X-Ray's `CID_Generator` prefers unused
+/// ids instead, because its 16-bit ids have no generation, and still runs out.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
 pub(crate) struct ObjectIds {
   /// First never-used slot.
@@ -28,14 +29,13 @@ impl ObjectIds {
     Some(ObjectId::of_index(index))
   }
 
-  /// Marks `id` as used by an object inserted whole, as from a new game or save: allocation continues past it and its
-  /// slot is no longer free.
+  /// Marks the slot of `id` as used, so later ids are allocated past it.
   pub(crate) fn reserve(&mut self, id: ObjectId) {
     self.next = self.next.max(u64::from(id.get_index()) + 1);
     self.free.remove(&id.get_index());
   }
 
-  /// Returns `id` of a released object: its slot is reused at the next generation, or retired.
+  /// Frees the slot of `id` for reuse at the next generation, or retires it after the last.
   pub(crate) fn release(&mut self, id: ObjectId) {
     if let Some(next) = id.get_next_generation() {
       self.free.insert(next.get_index(), next.get_generation());

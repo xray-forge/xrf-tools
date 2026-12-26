@@ -6,11 +6,11 @@ use crate::item::item_place::ItemPlace;
 use crate::quick::quick_slots::QuickSlots;
 
 impl<'a> Inventory<'a> {
-  /// Returns the section `owner`'s quick slot `slot`, numbered from 1, names.
+  /// Returns the section in quick slot `slot` of `owner`, numbered from 1.
   ///
   /// # Errors
   ///
-  /// Refuses a slot that is not and an empty slot.
+  /// Refuses an unknown quick slot and an empty one.
   pub fn get_quick_section(self, owner: ObjectId, slot: u8) -> Result<&'a str, InventoryRefusal> {
     QuickSlots::find_index(slot).ok_or(InventoryRefusal::NoQuickSlot)?;
 
@@ -22,13 +22,15 @@ impl<'a> Inventory<'a> {
       .ok_or(InventoryRefusal::QuickSlotEmpty)
   }
 
-  /// Returns the item `owner`'s quick slot `slot` uses, as `CInventory::GetAny` finds it: the first of its section
-  /// with a use left (`Useful`) on the belt, else in the ruck, each in the order filled; never one in a slot.
+  /// Returns the item that quick slot `slot` of `owner` uses (`CInventory::GetAny`).
+  ///
+  /// It is the first item of the section with a use left (`Useful`) on the belt, else in the ruck, in the order they
+  /// were filled. Items in the inventory's slots never count.
   ///
   /// # Errors
   ///
-  /// Refuses an owner keeping no inventory, a slot that is not, an empty slot, and a section none of which is carried
-  /// with a use left.
+  /// Refuses an owner without an inventory, an unknown quick slot, an empty one, and a section without a usable item on
+  /// the belt or in the ruck.
   pub fn find_quick_item(
     self,
     registry: &ObjectRegistry,
@@ -54,8 +56,8 @@ impl<'a> Inventory<'a> {
       .ok_or(InventoryRefusal::NoneCarried)
   }
 
-  /// Returns how many items of `section` `owner` holds anywhere, as the HUD counts a quick slot
-  /// (`dwfGetSameItemCount` over all it holds).
+  /// Returns how many items of `section` the `owner` holds in every place. The HUD shows it on a quick slot
+  /// (`dwfGetSameItemCount`).
   pub fn count_section(self, registry: &ObjectRegistry, owner: ObjectId, section: &str) -> usize {
     registry
       .get_children(owner)

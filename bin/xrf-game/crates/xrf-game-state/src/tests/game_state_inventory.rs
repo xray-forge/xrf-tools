@@ -19,11 +19,10 @@ use crate::state::game_error::GameError;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// A rifle for slot 3, which the actor takes in hand.
+/// For slot 3, which the actor takes in hand.
 const RIFLE: &str = "wpn_test";
 
-/// Creates the test game whose inventory knows `RIFLE`, with one rifle lying at `position` and the player online, so
-/// what it takes is placed.
+/// The player is online, so items it takes are placed.
 fn game_with_rifle_at(position: Vec3) -> (GameState, ObjectId) {
   let mut game: GameState = state();
 
@@ -61,7 +60,7 @@ fn command(command: InventoryCommand) -> GameCommand {
 
 #[test]
 fn the_player_takes_only_within_reach_of_its_eye() {
-  // The fixture's flying camera sits at the origin looking along +Z.
+  // The flying camera is at the origin, looking along +Z.
   let (mut far, item) = game_with_rifle_at(Vec3::new(0.0, 0.0, 2.5));
   let take: InventoryCommand = InventoryCommand::Take { item: item.get_raw() };
 
@@ -105,7 +104,7 @@ fn a_dropped_item_lands_half_a_metre_ahead_of_the_player() {
     LoopOutcome::Taken
   );
 
-  // No level faces here, so the item lies where the view points, flattened: along +Z from the actor's feet.
+  // Without level faces the item lies along the flattened view from the actor's feet.
   let lying: Vec3 = game.world.objects.get_records().get(item).expect("the rifle").position;
 
   assert!(lying.distance(standing + Vec3::Z * InventoryMut::DROP_AHEAD) < 1e-5);
@@ -117,9 +116,8 @@ fn a_dropped_item_lands_half_a_metre_ahead_of_the_player() {
   );
 }
 
-/// Drops a rifle by the player whose eye is at `eye`, looking along +Z, over the ground of [`navigation_grid`] with a
-/// roof the map does not cover 10 m up, from z 27 to 33, and a wall across it at z 30. Returns where the rifle lies and
-/// the node of the map it lies on.
+/// The ground is [`navigation_grid`]. A roof the map does not cover is 10 m up from z 27 to 33, with a wall at z 30.
+/// Returns the rifle's place and its map node.
 fn drop_from(eye: Vec3) -> (Vec3, Option<u32>) {
   let flat = |height: f32, near: f32, far: f32| {
     [

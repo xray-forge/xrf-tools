@@ -1,11 +1,11 @@
 use std::fmt;
 
-/// Reason an attack order is refused, changing nothing.
+/// Reason an attack order is refused. A refused order changes nothing.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameAttackError {
-  /// The attacker is no online creature.
+  /// Attacker is not an online creature.
   NoAttacker { attacker: u64 },
-  /// The target is no creature.
+  /// Target is not a creature.
   NoTarget { target: u64 },
 }
 

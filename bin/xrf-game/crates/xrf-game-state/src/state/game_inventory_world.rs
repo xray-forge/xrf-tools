@@ -6,16 +6,17 @@ use xrf_math::glam::Vec3;
 
 use crate::state::level::game_level_state::GameLevelState;
 
-/// The world as the inventory reads it: bodies' cameras as owners' eyes and the level's solid faces as the ground.
-/// Objects are no ground, as they come and go under an item, and those standing as obstacles are made only by the next
-/// tick after a load.
+/// World as the inventory reads it: bodies' cameras are the owners' eyes, and the level's solid faces are the ground.
+///
+/// Objects are no ground, because they can go away under an item, and after a load their obstacles exist only from the
+/// next tick.
 pub(crate) struct GameInventoryWorld<'a> {
   pub(crate) bodies: &'a Store<CharacterBody, Online>,
   pub(crate) level: &'a GameLevelState,
 }
 
 impl GameInventoryWorld<'_> {
-  /// Metres under the level's lowest face the ground is looked for, so a face lying there is met.
+  /// Distance in metres to search for ground below the level's lowest face, so a face at that height is still hit.
   const GROUND_MARGIN: f32 = 1.0;
 }
 
@@ -27,7 +28,7 @@ impl InventoryWorld for GameInventoryWorld<'_> {
   }
 
   fn is_way_clear(&self, from: Vec3, to: Vec3) -> bool {
-    // A way of no length meets nothing, and the ray takes none.
+    // The ray refuses zero length, and such a way is always clear.
     from == to || matches!(self.level.physics.cast_solid_ray(from, to - from), Ok(None))
   }
 

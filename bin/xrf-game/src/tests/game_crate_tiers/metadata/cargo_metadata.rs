@@ -7,14 +7,12 @@ use serde::Deserialize;
 use crate::tests::game_crate_tiers::fixtures::game_root;
 use crate::tests::game_crate_tiers::metadata::cargo_package::CargoPackage;
 
-/// What `cargo metadata --no-deps` answers, as far as the tiers read it.
 #[derive(Deserialize)]
 pub(crate) struct CargoMetadata {
   pub(crate) packages: Vec<CargoPackage>,
 }
 
 impl CargoMetadata {
-  /// Runs `cargo metadata` on the workspace of the manifest in `root`, reading its own packages alone.
   fn read(root: &Path) -> Self {
     let output: Output = Command::new(env!("CARGO"))
       .args([
@@ -40,7 +38,6 @@ impl CargoMetadata {
     serde_json::from_slice(&output.stdout).expect("cargo metadata answers in its format")
   }
 
-  /// The workspace's metadata, read once for every test of the real graph.
   pub(crate) fn read_game() -> &'static Self {
     static METADATA: OnceLock<CargoMetadata> = OnceLock::new();
 

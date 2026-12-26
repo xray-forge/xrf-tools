@@ -5,8 +5,10 @@ use xrf_logging::{LogPanic, LogRecord};
 use crate::bridge::log::game_error_group::GameErrorGroup;
 use crate::bridge::log::game_error_key::GameErrorKey;
 
-/// Log warnings and errors as `game_errors` returns them: each panic whole, then the rest grouped by level, target and
-/// message with counts, errors first, groups in first-seen order. Groups and panics are bounded, with the rest counted.
+/// Warnings and errors of a log as `game_errors` returns them: panics whole, then groups with counts.
+///
+/// Groups share a level, target and message and are listed errors first, in first-seen order. Panics and groups are
+/// bounded, and the rest are counted.
 #[derive(Default)]
 pub(crate) struct GameErrors {
   /// Groups in first-seen order.
@@ -26,8 +28,7 @@ pub(crate) struct GameErrors {
 }
 
 impl GameErrors {
-  /// Maximum tracked groups; beyond them a log is flooded by messages differing in a number, where a count serves as
-  /// well.
+  /// Maximum tracked groups; beyond them, records are only counted, as when each message differs in a number.
   pub(crate) const MOST_TRACKED: usize = 4_096;
 
   /// Maximum groups shown per answer, errors first; the rest are counted.

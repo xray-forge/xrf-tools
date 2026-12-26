@@ -3,18 +3,17 @@ use std::time::Duration;
 use serde::Serialize;
 use xrf_game_loop::LoopTiming;
 
-/// Timed span of a loop tick, main thread iteration or overlay build as agents read it, in microseconds:
-/// latest, and mean and worst over the last second, each null when unknown.
+/// Timed span of a loop tick, main thread iteration or overlay build as agents read it, in microseconds.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameTickSpanReading {
   /// Span name as the readouts show it.
   pub(crate) name: &'static str,
-  /// Latest time; null before the first tick.
+  /// Latest time; null before the first was measured.
   pub(crate) last_us: Option<f64>,
-  /// Mean over the last second of ticks; null before one ran.
+  /// Mean over the last second; null before a whole one ran.
   pub(crate) mean_us: Option<f64>,
-  /// Worst over the last second of ticks; null before one ran.
+  /// Worst over the last second; null before a whole one ran.
   pub(crate) worst_us: Option<f64>,
 }
 

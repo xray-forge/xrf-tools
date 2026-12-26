@@ -1,10 +1,10 @@
 use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectId;
 
-/// A store's value with its object's id and the tick it last changed on, so lookups by an older generation of the
-/// slot find nothing.
+/// Value of a store with its object's id, which an id of an earlier generation does not match, and the tick of its last
+/// change.
 ///
-/// Its digest writes the id, the change tick, then the value.
+/// Its digest holds the id, the change tick, then the value.
 #[derive(Clone, Debug, PartialEq, Eq, Archived)]
 pub(crate) struct StoreRow<T> {
   #[archived(required)]

@@ -22,7 +22,6 @@ fn line(kind: DevtoolsEntryKind, text: &str) -> DevtoolsEntry {
   }
 }
 
-/// Returns the shown entry texts, oldest first.
 fn read_shown(log: &DevtoolsLog) -> Vec<String> {
   (0..log.count_shown())
     .filter_map(|index| log.get_shown(index))
@@ -30,7 +29,6 @@ fn read_shown(log: &DevtoolsLog) -> Vec<String> {
     .collect()
 }
 
-/// Creates a log with a record of each level, an entered line, its answer and a failure.
 fn create_mixed() -> DevtoolsLog {
   let mut log: DevtoolsLog = DevtoolsLog::default();
 

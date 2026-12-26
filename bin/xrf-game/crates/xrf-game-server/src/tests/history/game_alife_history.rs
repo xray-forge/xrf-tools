@@ -10,10 +10,8 @@ use xrf_game_state::{GameEvent, GameState};
 
 use crate::read::events::game_alife_history::GameAlifeHistory;
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Creates the event of object `index` going online.
 fn online(index: u32) -> AlifeEvent {
   AlifeEvent::Switched {
     id: ObjectId::of_index(index),
@@ -58,7 +56,7 @@ fn keeps_each_event_a_step_told_once_with_the_tick_that_told_it() {
   let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let deadline: Instant = Instant::now() + WAIT;
 
-  // Read until A-Life's first update swept, which brings the field near the player online.
+  // The first A-Life update brings the objects near the player online.
   let status: AlifeStatus = loop {
     let status: AlifeStatus = game
       .snapshot(|stepper| {
@@ -82,7 +80,7 @@ fn keeps_each_event_a_step_told_once_with_the_tick_that_told_it() {
   };
   let mut history: GameAlifeHistory = GameAlifeHistory::default();
 
-  // As play takes them each frame: every event the steps told, A-Life's kept.
+  // Taken as play does each frame.
   for told in game.get_events().take() {
     if let GameEvent::Alife(event) = told.event {
       history.keep(told.tick, event);

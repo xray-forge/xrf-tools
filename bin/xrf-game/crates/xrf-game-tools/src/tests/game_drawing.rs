@@ -1,6 +1,4 @@
-//! Developer tool drawing into the view: the outline sent once on change and cleared, undrawn objects marked, the actor
-//! marker while the view is elsewhere, kinds read from the state while any is drawn, level volumes switched, and
-//! overlays sent only on change.
+//! Tool drawings sent to the view, each only on change.
 
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -27,10 +25,8 @@ use crate::draw::game_draw_kind::GameDrawKind;
 use crate::draw::game_drawing::GameDrawing;
 use crate::tests::fixtures::NOTHING_DRAWN;
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// One message sent to a view.
 #[derive(Clone, Debug, PartialEq)]
 enum Sent {
   Select(Option<RenderSelection>),
@@ -39,14 +35,12 @@ enum Sent {
   DebugView(RenderDebugView),
 }
 
-/// View double keeping what it was sent, in order.
 #[derive(Default)]
 struct KeptView {
   sent: RefCell<Vec<Sent>>,
 }
 
 impl KeptView {
-  /// Takes what was sent since the last call.
   fn take(&self) -> Vec<Sent> {
     std::mem::take(&mut *self.sent.borrow_mut())
   }
@@ -70,10 +64,8 @@ impl GameDrawView for KeptView {
   }
 }
 
-/// Actor feet in the frames below.
 const FEET: Vec3 = Vec3::new(10.0, 2.0, 30.0);
 
-/// Creates a frame with the actor at `FEET`, object 3 online on its own and object 4 held by 3.
 fn frame() -> LoopFrame<GameFrame> {
   let pose = |index: u32, holder: Option<u32>| GamePose {
     id: ObjectId::of_index(index),
@@ -116,7 +108,6 @@ fn frame() -> LoopFrame<GameFrame> {
   }
 }
 
-/// Creates a build lend with nothing drawn, outlined or running, and the actor view.
 fn lend(settings: &GameSettings) -> GameDrawContext<'_> {
   GameDrawContext {
     kinds: &NOTHING_DRAWN,
@@ -131,7 +122,6 @@ fn lend(settings: &GameSettings) -> GameDrawContext<'_> {
   }
 }
 
-/// Creates the outline of object `index`, placed at `position` when a read placed it.
 fn outline(index: u32, position: Option<Vec3>) -> Option<GamePanelOutline> {
   Some(GamePanelOutline {
     id: ObjectId::of_index(index),
@@ -139,7 +129,6 @@ fn outline(index: u32, position: Option<Vec3>) -> Option<GamePanelOutline> {
   })
 }
 
-/// Returns the selection message of the object in `slot`, as the outline sends it.
 fn selection(slot: u32) -> Sent {
   Sent::Select(Some(RenderSelection {
     target: RenderSelectionTarget::Spawn { object: slot },
@@ -147,7 +136,6 @@ fn selection(slot: u32) -> Sent {
   }))
 }
 
-/// Returns the overlays in `sent`, in order.
 fn get_overlays(sent: Vec<Sent>) -> Vec<Vec<RenderOverlay>> {
   sent
     .into_iter()
@@ -172,18 +160,17 @@ fn outlines_the_inspected_object_by_its_slot_as_it_is_inspected_and_never_again_
     ..lend(&settings)
   };
 
-  // Asked: outlined at once, before any read placed it.
+  // Outlined at once, before a read placed the object.
   drawing.update(&view, &lend(outline(3, None)));
   assert_eq!(view.take(), [selection(3)]);
 
-  // Its reads come and come again: nothing more is sent, the object being drawn.
+  // Later reads send nothing more, because the object is drawn.
   for _ in 0..3 {
     drawing.update(&view, &lend(outline(3, Some(Vec3::new(3.0, 0.0, 0.0)))));
   }
 
   assert_eq!(view.take(), []);
 
-  // Another object asked: outlined in its place.
   drawing.update(&view, &lend(outline(4, None)));
   assert_eq!(view.take(), [selection(4)]);
 }
@@ -201,7 +188,7 @@ fn clears_the_outline_once_as_the_object_goes_or_the_inspector_shuts() {
   drawing.update(&view, &lend(outline(3, None)));
   view.take();
 
-  // Gone, or the inspector shut: no outline is lent, which clears it once.
+  // The outline is cleared once.
   drawing.update(&view, &lend(None));
   drawing.update(&view, &lend(None));
   assert_eq!(view.take(), [Sent::Select(None)]);
@@ -222,11 +209,11 @@ fn marks_an_outlined_object_nothing_draws_where_its_read_placed_it() {
     ..lend(&settings)
   };
 
-  // Drawn on its own: outlined, no mark.
+  // Drawn, so outlined without a mark.
   drawing.update(&view, &lend(3));
   assert!(get_overlays(view.take()).is_empty());
 
-  // Held by another, so not drawn: a disc and a tick where its read placed it, mirrored into the renderer's space.
+  // Held by another object, so not drawn: a disc and a tick mark its position in renderer space.
   drawing.update(&view, &lend(4));
 
   let sent: Vec<Vec<RenderOverlay>> = get_overlays(view.take());
@@ -239,7 +226,7 @@ fn marks_an_outlined_object_nothing_draws_where_its_read_placed_it() {
     is_depth_tested: false,
   }));
 
-  // Offline, or with no object visual: marked too, the same mark, so nothing is sent again.
+  // Offline or without a visual, the mark is the same, so nothing is sent again.
   drawing.update(
     &view,
     &GameDrawContext {
@@ -262,11 +249,10 @@ fn marks_the_actor_where_its_feet_stand_only_while_the_view_follows_anything_els
     ..lend(&settings)
   };
 
-  // Following the actor: nothing drawn, nothing sent.
   drawing.update(&view, &lend(true));
   assert_eq!(view.take(), []);
 
-  // Following a free camera: a post up from the feet and a ring round them, through what stands in front.
+  // A post and a ring at the feet, drawn through occluders.
   drawing.update(&view, &lend(false));
 
   let sent: Vec<Sent> = view.take();
@@ -290,7 +276,7 @@ fn marks_the_actor_where_its_feet_stand_only_while_the_view_follows_anything_els
       .all(|segment| (segment.ends[0][1] - 2.0).abs() < 1e-5 && segment.colors[0] == GameDrawColors::ACTOR)
   );
 
-  // Still elsewhere, the actor unmoved: sent once. Back on the actor: cleared at once.
+  // With the actor unmoved the marker is sent once, and it is cleared when the view returns to the actor.
   drawing.update(&view, &lend(false));
   assert_eq!(view.take(), []);
   drawing.update(&view, &lend(true));
@@ -320,7 +306,6 @@ fn draws_a_kind_once_read_sends_it_only_as_it_changes_and_clears_it_as_the_last_
   let smarts: BTreeSet<GameDrawKind> = BTreeSet::from([GameDrawKind::Smarts]);
   let deadline: Instant = Instant::now() + WAIT;
 
-  // Nothing drawn: nothing sent, a game running or not.
   drawing.update(
     &view,
     &GameDrawContext {
@@ -330,7 +315,6 @@ fn draws_a_kind_once_read_sends_it_only_as_it_changes_and_clears_it_as_the_last_
   );
   assert_eq!(view.take(), []);
 
-  // Smart terrains drawn: a post up from each once the state was read.
   let mut sent: Vec<Vec<RenderOverlay>> = Vec::new();
 
   while sent.is_empty() {
@@ -355,7 +339,7 @@ fn draws_a_kind_once_read_sends_it_only_as_it_changes_and_clears_it_as_the_last_
         && segments[0].colors[0] == GameDrawColors::SMART
   )));
 
-  // Read again and again while drawn, nothing moving: never sent again.
+  // Nothing moves, so later reads send nothing.
   for _ in 0..20 {
     std::thread::sleep(Duration::from_millis(20));
     drawing.update(
@@ -371,7 +355,6 @@ fn draws_a_kind_once_read_sends_it_only_as_it_changes_and_clears_it_as_the_last_
 
   assert!(get_overlays(view.take()).is_empty());
 
-  // The last kind gone: cleared at once.
   drawing.update(
     &view,
     &GameDrawContext {

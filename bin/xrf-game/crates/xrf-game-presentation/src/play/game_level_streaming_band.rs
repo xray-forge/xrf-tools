@@ -1,7 +1,7 @@
 use xrf_streaming::StreamingPriority;
 
-/// A band of the preload range (`GameLevelStreamingPolicy`): the share of the range it reaches to, and the priority
-/// the loads of a level whose changer lies within it take.
+/// Band of the preload range (`GameLevelStreamingPolicy`): its outer edge as a share of the range, and the streaming
+/// priority within it.
 pub(crate) struct GameLevelStreamingBand {
   pub(crate) share: f32,
   pub(crate) priority: StreamingPriority,

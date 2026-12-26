@@ -2,8 +2,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_game_presentation::GameScreenshotPlace;
 
-/// Screenshot directories, one per place; each `None` when the game has no directory of its own to write in. The root
-/// fills them from the game's directories.
+/// Screenshot directories, one per place; `None` when the game has no directory to write in.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct GameScreenshotDirectories {
   /// Player screenshots directory.
@@ -13,7 +12,11 @@ pub struct GameScreenshotDirectories {
 }
 
 impl GameScreenshotDirectories {
-  /// Returns the directory for `place`, or why there is none.
+  /// Returns the directory for `place`.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason when there is none.
   pub(crate) fn get(&self, place: GameScreenshotPlace) -> Result<&Path, String> {
     let directory: Option<&PathBuf> = match place {
       GameScreenshotPlace::Screenshots => self.screenshots.as_ref(),

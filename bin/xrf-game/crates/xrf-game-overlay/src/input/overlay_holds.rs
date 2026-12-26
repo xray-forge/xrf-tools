@@ -1,7 +1,6 @@
 use crate::input::overlay_hold::OverlayHold;
 
-/// What holds the keyboard and mouse at one moment, read from whoever owns each hold each time the host asks, never
-/// kept by the host: the drawer is the tools', tools mode and the main menu the game's, a screen the running game's.
+/// Holds on the keyboard and mouse at one moment, passed by the game on every event and build.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct OverlayHolds {
   pub is_drawer: bool,
@@ -21,7 +20,7 @@ impl OverlayHolds {
     }
   }
 
-  /// Returns the hold in front, which keys reach and Escape closes; `None` when the game has input.
+  /// Returns the front hold, which receives keys and is closed by Escape; `None` when the game has input.
   pub fn get_front(self) -> Option<OverlayHold> {
     OverlayHold::ORDER.into_iter().find(|hold| self.has(*hold))
   }
@@ -31,7 +30,7 @@ impl OverlayHolds {
     self.get_front().is_some()
   }
 
-  /// Returns whether a left click on the view is kept for the game to pick by (`OverlayHold::is_picking`).
+  /// Returns whether a left click on the view is kept for picking (`OverlayHold::is_picking`).
   pub fn is_picking(self) -> bool {
     OverlayHold::ORDER
       .into_iter()

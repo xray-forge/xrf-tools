@@ -5,8 +5,7 @@ use crate::game_tools_state::GameToolsState;
 use crate::read::status::game_memory_reading::GameMemoryReading;
 use crate::timing::game_tick_times::GameTickTimes;
 
-/// Readout measurements taken with a status read: process and GPU memory, loop tick times and main thread times. Read
-/// on the main thread from the layer context.
+/// Measurements of the readout, taken with a status read on the main thread.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GameStatusMeasured {
   /// Process and GPU memory.
@@ -18,8 +17,7 @@ pub(crate) struct GameStatusMeasured {
 }
 
 impl GameStatusMeasured {
-  /// Reads the current measurements from `context` and the tools' `tools`: memory with the latest frame report, the
-  /// last published tick times and the last recorded main thread times.
+  /// Reads the last memory, tick times and main thread times from `context` and the tools' `tools`.
   pub(crate) fn read(context: &GameLayerContext<'_>, tools: &GameToolsState) -> Self {
     Self {
       memory: GameMemoryReading::of(tools.memory.get_last(), context.view.get_frame_report().as_deref()),

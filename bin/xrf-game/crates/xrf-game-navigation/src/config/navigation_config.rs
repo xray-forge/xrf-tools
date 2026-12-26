@@ -5,11 +5,9 @@ use xrf_collections::BTreeMap;
 
 use crate::locomotion::locomotion_settings::LocomotionSettings;
 
-/// What the navigation systems read and no step writes, read once at the game's start and kept in its static data:
-/// creatures' walking speeds and turn rates. The spawn's patrols and game graph are the game's, lent to the
-/// patrol contexts.
+/// Settings of the navigation systems, read once at the game's start and kept in its static data.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct NavigationConfig {
-  /// How creatures move, by section; one of none is not walked.
+  /// Movement settings by creature section. A creature of a section without them neither walks nor turns.
   pub locomotion: Arc<BTreeMap<String, LocomotionSettings>>,
 }

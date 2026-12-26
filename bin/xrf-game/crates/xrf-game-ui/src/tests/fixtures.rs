@@ -3,15 +3,15 @@ use egui::epaint::{Primitive, Vertex};
 use crate::hud::ui_hud::UiHud;
 use crate::hud::ui_hud_view::UiHudView;
 
-/// The view's size in points, at one pixel a point.
+/// Size of the view in points, at one pixel a point.
 pub(crate) const VIEW: egui::Vec2 = egui::vec2(1280.0, 720.0);
 
-/// The vertices `hud` paints over the view in a host's second build, a new area painting nothing in its first.
+/// Returns the vertices `hud` paints in the second build, since a new area paints nothing in its first.
 pub(crate) fn paint(hud: &UiHud) -> Vec<Vertex> {
   paint_with(|ui| UiHudView::show(ui, hud, None))
 }
 
-/// The vertices `show` paints over the view in a host's second build, a new area painting nothing in its first.
+/// Returns the vertices `show` paints in the second build, since a new area paints nothing in its first.
 pub(crate) fn paint_with(mut show: impl FnMut(&egui::Ui)) -> Vec<Vertex> {
   let context: egui::Context = egui::Context::default();
   let input = || egui::RawInput {
@@ -37,7 +37,7 @@ pub(crate) fn paint_with(mut show: impl FnMut(&egui::Ui)) -> Vec<Vertex> {
     .collect()
 }
 
-/// The positions of `vertices` painted in a colour `is_kept` takes.
+/// Returns the positions of the `vertices` whose colour `is_kept` accepts.
 pub(crate) fn find(vertices: &[Vertex], is_kept: impl Fn(egui::Color32) -> bool) -> Vec<egui::Pos2> {
   vertices
     .iter()
@@ -46,9 +46,10 @@ pub(crate) fn find(vertices: &[Vertex], is_kept: impl Fn(egui::Color32) -> bool)
     .collect()
 }
 
-/// What `show` answers in the build where the button labelled `label` is clicked: laid out over three builds, as a new
-/// window is sized in its first and moves to its anchor in its second, then hovered, pressed and released at its
-/// centre, found by the tree egui gives assistive technology.
+/// Returns the answer of `show` in the build where the button labelled `label` is clicked.
+///
+/// Three builds lay it out first, since a new window is sized in its first and moves to its anchor in its second. The
+/// button is found in egui's accessibility tree, then hovered, pressed and released at its centre.
 pub(crate) fn click<A>(show: impl Fn(&egui::Ui) -> Vec<A>, label: &str) -> Vec<A> {
   let context: egui::Context = egui::Context::default();
   let run = |events: Vec<egui::Event>| {
@@ -85,17 +86,17 @@ pub(crate) fn click<A>(show: impl Fn(&egui::Ui) -> Vec<A>, label: &str) -> Vec<A
   run(vec![button(false, at)]).0
 }
 
-/// The labels of the buttons a build shows, in no order.
+/// Lists the labels of the buttons a build shows, in no order.
 pub(crate) fn list_buttons<A>(show: impl Fn(&egui::Ui) -> Vec<A>) -> Vec<String> {
   list_nodes(show, egui::Role::Button)
 }
 
-/// The texts of the labels a build shows, in no order.
+/// Lists the texts of the labels a build shows, in no order.
 pub(crate) fn list_labels<A>(show: impl Fn(&egui::Ui) -> Vec<A>) -> Vec<String> {
   list_nodes(show, egui::Role::Label)
 }
 
-/// The labels of the nodes of `role` a build shows, in no order.
+/// Lists the labels of the nodes of `role` a build shows, in no order.
 fn list_nodes<A>(show: impl Fn(&egui::Ui) -> Vec<A>, role: egui::Role) -> Vec<String> {
   let context: egui::Context = egui::Context::default();
   let input = || egui::RawInput {
@@ -123,7 +124,7 @@ fn list_nodes<A>(show: impl Fn(&egui::Ui) -> Vec<A>, role: egui::Role) -> Vec<St
     .unwrap_or_default()
 }
 
-/// The centre of the button labelled `label` in `output`'s tree.
+/// Returns the centre of the button labelled `label` in the accessibility tree of `output`.
 fn find_button(output: &egui::FullOutput, label: &str) -> Option<egui::Pos2> {
   let update: &egui::accesskit::TreeUpdate = output.platform_output.accesskit_update.as_ref()?;
   let bounds: egui::accesskit::Rect = update

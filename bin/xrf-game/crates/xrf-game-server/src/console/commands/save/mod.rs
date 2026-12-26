@@ -1,4 +1,4 @@
-//! The save commands, saving, loading, listing and deleting saves, declared, and their registrar.
+//! Console commands for saves: `save`, `load`, `saves` and `saves delete`.
 
 pub(crate) mod game_load_command;
 pub(crate) mod game_save_command;

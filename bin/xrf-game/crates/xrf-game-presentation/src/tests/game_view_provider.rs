@@ -17,15 +17,12 @@ use crate::view::game_drawn_camera::GameDrawnCamera;
 use crate::view::game_view_marks::GameViewMarks;
 use crate::view::game_view_provider::GameViewProvider;
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Reads the snapshots now, once a frame exists.
 fn read(game_loop: &GameLoop<GameState>) -> LoopRead<GameFrame> {
   game_loop.get_snapshots().read(Instant::now()).expect("a frame")
 }
 
-/// Creates snapshots with one tick of a game whose player stands at `camera`, published at `at`.
 fn publish_standing(camera: MovementCamera, at: Instant) -> Arc<LoopSnapshots<GameFrame>> {
   let snapshots: Arc<LoopSnapshots<GameFrame>> = Arc::new(LoopSnapshots::default());
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state());
@@ -54,10 +51,9 @@ fn starts_the_flight_where_the_actor_view_stands_and_flies_it_apart_from_the_act
 
   assert!(camera_manager.follow_free(camera_manager.get_actor_camera(&read), at));
 
-  // Entered, the view stands where the actor's did: no cut.
   assert_eq!(view.get_camera(&read, at).camera, before);
 
-  // Forward held a second flies 10 m along `+z`; a quarter turn right then faces `+x`; the actor's view is unmoved.
+  // A second forward flies 10 m along `+z`, then a quarter turn right faces `+x`.
   camera_manager.press_free(press_kind(MovementAction::Forward, true), at);
   assert_near(
     view.get_camera(&read, at + Duration::from_secs(1)).camera.position,
@@ -104,7 +100,7 @@ fn draws_the_actor_view_from_the_latest_tick_on_leaving() {
   assert!(camera_manager.follow_actor());
   assert!(!camera_manager.follow_actor(), "left once");
 
-  // The actor's view afresh: where the latest tick stands, facing the control rotation, nothing of the flight carried.
+  // The actor's view returns to the latest tick and the control rotation.
   let left: MovementCamera = view.get_camera(&read, at + Duration::from_secs(1)).camera;
 
   assert_near(left.position, actor.position);
@@ -143,7 +139,7 @@ fn flies_the_free_camera_while_the_loop_is_held() {
   assert!(camera_manager.follow_free(MovementCamera::default(), at));
   camera_manager.press_free(press_kind(MovementAction::Up, true), at);
 
-  // Two frames half a second apart stand 5 m apart while the loop stands at one tick.
+  // Half a second of flight covers 5 m while the loop stays at one tick.
   let first: Vec3 = view
     .get_camera(&paused, at + Duration::from_millis(500))
     .camera
@@ -154,10 +150,8 @@ fn flies_the_free_camera_while_the_loop_is_held() {
   assert_eq!(read(&game_loop).latest.tick, paused.latest.tick);
 }
 
-/// Loop tick length, as the game runs it.
 const TICK: Duration = Duration::from_millis(10);
 
-/// Creates the frame of `tick` with the camera moved to `position`, with no earlier teleport.
 fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
   LoopFrame {
     tick,
@@ -188,13 +182,11 @@ fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
   }
 }
 
-/// Returns the instant of tick `index` from `start`, every tick on time.
 fn tick_at(start: Instant, index: usize) -> Instant {
   start + TICK * u32::try_from(index).expect("it fits")
 }
 
-/// Returns where the actor view is drawn at `now` from camera positions `ticks` from `start`, published on time, using
-/// the latest tick at or before `now` and the one before it.
+/// Uses the latest tick at or before `now` and the one before it.
 fn draw_at(ticks: &[Vec3], start: Instant, now: Instant) -> Vec3 {
   let ticks_past: u128 = now.saturating_duration_since(start).as_nanos() / TICK.as_nanos();
   let latest: usize = usize::try_from(ticks_past).expect("it fits").clamp(1, ticks.len() - 1);
@@ -211,7 +203,6 @@ fn draw_at(ticks: &[Vec3], start: Instant, now: Instant) -> Vec3 {
   GameCameraManager::default().get_actor_camera(&read).position
 }
 
-/// Returns the camera position at `then` between `ticks` from `start`.
 fn stand_at(ticks: &[Vec3], start: Instant, then: Instant) -> Vec3 {
   let ticks_past: f32 = then.saturating_duration_since(start).as_secs_f32() / TICK.as_secs_f32();
   let index: usize = (ticks_past.floor() as usize).min(ticks.len() - 2);
@@ -219,8 +210,7 @@ fn stand_at(ticks: &[Vec3], start: Instant, then: Instant) -> Vec3 {
   ticks[index].lerp(ticks[index + 1], ticks_past - index as f32)
 }
 
-/// Asserts every frame at 60 and 144 per second over `ticks`, from the second to the next-to-last tick, is drawn within
-/// `tolerance` metres of the actor position a tick earlier.
+/// Checks every frame at 60 and 144 per second, from the second tick to the next-to-last.
 fn assert_drawn_a_tick_behind(ticks: &[Vec3], tolerance: f32) {
   let start: Instant = Instant::now();
 
@@ -252,8 +242,7 @@ fn draws_the_actor_view_between_the_two_latest_ticks_by_the_frames_instant_facin
   snapshots.publish(tick_at(start, 1), create_frame(2, Vec3::new(0.1, 0.02, 0.0)));
   camera_manager.get_control_rotation().face(look);
 
-  // A quarter of a tick past the latest's instant, a quarter of the way from the earlier tick to it; the control
-  // rotation's turn, which no tick has taken, faced at once.
+  // A quarter of a tick past the latest one gives a quarter of the way from the earlier tick to it.
   let at: Instant = tick_at(start, 1) + TICK / 4;
   let read: LoopRead<GameFrame> = snapshots.read(at).expect("a frame");
   let drawn: MovementCamera = camera_manager.get_actor_camera(&read);
@@ -267,7 +256,7 @@ fn draws_the_actor_view_between_the_two_latest_ticks_by_the_frames_instant_facin
 
 #[test]
 fn draws_a_steady_walk_a_tick_behind_where_the_actor_stands_at_each_frame() {
-  // A run at 2.8 m/s along `+x`, rising gently: 2.8 cm and 0.4 mm a tick.
+  // A run at 2.8 m/s along `+x` with a gentle rise: 2.8 cm and 0.4 mm a tick.
   let ticks: Vec<Vec3> = (0..40_u8)
     .map(|index| Vec3::new(0.028, 0.000_4, 0.0) * f32::from(index))
     .collect();
@@ -277,8 +266,7 @@ fn draws_a_steady_walk_a_tick_behind_where_the_actor_stands_at_each_frame() {
 
 #[test]
 fn draws_a_step_up_a_landing_and_a_wall_met_within_a_millimetre_of_where_the_actor_stood() {
-  // A run along `+x` at 2.8 cm a tick: stepping up 5 cm in the fifth tick; falling 6 cm a tick and landing in it; or
-  // stopped dead by a wall in it.
+  // A run at 2.8 cm a tick that in the fifth tick steps up 5 cm, lands from a fall of 6 cm a tick, or hits a wall.
   let step_up: Vec<Vec3> = (0..12_u8)
     .map(|index| Vec3::new(0.028 * f32::from(index), if index >= 5 { 0.05 } else { 0.0 }, 0.0))
     .collect();
@@ -299,7 +287,7 @@ fn holds_the_actor_view_at_the_latest_tick_however_late_the_next() {
   let start: Instant = Instant::now();
   let ticks: [Vec3; 2] = [Vec3::ZERO, Vec3::new(0.028, 0.0, 0.0)];
 
-  // A stall, nothing guessed past it: the latest tick's place from a tick past its instant on.
+  // In a stall the view holds the latest tick from one tick past its instant.
   for late in [TICK, Duration::from_millis(50), Duration::from_secs(1)] {
     assert_near(draw_at(&ticks, start, tick_at(start, 1) + late), ticks[1]);
   }
@@ -320,7 +308,7 @@ fn draws_a_camera_stood_far_off_there_at_once_without_sweeping_across_the_level(
 
   snapshots.publish(start, create_frame(1, walking));
 
-  // A pose stands the camera elsewhere, counted: drawn there from the tick's own instant, never between.
+  // A pose is a counted teleport, so the camera is never drawn between the two places.
   let mut stood: LoopFrame<GameFrame> = create_frame(2, posed);
 
   stood.state.teleports = ObjectTeleports { count: 1, cuts: 1 };
@@ -330,7 +318,6 @@ fn draws_a_camera_stood_far_off_there_at_once_without_sweeping_across_the_level(
     assert_near(draw(at), posed);
   }
 
-  // Walking on from there, drawn between the ticks again.
   let on: Vec3 = posed + Vec3::new(0.028, 0.0, 0.0);
   let mut walked: LoopFrame<GameFrame> = create_frame(3, on);
 
@@ -371,7 +358,7 @@ fn holds_the_view_the_day_and_the_world_still_while_paused() {
 
   let deadline: Instant = Instant::now() + WAIT;
 
-  // Moved on two ticks running, so the two latest frames both stand past the start.
+  // The player moved in two ticks running, so both latest frames are past the start.
   while game_loop
     .get_snapshots()
     .read(Instant::now())
@@ -381,8 +368,7 @@ fn holds_the_view_the_day_and_the_world_still_while_paused() {
     std::thread::sleep(Duration::from_millis(1));
   }
 
-  // Running, the view stands a tick behind, at the earlier tick at the latest's instant, while the player moves on,
-  // the day runs at its factor and the world plays.
+  // While running, the view is a tick behind the player, and the day advances at its factor.
   let latest_at: Instant = read(&game_loop).latest_at;
   let running: LoopRead<GameFrame> = game_loop.get_snapshots().read(latest_at).expect("a frame");
   let behind: MovementCamera = provider.get_camera(&running, latest_at).camera;
@@ -397,8 +383,7 @@ fn holds_the_view_the_day_and_the_world_still_while_paused() {
     .recv_timeout(WAIT)
     .expect("the loop takes the pause");
 
-  // Paused, the view stands where the latest tick left it at any instant, the day holds there and so does the world,
-  // at the loop's time of that tick.
+  // While paused, the view and the day hold at the latest tick.
   let paused_at: Instant = read(&game_loop).latest_at;
   let paused: LoopRead<GameFrame> = game_loop.get_snapshots().read(paused_at).expect("a frame");
 
@@ -458,7 +443,7 @@ fn tells_each_drawn_frame_the_strongest_jump_since_the_frame_drawn_before() {
   publish(2, snap, 0);
   assert_eq!(draw(2), Some(TeleportKind::Snap));
 
-  // Two ticks drawn as one frame: a cut, then a move, still a cut.
+  // Two ticks drawn as one frame, a cut and then a move, are a cut.
   publish(3, cut, 0);
   publish(4, cut, 0);
   assert_eq!(draw(4), Some(TeleportKind::Cut));
@@ -466,8 +451,7 @@ fn tells_each_drawn_frame_the_strongest_jump_since_the_frame_drawn_before() {
   publish(5, cut, 1);
   assert_eq!(draw(5), Some(TeleportKind::Cut), "a load put in place");
 
-  // The free camera's own jumps are the view's; its start from the view, its flight and the actor's teleports while it
-  // flies are not.
+  // Starting or flying the free camera is no jump, nor is a teleport of the actor meanwhile.
   assert!(camera_manager.follow_free(MovementCamera::default(), tick_at(start, 5)));
   assert_eq!(draw(5), None, "started where the view stood");
   camera_manager.press_free(press_kind(MovementAction::Forward, true), tick_at(start, 5));
@@ -480,8 +464,6 @@ fn tells_each_drawn_frame_the_strongest_jump_since_the_frame_drawn_before() {
   assert_eq!(draw(6), None);
 }
 
-/// A view made for a game or a level shown anew draws its first frame as a cut, whatever the camera manager it shares
-/// with the view before saw last.
 #[test]
 fn cuts_the_first_frame_of_each_view_made_however_alike_the_game_before() {
   let at: Instant = Instant::now();
@@ -505,9 +487,6 @@ fn cuts_the_first_frame_of_each_view_made_however_alike_the_game_before() {
   assert_eq!(view().get_camera(&read, at).teleport, Some(TeleportKind::Cut));
 }
 
-/// Each cut the drawn view declares takes the next number, a load put in place's marked as the restore's, and a cover
-/// takes the view's next jump, however short, for a cut of its own: the frame drawing it, and every one after until
-/// that number settled, carries a whole fade with its camera.
 #[test]
 fn numbers_each_declared_cut_and_covers_a_jump_until_its_own_settles() {
   let start: Instant = Instant::now();

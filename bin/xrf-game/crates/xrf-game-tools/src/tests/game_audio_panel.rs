@@ -21,8 +21,6 @@ use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::tests::fixtures::{StubView, console, create_lent, lend_play, silent_audio};
 
-/// View double showing scene 1 playing `voices` at 09:30 game time, with a track, a channel, a refusal and the last
-/// joined audio side.
 struct PlayingView {
   voices: Vec<WorldSoundVoiceReport>,
 }
@@ -75,7 +73,6 @@ impl GameSoundView for PlayingView {
   }
 }
 
-/// Creates a `kind` voice playing `sound` `distance` metres away, heard at `gain` when the audio took it.
 fn voice(
   id: u64,
   sound: &str,
@@ -103,7 +100,6 @@ fn voice(
   }
 }
 
-/// Audio double hearing scene 1 with music at a quarter and reporting its mixer; it hears voice 1 at 0.9 unoccluded.
 struct HearingServer;
 
 impl GameSoundServer for HearingServer {
@@ -144,7 +140,6 @@ impl GameSoundServer for HearingServer {
   }
 }
 
-/// Fills the panel at `now` from `view`, with the running game `audio` or none, at default settings.
 fn fill(
   panel: &mut GameAudioPanel,
   view: &dyn GameSoundView,
@@ -154,7 +149,6 @@ fn fill(
   fill_with(panel, view, audio, now, GameSettings::default())
 }
 
-/// Fills the panel as `fill` does, with `settings`.
 fn fill_with(
   panel: &mut GameAudioPanel,
   view: &dyn GameSoundView,
@@ -402,7 +396,7 @@ fn lists_the_voices_loudest_first_those_not_heard_after_with_every_section_made(
   assert_eq!(
     rows,
     [
-      // Joined: the audio hears it at 0.9, louder than the world's own report said, with no wall in its way.
+      // The audio's own gain of 0.9 replaces the world's report.
       vec![
         "ambient\\wind",
         "channel",

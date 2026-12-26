@@ -48,7 +48,7 @@ fn console_drawer_opens_at_its_height_and_stays_there() {
 
   layer.set_open(true);
 
-  // The drawer is all the tools draw without readouts: its lowest vertex is its bottom edge.
+  // Without readouts the tools draw only the drawer, so the lowest vertex is its bottom edge.
   let mut build: DevtoolsBuild<'_> = DevtoolsBuild::of(&mut layer);
   let bottoms: Vec<f32> = (0..6)
     .map(|_| {
@@ -115,7 +115,7 @@ fn opens_the_consoles_suggestions_over_its_field_inside_the_drawer_clear_of_the_
     String::from("3840×2160 · TAA"),
     String::from("Tick 1"),
   ];
-  // More than the popup lists at once, as a prefix as short as `r` offers.
+  // More than the popup shows at once, as for a prefix as short as `r`.
   let suggestions: Vec<DevtoolsSuggestion> = (0..40)
     .map(|index| DevtoolsSuggestion {
       text: format!("render.setting_{index}"),
@@ -137,7 +137,7 @@ fn opens_the_consoles_suggestions_over_its_field_inside_the_drawer_clear_of_the_
       layer.set_open(true);
       layer.get_console_mut().suggest(suggestions.clone());
 
-      // egui sizes a new area on its first pass, where it stands from the next.
+      // egui only sizes a new area on its first pass, and places it from the next.
       let mut build: DevtoolsBuild<'_> = DevtoolsBuild {
         frame: &frame,
         is_tools,
@@ -162,7 +162,7 @@ fn opens_the_consoles_suggestions_over_its_field_inside_the_drawer_clear_of_the_
     }
   }
 
-  // Shut, the drawer lists none.
+  // The closed drawer shows none.
   let mut layer: DevtoolsLayer = DevtoolsLayer::default();
 
   layer.get_console_mut().suggest(suggestions);

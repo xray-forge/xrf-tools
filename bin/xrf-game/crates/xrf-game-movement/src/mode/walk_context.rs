@@ -9,10 +9,8 @@ use crate::event::movement_event::MovementEvent;
 use crate::input::movement_sprint::MovementSprint;
 use crate::ladder::movement_ladder::MovementLadder;
 
-/// What a walking step acts on beyond the body's camera, input and state: the mover's velocity, which it changes at
-/// the actor's acceleration, the body's sprint toggle, which the step ends as stopping does, the physics world and the
-/// level's ladders, what the creature's body may do, which it obeys, the step's length in loop time and in game time,
-/// the materials' crash factors, where a jump or a landing goes, and the exertion it writes for stamina to spend.
+/// Inputs of a walking step beyond the body's camera, input and state, and the outputs it writes: velocity, sprint
+/// toggle, events and exertion.
 pub(crate) struct WalkContext<'a> {
   /// Velocity along the ground in m/s.
   pub velocity: &'a mut Vec3,
@@ -21,9 +19,9 @@ pub(crate) struct WalkContext<'a> {
   pub ladders: &'a [MovementLadder],
   pub capabilities: MovementCapabilities,
   pub step: Duration,
-  /// Game seconds a loop second, which stamina spends by.
+  /// Game seconds per loop second, by which stamina is spent.
   pub time_factor: f32,
-  /// What the materials a landing meets do to the actor.
+  /// Effects of the level's materials on a landing actor.
   pub materials: &'a CollisionMaterials,
   pub events: &'a mut Vec<MovementEvent>,
   pub exertion: &'a mut StaminaExertion,

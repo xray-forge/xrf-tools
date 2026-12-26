@@ -13,15 +13,17 @@ use crate::tree::definition_key::DefinitionKey;
 use crate::tree::definition_patch::DefinitionPatch;
 use crate::tree::definition_text::DefinitionText;
 
-/// Every definition of a game, its layers merged in their load order: by kind, then by name.
+/// All definitions of a game with their layers merged, by kind and then by name.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct DefinitionTree {
   kinds: BTreeMap<String, BTreeMap<String, DefinitionEntry>>,
 }
 
 impl DefinitionTree {
-  /// Merges `layers`, the first the base every later one builds on. `is_complete` says whether every file read: where
-  /// one did not, a missing target may be in it, so it is not told.
+  /// Merges `layers` in load order, starting with the base game's.
+  ///
+  /// `is_complete` says whether every file parsed. When one did not, a patch's missing target may be in it, so it is
+  /// not reported.
   pub(crate) fn merge(layers: Vec<Vec<DefinitionFile>>, is_complete: bool, issues: &mut DefinitionIssues) -> Self {
     let mut tree: Self = Self::default();
 
@@ -64,7 +66,7 @@ impl DefinitionTree {
       .map(|(name, entry)| (name.as_str(), entry))
   }
 
-  /// Returns the kinds anything is declared of.
+  /// Returns the kinds that have a definition.
   pub(crate) fn list_kinds(&self) -> impl Iterator<Item = &str> {
     self.kinds.keys().map(String::as_str)
   }
@@ -73,7 +75,7 @@ impl DefinitionTree {
     self.get(key).is_some()
   }
 
-  /// Returns why `key` is not found, with the name of its kind it is a typo of, if any.
+  /// Returns the reason `key` is not found, with the closest name of its kind when one is close.
   pub(crate) fn describe_missing(&self, key: &DefinitionKey) -> String {
     match EditDistance::find_closest(&key.name, self.list_kind(&key.kind).map(|(name, _)| name)) {
       Some(name) => format!("nothing declares [{key}]; did you mean '{name}'?"),
@@ -85,7 +87,7 @@ impl DefinitionTree {
     self.kinds.get(&key.kind)?.get(&key.name)
   }
 
-  /// Leaves out each header of a file's `parts` that writes a part the file has written already, as a failure.
+  /// Removes each header of a file's `parts` that repeats an earlier one, reporting it as a failure.
   fn drop_repeats(parts: Vec<DefinitionFilePart>, issues: &mut DefinitionIssues) -> Vec<DefinitionFilePart> {
     let mut written: HashMap<(DefinitionKey, String, bool), DefinitionLocation> = HashMap::default();
     let mut kept: Vec<DefinitionFilePart> = Vec::with_capacity(parts.len());
@@ -108,8 +110,10 @@ impl DefinitionTree {
     kept
   }
 
-  /// Adds what `layer` declares. A name declared already is a failure told once a file, whoever declared it: another
-  /// layer's changes only by a patch, and a layer writes a definition in one file.
+  /// Adds the definitions `layer` declares.
+  ///
+  /// Declaring a name again is a failure, reported once a file: a definition is written in one file, and a later layer
+  /// changes it only by a patch.
   fn declare(&mut self, layer: usize, parts: Vec<DefinitionFilePart>, issues: &mut DefinitionIssues) {
     let mut refused: HashSet<(DefinitionKey, Arc<str>)> = HashSet::default();
 
@@ -160,8 +164,10 @@ impl DefinitionTree {
     }
   }
 
-  /// Warns of each of `bare`, headers of a part with no line under them, whose part no other line writes either: it
-  /// reads as left out, which its author did not mean. One of a definition another file declares is refused already.
+  /// Warns about each header of `bare`, parts with no line under them, whose part has no field written elsewhere.
+  ///
+  /// Such a part reads as left out, which its author did not mean. A header in a file whose declaration was refused is
+  /// skipped.
   fn check_bare(&self, bare: &[DefinitionFilePart], issues: &mut DefinitionIssues) {
     for part in bare {
       let is_left_out: bool = self
@@ -182,7 +188,7 @@ impl DefinitionTree {
     }
   }
 
-  /// Applies one layer's patches. A patch of what nothing declares is a failure told once a header.
+  /// Applies one layer's patches. A patch of an undeclared definition is a failure, reported once a header.
   fn patch(&mut self, parts: Vec<DefinitionFilePart>, is_complete: bool, issues: &mut DefinitionIssues) {
     let mut patches: BTreeMap<DefinitionKey, DefinitionPatch> = BTreeMap::new();
 

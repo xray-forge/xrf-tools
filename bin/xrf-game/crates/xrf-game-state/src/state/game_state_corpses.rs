@@ -6,9 +6,11 @@ use xrf_math::glam::Vec3;
 use crate::state::game_state::GameState;
 
 impl GameState {
-  /// Registers dead stalker `body` as a corpse, as xrf-engine's `ReleaseBodyManager` does on a stalker's death, unless
-  /// it may never go; once more corpses lie than the cap allows, releases the farthest that may ([`BodyRelease`]). A
-  /// body may go when the rule lets it (no story id, no kept item) and the `death.can_release` hook agrees.
+  /// Registers the dead stalker `body` as a corpse, as xrf-engine's `ReleaseBodyManager` does, unless it may never be
+  /// released.
+  ///
+  /// When more corpses lie than the cap allows, the farthest releasable one is released ([`BodyRelease`]). A body is
+  /// releasable when it has no story id and no kept item, and the `death.can_release` hook agrees.
   pub(crate) fn register_corpse(&mut self, body: ObjectId, time: &LoopTime) {
     let objects: &ObjectRegistry = &self.world.objects;
     let guard: &DeathReleaseGuard = self.hooks.death.can_release.get();

@@ -1,12 +1,11 @@
 use crate::bridge::log::game_log_tail::GameLogTail;
 
-/// Result of one log pass: kept records, the offset after the last line read, and whether the pass covered everything
-/// from the top or mark, so omitted counts are complete.
+/// Result of one pass over a log.
 pub(crate) struct GameLogRead {
   /// Kept records.
   pub(crate) tail: GameLogTail,
   /// Offset after the last line read, the next mark's position.
   pub(crate) end: u64,
-  /// Whether nothing before the pass's start was left unread.
+  /// Whether the pass started at the top or at the mark, so the count of omitted records is complete.
   pub(crate) is_whole: bool,
 }

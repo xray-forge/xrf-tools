@@ -7,24 +7,23 @@ use xrf_math::glam::Vec3;
 
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 
-/// One fact the inspected creature remembers, with what the registry still holds of its subject and how long ago it was
-/// at the read.
+/// Stimulus an inspected creature remembers, with its subject and age.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameInspectStimulus {
   pub(crate) subject_id: ObjectId,
-  /// The subject; `None` once the registry let it go.
+  /// Subject of the stimulus; `None` when the registry no longer has it.
   pub(crate) subject: Option<GameInspectRelative>,
   pub(crate) sense: Sense,
   pub(crate) tick: u64,
-  /// Loop time from that tick to the read's.
+  /// Loop time from the tick of the stimulus to the read.
   pub(crate) age: Duration,
-  /// Where the subject stood at that tick.
+  /// Position of the subject at the tick of the stimulus.
   pub(crate) position: Vec3,
   pub(crate) strength: f32,
 }
 
 impl GameInspectStimulus {
-  /// Copies `stimulus` as it stands at `time`, its subject looked up in `objects`.
+  /// Copies `stimulus` with its age at `time` and its subject from `objects`.
   pub(crate) fn of(stimulus: &Stimulus, objects: &ObjectRegistry, time: &LoopTime) -> Self {
     let ticks: u64 = time.tick.saturating_sub(stimulus.tick);
 
@@ -39,7 +38,7 @@ impl GameInspectStimulus {
     }
   }
 
-  /// Returns its two lines: the sense, its age and the subject, then the strength, the place and the tick.
+  /// Describes the stimulus in two lines: sense, age and subject, then strength, place and tick.
   pub(crate) fn describe(&self) -> [String; 2] {
     let subject: String = self.subject.as_ref().map_or_else(
       || format!("{}, let go since", self.subject_id),

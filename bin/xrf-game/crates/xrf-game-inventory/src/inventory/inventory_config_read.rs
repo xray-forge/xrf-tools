@@ -5,15 +5,16 @@ use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_slot::InventorySlot;
 
 impl InventoryConfig {
-  /// The section declaring the slots and the carried weight.
+  /// Section with the slots and the carry weight.
   pub const SECTION: &'static str = "inventory";
 
-  /// Key of an owner section's own carried weight.
+  /// Key of an owner section's own carry weight.
   pub const OWNER_WEIGHT_KEY: &'static str = "inv_max_weight";
 
-  /// Reads `[inventory]` of `system` as `CInventory`'s constructor does: slots from 1 while both `slot_persistent_N`
-  /// and `slot_active_N` exist, and `max_weight`; then every section's own `inv_max_weight`. A missing section is an
-  /// issue and keeps the default slots and weight.
+  /// Reads `[inventory]` of `system` as X-Ray's `CInventory` constructor does, then `inv_max_weight` of every section.
+  ///
+  /// Slots are read from 1 while both `slot_persistent_N` and `slot_active_N` exist. A missing section adds an issue
+  /// and keeps the default slots and weight.
   pub fn read(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
     let owner_weights: HashMap<String, f32> = system
       .get_section_names()

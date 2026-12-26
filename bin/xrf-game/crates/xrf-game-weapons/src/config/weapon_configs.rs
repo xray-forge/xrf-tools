@@ -11,8 +11,8 @@ use crate::definition::weapon_definitions::WeaponDefinitions;
 use crate::hud::hands_motions::HandsMotions;
 use crate::hud::weapon_hud_config::WeaponHudConfig;
 
-/// Every firearm a game defines by section, the huds they are drawn by, each round by its ammo section, and the
-/// player's own accuracy, read once at a new game.
+/// Firearms, huds, rounds and player accuracy of a game, read once at a new game. Firearms and rounds are found by
+/// their section.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct WeaponConfigs {
   weapons: HashMap<String, WeaponConfig>,
@@ -22,12 +22,13 @@ pub struct WeaponConfigs {
 }
 
 impl WeaponConfigs {
-  /// The player's section, whose dispersion keys `CActor::Load` reads.
+  /// Section of the player, whose dispersion keys X-Ray's `CActor::Load` reads.
   const ACTOR_SECTION: &'static str = "actor";
 
-  /// Makes every firearm and hud of `definitions`, the huds' motions timed by `hands`, and reads the player's accuracy
-  /// from `[actor]` of `system`. A missing key keeps its default, and is an issue in `issues`, as is a motion the hands
-  /// do not play.
+  /// Creates every firearm and hud of `definitions`, and reads the player's accuracy from `[actor]` of `system`.
+  ///
+  /// The hands in `hands` time the hud motions. A missing key keeps its default and adds an issue, as does a motion the
+  /// hands lack.
   pub fn read(
     system: &ConfigFile,
     definitions: &WeaponDefinitions,
@@ -65,7 +66,7 @@ impl WeaponConfigs {
     }
   }
 
-  /// The round of ammo `section`; one changing nothing for a section that defines none.
+  /// Returns the round of ammo `section`, or a round that changes nothing for a section that defines none.
   pub fn get_ammo(&self, section: &str) -> Cow<'_, AmmoDefinition> {
     self
       .ammo
@@ -73,22 +74,22 @@ impl WeaponConfigs {
       .map_or_else(|| Cow::Owned(AmmoDefinition::default()), Cow::Borrowed)
   }
 
-  /// The player's own accuracy, `[actor]`'s.
+  /// Returns the player's own accuracy from `[actor]`.
   pub fn get_accuracy(&self) -> &ShooterAccuracy {
     &self.accuracy
   }
 
-  /// The firearm of `section`; `None` for a section that makes none modelled here.
+  /// Returns the firearm of `section`, or `None` for a section that is no supported firearm.
   pub fn get(&self, section: &str) -> Option<&WeaponConfig> {
     self.weapons.get(section)
   }
 
-  /// The hud `name`, as a firearm's `hud` names it.
+  /// Returns the hud named `name`.
   pub fn get_hud(&self, name: &str) -> Option<&WeaponHudConfig> {
     self.huds.get(name)
   }
 
-  /// Returns every sound the firearms may play, one several name each time.
+  /// Returns every sound the firearms may play. A sound named several times is repeated.
   pub fn list_sounds(&self) -> impl Iterator<Item = &str> {
     self
       .weapons

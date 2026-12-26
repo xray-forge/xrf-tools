@@ -7,22 +7,23 @@ use xrf_game_movement::{MovementMode, WalkPace, WalkStance};
 use xrf_game_state::GameFrame;
 use xrf_physics::GroundState;
 
-/// Player movement as agents read it from the last two loop frames: mode, walking stance, gait and ground contact,
-/// speed and held actions. Speed is the feet distance between the two frames over their ticks (10 ms each), vertical
-/// motion included; null with `speedAbsent` saying why when it cannot be measured.
+/// Movement of the player as agents read it, from the last two loop frames.
+///
+/// The speed is the distance between the two frames' feet positions, vertical motion included, over their ticks of 10
+/// ms. When it cannot be measured it is null, and `speedAbsent` holds the reason.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameMovementReading {
   /// Movement mode: `walk`, or `fly` through everything.
   pub(crate) mode: &'static str,
-  /// Whether the player flies through everything, as `noclip` switches it.
+  /// Whether the player flies through everything.
   pub(crate) is_noclip: bool,
   /// Walking stance: `standing`, `crouching` or `crouchingLow`; null in flight.
   pub(crate) stance: Option<&'static str>,
   /// Walking gait: `walk`, `run`, `sprint` or `crouch`; null in flight and before the first walking step.
   pub(crate) gait: Option<&'static str>,
-  /// Whether the walking actor stands on walkable ground per physics; false in the air or on too steep ground, null in
-  /// flight and before the first walking step.
+  /// Whether the walking player stands on walkable ground: false in the air or on too steep ground, null in flight and
+  /// before the first walking step.
   pub(crate) is_on_ground: Option<bool>,
   /// Feet speed over the last tick in metres per second; null when it cannot be measured.
   pub(crate) speed_m_per_s: Option<f32>,
@@ -34,15 +35,14 @@ pub struct GameMovementReading {
 }
 
 impl GameMovementReading {
-  /// Reason there is no speed while the loop has published only one frame.
+  /// Reason for no speed while only one frame is published.
   pub const ONE_FRAME: &'static str = "the loop published one frame yet: a speed needs two";
 
-  /// Reason there is no speed when the camera was teleported between the last two frames, or a load put in place.
+  /// Reason for no speed when a teleport or a load came between the last two frames.
   pub(crate) const TELEPORTED: &'static str =
     "the player was stood somewhere between the last two frames, a pose, a level entered or a load, not moved there";
 
-  /// Creates the reading of `latest` and `previous`, the frame before it, or `latest` itself while only one was
-  /// published.
+  /// Creates the reading of `latest` and the frame before it, which is `latest` itself while only one is published.
   pub fn of(latest: &LoopFrame<GameFrame>, previous: &LoopFrame<GameFrame>) -> Self {
     let frame: &GameFrame = &latest.state;
     let is_walking: bool = frame.mode == MovementMode::Walk;
@@ -66,10 +66,9 @@ impl GameMovementReading {
     }
   }
 
-  /// Returns the feet speed from `previous` to `latest` in metres per second, or why there is none (a single frame, or
-  /// a teleport or load between them).
+  /// Returns the feet speed from `previous` to `latest` in metres per second, or the reason there is none.
   fn measure_speed(latest: &LoopFrame<GameFrame>, previous: &LoopFrame<GameFrame>) -> Result<f32, &'static str> {
-    // First, as a load may stand the latest frame at an earlier tick.
+    // Checked first, as a load may move the latest frame to an earlier tick.
     if GameFrame::find_teleport(previous, latest).is_some() {
       return Err(Self::TELEPORTED);
     }
@@ -86,7 +85,7 @@ impl GameMovementReading {
     Ok(latest.state.feet.distance(previous.state.feet) / span.as_secs_f32())
   }
 
-  /// Returns the reading name of `mode`.
+  /// Returns the name of `mode` in the reading.
   fn name_mode(mode: MovementMode) -> &'static str {
     match mode {
       MovementMode::Walk => "walk",
@@ -97,7 +96,7 @@ impl GameMovementReading {
     }
   }
 
-  /// Returns the reading name of `stance`.
+  /// Returns the name of `stance` in the reading.
   fn name_stance(stance: WalkStance) -> &'static str {
     match stance {
       WalkStance::Standing => "standing",
@@ -106,7 +105,7 @@ impl GameMovementReading {
     }
   }
 
-  /// Returns the reading name of `gait`.
+  /// Returns the name of `gait` in the reading.
   fn name_gait(gait: WalkPace) -> &'static str {
     match gait {
       WalkPace::Walk => "walk",

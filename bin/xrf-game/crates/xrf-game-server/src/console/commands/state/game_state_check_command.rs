@@ -5,8 +5,8 @@ use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::read::archive::game_state_check_read::GameStateCheckRead;
 
-/// `state_check`: writes each archived part of the world as a save would and reads it back strictly, between ticks
-/// (`GameStateCheckRead`). A developer's check, so a development run's.
+/// `state_check`: writes each archived part of the world as a save does and reads it back strictly, between ticks.
+/// Development runs only.
 pub(crate) struct GameStateCheckCommand;
 
 impl CommandDeclaration for GameStateCheckCommand {

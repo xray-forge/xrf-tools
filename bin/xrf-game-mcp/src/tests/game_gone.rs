@@ -15,7 +15,6 @@ use crate::bridge::game_exit::GameExit;
 use crate::bridge::log::game_logs::GameLogs;
 use crate::tests::fixtures::{create_directory, create_line, describe, describe_pose};
 
-/// Writes `process`'s game log in `logs`, ending with a panic and a later error.
 fn write_log(logs: &Path, process: u32) {
   let line = |level: Level, target: &str, text: &str| create_line(0, level, target, text);
   let panic: String = format!(
@@ -36,8 +35,6 @@ fn write_log(logs: &Path, process: u32) {
   .expect("written");
 }
 
-/// Plays a game for attached bridges: takes the token, answers the first request, then closes the connection on the
-/// second, as a dying game does.
 fn play_dying_game(listener: TcpListener) {
   let (stream, _) = listener.accept().expect("a bridge connects");
   let mut lines = BufReader::new(stream.try_clone().expect("a copy")).lines();
@@ -65,9 +62,8 @@ fn an_attached_game_whose_connection_closes_mid_request_is_said_gone_with_its_lo
   let attach: GameAttach = GameAttach {
     port: listener.local_addr().expect("an address").port(),
     token: String::from("token"),
-    // The bridge asks whether this process runs the game by its image: this test executable stands in for it.
+    // The bridge checks this process by its executable name, so the test executable acts as the game.
     process: std::process::id(),
-    // The description the bridge lists, so it asks for none.
     description_digest: GameDescriptionDigest::of(&describe(vec![describe_pose()])),
     is_development: true,
   };
@@ -124,7 +120,7 @@ fn a_game_that_exits_before_it_is_ready_is_said_to_by_its_exit_code_and_a_new_st
 
   write_log(&logs, 1);
 
-  // This test executable refuses the game's arguments and exits at once, as a game that cannot start does.
+  // The test executable refuses the game's arguments and exits at once, like a game that cannot start.
   let mut bridge: GameBridge = GameBridge::new(
     std::env::current_exe().expect("this executable"),
     GameLogs::new(vec![logs.clone()]),

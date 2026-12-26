@@ -1,4 +1,4 @@
-/// A level in reach of the player (`GameLevelDistances`): its graph name and the path in meters to its changer.
+/// Level within reach of the player (`GameLevelDistances`), with the path to its changer in metres.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameLevelDistance {
   pub(crate) name: String,

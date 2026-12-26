@@ -1,4 +1,4 @@
-//! The `inventory` read's account of an owner's items.
+//! Lines of the `inventory` read.
 
 use xrf_game_inventory::ItemPlace;
 use xrf_game_objects::ObjectId;

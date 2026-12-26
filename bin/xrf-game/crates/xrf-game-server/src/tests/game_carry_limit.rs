@@ -17,7 +17,7 @@ use crate::read::inventory::game_inventory_report::GameInventoryReport;
 fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
   let mut game: GameState = state();
 
-  // A creature, so its condition model shows.
+  // A creature, so it has a condition model.
   game
     .world
     .objects
@@ -81,7 +81,6 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
     .build(stepper.get_state())
     .expect("the player's condition");
 
-  // The condition model lists the booster with its time left, for the HUD.
   assert_eq!(
     condition.effects,
     vec![GameEffectModel {
@@ -92,7 +91,6 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
   );
   assert!(condition.health > 0.0 && condition.satiety > 0.0 && condition.bleeding == 0.0);
 
-  // The inventory read reports the limits stamina weighs.
   assert!((read.inventory.max_weight_kg - boosted.max_carry).abs() < 1e-4);
   let mut events: Vec<GameEvent> = Vec::new();
 

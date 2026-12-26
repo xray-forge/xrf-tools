@@ -3,7 +3,7 @@ use xrf_game_objects::ObjectId;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
 
-/// Inspect read result: the target asked and the object, `None` when the registry holds no object by that id or slot.
+/// Result of an inspect read; the object is `None` when no object has the id or slot.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameInspectReport {
   pub target: GameInspectTarget,
@@ -11,12 +11,12 @@ pub struct GameInspectReport {
 }
 
 impl GameInspectReport {
-  /// Returns whether this read is of `id`, asked by id or found in the slot asked.
+  /// Returns whether the read is of object `id`, requested by id or found in the slot.
   pub fn is_of(&self, id: ObjectId) -> bool {
     self.target == GameInspectTarget::Id(id) || self.object.as_ref().is_some_and(|object| object.id == id)
   }
 
-  /// Returns why no object was found.
+  /// Returns the reason no object was found.
   pub fn describe_absent(&self) -> String {
     match self.target {
       GameInspectTarget::Id(id) => format!("No object {id}: the registry holds none by that id, or let it go"),

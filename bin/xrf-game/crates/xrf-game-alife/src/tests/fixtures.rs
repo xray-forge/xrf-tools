@@ -2,11 +2,11 @@ use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSchedule, O
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-/// Test level id; another level follows.
+/// Id of the test level, followed by that of another level.
 pub(crate) const LEVEL: u8 = 108;
 pub(crate) const OTHER_LEVEL: u8 = 118;
 
-/// Returns the id of slot `index`'s first object.
+/// Returns the id of the first object in slot `index`.
 pub(crate) fn id(index: u32) -> ObjectId {
   ObjectId::of_index(index)
 }
@@ -27,7 +27,7 @@ pub(crate) fn object(x: f32, switching: ObjectSwitching) -> ObjectRecord {
   }
 }
 
-/// Gives object `index` an A-Life group schedule row, due whenever offline.
+/// Schedules object `index` as an A-Life group, which needs an update while offline.
 pub(crate) fn schedule(registry: &mut ObjectRegistry, index: u32) {
   registry.set_schedule(
     id(index),

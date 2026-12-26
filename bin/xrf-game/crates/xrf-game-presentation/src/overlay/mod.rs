@@ -1,5 +1,5 @@
-//! The game's overlay: the one egui host over the view, showing the player's half (the HUD, inventory, search, main
-//! menu and screens) and what the developer tools lend through `GameOverlayTools`, which names no tool.
+//! Game's overlay: the egui host over the view, with the player's HUD, screens and menus and the developer tools'
+//! parts.
 
 pub(crate) mod game_overlay;
 pub(crate) mod game_overlay_built;

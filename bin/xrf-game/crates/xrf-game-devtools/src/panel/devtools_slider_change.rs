@@ -1,4 +1,4 @@
-/// What a slider was left at: a value, or back at what it resets to.
+/// Change made with a slider: a new value, or a reset.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum DevtoolsSliderChange {
   Value(f32),

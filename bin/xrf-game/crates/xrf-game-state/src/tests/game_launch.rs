@@ -1,4 +1,4 @@
-//! Launches creatures and the player off their feet: they fall by the level's collision and go on from where they land.
+//! Launched creatures and the player fall by the level's collision and go on from where they land.
 
 use xrf_game_contract::MoveInput;
 use xrf_game_loop::LoopState;
@@ -24,22 +24,21 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// Height in metres of the ledge the walker is launched from, the most a link of a shipped map drops.
+/// Metres, the largest drop of a link in a shipped map.
 const LEDGE: f32 = 4.0;
 
-/// Where along z the ledge ends, at the edge between two rows of the grid.
+/// Edge between two rows of the grid.
 const LEDGE_END: f32 = 22.5;
 
-/// Rows of the grid on the ledge.
 const LEDGE_ROWS: u32 = 8;
 
-/// Node of the grid the walker stands on: column and row 5.
+/// Column and row 5.
 const LEDGE_NODE: u32 = 5 * GRID_ROWS + 5;
 
-/// Height in metres of the crate it lands on.
+/// Metres.
 const CRATE_HEIGHT: f32 = 1.0;
 
-/// Creates a level of the ledge, 40 m across, over a floor at `y = 0` where `has_floor`.
+/// The ledge is 40 m across, over a floor at `y = 0` if `has_floor`.
 fn ledge(has_floor: bool) -> PhysicsWorld {
   let mut vertices: Vec<Vector3d<f32>> = Vec::new();
   let mut faces: Vec<LevelCformFace> = Vec::new();
@@ -71,8 +70,7 @@ fn ledge(has_floor: bool) -> PhysicsWorld {
   PhysicsWorld::with_level(&PhysicsLevel::of_cform(&geometry, &materials).expect("the level")).expect("a world")
 }
 
-/// Creates the patrol state with its walker on the ledge over `physics`, its patrol's other points on the floor, and
-/// the grid's nodes on both but for the rows of the floor `is_missing` holds for.
+/// The grid covers the ledge and the floor, without the rows for which `is_missing` holds.
 fn ledge_state(physics: PhysicsWorld, is_missing: impl Fn(u32) -> bool) -> GameState {
   let mut state: GameState = patrol_state();
   let place: ObjectPlace = state.world.objects.get_place(walker_id()).expect("a place");
@@ -98,7 +96,7 @@ fn ledge_state(physics: PhysicsWorld, is_missing: impl Fn(u32) -> bool) -> GameS
   state
 }
 
-/// Creates [`ledge_state`] with a crate `size` across on the floor where the walker lands, `gap` past the ledge.
+/// The crate is `size` across and `gap` past the ledge, where the walker lands.
 fn crate_state(size: f32, gap: f32) -> GameState {
   let mut physics: PhysicsWorld = ledge(true);
   let shape: ObstacleShape = ObstacleShape::new(&[ObstaclePart::Box {
@@ -122,7 +120,6 @@ fn crate_state(size: f32, gap: f32) -> GameState {
   ledge_state(physics, |_| false)
 }
 
-/// Creates the command launching `creature`.
 fn launch(creature: ObjectId, forward: f32, up: f32) -> GameCommand {
   GameCommand::World(GameWorldCommand::Launch(GameLaunchCommand {
     creature: creature.get_raw(),
@@ -144,12 +141,12 @@ fn place(stepper: &SyncTestStepper) -> ObjectPlace {
     .expect("the walker's place")
 }
 
-/// Whether the walker is still on its patrol, which ends as its way fails.
+/// The patrol ends when its path fails.
 fn is_patrolling(stepper: &SyncTestStepper) -> bool {
   stepper.get_state().world.stores.navigation.routes.contains(walker_id())
 }
 
-/// Steps `stepper` with nothing sent until the walker lands, two seconds at most, and returns its landing.
+/// Waits two seconds at most.
 fn land(stepper: &mut SyncTestStepper) -> Option<MovementLanding> {
   (0..200).find_map(|_| {
     stepper.step([]).into_iter().find_map(|event| match event {
@@ -162,7 +159,6 @@ fn land(stepper: &mut SyncTestStepper) -> Option<MovementLanding> {
   })
 }
 
-/// Starts the walker of the state `create` makes on its patrol and launches it over the ledge's end.
 fn jump(create: impl Fn() -> GameState) -> SyncTestStepper {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(create);
 
@@ -286,7 +282,7 @@ fn stands_a_creature_gone_offline_in_the_air_where_it_left_the_ground() {
 
 #[test]
 fn stands_where_it_lands_off_the_map_and_ends_its_patrol() {
-  // The map has no floor for seven metres past the ledge, further than it hops.
+  // The map has no floor for seven metres past the ledge, more than the walker can hop.
   let mut stepper: SyncTestStepper = jump(|| ledge_state(ledge(true), |row| row < LEDGE_ROWS + 7));
 
   land(&mut stepper).expect("landed");
@@ -340,7 +336,7 @@ fn throws_a_walking_player_off_its_feet_as_its_own_jump_does() {
       .get_feet()
   };
 
-  // Stood on the floor before it is thrown.
+  // The player stands on the floor first.
   stepper.step([]);
   stepper.step([launch(player_id(), 0.0, 5.0)]);
 
@@ -357,7 +353,7 @@ fn throws_a_walking_player_off_its_feet_as_its_own_jump_does() {
   assert_eq!(mode(&stepper, player_id()), Some(MovementMode::Walk));
 }
 
-/// The air takes nothing from one who holds no key, so even a gentle throw carries as far as its time in the air.
+/// Air slows only a player who holds a key.
 #[test]
 fn carries_a_thrown_player_at_the_speed_it_was_thrown_at() {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(walking_state);

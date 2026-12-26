@@ -9,27 +9,27 @@ use crate::definition::effect_duration::EffectDuration;
 use crate::definition::effect_id::EffectId;
 use crate::definition::stack_policy::StackPolicy;
 
-/// Every effect a game knows, read once at its start and kept with its static data, never saved or digested: each
-/// definition by id and by name.
+/// Effects of a game by id and by name. They are read once at its start and never saved or digested.
 #[derive(Clone, Debug, Default)]
 pub struct EffectDefinitions {
-  /// Sorted, so a name's place is its id.
+  /// Sorted names. The index of a name is its id.
   names: Vec<String>,
-  /// Each name's definition, by the same index.
+  /// Definition of each name, by the same index.
   definitions: Vec<EffectDefinition>,
 }
 
 impl EffectDefinitions {
-  /// The effects of `definitions` by name.
+  /// Creates the table from `definitions` by name.
   pub fn new(definitions: BTreeMap<String, EffectDefinition>) -> Self {
     let (names, definitions): (Vec<String>, Vec<EffectDefinition>) = definitions.into_iter().unzip();
 
     Self { names, definitions }
   }
 
-  /// Reads every effect of `loader`. A part that would change nothing is a failure: an instant change to an attribute
-  /// of `registry` with no value of its own, a modifier on one whose modifiers no system reads, modifiers of an effect
-  /// that never stays on, a limit nothing counts to.
+  /// Reads every effect of `loader`, and reports a failure for each part that would change nothing.
+  ///
+  /// Such parts are an instant change to an attribute without a value of its own, a modifier on an attribute whose
+  /// modifiers no system reads, modifiers of an instant effect, and a limit that no policy uses.
   pub fn read(loader: &mut DefinitionLoader, registry: &AttributeRegistry) -> Self {
     let definitions: BTreeMap<String, EffectDefinition> = loader.read::<EffectDefinition>();
 
@@ -42,12 +42,12 @@ impl EffectDefinitions {
     Self::new(definitions)
   }
 
-  /// Returns what `effect` is; `None` for an id of other definitions.
+  /// Returns the definition of `effect`, or `None` for an id of other definitions.
   pub fn get(&self, effect: EffectId) -> Option<&EffectDefinition> {
     self.definitions.get(effect.get_index())
   }
 
-  /// Returns the name `effect` is defined by; `None` for an id of other definitions.
+  /// Returns the name of `effect`, or `None` for an id of other definitions.
   pub fn get_name(&self, effect: EffectId) -> Option<&str> {
     self.names.get(effect.get_index()).map(String::as_str)
   }
@@ -59,7 +59,7 @@ impl EffectDefinitions {
     Some(EffectId::new(u32::try_from(index).ok()?, name))
   }
 
-  /// Whether `effect` and `other` stand in for each other on a creature: the same effect, or two of one stack group.
+  /// Returns whether `effect` and `other` replace each other on a creature: they are the same, or share a stack group.
   pub fn is_same_stack(&self, effect: EffectId, other: EffectId) -> bool {
     let group = |effect: EffectId| {
       self
@@ -78,7 +78,7 @@ impl EffectDefinitions {
     self.definitions.is_empty()
   }
 
-  /// Tells `refuse` of each part of `definition` that would change nothing, by the path of the field to blame.
+  /// Calls `refuse` for each part of `definition` that would change nothing, with the path of its field.
   fn check(definition: &EffectDefinition, registry: &AttributeRegistry, refuse: &mut dyn FnMut(&str, String)) {
     let base = |attribute: AttributeId| registry.get(attribute).map(|known| known.base);
 
@@ -140,7 +140,7 @@ impl StateKeySpace for EffectDefinitions {
   }
 
   fn get_count(&self) -> u32 {
-    // Ids are `u32`, so a table holds no more entries than that.
+    // Ids are `u32`, so a table never holds more entries.
     u32::try_from(self.len()).unwrap_or(u32::MAX)
   }
 }

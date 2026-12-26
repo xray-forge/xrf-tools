@@ -1,5 +1,4 @@
-//! The console as the run assembles it, presentation's commands with the tools': help's listing and snapshot,
-//! the release run's marks over the full registry, and completion of every command.
+//! Assembled console: help, the marks of a release run, and completion.
 
 use xrf_collections::BTreeSet;
 use xrf_game_command::{CommandAvailability, CommandValues};
@@ -12,7 +11,6 @@ use xrf_testing::SnapshotFile;
 
 use crate::tests::fixtures::{Played, screenshot_saved, wait_line};
 
-/// The name a line of `help` lists: a lone command's or a group's first word, a verb's two words under its group.
 fn read_help_name(line: &str) -> Option<String> {
   let words: Vec<&str> = line.split_whitespace().collect();
   let count: usize = if line.starts_with(' ') { 2 } else { 1 };
@@ -130,7 +128,7 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
 
   played.server.wait_frame();
 
-  // Every command, as completion offers the names each letter starts.
+  // Completion lists the commands by their first letter.
   let names: Vec<String> = ('a'..='z')
     .flat_map(|letter| played.complete(&letter.to_string()).choices)
     .filter(|choice| !choice.is_group())
@@ -141,7 +139,6 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   for name in names {
     let mut pending: Vec<String> = vec![format!("{name} ")];
 
-    // Each line completion offers, word by word, to the last word a list gives.
     while let Some(line) = pending.pop() {
       let choices: Vec<ConsoleChoice> = played.complete(&line).choices;
 
@@ -154,15 +151,14 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 8 kinds by 2, hud's 3 parts by 2, view debug's 32, panel's 8 by 2, screenshot's 2, 5 switches' 2 each,
-  // bind's 34 actions, which show the action's keys, travel's and preload's 2 levels each of the game played, rules
-  // difficulty's 4, and the 38 verbs of the alife, camera, inventory, log, music, patrol, saves, settings, time,
-  // timings, weapon and weather groups.
+  // bind's 34 actions, travel's and preload's 2 levels each, rules difficulty's 4, and the 38 verbs of the alife,
+  // camera, inventory, log, music, patrol, saves, settings, time, timings, weapon and weather groups.
   assert_eq!(
     lines.len(),
     16 + 6 + 32 + 16 + 2 + 5 * 2 + 34 + 2 * 2 + 4 + 38,
     "{lines:?}"
   );
-  // A second of frames for `timings frame` to read.
+  // `timings frame` needs a second of frames.
   played.frame_times.lock().expect("the times").push(&[20.0; 50]);
 
   for line in lines {
@@ -172,9 +168,9 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
 
     let answer: ConsoleAnswer = wait_line(&mut reply);
 
-    // A verb is taken as offered; one whose word no list gives (a save's name, a cycle, a track, a creature) asks for
-    // it, as `<verb> needs its <argument>: <usage>`, the music needs a level's sounds the tests do not read, and the
-    // player has nothing in hand to drop.
+    // A verb runs as offered, or requests an argument that no list completes (a save's name, a cycle, a track, a
+    // creature). The music needs a level's sounds, which the tests do not read, and the player has nothing in hand to
+    // drop.
     let asked: String = format!("{} needs its ", line.trim());
 
     assert!(
@@ -222,9 +218,6 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
   assert!(played.run("help nosuch").is_failed);
 }
 
-/// A release run's `help` lists every command a development run's does, each development one marked and no other, as
-/// Source lists a cheat with `sv_cheats` off; it runs none of them, from a line or from an exposed call's values, in
-/// the menu as in a game, and runs the release ones as any run does.
 #[test]
 fn lists_every_command_in_a_release_runs_help_marking_the_development_ones_and_runs_none_of_them() {
   let mut development: Played = Played::new(GameSettings::default(), Vec::new());
@@ -266,7 +259,7 @@ fn lists_every_command_in_a_release_runs_help_marking_the_development_ones_and_r
     "a release command's help is a development run's"
   );
 
-  // A line its words would refuse is refused as a development one, its words never read.
+  // The refusal comes before the line's words are read.
   for (line, name) in [
     ("noclip", "noclip"),
     ("inventory give medkit", "inventory give"),

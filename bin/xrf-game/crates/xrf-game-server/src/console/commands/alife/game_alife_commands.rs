@@ -7,12 +7,11 @@ use crate::console::commands::alife::game_find_command::GameFindCommand;
 use crate::console::commands::alife::game_spawn_command::GameSpawnCommand;
 use crate::console::game_server_family::GameServerFamily;
 
-/// Console commands for A-Life: state reads between loop ticks, the event history presentation keeps, the search of
-/// its objects, and the spawn of a creature through the loop.
+/// Console commands for A-Life: its state, its event history, the object search and the creature spawn.
 pub(crate) struct GameAlifeCommands;
 
 impl GameAlifeCommands {
-  /// The A-Life group's name: `alife` shows where it stands, its verbs its status and its events.
+  /// Name of the A-Life command group.
   pub(crate) const ALIFE: &'static str = "alife";
 
   /// Registers A-Life commands.

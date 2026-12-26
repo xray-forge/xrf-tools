@@ -24,37 +24,35 @@ use crate::session::record::game_replay::GameReplay;
 use crate::session::record::game_replay_session::GameReplaySession;
 use crate::session::record::game_replay_verdict::GameReplayVerdictSlot;
 
-/// The simulation's session a load opens before the loop steps: the game state on its level, the loop session that
-/// records or replays it, the levels it moves to and what its saves name it by. It knows nothing of the window, the
-/// render thread, the world drawn or the loop.
+/// Session a load opens before the loop steps: the state on its level, with its recording or replay.
 pub(crate) struct GameSession {
-  /// Game state on the level, taken by the loop.
+  /// State of the game, which the loop takes over.
   pub(crate) state: GameState,
-  /// Loop command source and watcher: live and unwatched unless the request records or replays. The loop starter sets
-  /// whom it wakes.
+  /// Command source and observer of the loop: live and unobserved unless the request records or replays. The starter of
+  /// the loop sets its waker.
   pub(crate) loop_session: LoopSession<GameState>,
-  /// Requested recording, so presentation can name the file; `None` for a live session.
+  /// Requested recording; `None` for a live session.
   pub(crate) recording: Option<GameRecordingRequest>,
-  /// Verdict a replay's check sets at the recording's end; `None` without a replay.
+  /// Verdict set at the end of a replay; `None` without a replay.
   pub(crate) replay_verdict: Option<GameReplayVerdictSlot>,
-  /// Level name from the request.
+  /// Name of the level.
   pub(crate) level: String,
-  /// Reads the levels the game moves to.
+  /// Reader of the levels the game moves to.
   pub(crate) levels: GameLevelLoader,
-  /// What the session's saves name the game by.
+  /// Context the session's saves are written with.
   pub(crate) save_context: Arc<GameSaveContext>,
-  /// The tick the loop steps on from: 0 for a new game, a save's own tick for a saved one.
+  /// Tick the loop starts from: 0 for a new game, else the save's.
   pub(crate) tick: u64,
 }
 
 impl GameSession {
-  /// Opens what `read`'s request asks from `read` and `parts`: the new game's state on its level, with bodies and
-  /// shells read ahead on `pool`, the save it opens from loaded, and the loop session recording or replaying it.
+  /// Opens the session from `read` and `parts`: creates the state on its level, reading bodies and shells ahead on
+  /// `pool`, loads any save, then opens the recording or replay.
   ///
   /// # Errors
   ///
-  /// Returns an error for a save or a replay's saved start that does not load, a replay that does not start where its
-  /// recording did or by the rules its header names, or a player the game holds no record of.
+  /// Returns an error when the save or a replay's saved start does not load, the replay's start or rules differ from
+  /// its recording, or the game has no record of the player.
   pub(crate) fn open(read: GameSessionRead, parts: GameSessionParts, pool: &Arc<ThreadPool>) -> XrfResult<Self> {
     let GameSessionRead {
       ref request,
@@ -95,7 +93,7 @@ impl GameSession {
     let codec: GameSaveCodec = GameSaveCodec {
       context: Arc::clone(&save_context),
     };
-    // A replay of a session that started from a save opens from the save its recording kept.
+    // A replay of a session started from a save opens from the save its recording kept.
     let replayed_start: Option<SaveFile> = replay
       .as_mut()
       .and_then(GameReplay::take_saved)
@@ -120,7 +118,7 @@ impl GameSession {
       )));
     }
 
-    // Once, at the replay's start: a later load puts its own save's rules in place, as a load in play does.
+    // Checked only at the start, as a later load sets the rules of its own save.
     if let (Some(replay), Some(GameRecordingRequest::Replay { file, .. })) = (&replay, &request.recording) {
       replay.get_header().check_rules(file, state.rules)?;
     }
@@ -129,7 +127,7 @@ impl GameSession {
       .map(|file| GameRecorder::open(file, codec.clone(), &state))
       .transpose()?;
 
-    // A recording of a session from a save keeps the state it started from, for its replay to open from.
+    // A recording that starts from a save keeps the starting state for its replay.
     if let (Some(recorder), Some(_)) = (&mut recorder, opened) {
       recorder.record_start(tick, &state);
     }
@@ -151,13 +149,11 @@ impl GameSession {
     })
   }
 
-  /// Loads the save `file` into the new game's `state` on the level it opened, logging what the load says of it, and
-  /// returns the tick it was saved at, which the loop steps on from.
+  /// Loads the save `file` into `state` and logs the result. Returns the tick of the save.
   ///
   /// # Errors
   ///
-  /// Returns an error when the save does not load: its body does not read or prove, or it stands on another level
-  /// than the one its spawn starts on, which loads only once saves travel between levels.
+  /// Returns an error when the save does not read or prove, or is of another level than the one its spawn starts on.
   fn load_saved(state: &mut GameState, file: &SaveFile, context: &GameSaveContext) -> XrfResult<u64> {
     let header: &SaveHeader = &file.header;
     let load: GameSaveLoad = GameSaveLoad::apply(state, header, &file.body, context)?;
@@ -179,10 +175,8 @@ impl GameSession {
     Ok(header.moment.tick)
   }
 
-  /// Creates the loop session `request` asks for, with a replay's verdict: `replay` checked against its digests,
-  /// recorded again by `recorder` when given; live and recorded by `recorder`; or live and unwatched. The replay takes
-  /// its loads as `codec` reads them. It starts under the developer pause and fast-forwards its replay when the request
-  /// says so.
+  /// Creates the loop session of `request`, with the verdict of a replay. `replay` is checked against its digests, and
+  /// `recorder` records it again or records a live session. `codec` reads the replay's loads.
   ///
   /// # Errors
   ///
@@ -225,12 +219,12 @@ impl GameSession {
     ))
   }
 
-  /// Creates the save-load round trip of a replay `request` saving every so many ticks (`--save-every`) over the replay
-  /// whose parts step over `spans`, saving as `codec` does; `None` for any other session.
+  /// Creates the save-load round trip of a replay with `--save-every` over the tick ranges `spans`, with saves written
+  /// by `codec`; `None` for any other session.
   ///
   /// # Errors
   ///
-  /// Returns an error for a replay that steps no tick the period divides, whose round trips would check nothing.
+  /// Returns an error when no tick of the replay is a multiple of the period, as nothing would be checked.
   fn create_round_trip(
     request: &GameLoadRequest,
     spans: Option<&[Range<u64>]>,

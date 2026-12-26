@@ -1,14 +1,11 @@
-//! Comments of the game's crates, its bridge and their wire keep to the width `rustfmt.toml` sets: stable rustfmt wraps
-//! code to it and leaves comments alone. A line is a comment when it starts as one; code past the width is rustfmt's.
+//! Comments of the game, its bridge and their wire keep `rustfmt.toml`'s width, which stable rustfmt never checks.
 
 use std::path::{Path, PathBuf};
 
 use crate::tests::fixtures::list_rust_sources;
 
-/// The directories checked, relative to the workspace.
 const DIRECTORIES: &[&str] = &["bin/xrf-game", "bin/xrf-game-mcp", "crates/xrf-game-wire"];
 
-/// Reads `max_width` from the `rustfmt.toml` of `workspace`.
 fn read_max_width(workspace: &Path) -> usize {
   xrf_fs::read_to_string(workspace.join("rustfmt.toml"))
     .expect("rustfmt.toml reads")
@@ -20,7 +17,6 @@ fn read_max_width(workspace: &Path) -> usize {
     .expect("max_width is a number")
 }
 
-/// Lists, as `file:line`, the comment lines of `source` longer than `max_width` characters.
 fn find_wide_comments(file: &str, source: &str, max_width: usize) -> Vec<String> {
   source
     .lines()

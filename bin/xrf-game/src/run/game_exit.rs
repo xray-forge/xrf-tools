@@ -2,25 +2,24 @@ use xrf_game_presentation::GameRunEnd;
 use xrf_game_server::GameReplayOutcome;
 use xrf_game_wire::GameLaunch;
 
-/// How a run that could run ended: the process's exit code, and why it ended, which the exit line logs. Each run says
-/// its own.
+/// End of a run: its exit code and the reason, which the exit line logs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameExit {
-  /// The process's exit code.
+  /// Exit code of the process.
   pub(crate) code: u8,
-  /// Why the run ended.
+  /// Reason the run ended.
   pub(crate) reason: String,
 }
 
 impl GameExit {
-  /// Exit code of a run that did what it was asked.
+  /// Exit code of a run that succeeded.
   pub(crate) const SUCCESS_CODE: u8 = 0;
 
-  /// Exit code of a run whose console line failed, the one a run that cannot run exits with too.
+  /// Exit code of a failed console line, and of a run that cannot run.
   pub(crate) const FAILURE_CODE: u8 = 1;
 
-  /// Exit code of `validate-configs` when a check failed, `xrf-cli`'s for a failed check, so a script tells configs to
-  /// fix from a run that could not check them.
+  /// Exit code of `validate-configs` when a check failed, the same as `xrf-cli`'s. It differs from the code of a run
+  /// that could not check them.
   pub(crate) const INVALID_CONFIGS_CODE: u8 = 3;
 
   /// Creates the exit with `code`, for `reason`.
@@ -33,8 +32,8 @@ impl GameExit {
 }
 
 impl From<GameRunEnd> for GameExit {
-  /// The exit of play that ended so: a success for a quit or a replay that passed, and the code the bridge reads as a
-  /// parting ([`GameLaunch::PARTED_EXIT_CODE`]) for one that parted.
+  /// Returns success for a quit or a replay that passed, and [`GameLaunch::PARTED_EXIT_CODE`] for a replay that parted
+  /// from its recording.
   fn from(end: GameRunEnd) -> Self {
     let code: u8 = match &end {
       GameRunEnd::Quit(_) => Self::SUCCESS_CODE,

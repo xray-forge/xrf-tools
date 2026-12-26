@@ -1,9 +1,10 @@
 use xrf_game_contract::Hit;
 
-/// What a hit did to a creature: the health it would lose (`m_fHealthLost`), the stamina it costs (its power by the
-/// condition's `stamina_share`, `m_fDeltaPower`), the size of the wound it opened or widened (`AddWound`, none for a
-/// kind opening none or a creature already dead), and the health the creature stands at after the step applied every
-/// hit and bleeding of its tick, which the last chance or a pause in harm may have spared.
+/// Effect of a hit on a creature.
+///
+/// The health lost (`m_fHealthLost`) and the stamina cost (`m_fDeltaPower`) are those of this hit. The wound is the
+/// size it opened or added (`AddWound`), 0 for a creature already dead. The health is the creature's after the whole
+/// step, which its last chance or a time without harm may have spared.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CreatureDamage {
   pub hit: Hit,

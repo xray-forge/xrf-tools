@@ -6,8 +6,7 @@ use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// `weapon fire`, a verb of the weapon group: pulls the drawn firearm's trigger as its fire key held down does, held
-/// until `weapon release`, through the loop.
+/// `weapon fire`: pulls the drawn firearm's trigger, as its held fire key does, until `weapon release`.
 pub(crate) struct GameWeaponFireCommand;
 
 impl CommandDeclaration for GameWeaponFireCommand {

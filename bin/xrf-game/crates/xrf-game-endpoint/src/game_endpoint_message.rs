@@ -1,13 +1,12 @@
 use xrf_game_wire::{GameRequest, GameResponse};
 
-/// Endpoint message for the game, in order: a request, the refusal of a line that is none, the attached bridge
-/// leaving, or the starting bridge's input ending.
+/// Endpoint message for the game, delivered in order.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GameEndpointMessage {
   /// Request, answered by id to the current driver.
   Request(GameRequest),
-  /// Answer to a line with an id that is no request this game reads (`GameRequest::read`), answered as it stands, so
-  /// a bridge built apart from the game hears so at once rather than waiting out its answer.
+  /// Refusal of a line that has an id but is no request this game reads (`GameRequest::read`), for the game to answer
+  /// as it is. A bridge of another build then gets it at once instead of a timeout.
   Unreadable(GameResponse),
   /// Attached bridge left: its pending requests go unanswered and its held input is released, so the next bridge finds
   /// an undriven game.

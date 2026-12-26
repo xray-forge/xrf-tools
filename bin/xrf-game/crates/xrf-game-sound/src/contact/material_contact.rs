@@ -3,14 +3,13 @@ use xrf_math::glam::Vec3;
 
 use crate::contact::material_contact_kind::MaterialContactKind;
 
-/// An object meeting a material this tick in a way that sounds: a step, a jump or a landing. The game state fills it
-/// from the systems that move objects, so this crate depends on none of them.
+/// Contact of an object with a material that makes a sound this tick: a step, a jump or a landing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MaterialContact {
   pub object: ObjectId,
   pub kind: MaterialContactKind,
-  /// Game material id in `gamemtl.xr` met; `None` where it has none, which sounds of nothing.
+  /// Id of the material in `gamemtl.xr`, or `None` for no material and no sound.
   pub material: Option<u16>,
-  /// Feet in engine space.
+  /// Position of the feet in engine space.
   pub feet: Vec3,
 }

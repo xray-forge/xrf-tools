@@ -2,22 +2,22 @@ use xrf_game_console::{ConsoleAnswer, Pending};
 
 use crate::session::game_load_source::GameLoadSource;
 
-/// Effect a line of the server's commands asks of play beyond the running game, applied by the console's runner once
-/// the line ran, in the order asked: the line borrows the running game, which a start or a stop within it would end.
+/// Effect a console line requests beyond the running game. The console's runner applies the effects in order after the
+/// line returns, as the line borrows the game a start or a stop ends.
 #[derive(Debug)]
 pub enum GameServerEffect {
   /// Quits after the frame.
   Quit,
-  /// Stops any game running or loading, then starts `game` from spawn `spawn`.
+  /// Stops any running or loading game, then starts `game` from spawn `spawn`.
   Start { spawn: String, game: GameLoadSource },
-  /// Stops any game running or loading, back to no game.
+  /// Stops any running or loading game.
   Stop,
-  /// Moves the game played to game graph level `level`, named as the graph names it.
+  /// Moves the running game to game graph level `level`, named as the graph names it.
   JumpToLevel { level: String },
   /// Reads game graph level `level`, named as the graph names it, while the game plays on, and keeps it loaded.
   PreloadLevel { level: String },
-  /// Follows the command the line sent and was answered for before the loop took it, as while the game is paused, until
-  /// its `outcome` comes: the runner, which knows the line, tells a refusal ([`GameFollowedLine`]).
+  /// Follows a command answered before the loop took it, as while the game is paused, until its `outcome` comes. The
+  /// runner reports a refusal through [`GameFollowedLine`].
   ///
   /// [`GameFollowedLine`]: crate::GameFollowedLine
   Follow { outcome: Pending<ConsoleAnswer> },

@@ -5,14 +5,14 @@ use xrf_game_archive::{Archived, DigestWriter, StateHasher};
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 
-/// Hash of the game state between two ticks, so a replay is compared with its recording one number at a time. It covers
-/// the seed, time, every object registry table, A-Life state, the level graph place and player movement; physics is
-/// covered through the player it moves.
+/// Hash of the game state between two ticks, which a replay compares with its recording.
 ///
-/// It digests what [`GameState::write_saved`] writes, each part archived from its declaration and the rest named with
-/// why a save leaves it out, so a new field does not build until it is placed. A [`StateHasher`] hashes the values
-/// eight bytes at a time, stable across builds, without formatting or allocating. A change to the hashed data parts
-/// older recordings at their first digest; a test pins the digest of a fixed state.
+/// It covers what [`GameState::write_saved`] writes: the seed, time, every object registry table, A-Life state, the
+/// level graph place and player movement. Physics is covered only through the player it moves. A [`StateHasher`] hashes
+/// the values eight bytes at a time, stable across builds, without formatting or allocating.
+///
+/// After a change to the hashed data, older recordings differ at their first digest; a test pins the digest of a fixed
+/// state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GameStateDigest(u64);
 
@@ -32,8 +32,8 @@ impl GameStateDigest {
     Self(hasher.get_hash())
   }
 
-  /// Computes the digest at `tick` of the parts a save copied, the digest of the state they were copied from, as a save
-  /// off the loop's thread records it.
+  /// Computes the digest at `tick` of the parts a save copied, equal to that of the state they came from. A save
+  /// written off the loop's thread records it.
   pub fn of_saved(tick: u64, saved: &GameSaved) -> Self {
     let mut hasher: StateHasher = StateHasher::default();
 
@@ -43,12 +43,12 @@ impl GameStateDigest {
     Self(hasher.get_hash())
   }
 
-  /// Creates the digest of hash `value`, as a walk taking the digest's values beside others hashed them.
+  /// Creates a digest from the hash `value`, computed by a walk that hashed the state for other digests too.
   pub(crate) fn new(value: u64) -> Self {
     Self(value)
   }
 
-  /// The digest as a number, as a save's header keeps it.
+  /// Returns the digest as a number, as a save's header keeps it.
   pub fn get_value(self) -> u64 {
     self.0
   }

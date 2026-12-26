@@ -1,7 +1,7 @@
 use crate::menu_bar::devtools_menu::DevtoolsMenu;
 
-/// Tools mode's menu bar: menus the game fills, and the console lines their items requested for the game to run. It
-/// uses no egui types; `DevtoolsMenuBarView` draws it.
+/// Menu bar of tools mode: the menus the game fills, and the console lines their clicked items queue.
+/// `DevtoolsMenuBarView` draws it.
 #[derive(Debug, Default)]
 pub struct DevtoolsMenuBar {
   menus: Vec<DevtoolsMenu>,
@@ -23,7 +23,7 @@ impl DevtoolsMenuBar {
     self.asked.push(line);
   }
 
-  /// Takes the console lines items requested since the last take, in order.
+  /// Takes the console lines queued since the last take, in order.
   pub fn take_asked(&mut self) -> Vec<String> {
     std::mem::take(&mut self.asked)
   }

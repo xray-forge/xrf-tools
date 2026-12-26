@@ -17,35 +17,39 @@ use crate::layer::game_player_held::GamePlayerHeld;
 use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::layer::game_player_taken::GamePlayerTaken;
 
-/// Player layer input handling for events no layer above kept. Following the actor, the mouse turns the control
-/// rotation and bound keys become the player's commands; with a free camera, the mouse turns it, movement keys fly it,
-/// the wheel sets speed and Escape ends the flight. While the player is held every key of theirs is dropped, as X-Ray
-/// drops them, and those down as the hold begins are let go, staying so until pressed again. A release is sent only for
-/// what is held: the actor's keys as the loop took them (`GamePlayerHeld`), the trigger and the sights as last sent, so
-/// any other release sends and records nothing. What a save opened or put in place, or a replay ended, holds down is
-/// let go, as nobody presses it.
+/// Turns events no layer above kept into the player's input.
+///
+/// While the view follows the actor, the mouse turns the control rotation and bound keys become commands. With a free
+/// camera, the mouse turns it, movement keys fly it, the wheel sets its speed and Escape ends the flight.
+///
+/// While the player is held, their keys are dropped, as in X-Ray. Keys already down when the hold begins are released,
+/// and stay so until pressed again.
+///
+/// A release is sent only for what is held: the actor's keys as the loop took them (`GamePlayerHeld`), and the trigger
+/// and sights as last sent. Input held by an opened or restored save, or by an ended replay, is released too, since
+/// nobody presses it.
 #[derive(Debug, Default)]
 pub struct GamePlayerInput {
-  /// Whether the player was held when last looked at.
+  /// Whether the player was held at the last look.
   was_held: bool,
-  /// Whether the view followed a free camera when last looked at.
+  /// Whether the view followed a free camera at the last look.
   was_free: bool,
-  /// Whether the loop replayed when last looked at.
+  /// Whether the loop replayed at the last look.
   was_replaying: bool,
-  /// The loads the loop had put in place when last looked at (`GamePlayerTaken::restores`); `None` without a game.
+  /// Count of restores at the last look (`GamePlayerTaken::restores`); `None` without a game.
   restores: Option<u64>,
-  /// Platform time of the last offered event, stamping its own releases.
+  /// Platform time of the last event, used for releases this type sends itself.
   last_at: Duration,
-  /// Actor input as play knows it.
+  /// Keys the actor holds.
   held: GamePlayerHeld,
-  /// Whether the loop was last sent the trigger pressed.
+  /// Whether the trigger was last sent pressed.
   is_trigger_held: bool,
-  /// Whether the loop was last sent the sights raised.
+  /// Whether the sights were last sent raised.
   is_sights_held: bool,
 }
 
 impl GamePlayerInput {
-  /// Takes `event`, read by the bindings as `press`, in `situation`, adding its effects to `acts`.
+  /// Handles `event`, which the bindings read as `press`, adding its effects to `acts`.
   pub fn take(
     &mut self,
     event: &PlatformEvent,
@@ -54,10 +58,10 @@ impl GamePlayerInput {
     acts: &mut Vec<GamePlayerAct>,
   ) -> GameInputReply {
     self.last_at = event.at;
-    // Before the event, whose release the hold would drop.
+    // This runs before the event, whose key release a beginning hold would drop.
     self.follow(situation, acts);
 
-    // A lost focus lets every key go, as a seize does.
+    // Losing focus releases every key, as a seize does.
     if let Some(GameBindingPress::Movement(MovementInput {
       at,
       kind: MovementInputKind::ReleaseAll,
@@ -72,7 +76,7 @@ impl GamePlayerInput {
       return GameInputReply::Handled;
     }
 
-    // The mouse turns the control rotation at once, which the next drawn frame faces; held, the camera stands still.
+    // The next drawn frame already uses the turned rotation. A held player's camera stands still.
     if let PlatformEventKind::MouseMoved { dx, dy, .. } = event.kind {
       if !situation.is_held {
         situation
@@ -87,7 +91,7 @@ impl GamePlayerInput {
     press.map_or(GameInputReply::Unhandled, |press| self.press(press, situation, acts))
   }
 
-  /// Takes the bound key `press`: the player's, dropped while they are held, or the overlay's, left to it.
+  /// Handles the bound key `press`, dropping it while the player is held and leaving the overlay's keys to it.
   fn press(
     &mut self,
     press: GameBindingPress,
@@ -101,10 +105,10 @@ impl GamePlayerInput {
       | GameBindingPress::QuickSave
       | GameBindingPress::QuickLoad
       | GameBindingPress::Pause => return GameInputReply::Unhandled,
-      // Held, nothing reaches the loop, which would take it all at once as it runs again.
+      // A held loop would take all of these at once when it runs again.
       _ if situation.is_held => {}
       GameBindingPress::Movement(input) => acts.push(GamePlayerAct::Control(GameControl::Input(input))),
-      // Its console line, so the development command's gate holds the key as it holds the line typed.
+      // The key runs the console line, so the check for a development run applies to it.
       GameBindingPress::Noclip => match GameNoclipCommand::create_line(&CommandNoArguments {}) {
         Ok(line) => acts.push(GamePlayerAct::RunConsole(line)),
         Err(refusal) => log::error!("The noclip key's line is refused: {refusal}"),
@@ -122,8 +126,10 @@ impl GamePlayerInput {
     GameInputReply::Handled
   }
 
-  /// Releases held input at `at` after a seize, a lost focus or window input going off, since its own releases never
-  /// arrive: the trigger and the sights, and the free camera's keys while flying, else the actor's.
+  /// Releases held input at `at`, when its own releases will never arrive: after a seize, a lost focus or window input
+  /// turned off.
+  ///
+  /// It releases the trigger and the sights, and the free camera's keys in flight or else the actor's.
   pub(crate) fn release(&mut self, at: Duration, situation: &GamePlayerSituation<'_>, acts: &mut Vec<GamePlayerAct>) {
     self.release_weapon(acts);
 
@@ -136,13 +142,13 @@ impl GamePlayerInput {
     }
   }
 
-  /// Updates for a frame in `situation`: follows what changed since the last look, then sends the control rotation when
-  /// changed while following the actor with the loop running.
+  /// Updates for a frame: follows changes of `situation`, then sends a changed control rotation.
+  ///
+  /// The rotation is sent only while the view follows the actor and the player is not held.
   pub fn update(&mut self, situation: &GamePlayerSituation<'_>, acts: &mut Vec<GamePlayerAct>) {
     self.follow(situation, acts);
 
-    // The view already faces the control rotation the render thread reads; the simulation is sent it whole, once a
-    // frame.
+    // The view already uses the rotation; the simulation receives the whole heading once a frame.
     if !situation.is_held
       && !situation.camera_manager.is_free()
       && let Some(heading) = situation.camera_manager.get_control_rotation().take_changed()
@@ -151,11 +157,11 @@ impl GamePlayerInput {
     }
   }
 
-  /// Follows `situation` from the last look, at each event and frame, so no key is dropped before what dropped it is
-  /// seen: releases the actor's keys where a flight or a hold began, and with a hold the trigger and the sights, since
-  /// their own releases would not reach the loop; and all three where play is taken over from a state that may hold
-  /// them with nobody pressing: a game begun, a load put in place, or a replay ended, whose keys are its own until
-  /// then.
+  /// Follows changes of `situation` since the last look, at each event and frame.
+  ///
+  /// When a flight or a hold begins, it releases the actor's keys, and for a hold also the trigger and the sights,
+  /// whose own releases would not reach the loop. It releases all three when play continues from a state that may hold
+  /// them: a new game, a restored save or an ended replay.
   fn follow(&mut self, situation: &GamePlayerSituation<'_>, acts: &mut Vec<GamePlayerAct>) {
     let is_free: bool = situation.camera_manager.is_free();
     let is_flight_begun: bool = is_free && !self.was_free;
@@ -170,13 +176,13 @@ impl GamePlayerInput {
       self.held.forget();
     }
 
-    // Beside what was sent since, which that state may not hold yet and whose own release must still go.
+    // Inputs sent since then still need their own releases, so they are kept.
     if let Some(taken) = taken_over {
       self.is_trigger_held |= taken.is_trigger_held;
       self.is_sights_held |= taken.is_sights_held;
     }
 
-    // Taken by the tick the loop next takes, so the actor stops where the flight or the hold begins.
+    // The next tick takes the release, so the actor stops where the flight or the hold begins.
     if is_flight_begun || is_hold_begun || taken_over.is_some() {
       self.release_actor(self.last_at, situation, acts);
     }
@@ -191,8 +197,7 @@ impl GamePlayerInput {
     self.restores = restores;
   }
 
-  /// Records what `control` holds down, taken into the loop's channel when the latest frame stood at `tick`: the
-  /// actor's keys until a frame shows them taken, the trigger and the sights until let go.
+  /// Records the keys `control` presses, sent when the latest frame was at `tick`.
   pub(crate) fn note_sent(&mut self, control: &GameControl, tick: u64) {
     match control {
       GameControl::Input(input) => self.held.note(input.kind, tick),
@@ -202,11 +207,10 @@ impl GamePlayerInput {
     }
   }
 
-  /// Takes `event` during free flight: Escape ends it through the `camera free off` line, the mouse turns, the wheel
-  /// scales speed, movement keys fly and the noclip key is kept and ignored; any other key is not the flight's. A
-  /// flight starts only from the camera group's `Development` verbs, which the View menu runs, or from the bridge's
-  /// free pose, a development run's, so Escape sends that line only in a flight a development command or the tools
-  /// began.
+  /// Handles `event` during a free camera flight; keys the flight does not use return `Unhandled`.
+  ///
+  /// Escape ends the flight by the line `camera free off`, and the noclip key is kept but ignored. The line is a
+  /// development command, as is every way to start a flight, so it is always accepted here.
   fn fly(
     event: &PlatformEvent,
     press: Option<GameBindingPress>,
@@ -238,7 +242,7 @@ impl GamePlayerInput {
     GameInputReply::Handled
   }
 
-  /// Sends a release of every actor key at `at`, when it holds any.
+  /// Sends the release of every actor key at `at`, when any is held.
   fn release_actor(&mut self, at: Duration, situation: &GamePlayerSituation<'_>, acts: &mut Vec<GamePlayerAct>) {
     if self.held.is_any_held(situation.taken) {
       acts.push(GamePlayerAct::Control(GameControl::Input(MovementInput {
@@ -248,13 +252,13 @@ impl GamePlayerInput {
     }
   }
 
-  /// Sends the release of the trigger and of the sights, each where held.
+  /// Sends the release of the trigger and of the sights, when held.
   fn release_weapon(&mut self, acts: &mut Vec<GamePlayerAct>) {
     self.release_trigger(acts);
     self.release_sights(acts);
   }
 
-  /// Sends the trigger's release, when it is held.
+  /// Sends the release of the trigger, when held.
   fn release_trigger(&mut self, acts: &mut Vec<GamePlayerAct>) {
     if mem::take(&mut self.is_trigger_held) {
       acts.push(GamePlayerAct::Control(GameControl::Weapon(WeaponCommand::Fire {
@@ -263,7 +267,7 @@ impl GamePlayerInput {
     }
   }
 
-  /// Sends the sights' release, when they are held.
+  /// Sends the release of the sights, when held.
   fn release_sights(&mut self, acts: &mut Vec<GamePlayerAct>) {
     if mem::take(&mut self.is_sights_held) {
       acts.push(GamePlayerAct::Control(GameControl::Weapon(WeaponCommand::Aim {

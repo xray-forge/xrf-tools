@@ -4,7 +4,6 @@ use std::time::{Duration, Instant};
 use crate::memory::game_memory_watch::GameMemoryWatch;
 use crate::memory::game_process_memory::GameProcessMemory;
 
-/// Creates process memory with `bytes` committed and no working set.
 fn committed(bytes: u64) -> GameProcessMemory {
   GameProcessMemory {
     committed: bytes,
@@ -23,7 +22,7 @@ fn reads_the_processs_memory_at_most_once_a_second_however_often_it_is_asked() {
     Ok(committed(reads.get() * 1_000))
   };
 
-  // Three seconds of builds every 33 ms, as the overlay builds.
+  // Three seconds of builds, 33 ms apart.
   for build in 0..=90_u32 {
     watch.read_if_due(start + Duration::from_millis(33) * build, read);
   }
@@ -54,7 +53,7 @@ fn reads_what_the_running_process_has_committed_and_holds_of_it_resident() {
 
   assert!(memory.committed > 1024 * 1024, "{memory:?}");
 
-  // An older Windows tells no private working set; where one is told, the pages resident are some of those committed.
+  // Older Windows reports no private working set; a reported one is part of the commit.
   if let Some(working_set) = memory.working_set {
     assert!(working_set > 64 * 1024, "{memory:?}");
     assert!(working_set <= memory.committed, "{memory:?}");
@@ -71,7 +70,7 @@ fn reads_the_running_processs_footprint_which_grows_with_what_it_writes() {
   let after: GameProcessMemory = GameProcessMemory::read().expect("macOS answers for the process itself");
 
   assert!(before.committed > 1024 * 1024, "{before:?}");
-  // Half of it, as other tests of this process free memory meanwhile.
+  // Half of it, because other tests of this process free memory meanwhile.
   assert!(
     after.committed > before.committed + WRITTEN as u64 / 2,
     "{before:?}, then {after:?}"

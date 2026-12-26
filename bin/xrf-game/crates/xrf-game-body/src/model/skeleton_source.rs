@@ -3,10 +3,10 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_visual::AnimatedSkeleton;
 
-/// Where a visual's skeleton is read from, by the visual's name: the game's file system in a game, a fixed set in
-/// tests. Asked once a visual, from any thread.
+/// Source of skeletons by visual name, such as the game's file system or a fixed set in tests. The cache calls it once
+/// for each visual, from any thread.
 pub trait SkeletonSource: Send + Sync {
-  /// The skeleton of `visual` with the motions its libraries hold.
+  /// Reads the skeleton of `visual` with the motions of its libraries.
   ///
   /// # Errors
   ///

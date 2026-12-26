@@ -6,10 +6,12 @@ use crate::spawn::game_supplies::GameSupplies;
 use crate::state::game_state::GameState;
 
 impl GameState {
-  /// Makes created object `id` a creature of the section `creature` was read from, as every creature made in play is
-  /// made: [`SimulationCreature::make`] dresses it and picks a stalker's or trader's character from the game seed, then
-  /// [`GameSupplies`] gives it a PDA and its supplies, as `CALifeSimulatorBase::spawn_item` calls `spawn_supplies` on
-  /// what it creates. What it is given follows it online. Answers an issue for each character or supply not made.
+  /// Completes the created object `id` as a creature of the section `creature` was read from, as for every creature
+  /// made in play.
+  ///
+  /// [`SimulationCreature::make`] sets its visual and picks a stalker's or trader's character from the game seed.
+  /// [`GameSupplies`] then gives it a PDA and its supplies, as `CALifeSimulatorBase::spawn_item` calls
+  /// `spawn_supplies`; they come online with it. Returns an issue for each character or supply that could not be made.
   pub(crate) fn make_creature(&mut self, id: ObjectId, creature: &SimulationCreature) -> Vec<String> {
     let Self {
       world,

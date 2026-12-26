@@ -15,9 +15,10 @@ use crate::control::read::game_read_entry::GameReadEntry;
 use crate::control::read::game_read_line::GameReadLine;
 use crate::control::read::game_read_reply::GameReadReply;
 
-/// Every read the control endpoint answers, in the order they are described: the one list a `read` request is
-/// dispatched by and the game's description is written from. Each answers as JSON what a developer panel shows,
-/// through the panel's own read.
+/// Every read the control endpoint answers, in description order.
+///
+/// `read` requests are dispatched from this list and the game's description is written from it. Each read returns as
+/// JSON what a developer panel shows, through the panel's own read.
 pub(crate) struct GameReads {
   entries: Vec<GameReadEntry>,
 }
@@ -42,7 +43,7 @@ impl Default for GameReads {
 }
 
 impl GameReads {
-  /// Runs the read named `name` over `line` with `given`, its arguments by name, refusing a name no read has.
+  /// Runs the read `name` over `line` with arguments `given` by name, refusing an unknown name.
   pub(crate) fn run(&self, name: &str, given: &Value, line: &mut GameReadLine<'_>) -> GameReadReply {
     match self.entries.iter().find(|entry| entry.signature.name == name) {
       Some(entry) => entry.run(line, given),
@@ -53,7 +54,7 @@ impl GameReads {
     }
   }
 
-  /// Each read's signature, in order.
+  /// Lists the reads' signatures in order.
   pub(crate) fn list_signatures(&self) -> Vec<CommandSignature> {
     self.entries.iter().map(|entry| entry.signature.clone()).collect()
   }

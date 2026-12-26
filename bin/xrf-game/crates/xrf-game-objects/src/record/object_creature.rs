@@ -8,7 +8,7 @@ pub struct ObjectCreature {
 }
 
 impl ObjectCreature {
-  /// Returns whether the creature lives: it has health left.
+  /// Returns whether the creature has health left.
   pub fn is_alive(&self) -> bool {
     self.health > 0.0
   }

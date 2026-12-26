@@ -7,7 +7,7 @@ use crate::console::commands::inventory::game_inventory_commands::GameInventoryC
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `inventory move` takes: the held item, where it goes, and the owner moving it.
+/// Arguments of `inventory move`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryMoveArguments {
   /// The held item's id, as inventory shows it
@@ -19,18 +19,18 @@ pub(crate) struct GameInventoryMoveArguments {
   pub(crate) owner: Option<u64>,
 }
 
-/// `inventory move <item> <slot|belt|ruck> [owner]`, a verb of the inventory group: moves a held item to a slot, the
-/// belt or the ruck through the loop, as dragging it in the inventory does, recorded and refused during replays.
+/// `inventory move <item> <slot|belt|ruck> [owner]`: moves a held item to a slot, the belt or the ruck. Goes through
+/// the loop, so it is recorded, and refused during replays.
 pub(crate) struct GameInventoryMoveCommand;
 
 impl GameInventoryMoveCommand {
-  /// The word naming the belt as a place.
+  /// Word for the belt.
   const BELT: &'static str = "belt";
 
-  /// The word naming the ruck as a place.
+  /// Word for the ruck.
   const RUCK: &'static str = "ruck";
 
-  /// Reads `word` as a place: a slot number from 1, `belt` or `ruck`, or says why it is none.
+  /// Reads `word` as a place: a slot number from 1, `belt` or `ruck`. Any other word returns the reason it is refused.
   pub(crate) fn read_place(word: &str) -> Result<ItemPlace, String> {
     match word {
       Self::BELT => Ok(ItemPlace::Belt),

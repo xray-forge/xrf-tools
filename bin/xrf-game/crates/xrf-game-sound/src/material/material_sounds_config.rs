@@ -1,17 +1,17 @@
 use serde::Serialize;
 use xrf_game_config::ConfigReader;
 
-/// Collide sound volumes the tree sets (`[sound]` in `system.ltx`), which a hard landing's impact plays between.
+/// Volumes that scale the collide sound of a hard landing, from `[sound]` in `system.ltx`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct MaterialSoundsConfig {
   /// Volume at the least impact (`snd_collide_min_volume`).
   pub collide_min_volume: f32,
-  /// Volume X-Ray's impact scale reaches at its greatest (`snd_collide_max_volume`).
+  /// Volume at the greatest impact on X-Ray's scale (`snd_collide_max_volume`).
   pub collide_max_volume: f32,
 }
 
 impl Default for MaterialSoundsConfig {
-  /// The volumes a missing or invalid key keeps.
+  /// Returns the volumes used for a missing or invalid key.
   fn default() -> Self {
     Self {
       collide_min_volume: 0.1,
@@ -21,11 +21,11 @@ impl Default for MaterialSoundsConfig {
 }
 
 impl MaterialSoundsConfig {
-  /// Section holding the volumes.
+  /// Section with the volumes.
   pub const SECTION: &'static str = "sound";
 
-  /// Reads the volumes from `section`; missing or invalid keys are issues and keep the defaults, as X-Ray reads
-  /// both unconditioned (`PhysicsGamePars.cpp`).
+  /// Reads the volumes from `section`. A missing or invalid key is an issue and takes its default, as X-Ray always
+  /// reads both (`PhysicsGamePars.cpp`).
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();
 

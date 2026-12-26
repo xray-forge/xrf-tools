@@ -6,15 +6,15 @@ use xrf_math::glam::Vec3;
 use crate::knockback::body_build::BodyBuild;
 use crate::knockdown::knockdown_context::KnockdownContext;
 
-/// What a knockback step reads and the bodies it moves.
+/// Inputs of a knockback step and the bodies it moves.
 pub struct KnockbackContext<'a> {
-  /// The tick's hits, which took their health before.
+  /// Hits of the tick, already taken from their targets' health.
   pub hits: &'a [Hit],
-  /// The creatures asked to fall, each by a change of velocity in m/s.
+  /// Creatures to knock down regardless of hits, each with a velocity change in m/s.
   pub asked: &'a OrderedMap<ObjectId, Vec3>,
   pub knockdown: KnockdownContext<'a>,
   /// Returns the build of a creature section.
   pub get_build: &'a dyn Fn(&str) -> BodyBuild,
-  /// Returns the part of a creature's ragdoll its bone of a name is of.
+  /// Returns the ragdoll part that holds a creature's bone of the given name.
   pub find_part: &'a dyn Fn(ObjectId, &str) -> Option<usize>,
 }

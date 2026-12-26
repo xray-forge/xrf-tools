@@ -2,7 +2,7 @@ use xrf_game_archive::Archived;
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::RigidBodyState;
 
-/// A part of a fallen body as the game keeps it between steps: all the physics needs to fall it on, bit for bit.
+/// Part of a fallen body between steps, with all the physics needs to continue the fall bit for bit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub(crate) struct FallenPart {
   pub(crate) position: Vec3,

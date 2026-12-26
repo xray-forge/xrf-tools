@@ -4,19 +4,19 @@ use crate::file::config_file::ConfigFile;
 use crate::issue::config_issue::ConfigIssue;
 use crate::issue::config_issues::ConfigIssues;
 
-/// The check that every section objects of one kind are made by has a definition, as a tree whose definitions were
-/// never written has none.
+/// Check that every section of one kind has a definition.
 #[derive(Clone, Copy, Debug)]
 pub struct SectionDefinitionCheck<'a> {
-  /// The kind of definition, such as `item`.
+  /// Kind of the definitions, such as `item`.
   pub kind: &'a str,
-  /// What becomes of an object without one, such as `a game makes nothing of it`.
+  /// Consequence for an object without one, such as `a game makes nothing of it`.
   pub effect: &'a str,
 }
 
 impl SectionDefinitionCheck<'_> {
-  /// Returns one warning for all the sections of `system` whose `class` `is_kind` takes and `is_defined` does not
-  /// know, at the first of them; `None` where every one is defined.
+  /// Returns one warning, at the first section without a definition, or `None` when every section has one.
+  ///
+  /// It checks the sections of `system` whose `class` passes `is_kind`; `is_defined` tells which have a definition.
   pub fn run(
     &self,
     system: &ConfigFile,

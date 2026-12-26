@@ -4,22 +4,21 @@ use crate::definition::hud_motion_definition::HudMotionDefinition;
 use crate::hud::hands_motion::HandsMotion;
 use crate::hud::hud_motion::HudMotion;
 
-/// The first-person hands' motions by name, which time every weapon state: the hands `[actor_hud_05]` draws by default
-/// (`player_hud::load_default`), read once at a new game.
+/// Motions of the first-person hands by name, which time every weapon state. They are read once at a new game.
 #[derive(Clone, Debug, Default)]
 pub struct HandsMotions {
   motions: HashMap<String, HandsMotion>,
 }
 
 impl HandsMotions {
-  /// The hands' section without an outfit naming its own, and the key naming their model.
+  /// Section of the default hands (X-Ray's `player_hud::load_default`), and the key of their model.
   pub const DEFAULT_SECTION: &'static str = "actor_hud_05";
   pub const VISUAL_KEY: &'static str = "visual";
 
-  /// The motion played in place of one the hands lack.
+  /// Motion played in place of one the hands lack.
   pub(crate) const FALLBACK_MOTION: &'static str = "hand_idle_doun";
 
-  /// Numbered variants a motion may have, 1 to 8.
+  /// Greatest number of a motion variant, from 1.
   const VARIANTS: u32 = 8;
 
   pub fn new(motions: impl IntoIterator<Item = (String, HandsMotion)>) -> Self {
@@ -40,8 +39,9 @@ impl HandsMotions {
     self.motions.is_empty()
   }
 
-  /// The variants of `defined` the hands hold, as `player_hud_motion_container::load` finds them: its motion, else
-  /// `hand_idle_doun`, then each numbered variant there is.
+  /// Returns the variants of `defined` the hands hold, as X-Ray's `player_hud_motion_container::load` finds them.
+  ///
+  /// The first is its motion, or `hand_idle_doun` where the hands lack it, followed by the numbered variants.
   pub fn resolve(&self, defined: &HudMotionDefinition) -> Vec<HudMotion> {
     (0..=Self::VARIANTS)
       .filter_map(|index| {
@@ -64,8 +64,10 @@ impl HandsMotions {
       .collect()
   }
 
-  /// Times one variant as `CHudItem::PlayHUDMotion` does: a motion holding at its end lasts its length over its own
-  /// rate and `defined`'s speed, rounded to milliseconds, less the early end.
+  /// Creates one variant with its timing, as X-Ray's `CHudItem::PlayHUDMotion`.
+  ///
+  /// A motion that holds at its end lasts its length over its own rate and the speed of `defined`, rounded to
+  /// milliseconds, less the early end.
   fn time(defined: &HudMotionDefinition, name: String, motion: &HandsMotion) -> HudMotion {
     let rate: f32 = motion.speed * defined.speed;
     let duration: Option<u32> = (motion.is_stopped_at_end && rate > 0.0).then(|| {

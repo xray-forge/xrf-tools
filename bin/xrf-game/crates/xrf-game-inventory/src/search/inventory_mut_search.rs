@@ -10,14 +10,16 @@ use crate::search::holder_search::HolderSearch;
 use crate::search::searched_holder::SearchedHolder;
 
 impl InventoryMut<'_> {
-  /// `search`'s owner takes `item` from the holder it searches, as the actor menu moves an item out of a box or a
-  /// body (`move_item_from_to` with `GE_OWNERSHIP_REJECT`, then `GE_OWNERSHIP_TAKE`): the item leaves the holder's
-  /// place and hand, follows the owner online or offline, and an online one is placed by `Take`'s rules. Answers
-  /// where it stands; `None` for an offline owner, whose items stand nowhere until it comes online.
+  /// Takes `item` from the searched holder for the searching owner, and returns its place (`move_item_from_to`,
+  /// `GE_OWNERSHIP_REJECT`, `GE_OWNERSHIP_TAKE`).
+  ///
+  /// The item goes online or offline with its new owner, and an online one is placed as by [`Self::take`]. The result
+  /// is `None` for an offline owner, whose items have no place until it comes online.
   ///
   /// # Errors
   ///
-  /// Refuses what `Inventory::check_search_move` refuses, an item the holder does not hold, and what a take refuses.
+  /// Refuses everything that `Inventory::check_search_move` refuses, an item the holder does not hold, and everything a
+  /// take refuses.
   pub fn take_from(
     &mut self,
     scene: InventorySceneMut<'_>,
@@ -33,17 +35,19 @@ impl InventoryMut<'_> {
     self.take_out(scene.registry, search, item)
   }
 
-  /// `search`'s owner takes every item the holder it searches holds, in the registry's order, each as
-  /// [`Self::take_from`] takes one: the search is checked and its guard asked once for them all, and an item the owner
-  /// may not take stays while the next is tried. An empty holder leaves everything as it was.
+  /// Takes every item of the searched holder in the registry's order, each as [`Self::take_from`] does.
+  ///
+  /// The search is checked and its guard runs once for all items. An item the owner may not take stays, and the next is
+  /// tried. An empty holder is no error.
   ///
   /// # Errors
   ///
-  /// Refuses what `Inventory::check_search_move` refuses, and, where no item could be taken, what refused the first.
+  /// Refuses everything that `Inventory::check_search_move` refuses. If no item could be taken, returns the refusal of
+  /// the first.
   pub fn take_all_from(&mut self, scene: InventorySceneMut<'_>, search: HolderSearch) -> Result<(), InventoryRefusal> {
     Inventory::check_search_move(scene.get(), search)?;
 
-    // Listed before any moves, as each one taken leaves the holder's list.
+    // The list is copied first, because each item taken leaves the holder's list.
     let items: Vec<ObjectId> = self.get().get_held_items(scene.registry, search.holder).collect();
     let mut is_any_taken: bool = false;
     let mut first_refusal: Option<InventoryRefusal> = None;
@@ -63,14 +67,15 @@ impl InventoryMut<'_> {
     }
   }
 
-  /// `search`'s owner puts `item` it holds into the holder it searches, as the actor menu moves one into a box or a
-  /// body (`ToDeadBodyBag`): the item leaves the owner's place and hand and follows the holder online or offline;
-  /// an online body keeps it in its ruck, a box in no place.
+  /// Puts `item` of the searching owner into the searched holder (`ToDeadBodyBag`).
+  ///
+  /// The item goes online or offline with the holder. An online body keeps it in its ruck, and in a box it has no
+  /// place.
   ///
   /// # Errors
   ///
-  /// Refuses what `Inventory::check_search_move` refuses, an item the owner does not hold or of no item section, a
-  /// quest item, and a box that takes nothing in.
+  /// Refuses everything that `Inventory::check_search_move` refuses, an item the owner does not hold or without an item
+  /// section, a quest item, and a box that accepts no items.
   pub fn put_into(
     &mut self,
     scene: InventorySceneMut<'_>,
@@ -109,8 +114,8 @@ impl InventoryMut<'_> {
     Ok(())
   }
 
-  /// Moves `item` out of the holder `search` was let into to its owner, where the owner may take it: what each taking
-  /// search does once checked. Answers where it stands, as [`Self::take_from`] does.
+  /// Moves `item` from a holder whose search was already checked to its owner, and returns its place as
+  /// [`Self::take_from`] does.
   fn take_out(
     &mut self,
     registry: &mut ObjectRegistry,

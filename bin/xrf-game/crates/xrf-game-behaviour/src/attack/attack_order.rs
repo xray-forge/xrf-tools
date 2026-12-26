@@ -3,22 +3,21 @@ use xrf_game_objects::ObjectId;
 
 use crate::monster::attack_jump::AttackJump;
 
-/// What a creature's fixed controller was told to attack: the target, the tick the order was given, from which it pulls
-/// its trigger or strikes every period, and the last leap it made under it.
+/// Order to attack a target, given at tick `since`, from which the attack periods count.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
 pub struct AttackOrder {
   #[archived(required)]
   pub target: ObjectId,
   pub since: u64,
-  /// `None` for one that did not leap yet.
+  /// Last leap made under the order, or `None` before the first.
   pub jump: Option<AttackJump>,
 }
 
 impl AttackOrder {
-  /// Ticks between two pulls of the trigger or two strikes.
+  /// Ticks between two presses of the trigger or two strikes.
   pub const PERIOD: u64 = 50;
 
-  /// Creates the order to attack `target` given at tick `since`.
+  /// Creates an order to attack `target`, given at tick `since`.
   pub fn new(target: ObjectId, since: u64) -> Self {
     Self {
       target,
@@ -27,7 +26,7 @@ impl AttackOrder {
     }
   }
 
-  /// Returns how many periods passed since the order was given, at a `tick` one begins; `None` between.
+  /// Returns the number of periods since the order was given when one begins at `tick`, or `None` between them.
   pub(crate) fn find_turn(&self, tick: u64) -> Option<usize> {
     let ticks: u64 = tick.saturating_sub(self.since);
 

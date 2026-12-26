@@ -1,4 +1,4 @@
-//! Callback kinds: `ECallbackType`'s order with every optional kind, each found by its script name.
+//! Order and script names of callback kinds.
 
 use xrf_collections::BTreeSet;
 

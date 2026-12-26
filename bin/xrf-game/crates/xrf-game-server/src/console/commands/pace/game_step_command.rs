@@ -6,7 +6,7 @@ use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::console::game_server_pace::GameServerPace;
 
-/// What `step` takes: how many ticks to run before pausing.
+/// Arguments of `step`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameStepArguments {
   /// The ticks to run, one unless given
@@ -14,12 +14,12 @@ pub struct GameStepArguments {
   pub ticks: Option<u64>,
 }
 
-/// `step [ticks]`: runs the game a number of ticks at its rate, then pauses it under the developer pause. A loop
-/// command: never recorded, taken during replays.
+/// `step [ticks]`: runs a number of ticks at the game's rate, then holds the game under the developer pause. Never
+/// recorded, and taken during replays.
 pub struct GameStepCommand;
 
 impl GameStepCommand {
-  /// The ticks a step runs where none are given.
+  /// Ticks of a step with no count given.
   const DEFAULT_TICKS: u64 = 1;
 }
 

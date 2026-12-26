@@ -11,7 +11,7 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
 impl GameState {
-  /// A read of every owner's inventory as it stands.
+  /// Returns a view of every owner's inventory.
   pub fn get_inventory(&self) -> Inventory<'_> {
     Inventory {
       config: &self.static_data.inventory,
@@ -20,10 +20,11 @@ impl GameState {
     }
   }
 
-  /// Applies `owner`'s inventory `command` at the current tick, owners' eyes their bodies' cameras, the ground the
-  /// level's solid faces and the guards the game's inventory hooks. A use the inventory finds usable now, a quick
-  /// slot's resolved to its item, so a refusal is told at once, joins its owner's requests for the next tick to check
-  /// again and make, whether or not a controller drives the owner.
+  /// Applies the inventory `command` of `owner` at the current tick, with bodies' cameras as eyes, the level's solid
+  /// faces as the ground and the game's inventory hooks as guards.
+  ///
+  /// A use is checked now, so a refusal is reported at once, and a quick slot is resolved to its item. It then joins
+  /// the owner's requests, and the next tick checks it again and makes it, with or without a controller.
   pub(crate) fn apply_inventory(&mut self, owner: ObjectId, command: InventoryCommand) -> Result<(), InventoryRefusal> {
     let GameWorld { objects, stores, .. } = &mut self.world;
     let GameStores {
@@ -66,11 +67,11 @@ impl GameState {
     Ok(())
   }
 
-  /// Makes a new item of `section` in `owner`'s hands, by raw id, as [`InventoryMut::give`] does.
+  /// Creates a new item of `section` held by `owner`, a raw id, as [`InventoryMut::give`] does.
   ///
   /// # Errors
   ///
-  /// Refuses an id naming no object and what `give` refuses.
+  /// Returns an error for an id without an object and for what `give` refuses.
   pub(crate) fn give(&mut self, owner: u64, section: &str) -> Result<(), InventoryRefusal> {
     let owner: ObjectId = ObjectId::of_raw(owner).ok_or(InventoryRefusal::NoItem)?;
     let GameWorld { objects, stores, .. } = &mut self.world;
@@ -85,8 +86,8 @@ impl GameState {
     .map(|_| ())
   }
 
-  /// Returns what `owner` carries and wears as stamina weighs it, its attribute modifiers as they stand: the carry
-  /// limits every read reports.
+  /// Returns the load of `owner` as stamina weighs it, with its attribute modifiers: the carry limits every read
+  /// reports.
   pub fn get_load(&self, owner: ObjectId) -> StaminaLoad {
     let values: AttributeValues<'_> =
       AttributeValues::new(&self.static_data.attributes, self.world.stores.attributes.get(owner));
@@ -94,8 +95,10 @@ impl GameState {
     Self::find_load(self.get_inventory(), &self.world.objects, owner, values)
   }
 
-  /// Returns what `owner` carries and wears by `inventory`, which stamina weighs before the owner moves, its carry
-  /// weight boost raising both limits as `CActorCondition::BoostMaxWeight` raises the inventory's and the walk weight.
+  /// Returns the load of `owner` in `inventory`, which stamina weighs before the owner moves.
+  ///
+  /// A carry weight boost raises both limits, as `CActorCondition::BoostMaxWeight` raises the inventory's limit and the
+  /// walk limit.
   pub(crate) fn find_load(
     inventory: Inventory<'_>,
     objects: &ObjectRegistry,

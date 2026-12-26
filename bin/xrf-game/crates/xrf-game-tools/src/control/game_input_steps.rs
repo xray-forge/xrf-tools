@@ -6,24 +6,25 @@ use xrf_game_wire::GameInput;
 
 use crate::control::scheduled_input::ScheduledInput;
 
-/// Converts agent input steps into scheduled platform events. Bounds and lengths are the wire's (`GameInput::check`,
-/// `GameInput::get_length`), already checked.
+/// Converter of agent input steps into scheduled platform events.
+///
+/// The wire has already checked bounds and lengths (`GameInput::check`, `GameInput::get_length`).
 pub(crate) struct GameInputSteps;
 
 impl GameInputSteps {
-  /// One loop tick at the default rate; the loop takes commands per tick, so movement input is no finer.
+  /// One loop tick at the default rate, the finest useful step, because the loop takes commands per tick.
   pub(crate) const TICK: Duration = Duration::from_nanos(1_000_000_000 / LoopClock::DEFAULT_TICK_RATE as u64);
 
-  /// Gap between turn motions: one tick, the finest `Face` rate, so walks curve rather than bend. Each motion lands in
-  /// its own frame; closer motions would not look smoother at 60 FPS and would share a tick, where only the later
-  /// counts.
+  /// Gap between the motions of a turn: one tick, so walks curve rather than bend.
+  ///
+  /// Closer motions would share a tick, where only the last counts.
   pub(crate) const TURN_STEP: Duration = Self::TICK;
 
-  /// Schedules `inputs` from `due`, advancing it to where the last step ends, trailing wait included.
+  /// Schedules `inputs` from `due`, advancing it to the end of the last step, trailing wait included.
   ///
   /// # Errors
   ///
-  /// Returns the reason alone when a key or button name is unknown.
+  /// Returns the reason when a key or button name is unknown.
   pub(crate) fn read(inputs: Vec<GameInput>, due: &mut Instant) -> Result<Vec<ScheduledInput>, String> {
     let mut scheduled: Vec<ScheduledInput> = Vec::new();
 
@@ -43,7 +44,7 @@ impl GameInputSteps {
         GameInput::Up { key } => Self::push(&mut scheduled, *due, Self::create_key(Self::read_key(&key)?, false)),
         GameInput::Text { text } => Self::push(&mut scheduled, *due, PlatformEventKind::Text { text }),
         GameInput::Move { dx, dy, x, y } => {
-          // Placed by both coordinates or by neither, as the wire's check holds it.
+          // The wire's check allows both coordinates or neither.
           let position: Option<PlatformPointer> = x.zip(y).map(|(x, y)| PlatformPointer { x, y });
 
           Self::push(&mut scheduled, *due, PlatformEventKind::MouseMoved { position, dx, dy });
@@ -93,8 +94,10 @@ impl GameInputSteps {
     Ok(scheduled)
   }
 
-  /// Schedules a `button` drag from `from` to `to` over `length` from `due`, advancing it to the release: place, press
-  /// a step later, at least one move per step, release a step after the last.
+  /// Schedules a `button` drag from `from` to `to` over `length` from `due`, advancing it to the release.
+  ///
+  /// The pointer is placed first and the button pressed one drag step later. At least one move follows, and the release
+  /// comes one step after the last move.
   fn push_drag(
     scheduled: &mut Vec<ScheduledInput>,
     due: &mut Instant,
@@ -147,8 +150,9 @@ impl GameInputSteps {
     *due = at;
   }
 
-  /// Schedules a turn by `counts` over `length` from `due`, advancing it to the end: one motion per turn step from
-  /// `due`, the last taking the remainder so they sum exactly. No motion places the pointer.
+  /// Schedules a turn by `counts` over `length` from `due`, advancing it to the end.
+  ///
+  /// The motions are spread evenly, the last taking the remainder so they sum exactly. None places the pointer.
   fn push_turn(scheduled: &mut Vec<ScheduledInput>, due: &mut Instant, counts: (f32, f32), length: Duration) {
     let motions: u32 = u32::try_from(length.as_millis() / Self::TURN_STEP.as_millis())
       .unwrap_or(u32::MAX)
@@ -158,8 +162,8 @@ impl GameInputSteps {
     let mut turned: (f32, f32) = (0.0, 0.0);
 
     for index in 1..=motions {
-      // The last takes the rest, so the motions sum to the whole exactly: what the others turned is none of it or
-      // within a factor of two of it, where a difference of two floats is exact.
+      // The sum is exact: the turned part is either zero or within a factor of two of the whole, where subtracting two
+      // floats does not round.
       let reached: (f32, f32) = if index == motions {
         counts
       } else {
@@ -190,14 +194,22 @@ impl GameInputSteps {
     scheduled.push(ScheduledInput { due, kind });
   }
 
-  /// Parses SDL key `name`, or returns why not.
+  /// Parses SDL key `name`.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason when SDL knows no such key.
   fn read_key(name: &str) -> Result<PlatformScancode, String> {
     PlatformScancode::from_name(name).ok_or_else(|| {
       format!("SDL names no key '{name}'; try `W`, `Grave`, `Return`, `Escape`, `Space`, `Left Shift`, `Up`")
     })
   }
 
-  /// Parses mouse button `name`, `left` by default, or returns why not.
+  /// Parses mouse button `name`, `left` when absent.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason when the name is not `left`, `right` or `middle`.
   fn read_button(name: Option<&str>) -> Result<PlatformMouseButton, String> {
     match name.unwrap_or("left") {
       "left" => Ok(PlatformMouseButton::Left),

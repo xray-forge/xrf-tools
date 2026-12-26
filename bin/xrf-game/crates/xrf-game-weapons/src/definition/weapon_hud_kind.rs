@@ -1,6 +1,6 @@
 use xrf_game_definition::DefinitionKind;
 
-/// The kind of first-person weapon definitions, each named by the weapons drawn by it.
+/// Definition kind of first-person weapon huds. Weapons name the hud that draws them.
 #[derive(Clone, Copy, Debug)]
 pub struct WeaponHudKind;
 

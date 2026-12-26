@@ -6,7 +6,7 @@ use xrf_spawn::{AlifeClass, ClsId};
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::object_section::ObjectSection;
 
-/// Sections of `system.ltx` that make one sort of object, in the order of the config.
+/// Sections of `system.ltx` that define one sort of object, in the config's order.
 #[derive(Clone, Debug)]
 pub(crate) struct ObjectSections<'a> {
   sections: Vec<ObjectSection<'a>>,
@@ -15,8 +15,8 @@ pub(crate) struct ObjectSections<'a> {
 }
 
 impl<'a> ObjectSections<'a> {
-  /// Reads the sections whose class `is_kind` takes. Of two with one definition name the first is kept, and the other
-  /// noted.
+  /// Reads the sections whose class satisfies `is_kind`. Of two with the same definition name, the first is kept and
+  /// the other noted.
   pub(crate) fn read(
     system: &'a Ltx,
     is_kind: impl Fn(&AlifeClass) -> bool,

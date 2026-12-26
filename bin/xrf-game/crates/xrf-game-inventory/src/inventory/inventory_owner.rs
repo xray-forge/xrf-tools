@@ -1,7 +1,9 @@
 use xrf_spawn::AlifeClass;
 
-/// Who holds an inventory, `CInventoryOwner`: the actor, whose belt is used and who always takes, or a stalker or
-/// trader, who refuses an outfit or PDA in its slots and takes only what its weight allows.
+/// Kind of an inventory's owner, X-Ray's `CInventoryOwner`.
+///
+/// The actor has a belt and takes items at any weight. A stalker or trader has no outfit or PDA in its slots, and takes
+/// only what its weight allows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InventoryOwner {
   Actor,
@@ -9,7 +11,7 @@ pub enum InventoryOwner {
 }
 
 impl InventoryOwner {
-  /// The owner an object of `class` is; `None` for one that keeps no inventory, as a box or a monster.
+  /// Returns the owner kind of `class`, or `None` for a class without an inventory, such as a box or a monster.
   pub fn of_class(class: AlifeClass) -> Option<Self> {
     match class {
       AlifeClass::SeActor | AlifeClass::ClearSkySeActor => Some(Self::Actor),

@@ -10,8 +10,7 @@ use crate::definition::weapon_definition::WeaponDefinition;
 use crate::definition::weapon_hud_definition::WeaponHudDefinition;
 use crate::definition::weapon_kind::WeaponKind;
 
-/// Every firearm and round a game knows, read once with its definitions, by the section objects made of it name, and
-/// every hud firearms are drawn by, by its own name.
+/// Firearms, rounds and huds of a game. Firearms and rounds are found by section, huds by name.
 #[derive(Clone, Debug, Default)]
 pub struct WeaponDefinitions {
   weapons: BTreeMap<String, DefinedWeapon>,
@@ -20,11 +19,10 @@ pub struct WeaponDefinitions {
 }
 
 impl WeaponDefinitions {
-  /// Reads every weapon, round and hud of `loader`, weapons and rounds put under the sections `sections` says they are
-  /// for.
+  /// Reads every weapon, round and hud of `loader`. `sections` gives the sections of the weapons and rounds.
   ///
-  /// A weapon taking no ammo is a failure, as is one loading a magazine a round at a time, one taking an addon where it
-  /// has one built in, and a layer of its sounds naming none.
+  /// Reports a failure for each weapon that takes no ammo, loads a magazine one round at a time or takes an addon where
+  /// one is built in, and for each sound layer without files.
   pub fn read(loader: &mut DefinitionLoader, sections: &SectionNames) -> Self {
     let weapons: BTreeMap<String, WeaponDefinition> = loader.read::<WeaponDefinition>();
     let ammo: BTreeMap<String, AmmoDefinition> = loader.read::<AmmoDefinition>();
@@ -93,7 +91,7 @@ impl WeaponDefinitions {
     }
   }
 
-  /// The field of a weapon's addons its place for `kind` is written in.
+  /// Returns the field of a weapon's addons that holds the slot for `kind`.
   const fn get_slot_name(kind: WeaponAddonKind) -> &'static str {
     match kind {
       WeaponAddonKind::Scope => "scope",
@@ -102,22 +100,22 @@ impl WeaponDefinitions {
     }
   }
 
-  /// The firearm of `section`; `None` for a section that makes none modelled here.
+  /// Returns the firearm of `section`, or `None` for a section that is no supported firearm.
   pub fn get(&self, section: &str) -> Option<&DefinedWeapon> {
     self.weapons.get(section)
   }
 
-  /// Every firearm by section.
+  /// Returns every firearm by section.
   pub const fn get_weapons(&self) -> &BTreeMap<String, DefinedWeapon> {
     &self.weapons
   }
 
-  /// Every round by section.
+  /// Returns every round by section.
   pub const fn get_ammo(&self) -> &BTreeMap<String, AmmoDefinition> {
     &self.ammo
   }
 
-  /// Every hud by name.
+  /// Returns every hud by name.
   pub const fn get_huds(&self) -> &BTreeMap<String, WeaponHudDefinition> {
     &self.huds
   }

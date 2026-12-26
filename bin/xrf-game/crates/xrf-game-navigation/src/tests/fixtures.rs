@@ -96,8 +96,8 @@ pub(crate) fn graph() -> GameGraph {
   GameGraph::of_spawn(&graphs).expect("the test graph reads")
 }
 
-/// Creates patrol `name` of points at `positions` on game vertex `game_vertex`, linked from each point by `links`'s
-/// `(from, to)` pairs, each weighing 1.
+/// Creates patrol `name` of points at `positions` on game vertex `game_vertex`, linked by the `(from, to)` pairs of
+/// `links`, each weighing 1.
 fn patrol(name: &str, positions: &[Vec3], game_vertex: u16, links: &[(u32, u32)]) -> Patrol {
   Patrol {
     name: String::from(name),
@@ -122,16 +122,21 @@ fn patrol(name: &str, positions: &[Vec3], game_vertex: u16, links: &[(u32, u32)]
   }
 }
 
-/// Node of [`ground_grid`] under `position`, a whole metre along each side.
+/// Returns the node of [`ground_grid`] under `position`, a whole metre along each side.
 pub(crate) fn ground_vertex(position: Vec3) -> u32 {
   let (column, row): (f32, f32) = (position.x - GROUND_ORIGIN.x, position.z - GROUND_ORIGIN.z);
 
   column as u32 * GROUND_ROWS + row as u32
 }
 
-/// Creates the test patrols on [`LEVEL`] unless said: `loop`, a 10 m square walked round; `fork`, a point linked to two
-/// others that each lead back; `line`, three points 10 m apart linked both ways; `lone`, one point with no links;
-/// `empty`, no points; `far`, one point on [`OTHER_LEVEL`].
+/// Creates the test patrols, on [`LEVEL`] unless noted:
+///
+/// - `loop`: a 10 m square walked round;
+/// - `fork`: a point linked to two others that each lead back;
+/// - `line`: three points 10 m apart linked both ways;
+/// - `lone`: one point without links;
+/// - `empty`: no points;
+/// - `far`: one point on [`OTHER_LEVEL`].
 pub(crate) fn patrols() -> GamePatrols {
   let origin: Vec3 = Vec3::ZERO;
 
@@ -167,18 +172,17 @@ pub(crate) fn patrols() -> GamePatrols {
   })
 }
 
-/// No neighbour across a test grid node's edge: past its nodes.
+/// Link of a node's edge without a neighbour, past the test grid's nodes.
 pub(crate) const NO_LINK: u32 = (1 << 23) - 1;
 
-/// Creates the test navigation grid of one-metre cells from the origin, four columns along x by two rows along z,
-/// heights in thousandths of a metre:
+/// Creates a grid of one-metre cells from the origin, four columns along x by two rows along z:
 ///
 /// - node 0, cell (0, 0): flat at 0;
-/// - nodes 1 and 2, cell (0, 1): two floors, flat at 0 and at 3;
-/// - node 3, cell (1, 0): rising half a metre a metre along x, 0.5 at its centre;
-/// - node 4, cell (2, 0): flat at 1.
+/// - nodes 1 and 2, cell (0, 1): two floors, flat at 0 and at 3 m;
+/// - node 3, cell (1, 0): rising half a metre per metre along x, 0.5 m at its centre;
+/// - node 4, cell (2, 0): flat at 1 m.
 ///
-/// Cell (3, 0) and the rest of row 1 hold none. Nodes 0, 3 and 4 link along x, and node 0 to the lower floor along z.
+/// The other cells hold none. Nodes 0, 3 and 4 link along x, and node 0 to the lower floor along z.
 pub(crate) fn navigation_grid() -> NavigationGrid {
   let flat: u16 = Vector3d::new(0.0, 1.0, 0.0).to_compressed_normal();
   let node = |column: u32, row: u32, height: u16, plane: u16, links: [u32; 4]| LevelAiNode {
@@ -202,8 +206,10 @@ pub(crate) fn navigation_grid() -> NavigationGrid {
   create_grid(&nodes, Vec3::ZERO, 4, 2)
 }
 
-/// Creates a grid of one-metre cells from the origin, three along x by three along z, each flat at its height by
-/// column then row, in thousandths of a metre, and linked across its four sides. Node `column * 3 + row` is its cell's.
+/// Creates a grid of three by three one-metre cells from the origin, each flat at its height in thousandths of a metre
+/// and linked across its four sides.
+///
+/// `heights` go by column, then row, and node `column * 3 + row` is a cell's.
 pub(crate) fn square_grid(heights: [[u16; 3]; 3]) -> NavigationGrid {
   create_field(Vec3::ZERO, 3, 3, |column, row| {
     Some(heights[column as usize][row as usize])
@@ -213,17 +219,16 @@ pub(crate) fn square_grid(heights: [[u16; 3]; 3]) -> NavigationGrid {
 /// Lowest corner of [`ground_grid`].
 const GROUND_ORIGIN: Vec3 = Vec3::new(-5.0, 0.0, -5.0);
 
-/// Rows of [`ground_grid`] along z.
+/// Number of rows of [`ground_grid`] along z.
 const GROUND_ROWS: u32 = 21;
 
-/// Creates a flat grid at the ground of every test patrol and squad: from 5 m before the origin to 35 m past it along x
-/// and 15 m along z.
+/// Creates the flat ground of every test patrol and squad, from -5 m to 35 m along x and to 15 m along z.
 pub(crate) fn ground_grid() -> NavigationGrid {
   create_field(GROUND_ORIGIN, 41, GROUND_ROWS as u16, |_, _| Some(0))
 }
 
-/// Creates a flat grid of one-metre cells from the origin as drawn: a line is a row along z, the first at 0, a letter a
-/// column along x, `#` a cell with no node.
+/// Creates a flat grid of one-metre cells from the origin as drawn: a line is a row along z, a letter a column along x,
+/// and `#` a cell without a node.
 pub(crate) fn drawn_grid(lines: &[&str]) -> NavigationGrid {
   let columns: u16 = lines.iter().map(|line| line.len()).max().unwrap_or(0) as u16;
 
@@ -232,9 +237,11 @@ pub(crate) fn drawn_grid(lines: &[&str]) -> NavigationGrid {
   })
 }
 
-/// Creates a grid of one-metre cells from `origin`, `columns` along x by `rows` along z, each flat at its `height` by
-/// column and row, in thousandths of a metre, none where that is `None`, and linked across its four sides; a step of
-/// two metres or more only down it.
+/// Creates a grid of one-metre cells from `origin`, `columns` along x by `rows` along z, linked across their four
+/// sides.
+///
+/// `height` gives a cell's flat height by column and row in thousandths of a metre, or `None` for no node. A step of
+/// two metres or more links only downwards.
 pub(crate) fn create_field(
   origin: Vec3,
   columns: u16,
@@ -290,7 +297,8 @@ pub(crate) fn grid_node(cell: u32, height: u16, links: [u32; 4]) -> LevelAiNode 
   }
 }
 
-/// Creates the grid of `nodes` over `columns` by `rows` one-metre cells from `origin`, heights to 65.535 m over it.
+/// Creates the grid of `nodes` over `columns` by `rows` one-metre cells from `origin`, with heights up to 65.535 m over
+/// it.
 pub(crate) fn create_grid(nodes: &[LevelAiNode], origin: Vec3, columns: u16, rows: u16) -> NavigationGrid {
   let header: LevelAiHeader = LevelAiHeader {
     version: LevelAiVersion::CsCop as u32,
@@ -357,7 +365,7 @@ pub(crate) fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, 
   id
 }
 
-/// Creates an online squad on [`LEVEL`] at the origin of `members` in order, the first its commander.
+/// Creates an online squad of `members` on [`LEVEL`] at the origin, the first its commander.
 pub(crate) fn create_squad(objects: &mut ObjectRegistry, members: &[ObjectId]) -> ObjectId {
   let squad: ObjectId = objects
     .create(
@@ -388,7 +396,7 @@ pub(crate) fn create_squad(objects: &mut ObjectRegistry, members: &[ObjectId]) -
   squad
 }
 
-/// Creates the goal of walking to `position`, on the node of `grid` nearest to it, at `speed` to stand there.
+/// Creates the goal of walking at `speed` to `position`, on the node of `grid` nearest to it, and standing there.
 pub(crate) fn goal_on(grid: &NavigationGrid, position: Vec3, speed: f32) -> MoveGoal {
   MoveGoal {
     position,
@@ -399,9 +407,10 @@ pub(crate) fn goal_on(grid: &NavigationGrid, position: Vec3, speed: f32) -> Move
   }
 }
 
-/// The goal sources, planning and steering over a registry, stepped as the game state steps them: patrol, formation,
-/// the paths, then every creature's steering before any moves, and at last a body that does exactly what steering
-/// asked.
+/// Goal sources, planning and steering over a registry, stepped in the order of the game: patrol, formation, the paths,
+/// then every creature's steering before any moves.
+///
+/// Its bodies move exactly as steering asks.
 pub(crate) struct World {
   pub(crate) objects: ObjectRegistry,
   pub(crate) player: ObjectId,
@@ -411,7 +420,7 @@ pub(crate) struct World {
   pub(crate) graph: GameGraph,
   pub(crate) grid: NavigationGrid,
   pub(crate) stores: NavigationStores,
-  /// How each creature moved at its last step.
+  /// Velocity of each creature at its last step.
   pub(crate) velocities: HashMap<ObjectId, Vec3>,
   pub(crate) crowd: Crowd,
 }
@@ -420,8 +429,8 @@ impl World {
   /// Seed of the test game.
   pub(crate) const SEED: u64 = 7;
 
-  /// Creates the world over the test data and its flat ground with a player at the origin of [`LEVEL`], ten
-  /// milliseconds a tick.
+  /// Creates the world over the test data and its flat ground, with a player at the origin of [`LEVEL`] and ticks of
+  /// ten milliseconds.
   pub(crate) fn new() -> Self {
     let mut objects: ObjectRegistry = ObjectRegistry::default();
     let player: ObjectId = create(&mut objects, "actor", ClsId::SActor, Vec3::ZERO, LEVEL);
@@ -445,7 +454,7 @@ impl World {
     Self { grid, ..Self::new() }
   }
 
-  /// Applies `command` as the game state routes it.
+  /// Applies `command` as the game does.
   pub(crate) fn apply(&mut self, command: PatrolCommand) -> Result<(), PatrolError> {
     let result: Result<(), PatrolError> = PatrolRoutes::apply(
       command,
@@ -465,7 +474,7 @@ impl World {
     result
   }
 
-  /// Applies a follow of `object` along `patrol` under `route_type`.
+  /// Makes `object` follow `patrol` under `route_type`.
   pub(crate) fn follow(
     &mut self,
     object: ObjectId,
@@ -489,7 +498,7 @@ impl World {
     self.time.tick += 1;
   }
 
-  /// Steps with each of `walkers` sent to its goal but for those making way, which go where they were asked first.
+  /// Steps with each of `walkers` sent to its goal, except those making way, which go aside first.
   pub(crate) fn step_sent(&mut self, walkers: &[(ObjectId, MoveGoal)]) {
     self.step_give_way();
     self.move_all(|world, id| {
@@ -507,7 +516,7 @@ impl World {
     self.time.tick += 1;
   }
 
-  /// Plans, steers and moves every creature but the player as `find` asks of it, those asked nothing too.
+  /// Plans, steers and moves every creature but the player by the request `find` gives, if any.
   fn move_all(&mut self, find: impl Fn(&Self, ObjectId) -> Option<PathRequest>) {
     let asked: Vec<(ObjectId, Option<PathRequest>)> = self
       .objects
@@ -536,7 +545,7 @@ impl World {
     }
   }
 
-  /// Puts the player at `position`.
+  /// Moves the player to `position`.
   pub(crate) fn move_player(&mut self, position: Vec3) {
     let place: ObjectPlace = self.objects.get_place(self.player).expect("a place");
 
@@ -550,7 +559,7 @@ impl World {
     );
   }
 
-  /// Steps the patrol routes alone.
+  /// Steps only the patrol routes.
   pub(crate) fn step_patrols(&mut self) {
     PatrolRoutes::step(
       &self.time,
@@ -562,7 +571,7 @@ impl World {
     );
   }
 
-  /// Gathers every living creature where it stands.
+  /// Gathers every living creature into the crowd.
   pub(crate) fn gather(&mut self) {
     let Self {
       objects,
@@ -590,7 +599,7 @@ impl World {
     );
   }
 
-  /// Lets the blocked ask others aside.
+  /// Steps only giving way.
   pub(crate) fn step_give_way(&mut self) {
     self.gather();
 
@@ -622,7 +631,7 @@ impl World {
     );
   }
 
-  /// Sends `id` alone to `goal` for a tick: its path planned, then followed.
+  /// Sends `id` alone to `goal` for a tick: plans its path, then steers along it.
   pub(crate) fn send(&mut self, id: ObjectId, goal: MoveGoal) -> SteeringOutput {
     let source: MoveSource = MoveSource::Patrol;
 
@@ -638,7 +647,7 @@ impl World {
     output
   }
 
-  /// Steers `id` alone as `request` and `focus` ask along the path planned, moving nothing.
+  /// Steers `id` alone by `request` and `focus` along its planned path, moving nothing.
   pub(crate) fn steer(
     &mut self,
     id: ObjectId,
@@ -661,7 +670,7 @@ impl World {
     )
   }
 
-  /// Moves `id` for a tick as `output` asks, as a body walking on the AI map does.
+  /// Moves `id` for a tick by `output`, as a body walking on the AI map does.
   pub(crate) fn walk(&mut self, id: ObjectId, SteeringOutput { velocity, heading }: SteeringOutput) {
     let place: ObjectPlace = self.objects.get_place(id).expect("a place");
     let to: Vec3 = place.position + velocity * self.time.step.as_secs_f32();
@@ -686,12 +695,12 @@ impl World {
     );
   }
 
-  /// Returns where `id`'s sources send it, the strongest first; `None` with none.
+  /// Returns the goal of `id`'s strongest source, or `None` without one.
   pub(crate) fn find_goal(&self, id: ObjectId) -> Option<MoveGoal> {
     self.stores.find_request(id).map(|request| request.goal)
   }
 
-  /// Steps the formation slots alone, then hands on what the registry did.
+  /// Steps only the formation slots, then applies the registry's changes.
   pub(crate) fn step_formation(&mut self) {
     FormationSlots::step(
       &self.time,
@@ -705,14 +714,14 @@ impl World {
     self.apply_deferred();
   }
 
-  /// Hands what the registry did to the stores.
+  /// Applies the registry's changes to the stores.
   pub(crate) fn apply_deferred(&mut self) {
     let lifecycle: ObjectLifecycle = self.objects.take_lifecycle();
 
     self.stores.forget(&lifecycle);
   }
 
-  /// Returns where `id` stands.
+  /// Returns the position of `id`.
   pub(crate) fn get_position(&self, id: ObjectId) -> Vec3 {
     self.objects.get_records().get(id).expect("a record").position
   }

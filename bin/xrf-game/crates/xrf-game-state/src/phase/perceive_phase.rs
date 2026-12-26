@@ -8,12 +8,13 @@ use xrf_game_world::{Persistent, Store};
 use crate::state::game_state::GameState;
 
 impl GameState {
-  /// Creatures remember who struck them and whom they heard this tick, and the dead forget: those health told, and
-  /// those a script set to no health since, whose death the next tick tells. A tick that struck and killed no one and
-  /// made no sound touches nothing.
+  /// Updates creatures' memories with who struck them and whom they heard this tick, and clears those of the dead.
+  ///
+  /// The dead include creatures a script set to zero health, whose death is reported next tick. A tick without hits,
+  /// sounds or deaths touches nothing.
   pub(crate) fn step_perceive(&mut self, time: &LoopTime) {
     let hits: &[Hit] = self.channels.hits.get();
-    // In the phases' order; no sound made allocates nothing.
+    // In phase order; without sounds this allocates nothing.
     let cues: Vec<&SoundCue> = self
       .channels
       .cues

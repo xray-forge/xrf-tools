@@ -1,9 +1,10 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-/// Running bridge build compared with the last built one. Launchers may run a renamed copy, keeping the built file's
-/// modified time, so builds can replace the bridge mid-session. A session keeps its copy until its server reconnects,
-/// so the bridge reports newer builds.
+/// Comparison of the running bridge with the last built one.
+///
+/// A launcher may run a copy that keeps the built file's modified time, so a build can replace the bridge during a
+/// session.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GameBridgeBuild {
   /// Running executable.
@@ -32,8 +33,9 @@ impl GameBridgeBuild {
     Some(Self::new(running, built))
   }
 
-  /// Describes a newer built bridge: how much newer, and that reconnecting the server runs it. `None` when running the
-  /// built file itself, nothing is built, or it is less than a second newer.
+  /// Describes how much newer the built bridge is and that reconnecting the server runs it.
+  ///
+  /// Returns `None` when the built file itself runs, nothing is built, or it is less than a second newer.
   pub fn describe_newer(&self) -> Option<String> {
     if self.running == self.built {
       return None;
@@ -42,7 +44,7 @@ impl GameBridgeBuild {
     let newer: Duration = Self::read_modified(&self.built)?
       .duration_since(Self::read_modified(&self.running)?)
       .ok()
-      // A copy's time may be kept only to the millisecond, so less than a second newer is the same build.
+      // A copy may keep its time only to the millisecond, so a difference below a second is the same build.
       .filter(|newer| newer.as_secs() > 0)?;
 
     Some(format!(

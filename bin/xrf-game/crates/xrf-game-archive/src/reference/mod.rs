@@ -1,4 +1,4 @@
-//! What a save refers to outside itself by key: tables of game data, and resources read from files.
+//! References of a save to things outside it, by key: tables of game data and resources read from files.
 
 pub(crate) mod state_key;
 pub(crate) mod state_key_space;

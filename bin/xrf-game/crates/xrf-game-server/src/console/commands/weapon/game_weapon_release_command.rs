@@ -6,8 +6,7 @@ use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// `weapon release`, a verb of the weapon group: lets the drawn firearm's trigger go, as its fire key let up does,
-/// through the loop.
+/// `weapon release`: releases the drawn firearm's trigger, as releasing its fire key does.
 pub(crate) struct GameWeaponReleaseCommand;
 
 impl CommandDeclaration for GameWeaponReleaseCommand {

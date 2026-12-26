@@ -15,11 +15,8 @@ use crate::read::find::game_find_report::GameFindReport;
 use crate::read::game_read::GameRead;
 use crate::tests::fixtures::ServerConsole;
 
-/// Level the actor is not on.
 const ELSEWHERE: u8 = 7;
 
-/// Test field with an artefact 30 m along `+x` on the actor level, a stalker and a story-id trader on another level,
-/// and stalker 2 online.
 struct Field {
   state: GameState,
   artefact: ObjectId,
@@ -76,7 +73,6 @@ fn field() -> Field {
   }
 }
 
-/// Finds `text` in `state`, at most `rows` results.
 fn find(state: GameState, text: &str, rows: usize) -> GameFindReport {
   GameFindRead {
     text: String::from(text),
@@ -85,7 +81,6 @@ fn find(state: GameState, text: &str, rows: usize) -> GameFindReport {
   .read(&LoopStepper::new(Duration::from_millis(10), state))
 }
 
-/// Returns the ids `report` found, in order.
 fn list_ids(report: &GameFindReport) -> Vec<ObjectId> {
   report.rows.iter().map(|row| row.id).collect()
 }
@@ -150,9 +145,9 @@ fn lists_the_actors_level_nearest_first_then_the_other_levels_in_id_order() {
   let report: GameFindReport = find(state, "stalker", 200);
   let ids: Vec<ObjectId> = list_ids(&report);
 
-  // Every stalker and the actor (whose section is the field's `stalker`) on its level, then the one elsewhere.
+  // The actor's section is `stalker` too, so it is found with the stalkers.
   assert_eq!(ids.len(), 52);
-  // Stalker 0 stands where the actor does, the lower id first.
+  // Stalker 0 stands at the actor's place, so the lower id comes first.
   assert_eq!(
     ids[..4],
     [

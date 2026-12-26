@@ -22,8 +22,8 @@ from each tree.
   condlist, respawn sections, respawn radius, idle time and arrival distance. Every `se_smart_terrain` in the spawn is
   an input.
 
-The three simulation files live under `misc` or, in xrf-engine, `managers\simulation`; each is read from whichever the
-tree has.
+The three simulation files live under `misc` or, in xrf-engine, `managers\simulation`; each is read from the first place
+that has it.
 
 Section lines follow engine order: X-Ray's `CInifile` sorts keys and keeps each once. Vanilla Zaton writes 37 start
 lines with repeated keys, so it starts with 33 squads.
@@ -49,16 +49,17 @@ branch whose conditions all hold.
 
 1. The squad is created at its smart terrain and assigned to it.
 2. Its spawn point is picked: the smart itself, or a patrol's first point.
-3. Fixed members are created once each, then random members (repeated names are drawn more often). Each is created at
-   the spawn point, alive and under A-Life control, and joins the squad, which then stands at its first member.
+3. Fixed members are created once each, then random members (repeated names are drawn more often). Each is created on a
+   ring around the spawn point (`RingFormation`), alive and under A-Life control, and joins the squad. The squad then
+   stands at the spawn point.
 
-`SimulationCreature::make` is the one rule for making a creature, whether a start squad member or one created in play:
-full health, its visual, and for a stalker or trader a trader row with a specific character picked. A `made` callback
+`SimulationCreature::make` turns a created object into a creature, for start squads and in play: full health, its visual,
+and for a stalker or trader a trader row with a specific character. A `made` callback
 runs on each member before the next object takes an id; the game gives supplies there.
 
 Ids come from `ObjectRegistry::create` in order: a squad, its members, the next squad. Random draws use the game seed
 and squad id, so a seed always starts the same game. Unlike vanilla, a missing spawn patrol places the squad at its
-smart with a log line instead of aborting.
+smart with an issue instead of aborting.
 
 Not implemented yet: member names, team and squad numbers, and smart population counts.
 
@@ -80,7 +81,7 @@ The pick is the `simulation.choose_character` modifier hook. Its default, `Chara
 
 The trader then takes the character's rank and reputation, if its spawn set none, drawn as X-Ray's `randI(min, max)`
 with `max` exclusive. Missing profiles, empty picks and undeclared characters are reported as issues. The used set is
-the registry's, in id order, so no pick iterates a hash map.
+the registry's, in id order, so picks do not depend on a hash map's order.
 
 ## Checks
 

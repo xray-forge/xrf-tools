@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-/// Span being timed; dropping it writes the elapsed time. Untimed spans never read the clock.
+/// Guard of a span being timed; dropping it writes the elapsed time. An untimed span never reads the clock.
 #[must_use = "a span is timed until this is dropped"]
 #[derive(Debug)]
 pub struct LoopSpanTimed<'a> {

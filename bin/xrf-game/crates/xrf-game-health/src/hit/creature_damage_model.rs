@@ -3,23 +3,21 @@ use crate::definition::defined_creature::DefinedCreature;
 use crate::definition::hit_immunities::HitImmunities;
 use crate::equipment::worn_armor::WornArmor;
 
-/// What weighs one creature's hits now, as `Health` takes them: its definition, a stalker's rank factor, its
-/// visual's bone armour, the outfit and helmet it wears, the immunities in force, and the tick its last chance spares
-/// it until.
+/// Everything that weighs the hits on one creature now.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CreatureDamageModel<'a> {
-  /// The creature's health and immunities by its section.
+  /// Health and immunity definitions of the creature's section.
   pub creature: &'a DefinedCreature,
-  /// The factor a stalker's rank takes every hit by; `None` for a creature rank does not weigh.
+  /// Rank factor on every hit of a stalker. `None` for a creature without ranks.
   pub rank_factor: Option<f32>,
-  /// A stalker's bone armour against bullets from its visual; `None` without one.
+  /// Bone armour from a stalker's visual. `None` without any.
   pub protections: Option<&'a BoneProtections>,
-  /// The outfit, then the helmet, it wears, each one of `HealthConfigs`'s armours.
+  /// Worn armour, the outfit first and then the helmet.
   pub armors: Vec<WornArmor<'a>>,
-  /// The immunities in force: a stalker's visual's, else the creature's.
+  /// Immunities in force: those of a stalker's visual, else those of the creature.
   pub immunities: &'a HitImmunities,
-  /// Whether `immunities` are the visual's.
+  /// Whether `immunities` come from the visual.
   pub is_visual_immunities: bool,
-  /// The last tick a spared creature takes no harm until; `None` when not spared.
+  /// Tick until which a spared creature takes no harm. `None` for one not spared.
   pub spared_until: Option<u64>,
 }

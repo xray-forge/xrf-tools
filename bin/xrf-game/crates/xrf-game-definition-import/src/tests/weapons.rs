@@ -100,7 +100,6 @@ class = WP_BM16
 rpm = 0
 ";
 
-/// The text of the file at `path` of the import.
 fn text(import: &DefinitionImport, path: &str) -> String {
   import
     .files

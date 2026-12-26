@@ -1,22 +1,23 @@
 use crate::part::overlay_loading::OverlayLoading;
 use crate::part::overlay_toast::OverlayToast;
 
-/// Draws the host's own parts: the loading view, the notice, the paused banner and the toast.
+/// Painter of the host's parts: the loading view, the notice, the paused banner and the toast.
 pub(crate) struct OverlayPartView;
 
 impl OverlayPartView {
-  /// What the paused banner says.
+  /// Text of the paused banner.
   const PAUSED: &'static str = "PAUSED";
 
-  /// Paints `loading` over all of `ui`: an opaque backing, the image at URI `image` fitted above centre when present,
-  /// as X-Ray shows its level logo, then the title over a progress bar and the detail line.
+  /// Paints `loading` over all of `ui`: an opaque backing, the title, a progress bar and the detail line.
+  ///
+  /// The image at URI `image`, if any, is fitted above the centre, as X-Ray shows its level logo.
   pub(crate) fn show_loading(ui: &egui::Ui, loading: &OverlayLoading, image: Option<&str>) {
     let screen: egui::Rect = ui.ctx().content_rect();
     let painter: &egui::Painter = ui.painter();
 
     painter.rect_filled(screen, 0.0, egui::Color32::from_gray(10));
 
-    // The text sits in the screen's lower part with an image, its middle without.
+    // The text sits in the lower part of the screen under an image, or in the middle without one.
     let texture: Option<egui::load::SizedTexture> = image.and_then(|uri| {
       match ui
         .ctx()
@@ -74,8 +75,8 @@ impl OverlayPartView {
     );
   }
 
-  /// Draws `toast` centred at the bottom of `free` over the panels, monospace on a dark backing, failures in the error
-  /// colour; clicks pass through.
+  /// Draws `toast` at the bottom centre of `free` over the panels, in the error colour for a failure; clicks pass
+  /// through.
   pub(crate) fn show_toast(ui: &mut egui::Ui, free: egui::Rect, toast: &OverlayToast) {
     let color: egui::Color32 = if toast.is_failed {
       ui.visuals().error_fg_color
@@ -100,9 +101,10 @@ impl OverlayPartView {
       });
   }
 
-  /// Draws `notice` top right in `free`, wrapped to the width beside the `top_left` corner, monospace in the warning
-  /// colour on a dark backing, and returns its rect. It sits above floating panels so it is never hidden; clicks pass
-  /// through.
+  /// Draws `notice` at the top right of `free` in the warning colour, wrapped beside the `top_left` corner, and returns
+  /// its rect.
+  ///
+  /// It sits above floating panels, so it is never hidden; clicks pass through.
   pub(crate) fn show_notice(
     ui: &mut egui::Ui,
     free: egui::Rect,
@@ -110,7 +112,7 @@ impl OverlayPartView {
     notice: &str,
   ) -> egui::Rect {
     let left: f32 = top_left.map_or(free.left(), |corner| corner.right()) + 8.0;
-    // The whole notice's, its backing's margin within it.
+    // The width includes the backing's margin.
     let width: f32 = (free.right() - 8.0 - left).max(0.0);
     let color: egui::Color32 = ui.visuals().warn_fg_color;
 
@@ -134,8 +136,7 @@ impl OverlayPartView {
       .rect
   }
 
-  /// Draws the paused banner centred on the screen, whatever its size and scale, monospace on a dark backing, and
-  /// returns its rect. It sits above floating panels; clicks pass through.
+  /// Draws the paused banner centred on the screen above floating panels and returns its rect; clicks pass through.
   pub(crate) fn show_pause(ui: &mut egui::Ui) -> egui::Rect {
     egui::Area::new(egui::Id::unique("overlay_pause"))
       .order(egui::Order::Foreground)

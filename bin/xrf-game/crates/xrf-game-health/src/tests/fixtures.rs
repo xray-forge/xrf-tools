@@ -10,8 +10,7 @@ use crate::definition::armor_definitions::ArmorDefinitions;
 use crate::definition::creature_health_definitions::CreatureHealthDefinitions;
 use crate::definition::defined_creatures::DefinedCreatures;
 
-/// The factors a stalker's rank weighs its hits by, the immunities and bone armour visuals name, and the sections
-/// objects are made by.
+/// Rank factors, visual immunities, bone armour and object sections.
 pub(crate) const SYSTEM: &str = "
 [ranks_properties]
 immunities_novice_k = 1.2
@@ -50,8 +49,8 @@ class = SM_DOG_S
 class = O_INVBOX
 ";
 
-/// A stalker whose head counts four times, an actor whom radiation harms and hunger feeds or starves, a monster whose
-/// hide stops weak rounds and whose condition grants a last chance, and one of a bare hide, all taking half a bullet.
+/// Four creatures that all take half of a bullet: a stalker whose head counts four times, an actor that radiation and
+/// hunger affect, a monster with a hide and a last chance, and a creature with a bare hide.
 pub(crate) const CREATURES: &str = "
 [hit_immunities.creature]
 fire_wound = 0.5
@@ -95,8 +94,7 @@ hit_fraction = 0.2
 hit_fraction = 0.1
 ";
 
-/// A vest over the spine that bullets and blows wear, another weighing bullets by bands of piercing, and a helmet
-/// nothing wears.
+/// A vest over the spine that bullets and blows wear, a vest with bands of piercing, and a helmet without wear.
 pub(crate) const ARMORS: &str = "
 [armor.vest_outfit]
 bullets.hit_fraction = 0.4
@@ -123,7 +121,7 @@ bullets.plates.1.bones = bip01_head
 bullets.plates.1.armor = 0.6
 ";
 
-/// A stalker visual's user data naming its immunities and a vest on its spine.
+/// User data of a stalker visual with immunities and a vest on its spine.
 pub(crate) const VEST_VISUAL: &str = "
 [immunities]
 immunities_sect = light_immunities
@@ -160,7 +158,7 @@ pub(crate) fn configs() -> HealthConfigs {
   HealthConfigs::new(Arc::new(creatures), ranks, Arc::new(armors))
 }
 
-/// The armour `definitions` defines, with the issues its reading raised.
+/// Reads the armour in `definitions`, and returns it with the issues.
 pub(crate) fn read_armors(definitions: &str) -> (ArmorDefinitions, DefinitionIssues) {
   let mut loader: DefinitionLoader = load(definitions);
   let armors: ArmorDefinitions = ArmorDefinitions::read(&mut loader, &SectionNames::of_system(Some(&system())));
@@ -168,7 +166,7 @@ pub(crate) fn read_armors(definitions: &str) -> (ArmorDefinitions, DefinitionIss
   (armors, loader.finish())
 }
 
-/// The creature health and immunities `definitions` defines, with the issues their reading raised.
+/// Reads the creature health and immunities in `definitions`, and returns them with the issues.
 pub(crate) fn read_healths(definitions: &str) -> (CreatureHealthDefinitions, DefinitionIssues) {
   let mut loader: DefinitionLoader = load(definitions);
   let healths: CreatureHealthDefinitions = CreatureHealthDefinitions::read(&mut loader);
@@ -185,7 +183,7 @@ fn load(definitions: &str) -> DefinitionLoader {
   }])
 }
 
-/// What a visual of `user_data` gives its hits, with the issues its reading raised.
+/// Reads a visual's config from `user_data`, and returns it with the issues.
 pub(crate) fn visual(user_data: &str) -> (CreatureVisualConfig, ConfigIssues) {
   let mut issues: ConfigIssues = ConfigIssues::default();
   let user_data: ConfigFile = ConfigFile::parse("visual", user_data).expect("parsed");

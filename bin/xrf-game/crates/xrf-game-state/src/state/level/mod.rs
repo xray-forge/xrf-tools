@@ -1,5 +1,4 @@
-//! The played level as the state holds it: what it is built from, what is stepped, what a save keeps of it, and a
-//! level change's entry and refusals.
+//! Played level of the state: its inputs, stepped state, saved part, and the entry and refusals of a level change.
 
 pub(crate) mod game_level_entry;
 pub(crate) mod game_level_error;

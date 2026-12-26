@@ -4,28 +4,28 @@ use xrf_game_definition::{Definition, DefinitionReference};
 
 use crate::item::item_uses::ItemUses;
 
-/// How an item is used up: how many uses it holds, what each does to its user and whether it is gone once spent. The
-/// uses left are the item's condition times its uses.
+/// Use of an item: its number of uses, the effects of each, and whether a spent item is removed. The uses left are the
+/// item's condition times its number of uses.
 #[derive(Clone, Debug, Definition, Eq, PartialEq, Serialize)]
 pub struct ItemUsage {
-  /// Uses a new item holds.
+  /// Uses of a new item.
   #[field(default = 1)]
   pub uses: ItemUses,
-  /// Whether a spent item is gone, rather than kept empty.
+  /// Whether a spent item is removed. Otherwise it is kept empty.
   #[field(default = true)]
   pub is_removed_when_spent: bool,
-  /// The sound a use makes, under `sounds`.
+  /// Sound of a use, under `sounds`.
   pub sound: Option<String>,
-  /// What a use puts on its user, in order.
+  /// Effects of a use on the user, in order.
   pub effects: Vec<DefinitionReference<EffectKind>>,
 }
 
 impl ItemUsage {
-  /// What a condition may fall short of a whole use by and still count it, so float steps never lose one.
+  /// Excess over a whole use that is ignored, so a float error never adds one.
   const ROUNDING: f32 = 1e-4;
 
-  /// Returns the uses an item of `condition` has left: the whole uses its share of them reaches, always one more where
-  /// they are unlimited.
+  /// Returns the uses an item of `condition` has left. A part of a use counts whole, and an item with unlimited uses
+  /// always has one left.
   pub fn get_left(&self, condition: f32) -> u8 {
     let ItemUses::Limited(uses) = self.uses else {
       return 1;
@@ -38,7 +38,7 @@ impl ItemUsage {
       .unwrap_or(0)
   }
 
-  /// Returns the uses left of `left` once one is taken.
+  /// Returns the uses left after one of `left` is taken.
   pub(crate) fn take_use(&self, left: u8) -> u8 {
     match self.uses {
       ItemUses::Limited(_) => left.saturating_sub(1),
@@ -46,7 +46,7 @@ impl ItemUsage {
     }
   }
 
-  /// Returns the condition an item with `left` uses stands at.
+  /// Returns the condition of an item with `left` uses.
   pub fn get_condition(&self, left: u8) -> f32 {
     match self.uses {
       ItemUses::Limited(uses) => f32::from(left.min(uses)) / f32::from(uses.max(1)),

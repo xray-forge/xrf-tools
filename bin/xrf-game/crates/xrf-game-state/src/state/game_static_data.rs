@@ -25,87 +25,87 @@ use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponConfigs;
 use xrf_physics::CharacterControllerSettings;
 
-/// The configs the game reads from the tree at its start, left out of saves and digests: a load reads them again, and
-/// any run reads the same. The state holds them behind an `Arc`, shared with its save context, so no step writes them;
-/// what play reads as it first asks sits in `GameCaches`. The rule crates keep no state of their own and read their
-/// configs here.
+/// Configs the game reads from the tree at its start, left out of saves and digests because a load reads them again.
 ///
-/// It serializes as every value read from the tree's configs, definitions and materials, each table under its field: a
-/// new one is written with them unless it is skipped.
+/// The state shares them with its save context through an `Arc`, so no step writes them; data read on demand is in
+/// `GameCaches`. The rule crates keep no state and read their configs here.
+///
+/// It serializes every value read from configs, definitions and materials, each table under its field, except those
+/// marked `skip`.
 #[derive(Serialize)]
 pub struct GameStaticData {
-  /// How movers fly and walk, and the materials they crash on.
+  /// Settings of flying and walking, and the materials movers crash on.
   pub(crate) movement: MovementConfig,
-  /// What creatures' stamina costs and allows.
+  /// Costs and limits of creatures' stamina.
   pub stamina: StaminaConfig,
-  /// How the actor hungers and sobers.
+  /// Hunger and sobering of the actor.
   pub(crate) metabolism: MetabolismConfig,
-  /// How owners carry: slots, belt and weights.
+  /// Slots, belt and weights of owners.
   pub(crate) inventory: InventoryConfig,
-  /// Every item section as the inventory reads it, shared with scripts' objects.
+  /// Item sections as the inventory reads them, shared with scripts' objects.
   pub items: Arc<ItemDefinitions>,
-  /// The form each creature stands in for others to collide with.
+  /// Shape of each creature for collisions.
   pub creature_shapes: Arc<CreatureShapes>,
-  /// The run's configs, which a visual's user data resolves against and a spawn reads its section from; `None` for a
-  /// game opened over none, whose visuals then change no hit and which spawns nothing.
+  /// Configs of the run, used by visuals' user data and spawns. `None` for a game opened without them; its visuals then
+  /// change no hit and it spawns nothing.
   #[serde(skip)]
   pub(crate) configs: Option<Arc<dyn ConfigSource>>,
-  /// Every firearm section, ammo type and HUD, shared with the player's HUD.
+  /// Firearm sections, ammo types and HUDs, shared with the player's HUD.
   pub weapons: Arc<WeaponConfigs>,
-  /// The bullets' flight numbers.
+  /// Flight settings of bullets.
   pub(crate) ballistics: BallisticsConfig,
-  /// The level's materials as bullets meet them.
+  /// Materials of the level as bullets meet them.
   pub(crate) bullet_materials: BulletMaterials,
-  /// How each exploding section blasts.
+  /// Blast settings of each exploding section.
   pub(crate) blasts: BlastConfigs,
-  /// How creatures attack with their bodies, by section.
+  /// Body attacks of creatures, by section.
   pub(crate) monster_attacks: Arc<BTreeMap<String, Arc<CreatureAttackDefinition>>>,
-  /// How hits wear creatures down until they stagger, by section.
+  /// Stagger settings of creatures, by section.
   pub staggers: Arc<BTreeMap<String, Arc<CreatureStaggerDefinition>>>,
-  /// What each creature section gives its hits and condition.
+  /// Health settings of each creature section: its hits and condition.
   pub health: HealthConfigs,
-  /// What each creature notices and remembers.
+  /// Senses and memory of each creature.
   pub(crate) perception: Arc<BTreeMap<String, Arc<CreaturePerceptionDefinition>>>,
-  /// Every attribute creatures have, the built-in ones alone until scripts declare more.
+  /// Attributes of creatures: only the built-in ones until scripts declare more.
   #[serde(skip)]
   pub attributes: AttributeRegistry,
-  /// Every effect the game knows.
+  /// Effects known to the game.
   pub effects: EffectDefinitions,
-  /// The speeds walking creatures' cycles are chosen by and the death motions they draw from.
+  /// Speeds that choose walking creatures' cycles, and the death motions to draw from.
   pub(crate) animation: AnimationConfig,
-  /// The spawn's game graph: its levels, vertices and edges, shared with the level loader.
+  /// Game graph of the spawn, shared with the level loader.
   #[serde(skip)]
   pub graph: Arc<GameGraph>,
-  /// The spawn's patrol paths by name.
+  /// Patrol paths of the spawn, by name.
   #[serde(skip)]
   pub patrols: GamePatrols,
-  /// Creatures' walking speeds and turn rates.
+  /// Walking speeds and turn rates of creatures.
   pub(crate) navigation: NavigationConfig,
   /// A-Life's `[alife]` settings: the switch distances, the objects updated at once and the update interval.
   pub alife: AlifeSettings,
-  /// The sounds of each material pair objects meet.
+  /// Sounds of each pair of materials.
   pub(crate) sound_table: Arc<MaterialSoundTable>,
-  /// The volumes material sounds play at.
+  /// Volumes of material sounds.
   pub(crate) material_sounds: MaterialSoundsConfig,
-  /// What a dead stalker's body keeps and what its community drops.
+  /// Items a dead stalker's body keeps and items its community drops.
   pub(crate) death_loot: DeathLootConfig,
-  /// How many corpses lie at once, how long and how near the player they stay.
+  /// Cap on corpses, and how long and how near the player they stay.
   pub(crate) body_release: BodyReleaseConfig,
-  /// Every specific character and profile: what a creature made in play is picked as and supplied with, and the
-  /// community that names a dead stalker's drops.
+  /// Specific characters and profiles, used to make creatures in play and to find a dead stalker's community.
   pub(crate) characters: Arc<Characters>,
-  /// The engine whose rules a character is picked by.
+  /// Engine whose rules pick characters.
   #[serde(skip)]
   pub(crate) engine: XrayEngine,
 }
 
 impl GameStaticData {
-  /// The key spaces a save names game data by: the effects and the attributes, whose indexes hold only within one game.
+  /// Returns the key spaces a save names game data by: effects and attributes, whose indexes are valid only within one
+  /// game.
   pub fn get_state_keys(&self) -> StateKeys<'_> {
     StateKeys::default().with(&self.effects).with(&self.attributes)
   }
 
-  /// Returns how blows move the bodies of creatures of `section`, a man's for one of no form.
+  /// Returns how blows move the bodies of creatures of `section`; a section without a shape gets a man's.
   pub(crate) fn get_build(&self, section: &str) -> BodyBuild {
     self.creature_shapes.find(section).map_or_else(
       || BodyBuild {

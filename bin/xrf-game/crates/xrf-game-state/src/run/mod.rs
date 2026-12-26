@@ -1,3 +1,3 @@
-//! A session's simulation run: the loop started over its state, as every run starts it.
+//! Start of the loop over a game state.
 
 pub(crate) mod game_state_loop;

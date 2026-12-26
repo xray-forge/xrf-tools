@@ -3,26 +3,27 @@ use std::time::{Duration, Instant};
 use xrf_error::XrfResult;
 use xrf_game_archive::{Archived, StateEncoder, StateHasher, StateKeys, StateReadMode, StateReader, StateResources};
 
-/// One part of the world written as a save and read back strictly: its size, what each way cost, and whether it came
-/// back the same. A save leaves out transient fields and engine handles, which a load makes again: the save is kept
-/// when the part read back writes the same bytes, and the part digests as it did once a load's rebuild has made its
-/// handles again, a part without any at once. Equality would also weigh transient fields, so it is not asked.
+/// Check of one part of the world, written as a save and read back strictly.
+///
+/// A save leaves out transient fields and engine handles, so equality is not checked. The part passes when it writes
+/// the same bytes again and has the same digest. A part with engine handles has the same digest only once a load
+/// rebuilds them.
 #[derive(Clone, Debug)]
 pub(crate) struct GameStateCheckPart {
   pub(crate) name: &'static str,
   pub(crate) bytes: usize,
   pub(crate) encode: Duration,
   pub(crate) decode: Duration,
-  /// Whether the part read back writes the same save.
+  /// Whether the part read back writes the same bytes.
   pub(crate) is_save_kept: bool,
-  /// Whether the part read back digests as it did.
+  /// Whether the part read back has the same digest.
   pub(crate) is_digest_kept: bool,
-  /// Why it did not write or read back, if it did not.
+  /// Error of the write or the read, if either failed.
   pub(crate) error: Option<String>,
 }
 
 impl GameStateCheckPart {
-  /// Writes `value` as a save through `keys` and reads it back strictly, finding resources through `resources`.
+  /// Writes `value` through `keys` and reads it back strictly, with its resources found in `resources`.
   pub(crate) fn check<T: Archived>(
     name: &'static str,
     value: &T,
@@ -65,8 +66,7 @@ impl GameStateCheckPart {
     }
   }
 
-  /// Returns whether the check found the save broken: not written, not read back, or read back writing other bytes or
-  /// digesting apart, which a load would then prove nothing by.
+  /// Returns whether the part failed: not written, not read back, or read back with other bytes or another digest.
   pub(crate) fn is_failed(&self) -> bool {
     self.error.is_some() || !self.is_save_kept || !self.is_digest_kept
   }

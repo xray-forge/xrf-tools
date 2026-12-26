@@ -1,5 +1,4 @@
-//! The log group, `log level` showing and setting the log's level at run time, declared, its levels' names and its
-//! registrar.
+//! Console commands of the `log` group.
 
 pub(crate) mod game_log_commands;
 pub(crate) mod game_log_level;

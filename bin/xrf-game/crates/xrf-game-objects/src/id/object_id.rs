@@ -4,9 +4,10 @@ use std::fmt::{self, Display, Formatter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_archive::{Archived, StateReader, StateWriter};
 
-/// Object id, the key of every table: a registry slot and its generation in 53 bits (index in the low 32, generation in
-/// the next 21), so it fits a Lua double and JSON exactly. The generation lets freed slots be reused without stale ids
-/// from hooks or saves naming the new object; exhausted slots are retired. Ids order by slot.
+/// Object id, the key of every table: a registry slot and its generation.
+///
+/// It packs into 53 bits, the slot in the low 32 and the generation in the next 21, so a Lua double and JSON hold it
+/// exactly. The generation lets a freed slot be reused without stale ids naming the new object.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ObjectId(u64);
 
@@ -17,7 +18,7 @@ impl ObjectId {
   /// Bits of the generation, above the index.
   const GENERATION_BITS: u32 = 21;
 
-  /// Last generation of a slot; a slot freed at it is retired.
+  /// Last generation of a slot; a slot freed at it is never reused.
   pub const MAX_GENERATION: u32 = (1 << Self::GENERATION_BITS) - 1;
 
   /// Creates the id of slot `index` at `generation`; `None` past the last generation.
@@ -29,7 +30,7 @@ impl ObjectId {
     Some(Self((u64::from(generation) << Self::INDEX_BITS) | u64::from(index)))
   }
 
-  /// Creates the generation-0 id of slot `index`, as new game objects use.
+  /// Creates the generation-0 id of slot `index`.
   pub fn of_index(index: u32) -> Self {
     Self(u64::from(index))
   }
@@ -63,7 +64,7 @@ impl ObjectId {
     Self::new(self.get_index(), self.get_generation() + 1)
   }
 
-  /// Returns the slot as a table position.
+  /// Returns the slot index as a table position.
   pub(crate) fn get_slot(self) -> usize {
     usize::try_from(self.get_index()).unwrap_or(usize::MAX)
   }

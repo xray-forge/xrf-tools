@@ -16,7 +16,7 @@ fn counts_each_stage_an_equal_share_and_a_running_one_its_fraction() {
   progress.run(GameLoadStage::Tree, || ());
   progress.begin(GameLoadStage::Level);
   progress.begin(GameLoadStage::Physics);
-  // A stage this load does not take changes nothing.
+  // This load does not have the stage.
   progress.finish(GameLoadStage::Spawn);
 
   assert_eq!(progress.list_shares(), [1.0, 0.0, 0.0, 0.0]);

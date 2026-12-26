@@ -1,5 +1,4 @@
-//! The game's half of the overlay on its host, as the game builds it: the main menu, the player's HUD and screens,
-//! their place beside what the tools lend, and all of it with no tools, through the seam's do-nothing hooks alone.
+//! Player's half of the overlay on its host, with and without the tools.
 
 use xrf_game_devtools::{DevtoolsBuild, DevtoolsLayer};
 use xrf_game_objects::ObjectId;
@@ -12,7 +11,6 @@ use crate::overlay::game_tools_content::GameToolsContent;
 use crate::overlay::game_tools_drawer::GameToolsDrawer;
 use crate::tests::fixtures::OVERLAY_VIEW as VIEW;
 
-/// Nothing of the game's holding input.
 const NONE: OverlayHolds = OverlayHolds {
   is_drawer: false,
   is_tools: false,
@@ -20,8 +18,7 @@ const NONE: OverlayHolds = OverlayHolds {
   is_menu: false,
 };
 
-/// Counts the vertices of the second of two builds of the player's `player` with what `tools` lend, over the game's
-/// `holds` on `host`, as egui lays a new area out unseen in its first build.
+/// Built twice, because egui lays out a new area unseen in its first build.
 fn count_player(
   host: &mut OverlayHost,
   tools: &mut dyn GameOverlayTools,
@@ -51,7 +48,6 @@ fn count_player(
     .sum()
 }
 
-/// Creates the main menu with a Start and a Quit button, over a game when `is_over_game`.
 fn create_main_menu(is_over_game: bool) -> UiMainMenu {
   let mut menu: UiMainMenu = UiMainMenu::default();
 
@@ -128,8 +124,7 @@ fn paints_the_players_screens_over_the_game_above_the_camera_readout_and_never_o
     detail: String::new(),
     progress: 0.5,
   };
-  // Every vertex of the second of two builds, the camera readout lent by the tools, as a new area paints nothing in
-  // its first.
+  // Built twice, because egui lays out a new area unseen in its first build.
   let mut draw_player = |host: &mut OverlayHost, player: &mut GamePlayerOverlay, loading: Option<&OverlayLoading>| {
     let overlay: OverlayBuild<'_> = OverlayBuild {
       loading,
@@ -173,7 +168,7 @@ fn paints_the_players_screens_over_the_game_above_the_camera_readout_and_never_o
     "the HUD over the game"
   );
 
-  // What the HUD adds, the camera readout drawn the same in both, stands above the corner the readout takes.
+  // The HUD adds vertices above the corner of the camera readout.
   let under: Vec<RenderUiOverlayVertex> = draw_player(&mut host, &mut bare, None);
   let over: Vec<RenderUiOverlayVertex> = draw_player(&mut host, &mut hud, None);
   let corner: egui::Rect = host.get_work_area().corners.bottom_right.expect("the camera readout");

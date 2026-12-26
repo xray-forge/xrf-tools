@@ -1,13 +1,13 @@
 use serde::Serialize;
 use xrf_game_health::CreatureWound;
 
-/// An inspected creature's open wound as agents read it. A view because the health crate has no serde.
+/// Open wound of an inspected creature, as agents read it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameInspectWoundReading<'a> {
-  /// Bone struck, as X-Ray names it; null for a hit on no bone.
+  /// Bone hit, as X-Ray names it; null for a hit on no bone.
   pub(crate) bone: Option<&'a str>,
-  /// Size of every kind together, which the creature bleeds by.
+  /// Total size over every kind of damage, which sets its bleeding.
   pub(crate) size: f32,
 }
 

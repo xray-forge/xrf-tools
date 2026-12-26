@@ -1,5 +1,5 @@
-/// A quick slot naming a section, as the HUD and `inventory` show it: its number from 1, the section, and how many of
-/// it the owner holds anywhere (`dwfGetSameItemCount`), none once its last is used.
+/// Quick slot with a section: its number from 1, the section, and the count the owner holds anywhere
+/// (`dwfGetSameItemCount`), which may be zero.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameQuickModel {
   pub slot: u8,

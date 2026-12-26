@@ -4,7 +4,6 @@ use crate::navigation::navigation_grid::NavigationGrid;
 use crate::navigation::navigation_location::NavigationLocation;
 use crate::tests::fixtures::navigation_grid;
 
-/// Asserts `grid` stands `position` on `node` at `height`, within a tenth of a millimetre, keeping its x and z.
 fn assert_ground(grid: &NavigationGrid, position: Vec3, hint: Option<u32>, node: u32, height: f32) {
   let found: NavigationLocation = grid
     .project_point(position, hint)
@@ -51,7 +50,7 @@ fn gives_a_sloped_nodes_plane_at_its_centre_and_corners() {
 fn takes_a_point_between_two_nodes_by_the_cell_it_rounds_into() {
   let grid: NavigationGrid = navigation_grid();
 
-  // A cell spans half a metre either side of its node, its upper edge the next cell's.
+  // A cell spans half a metre either side of its node, and its upper edge belongs to the next cell.
   assert_ground(&grid, Vec3::new(1.499, 0.0, 0.0), None, 3, 0.7495);
   assert_ground(&grid, Vec3::new(1.5, 0.0, 0.0), None, 4, 1.0);
   assert_ground(&grid, Vec3::new(0.499, 0.0, 0.0), None, 0, 0.0);
@@ -80,7 +79,7 @@ fn picks_of_stacked_floors_the_highest_no_more_than_a_step_over_the_feet_else_th
 
   assert_ground(&grid, at(0.5), None, 1, 0.0);
   assert_ground(&grid, at(3.2), None, 2, 3.0);
-  // Feet the level's faces hold a little under the upper floor stand on it; from further under it, on the lower.
+  // Feet a little under the upper floor stand on it, and feet further under it on the lower one.
   assert_ground(&grid, at(2.9), None, 2, 3.0);
   assert_ground(&grid, at(1.4), None, 1, 0.0);
   assert_ground(&grid, at(-1.0), None, 1, 0.0);
@@ -92,10 +91,10 @@ fn takes_the_hint_and_its_neighbours_first_and_answers_a_wrong_hint_by_search() 
 
   assert_ground(&grid, Vec3::new(0.1, 0.0, 0.2), Some(0), 0, 0.0);
   assert_ground(&grid, Vec3::new(1.0, 0.0, 0.0), Some(0), 3, 0.5);
-  // Walked in from the ground floor, a point keeps to the floor linked to it whatever its height.
+  // A point walked in from the ground floor keeps to the floor linked to it at any height.
   assert_ground(&grid, Vec3::new(0.0, 3.5, 1.0), Some(0), 1, 0.0);
 
-  // A hint far from the point, or past the nodes, leaves the search to answer.
+  // A hint far from the point, or past the nodes, is ignored.
   assert_ground(&grid, Vec3::new(0.0, 0.0, 0.0), Some(4), 0, 0.0);
   assert_ground(&grid, Vec3::new(0.0, 3.5, 1.0), Some(4), 2, 3.0);
   assert_ground(&grid, Vec3::new(1.0, 0.0, 0.0), Some(u32::MAX), 3, 0.5);
@@ -125,17 +124,14 @@ fn lands_a_creature_on_the_floor_at_its_feet_or_beside_a_cell_without_one() {
   };
   let node = |x: f32, y: f32, z: f32| land(x, y, z).map(|(node, _)| node);
 
-  // Of two floors, the upper one, a little over the feet, and the lower one from well under it.
   assert_eq!(node(0.0, 2.9, 1.0), Some(2));
   assert_eq!(node(0.0, 0.1, 1.0), Some(1));
 
-  // Past node 4's edge, over a cell without one.
   let (node, stood): (u32, Vec3) = land(2.8, 1.0, 0.0).expect("beside it");
 
   assert_eq!(node, 4);
   assert!(stood.x > 2.4 && stood.x < 2.5, "{stood}");
 
-  // Too far beside it, and too far under.
   assert_eq!(land(3.8, 1.0, 0.0), None);
   assert_eq!(land(2.0, 5.5, 0.0), None);
 }
@@ -151,7 +147,6 @@ fn finds_the_floors_below_the_nearest_first() {
       .collect()
   };
 
-  // Over the upper of two floors, under it, and too high over either.
   assert_eq!(find(0.0, 3.5, 1.0, 0.5), [2]);
   assert_eq!(find(0.0, 2.9, 1.0, 0.5), [1]);
   assert!(find(0.0, 7.5, 1.0, 0.5).is_empty());

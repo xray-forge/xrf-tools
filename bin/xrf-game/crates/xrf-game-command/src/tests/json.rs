@@ -5,7 +5,6 @@ use crate::command_signature::CommandSignature;
 use crate::tests::fixtures::{Draw, DrawArguments, DrawKind, Echo, Give, Pose, PoseArguments};
 use crate::values::command_values::CommandValues;
 
-/// The values `given` reads as against `signature`, or the refusal's words.
 fn read(signature: &CommandSignature, given: &Value) -> Result<Value, String> {
   CommandValues::read_json(signature, given)
     .map(|values| values.to_value())

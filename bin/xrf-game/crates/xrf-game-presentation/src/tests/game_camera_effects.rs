@@ -18,10 +18,8 @@ use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsCo
 use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
 use crate::view::camera_effects::game_move_effect::GameMoveEffect;
 
-/// Seconds between drawn frames.
 const FRAME: f32 = 1.0 / 60.0;
 
-/// The actor's walking control acceleration in m/s².
 const WALK_CONTROL: f32 = 11.5;
 
 #[test]
@@ -65,7 +63,7 @@ fn bobs_the_view_only_while_the_keys_move_the_actor_fading_in_and_out() {
 
   assert!(highest > swing * 0.5 && highest <= swing + 1e-6, "rose by {highest}");
 
-  // A fifth of a second after stopping, the bob has faded out.
+  // The bob fades out a fifth of a second after stopping.
   for tick in 90..103 {
     effects.apply(&camera, &walk_frame(tick, &[], 0.0), FRAME);
   }
@@ -100,7 +98,6 @@ fn bobs_less_and_slower_crouched_and_holds_still_while_paused() {
   assert!((effects.advance_to(at + Duration::from_secs(1), false) - 0.5).abs() < 1e-6);
 }
 
-/// A walk swings by the limp settings while the actor limps, else by the walk settings.
 #[test]
 fn bobs_by_its_limp_only_while_limping() {
   let camera: MovementCamera = upright();
@@ -134,7 +131,7 @@ fn plays_a_move_animation_as_a_move_starts_on_the_ground_once_until_it_ends() {
   let camera: MovementCamera = upright();
   let strafe: [MovementAction; 1] = [MovementAction::Left];
 
-  // Off the ground, a move starting plays nothing.
+  // A move that starts off the ground plays nothing.
   let mut airborne: LoopFrame<GameFrame> = walk_frame(0, &strafe, WALK_CONTROL);
 
   airborne.state.ground = Some(GroundState::InAir);
@@ -145,13 +142,13 @@ fn plays_a_move_animation_as_a_move_starts_on_the_ground_once_until_it_ends() {
   let moved: MovementCamera = effects.apply(&camera, &walk_frame(2, &strafe, WALK_CONTROL), 0.5);
   let strength: f32 = WALK_CONTROL / 70.0;
 
-  // Half a second in, the motion has lifted the eye half a metre, at the push's share of all of it.
+  // Half a second in, the motion lifts the eye half a metre, scaled by the strength.
   assert!(
     (moved.position.y - camera.position.y - 0.5 * strength).abs() < 1e-4,
     "{moved:?}"
   );
 
-  // Played out after its second, it holds no more, and the move held on does not start it again.
+  // The motion ends after its second, and the held move does not restart it.
   effects.apply(&camera, &walk_frame(3, &strafe, WALK_CONTROL), 0.6);
   assert_eq!(
     effects.apply(&camera, &walk_frame(4, &strafe, WALK_CONTROL), FRAME),
@@ -181,12 +178,10 @@ fn tells_the_moves_a_frame_makes_in_order_opposite_keys_cancelling() {
   );
 }
 
-/// Returns an upright camera 1.6 m over the origin.
 fn upright() -> MovementCamera {
   MovementCamera::facing(Vec3::new(0.0, 1.6, 0.0), MovementHeading::default())
 }
 
-/// Creates the frame of `tick` with the actor walking on the ground, `held` keys held, pushed at `control` m/s².
 fn walk_frame(tick: u64, held: &[MovementAction], control: f32) -> LoopFrame<GameFrame> {
   let mut input: MovementInputState = MovementInputState::default();
 
@@ -226,7 +221,6 @@ fn walk_frame(tick: u64, held: &[MovementAction], control: f32) -> LoopFrame<Gam
   }
 }
 
-/// A motion of one second at 30 frames a second lifting the camera a metre a second, along its own up.
 fn raising_motion() -> AnmFile {
   let mut channels: [AnimationEnvelope; 6] = Default::default();
 

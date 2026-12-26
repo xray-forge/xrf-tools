@@ -1,13 +1,13 @@
 use serde::Serialize;
 use xrf_renderer_contract::RenderPassCost;
 
-/// One pass's GPU cost as agents read it, named with its unit, as [`RenderPassCost`] keeps it.
+/// GPU cost of a pass for agents, from [`RenderPassCost`].
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GamePassCostReading<'a> {
-  /// The pass, as the frame names it.
+  /// Name of the pass in the frame.
   pub(crate) name: &'a str,
-  /// Mean GPU milliseconds a frame over the report's span, a frame it did not run in counting nought.
+  /// Mean GPU milliseconds a frame over the report's span. A frame without the pass counts as zero.
   pub(crate) gpu_time_ms: f32,
 }
 

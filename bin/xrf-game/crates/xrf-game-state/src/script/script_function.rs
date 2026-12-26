@@ -5,20 +5,20 @@ use crate::script::before_hit_guards::BeforeHitGuard;
 use crate::script::movement_listeners::MovementListener;
 use crate::script::script_callbacks::{BinderUpdate, ScriptCallback};
 
-/// A function a script module defines, by the shape the game calls it with, so binding it to a hook checks its shape
-/// once at game start.
+/// Function defined by a script module, by the shape the game calls it with; binding it to a hook checks the shape once
+/// at game start.
 #[derive(Clone)]
 pub enum ScriptFunction {
   BeforeHit(Arc<BeforeHitGuard>),
-  /// A listener told the actor's jump or landing.
+  /// Listener of the actor's jumps and landings.
   Movement(Arc<MovementListener>),
   Callback(Arc<ScriptCallback>),
-  /// A binder class's update, bound to objects by the class's name.
+  /// Update of a binder class, bound to objects by the class name.
   Binder(Arc<BinderUpdate>),
 }
 
 impl ScriptFunction {
-  /// Returns the shape's name, for errors.
+  /// Returns the name of the shape, for errors.
   pub(crate) fn get_shape(&self) -> &'static str {
     match self {
       Self::BeforeHit(_) => "before-hit guard",

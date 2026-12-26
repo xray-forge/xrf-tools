@@ -3,18 +3,19 @@ use xrf_ltx::{Ltx, Section};
 
 use crate::import::definition_import_note::DefinitionImportNote;
 
-/// The sound lines of one firearm section being read, as `HUD_SOUND_COLLECTION_LAYERED::LoadSound` reads them: a line
-/// naming a section takes that section's `snd_1_layer`, `snd_2_layer` and on as its layers, and any other is its one
-/// layer. A layer's sounds are its key, then the key followed by 1, 2 and on.
+/// Import of a firearm section's sound lines, read as `HUD_SOUND_COLLECTION_LAYERED::LoadSound` does.
+///
+/// A line naming a section takes its layers from that section's `snd_1_layer`, `snd_2_layer` and so on. Any other line
+/// is a single layer. The sounds of a layer are at its key, then at the key followed by 1, 2 and so on.
 pub(crate) struct WeaponSoundImport<'a> {
-  /// The firearm section's name.
+  /// Name of the firearm section.
   pub(crate) name: &'a str,
   pub(crate) section: &'a Section,
   pub(crate) system: &'a Ltx,
 }
 
 impl WeaponSoundImport<'_> {
-  /// Each event's field and the key it is read from.
+  /// Field of each event and the key it is read from.
   const EVENTS: [(&'static str, &'static str); 25] = [
     ("draw", "snd_draw"),
     ("holster", "snd_holster"),
@@ -43,7 +44,7 @@ impl WeaponSoundImport<'_> {
     ("player.reload_jammed", "snd_reload_misfire_actor"),
   ];
 
-  /// Writes the firearm's `sounds`; nothing where it has none.
+  /// Writes the firearm's `sounds`, leaving out events without any.
   pub(crate) fn write(&self, weapon: &mut DefinitionWriter, notes: &mut Vec<DefinitionImportNote>) {
     weapon.start_part("sounds");
 
@@ -68,7 +69,7 @@ impl WeaponSoundImport<'_> {
     }
   }
 
-  /// Returns the layers of line `key`, each a list of sounds and their volumes; none empty.
+  /// Returns the non-empty layers of line `key`, each a list of sounds with their volumes.
   fn read_layers(&self, key: &str) -> Vec<Vec<(&str, f32)>> {
     let Some(line) = self.section.get(key) else {
       return Vec::new();
@@ -84,7 +85,7 @@ impl WeaponSoundImport<'_> {
     layers.into_iter().filter(|layer| !layer.is_empty()).collect()
   }
 
-  /// Reads `key` and each numbered key after it while `section` holds them, passing over lines naming no sound.
+  /// Reads `key` and the numbered keys after it until one is missing, skipping lines that name no sound.
   fn read_layer<'a>(section: &'a Section, key: &str) -> Vec<(&'a str, f32)> {
     let mut line: Option<&str> = section.get(key);
     let mut sounds: Vec<(&str, f32)> = Vec::new();
@@ -106,7 +107,7 @@ impl WeaponSoundImport<'_> {
     sounds
   }
 
-  /// Comma item `index` of `line`, trimmed.
+  /// Returns the trimmed item `index` of the comma-separated `line`.
   fn get_item(line: &str, index: usize) -> Option<&str> {
     line.split(',').nth(index).map(str::trim)
   }

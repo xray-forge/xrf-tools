@@ -12,9 +12,9 @@ use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
 use crate::panel::settings::devtools_setting_rows::DevtoolsSettingRows;
 use crate::panel::table::devtools_table_view::DevtoolsTableView;
 
-/// Audio panel: the audio settings as settings rows, read freshness and absence reasons, then collapsible sections for
-/// listener and voices (open initially), music and ambient channels, mixer with refusals and gains, and acoustics. It
-/// draws a game-filled `DevtoolsAudio` and holds only the setting being typed or dragged.
+/// Audio panel, drawn from a `DevtoolsAudio`: the audio settings, the read's age, then folding sections for listener
+/// and voices (open at first), music and ambient channels, mixer, and acoustics. It holds only the value being typed or
+/// dragged.
 #[derive(Debug, Default)]
 pub struct DevtoolsAudioPanel {
   audio: DevtoolsAudio,
@@ -25,7 +25,7 @@ impl DevtoolsAudioPanel {
   /// Key of the settings rows.
   const SETTINGS_ID: &'static str = "devtools_audio";
 
-  /// Track list choice returning to the level schedule, as `music set auto` does.
+  /// Entry of the track list that returns to the level's schedule, as `music set auto` does.
   const AUTO: &'static str = "auto";
 
   /// Returns the panel data for the game to fill.
@@ -33,7 +33,7 @@ impl DevtoolsAudioPanel {
     &mut self.audio
   }
 
-  /// Draws the audio settings as rows, asking each value set.
+  /// Draws the audio settings as rows and adds the values set to `asked`.
   fn show_settings(&mut self, ui: &mut egui::Ui, asked: &mut Vec<DevtoolsAudioRequest>) {
     let changes: Vec<DevtoolsSettingChange> = self.settings.show(ui, Self::SETTINGS_ID, &self.audio.settings);
 
@@ -51,12 +51,12 @@ impl DevtoolsAudioPanel {
     }
   }
 
-  /// Draws one label per line in `color`, wrapped at `width`, so long reasons never widen the panel.
+  /// Draws one label per line in `color`, wrapped at `width`, so that a long reason never widens the panel.
   fn show_wrapped(ui: &mut egui::Ui, lines: &[String], color: egui::Color32, width: f32) {
     let font: egui::FontId = egui::TextStyle::Monospace.resolve(ui.style());
 
     for line in lines {
-      // Laid out at the width here, as a wrapping label takes all the width a window sized to its content offers.
+      // Laid out here, since a wrapping label takes all the width that a window sized to its content offers.
       let galley = ui
         .ctx()
         .fonts_mut(|fonts| fonts.layout(line.clone(), font.clone(), color, width));
@@ -65,7 +65,7 @@ impl DevtoolsAudioPanel {
     }
   }
 
-  /// Measures the monospace width of short lines and tables, where long lines wrap.
+  /// Measures the monospace width of the short lines and tables, at which long lines wrap.
   fn measure_width(ui: &egui::Ui, audio: &DevtoolsAudio) -> f32 {
     let widest: usize = audio
       .listener
@@ -82,7 +82,7 @@ impl DevtoolsAudioPanel {
     DevtoolsMonospace::measure(ui, widest)
   }
 
-  /// Draws the game's sound read under the settings, returning a picked track request, if any.
+  /// Draws the game's sound read under the settings, and returns the request for a picked track, if any.
   fn show_read(&self, ui: &mut egui::Ui) -> Option<DevtoolsAudioRequest> {
     let audio: &DevtoolsAudio = &self.audio;
     let weak: egui::Color32 = ui.visuals().weak_text_color();
@@ -92,8 +92,8 @@ impl DevtoolsAudioPanel {
       ui.label(egui::RichText::new(answer).color(weak));
     }
 
-    // Short, and the only line under the settings then, so it never sets the width alone; the track's list still shows,
-    // drawn disabled under why.
+    // The reason is short and the only line under the settings, so it needs no wrapping. The track list still shows,
+    // disabled.
     if let Some(absent) = &audio.absent {
       ui.add(egui::Label::new(egui::RichText::new(absent).color(ui.visuals().warn_fg_color)).extend());
       DevtoolsSection::show(ui, "Music and ambient", false, |ui| {
@@ -141,8 +141,10 @@ impl DevtoolsAudioPanel {
     picked
   }
 
-  /// Draws the track list showing the manual pick, else "auto", which is offered first; disabled under the reason when
-  /// picking is unavailable, and above why the last pick was refused. Returns the clicked request.
+  /// Draws the track list with the manual pick or "auto", which is also its first entry, and returns the clicked
+  /// request.
+  ///
+  /// When no track can be picked, the list is disabled under the reason. A refused pick shows its reason below.
   fn show_track(ui: &mut egui::Ui, audio: &DevtoolsAudio) -> Option<DevtoolsAudioRequest> {
     if let Some(reason) = &audio.music_unavailable {
       ui.label(egui::RichText::new(reason).color(ui.visuals().weak_text_color()));
@@ -155,7 +157,7 @@ impl DevtoolsAudioPanel {
       .chain([Self::AUTO.len()])
       .max()
       .unwrap_or(0);
-    // As wide as its longest name and the list's arrow, so no name is cut.
+    // Wide enough for the longest name and the list's arrow.
     let width: f32 =
       DevtoolsMonospace::measure(ui, longest) + ui.spacing().icon_width + ui.spacing().button_padding.x * 2.0;
 

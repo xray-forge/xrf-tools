@@ -39,8 +39,8 @@ The field type gives the argument kind:
 Any argument also accepts these keys:
 
 - `usage = ".."` replaces the derived usage text, such as `<x> <y> <z>`.
-- `unlisted` hides a switch or a choice from the lists in `help <command>` and from completion. It still keeps its
-  position.
+- `unlisted` hides the values of a switch, a choice or a supplied list from `help <command>` and completion. The
+  argument keeps its position.
 
 A key on a kind it does not fit is refused.
 

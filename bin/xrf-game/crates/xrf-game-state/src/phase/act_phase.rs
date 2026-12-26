@@ -25,18 +25,17 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 use crate::state::level::game_nav_floor::GameNavFloor;
 
-/// The act phase as the writer of its channels: only its step holds one, so no other phase writes them.
+/// Writer token of the act phase's channels: only this phase's step holds one, so no other phase writes them.
 #[derive(Debug)]
 pub(crate) struct ActPhase {
   _private: (),
 }
 
 impl GameState {
-  /// Steps act `system`: each creature's use key acts on what it looks at; online props and creatures stand as
-  /// obstacles where the registry puts them; those off their feet fall, lie and get up; each mover moves as its intent
-  /// asks, facing its heading turned by its view, telling its steps and what it exerted, and the actor's jumps and
-  /// landings go to their listeners; or every holder's firearm takes the aim its intent gives and the commands its
-  /// requests give and fires, its events, shots and sounds handed on and its holder's fired and jammed callbacks fired.
+  /// Steps act `system`, as [`ActSystem`] describes each.
+  ///
+  /// Movement also calls the listeners of the actor's jumps and landings, and weapons the holders' fired and jammed
+  /// callbacks.
   pub(crate) fn step_act(&mut self, system: ActSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ActPhase = ActPhase { _private: () };
 
@@ -65,13 +64,13 @@ impl GameState {
         self.tell_movement(time.tick);
       }
       ActSystem::Weapons => {
-        // Taken from every creature asked, a holder or not, so none waits for hands its creature lacks.
+        // Taken from every creature, a holder or not, so no command waits for a weapon its creature lacks.
         let mut commands: OrderedMap<ObjectId, Vec<WeaponCommand>> =
           self.world.stores.take_requests(time.tick, |row| {
             (!row.weapon.is_empty()).then(|| std::mem::take(&mut row.weapon))
           });
 
-        // One off its feet lets its trigger go and does nothing else with its hands.
+        // A knocked-down holder releases its trigger and does nothing else with its weapon.
         for (id, _) in self.world.stores.knockdowns.iter() {
           if self.world.stores.weapons.holders.contains(id) {
             commands.insert(id, vec![WeaponCommand::Fire { is_down: false }]);
@@ -144,10 +143,11 @@ impl GameState {
     Ok(())
   }
 
-  /// Moves every mover as its intent asks, which it reads and never writes, in id order, the player's as a creature's;
-  /// one whose requests ask a launch leaves the ground by it. One with stamina is weighed first by what its owner
-  /// carries and wears and does what its stamina lets it, and what it exerted is told; one without is never tired. One
-  /// without an intent asks no move and faces where it does.
+  /// Moves every mover by its intent, in id order; the player is moved like any creature.
+  ///
+  /// A requested launch lifts its creature off the ground. For a mover with stamina, the carried load is updated first,
+  /// stamina and a limp limit the movement, and the exertion is reported; one without never tires. A mover without an
+  /// intent stays and keeps its heading.
   fn step_movers(&mut self, time: &LoopTime, phase: &ActPhase) -> XrfResult<()> {
     let launches: OrderedMap<ObjectId, Vec3> = self.world.stores.take_requests(time.tick, |row| {
       row.launch?;
@@ -231,7 +231,7 @@ impl GameState {
         )
       };
 
-      // A mover standing still steps to where it stood.
+      // A mover standing still steps to the same state, which leaves its row unchanged.
       mover.update_if_changed(|mover: &mut Mover| match &mut body {
         Some(body) => body.update_if_changed(|body: &mut CharacterBody| step(mover, Some(body))),
         None => step(mover, None),
@@ -245,7 +245,7 @@ impl GameState {
     Ok(())
   }
 
-  /// Where creature `id` faces: where its `intent` asks, or as its `body` or record stands with none.
+  /// Returns the heading of creature `id`: its `intent`'s, or that of its `body` or record without one.
   pub(crate) fn find_heading(
     intent: Option<&CreatureIntent>,
     body: Option<&CharacterBody>,
@@ -261,8 +261,9 @@ impl GameState {
     }
   }
 
-  /// `id`'s view, its pitch first held so the eye's never passes vertical over `heading`, as a kick past the camera's
-  /// limit is lost; none for a creature without one.
+  /// Returns the view of `id`, or the default for a creature without one.
+  ///
+  /// Its pitch is first clamped so the eye never passes the vertical over `heading`; a kick past the limit is lost.
   fn hold_look(views: &mut Store<ViewState, Online>, id: ObjectId, heading: MovementHeading, tick: u64) -> ViewState {
     let Some(mut view): Option<RowMut<'_, ViewState>> = views.get_mut(id, tick) else {
       return ViewState::default();
@@ -279,9 +280,10 @@ impl GameState {
     *view
   }
 
-  /// How `mover` moves its `body` and aims as the weapons read it: walking at its speed along the ground, flying at
-  /// none, crouched in either crouch, moving fast unless `intent` holds the slow-walk key or it leans, and aiming where
-  /// the intent aims or else from the eye along its view, as `CActor::g_fireParams` aims a first-person shot.
+  /// Returns the movement and aim of a shooter as weapons read them.
+  ///
+  /// Speed is the walking speed, and zero in flight. A creature moves fast unless it holds the slow-walk key or leans.
+  /// It aims where the intent aims, or else from the eye along the view, as `CActor::g_fireParams` does.
   pub(crate) fn find_shooter(mover: &Mover, body: &CharacterBody, intent: &CreatureIntent) -> WeaponShooter {
     let walk: &WalkState = body.get_walk();
     let is_walking: bool = mover.get_mode() == MovementMode::Walk;

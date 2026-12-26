@@ -1,9 +1,10 @@
 use xrf_game_devtools::DevtoolsProcessMemory;
 
-/// Process memory as the system counts it. On Windows: private commit (Task Manager's "Commit size"), which leaks grow
-/// regardless of paging, and private working set (Task Manager's "Memory"), which follows paging. Side by side they
-/// tell growth from paging. On macOS: the physical footprint alone (Activity Monitor's "Memory"), which leaks grow as
-/// well, since it counts compressed and swapped pages.
+/// Process memory as the system counts it.
+///
+/// On Windows these are the private commit (Task Manager's "Commit size"), which leaks grow regardless of paging, and
+/// the private working set (its "Memory"), which follows paging. On macOS it is only the physical footprint (Activity
+/// Monitor's "Memory"), which leaks also grow, because it counts compressed and swapped pages.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct GameProcessMemory {
   /// Private committed bytes; the physical footprint on macOS.
@@ -13,8 +14,13 @@ pub(crate) struct GameProcessMemory {
 }
 
 impl GameProcessMemory {
-  /// Reads the process memory from Windows, or why not. The private working set needs the second extended counters
-  /// form; on older Windows only the commit is read.
+  /// Reads the process memory from Windows.
+  ///
+  /// The private working set needs the second extended counters form; older Windows reports only the commit.
+  ///
+  /// # Errors
+  ///
+  /// Returns the system's reason when the counters cannot be read.
   #[cfg(windows)]
   #[expect(unsafe_code, reason = "reads the process's own memory counters through Win32")]
   pub(crate) fn read() -> Result<Self, String> {
@@ -26,8 +32,8 @@ impl GameProcessMemory {
     let mut counters: PROCESS_MEMORY_COUNTERS_EX2 = PROCESS_MEMORY_COUNTERS_EX2::default();
 
     // SAFETY: the current process's pseudo-handle is always valid and needs no closing, and `counters` is a live,
-    // writable `PROCESS_MEMORY_COUNTERS_EX2` of the size given,
-    // which begins with the plain layout the call is typed by.
+    // writable `PROCESS_MEMORY_COUNTERS_EX2` of the size given, which begins with the plain layout the call is typed
+    // by.
     let asked: windows::core::Result<()> = unsafe {
       GetProcessMemoryInfo(
         GetCurrentProcess(),
@@ -37,7 +43,7 @@ impl GameProcessMemory {
     };
 
     if asked.is_ok() {
-      // The call writes how much of the counters it filled; an older system may fill the first form alone.
+      // The call writes the size it filled; an older system may fill only the first form.
       let is_filled: bool = counters.cb as usize >= size_of::<PROCESS_MEMORY_COUNTERS_EX2>();
 
       return Ok(Self {
@@ -64,8 +70,14 @@ impl GameProcessMemory {
     })
   }
 
-  /// Reads the process's physical footprint from macOS, or why not. No working set is read: macOS's resident size
-  /// counts shared pages too, so it is no part of the footprint.
+  /// Reads the process's physical footprint from macOS.
+  ///
+  /// The working set stays unread, because macOS's resident size also counts shared pages and is no part of the
+  /// footprint.
+  ///
+  /// # Errors
+  ///
+  /// Returns the system's reason when the usage cannot be read.
   #[cfg(target_os = "macos")]
   #[expect(unsafe_code, reason = "reads the process's own resource usage through libproc")]
   pub(crate) fn read() -> Result<Self, String> {
@@ -86,8 +98,7 @@ impl GameProcessMemory {
       return Err(std::io::Error::last_os_error().to_string());
     }
 
-    // SAFETY: every field is an integer or bytes, for which the zeros it began as are valid, as is whatever was
-    // written.
+    // SAFETY: every field is an integer or bytes, for which both the initial zeros and any written value are valid.
     let usage: libc::rusage_info_v0 = unsafe { usage.assume_init() };
 
     Ok(Self {
@@ -96,7 +107,7 @@ impl GameProcessMemory {
     })
   }
 
-  /// Not available on these systems.
+  /// Returns an error, because these systems have no reader yet.
   #[cfg(not(any(windows, target_os = "macos")))]
   pub(crate) fn read() -> Result<Self, String> {
     // todo: read the process's private memory on Linux (`/proc/self/status`'s `RssAnon` and `VmSwap`), so the readout

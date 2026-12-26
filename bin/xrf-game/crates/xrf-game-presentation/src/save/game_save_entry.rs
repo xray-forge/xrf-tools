@@ -3,8 +3,7 @@ use xrf_game_save::SaveListing;
 
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
 
-/// A save as the saves window lists it: its listing and its thumbnail decoded, `None` for a save with none or whose
-/// thumbnail did not decode.
+/// Row of the saves window: a save's listing and its decoded thumbnail, `None` when missing or broken.
 #[derive(Debug)]
 pub(crate) struct GameSaveEntry {
   pub(crate) listing: SaveListing,
@@ -12,8 +11,7 @@ pub(crate) struct GameSaveEntry {
 }
 
 impl From<SaveListing> for GameSaveEntry {
-  /// Makes the entry of `listing`, with its thumbnail decoded where it has one that decodes; one that does not is
-  /// logged and left out, its row still listed.
+  /// Creates the entry of `listing`. A thumbnail that does not decode is logged and left out.
   fn from(listing: SaveListing) -> Self {
     let thumbnail: Option<OverlayImage> = match &listing.summary {
       Ok(summary) if !summary.thumbnail.is_empty() => GameSaveThumbnail::decode(&summary.thumbnail)

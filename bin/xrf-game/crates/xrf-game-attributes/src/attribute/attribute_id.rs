@@ -5,15 +5,15 @@ use xrf_game_definition::{DefinitionValue, DefinitionValueType};
 
 use crate::attribute::attribute_registry::AttributeRegistry;
 
-/// A named condition value of creatures, Unreal's `FGameplayAttribute`: an index into the game's `AttributeRegistry`,
-/// the built-in ones fixed below in the registry's order and any a tree declares after them. The index holds only
-/// within one game: a save names the attribute by its registry name.
+/// Id of an attribute of creatures, like Unreal's `FGameplayAttribute`: its index in the game's `AttributeRegistry`.
+///
+/// The built-in attributes have the fixed indices below, and those a tree declares follow. The index holds only within
+/// one game, so a save uses the name of the attribute.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct AttributeId(u16);
 
 impl Archived for AttributeId {
-  /// Writes its registry name to a save, and its index at its own width to the digest, as digests have always taken
-  /// it.
+  /// Writes the registry name to a save, and the index to the digest.
   fn write<W: StateWriter>(&self, writer: &mut W) {
     match writer.is_digest() {
       true => writer.write_u16(self.0),
@@ -31,7 +31,7 @@ impl Archived for AttributeId {
 }
 
 impl Serialize for AttributeId {
-  /// Writes a built-in attribute by its name, as definition files do, and one scripts declared by its number.
+  /// Writes a built-in attribute by its name, as definition files do, and one declared by scripts by its number.
   fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
     match AttributeRegistry::list_choices().get(self.get_index()) {
       Some(choice) => serializer.serialize_str(choice.name),
@@ -57,33 +57,33 @@ impl DefinitionValue for AttributeId {
 }
 
 impl AttributeId {
-  /// The key space attributes are saved by.
+  /// Key space under which attributes are saved.
   pub const SPACE: &'static str = "attributes";
 
-  /// How fed a creature is, 0 to 1 (xray16: `m_fSatiety`).
+  /// Satiety of a creature, from 0 to 1 (xray16: `m_fSatiety`).
   pub const SATIETY: Self = Self(0);
-  /// The radiation a creature holds, 0 to 1 (xray16: `m_fRadiation`).
+  /// Radiation that a creature holds, from 0 to 1 (xray16: `m_fRadiation`).
   pub const RADIATION: Self = Self(1);
-  /// How drunk a creature is, 0 to 1 (xray16: `m_fAlcohol`).
+  /// Drunkenness of a creature, from 0 to 1 (xray16: `m_fAlcohol`).
   pub const ALCOHOL: Self = Self(2);
-  /// Health, kept by health in the creature's record.
+  /// Health, which the health system keeps in the creature's record.
   pub const HEALTH: Self = Self(3);
-  /// Stamina (xray16: power), kept by vitals in the creature's stamina row.
+  /// Stamina (xray16: power), which vitals keeps in the creature's stamina row.
   pub const POWER: Self = Self(4);
-  /// The creature's open wounds, kept by health; an instant change closes each kind of each by its size
-  /// (`wounds_heal_perc`, which `CWound::Incarnation` takes as a size, not a share).
+  /// Open wounds, which the health system keeps. An instant change closes each hit kind of each wound by its size.
+  /// X-Ray's `CWound::Incarnation` likewise takes `wounds_heal_perc` as a size and not a share.
   pub const WOUNDS: Self = Self(5);
-  /// Health regained a game second (xray16: `m_fV_HealthRestore`).
+  /// Health regained in a game second (xray16: `m_fV_HealthRestore`).
   pub const HEALTH_RESTORE: Self = Self(6);
-  /// Size each kind of wound closes by a game second (xray16: `m_fV_WoundIncarnation`).
+  /// Size by which each hit kind of a wound closes in a game second (xray16: `m_fV_WoundIncarnation`).
   pub const WOUNDS_HEALING: Self = Self(7);
-  /// Stamina restored a game second at full satiety (xray16: `m_fV_SatietyPower`).
+  /// Stamina restored in a game second at full satiety (xray16: `m_fV_SatietyPower`).
   pub const POWER_RESTORE: Self = Self(8);
-  /// Radiation lost a game second (xray16: `m_fV_Radiation`).
+  /// Radiation lost in a game second (xray16: `m_fV_Radiation`).
   pub const RADIATION_DECAY: Self = Self(9);
-  /// Kilograms added to both carry limits (xray16: `BoostMaxWeight`).
+  /// Weight added to both carry limits, in kilograms (xray16: `BoostMaxWeight`).
   pub const CARRY_WEIGHT: Self = Self(10);
-  /// The factor each hit kind's power is taken by (xray16: `CHitImmunity`, less `m_fBoost*Immunity`).
+  /// Factors on the power of each hit kind (xray16: `CHitImmunity`, less `m_fBoost*Immunity`).
   pub const IMMUNITY_BURN: Self = Self(11);
   pub const IMMUNITY_SHOCK: Self = Self(12);
   pub const IMMUNITY_RADIATION: Self = Self(13);
@@ -93,17 +93,18 @@ impl AttributeId {
   pub const IMMUNITY_STRIKE: Self = Self(17);
   pub const IMMUNITY_FIRE_WOUND: Self = Self(18);
   pub const IMMUNITY_WOUND: Self = Self(19);
-  /// What zones' harm of a kind is lessened by (xray16: `m_fBoost*Protection`); no zone reads them yet.
+  /// Reductions of the power of a zone's hits by kind (xray16: `m_fBoost*Protection`). The health system takes the
+  /// first off radiation hits, and nothing reads the other two yet.
   pub const PROTECTION_RADIATION: Self = Self(20);
   pub const PROTECTION_TELEPATIC: Self = Self(21);
   pub const PROTECTION_CHEMICAL_BURN: Self = Self(22);
 
-  /// The attribute at `index` in its registry.
+  /// Creates the id of the attribute at `index` of its registry.
   pub(crate) const fn new(index: u16) -> Self {
     Self(index)
   }
 
-  /// Returns its index in its registry.
+  /// Returns the index in its registry.
   pub fn get_index(self) -> usize {
     usize::from(self.0)
   }

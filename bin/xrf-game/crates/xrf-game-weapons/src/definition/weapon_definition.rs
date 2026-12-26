@@ -17,44 +17,44 @@ use crate::definition::weapon_sounds::WeaponSounds;
 use crate::definition::weapon_wear::WeaponWear;
 use crate::definition::weapon_zoom_recoil_definition::WeaponZoomRecoilDefinition;
 
-/// A firearm: how it fires, loads and wears, which addons it takes, and what is seen and heard of it.
+/// Firearm: its loading, firing, wear, addons, first-person look and sounds.
 #[derive(Clone, Debug, Definition, PartialEq)]
 #[definition(kind = WeaponDefinitionKind)]
 pub struct WeaponDefinition {
-  /// How it loads and moves.
+  /// Way the weapon loads and moves.
   pub kind: WeaponKind,
-  /// The ammo it takes, the first what a new one is loaded with.
+  /// Ammo the weapon takes. A new weapon is loaded with the first.
   pub ammo: Vec<DefinitionReference<AmmoKind>>,
-  /// Rounds it holds when full.
+  /// Rounds in a full magazine.
   #[field(min = 1)]
   pub magazine_size: u16,
-  /// How fast it fires, and in which modes.
+  /// Fire rate and fire modes.
   pub fire: WeaponFire,
-  /// How it is loaded.
+  /// Reloading.
   pub reload: WeaponReload,
-  /// How its bullets fly and hit.
+  /// Flight and hit values of the bullets.
   pub bullet: WeaponBullet,
-  /// How wide its shots scatter.
+  /// Dispersion of the shots.
   pub dispersion: WeaponDispersionDefinition,
-  /// How its shots move the view from the hip.
+  /// View recoil from the hip.
   pub recoil: WeaponRecoilDefinition,
-  /// How that differs down the sights.
+  /// View recoil values that differ while aiming.
   pub zoom_recoil: WeaponZoomRecoilDefinition,
-  /// How it jams as it wears.
+  /// Jamming as the weapon wears.
   pub misfire: WeaponMisfire,
-  /// What its shots wear off it.
+  /// Condition lost by the shots.
   pub wear: WeaponWear,
-  /// The addons it takes.
+  /// Addons the weapon takes.
   pub addons: WeaponAddonsDefinition,
-  /// How it is drawn in the player's hands.
+  /// First-person look in the player's hands.
   pub hud: DefinitionReference<WeaponHudKind>,
-  /// How much of the view the player sees it and the hands through, from top to bottom.
+  /// Vertical field of view of the hands and the weapon.
   #[field(default = 37.35, above = 0, below = 180, unit = "degrees")]
   pub hud_field_of_view: f32,
-  /// How it is aimed down its sights.
+  /// Aiming down the sights.
   pub aim: WeaponAim,
-  /// What a shot leaves at its muzzle.
+  /// Flame, smoke and flash of a shot.
   pub muzzle: WeaponMuzzle,
-  /// What it sounds like.
+  /// Sounds of the weapon.
   pub sounds: WeaponSounds,
 }

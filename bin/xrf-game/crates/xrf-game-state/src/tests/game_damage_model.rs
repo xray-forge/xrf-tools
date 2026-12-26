@@ -1,5 +1,4 @@
-//! The damage model the state answers of a creature: what weighs its hits,
-//! in the outfit and helmet its inventory has it wear.
+//! A creature's damage model includes the outfit and helmet it wears.
 
 use xrf_game_health::{CreatureDamageModel, HealthConfigs, RankImmunity};
 use xrf_game_inventory::{InventoryConfig, InventoryMut, ItemPlace};
@@ -12,7 +11,6 @@ use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 
-/// An outfit for the stalker every fixture creature is.
 const DEFINITIONS: &str = "\
 [item.vest_outfit]
 class = E_STLK

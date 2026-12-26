@@ -10,25 +10,26 @@ use crate::play::game_level_distance::GameLevelDistance;
 use crate::play::game_level_distances::GameLevelDistances;
 use crate::play::game_level_streaming_band::GameLevelStreamingBand;
 
-/// Chooses the levels kept loaded beside the one played and how urgently each streams in, by the player's path along
-/// the game graph to the nearest changer leading to each, as World Partition streams cells by their distance to a
-/// streaming source. With preloading on (`GameStreamingSettings`), a level whose changer comes within the preload range
-/// is preloaded, the nearest [`Self::MOST_PRELOADED_LEVELS`] at most, and let go once its changer lies past
-/// [`Self::UNLOAD_SCALE`] times the range or nearer ones take its place; off, it preloads none and lets go of those it
-/// did. Nearer, sooner. The levels are chosen once for each vertex the player stands nearest, in one search.
+/// Chooses the levels to preload and their streaming priority by the player's path to their changers.
+///
+/// With preloading on (`GameStreamingSettings`), a level is preloaded once its changer is within the preload range, for
+/// at most the nearest [`Self::MOST_PRELOADED_LEVELS`]. It is unloaded once its changer is past [`Self::UNLOAD_SCALE`]
+/// times the range or nearer levels replace it.
+///
+/// The choice is made once per graph vertex the player is nearest to.
 pub(crate) struct GameLevelStreamingPolicy {
   graph: Arc<GameGraph>,
-  /// The vertex the player stood nearest when levels were last chosen; `None` before, or once asked to choose again.
+  /// Vertex the player was nearest to at the last choice; `None` forces a new choice.
   vertex: Option<GameVertexId>,
-  /// Whether levels are preloaded by the player's path to their changers.
+  /// Whether levels are preloaded.
   is_preloading: bool,
-  /// Meters of path to a level's changer within which it is preloaded.
+  /// Longest path to a changer at which its level is preloaded, in metres.
   preload_range: f32,
 }
 
 impl GameLevelStreamingPolicy {
-  /// The shares of the preload range within which a level's loads take each priority, nearest first; past the range a
-  /// level keeps the priority of one only kept loaded.
+  /// Priority bands of the preload range, nearest first. Past the range, a level has the priority of one only kept
+  /// loaded.
   const BANDS: [GameLevelStreamingBand; 3] = [
     GameLevelStreamingBand {
       share: 1.0 / 6.0,
@@ -43,15 +44,16 @@ impl GameLevelStreamingPolicy {
       priority: StreamingPriority::Normal,
     },
   ];
-  /// How many times the preload range a level's changer may lie before the level is let go, so a player walking at
-  /// the edge of the range does not load and unload the level over and over.
+  /// Multiple of the preload range at which a level is unloaded, so walking along the range's edge does not reload it
+  /// repeatedly.
   pub(crate) const UNLOAD_SCALE: f32 = 1.5;
-  /// The most levels preloaded at once beside the one played, so a level of a graph joined in a chain holds both its
-  /// neighbours. With the one played, three levels are then in use, which the streaming pools, sized for two levels and
-  /// a margin, let pass their size rather than evict (`RenderStreamingPools`).
+  /// Most levels preloaded beside the played one, enough for both neighbours in a chain of levels.
+  ///
+  /// With three levels in use, the streaming pools, sized for two and a margin, exceed their size rather than evict
+  /// (`RenderStreamingPools`).
   pub(crate) const MOST_PRELOADED_LEVELS: usize = 2;
 
-  /// Chooses levels over `graph` as `settings` say.
+  /// Creates the policy over `graph` with `settings`.
   pub(crate) fn new(graph: Arc<GameGraph>, settings: &GameStreamingSettings) -> Self {
     let mut policy: Self = Self {
       graph,
@@ -65,15 +67,17 @@ impl GameLevelStreamingPolicy {
     policy
   }
 
-  /// Chooses levels as `settings` say from the next frame, wherever the player stands.
+  /// Applies `settings` and chooses again on the next frame.
   pub(crate) fn set_settings(&mut self, settings: &GameStreamingSettings) {
     self.is_preloading = settings.is_preloading;
     self.preload_range = settings.preload_range as f32;
     self.vertex = None;
   }
 
-  /// Chooses the levels within reach of where `frame` stands the player; `Some` only once the player stands nearest
-  /// another vertex than when levels were last chosen, or after [`Self::choose_again`].
+  /// Returns the levels within reach of the player in `frame`, or `None` while the player stays nearest to the same
+  /// vertex.
+  ///
+  /// [`Self::choose_again`] forces an answer.
   pub(crate) fn choose(&mut self, frame: &GameFrame) -> Option<GameLevelDistances> {
     let vertex: GameVertexId = self.graph.find_nearest_on_level(frame.graph_level?, frame.feet)?;
 
@@ -98,13 +102,12 @@ impl GameLevelStreamingPolicy {
     })
   }
 
-  /// Chooses the levels afresh on the next frame, wherever the player stands.
+  /// Makes the next frame choose again.
   pub(crate) fn choose_again(&mut self) {
     self.vertex = None;
   }
 
-  /// Lists the levels of `distances` to preload: with preloading on, the nearest [`Self::MOST_PRELOADED_LEVELS`] whose
-  /// changers lie within the preload range.
+  /// Lists the levels of `distances` to preload, at most the nearest [`Self::MOST_PRELOADED_LEVELS`] within the range.
   pub(crate) fn list_wanted<'d>(&self, distances: &'d GameLevelDistances) -> impl Iterator<Item = &'d str> {
     let range: f32 = self.preload_range;
 
@@ -120,8 +123,9 @@ impl GameLevelStreamingPolicy {
       .map(|level| level.name.as_str())
   }
 
-  /// Returns whether level `name`, preloaded by the policy, stays so by `distances`: preloading on, its changer within
-  /// [`Self::UNLOAD_SCALE`] times the range, and no more than [`Self::MOST_PRELOADED_LEVELS`] minus one levels nearer.
+  /// Returns whether the policy keeps the preloaded level `name` under `distances`.
+  ///
+  /// `distances` must reach [`Self::UNLOAD_SCALE`] times the range, as [`Self::choose`] returns them.
   pub(crate) fn is_kept(&self, distances: &GameLevelDistances, name: &str) -> bool {
     self.is_preloading
       && distances
@@ -129,8 +133,9 @@ impl GameLevelStreamingPolicy {
         .is_some_and(|rank| rank < Self::MOST_PRELOADED_LEVELS)
   }
 
-  /// Returns the priority of the band holding `distance`, a path to a level's nearest changer; the priority of a level
-  /// only kept loaded past the preload range or with no path.
+  /// Returns the priority of the band that contains `distance`.
+  ///
+  /// A level past the range or without a path has the priority of one only kept loaded.
   pub(crate) fn prioritize(&self, distance: Option<f32>) -> StreamingPriority {
     distance
       .and_then(|distance| {

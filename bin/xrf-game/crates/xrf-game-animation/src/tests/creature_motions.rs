@@ -20,28 +20,22 @@ use crate::motion::motion_lead::MotionLead;
 use crate::state::animation_stores::AnimationStores;
 use crate::tests::fixture_motions::FixtureMotions;
 
-/// The loop's step.
 const STEP: Duration = Duration::from_millis(10);
 
-/// Level the test creatures stand on.
 const LEVEL: u8 = 1;
 
-/// A stalker's gait: walking at 1.1 m/s, running at 3.
 const STALKER: CreatureGait = CreatureGait {
   walk_speed: 1.1,
   run_speed: 3.0,
 };
 
-/// A dog's gait: walking at 1.45 m/s, running at 6.5.
 const DOG: CreatureGait = CreatureGait {
   walk_speed: 1.45,
   run_speed: 6.5,
 };
 
-/// The game's seed.
 const SEED: u64 = 7;
 
-/// Motions of stalker, bandit and dog sections, only the stalker's naming death motions, two.
 fn motions() -> FixtureMotions {
   FixtureMotions {
     config: AnimationConfig {
@@ -60,7 +54,6 @@ fn motions() -> FixtureMotions {
   }
 }
 
-/// Creates an online living creature of `section` and `class` at the origin.
 fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId {
   let id: ObjectId = objects
     .create(
@@ -86,12 +79,10 @@ fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId
   id
 }
 
-/// Steps `motions` over `objects` on `tick`, handing it what the registry did first.
 fn step(motions: &mut FixtureMotions, objects: &mut ObjectRegistry, tick: u64) {
   step_led(motions, objects, tick, None);
 }
 
-/// As [`step`], every creature playing what `lead` asks.
 fn step_led(motions: &mut FixtureMotions, objects: &mut ObjectRegistry, tick: u64, lead: Option<&MotionLead>) {
   motions.stores.forget(&objects.take_lifecycle(), tick);
   CreatureMotions::step(
@@ -110,7 +101,6 @@ fn step_led(motions: &mut FixtureMotions, objects: &mut ObjectRegistry, tick: u6
   );
 }
 
-/// Steps `id` going at `speed` metres a second from tick `from` for `ticks`, and returns its motion.
 fn walk(
   motions: &mut FixtureMotions,
   objects: &mut ObjectRegistry,
@@ -130,7 +120,6 @@ fn walk(
   motions.get_motion(id).expect("a motion").clone()
 }
 
-/// Kills `id`, as a hit taking its health to the last chance does.
 fn kill(objects: &mut ObjectRegistry, id: ObjectId) {
   objects.set_creature(id, ObjectCreature { health: 0.0 });
 }
@@ -271,7 +260,7 @@ fn plays_a_monster_at_its_speed_over_its_sections() {
   let stalker: (CreatureCycle, f32) = CreatureMotions::choose_cycle(CreatureKind::Stalker, &STALKER, 2.5);
 
   assert_eq!(walking, (CreatureCycle::Walk, 1.0));
-  // A fifth of its walking speed plays half again as fast.
+  // The dog moves at a fifth of its walking speed, so its rate is 0.2 plus 0.5.
   assert_eq!(slow.0, CreatureCycle::Walk);
   assert!((slow.1 - 0.7).abs() < 1e-6, "{slow:?}");
   assert_eq!(running.0, CreatureCycle::Run);

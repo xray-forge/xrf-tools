@@ -21,13 +21,12 @@ impl GameExit {
     Self { code: status.code() }
   }
 
-  /// Returns whether the game refused its command line before anything of a run started
-  /// ([`GameLaunch::USAGE_EXIT_CODE`]).
+  /// Returns whether the game refused its command line before starting a run ([`GameLaunch::USAGE_EXIT_CODE`]).
   pub(crate) fn is_start_refused(self) -> bool {
     self.code == Some(i32::from(GameLaunch::USAGE_EXIT_CODE))
   }
 
-  /// Waits up to `within` for `child` to exit, polling, returning how; `None` if it still runs then.
+  /// Polls `child` for up to `within` and returns its exit; `None` if it still runs.
   ///
   /// # Errors
   ///
@@ -50,8 +49,7 @@ impl GameExit {
 }
 
 impl fmt::Display for GameExit {
-  /// Formats `exit code 101` for an unwound panic; Windows statuses above `i32::MAX`, such as an abort's `0xC0000409`,
-  /// in hexadecimal.
+  /// Formats as `exit code 101`; Windows statuses above `i32::MAX`, such as an abort's `0xC0000409`, are hexadecimal.
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     match self.code {
       Some(code) if code < 0 => write!(formatter, "exit code {:#010X}", u32::from_ne_bytes(code.to_ne_bytes())),

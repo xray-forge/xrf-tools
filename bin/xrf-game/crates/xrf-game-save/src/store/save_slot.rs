@@ -5,27 +5,28 @@ use xrf_fs::HostFileName;
 
 use crate::store::save_name::SaveName;
 
-/// Where a save is kept: its file's name without the extension, an id of the store's that the player never types. A
-/// slot the store makes is portable to every host, whatever the save's [`SaveName`]: lowercase ASCII letters, digits,
-/// `-` and `_`, so no file system refuses it, folds its case into another's or spells it otherwise on a listing.
+/// File name of a save without its extension, chosen by the store and never typed by the player.
+///
+/// A slot made from a [`SaveName`] uses lowercase ASCII letters, digits, `-` and `_`, so every file system accepts it
+/// and no two slots differ by case alone.
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct SaveSlot(HostFileName);
 
 impl SaveSlot {
-  /// Longest slot made from a name, in bytes, before a number setting it apart from another.
+  /// Longest slot made from a name, in bytes, without the number that makes it unique.
   pub const MAX_LEN: usize = 40;
 
-  /// The slot of quick-save `number`, counted from 1.
+  /// Creates the slot of quick-save `number`, counted from 1.
   pub fn quick(number: usize) -> Self {
     Self(HostFileName::new(&format!("quicksave_{number}"), "Quick-save slot").unwrap_or_else(|_| unreachable!()))
   }
 
-  /// Validates the slot a file in the saves directory is named by.
+  /// Creates the slot of a file in the saves directory.
   ///
   /// # Errors
   ///
-  /// When it is not one file name, as [`HostFileName::new`] refuses, or starts with a dot, as a staged write's hidden
-  /// sibling does.
+  /// Returns an error when `slot` is not a single file name ([`HostFileName::new`]) or starts with a dot, as a staged
+  /// file does.
   pub fn new(slot: &str) -> XrfResult<Self> {
     if slot.starts_with('.') {
       return Err(XrfError::invalid(format!(
@@ -36,9 +37,10 @@ impl SaveSlot {
     Ok(Self(HostFileName::new(slot, "Save slot")?))
   }
 
-  /// Makes the slot a save named `name` is first offered: its letters and digits lowercased, every other run of
-  /// characters one `_`, cut to [`Self::MAX_LEN`]; `save` when that leaves nothing, or a name Windows keeps for a
-  /// device.
+  /// Creates the first slot to try for a save named `name`.
+  ///
+  /// Letters and digits are lowercased, any other run of characters becomes one `_`, and the result is cut to
+  /// [`Self::MAX_LEN`]. An empty result becomes `save`, and a device name reserved by Windows gets the prefix `save_`.
   pub fn from_name(name: &SaveName) -> Self {
     let mut slot: String = String::with_capacity(Self::MAX_LEN);
 
@@ -62,12 +64,12 @@ impl SaveSlot {
     Self::new(slot).unwrap_or_else(|_| Self::new(&format!("save_{slot}")).unwrap_or_else(|_| unreachable!()))
   }
 
-  /// The same slot set apart by `number`, as `name_2`, for a name whose first slot is taken.
+  /// Returns this slot with `number` appended, as in `name_2`, for a slot that is taken.
   pub fn with_number(&self, number: usize) -> Self {
     Self::new(&format!("{}_{number}", self.as_str())).unwrap_or_else(|_| unreachable!())
   }
 
-  /// Whether quick-saves rotate over it, so no named save is kept there.
+  /// Returns whether the slot belongs to the quick-save rotation, so no named save may use it.
   pub fn is_quick(&self) -> bool {
     self
       .as_str()
@@ -79,7 +81,7 @@ impl SaveSlot {
     self.0.as_str()
   }
 
-  /// Its file's name with `extension`.
+  /// Returns the file name with `extension`.
   pub(crate) fn with_extension(&self, extension: &str) -> HostFileName {
     self.0.with_extension(extension)
   }

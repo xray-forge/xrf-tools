@@ -6,14 +6,13 @@ use xrf_game_state::GameState;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::save::file::game_save_context::GameSaveContext;
 
-/// The running game's simulation lent to one line of the server's commands: its loop, the A-Life history it keeps
-/// beside it and the session's context its saves are written in (`GameSimulation::lend_console`).
+/// Running game lent to one console line.
 #[derive(Clone, Copy)]
 pub struct GameServerGame<'a> {
-  /// Running game loop, which commands are sent to and reads are asked of.
+  /// Running game loop, which takes commands and answers reads.
   pub game_loop: &'a GameLoop<GameState>,
-  /// A-Life events the simulation took from the loop since the game began.
+  /// A-Life events taken from the loop since the game began.
   pub alife_history: &'a GameAlifeHistory,
-  /// The session's context a save of it is written in.
+  /// Session context the game's saves are written with.
   pub save_context: &'a Arc<GameSaveContext>,
 }

@@ -1,7 +1,8 @@
 use crate::stores::offline_policy::OfflinePolicy;
 
-/// The policy of state an object keeps while offline: its rows outlive going offline and end only at its release.
-/// Every row is saved either way.
+/// Policy of state that an object keeps while offline: its rows end only when it is released.
+///
+/// Rows are saved under either policy.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Persistent;
 

@@ -1,11 +1,11 @@
 use crate::definition::hud_motion_definition::HudMotionDefinition;
 
-/// One motion a weapon's hud gives, by what plays it.
+/// Motion of a weapon's hud, with its alias and its field.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct WeaponHudMotion<'a> {
-  /// The alias a weapon state plays it by, the `anm_*` key X-Ray names it by in a hud section.
+  /// Alias a weapon state plays the motion by, the `anm_*` key of an X-Ray hud section.
   pub(crate) alias: &'static str,
-  /// The field of a hud's `motions` it is written as.
+  /// Field of the hud's `motions` that holds it.
   pub(crate) field: &'static str,
   pub(crate) motion: &'a HudMotionDefinition,
 }

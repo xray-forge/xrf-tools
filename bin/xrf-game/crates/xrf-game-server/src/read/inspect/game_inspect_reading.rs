@@ -9,13 +9,11 @@ use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_stimulus_reading::GameInspectStimulusReading;
 
-/// Inspected object as agents read it: identity, position in engine space, spawn angles in degrees, bounded relations,
-/// and schedule and concern rows. A view because the objects crate has no serde, keeps angles in radians and names
-/// kinds by Rust variant.
+/// Inspected object as agents read it. Positions are in engine space.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameInspectReading<'a> {
-  /// Id as `inspect` takes it.
+  /// Id, as `inspect` takes it.
   pub(crate) id: u64,
   /// Registry slot.
   pub(crate) slot: u32,
@@ -63,11 +61,11 @@ pub struct GameInspectReading<'a> {
   pub(crate) schedule_updated_tick: Option<u64>,
   /// Creature health from its record; null for a non-creature.
   pub(crate) health: Option<f32>,
-  /// What weighs the creature's hits; null for an object hits do not harm.
+  /// Damage model of a creature; null for an object without one.
   pub(crate) damage_model: Option<GameInspectDamageModelReading<'a>>,
-  /// What the creature remembers, the newest first; null for an object with no memory.
+  /// Memory of a creature, newest first; null for an object without one.
   pub(crate) memory: Option<Vec<GameInspectStimulusReading<'a>>>,
-  /// The cycle a walking creature plays; null for an object that does not walk.
+  /// Cycle of a walking creature; null for an object that does not walk.
   pub(crate) motion: Option<GameInspectMotionReading<'a>>,
   /// Trader profile; null for a non-trader.
   pub(crate) profile: Option<&'a str>,
@@ -77,17 +75,17 @@ pub struct GameInspectReading<'a> {
   pub(crate) rank: Option<i32>,
   /// Trader reputation; null when none.
   pub(crate) reputation: Option<i32>,
-  /// Whether the trader reloads from nothing while alive; null for a non-trader.
+  /// Whether a living trader reloads without ammo in its inventory; null for a non-trader.
   pub(crate) is_infinite_ammo: Option<bool>,
   /// Ammunition rounds; null for non-ammunition.
   pub(crate) rounds: Option<u16>,
-  /// Rounds in a firearm's magazine; null for an object that keeps none.
+  /// Rounds in a firearm's magazine; null for other objects.
   pub(crate) magazine_rounds: Option<u16>,
-  /// The loaded ammo type, an index into the firearm's `ammo_class`; null for an object that keeps none.
+  /// Loaded ammo type, an index into the firearm's `ammo_class`; null for other objects.
   pub(crate) ammo_type: Option<u8>,
   /// Place in the holder's inventory: `slot <n>`, `belt` or `ruck`; null when no owner holds it.
   pub(crate) item_place: Option<String>,
-  /// Own inventory; null for an object that keeps none.
+  /// Inventory of the object; null when it keeps none.
   pub(crate) inventory: Option<&'a GameInspectInventory>,
 }
 
@@ -140,7 +138,7 @@ impl<'a> GameInspectReading<'a> {
     }
   }
 
-  /// Returns the reading name of `switching`.
+  /// Returns the name of `switching` in the reading.
   fn name_switching(switching: ObjectSwitching) -> &'static str {
     match switching {
       ObjectSwitching::ByDistance => "byDistance",
@@ -151,7 +149,7 @@ impl<'a> GameInspectReading<'a> {
     }
   }
 
-  /// Returns the reading name of a schedule row `kind`.
+  /// Returns the name of the schedule row `kind` in the reading.
   fn name_schedule(kind: ObjectScheduleKind) -> &'static str {
     match kind {
       ObjectScheduleKind::Creature => "creature",

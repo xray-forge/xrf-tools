@@ -1,5 +1,4 @@
-//! Field digests name the fields two states part in, by their path of names, an item of a list in its field's; to a
-//! depth, by struct fields alone, the same fields for every state, beside the whole digest of the values.
+//! Field digests of two states, to the leaf and to a depth.
 
 use crate::Archived as ArchivedDerive;
 use crate::archived::archived::Archived;
@@ -26,7 +25,6 @@ struct Train {
   spare: Option<Wheel>,
 }
 
-/// Returns the field digests of `value`, to `depth` names when given.
 fn digest<T: Archived>(value: &T, depth: Option<usize>) -> FieldDigests {
   let mut digests: FieldDigests = depth.map_or_else(FieldDigests::default, FieldDigests::at_depth);
 
@@ -34,7 +32,6 @@ fn digest<T: Archived>(value: &T, depth: Option<usize>) -> FieldDigests {
   digests
 }
 
-/// Returns a train of four wheels with a driver.
 fn train() -> Train {
   Train {
     name: String::from("Express"),
@@ -66,7 +63,8 @@ fn names_each_field_two_states_part_in_and_none_where_they_match() {
 
   let (left, right): (FieldDigests, FieldDigests) = (digest(&cart, None), digest(&other, None));
 
-  // The third wheel's spin in its field, the driver's absence where the variant is told and its name only in one.
+  // A leaf path names the third wheel's spin; the driver's absence shows in the variant, and its name exists in one
+  // state only.
   assert_eq!(
     left.find_differences(&right),
     vec!["driver", "driver.Some", "wheels.spin"]
@@ -92,7 +90,7 @@ fn names_fields_to_a_depth_by_struct_fields_alone_the_same_for_every_state() {
   bare.cart.driver = None;
   bare.spare = None;
 
-  // A list's items and a variant's payload fold into the field holding them, whatever the state holds.
+  // Items of a list and a variant's payload fold into their field in every state.
   for state in [train(), bare] {
     assert_eq!(
       digest(&state, Some(2)).list_paths().collect::<Vec<&str>>(),

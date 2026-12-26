@@ -1,5 +1,4 @@
-//! A walk recorded on a game opened from a tree the test writes, replayed fast-forwarded by the loop its session opens
-//! to the verdict at its end, by the rules its header names.
+//! Recorded walks replayed fast-forwarded by the loop to their verdicts.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -24,26 +23,18 @@ use crate::session::record::game_replay_outcome::GameReplayOutcome;
 use crate::session::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 use crate::tests::session::fixtures::{OpeningTree, request};
 
-/// Upper bound for a replay's wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// Length of the recorded walk in ticks.
 const TICKS: u64 = 400;
 
-/// Digests the recorded walk holds, one each interval.
 const DIGESTS: usize = (TICKS / GameStateDigest::INTERVAL) as usize;
 
-/// Tick of the digest the parted copy changes.
 const CHANGED_AT: u64 = 200;
 
-/// Records the walk on `tree`'s game to `file`, played by the default rules.
 fn record_walk(tree: &OpeningTree, file: &Path) {
   record(tree, file, GameRules::default(), walk_begun_at);
 }
 
-/// Records on `tree`'s new game played by `rules` to `file` the commands `commands_at` gives its player each tick, by
-/// stepping it as the loop thread would: the commands seen, the tick stepped, the step seen, by the recorder the game
-/// opened with.
 fn record(tree: &OpeningTree, file: &Path, rules: GameRules, commands_at: impl Fn(ObjectId, u64) -> Vec<GameCommand>) {
   let GameSession {
     state, loop_session, ..
@@ -69,8 +60,6 @@ fn record(tree: &OpeningTree, file: &Path, rules: GameRules, commands_at: impl F
   }
 }
 
-/// Creates the request to replay `file` fast-forwarded to its end, saved and loaded back every `save_every` ticks when
-/// given, and recorded nowhere.
 fn fast_replay(file: &Path, save_every: Option<u64>) -> GameRecordingRequest {
   GameRecordingRequest::Replay {
     file: file.to_path_buf(),
@@ -81,7 +70,7 @@ fn fast_replay(file: &Path, save_every: Option<u64>) -> GameRecordingRequest {
   }
 }
 
-/// Opens `tree`'s game replaying as `recording` asks and runs it to the replay's verdict.
+/// Replays `recording` on `tree` to its verdict.
 ///
 /// # Errors
 ///
@@ -90,7 +79,7 @@ fn run(tree: &OpeningTree, recording: GameRecordingRequest) -> XrfResult<GameRep
   run_request(tree, &request(tree, Some(recording)))
 }
 
-/// Opens `tree`'s game as the replay `request` asks and runs its loop to the replay's verdict, failing after [`WAIT`].
+/// Replays `request` on `tree` to its verdict, and fails after [`WAIT`].
 ///
 /// # Errors
 ///
@@ -118,7 +107,6 @@ fn run_request(tree: &OpeningTree, request: &GameLoadRequest) -> XrfResult<GameR
   }
 }
 
-/// Writes a copy of the recording `file` to `copy` with the digest at [`CHANGED_AT`] changed.
 fn write_parted_copy(file: &Path, copy: &Path) {
   let lines: Vec<String> = xrf_fs::read_to_string(file)
     .expect("the recording reads")
@@ -177,9 +165,9 @@ fn says_where_a_copy_of_the_walk_with_one_digest_changed_parted() {
 
   let verdict: GameReplayVerdict = run(&tree, fast_replay(&parted, None)).expect("the replay runs to its verdict");
 
-  // The digest before the changed one matched, and nothing is compared past it.
+  // Only the changed digest differs, and nothing is compared after it.
   assert_eq!(verdict.parted_at, Some(CHANGED_AT));
-  // Its fields' values kept, the copy names no field that moved: the whole digest alone was changed.
+  // Only the whole digest was changed, so no field differs.
   assert_eq!(verdict.parted_fields, Some(Vec::new()));
   assert_eq!(verdict.matched, 1);
   assert_eq!(verdict.recorded, DIGESTS);
@@ -199,9 +187,7 @@ fn replays_the_walk_with_its_state_saved_and_loaded_back_every_70_ticks() {
   assert_eq!(verdict.matched, DIGESTS);
 }
 
-/// A walk recorded from a new game at the veteran's difficulty, made the master's by a world command on the way, names
-/// the veteran's in its header and replays to every digest by the rules the header names, as the binary starts a
-/// replay; a replay opening it at the default difficulty is refused at its start rather than parting later.
+/// A command changes the difficulty during the walk, but the header names the one it started with.
 #[test]
 fn replays_a_walk_recorded_at_the_veterans_difficulty_by_the_rules_its_header_names() {
   let tree: OpeningTree = OpeningTree::write("run-veteran");

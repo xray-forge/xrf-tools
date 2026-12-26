@@ -2,11 +2,11 @@ use xrf_game_archive::Archived;
 
 use crate::item::item_place::ItemPlace;
 
-/// Where a held item stands and when it came there, which orders the belt and the ruck as X-Ray's lists keep them.
+/// Place of a held item, and when it was placed. The belt and the ruck are ordered by it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
 pub struct ItemEntry {
   #[archived(required)]
   pub place: ItemPlace,
-  /// The inventory's count of placements when it was placed.
+  /// Number of placements the inventory had made when it placed the item.
   pub order: u64,
 }

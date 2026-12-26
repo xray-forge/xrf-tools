@@ -5,7 +5,7 @@ use syn::{
   Attribute, Data, DataStruct, DeriveInput, Error, Expr, ExprLit, Field, Fields, Lit, LitStr, Meta, Type, TypePath,
 };
 
-/// Expands `#[derive(CommandArguments)]`: a struct with named fields describes each, in order, as one argument.
+/// Expands `#[derive(CommandArguments)]`, describing each named field, in order, as one argument.
 pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   let name: &Ident = &input.ident;
 
@@ -46,23 +46,23 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   })
 }
 
-/// What a field's type reads as, once an `Option` or a `Vec` around it is taken off.
+/// Shape of a field's type without its `Option` or `Vec`.
 pub(crate) enum Shape<'a> {
   /// `bool`.
   Switch,
-  /// A whole number type, its own range its default bounds.
+  /// Whole number type, whose range is the default bounds.
   Whole(&'a Type),
-  /// `f32` or `f64`, its own range its default bounds.
+  /// `f32` or `f64`, whose range is the default bounds.
   Real(&'a Type),
   /// `String`.
   Text,
-  /// `[f32; 3]` or `[f64; 3]`, the element's range its default bounds.
+  /// `[f32; 3]` or `[f64; 3]`, whose element range is the default bounds.
   Point(&'a Type),
-  /// Any other type, which only `choice` describes.
+  /// Any other type, valid only with `choice`.
   Other,
 }
 
-/// A field's `#[argument(..)]`, each key as given.
+/// Keys of a field's `#[argument(..)]`.
 #[derive(Default)]
 struct ArgumentAttribute {
   is_choice: bool,
@@ -78,7 +78,7 @@ struct ArgumentAttribute {
   usage: Option<LitStr>,
 }
 
-/// The argument one field describes: its name as written, its doc as its help, its kind and its presence.
+/// Describes `field` as an argument: its name, its doc as the help, its kind and its presence.
 fn describe_field(field: &Field, is_last: bool) -> syn::Result<TokenStream> {
   let model: TokenStream = quote!(::xrf_game_command);
   let ident: &Ident = field.ident.as_ref().expect("named fields");
@@ -145,7 +145,7 @@ fn describe_field(field: &Field, is_last: bool) -> syn::Result<TokenStream> {
     }
     Shape::Switch if attribute.is_keyword => quote!(#model::CommandKind::Flag),
     Shape::Switch => quote!(#model::CommandKind::Switch),
-    // A whole number's open end is the next whole number in.
+    // An open end becomes the next whole number inside it.
     Shape::Whole(ty) => {
       let min: TokenStream = match (&attribute.min, &attribute.above) {
         (Some(min), _) => quote!((#min) as i128),
@@ -234,8 +234,11 @@ fn describe_field(field: &Field, is_last: bool) -> syn::Result<TokenStream> {
   })
 }
 
-/// A field's doc comment as one line of help, its lines trimmed and joined by spaces; refused, as `noun`'s (`an
-/// argument`), where it has none.
+/// Reads a field's doc comment as one line of help, its lines trimmed and joined by spaces.
+///
+/// # Errors
+///
+/// Refuses a field without a doc, named by `noun` (`an argument`).
 pub(crate) fn read_help(field: &Field, noun: &str) -> syn::Result<LitStr> {
   let lines: Vec<String> = field
     .attrs
@@ -263,8 +266,10 @@ pub(crate) fn read_help(field: &Field, noun: &str) -> syn::Result<LitStr> {
   Ok(LitStr::new(&lines.join(" "), proc_macro2::Span::call_site()))
 }
 
-/// A field's `#[argument(..)]`: `choice`, `keyword`, `rest`, `unlisted`, `supplied = ..`, `min = ..`, `max = ..`,
-/// `above = ..`, `below = ..`, `most = ..` and `usage = ".."`; none gives none of them.
+/// Reads a field's `#[argument(..)]`, empty when the field has none.
+///
+/// Keys are `choice`, `keyword`, `rest`, `unlisted`, `supplied = ..`, `min = ..`, `max = ..`, `above = ..`,
+/// `below = ..`, `most = ..` and `usage = ".."`.
 fn read_attribute(field: &Field) -> syn::Result<ArgumentAttribute> {
   let attrs: Vec<&Attribute> = field
     .attrs
@@ -315,8 +320,7 @@ fn read_attribute(field: &Field) -> syn::Result<ArgumentAttribute> {
   Ok(attribute)
 }
 
-/// Refuses a serde `rename` or `rename_all` among `attrs`: an argument is named as its field is written, the name its
-/// values and its help share.
+/// Refuses a serde `rename` or `rename_all` among `attrs`, because values and help share the field's written name.
 pub(crate) fn refuse_serde_rename(attrs: &[Attribute], noun: &str) -> syn::Result<()> {
   for attr in attrs.iter().filter(|attr| attr.path().is_ident("serde")) {
     attr.parse_nested_meta(|meta| {
@@ -327,7 +331,7 @@ pub(crate) fn refuse_serde_rename(attrs: &[Attribute], noun: &str) -> syn::Resul
       }
 
       if meta.input.peek(syn::Token![=]) {
-        // Another key's value, read past so the next key parses.
+        // Skips another key's value so the next key parses.
         meta.value()?.parse::<Expr>()?;
       } else if meta.input.peek(syn::token::Paren) {
         let _nested: syn::parse::ParseBuffer<'_>;
@@ -342,7 +346,7 @@ pub(crate) fn refuse_serde_rename(attrs: &[Attribute], noun: &str) -> syn::Resul
   Ok(())
 }
 
-/// The type `ty` wraps when it is `wrapper<T>` (`Option`, `Vec`); none for any other type.
+/// Returns the `T` of `ty` when it is `wrapper<T>` (`Option`, `Vec`), else `None`.
 pub(crate) fn find_wrapped<'a>(ty: &'a Type, wrapper: &str) -> Option<&'a Type> {
   let Type::Path(TypePath { qself: None, path, .. }) = ty else {
     return None;
@@ -358,7 +362,7 @@ pub(crate) fn find_wrapped<'a>(ty: &'a Type, wrapper: &str) -> Option<&'a Type> 
   }
 }
 
-/// What `ty` reads as, by its name: Rust's own number types, `bool`, `String`, a three-element array of reals.
+/// Returns the shape of `ty` by its name: a Rust number type, `bool`, `String` or a three-element array of reals.
 pub(crate) fn read_shape(ty: &Type) -> Shape<'_> {
   match ty {
     Type::Array(array) => {
@@ -393,7 +397,6 @@ mod tests {
 
   use super::expand;
 
-  /// The message `input`'s expansion refuses it with.
   fn refuse(input: &DeriveInput) -> String {
     expand(input).expect_err("refused").to_string()
   }

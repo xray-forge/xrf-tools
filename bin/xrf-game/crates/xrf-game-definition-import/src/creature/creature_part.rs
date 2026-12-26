@@ -5,16 +5,16 @@ use xrf_spawn::AlifeClass;
 use crate::creature::creature_sections::CreatureSections;
 use crate::creature::shared_definitions::SharedDefinitions;
 
-/// Reads a part of the creature section of a name and a class; `None` for one without it.
+/// Reader of a part from a creature's name, section and class; `None` for a creature without the part.
 pub(crate) type CreaturePartReader =
   fn(&mut CreatureSections<'_>, &str, &Section, &AlifeClass) -> Option<WrittenDefinition>;
 
-/// A part creatures are made of, each naming one of the definitions alike creatures share.
+/// Part of a creature, whose definition creatures with an equal part share.
 #[derive(Debug)]
 pub(crate) struct CreaturePart {
-  /// The field of a creature naming it.
+  /// Field of a creature that names the part.
   pub(crate) field: &'static str,
-  /// The file its definitions are written to.
+  /// File for the part's definitions.
   pub(crate) path: &'static str,
   pub(crate) read: CreaturePartReader,
   pub(crate) definitions: SharedDefinitions,

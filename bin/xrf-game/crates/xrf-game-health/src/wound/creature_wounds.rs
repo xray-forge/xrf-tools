@@ -3,14 +3,15 @@ use xrf_game_contract::HitKind;
 
 use crate::wound::creature_wound::CreatureWound;
 
-/// A creature's open wounds, `CEntityCondition`'s wound list: one a bone, in the order they opened.
+/// Open wounds of a creature, one for each bone in the order they opened, as the wound list of X-Ray's
+/// `CEntityCondition`.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct CreatureWounds {
   wounds: Vec<CreatureWound>,
 }
 
 impl CreatureWounds {
-  /// The most a creature bleeds by, its wounds' sizes together (`BleedingSpeed`).
+  /// Greatest bleeding of a creature from all its wounds (`BleedingSpeed`).
   pub const MAX_BLEEDING: f32 = 10.0;
 
   /// Returns the open wounds in the order they opened.
@@ -18,12 +19,12 @@ impl CreatureWounds {
     &self.wounds
   }
 
-  /// Whether no wound is open.
+  /// Returns whether no wound is open.
   pub fn is_empty(&self) -> bool {
     self.wounds.is_empty()
   }
 
-  /// Widens the wound on `bone` by `size` of `kind`, opening one there if there is none (`AddWound`).
+  /// Widens the wound on `bone` by `size` of `kind`, or opens one there (`AddWound`).
   pub fn open(&mut self, bone: Option<&str>, kind: HitKind, size: f32) {
     let index: usize = match self.wounds.iter().position(|wound| wound.bone.as_deref() == bone) {
       Some(index) => index,
@@ -36,17 +37,17 @@ impl CreatureWounds {
     self.wounds[index].open(kind, size);
   }
 
-  /// Returns what the creature bleeds by (`BleedingSpeed`): its wounds' sizes together by `factor` (`bleed_speed_k`),
-  /// held between none and the most.
+  /// Returns the bleeding of the creature (`BleedingSpeed`): the size of all wounds times `factor` (`bleed_speed_k`),
+  /// from 0 to [`Self::MAX_BLEEDING`].
   pub fn get_bleeding(&self, factor: f32) -> f32 {
-    // Folded from 0, as `sum` starts floats at -0.
+    // The fold starts at 0, because `sum` starts floats at -0.
     let size: f32 = self.wounds.iter().fold(0.0, |total, wound| total + wound.get_size());
 
     (size * factor).clamp(0.0, Self::MAX_BLEEDING)
   }
 
-  /// Closes every wound by `amount`, a kind below `min_size` closing whole (`ChangeBleeding`), and forgets the closed
-  /// ones (`UpdateWounds`).
+  /// Closes every wound by `amount`, and a kind below `min_size` at once (`ChangeBleeding`). Removes the closed wounds
+  /// (`UpdateWounds`).
   pub fn close(&mut self, amount: f32, min_size: f32) {
     for wound in &mut self.wounds {
       wound.close(amount, min_size);

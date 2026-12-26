@@ -9,11 +9,12 @@ use crate::state::game_inventory_world::GameInventoryWorld;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
-/// Subscribed read of `holder` as `owner` searches it, for the search window: `None` once the holder goes offline or
-/// `Inventory::check_search` refuses it, out of reach or by the search rule, which closes the window. The gate runs
-/// each time the key is found, and the key is `None` while it refuses; else it is keyed by the holding, ammo and item
-/// tables, the places of what the holder holds and where it stands, read straight as the record table changes whenever
-/// any object moves. Its name and section never change for its id.
+/// Subscribed read of `holder` as `owner` searches it; `None`, which closes the window, once the holder goes offline or
+/// `Inventory::check_search` refuses it.
+///
+/// The check runs each time the key is found, and a refused search has no key. Otherwise the key is the holding, ammo
+/// and item tables, the places of the held items, and the holder's position, read directly since the record table
+/// changes whenever any object moves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GameSearchModelRead {
   pub owner: ObjectId,
@@ -21,7 +22,7 @@ pub struct GameSearchModelRead {
 }
 
 impl GameSearchModelRead {
-  /// Returns whether `owner` may search `holder` in `state` now: an online holder the inventory's search rule admits.
+  /// Returns whether `owner` may search `holder` now: it is online and the inventory's search rule admits it.
   fn is_admitted(&self, state: &GameState) -> bool {
     let world: GameInventoryWorld<'_> = GameInventoryWorld {
       bodies: &state.world.stores.character_bodies,

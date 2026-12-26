@@ -1,26 +1,26 @@
 use serde::Serialize;
 use xrf_game_loop::{LoopPace, LoopPauseReason};
 
-/// Loop simulation state as agents read it: kind, pause reason names (such as `developer`) and the step target tick.
+/// Loop simulation state as agents read it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameSimStateReading {
   /// `running`, `paused` or `stepping`.
   pub(crate) kind: &'static str,
-  /// Active pause reasons by name, in the order taken; empty while running.
+  /// Names of the active pause reasons, such as `developer`, in the order taken; empty while running.
   pub(crate) pause_reasons: Vec<&'static str>,
-  /// Tick a step runs to and holds at; null unless stepping.
+  /// Tick at which a step ends and the loop pauses; null unless stepping.
   pub(crate) until_tick: Option<u64>,
 }
 
 impl GameSimStateReading {
-  /// Kind of a loop ticking with no pause reason.
+  /// Kind of a loop that ticks without a pause reason.
   const RUNNING: &'static str = "running";
 
-  /// Kind of a loop held still.
+  /// Kind of a paused loop.
   const PAUSED: &'static str = "paused";
 
-  /// Kind of a loop stepping toward a tick.
+  /// Kind of a loop stepping to a tick.
   const STEPPING: &'static str = "stepping";
 
   /// Creates the reading of `sim_state`.

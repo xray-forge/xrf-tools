@@ -1,8 +1,9 @@
 use serde::Serialize;
 use xrf_game_presentation::GameStreamedLevel;
 
-/// A level the view holds, as the status read gives it: its name and how far it has streamed, `loading`, `loaded`
-/// (kept loaded beside the level shown, settled) or `active` (shown, settled).
+/// Level the view holds, in the status read, with its streaming state.
+///
+/// The state is `loading`, `loaded` (kept beside the shown level) or `active` (shown).
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameLevelReading<'a> {

@@ -4,28 +4,27 @@ use xrf_game_archive::Archived;
 use crate::definition::weapon_recoil_definition::WeaponRecoilDefinition;
 use crate::definition::weapon_zoom_recoil_definition::WeaponZoomRecoilDefinition;
 
-/// How a firearm's shots climb and swing the player's view, from the hip or while aiming, as X-Ray's `CameraRecoil`.
-/// Every angle is in radians.
+/// Camera recoil of a firearm, from the hip or while aiming, as X-Ray's `CameraRecoil`. Every angle is in radians.
 #[derive(Clone, Copy, Debug, PartialEq, Archived, Serialize)]
 pub struct CameraRecoil {
-  /// Radians a second the climb relaxes by while returning.
+  /// Speed the climb relaxes at while returning, in radians a second.
   pub relax_speed: f32,
-  /// A shot's climb, and how much more each later shot of a pull climbs.
+  /// Climb of a shot, and the climb added for each later shot of a pull.
   pub dispersion: f32,
   pub dispersion_increment: f32,
-  /// The share of a shot's climb always taken, the rest drawn either way.
+  /// Share of a shot's climb always taken. The rest is drawn either way.
   pub dispersion_fraction: f32,
-  /// Most it climbs and swings.
+  /// Limits of the climb and of the swing.
   pub max_vertical: f32,
   pub max_horizontal: f32,
-  /// The swing a shot draws either way at the most climb.
+  /// Swing a shot draws either way at the greatest climb.
   pub step_horizontal: f32,
-  /// Whether the view relaxes back down after the shots; otherwise it stays where it climbed.
+  /// Whether the view relaxes back after the shots. Otherwise it stays where it climbed.
   pub is_returning: bool,
 }
 
 impl Default for CameraRecoil {
-  /// `CameraRecoil`'s constructor: climbing next to nothing.
+  /// Creates the recoil of X-Ray's `CameraRecoil` constructor, which climbs next to nothing.
   fn default() -> Self {
     Self {
       relax_speed: Self::LEAST_RELAX_SPEED,
@@ -41,11 +40,11 @@ impl Default for CameraRecoil {
 }
 
 impl CameraRecoil {
-  /// X-Ray's `EPS`, the least a limit may be, and `EPS_L`, the least relax speed.
+  /// Least value of a limit (X-Ray's `EPS`), and least relax speed (`EPS_L`).
   pub(crate) const LEAST_ANGLE: f32 = 0.000_01;
   const LEAST_RELAX_SPEED: f32 = 0.001;
 
-  /// The recoil from the hip of a weapon defined by `recoil`.
+  /// Creates the hip recoil of a weapon from its definition.
   pub fn of_definition(recoil: &WeaponRecoilDefinition) -> Self {
     Self {
       relax_speed: recoil.relax_speed.to_radians().max(Self::LEAST_RELAX_SPEED),
@@ -59,7 +58,7 @@ impl CameraRecoil {
     }
   }
 
-  /// This recoil down the sights, with what `zoom` gives in place of its own.
+  /// Returns this recoil with the values that `zoom` gives for aiming.
   #[must_use]
   pub fn with_zoom(&self, zoom: &WeaponZoomRecoilDefinition) -> Self {
     let angle = |degrees: Option<f32>, hip: f32| degrees.map_or(hip, f32::to_radians);

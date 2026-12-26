@@ -7,13 +7,15 @@ use xrf_spawn::AlifeClass;
 use crate::creature::bone_scale::BoneScale;
 use crate::creature::creature_sections::CreatureSections;
 
-/// How a creature section takes hits, bleeds and heals, as `CEntityAlive::Load` and `CEntityCondition::LoadCondition`
-/// read it.
+/// Import of a creature's health: hits, bleeding and healing, read as `CEntityAlive::Load` and
+/// `CEntityCondition::LoadCondition` do.
 pub(crate) struct CreatureHealthImport;
 
 impl CreatureHealthImport {
-  /// Reads the health of creature section `name` of `class`; `None` for one that names no immunities, or whose
-  /// condition section holds no `health_hit_part`, both of which a living creature requires.
+  /// Reads the health of creature section `name` of `class`.
+  ///
+  /// Returns `None` when the section names no immunities or its condition section has no `health_hit_part`, both of
+  /// which a living creature requires.
   pub(crate) fn read(
     sections: &mut CreatureSections<'_>,
     name: &str,
@@ -54,15 +56,16 @@ impl CreatureHealthImport {
     Some(health.finish())
   }
 
-  /// Returns the name the health of `section` would take: its `damage` section's, less its `m_` and `_damage`; `None`
-  /// for one of another form.
+  /// Returns the shared name of the health, from its `damage` section: `m_boar_damage` gives `boar`.
+  ///
+  /// Returns `None` for a name not ending in `_damage`.
   pub(crate) fn get_name(section: &Section) -> Option<String> {
     let name: &str = section.get("damage")?.trim().strip_suffix("_damage")?;
 
     Some(SectionNames::get_name(name.strip_prefix("m_").unwrap_or(name)).into_owned())
   }
 
-  /// Reads what hits, wounds and time do to it from `condition`, named `name`.
+  /// Reads the condition section `condition`, named `name`: the effects of hits, wounds and time.
   fn read_condition(
     sections: &mut CreatureSections<'_>,
     name: &str,
@@ -88,7 +91,7 @@ impl CreatureHealthImport {
     for (field, key, scale, fallback) in [
       ("killing_hit_threshold", "killing_hit_treshold", 1.0, 0.0),
       ("last_chance_health", "last_chance_health", 1.0, 0.0),
-      // Milliseconds become seconds.
+      // The config gives milliseconds, the definition takes seconds.
       ("invulnerable_time", "invulnerable_time", 1000.0, 0.0),
       ("bleeding_factor", "bleed_speed_k", 1.0, 1.0),
       ("health_restore_rate", "health_restore_v", 1.0, 0.0),
@@ -97,8 +100,9 @@ impl CreatureHealthImport {
     }
   }
 
-  /// Reads the hunger and the limp of `condition`, named `name`, which X-Ray reads for the actor alone, though other
-  /// conditions hold their keys too.
+  /// Reads the hunger and limp of `condition`, named `name`.
+  ///
+  /// X-Ray reads them for the actor alone, though other conditions have the keys too.
   fn read_actor(sections: &mut CreatureSections<'_>, name: &str, condition: &Section, health: &mut DefinitionWriter) {
     let health_rate: f32 = sections.require(name, condition, "satiety_health_v", 0.0);
     let critical: f32 = sections.require(name, condition, "satiety_critical", 0.0);
@@ -115,8 +119,10 @@ impl CreatureHealthImport {
     }
   }
 
-  /// Reads the zones of a `damage` section: bones that count alike together, those at its `default` line left out, a
-  /// bone counting whole where there is no such line.
+  /// Reads the zones of a `damage` section, grouping bones with the same scales and leaving out those at its `default`
+  /// line.
+  ///
+  /// Without a `default` line, other bones take the whole hit.
   fn read_bones(bones: &Section, health: &mut DefinitionWriter) {
     let default: BoneScale = bones.get("default").map_or(BoneScale::WHOLE, BoneScale::parse);
     let mut zones: Vec<(BoneScale, Vec<&str>)> = Vec::new();

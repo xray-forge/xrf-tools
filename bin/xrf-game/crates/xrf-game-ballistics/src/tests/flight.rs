@@ -6,13 +6,11 @@ use crate::config::ballistics_config::BallisticsConfig;
 use crate::flight::bullet::Bullet;
 use crate::tests::fixtures::{Level, Scene, shot};
 
-/// A world with no level, so bullets meet nothing and leave no box.
 fn open_air() -> PhysicsWorld {
   PhysicsWorld::new().expect("a world")
 }
 
-// Thirty steps of a sixtieth fly half a second along the trajectory, the bullet's speed the trajectory's at the step
-// before, as X-Ray takes it.
+// The bullet's speed is the trajectory's at the step before, as in X-Ray.
 #[test]
 fn a_bullet_flies_its_trajectory_a_step_at_a_time() {
   let mut scene: Scene = Scene::new(open_air());
@@ -37,7 +35,6 @@ fn a_bullet_flies_its_trajectory_a_step_at_a_time() {
   assert!(scene.hits.is_empty());
 }
 
-// The rifle round's 500 m are flown well within a second, and it falls out of the flight there.
 #[test]
 fn a_bullet_falls_out_past_its_range() {
   let mut scene: Scene = Scene::new(open_air());
@@ -54,7 +51,7 @@ fn a_bullet_falls_out_past_its_range() {
   assert!(scene.hits.is_empty());
 }
 
-// The ground spans 20 m each way; a bullet fired along it over its edge leaves the level's box, open above.
+// The ground spans 20 m each way, and the level's box is open above.
 #[test]
 fn a_bullet_falls_out_of_the_levels_box() {
   let mut scene: Scene = Scene::new(Level::default().with_ground().build());
@@ -69,7 +66,6 @@ fn a_bullet_falls_out_of_the_levels_box() {
   assert_eq!(scene.get_bullets().len(), 1, "the box is open above");
 }
 
-// Buckshot leaves as its pellets, each dispersed on its own, and the same seed draws them alike.
 #[test]
 fn every_pellet_flies_dispersed_and_alike_on_the_same_seed() {
   let buckshot: Shot = Shot {

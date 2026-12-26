@@ -5,8 +5,6 @@ use xrf_spawn::ClsId;
 use crate::tests::fixtures::RIFLE;
 use crate::tests::scene::Scene;
 
-/// A scene with two stalkers, hitting at the master's power as every holder but the player does, each holding a drawn
-/// rifle of 5 rounds, turned to its single-shot mode.
 fn armed_pair() -> (Scene, [ObjectId; 2]) {
   let mut scene: Scene = Scene::new();
   let holders: [ObjectId; 2] = [0, 1].map(|_| scene.add_holder("stalker", ClsId::AiStlS));
@@ -30,7 +28,6 @@ fn armed_pair() -> (Scene, [ObjectId; 2]) {
   (scene, holders)
 }
 
-/// Pulls the trigger of each of `pulling` in that order within one tick, and answers the shots the pulls fired.
 fn pull(scene: &mut Scene, pulling: &[ObjectId]) -> Vec<Shot> {
   for holder in pulling {
     scene.command_holder(*holder, WeaponCommand::Fire { is_down: true });
@@ -42,7 +39,6 @@ fn pull(scene: &mut Scene, pulling: &[ObjectId]) -> Vec<Shot> {
   scene.take_shots()
 }
 
-/// The shot `holder` fired among `shots`.
 fn find_shot(shots: &[Shot], holder: ObjectId) -> Shot {
   shots
     .iter()

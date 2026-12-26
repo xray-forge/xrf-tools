@@ -1,7 +1,6 @@
 use serde::Serialize;
 
-/// Sounds one material pair makes (`SGameMtlPair`): its step sounds and its collide sounds, each relative to
-/// `sounds\`, no extension.
+/// Step and collide sounds of one material pair (`SGameMtlPair`), as paths relative to `sounds\` without extension.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct MaterialSoundSet {
   pub steps: Vec<String>,

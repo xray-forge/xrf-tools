@@ -3,18 +3,19 @@ use xrf_math::glam::Vec3;
 
 use crate::sound::sound_kind::SoundKind;
 
-/// A sound the game decided an object makes, which creatures near it hear the same tick and presentation plays: the
-/// sound, its object, where and how loud. Presentation plays an object it views from as X-Ray plays the viewed actor's
-/// sounds, from the listener; everyone else's at `position`.
+/// Sound that the game makes an object play, which nearby creatures hear in the same tick and presentation plays.
+///
+/// Presentation plays the sounds of the viewed object at the listener, as X-Ray does for the viewed actor, and all
+/// others at `position`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SoundCue {
   pub kind: SoundKind,
-  /// Sound relative to `sounds\`, no extension.
+  /// Path of the sound relative to `sounds\`, without extension.
   pub reference: String,
-  /// Object making it.
+  /// Object that makes the sound.
   pub object: ObjectId,
-  /// Where it sounds in engine space, for listeners elsewhere.
+  /// Position in engine space.
   pub position: Vec3,
-  /// Volume against the sound's own, X-Ray's play volume.
+  /// Volume relative to the sound's own, X-Ray's play volume.
   pub volume: f32,
 }

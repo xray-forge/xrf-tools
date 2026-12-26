@@ -14,8 +14,10 @@ actor's level has its detailed level graph loaded. `GameGraph::of_spawn` reads i
 - `GameEdge` is an edge's target vertex and length.
 - `get_distance` returns the straight-line distance between two vertices' game points, which the simulation uses to
   weigh targets.
+- `find_level_arrival` returns the vertex where a jump to another level arrives, and `find_level_distances` the levels in
+  reach of a vertex.
 
-Cross tables, which map level nodes to vertices, are not kept because nothing offline needs them.
+Cross tables, which map level nodes to vertices, are not kept, since offline objects do not need them.
 
 ## Patrols
 

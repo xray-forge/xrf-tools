@@ -7,13 +7,12 @@ use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::catalog::game_item_icons::GameItemIcons;
 use crate::screen::game_player_ask::GamePlayerAsk;
 
-/// The player's inventory window over its model: `xrf-game-ui`'s model of it, and what each click asks of the
-/// game.
+/// Conversion between the inventory model and `xrf-game-ui`'s inventory window.
 pub(crate) struct GameInventoryWindow;
 
 impl GameInventoryWindow {
-  /// The window of `inventory`: its weight, the four quick slots, each named one with its count, and every item, as
-  /// the tree's `catalog` shows it with the pictures `icons` holds.
+  /// Creates the window of `inventory`: its weight, quick slots and items, with names from `catalog` and pictures from
+  /// `icons`.
   pub(crate) fn create(
     inventory: &GameInventoryModel,
     catalog: Option<&GameItemCatalog>,
@@ -39,7 +38,7 @@ impl GameInventoryWindow {
     }
   }
 
-  /// What `action` asks of the player's inventory.
+  /// Returns the player's request for the window's `action`.
   pub(crate) fn read(action: UiInventoryAction) -> GamePlayerAsk {
     GamePlayerAsk::Control(GameControl::Inventory(match action {
       UiInventoryAction::Use { item } => InventoryCommand::Use { item },
@@ -53,7 +52,7 @@ impl GameInventoryWindow {
     }))
   }
 
-  /// The row of `item`, named, pictured and described as `catalog` lists its section, else by its section alone.
+  /// Creates the row of `item`, from its section alone when `catalog` does not list it.
   fn create_item(item: &GameItemModel, catalog: Option<&GameItemCatalog>, icons: &GameItemIcons) -> UiInventoryItem {
     let listed: Option<&GameCatalogItem> = catalog.and_then(|catalog| catalog.get(&item.section));
 

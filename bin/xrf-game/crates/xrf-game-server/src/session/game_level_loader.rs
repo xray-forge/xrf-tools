@@ -18,10 +18,8 @@ use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
 
-/// Reads the simulated part of a level by name, beside the loop: its physics world and navigation grid, on the game
-/// graph level of that name, with its ladders from the spawn. A game's start reads its first level's parts under its
-/// own load stages; a level change, live or replayed, reads every later one here. Cheap to clone, so a travel thread
-/// takes its own.
+/// Reader of a level's simulated part: its physics world, navigation grid and ladders. Cheap to clone, so each reading
+/// thread takes its own.
 #[derive(Clone)]
 pub(crate) struct GameLevelLoader {
   host: Arc<GameHost>,
@@ -30,14 +28,13 @@ pub(crate) struct GameLevelLoader {
 }
 
 impl GameLevelLoader {
-  /// The cache levels' built collision is kept in: the physics world's shapes, and the drawn level's tracer.
+  /// Name of the cache of built collision, for the physics world and the drawn level's tracer.
   pub(crate) const COLLISION_STORE: &'static str = "level-collision";
 
-  /// The bucket a level's physics world is kept in, by the fingerprint of its form and materials.
+  /// Cache bucket of the physics worlds, keyed by the fingerprint of the collision form and materials.
   const PHYSICS_BUCKET: &'static str = "physics";
 
-  /// What the physics read of a level names among its parts: the collision form, which it shares with the level's other
-  /// readers of it.
+  /// Level parts the physics read depends on.
   const PHYSICS_DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<LevelCollisionFormPart>()];
 
   pub(crate) fn new(host: Arc<GameHost>, graph: Arc<GameGraph>, ladders: Arc<GameLadders>) -> Self {
@@ -52,11 +49,11 @@ impl GameLevelLoader {
     &self.graph
   }
 
-  /// Finds the game graph level `name`, ignoring case, as the console names it.
+  /// Finds the game graph level `name`, ignoring case.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error naming the graph's levels when it has none of that name.
+  /// Returns an error listing the graph's levels when none has that name.
   pub(crate) fn find_level(&self, name: &str) -> XrfResult<&GameGraphLevel> {
     self.graph.find_level(name).ok_or_else(|| {
       let levels: Vec<&str> = self
@@ -73,7 +70,7 @@ impl GameLevelLoader {
     })
   }
 
-  /// The simulated part of graph level `level`: its physics world and navigation grid, as read.
+  /// Creates the state of graph level `level` from its `physics` and `map`.
   pub(crate) fn create_state(
     &self,
     level: &GameGraphLevel,
@@ -93,8 +90,7 @@ impl GameLevelLoader {
     }
   }
 
-  /// Reads the physics world of `level`, opened as `level_name` from `host`'s tree, over the level's collision form,
-  /// which its other readers share.
+  /// Reads the physics world of `level`, opened as `level_name`, from the collision form it shares with other readers.
   ///
   /// # Errors
   ///
@@ -116,9 +112,8 @@ impl GameLevelLoader {
     )
   }
 
-  /// The physics world of `level_name`'s collision `form`, with a mesh per game material of `host`. A level built
-  /// before from the same form and materials is restored from the host's collision cache in milliseconds; any other is
-  /// built across the pool, a large level in under half a second on 12 cores, then kept there for the next load.
+  /// Builds the physics world of `level_name` from its collision `form`, with a mesh per game material of `host`. A
+  /// level cached for the same form and materials is restored instead; any other is built in parallel and cached.
   ///
   /// # Errors
   ///
@@ -145,9 +140,8 @@ impl GameLevelLoader {
     Ok(world)
   }
 
-  /// The level built from `form` with `materials`, restored from `cache` on a hit, else built and written there. A miss
-  /// is told as news; a cached level that does not restore, being of another build of the engine or damaged, is
-  /// warned of, then built and replaced.
+  /// Returns the level of `form` and `materials` from `cache`, or builds and caches it. A cached level that does not
+  /// restore, because it is damaged or from another engine build, logs a warning and is replaced.
   #[expect(unsafe_code, reason = "a cached level is restored through the engine's unsafe call")]
   fn read_cached_level(
     cache: &dyn DerivedDataCache,
@@ -183,7 +177,7 @@ impl GameLevelLoader {
     Ok(level)
   }
 
-  /// The level `form` holds, built with `materials`.
+  /// Builds the level of `form` with `materials`.
   fn build_level(form: &LevelCollisionForm, materials: &GameMtlFile, level_name: &str) -> XrfResult<PhysicsLevel> {
     let started: Instant = Instant::now();
     let level: PhysicsLevel = PhysicsLevel::of_cform(&form.geometry, materials)?;
@@ -197,9 +191,8 @@ impl GameLevelLoader {
     Ok(level)
   }
 
-  /// Reads the AI map of `level_name` (`levels\<name>\level.ai`): its navigation grid, as the level viewer reads it
-  /// for drawing, and the level's identity, the hash of the map's bytes; no grid and identity 0 for a level without
-  /// one.
+  /// Reads the AI map of `level_name`: its navigation grid, and the level's identity, the hash of the map's bytes. A
+  /// level without a map has no grid and identity 0.
   ///
   /// # Errors
   ///

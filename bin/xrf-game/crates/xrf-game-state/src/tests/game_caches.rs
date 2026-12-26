@@ -1,6 +1,4 @@
-//! What play reads as it asks is read again from fresh caches, a loaded creature's health visual among it, as the test
-//! stepper's reloaded game steps from. A game moving to another level reads its visuals through that level's and keeps
-//! how far its sounds carry.
+//! Fresh caches read the same data again, and a level change switches the visuals but keeps the sound ranges.
 
 use std::sync::Arc;
 
@@ -25,13 +23,11 @@ use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 use crate::state::level::game_level_visuals::GameLevelVisuals;
 
-/// The visual the target wears, the fixtures' skeleton carrying [`VEST_USER_DATA`].
 const VEST_VISUAL: &str = "actors\\stalker_vest\\stalker_vest_1";
 
-/// User data naming light immunities, which take a quarter of a bullet where the stalker section takes it whole.
+/// Light immunities take a quarter of a bullet that the stalker section takes whole.
 const VEST_USER_DATA: &str = "[immunities]\nimmunities_sect = light_immunities\n";
 
-/// `system.ltx` of the configs the visual's user data resolves in.
 const SYSTEM: &str = "\
 [light_immunities]
 burn_immunity = 1
@@ -45,9 +41,8 @@ strike_immunity = 1
 explosion_immunity = 1
 ";
 
-/// The armed game over configs holding [`SYSTEM`], with a stalker wearing [`VEST_VISUAL`] standing 10 m
-/// aside of the player as the player stands, and a shooter standing to shoot it; answers the game, the target and the
-/// shooter.
+/// The target stands 10 m to the side of the player, with a shooter ready to shoot it. Returns the game, the target and
+/// the shooter.
 fn vest_game() -> (GameState, (ObjectId, ObjectId)) {
   let mut game: GameState = armed_state();
   let mut skeletons: FixtureSkeletons = FixtureSkeletons::of_fixture();
@@ -113,7 +108,7 @@ fn a_hit_is_weighed_by_the_immunity_the_visual_worn_names() {
     .collect();
 
   assert!(!lost.is_empty(), "the shooter hits the target");
-  // A quarter of the near 0.6 a hit takes by the stalker section's immunity, less the bullet's fall over its flight.
+  // A quarter of about 0.6 per hit, less the bullet's loss in flight.
   assert!(lost.iter().all(|lost| (0.14..0.16).contains(lost)), "{lost:?}");
 }
 

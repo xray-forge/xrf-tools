@@ -1,10 +1,9 @@
-//! Spawn values by spawn id: objects created during play find none, even when a value carries their id.
+//! Objects created during play find no spawn value, even when a value carries their id.
 
 use xrf_game_objects::ObjectRecord;
 
 use crate::spawn::spawn_id_index::SpawnIdIndex;
 
-/// Spawn value: name and carried spawn id.
 struct Packet {
   name: &'static str,
   spawn_id: u16,

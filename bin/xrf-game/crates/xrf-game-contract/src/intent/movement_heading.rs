@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 use xrf_game_archive::Archived;
 use xrf_math::glam::{EulerRot, Quat, Vec3};
 
-/// Camera heading in engine space as yaw and pitch, no roll, in radians: yaw turns from `+z` towards `+x`, pitch lowers
-/// the view.
+/// Heading in engine space as a yaw and a pitch in radians, without roll. Yaw turns from `+z` towards `+x`, and
+/// positive pitch lowers the view.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, Archived)]
 #[serde(deny_unknown_fields)]
 pub struct MovementHeading {
@@ -14,22 +14,22 @@ pub struct MovementHeading {
 }
 
 impl MovementHeading {
-  /// Pitch limit just short of vertical, so the view never flips.
+  /// Greatest pitch, just short of vertical, so the view never flips.
   pub const MOST_PITCH: f32 = FRAC_PI_2 - 0.001;
 
   /// Returns the heading of `direction`; a zero vector faces `+z`.
   pub fn of(direction: Vec3) -> Self {
     let direction: Vec3 = direction.normalize_or(Vec3::Z);
 
-    // Turning about `y` carries `+z` to `(sin yaw, 0, cos yaw)`; pitching about `x` lowers it by `sin pitch`.
+    // A turn about `y` takes `+z` to `(sin yaw, 0, cos yaw)`, and a pitch about `x` lowers it by `sin pitch`.
     Self {
       yaw: direction.x.atan2(direction.z),
       pitch: -direction.y.clamp(-1.0, 1.0).asin(),
     }
   }
 
-  /// Returns the level heading an object's record faces at `angles`, whose heading in `y` turns the other way about the
-  /// axis (`ObjectPlace::direction`).
+  /// Returns the level heading of an object record's `angles`, whose `y` has the opposite sign
+  /// (`ObjectPlace::direction`).
   pub fn of_angles(angles: Vec3) -> Self {
     Self {
       yaw: -angles.y,
@@ -37,13 +37,13 @@ impl MovementHeading {
     }
   }
 
-  /// Returns record `angles` turned to face this heading's yaw, their pitch and roll kept: [`Self::of_angles`] the
-  /// other way, to the bit.
+  /// Returns a record's `angles` turned to this heading's yaw, with their pitch and roll kept. It inverts
+  /// [`Self::of_angles`] bit for bit.
   pub fn turn_angles(self, angles: Vec3) -> Vec3 {
     Vec3::new(angles.x, -self.yaw, angles.z)
   }
 
-  /// Returns the heading turned by `yaw` and `pitch`, with pitch clamped short of vertical.
+  /// Returns the heading turned by `yaw` and `pitch`, with the pitch limited to [`Self::MOST_PITCH`].
   pub fn turned(self, yaw: f32, pitch: f32) -> Self {
     Self {
       yaw: self.yaw + yaw,

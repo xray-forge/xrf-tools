@@ -42,26 +42,27 @@ use crate::screen::game_player_overlay::GamePlayerOverlay;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::view::game_view_target::GameViewTarget;
 
-/// The overlay as the game runs it, above every other layer: the one egui host (`OverlayHost`) showing toasts, the
-/// window input notice, the paused banner, the loading view, the main menu, the player's HUD and screens
-/// (`GamePlayerScreens`), the player's keys beside the bindings (quick save and load, the screenshot, Pause), and what
-/// the developer tools it is assembled with lend through their hooks (`GameOverlayTools`), naming none of them: a
-/// development run's whole, a release run's console alone. It takes keyboard and mouse while anything holds them: the
-/// player's screen (`GamePlayerScreens::is_open`), the main menu (`GameLayerContext::is_menu_open`) or a hold of the
-/// tools', each read from its owner when asked. It builds about 30 times a second, sooner after input.
+/// Top layer of the game, which owns the one egui host (`OverlayHost`) over the view.
+///
+/// It shows toasts, the window input notice, the paused banner, the loading view, the main menu, the player's HUD and
+/// screens (`GamePlayerScreens`), and the parts the developer tools add through `GameOverlayTools`. It also handles the
+/// player's quick save, quick load, screenshot and pause keys.
+///
+/// It takes keyboard and mouse while the player's screen, the main menu or the tools hold them. It builds about 30
+/// times a second, sooner after input.
 pub struct GameOverlay {
   host: OverlayHost,
-  /// The tools lent each phase; `()` for none.
+  /// Developer tools; `()` for none.
   tools: Box<dyn GameOverlayTools>,
-  /// What held input when last read, to tell the layers below when it seizes or lets go.
+  /// Holders of input at the last read, to tell the layers below when input is seized or released.
   held: OverlayHolds,
-  /// Last send time; `None` before the first.
+  /// Time of the last build; `None` before the first.
   sent: Option<Instant>,
-  /// Whether input arrived since the last send.
+  /// Whether input arrived since the last build.
   is_changed: bool,
-  /// Main menu source, owning the main menu.
+  /// Main menu.
   main_menu: GameMainMenu,
-  /// Item pictures leased for the player's screens and lent to the tools.
+  /// Item pictures of the player's screens and the tools.
   item_icons: GameItemIcons,
 }
 
@@ -69,10 +70,10 @@ impl GameOverlay {
   /// Build period, about 30 times a second.
   const PERIOD: Duration = Duration::from_millis(33);
 
-  /// Build period after input, about a 120 Hz frame, so keys answer at once without building per mouse event.
+  /// Build period after input, about a 120 Hz frame, so keys show at once without a build per mouse event.
   const INPUT_PERIOD: Duration = Duration::from_millis(8);
 
-  /// Creates the layer over `tools`, the host set up as they ask.
+  /// Creates the layer over `tools`, with the host set up by them.
   pub fn new(tools: Box<dyn GameOverlayTools>) -> Self {
     Self {
       host: OverlayHost::new(tools.get_setup()),
@@ -85,9 +86,10 @@ impl GameOverlay {
     }
   }
 
-  /// Runs the line a player's key beside the bindings asks by `event` under `holds` (`create_key_line`), returning
-  /// whether it was one. None runs while the drawer has the keyboard, as X-Ray's console takes its keys, nor where no
-  /// game runs; over the menu only the screenshot runs, as X-Ray takes no quick key and no pause from its menu.
+  /// Runs the line of a player's key outside the bindings (`create_key_line`), returning whether `event` was one.
+  ///
+  /// No key runs without a game or while the drawer has the keyboard, as in X-Ray's console. Over the menu only the
+  /// screenshot runs, as in X-Ray's.
   fn run_key_line(event: &PlatformEvent, context: &mut GameLayerContext<'_>, holds: OverlayHolds) -> bool {
     if holds.is_drawer {
       return false;
@@ -111,10 +113,10 @@ impl GameOverlay {
     true
   }
 
-  /// Creates the line a player's key `press` runs beside the bindings, one every run holds (`create_release_line`):
-  /// quick save and quick load, `save` and `load` with no name; the screenshot, with the tools while tools mode shows
-  /// them (`is_tools`), else of the world alone (`GameScreenshotKind::of_key`); and Pause's `pause`. `None` for another
-  /// key, and for a line refused, which only a declaration past its own bounds makes, logged as the error it is.
+  /// Creates the console line of the key `press`: `save`, `load`, `screenshot` or `pause`, which every run accepts.
+  ///
+  /// The screenshot includes the tools when `is_tools` (`GameScreenshotKind::of_key`). Other keys return `None`, and so
+  /// does a refused line, which is logged and only a wrong command declaration causes.
   pub fn create_key_line(press: GameBindingPress, is_tools: bool) -> Option<String> {
     let line: Result<String, CommandRefusal> = match press {
       GameBindingPress::QuickSave => GameSaveCommand::create_release_line(&GameSaveArguments { name: None }),
@@ -129,8 +131,7 @@ impl GameOverlay {
       .ok()
   }
 
-  /// Reads what holds input from each owner: the screen from the game running, the main menu from the flow, and the
-  /// tools' own from the tools.
+  /// Reads the current holders of input: the player's screen, the main menu and the tools.
   fn read_holds(&self, context: &GameLayerContext<'_>) -> OverlayHolds {
     let holds: OverlayHolds = OverlayHolds {
       is_drawer: false,
@@ -145,8 +146,7 @@ impl GameOverlay {
     self.tools.hold(holds)
   }
 
-  /// Reads what holds input now and returns the reply to the change from what held it when last read: seized or let
-  /// go, else handled.
+  /// Reads the holders of input again and returns whether input was seized, released or neither since the last read.
   fn settle_holds(&mut self, context: &GameLayerContext<'_>) -> GameInputReply {
     let was: bool = self.held.is_any();
 
@@ -168,8 +168,7 @@ impl GameOverlay {
     }
   }
 
-  /// The tangent of half the world lens's horizontal view in `window`: its vertical view
-  /// widened by the window's aspect.
+  /// Returns the tangent of half the world lens's horizontal field of view in `window`.
   fn get_half_width_tangent(window: &PlatformWindow) -> f32 {
     let PlatformSize { width, height } = window.get_size();
     let aspect: f32 = if height == 0 { 1.0 } else { width as f32 / height as f32 };
@@ -177,7 +176,7 @@ impl GameOverlay {
     (PlayerLens::FIELD_OF_VIEW.to_radians() / 2.0).tan() * aspect
   }
 
-  /// Closes the player's screen open over the game, letting input go back to the game.
+  /// Closes the player's open screen, returning input to the game.
   fn close_screen(&mut self, context: &mut GameLayerContext<'_>) {
     if let Some(running) = context.flow.get_running_mut() {
       running.get_screens_mut().close();
@@ -200,9 +199,11 @@ impl GameOverlay {
 }
 
 impl GameLayer<GameLayerContext<'_>> for GameOverlay {
-  /// Handles `event`: the tools' keys first, whatever holds, then the player's keys beside the bindings, and all input
-  /// while anything holds it, seizing or releasing input as holds open or close. Escape closes the hold in front: the
-  /// tools close theirs, the player's screen closes here, and the menu runs `menu off`.
+  /// Handles `event`: the tools' keys first, then the player's keys outside the bindings, then all input while anything
+  /// holds it.
+  ///
+  /// Escape closes the front holder: the tools close theirs, the player's screen closes here, and the menu runs
+  /// `menu off`.
   fn take_event(&mut self, event: &PlatformEvent, context: &mut GameLayerContext<'_>) -> GameInputReply {
     if self.tools.take_event(
       event,
@@ -222,8 +223,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       return GameInputReply::Handled;
     }
 
-    // The inventory key closes the screen it opened while keys reach it, read by the player's bindings as the player
-    // layer read it; typed into the drawer over it, it is the drawer's.
+    // The inventory key also closes the screen it opened, unless the drawer over it has the keyboard.
     if holds.get_front() == Some(OverlayHold::Screen)
       && context.flow.get_running().and_then(|running| running.read_input(event)) == Some(GameBindingPress::Inventory)
     {
@@ -240,7 +240,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
 
     self.is_changed = true;
 
-    // The clipboard is read only for a paste, here on the main thread, as SDL keeps it.
+    // The clipboard is read only for a paste, and on the main thread, as SDL requires.
     if self.host.take_paste_asked()
       && let Some(text) = context.window.get_clipboard_mut().read()
     {
@@ -256,7 +256,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
         },
       ),
       OverlayTaken::CloseAsked(OverlayHold::Screen) => self.close_screen(context),
-      // Only over a game played: with none the menu is all there is.
+      // Without a game, the menu cannot close.
       OverlayTaken::CloseAsked(OverlayHold::Menu) if context.server.get_stage() == GameFlowStage::Playing => {
         match GameMenuCommand::create_release_line(&GameMenuArguments { switch: Some(false) }) {
           Ok(line) => {
@@ -271,10 +271,10 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     self.settle_holds(context)
   }
 
-  /// Follows tools mode, the main menu and the player's screen changed by a console line, a key the player layer read
-  /// or the flow, seizing or releasing input. The menu covers the player's screens, so opening it closes the one open;
-  /// a search window closes once its holder's model is refused, out of reach (X-Ray's `CUIActorMenu::CheckDistance`)
-  /// or by the search rule.
+  /// Follows changes of the holders by a console line, a lower layer's key or the flow, seizing or releasing input.
+  ///
+  /// Opening the menu closes the player's screen. A search window also closes once its holder is out of reach (X-Ray's
+  /// `CUIActorMenu::CheckDistance`) or refused by the search rule.
   fn settle_input(&mut self, context: &mut GameLayerContext<'_>) -> GameInputReply {
     let is_menu: bool = context.is_menu_open();
 
@@ -303,18 +303,20 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     Ok(())
   }
 
-  /// Shows the lines answered, then builds and draws the layer when its period passed or after input: the tools'
-  /// part first, then the main menu, the HUD and the player's screen, or the loading view while the level loads.
+  /// Shows the answered lines, then builds and draws the overlay when it is due.
+  ///
+  /// The tools' part is prepared first, then the main menu, the HUD and the player's screen, or the loading view while
+  /// a level loads.
   fn draw(&mut self, context: &mut GameLayerContext<'_>) {
     let shown: Vec<GameConsoleShown> = context.take_console_lines();
 
-    // The last tools' line answered shows as a toast, which the host keeps only while the drawer is shut.
+    // Only the last tools' line toasts, and the host shows it only while the drawer is shut.
     if let Some(toast) = shown.iter().rev().find_map(|shown| shown.create_toast(Instant::now())) {
       self.host.toast(toast);
       self.is_changed = true;
     }
 
-    // A game that did not open leaves the menu, telling why.
+    // A game that did not open returns to the menu, which shows the reason.
     if let Some(failure) = context.flow.take_failure() {
       self.host.toast(OverlayToast {
         line: failure,
@@ -340,7 +342,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     self.sent = Some(now);
     self.is_changed = false;
 
-    // Item pictures the last build drew, asked of their workers or leased as made, for the tools and screens alike.
+    // Requests the item pictures the last build drew and leases the finished ones.
     {
       let host: Option<&GameRunHost<GamePresentationLoad>> = context.server.get_host();
 
@@ -368,7 +370,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       now,
     );
 
-    // The main menu is filled only while it shows: with no game, or over one it holds.
+    // The main menu is filled only while it shows.
     let holds: OverlayHolds = self.read_holds(context);
     let is_menu: bool = holds.is_menu;
     let host: Option<&Arc<GamePresentationHost>> = context.server.get_host().map(|host| &host.parts);
@@ -425,14 +427,13 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
           holds,
           loading: context.flow.get_loading_view(),
           notice: context.window_input.get_notice(),
-          // Held, stepping or not; the main menu says its own pause, dimming the game it holds.
+          // The main menu shows its own pause, so the banner is left out over it.
           is_paused: !is_menu && pace.is_some_and(|pace| !pace.is_running()),
         },
       )
     };
 
-    // What the player's window was clicked for; a command is refused only as every player command is, or by the state,
-    // which the loop logs.
+    // A refused command is logged by the loop.
     for ask in player.into_iter().flat_map(|player| player.asked) {
       match ask {
         GamePlayerAsk::Control(control) => {
@@ -448,8 +449,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
 
     context.view.draw_ui_overlay(frame);
 
-    // A field's selection is copied here; a copy with none selected is the tools' to answer, with what their drawer
-    // shows.
+    // A field's selection is copied here; a copy without one is passed to the tools, which copy rows of their drawer.
     let is_copy_unselected: bool = match self.host.take_copied() {
       Some(OverlayCopy::Text(text)) => {
         context.window.get_clipboard_mut().write(&text);
@@ -460,8 +460,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       None => false,
     };
 
-    // What the tools' panels and menu bar asked in the build runs last, its answers shown in the drawer and toasted
-    // while it is shut.
+    // The tools' requests of this build run last; their answers show in the drawer, or as a toast while it is shut.
     if self.tools.finish(
       GameOverlayLent {
         host: &mut self.host,
@@ -477,7 +476,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     }
   }
 
-  /// Returns the next build time: now before the first, else a period after the last.
+  /// Returns the time of the next build: now before the first, else one period after the last.
   fn get_due(&self) -> Option<Instant> {
     Some(self.sent.map_or_else(Instant::now, |sent| sent + self.get_period()))
   }

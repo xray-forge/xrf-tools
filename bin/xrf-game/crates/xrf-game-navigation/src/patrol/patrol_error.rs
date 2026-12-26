@@ -11,7 +11,7 @@ pub enum PatrolError {
   Player {
     object: u64,
   },
-  /// The object is a squad of no members, so with no commander to walk.
+  /// The object is a squad without members, and so without a commander.
   EmptySquad {
     object: u64,
   },
@@ -31,7 +31,7 @@ pub enum PatrolError {
     object: u64,
     holder: u64,
   },
-  /// The object's section gives no walking speed.
+  /// The object's section has no movement settings.
   NoSpeed {
     object: u64,
     section: String,
@@ -49,7 +49,7 @@ pub enum PatrolError {
     object: u64,
     patrol: String,
   },
-  /// A stop for an object following no patrol and holding no formation slot, or a squad none of whose members does.
+  /// The object to stop, or its squad, has neither a route nor a formation slot.
   NotFollowing {
     object: u64,
   },

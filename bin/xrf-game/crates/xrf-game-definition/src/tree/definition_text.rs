@@ -1,6 +1,6 @@
 use crate::issue::definition_location::DefinitionLocation;
 
-/// A field's value as written, and the line that wrote it last.
+/// Field's value as written, with the location of its last change.
 #[derive(Clone, Debug)]
 pub(crate) struct DefinitionText {
   pub(crate) text: String,
@@ -8,7 +8,7 @@ pub(crate) struct DefinitionText {
 }
 
 impl DefinitionText {
-  /// Returns the items of the value read as a list split by commas, trimmed; none for an empty value.
+  /// Splits `text` at commas into trimmed items; an empty text has none.
   pub(crate) fn split_items(text: &str) -> Vec<&str> {
     if text.trim().is_empty() {
       return Vec::new();

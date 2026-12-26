@@ -8,19 +8,18 @@ use xrf_game_state::GameRules;
 use crate::session::record::game_recording_header::GameRecordingHeader;
 use crate::session::record::game_recording_line::GameRecordingLine;
 
-/// A recording's file, created before the session it records is read, so a file that cannot be written stops the
-/// session's load, and its header written once the session's opened state names its fields and rules
-/// (`write_header`). Every line but a command is flushed to disk as it is written.
+/// File of a recording. It is created before the session is read, so an unwritable file stops the load early. The
+/// header follows once the opened state names its fields and rules. Every line except a command is flushed at once.
 pub(crate) struct GameRecordingFile {
   path: PathBuf,
-  /// The header to write first, until it is written.
+  /// Header to write first; `None` once written.
   header: Option<GameRecordingHeader>,
-  /// Output file writer; `None` once closed.
+  /// Writer of the file; `None` once closed.
   writer: Option<BufWriter<File>>,
 }
 
 impl GameRecordingFile {
-  /// Creates the recording `path`, with its directory, of a session starting as `header` says.
+  /// Creates the recording `path` and its directory, for a session with `header`.
   ///
   /// # Errors
   ///
@@ -43,7 +42,7 @@ impl GameRecordingFile {
     Ok(file)
   }
 
-  /// Writes the header naming the opened state's `fields` and `rules`, the file's first line; nothing once written.
+  /// Writes the header, the file's first line, with the opened state's `fields` and `rules`. Does nothing once written.
   ///
   /// # Errors
   ///
@@ -62,12 +61,12 @@ impl GameRecordingFile {
     &self.path
   }
 
-  /// Returns whether lines are still written.
+  /// Returns whether the file is open.
   pub(crate) fn is_open(&self) -> bool {
     self.writer.is_some()
   }
 
-  /// Writes `line`, flushing to disk for every line except a command; nothing once closed.
+  /// Writes `line` and flushes it, unless it is a command. Does nothing once closed.
   ///
   /// # Errors
   ///
@@ -87,7 +86,7 @@ impl GameRecordingFile {
     writer.flush()
   }
 
-  /// Returns the error of a recording `path` that is not written for `error`.
+  /// Creates the error of a recording `path` that failed to write with `error`.
   fn describe(path: &Path, error: &std::io::Error) -> XrfError {
     XrfError::io(
       format!("the recording '{}' cannot be written: {error}", path.display()),
@@ -95,7 +94,7 @@ impl GameRecordingFile {
     )
   }
 
-  /// Closes the file, returning whether it was open.
+  /// Closes the file, and returns whether it was open.
   pub(crate) fn close(&mut self) -> bool {
     self.writer.take().is_some()
   }

@@ -1,13 +1,13 @@
 use xrf_math::glam::Vec3;
 
-/// How a pose of a creature's motion lies over its fallen body: where the creature stands for the two to cover each
-/// other best, and how far they still differ.
+/// Best placement of a creature whose motion pose must cover its fallen body, and the difference that remains.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BodyFit {
-  /// Where the creature stands, beside the ground's height, which is the body's own zero.
+  /// Position of the creature. Its height is that of the ground, the zero of the body.
   pub position: Vec3,
-  /// Angle it turns by about the vertical from facing `+z`, in radians, as a heading's yaw.
+  /// Rotation about the vertical from facing `+z`, in radians, as the yaw of a heading.
   pub yaw: f32,
-  /// Mean angle between the parts of the two, in radians: the least of several is the motion to rise by.
+  /// Mean angle between the parts of the pose and the body, in radians. The get-up motion with the smallest value fits
+  /// best.
   pub apart: f32,
 }

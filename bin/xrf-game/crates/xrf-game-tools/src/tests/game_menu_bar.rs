@@ -19,19 +19,14 @@ use crate::draw::game_draw_kind::GameDrawKind;
 use crate::game_tools::GameTools;
 use crate::tests::fixtures::{NOTHING_DRAWN, console, lend_play, panels, tools_console};
 
-/// Index of the View menu, the last.
 const VIEW: usize = 3;
 
-/// Index of the first View menu picture, after the free camera and every draw kind.
 const PICTURES: usize = 1 + GameDrawKind::ALL.len();
 
-/// Fills the bar menus for `open` with no game running.
 fn fill(menu_bar: &mut GameMenuBar, open: &BTreeSet<DevtoolsPanelKind>) -> Vec<DevtoolsMenu> {
   fill_paced(menu_bar, open, None)
 }
 
-/// Fills the bar menus for `open` and a running game `pace`, with nothing drawn, the normal picture, the actor view and
-/// window input playing.
 fn fill_paced(
   menu_bar: &mut GameMenuBar,
   open: &BTreeSet<DevtoolsPanelKind>,
@@ -50,13 +45,11 @@ fn fill_paced(
   )
 }
 
-/// Fills the bar menus from `lent`.
 fn fill_context(menu_bar: &mut GameMenuBar, context: &GameMenuBarContext<'_>) -> Vec<DevtoolsMenu> {
   menu_bar.fill(context);
   menu_bar.lend_menu_bar().get_menus().to_vec()
 }
 
-/// Creates a bar lend with nothing open, drawn or running, the normal picture and the actor view.
 fn lend_nothing<'a>(view_target: &'a GameViewTarget) -> GameMenuBarContext<'a> {
   GameMenuBarContext {
     open: &NO_PANELS,
@@ -68,10 +61,8 @@ fn lend_nothing<'a>(view_target: &'a GameViewTarget) -> GameMenuBarContext<'a> {
   }
 }
 
-/// No panel open.
 static NO_PANELS: BTreeSet<DevtoolsPanelKind> = BTreeSet::new();
 
-/// Returns the labels of checked items in `menu`.
 fn get_checked(menu: &DevtoolsMenu) -> Vec<&str> {
   menu
     .items
@@ -81,12 +72,10 @@ fn get_checked(menu: &DevtoolsMenu) -> Vec<&str> {
     .collect()
 }
 
-/// Returns the item lines of `menu` in order.
 fn get_lines(menu: &DevtoolsMenu) -> Vec<&str> {
   menu.items.iter().map(|item| item.line.as_str()).collect()
 }
 
-/// Runs `line` in `console` and returns its first line.
 fn run(console: &mut GameConsole, line: &str) -> String {
   let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let mut window_input: GameWindowInput = GameWindowInput::default();
@@ -171,8 +160,7 @@ fn makes_its_menus_again_whenever_anything_they_show_changes_and_back() {
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
   let shown: Vec<DevtoolsMenu> = fill_context(&mut menu_bar, &base);
 
-  // Each thing the bar is lent shows in it, so a fill after any change hands it new menus, and one after the change
-  // is undone hands the first back: nothing cached apart from the menus themselves can go stale.
+  // Every state the bar reads shows in it, so each change rebuilds the menus and undoing it restores the first ones.
   for (index, changed) in changes.iter().enumerate() {
     assert_ne!(fill_context(&mut menu_bar, changed), shown, "change {index}");
     assert_eq!(fill_context(&mut menu_bar, &base), shown, "change {index} undone");
@@ -200,7 +188,7 @@ fn offers_the_pause_marked_while_the_developer_holds_the_game_and_steps_under_it
   assert_eq!(get_lines(&menus[2]), ["pause on", "step 1", "step 10", "step 100"]);
   assert!(get_checked(&menus[2]).is_empty());
 
-  // Made again once the developer's pause holds the game still, a click then letting it go.
+  // A click on the checked item releases the developer's pause.
   let still: Vec<DevtoolsMenu> = fill_paced(
     &mut menu_bar,
     &open,
@@ -213,7 +201,7 @@ fn offers_the_pause_marked_while_the_developer_holds_the_game_and_steps_under_it
   assert_eq!(get_checked(&still[2]), ["Pause"]);
   assert_eq!(get_lines(&still[2])[0], "pause off");
 
-  // Stepping, the game moves: a click stops the step where it stands, as Escape does.
+  // A click while stepping stops the step.
   let stepping: Vec<DevtoolsMenu> = fill_paced(
     &mut menu_bar,
     &open,
@@ -226,7 +214,7 @@ fn offers_the_pause_marked_while_the_developer_holds_the_game_and_steps_under_it
   assert!(get_checked(&stepping[2]).is_empty());
   assert_eq!(get_lines(&stepping[2])[0], "pause on");
 
-  // Another's hold is not the developer's pause to let go.
+  // A pause held by something else is not the developer's to release.
   let menu: LoopPace = LoopPace::Paused {
     tick: 4210,
     holds: vec![LoopPauseReason::new("menu")],
@@ -544,7 +532,7 @@ fn the_general_menu_offers_both_screenshots_as_the_console_s_lines() {
     ]
   );
 
-  // Clicked with no game running, the console refuses them for that alone.
+  // Without a game the console refuses them for that reason alone.
   let mut console: GameConsole = console();
 
   for (_, line) in items {

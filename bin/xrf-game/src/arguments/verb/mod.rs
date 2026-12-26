@@ -1,4 +1,4 @@
-//! The arguments each verb of the command line takes.
+//! Arguments of each command line verb.
 
 pub(crate) mod game_console_arguments;
 pub(crate) mod game_export_definition_docs_arguments;

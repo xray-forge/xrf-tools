@@ -6,26 +6,28 @@ use xrf_math::glam::Mat4;
 use xrf_renderer_contract::EngineSpace;
 use xrf_world::{WorldHostPose, WorldObjectKey};
 
-/// The bones the game last gave of one creature and what they were drawn as.
+/// Bones the game last gave for one creature, and the pose drawn from them.
 struct FallenPose {
   source: Arc<[Mat4]>,
-  /// Where the creature stood them from.
+  /// Transform of the creature they were computed for.
   transform: Mat4,
   bones: Arc<[Mat4]>,
 }
 
-/// Bones of the creatures off their feet as the world draws them: blended between two ticks as the creature itself is,
-/// in its space. One that lies is drawn by the bones it was before, so a field of the dead costs a frame nothing.
+/// Drawn bones of creatures off their feet, blended between two ticks in the creature's space.
+///
+/// A creature that lies still reuses its last pose, so it costs a frame nothing.
 #[derive(Default)]
 pub(crate) struct GameFallenPoses {
   drawn: HashMap<WorldObjectKey, FallenPose>,
-  /// Those standing by a frame, swapped with [`Self::drawn`] once it is read.
+  /// Poses of the frame being read, swapped with [`Self::drawn`] at its end.
   next: HashMap<WorldObjectKey, FallenPose>,
 }
 
 impl GameFallenPoses {
-  /// Returns the pose of object `key`, drawn where `transform` stands it in renderer space, whose bones went from
-  /// `before` to `latest` over the tick it is drawn `alpha` into; `before` is `None` for one drawn as `latest` alone.
+  /// Returns the pose of object `key`, placed by `transform` in renderer space.
+  ///
+  /// Its bones are blended from `before` to `latest` by `alpha`; without `before` they are `latest`.
   pub(crate) fn draw(
     &mut self,
     key: WorldObjectKey,
@@ -46,7 +48,7 @@ impl GameFallenPoses {
       let draw = |bone: Mat4| inverse * EngineSpace::mirror_transform(bone);
 
       match moving {
-        // A tick turns a bone too little for the blend of its matrices to show.
+        // A bone turns too little in a tick for blending matrices to show.
         Some(before) => iter::zip(before.iter(), latest.iter())
           .map(|(from, to)| draw(*from + (*to - *from) * alpha))
           .collect(),
@@ -66,7 +68,7 @@ impl GameFallenPoses {
     WorldHostPose { key, bones }
   }
 
-  /// Ends a frame's read, forgetting those it did not draw.
+  /// Ends a frame's read, forgetting creatures it did not draw.
   pub(crate) fn finish(&mut self) {
     std::mem::swap(&mut self.drawn, &mut self.next);
     self.next.clear();

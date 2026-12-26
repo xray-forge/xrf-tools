@@ -10,7 +10,7 @@ use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::read::rules::game_rules_difficulty_read::GameRulesDifficultyRead;
 
-/// What `rules difficulty` takes: the difficulty to play at, shown with none.
+/// Arguments of `rules difficulty`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameRulesDifficultyArguments {
   /// The difficulty the running game plays at from the next tick; shown with none
@@ -18,13 +18,15 @@ pub struct GameRulesDifficultyArguments {
   pub(crate) difficulty: Option<Difficulty>,
 }
 
-/// `rules difficulty [difficulty]`, a verb of the rules group and X-Ray's `g_game_difficulty`: shows the difficulty
-/// the running game plays at, or sets it through the loop, recorded, refused during replays and kept by the game's
-/// next save. A difficulty is the game's, never the player's settings': a new game takes its own from `start`.
+/// `rules difficulty [difficulty]`, X-Ray's `g_game_difficulty`: shows the difficulty of the running game, or sets it.
+/// A change goes through the loop, so it is recorded, and refused during replays.
+///
+/// The difficulty belongs to the game and its saves, not to the player's settings. A new game takes its own from
+/// `start`.
 pub struct GameRulesDifficultyCommand;
 
 impl GameRulesDifficultyCommand {
-  /// Returns the name a line gives `difficulty` (`veteran`), the one serde reads it by.
+  /// Returns the console name of `difficulty`, as `veteran`.
   pub fn name_value(difficulty: Difficulty) -> String {
     match serde_json::to_value(difficulty) {
       Ok(Value::String(name)) => name,
@@ -32,7 +34,7 @@ impl GameRulesDifficultyCommand {
     }
   }
 
-  /// Returns the line showing that the game plays at `difficulty` (`rules difficulty = veteran`).
+  /// Returns the line that shows `difficulty`, as `rules difficulty = veteran`.
   pub(crate) fn describe_value(difficulty: Difficulty) -> String {
     format!("{} = {}", Self::signature().format_name(), Self::name_value(difficulty))
   }

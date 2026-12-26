@@ -1,11 +1,13 @@
 use xrf_error::{XrfError, XrfResult};
 
-/// LEB128 varints, as a save writes counts, integers and indexes: seven bits a byte, low first, the top bit set on
-/// every byte but the last. Signed values are zigzagged first, so small negatives stay short.
+/// LEB128 varints of a save's counts, integers and indexes: seven bits a byte, low first, the top bit set on all but
+/// the last.
+///
+/// Signed values are zigzagged first, so small negatives stay short.
 pub(crate) struct StateVarint;
 
 impl StateVarint {
-  /// The most bytes a `u64` takes.
+  /// Most bytes a `u64` takes.
   const MAX_BYTES: usize = 10;
 
   pub(crate) fn write(bytes: &mut Vec<u8>, mut value: u64) {
@@ -25,11 +27,11 @@ impl StateVarint {
     (value >> 1).cast_signed() ^ -((value & 1).cast_signed())
   }
 
-  /// Reads the varint at `bytes[*position..]`, moving `position` past it.
+  /// Reads the varint at `bytes[*position..]` and moves `position` past it.
   ///
   /// # Errors
   ///
-  /// When the bytes end inside it or it runs past a `u64`.
+  /// Returns an error when the bytes end inside the varint or it exceeds a `u64`.
   pub(crate) fn read(bytes: &[u8], position: &mut usize) -> XrfResult<u64> {
     let mut value: u64 = 0;
 
@@ -42,7 +44,7 @@ impl StateVarint {
 
       let low: u64 = u64::from(byte & 0x7f);
 
-      // The tenth byte carries only the top bit of a `u64`.
+      // The tenth byte holds only the top bit of a `u64`.
       if byte_index == Self::MAX_BYTES - 1 && low > 1 {
         break;
       }

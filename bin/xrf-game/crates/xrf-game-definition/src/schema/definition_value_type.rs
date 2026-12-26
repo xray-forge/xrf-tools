@@ -4,12 +4,12 @@ use xrf_text::EditDistance;
 use crate::read::definition_value::DefinitionValue;
 use crate::schema::definition_choice_value::DefinitionChoiceValue;
 
-/// What one text of a definition holds.
+/// Type of a value written as one text.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DefinitionValueType {
-  /// A number, a fraction allowed.
+  /// Number, with or without a fraction.
   Number,
-  /// A whole number from 0.
+  /// Whole number from 0.
   Whole,
   /// Three numbers split by commas, such as a position or a colour.
   Vector,
@@ -18,14 +18,14 @@ pub enum DefinitionValueType {
   Text,
   /// One of these words.
   Choice(&'static [DefinitionChoiceValue]),
-  /// A number, or one of these words in its place.
+  /// Number, or one of these words.
   NumberOrChoice(&'static [DefinitionChoiceValue]),
-  /// The name of a definition of this kind.
+  /// Name of a definition of this kind.
   Reference(&'static str),
 }
 
 impl DefinitionValueType {
-  /// Returns the words it takes, each with what it means; none for a type that takes any other text.
+  /// Returns the words this type takes, empty for a type without words.
   pub fn get_choices(&self) -> &'static [DefinitionChoiceValue] {
     match self {
       Self::Choice(choices) | Self::NumberOrChoice(choices) => choices,
@@ -33,7 +33,7 @@ impl DefinitionValueType {
     }
   }
 
-  /// Returns whether `left` and `right` read into one value, a number however it is written.
+  /// Returns whether `left` and `right` read into the same value, comparing numbers by value rather than by spelling.
   pub(crate) fn is_same(&self, left: &str, right: &str) -> bool {
     match self {
       Self::Number | Self::Whole | Self::NumberOrChoice(_) => match (f32::parse(left), f32::parse(right)) {
@@ -45,7 +45,7 @@ impl DefinitionValueType {
     }
   }
 
-  /// Returns why `text` is none of a choice's words, naming the one it is a typo of, else all of them.
+  /// Returns the reason `text` is none of a choice's words, naming the closest word, or all of them when none is close.
   pub fn describe_mismatch(&self, text: &str) -> String {
     let Self::Choice(values) = self else {
       return format!("'{text}' is no value of this field");

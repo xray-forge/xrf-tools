@@ -4,10 +4,8 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use crate::equipment::creature_equipment::CreatureEquipment;
 use crate::tests::scene_worn::SceneWorn;
 
-/// What each scene creature wears, set by the test.
 #[derive(Debug, Default)]
 pub(crate) struct SceneEquipment {
-  /// What each wearer wears.
   pub(crate) worn: BTreeMap<ObjectId, SceneWorn>,
 }
 

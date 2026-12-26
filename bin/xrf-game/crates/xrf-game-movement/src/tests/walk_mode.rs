@@ -37,18 +37,15 @@ fn press(action: MovementAction, is_pressed: bool) -> TestCommand {
   })
 }
 
-/// Steps `movement` `ticks` ticks and returns the final player record.
 fn step(movement: &mut TestMover, physics: &mut PhysicsWorld, ticks: usize) -> ObjectRecord {
   stepped(movement, physics, ticks).player
 }
 
-/// Walking result: final player record and emitted events.
 struct Stepped {
   player: ObjectRecord,
   events: Vec<MovementEvent>,
 }
 
-/// Steps `movement` `ticks` ticks with every move permitted, returning the final player record and every event.
 fn stepped(movement: &mut TestMover, physics: &mut PhysicsWorld, ticks: usize) -> Stepped {
   stepped_in(
     movement,
@@ -61,13 +58,11 @@ fn stepped(movement: &mut TestMover, physics: &mut PhysicsWorld, ticks: usize) -
   )
 }
 
-/// What a test's steps lend movement beyond physics: what the body may do and the ladders it climbs.
 struct StepWorld<'a> {
   capabilities: MovementCapabilities,
   ladders: &'a [MovementLadder],
 }
 
-/// Steps `movement` `ticks` ticks in `world` at a time factor of 1, returning the final player record and every event.
 fn stepped_in(
   movement: &mut TestMover,
   physics: &mut PhysicsWorld,
@@ -105,17 +100,14 @@ fn stepped_in(
   }
 }
 
-/// Returns the standing eye height over the feet.
 fn eye() -> f32 {
   WalkMode::default().get_eye_height(WalkStance::Standing)
 }
 
-/// Creates walking from an eye over the floor, looking along `+z`.
 fn walking() -> TestMover {
   walking_as(WalkMode::default())
 }
 
-/// Creates walking with `walk` settings from an eye over the floor, looking along `+z`.
 fn walking_as(walk: WalkMode) -> TestMover {
   TestMover::new(
     MovementCamera::looking_at(Vec3::new(0.0, eye(), 0.0), Vec3::new(0.0, eye(), 1.0)),
@@ -127,12 +119,10 @@ fn walking_as(walk: WalkMode) -> TestMover {
   )
 }
 
-/// Measures the steady speed along `+z` with `actions` held.
 fn measure_speed(actions: &[MovementAction]) -> f32 {
   measure_speed_of(walking(), actions)
 }
 
-/// Measures `movement`'s steady speed along `+z` with `actions` held.
 fn measure_speed_of(mut movement: TestMover, actions: &[MovementAction]) -> f32 {
   let mut physics: PhysicsWorld = floor();
 
@@ -165,7 +155,7 @@ fn runs_walks_and_sprints_at_xrays_speeds() {
 
 #[test]
 fn crouches_at_xrays_crouch_factor_and_low_with_accel_held() {
-  // `crouch_coef` 0.45 of a run, and of a walk crouched low.
+  // `crouch_coef` is 0.45, of a run and of a walk crouched low.
   let crouch: f32 = measure_speed(&[MovementAction::Down, MovementAction::Forward]);
   let low: f32 = measure_speed(&[MovementAction::Down, MovementAction::Accel, MovementAction::Forward]);
 
@@ -217,7 +207,6 @@ fn tells_a_step_each_stride_of_the_ground_walked_and_none_standing() {
   let mut physics: PhysicsWorld = floor();
   let mut movement: TestMover = walking();
 
-  // Settled on the floor, standing still: no steps.
   assert!(stepped(&mut movement, &mut physics, 50).events.is_empty());
 
   movement.apply(press(MovementAction::Forward, true));
@@ -233,7 +222,7 @@ fn tells_a_step_each_stride_of_the_ground_walked_and_none_standing() {
     .collect();
   let run: f32 = ran.player.position.z;
 
-  // Running 1 m strides on material 0: about one step a metre run, each where the feet stood.
+  // Running strides are 1 m, so about one step a metre.
   assert!(
     (steps.len() as f32 - run / WalkStrides::get_stride(WalkPace::Run)).abs() <= 1.0,
     "{} steps over {run} m",
@@ -252,7 +241,6 @@ fn walks_along_the_ground_however_it_looks_with_the_eye_over_the_feet() {
   let mut physics: PhysicsWorld = floor();
   let mut movement: TestMover = walking();
 
-  // Looking down at the floor walks no slower along it.
   movement.apply(TestCommand::Face(MovementHeading { yaw: 0.0, pitch: 0.75 }));
   movement.apply(press(MovementAction::Forward, true));
   step(&mut movement, &mut physics, 200);
@@ -279,8 +267,6 @@ fn stopping_ends_a_sprint() {
   assert!(!movement.get_sprint().is_on());
 }
 
-/// The toggle is the body's: a second press ends a sprint, a pose and a flight keep it, and the controller's input only
-/// counts the presses, which no step writes back.
 #[test]
 fn a_press_toggles_the_bodys_sprint_which_a_pose_and_a_flight_keep() {
   let mut physics: PhysicsWorld = floor();
@@ -310,7 +296,6 @@ fn a_press_toggles_the_bodys_sprint_which_a_pose_and_a_flight_keep() {
   assert!(!movement.get_sprint().is_on(), "a second press ends the sprint");
   assert_eq!(movement.get_input().get_sprint_presses(), 2);
 
-  // Two presses between steps turn it over twice, on and off again.
   tap(&mut movement);
   tap(&mut movement);
   step(&mut movement, &mut physics, 1);
@@ -331,7 +316,6 @@ fn falls_to_the_floor_from_where_flight_left_it() {
   let player: ObjectRecord = step(&mut movement, &mut physics, 300);
 
   assert!((movement.get_camera().position.y - eye()).abs() < 0.05);
-  // The player's record stands where the feet do, on the floor, not at the eye.
   assert!(player.position.y.abs() < 0.05, "{}", player.position);
   assert!(player.position.abs_diff_eq(movement.get_feet(), 1e-5));
 }
@@ -342,7 +326,7 @@ fn falls_with_nothing_below_no_faster_than_xrays_character_limit() {
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
   let mut movement: TestMover = walking();
 
-  // Unbounded, X-Ray's gravity would pass the physics engine's 500 m/s limit after about 25.5 s.
+  // Without the limit, X-Ray's gravity would pass the physics engine's 500 m/s after about 25.5 s.
   step(&mut movement, &mut physics, 2700);
 
   let before: f32 = movement.get_camera().position.y;
@@ -375,7 +359,7 @@ fn stands_back_where_it_last_stood_after_falling_out_of_the_level() {
 
   let feet: Vec3 = movement.get_feet();
 
-  // It ran off the floor's far edge at `z = 20` and fell below the level before standing back on the edge.
+  // The actor runs off the floor's edge at `z = 20`.
   assert!(lowest < -10.0, "fell only to {lowest}");
   assert!(
     feet.y.abs() < 0.05 && (19.0..=20.0).contains(&feet.z),
@@ -387,7 +371,7 @@ fn stands_back_where_it_last_stood_after_falling_out_of_the_level() {
 #[test]
 fn holds_an_actor_that_never_stood_once_it_falls_out_of_the_level() {
   let mut physics: PhysicsWorld = floor();
-  // Created in the air beyond the floor's edge, with no ground ever under it to stand back on.
+  // Beyond the floor's edge the actor never has ground to return to.
   let mut movement: TestMover = TestMover::new(
     MovementCamera::looking_at(Vec3::new(0.0, eye(), 30.0), Vec3::new(0.0, eye(), 31.0)),
     MovementMode::Walk,
@@ -400,7 +384,6 @@ fn holds_an_actor_that_never_stood_once_it_falls_out_of_the_level() {
 
   step(&mut movement, &mut physics, 100);
 
-  // Out of the level it stops where it is, as the engine disables a character below the level's floor.
   assert!(held.y < -10.0, "held at {held}");
   assert_eq!(movement.get_feet(), held);
   assert_eq!(movement.get_walk().ground_feet, None);
@@ -422,7 +405,7 @@ fn jumps_as_high_as_xrays_actor_and_lands_again() {
     highest = highest.max(movement.get_camera().position.y);
   }
 
-  // A jump at 6.85 m/s under X-Ray's gravity of 19.62 m/sÂ² rises vÂ² / 2g: 1.2 m.
+  // A jump at 6.85 m/s under X-Ray's gravity of 19.62 m/s² rises v² / 2g = 1.2 m.
   assert!((highest - eye() - 1.196).abs() < 0.06, "the eye rose to {highest}");
   assert!((movement.get_camera().position.y - eye()).abs() < 0.05);
 }
@@ -452,7 +435,7 @@ fn tells_a_jump_and_its_landing_at_the_jumps_speed() {
         .any(|event| matches!(event, MovementEvent::Landing(_)))
     {
       landed_at = Some(tick);
-      // A landing faster than 4 m/s holds a landing a tenth of a second.
+      // Faster than 4 m/s, the landing lasts a tenth of a second.
       assert!(movement.get_walk().landing > 0.0);
       assert!(movement.get_walk().is_airborne_or_landing());
     }
@@ -477,7 +460,7 @@ fn tells_a_jump_and_its_landing_at_the_jumps_speed() {
 
   assert_eq!(jumps.len(), 1, "one jump told");
   assert_eq!(landings.len(), 1, "one landing told");
-  // Under X-Ray's gravity a jump at 6.85 m/s comes down near the speed it left at, about 0.7 s later.
+  // Under X-Ray's gravity a jump at 6.85 m/s comes down at about that speed 0.7 s later.
   assert!(
     (landings[0].speed - 6.85).abs() < 0.4,
     "landed at {} m/s",
@@ -504,10 +487,8 @@ fn holding_jump_jumps_once_and_waits_after_landing() {
   stepped(&mut movement, &mut physics, 10);
   movement.apply(press(MovementAction::Up, true));
 
-  // Held through the jump and long after its landing.
   assert_eq!(count_jumps(&stepped(&mut movement, &mut physics, 300).events), 1);
 
-  // Released and pressed again, it jumps again.
   movement.apply(press(MovementAction::Up, false));
   stepped(&mut movement, &mut physics, 1);
   movement.apply(press(MovementAction::Up, true));
@@ -531,7 +512,7 @@ fn tells_a_landing_after_a_fall_and_none_after_a_step_down_too_short_to_fall() {
       _ => None,
     })
     .collect();
-  // From feet about 8.4 m up, v = sqrt(2 g h) under X-Ray's gravity: about 18 m/s.
+  // From about 8.4 m up, v = sqrt(2gh) is about 18 m/s under X-Ray's gravity.
   let expected: f32 = (2.0 * -PhysicsWorld::GRAVITY.y * (10.0 - eye())).sqrt();
 
   assert_eq!(landings.len(), 1);
@@ -542,7 +523,7 @@ fn tells_a_landing_after_a_fall_and_none_after_a_step_down_too_short_to_fall() {
   );
   assert_eq!(landings[0].material, Some(0));
 
-  // A drop of a few centimetres is under the fall time and lands silently.
+  // A drop of a few centimetres is shorter than the fall time.
   let mut low: TestMover = TestMover::new(
     MovementCamera::looking_at(Vec3::new(0.0, eye() + 0.05, 0.0), Vec3::new(0.0, eye() + 0.05, 1.0)),
     MovementMode::Walk,
@@ -557,8 +538,6 @@ fn tells_a_landing_after_a_fall_and_none_after_a_step_down_too_short_to_fall() {
   );
 }
 
-/// The landings of a walking actor dropped from feet `height` metres over the floor, crashing on materials as
-/// `materials` says.
 fn land_from(height: f32, materials: CollisionMaterials) -> Vec<MovementLanding> {
   let mut physics: PhysicsWorld = floor();
   let mut movement: TestMover = TestMover::new(
@@ -578,8 +557,7 @@ fn land_from(height: f32, materials: CollisionMaterials) -> Vec<MovementLanding>
     .collect()
 }
 
-// The tested actor crashes from 15 m/s and loses everything at 41; a material's bounce damage factor scales the speed
-// the contact counts at, and a burning one makes the crash radiation.
+// The actor crashes from 15 m/s and loses all health at 41 m/s.
 #[test]
 fn a_landing_past_the_least_crash_speed_hurts_by_its_share_of_the_way_to_the_most() {
   let burning = |bounce_damage_factor: f32| {
@@ -662,9 +640,7 @@ fn capabilities_stop_a_sprint_a_run_a_jump_and_every_move() {
   };
 
   assert!((speed_with(free, &sprint).0 - 5.76).abs() < 0.05, "a sprint");
-  // A sprint refused runs, its toggle kept.
   assert!((speed_with(no_sprint, &sprint).0 - 2.77).abs() < 0.02, "a run");
-  // A run refused neither runs nor sprints: a walk.
   assert!((speed_with(no_run, &sprint).0 - 1.15).abs() < 0.02, "a walk");
   assert!(speed_with(no_walk, &[MovementAction::Forward]).0 < 0.01, "no move");
   assert!(jumps(free), "a jump");
@@ -710,7 +686,7 @@ fn sprints_only_running_forward_and_drops_the_toggle_otherwise() {
     movement.get_sprint().is_on()
   };
 
-  // The engine keeps the toggle only while forward runs standing (`g_cl_CheckControls`).
+  // X-Ray keeps the toggle only while running forward, standing (`g_cl_CheckControls`).
   assert!(sprinting_after(&[MovementAction::Forward, MovementAction::Right]));
   assert!(!sprinting_after(&[MovementAction::Right]));
   assert!(!sprinting_after(&[MovementAction::Back]));
@@ -741,7 +717,7 @@ fn sprints_diagonally_leaning_forward_at_the_sprint_strafe_factor() {
   let full: Vec3 = sprint_right(1.0);
   let half: Vec3 = sprint_right(0.5);
 
-  // Sideways counts half: the path leans atan(0.5) off forward, at the full sprint of 5.76 m/s.
+  // A sideways key counts half, so the path leans atan(0.5) off forward at the full sprint of 5.76 m/s.
   assert!((full.x / full.z - 0.5).abs() < 0.01, "a sprint along {full}");
   assert!((full.length() - 5.76).abs() < 0.05, "a sprint of {}", full.length());
   assert!(
@@ -785,7 +761,7 @@ fn leans_while_held_rolling_the_view_and_swinging_the_eye_to_that_side() {
 
   let camera: MovementCamera = *movement.get_camera();
   let view: MovementCamera = camera.leaned(movement.get_walk().lean_roll, movement.get_walk().eye);
-  // Half the roll swings the eye on a circle of half the eye height: right along `+x` facing `+z`, and down a little.
+  // Half the roll swings the eye on a circle of half the eye height, along `+x` and a little down.
   let radius: f32 = eye() * 0.5;
   let swing: f32 = FRAC_PI_8;
 
@@ -798,7 +774,7 @@ fn leans_while_held_rolling_the_view_and_swinging_the_eye_to_that_side() {
   );
   assert!((view.position.x - camera.position.x - radius * swing.sin()).abs() < 0.01);
   assert!((camera.position.y - view.position.y - radius * (1.0 - swing.cos())).abs() < 0.01);
-  // The view rolls a quarter of the torso's roll, its top tipped right.
+  // The view rolls a quarter of the torso's roll, its top to the right.
   assert!(
     (view.get_up().x - (FRAC_PI_4 * 0.25).sin()).abs() < 0.01,
     "{}",
@@ -858,8 +834,7 @@ fn refuses_a_lean_to_both_sides_and_in_a_jump() {
   );
 }
 
-/// Creates a ladder 4 m high and 0.6 m wide on the floor, its 10 cm thin box grown backwards to 40 cm, its front at
-/// `z = 1` facing the walking actor's start.
+/// The ladder is 4 m high and 0.6 m wide, its front at `z = 1`. Its 10 cm box grows backwards to 40 cm.
 fn ladder() -> MovementLadder {
   MovementLadder::new(
     Vec3::new(0.0, 2.0, 1.0),
@@ -868,7 +843,6 @@ fn ladder() -> MovementLadder {
   )
 }
 
-/// Steps `movement` `ticks` ticks with the test ladder in reach.
 fn climbed(movement: &mut TestMover, physics: &mut PhysicsWorld, ticks: usize) -> Stepped {
   stepped_in(
     movement,
@@ -881,7 +855,6 @@ fn climbed(movement: &mut TestMover, physics: &mut PhysicsWorld, ticks: usize) -
   )
 }
 
-/// Returns how the walking actor climbs the test ladder; `None` holding none.
 fn get_climb(movement: &TestMover) -> Option<LadderClimb> {
   movement.get_walk().ladder.map(|ladder| ladder.climb)
 }
@@ -915,7 +888,7 @@ fn climbs_a_ladder_walked_into_looking_at_it_without_passing_its_front() {
   climbed(&mut movement, &mut physics, 100);
 
   let to: Vec3 = movement.get_feet();
-  // At a tenth of `walk_accel` times the climb factor, half of it up and half into the front the ladder stops.
+  // A tenth of `walk_accel` times the climb factor, half of it up and half into the ladder's front.
   let rate: f32 = 11.5 * 0.5 * 0.1 * FRAC_1_SQRT_2;
 
   assert!(
@@ -973,7 +946,6 @@ fn steps_off_a_ladder_sideways_and_falls_to_the_floor() {
 
   assert!(matches!(get_climb(&movement), Some(LadderClimb::Departing { .. })));
 
-  // Looking at the ladder by its foot holds it again, climbing down to the end, where it lets go.
   climbed(&mut movement, &mut physics, 300);
   assert!(
     movement.get_feet().y.abs() < 0.05,
@@ -1003,7 +975,6 @@ fn reads_the_trees_actor_and_keeps_it_through_noclip() {
   assert!((walk.walk_strafe - 1.0).abs() < 1e-5, "1 where the configs set none");
   assert_eq!((walk.crash_speed_min, walk.crash_speed_max), (10.0, 30.0));
 
-  // Flying and walking again keeps the tree's walk, not the default.
   let mut movement: TestMover = walking_as(walk);
 
   movement.apply(TestCommand::Noclip);
@@ -1016,7 +987,7 @@ fn reads_the_trees_actor_and_keeps_it_through_noclip() {
 
 #[test]
 fn stands_still_in_a_pit_of_steep_ground_far_from_the_origin() {
-  // Far from the origin the pit's ground reads steep on most ticks though the actor cannot slide.
+  // Far from the origin the pit's ground reads as steep on most ticks, though the actor cannot slide.
   for origin in [
     Vec3::new(100.0, 0.0, 100.0),
     Vec3::new(500.0, 20.0, -400.0),
@@ -1041,7 +1012,6 @@ fn stands_still_in_a_pit_of_steep_ground_far_from_the_origin() {
       fall = fall.min(movement.get_walk().fall);
     }
 
-    // Still to a millimetre, and never falling faster than a tick of gravity.
     assert!(
       feet.1 - feet.0 < 1e-3 && fall >= PhysicsWorld::GRAVITY.y * 0.01,
       "at {origin} the feet ranged over {feet:?} and the fall reached {fall} m/s"

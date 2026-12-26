@@ -5,11 +5,12 @@ use xrf_collections::BinaryHeap;
 use crate::search::search_link::SearchLink;
 use crate::search::search_space::SearchSpace;
 
-/// A* over a [`SearchSpace`]. It keeps its buffers from one search to the next and nothing of what was found. Equal
-/// costs are taken in the order of the nodes' numbers, so a search repeats everywhere.
+/// A* over a [`SearchSpace`]. It keeps only its buffers between searches.
+///
+/// Equal costs are ordered by node number, so a search repeats on every platform.
 #[derive(Debug, Default)]
 pub(crate) struct AStar {
-  /// What is known of each node reached, by its slot.
+  /// Best way known to each node reached, by its slot.
   visits: Vec<Visit>,
   open: BinaryHeap<Reverse<OpenNode>>,
   links: Vec<SearchLink>,
@@ -17,8 +18,8 @@ pub(crate) struct AStar {
 }
 
 impl AStar {
-  /// Finds the cheapest way from node `start` to a goal of `space`, every node of it in order, `start` first; `None`
-  /// where none leads there.
+  /// Returns the nodes of the cheapest way from `start` to a goal of `space`, `start` first, or `None` when none leads
+  /// there.
   pub(crate) fn find(&mut self, space: &mut impl SearchSpace, start: u32) -> Option<Vec<u32>> {
     self.visits.clear();
     self.open.clear();
@@ -27,7 +28,7 @@ impl AStar {
     while let Some(Reverse(open)) = self.open.pop() {
       let cost: u32 = self.visits[open.slot].cost;
 
-      // A cheaper way to the node was found after this one, and has been followed.
+      // A cheaper way to the node was found since and has been followed.
       if open.total > cost.saturating_add(open.estimate) {
         continue;
       }
@@ -58,12 +59,13 @@ impl AStar {
     None
   }
 
-  /// Nodes looked past since this was made, the measure of what its searches cost.
+  /// Returns the number of nodes expanded by all searches so far.
   pub(crate) fn get_expanded(&self) -> usize {
     self.expanded
   }
 
-  /// Takes `link`, whose cost is the whole way's, reached from the node in slot `from`, where no way as cheap is known.
+  /// Records `link`, reached from the node in slot `from`, when no way as cheap is known. Its cost is that of the whole
+  /// way.
   fn reach(&mut self, link: SearchLink, from: Option<usize>) {
     if link.slot >= self.visits.len() {
       self.visits.resize(link.slot + 1, Visit::NONE);
@@ -102,17 +104,17 @@ impl AStar {
   }
 }
 
-/// The cheapest way known to a node.
+/// Cheapest way known to a node.
 #[derive(Clone, Copy, Debug)]
 struct Visit {
   node: u32,
   cost: u32,
-  /// Slot of the node before it, past every slot for the start.
+  /// Slot of the node before it; `u32::MAX` for the start.
   from: u32,
 }
 
 impl Visit {
-  /// What is known of a node no way led to.
+  /// Visit of a node not reached yet.
   const NONE: Self = Self {
     node: u32::MAX,
     cost: u32::MAX,
@@ -120,11 +122,10 @@ impl Visit {
   };
 }
 
-/// A node to go on from, in the order they are taken: the cheapest whole way first, then the nearest the goal, then the
-/// lowest number.
+/// Node to expand, ordered by the cheapest whole way, then the nearest to the goal, then the lowest number.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 struct OpenNode {
-  /// What the way through it to the goal costs at least.
+  /// Least cost of a way through the node to the goal.
   total: u32,
   estimate: u32,
   node: u32,

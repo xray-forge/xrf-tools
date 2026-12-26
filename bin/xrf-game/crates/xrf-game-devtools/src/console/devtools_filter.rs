@@ -3,8 +3,8 @@ use log::Level;
 use crate::console::devtools_entry::DevtoolsEntry;
 use crate::console::devtools_entry_kind::DevtoolsEntryKind;
 
-/// Console entry filter: records at `level` or above, all kinds or only entered lines and answers, and entries whose
-/// text, target or echoed line's runner contains `text`, ignoring case. Defaults to info and up, all kinds, any text.
+/// Console entry filter by minimum record level, by kind, and by `text` found in the message, the target or the name of
+/// who ran the line, ignoring case. By default it shows info and above, every kind and any text.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DevtoolsFilter {
   pub level: Level,
@@ -44,8 +44,8 @@ impl DevtoolsFilter {
     text.is_empty() || entry.text.to_lowercase().contains(text) || target.to_lowercase().contains(text)
   }
 
-  /// Returns the lowest record level to keep: always info, so raising the minimum hides records and lowering it shows
-  /// them again; debug only while shown.
+  /// Returns the lowest record level to keep: at least info, so that lowering a raised minimum shows its records again,
+  /// and debug only while it is shown.
   pub fn get_kept_level(&self) -> Level {
     self.level.max(Level::Info)
   }

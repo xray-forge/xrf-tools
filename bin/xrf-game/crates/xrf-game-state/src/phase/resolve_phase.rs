@@ -21,21 +21,15 @@ use crate::phase::resolve_system::ResolveSystem;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
-/// The resolve phase as the writer of its channels: only its step holds one, so no other phase writes them.
+/// Writer token of the resolve phase's channels: only this phase's step holds one, so no other phase writes them.
 #[derive(Debug)]
 pub(crate) struct ResolvePhase {
   _private: (),
 }
 
 impl GameState {
-  /// Steps resolve `system`: bullets fly, the tick's shots included, and meet faces and bodies, and blasts go off; or
-  /// effects count down and come off, before anything reads the modifiers they put on, as `UpdateBoosters` runs before
-  /// the condition updates; or the items creatures use take a use and put their effects on; or the tick's hits, movers'
-  /// crashes, creatures' strikes, bullets on bodies and blasts, pass their targets' before-hit guards and take health,
-  /// the uses' instant changes give it, telling what each took and each death, and firing the hit and death callbacks;
-  /// or those hits shove and knock down who lives and drop the dead; or they stagger those still standing; or the actor
-  /// hungers and sobers and stamina spends what movers exerted and what hits cost and gains what items gave, as
-  /// `CActorCondition` updates its power after the hits of its frame.
+  /// Steps resolve `system`, as [`ResolveSystem`] describes each. Health also runs the before-hit guards first and
+  /// fires the hit and death callbacks after.
   pub(crate) fn step_resolve(&mut self, system: ResolveSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ResolvePhase = ResolvePhase { _private: () };
 
@@ -89,7 +83,7 @@ impl GameState {
       ),
       ResolveSystem::Uses => self.step_uses(&phase, time.tick),
       ResolveSystem::Health => {
-        // Crashes first, then what creatures struck, as movers moved and struck before anything fired.
+        // Crashes first, then creatures' strikes, since movement and strikes come before firing.
         let crashes = self
           .channels
           .movement_events
@@ -114,8 +108,8 @@ impl GameState {
 
         self.channels.hits.write(&phase).extend(hits);
 
-        // Each target's visual is read before its hit weighs it, so a creature loaded with its body weighs as one
-        // given its body in play.
+        // Visuals are read before their hits are weighed, so a creature loaded with its body gives the same result as
+        // one given its body in play.
         let bodies: &CreatureBodies = &self.world.stores.bodies;
         let targets = self.channels.hits.get().iter().filter_map(|hit| bodies.get(hit.target));
         let visuals: &CreatureVisualConfigs = self
@@ -184,7 +178,7 @@ impl GameState {
           game_step: time.step.mul_f32(self.progress.time.get_clock().factor),
           tick: time.tick,
         });
-        // Last, as a limp is of the health and the stamina both.
+        // Last, because a limp depends on both health and stamina.
         self.step_limp(time.tick);
       }
     }
@@ -192,7 +186,7 @@ impl GameState {
     Ok(())
   }
 
-  /// Wears down those the tick's hits left standing, and has those worn enough or asked to stagger do so.
+  /// Applies the wear of the tick's hits to creatures left standing, and staggers those worn enough or requested to.
   fn step_staggers(&mut self, time: &LoopTime) {
     let asked: Vec<ObjectId> = self
       .world

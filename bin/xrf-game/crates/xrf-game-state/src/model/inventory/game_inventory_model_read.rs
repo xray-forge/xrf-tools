@@ -10,18 +10,17 @@ use crate::model::inventory::game_quick_model::GameQuickModel;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
-/// Subscribed read of `owner`'s inventory, for the HUD's quick slots, the inventory window and `inventory`: its items,
-/// hand, quick slots and weights, its carry limit as stamina weighs it, boosts included. Empty for an object that holds
-/// nothing. Keyed by the holding, ammo and item tables, the owner's hand and quick slot rows with the places of what it
-/// holds, and its carry weight boost, read straight as its attribute row changes every tick its satiety falls.
+/// Subscribed read of `owner`'s inventory; empty for an object that holds nothing. The allowed weight includes boosts.
+///
+/// Keyed by the holding, ammo and item tables, the owner's hand and quick slot rows and the places of its items. The
+/// carry weight boost is read directly, since its attribute row changes every tick satiety falls.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GameInventoryModelRead {
   pub owner: ObjectId,
 }
 
 impl GameInventoryModelRead {
-  /// `item` for a model, standing at `place`: its section, weight, an eatable's uses left and whether its
-  /// owner keeps it.
+  /// Builds the model of `item` at `place`.
   pub(crate) fn build_item(state: &GameState, item: ObjectId, place: Option<ItemPlace>) -> GameItemModel {
     let objects: &ObjectRegistry = &state.world.objects;
     let inventory: Inventory<'_> = state.get_inventory();
@@ -43,7 +42,7 @@ impl GameInventoryModelRead {
     }
   }
 
-  /// `owner`'s quick slots that name a section, in slot order, each with how many of it the owner holds.
+  /// Returns `owner`'s quick slots that name a section, in slot order, each with the count the owner holds.
   fn build_quick(state: &GameState, owner: ObjectId) -> Vec<GameQuickModel> {
     let inventory: Inventory<'_> = state.get_inventory();
 

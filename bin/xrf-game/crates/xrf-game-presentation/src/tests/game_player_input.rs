@@ -19,11 +19,10 @@ use crate::layer::game_player_taken::GamePlayerTaken;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_free_flight::GameFreeFlight;
 
-/// Input sensitivity in radians per mouse count.
 const SENSITIVITY: f32 = 0.0025;
 
-/// Player input with Call of Pripyat bindings, offered events as the player layer offers them. Commands go to a loop
-/// whose latest frame is `taken` and are noted as taken unless `is_refused`.
+/// Player input with Call of Pripyat bindings and a loop whose latest frame is `taken`. Sent commands count as taken
+/// unless `is_refused`.
 struct Player {
   input: GamePlayerInput,
   bindings: GameBindings,
@@ -49,8 +48,6 @@ impl Player {
     }
   }
 
-  /// Runs `body` on the input now and returns its result and the play acts, noting each sent command as the player
-  /// layer notes a taken one.
   fn act<T>(
     &mut self,
     body: impl FnOnce(&mut GamePlayerInput, &GamePlayerSituation<'_>, &mut Vec<GamePlayerAct>) -> T,
@@ -77,7 +74,6 @@ impl Player {
     (answer, acts)
   }
 
-  /// Steps the loop `ticks` ticks with frames holding `held` actor input.
   fn step(&mut self, ticks: u64, held: MovementInputState) {
     self.taken = GamePlayerTaken {
       tick: self.taken.tick + ticks,
@@ -86,7 +82,6 @@ impl Player {
     };
   }
 
-  /// Puts a load in place in the loop, its state `taken` but for the loads counted.
   fn restore(&mut self, taken: GamePlayerTaken) {
     self.taken = GamePlayerTaken {
       restores: self.taken.restores + 1,
@@ -94,7 +89,6 @@ impl Player {
     };
   }
 
-  /// Offers `kind` at 1 s on the platform clock and returns its reply and play acts.
   fn take(&mut self, kind: PlatformEventKind) -> (GameInputReply, Vec<GamePlayerAct>) {
     let event: PlatformEvent = PlatformEvent {
       at: Duration::from_secs(1),
@@ -105,12 +99,10 @@ impl Player {
     self.act(|input, situation, acts| input.take(&event, press, situation, acts))
   }
 
-  /// Advances the input by a frame and returns its play acts.
   fn update(&mut self) -> Vec<GamePlayerAct> {
     self.act(|input, situation, acts| input.update(situation, acts)).1
   }
 
-  /// Starts a free camera at the origin facing `+z`.
   fn fly(&self) {
     assert!(self.camera_manager.follow_free(MovementCamera::default(), self.now));
   }
@@ -128,12 +120,10 @@ fn mouse(dx: f32, dy: f32) -> PlatformEventKind {
   PlatformEventKind::MouseMoved { position: None, dx, dy }
 }
 
-/// Returns the release of every key the input sends at 1 s, the instant of offered events.
 fn release() -> GamePlayerAct {
   release_at(Duration::from_secs(1))
 }
 
-/// Returns the release of every key the input sends at `at`.
 fn release_at(at: Duration) -> GamePlayerAct {
   GamePlayerAct::Control(GameControl::Input(MovementInput {
     at,
@@ -156,7 +146,7 @@ fn sends_the_loop_nothing_while_flying_from_standing() {
   assert!(player.update().is_empty());
   player.fly();
 
-  // Entered standing, then flown by every way in: nothing reaches the loop, the flight takes each.
+  // The flight starts while the player stands and takes every key.
   assert!(player.update().is_empty());
 
   for kind in [
@@ -203,7 +193,6 @@ fn a_release_lets_go_of_the_keys_the_actor_holds_and_sends_nothing_while_it_stan
 fn a_hold_begun_while_the_actor_stands_sends_nothing_and_one_begun_walking_lets_go_once() {
   let mut player: Player = Player::new();
 
-  // A pause, a step from running or a held start: nothing held, nothing sent.
   player.is_held = true;
   assert!(player.update().is_empty(), "standing, nothing to let go");
   player.is_held = false;
@@ -242,7 +231,6 @@ fn a_lost_focus_lets_go_only_where_the_actor_holds_a_key() {
   );
 }
 
-/// Returns the actor input with W held.
 fn walking() -> MovementInputState {
   let mut held: MovementInputState = MovementInputState::default();
 
@@ -261,7 +249,7 @@ fn lets_go_keys_a_replay_left_down_as_it_ends_and_none_where_it_left_none() {
   assert!(player.update().is_empty());
   player.step(50, walking());
   player.is_replaying = false;
-  // Stamped when the last event came, none here.
+  // No event came before, so the release is stamped zero.
   assert_eq!(
     player.update(),
     [release_at(Duration::ZERO)],
@@ -286,7 +274,7 @@ fn reads_what_the_loop_took_so_a_refused_press_holds_nothing_and_keys_held_elsew
   player.is_held = true;
   assert!(player.update().is_empty(), "a refused press changed nothing");
 
-  // Keys the loop holds that the input never sent, as a replay's, are let go by a seize all the same.
+  // A seize also releases keys only the loop holds, as after a replay.
   player.is_held = false;
   player.update();
   player.step(5, walking());
@@ -306,8 +294,7 @@ fn sends_a_release_once_while_paused_though_the_loop_has_not_taken_it_yet() {
   player.is_held = true;
   assert_eq!(player.update(), [release()]);
 
-  // The loop stands still, its latest frame still walking: the release sent waits for its next tick, so a seize then
-  // sends nothing more.
+  // The loop stands still, so its frame still shows walking. The sent release must not be repeated.
   let ((), seized): ((), Vec<GamePlayerAct>) =
     player.act(|input, situation, acts| input.release(Duration::from_secs(1), situation, acts));
 
@@ -339,7 +326,6 @@ fn releases_the_keys_held_as_the_flight_begins_and_nothing_after() {
 
   player.fly();
 
-  // As the console's opening lets them go, once; the key's release then goes to the flight.
   assert_eq!(player.update(), [release()]);
   assert!(player.update().is_empty());
   assert!(player.take(key("W", false)).1.is_empty());
@@ -411,7 +397,7 @@ fn flies_while_the_loop_is_held_and_lets_its_keys_go_when_a_layer_seizes_them() 
 fn leaves_the_flight_on_escape_through_the_console_and_passes_escape_otherwise() {
   let mut player: Player = Player::new();
 
-  // Following the actor, Escape is no layer's here: play's fallthrough pauses on it.
+  // Escape is left to play here, which opens the pause menu.
   assert_eq!(
     player.take(key("Escape", true)),
     (GameInputReply::Unhandled, Vec::new())
@@ -429,8 +415,6 @@ fn leaves_the_flight_on_escape_through_the_console_and_passes_escape_otherwise()
   assert_eq!(player.take(key("Escape", false)).0, GameInputReply::Unhandled);
 }
 
-/// The noclip key runs the `noclip` line, so the development command's gate holds the key as it holds the line typed;
-/// held or flying it sends nothing.
 #[test]
 fn switches_noclip_through_the_console_line_its_command_holds() {
   let mut player: Player = Player::new();
@@ -453,12 +437,10 @@ fn switches_noclip_through_the_console_line_its_command_holds() {
   assert_eq!(player.take(key("N", true)), (GameInputReply::Handled, Vec::new()));
 }
 
-/// Returns the trigger's mouse button going down or up.
 fn trigger(is_down: bool) -> PlatformEventKind {
   button(PlatformMouseButton::Left, is_down)
 }
 
-/// Returns the sights' mouse button going down or up.
 fn sights(is_down: bool) -> PlatformEventKind {
   button(PlatformMouseButton::Right, is_down)
 }
@@ -476,8 +458,6 @@ fn weapon(command: WeaponCommand) -> GamePlayerAct {
   GamePlayerAct::Control(GameControl::Weapon(command))
 }
 
-/// A trigger down as a hold begins is let go there, its own release dropped, and one still down as the loop runs again
-/// stays let go until pressed.
 #[test]
 fn a_hold_lets_go_of_the_trigger_until_it_is_pressed_again() {
   for is_let_go_held in [true, false] {
@@ -513,7 +493,7 @@ fn a_hold_lets_go_of_the_trigger_until_it_is_pressed_again() {
   }
 }
 
-/// A hold and its end with no frame between them still let the trigger go, though its release came under the hold.
+/// No frame is drawn between the hold's start and end.
 #[test]
 fn a_release_under_a_hold_no_frame_saw_lets_go_of_the_trigger() {
   let mut player: Player = Player::new();
@@ -554,7 +534,6 @@ fn a_hold_drops_every_key_of_the_players_and_their_releases_after_it() {
     );
   }
 
-  // The overlay's own keys are left to it.
   assert_eq!(player.take(key("F5", true)), (GameInputReply::Unhandled, Vec::new()));
 
   player.is_held = false;
@@ -602,7 +581,6 @@ fn a_focus_lost_lets_go_of_the_sights_once_and_under_a_hold_sends_nothing_more()
   assert!(player.update().is_empty());
 }
 
-/// A step runs under the hold, from a pause or from running, so its ticks take no key.
 #[test]
 fn a_step_is_a_hold_to_the_keys_and_lets_go_of_nothing_twice() {
   let mut player: Player = Player::new();
@@ -619,7 +597,6 @@ fn a_step_is_a_hold_to_the_keys_and_lets_go_of_nothing_twice() {
   }
 }
 
-/// A load holds the player over a loop running on, as under a save put in place, so keys let go meanwhile stay let go.
 #[test]
 fn holds_the_player_under_a_load_or_a_pause_and_not_in_play() {
   let paused: LoopPace = LoopPace::Paused {
@@ -676,7 +653,7 @@ fn a_trigger_the_loop_refused_is_not_held() {
   assert!(player.take(trigger(false)).1.is_empty());
 }
 
-/// A save made walking, firing and aiming holds all three down, which nobody presses in the game it is put in place of.
+/// The save holds the walk keys, the trigger and the sights down, which nobody presses after the restore.
 #[test]
 fn lets_go_once_of_what_a_load_put_in_place_holds() {
   let mut player: Player = Player::new();
@@ -747,7 +724,7 @@ fn lets_go_a_trigger_and_sights_a_replay_left_held_as_it_ends() {
   assert!(player.update().is_empty(), "once");
 }
 
-/// A press the restored frame does not show yet is let go rather than forgotten, so the trigger never stays held.
+/// The restored frame does not show the press yet, which must still be released.
 #[test]
 fn lets_go_a_trigger_pressed_before_the_loaded_frame_is_seen() {
   let mut player: Player = Player::new();

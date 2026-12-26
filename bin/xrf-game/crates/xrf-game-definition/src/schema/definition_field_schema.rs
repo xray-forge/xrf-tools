@@ -5,19 +5,19 @@ use crate::schema::definition_presence::DefinitionPresence;
 use crate::schema::definition_shape::DefinitionShape;
 use crate::schema::definition_value_type::DefinitionValueType;
 
-/// One field a definition or a part of one holds.
+/// Field of a definition or of a part of one.
 #[derive(Clone, Copy, Debug)]
 pub struct DefinitionFieldSchema {
-  /// The name it is written by, that of the struct's field.
+  /// Name in a definition file, the same as the struct field's.
   pub name: &'static str,
-  /// What it is, for a person.
+  /// Description for a person.
   pub help: &'static str,
   pub shape: DefinitionShape,
   pub presence: DefinitionPresence,
-  /// What its number counts, such as `metres`: nothing but a person can tell a number in the wrong unit.
+  /// Unit of the number, such as `metres`, for people alone: a number in the wrong unit is not detected.
   pub unit: Option<&'static str>,
   pub bounds: DefinitionBounds,
-  /// Reads a text as the field's own type does, returning why it does not read.
+  /// Checks that a text reads into the field's type, returning the reason it does not.
   check: fn(&str) -> Result<(), String>,
 }
 
@@ -35,7 +35,7 @@ impl DefinitionFieldSchema {
     }
   }
 
-  /// Gives the field `text` where it is left out.
+  /// Sets the default `text`, used when the field is left out.
   #[must_use]
   pub fn with_default<T: DefinitionValue>(self, text: &'static str) -> Self {
     debug_assert!(
@@ -63,11 +63,11 @@ impl DefinitionFieldSchema {
     Self { bounds, ..self }
   }
 
-  /// Checks that `text` reads into the field's own type, within its bounds.
+  /// Checks that `text` reads into the field's type, within its bounds.
   ///
   /// # Errors
   ///
-  /// Returns why it does not, said of the field.
+  /// Returns the reason it does not, phrased with the field as its subject.
   pub(crate) fn check_text(&self, text: &str) -> Result<(), String> {
     (self.check)(text).and_then(|()| self.check_bounds(text))
   }
@@ -76,9 +76,9 @@ impl DefinitionFieldSchema {
   ///
   /// # Errors
   ///
-  /// Returns why it is not, said of the field.
+  /// Returns the text and the allowed range, phrased with the field as its subject.
   pub(crate) fn check_bounds(&self, text: &str) -> Result<(), String> {
-    // Compared as written: an `f32` nearest to 0.1 stands past a bound of 0.1. A vector's numbers each keep to them.
+    // Compared as `f64`, since the `f32` nearest to 0.1 is above a bound of 0.1. Each number of a vector is checked.
     let is_inside: bool = self.bounds == DefinitionBounds::UNBOUNDED
       || text
         .split(',')
@@ -93,7 +93,7 @@ impl DefinitionFieldSchema {
     }
   }
 
-  /// Whether what holds it does not read without it: a value with no default, or a part holding one.
+  /// Returns whether the field must be written: a value with no default, or a part holding such a field.
   pub(crate) fn is_required(&self) -> bool {
     self.presence == DefinitionPresence::Required
       && match self.shape {
@@ -102,7 +102,7 @@ impl DefinitionFieldSchema {
       }
   }
 
-  /// Returns what one `value` of the field may be, for a person: `number from 0 to 1, in metres`.
+  /// Returns a description of one `value` of the field for a person: `number from 0 to 1, in metres`.
   pub(crate) fn describe_value(&self, value: DefinitionValueType) -> String {
     let mut text: String = match value {
       DefinitionValueType::Number | DefinitionValueType::NumberOrChoice(_) => String::from("number"),

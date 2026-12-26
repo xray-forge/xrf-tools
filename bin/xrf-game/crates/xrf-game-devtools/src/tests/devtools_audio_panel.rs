@@ -12,8 +12,6 @@ use crate::panel::settings::devtools_setting_reference::DevtoolsSettingReference
 use crate::panel::table::devtools_table::DevtoolsTable;
 use crate::panel::table::devtools_table_column::DevtoolsTableColumn;
 
-/// Returns the texts and rects one build of `panel` in `context` paints after `events`, on a screen tall enough for
-/// every section.
 fn paint(
   panel: &mut DevtoolsAudioPanel,
   context: &egui::Context,
@@ -25,7 +23,7 @@ fn paint(
     ..egui::RawInput::default()
   };
   let mut output: egui::FullOutput = context.run_ui(input, |ui| {
-    // As the panels' windows set it.
+    // Set as the panels' windows set it.
     ui.style_mut().override_text_style = Some(egui::TextStyle::Monospace);
     panel.show(ui);
   });
@@ -44,7 +42,6 @@ fn paint(
     .collect()
 }
 
-/// Returns the texts one build of `panel` paints.
 fn paint_texts(panel: &mut DevtoolsAudioPanel, context: &egui::Context) -> Vec<String> {
   paint(panel, context, Vec::new())
     .into_iter()
@@ -52,7 +49,7 @@ fn paint_texts(panel: &mut DevtoolsAudioPanel, context: &egui::Context) -> Vec<S
     .collect()
 }
 
-/// Clicks painted `title` over two builds, using the last painted when several exist, such as a popup over its button.
+/// Clicks the last painted `title`, which is a popup's entry above its button.
 fn click(panel: &mut DevtoolsAudioPanel, context: &egui::Context, title: &str) {
   let at: egui::Pos2 = paint(panel, context, Vec::new())
     .into_iter()
@@ -71,7 +68,6 @@ fn click(panel: &mut DevtoolsAudioPanel, context: &egui::Context, title: &str) {
   paint(panel, context, vec![press(false)]);
 }
 
-/// Creates a panel showing `audio`.
 fn create_panel(audio: DevtoolsAudio) -> DevtoolsAudioPanel {
   let mut panel: DevtoolsAudioPanel = DevtoolsAudioPanel::default();
 
@@ -79,7 +75,6 @@ fn create_panel(audio: DevtoolsAudio) -> DevtoolsAudioPanel {
   panel
 }
 
-/// Creates heard level sound: one voice, a track, a channel, the mixer and acoustics.
 fn create_audio() -> DevtoolsAudio {
   let mut voices: DevtoolsTable = DevtoolsTable::new(vec![
     DevtoolsTableColumn::text("sound"),
@@ -110,7 +105,6 @@ fn create_audio() -> DevtoolsAudio {
   audio
 }
 
-/// Creates silent audio as without a game: settings and the absence reason only.
 fn create_absent(settings: Vec<DevtoolsSetting>) -> DevtoolsAudio {
   let mut audio: DevtoolsAudio = DevtoolsAudio::default();
 
@@ -211,7 +205,6 @@ fn wraps_a_long_refusal_at_the_width_the_short_lines_and_tables_take() {
   );
 }
 
-/// Returns the audio setting at `path` holding `value`, a fraction between 0 and 1.
 fn create_share(path: &str, value: f32) -> DevtoolsSetting {
   DevtoolsSetting {
     path: path.to_owned(),
@@ -248,7 +241,7 @@ fn asks_a_setting_once_its_slider_is_released_drawing_each_by_its_path() {
     "each setting under its path: {painted:?}"
   );
 
-  // The slider's rail ends just before its value; dragged from there to far past its least end.
+  // The rail ends just before its value; the drag goes far past its low end.
   let from: egui::Pos2 = painted
     .iter()
     .find(|(text, _)| text == "0.50")
@@ -290,7 +283,6 @@ fn asks_a_setting_once_its_slider_is_released_drawing_each_by_its_path() {
   );
 }
 
-/// Creates level sound with two tracks under schedule control, or none pickable for `unavailable`.
 fn create_music(unavailable: Option<&str>) -> DevtoolsAudio {
   let mut audio: DevtoolsAudio = create_audio();
 

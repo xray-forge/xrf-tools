@@ -4,7 +4,6 @@ use crate::navigation::navigation_grid::NavigationGrid;
 use crate::region::region_graph::RegionGraph;
 use crate::tests::fixtures::{NO_LINK, create_field, create_grid, drawn_grid, grid_node};
 
-/// Returns the node of `grid` under `x`, `z`.
 fn node(grid: &NavigationGrid, x: f32, z: f32) -> u32 {
   grid.find_node(Vec3::new(x, 0.0, z), None).expect("a node")
 }
@@ -39,7 +38,6 @@ fn parts_what_a_wall_parts_within_one_block() {
   assert!(!grid.is_reachable(right, left));
 }
 
-/// A drop is walked down and never up, so what lies past it is reached one way.
 #[test]
 fn reaches_down_a_drop_and_not_back_up_it() {
   let grid: NavigationGrid = create_field(Vec3::ZERO, 9, 3, |column, _| {
@@ -59,7 +57,6 @@ fn reaches_down_a_drop_and_not_back_up_it() {
   }
 }
 
-/// Two floors share a block's cells and never a region, though a stair links them.
 #[test]
 fn keeps_two_floors_over_one_cell_in_regions_of_their_own() {
   // Cells 0, 1 and 2 along z: a floor over all three, and one under the first two joined to it at the third.

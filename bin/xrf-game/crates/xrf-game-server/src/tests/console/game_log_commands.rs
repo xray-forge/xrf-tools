@@ -4,7 +4,6 @@ use xrf_logging::{LogFilter, LogLevels};
 
 use crate::tests::fixtures::ServerConsole;
 
-/// The server's console with no game running, its log levels started from `info`.
 fn console() -> ServerConsole {
   ServerConsole {
     log_levels: LogLevels::new(LogFilter::from_directives("info")),

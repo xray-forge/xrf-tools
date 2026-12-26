@@ -2,7 +2,6 @@ use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigFile, ConfigSource};
 
-/// Text configs: a `system.ltx` and files by path.
 pub(crate) struct TextSource {
   system: ConfigFile,
   files: BTreeMap<String, String>,
@@ -34,7 +33,6 @@ impl ConfigSource for TextSource {
     ConfigFile::parse(path, text)
   }
 
-  /// Parses `text`, refusing one with an include, which this source does not resolve.
   fn read_text(&self, name: &str, text: &str) -> XrfResult<ConfigFile> {
     let file: ConfigFile = ConfigFile::parse(name, text)?;
 

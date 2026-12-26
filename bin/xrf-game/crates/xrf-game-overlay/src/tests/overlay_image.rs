@@ -1,8 +1,7 @@
-//! An image's own pixels: reduced, whatever it shows.
+//! Reduction of an image's pixels.
 
 use crate::part::overlay_image::OverlayImage;
 
-/// An image of one row holding `pixels`.
 fn row(pixels: &[[u8; 4]]) -> OverlayImage {
   OverlayImage {
     width: pixels.len() as u32,
@@ -15,7 +14,7 @@ fn row(pixels: &[[u8; 4]]) -> OverlayImage {
 fn averages_the_pixels_each_reduced_one_stands_for() {
   let image: OverlayImage = row(&[[0, 0, 0, 255], [90, 0, 0, 255], [180, 0, 0, 255]]);
 
-  // Three into two: each takes a whole pixel and half of the middle one.
+  // Three pixels into two: each takes a whole pixel and half of the middle one.
   assert_eq!(image.into_reduced(2, 1), row(&[[30, 0, 0, 255], [150, 0, 0, 255]]));
 }
 

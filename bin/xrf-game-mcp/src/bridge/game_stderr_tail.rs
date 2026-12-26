@@ -5,19 +5,20 @@ use std::time::Duration;
 
 use xrf_error::XrfResult;
 
-/// The end of a bridge-started game's standard error, where it says why it refused its command line: drained on a
-/// thread of its own to the stream's end, so the game never blocks writing it, keeping at most [`Self::MOST_BYTES`] of
-/// what it last wrote.
+/// Tail of a started game's standard error, where it says why it refused its command line.
+///
+/// A separate thread drains the stream to its end, so the game never blocks writing, and keeps the last
+/// [`Self::MOST_BYTES`].
 pub(crate) struct GameStderrTail {
-  /// The tail kept, sent once the stream ends.
+  /// Tail, sent once the stream ends.
   tail: Receiver<String>,
 }
 
 impl GameStderrTail {
-  /// Most bytes kept of the stream's end: a refusal with clap's usage lines fits many times over.
+  /// Most bytes kept, many times the size of a refusal with its usage lines.
   pub(crate) const MOST_BYTES: usize = 4_096;
 
-  /// Time the stream gets to end once asked for its tail; a game that exited closed it already.
+  /// Time the stream gets to end when its tail is requested; an exited game has already closed it.
   const END_WAIT: Duration = Duration::from_secs(2);
 
   /// Bytes read at a time.
@@ -32,20 +33,21 @@ impl GameStderrTail {
     let (sender, tail) = mpsc::channel::<String>();
 
     thread::Builder::new().name(name.to_owned()).spawn(move || {
-      // The receiver gone is a game no one asks why it exited.
+      // The send fails only when nothing waits for the tail.
       drop(sender.send(Self::keep(stream)));
     })?;
 
     Ok(Self { tail })
   }
 
-  /// Returns the tail once the stream ended, as the game wrote it with its ends trimmed, its first line left out where
-  /// the bound cut it; `None` when the stream did not end within [`Self::END_WAIT`] or was asked for already.
+  /// Returns the trimmed tail once the stream ends, without a first line that the bound cut.
+  ///
+  /// Returns `None` when the stream does not end within [`Self::END_WAIT`] or the tail was already taken.
   pub(crate) fn wait_tail(&self) -> Option<String> {
     self.tail.recv_timeout(Self::END_WAIT).ok()
   }
 
-  /// Reads `stream` to its end, keeping its last [`Self::MOST_BYTES`]; a read error ends it as its end does.
+  /// Reads `stream` to its end or first error, keeping its last [`Self::MOST_BYTES`].
   fn keep(mut stream: impl Read) -> String {
     let mut kept: Vec<u8> = Vec::with_capacity(Self::MOST_BYTES + Self::CHUNK_BYTES);
     let mut chunk: Vec<u8> = vec![0; Self::CHUNK_BYTES];

@@ -16,25 +16,28 @@ use crate::planning::path_context::PathContext;
 use crate::planning::path_request::PathRequest;
 use crate::search::path_search::PathSearch;
 
-/// Keeps the path of every creature that goes somewhere, a game loop system: it begins one for a new goal, leads it
-/// after a goal that moved, checks it now and then, and searches the legs asked for, a set number of nodes a tick. It
-/// keeps no state: a path and its wait for a leg are a row of the world's navigation stores, so a game loaded with
-/// searches waiting goes on as the one saved.
+/// Game loop system that keeps the path of every walking creature: starts and retargets it, checks it now and then, and
+/// searches the legs requested.
+///
+/// It keeps no state: paths and their place in the queue are rows of the world's navigation stores, so a loaded game
+/// goes on as the saved one.
 #[derive(Clone, Copy, Debug)]
 pub struct PathPlanner;
 
 impl PathPlanner {
-  /// Nodes and regions searches may look past in a tick: the search that crosses it is the tick's last.
+  /// Nodes and regions searches may expand in a tick. The search that crosses it is the tick's last.
   pub const SEARCH_BUDGET: usize = 4096;
 
-  /// Ticks between two checks of a path against the ground, a tenth of the creatures checked each tick.
+  /// Ticks between two checks of a path against the ground. A tenth of the creatures are checked each tick.
   const CHECK_INTERVAL: u64 = 10;
 
-  /// Gap in metres left to whoever stands on the goal.
+  /// Metres left to a body that stands on the goal.
   const ARRIVAL_GAP: f32 = 0.4;
 
-  /// Keeps the path of each creature asked at the tick of `time`, then searches the legs asked for: a stronger source's
-  /// first, then the longest waiting, then the lowest id. On a level without a grid every path fails.
+  /// Keeps the path of each requested creature, then searches the legs requested, until the budget is spent.
+  ///
+  /// A stronger source's leg goes first, then the longest waiting, then the lowest id. On a level without a grid every
+  /// path fails.
   pub fn step(time: &LoopTime, mut context: PathContext<'_>) {
     let tick: u64 = time.tick;
     let requests: &[PathRequest] = context.requests;
@@ -67,7 +70,7 @@ impl PathPlanner {
     Self::search(&mut context, planned);
   }
 
-  /// Brings the path of `request`'s creature up to its goal, writing its row only where that changes it.
+  /// Brings the path of `request`'s creature up to its goal, writing its row only when that changes it.
   fn keep(context: &mut PathContext<'_>, request: &PathRequest, planned: PlannedTick<'_>) {
     let PathRequest { id, goal, .. } = *request;
     let Some(place) = context.objects.get_place(id) else {
@@ -117,8 +120,8 @@ impl PathPlanner {
       });
   }
 
-  /// Whether another creature standing still leaves no room at the goal that `request`'s creature goes straight to and
-  /// stands beside.
+  /// Returns whether another body standing still leaves no room at the goal, which `request`'s creature goes straight
+  /// to and is beside.
   fn is_goal_taken(context: &PathContext<'_>, request: &PathRequest, view: PathView<'_>) -> bool {
     let last_stretch: Option<NavigationLocation> = context
       .paths
@@ -145,7 +148,7 @@ impl PathPlanner {
       .any(|other| to_end.min(other.position.distance(position)) <= body.radius + other.radius + Self::ARRIVAL_GAP)
   }
 
-  /// Searches the legs that the asked creatures' paths wait for at `tick` until its budget is spent.
+  /// Searches the requested legs until the tick's budget is spent.
   fn search(context: &mut PathContext<'_>, planned: PlannedTick<'_>) {
     let PlannedTick { tick, grid, .. } = planned;
     let mut queue: Vec<QueuedSearch> = context
@@ -191,17 +194,17 @@ impl PathPlanner {
   }
 }
 
-/// What every path of a tick is planned over.
+/// Inputs shared by every path planned in a tick.
 #[derive(Clone, Copy)]
 struct PlannedTick<'a> {
   tick: u64,
   grid: &'a NavigationGrid,
-  /// The nodes that bodies stand still on.
+  /// Nodes under still bodies.
   occupied: &'a HashSet<u32>,
 }
 
 impl<'a> PlannedTick<'a> {
-  /// Returns what crossing the map costs `id` as it is among `crowd`.
+  /// Returns the cost of crossing the map for `id`, by its body in `crowd`.
   fn find_filter(self, crowd: &Crowd, id: ObjectId) -> NavigationFilter<'a> {
     NavigationFilter {
       grid: self.grid,
@@ -211,7 +214,7 @@ impl<'a> PlannedTick<'a> {
   }
 }
 
-/// A creature waiting for a leg of its path.
+/// Creature waiting for a leg of its path.
 struct QueuedSearch {
   id: ObjectId,
   source: MoveSource,

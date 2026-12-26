@@ -1,4 +1,4 @@
-//! Stands each creature body in X-Ray's AI character form, an upright capsule.
+//! Checks the upright capsule made of each creature body.
 
 use std::sync::Arc;
 
@@ -10,7 +10,6 @@ use crate::creature::creature_bodies::CreatureBodies;
 use crate::creature::creature_body_definition::CreatureBodyDefinition;
 use crate::creature::creature_shape::CreatureShape;
 
-/// The bodies `definitions` defines, with the issues their reading raised.
 fn read(definitions: &str) -> (CreatureBodies, DefinitionIssues) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
     files: vec![DefinitionSource {
@@ -63,7 +62,6 @@ fn fails_a_body_lower_than_it_is_wide() {
   assert!(told[0].contains("height: is less than its width of 1"), "{told:?}");
 }
 
-/// Asserts `body` gives an upright capsule whose middle is `center_height` over the feet, of `half_height`.
 fn assert_capsule(body: &CreatureBodyDefinition, center_height: f32, half_height: f32) {
   let ObstaclePart::Capsule {
     center,

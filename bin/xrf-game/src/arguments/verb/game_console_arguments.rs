@@ -5,8 +5,7 @@ use clap::Args;
 use crate::arguments::game_development_arguments::GameDevelopmentArguments;
 use crate::arguments::game_tree_arguments::GameTreeArguments;
 
-/// What `console [FILE|-]` takes: the lines, the tree their games play on, the directory of its saves and the run's
-/// level, and nothing a window, a bridge or the settings serve.
+/// Arguments of `console [FILE|-]`: the lines, the tree of their games, the directory of saves and the run's level.
 #[derive(Clone, Debug, PartialEq, Eq, Args)]
 pub struct GameConsoleArguments {
   /// File of console lines, one a line; standard input when absent or `-`.

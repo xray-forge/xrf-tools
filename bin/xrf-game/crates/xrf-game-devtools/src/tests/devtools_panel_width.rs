@@ -23,8 +23,6 @@ pub(super) const FREE: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 30.
 /// Allowed window width beyond its widest text: frame, margins and scroll bar.
 const FRAME: f32 = 40.0;
 
-/// Builds `panels` in the row within `free` over a few frames, returning each window's width and its widest text's
-/// right extent from the window's left edge.
 fn measure(free: egui::Rect, panels: &mut [&mut dyn DevtoolsPanel]) -> Vec<(f32, f32)> {
   let context: egui::Context = egui::Context::default();
   let mut windows: DevtoolsPanels = DevtoolsPanels::default();
@@ -65,14 +63,12 @@ fn measure(free: egui::Rect, panels: &mut [&mut dyn DevtoolsPanel]) -> Vec<(f32,
     .collect()
 }
 
-/// Asserts no window in `measured` is wider than its widest text plus frame.
 fn assert_fits(measured: &[(f32, f32)]) {
   for &(width, widest) in measured {
     assert!(width <= widest + FRAME, "{width} wide for text reaching {widest}");
   }
 }
 
-/// Creates a table of `columns` with `rows`.
 fn create_table(columns: Vec<DevtoolsTableColumn>, rows: &[&[&str]]) -> DevtoolsTable {
   let mut table: DevtoolsTable = DevtoolsTable::new(columns);
 
@@ -83,7 +79,6 @@ fn create_table(columns: Vec<DevtoolsTableColumn>, rows: &[&[&str]]) -> Devtools
   table
 }
 
-/// Creates Shore's heard sound as the game fills it.
 pub(super) fn create_audio() -> DevtoolsAudio {
   let voice = |sound: &'static str, metres: &'static str| -> [&'static str; 9] {
     [
@@ -183,7 +178,6 @@ pub(super) fn create_audio() -> DevtoolsAudio {
   audio
 }
 
-/// Creates Shore's A-Life as the game fills it, with nearest online objects.
 pub(super) fn create_alife() -> DevtoolsAlife {
   let object = |id: &'static str, section: &'static str, name: &'static str| -> [&'static str; 5] {
     [id, section, name, "66.5", "0"]
@@ -244,7 +238,7 @@ fn opens_the_alife_panel_alone_as_wide_as_its_content() {
 
 #[test]
 fn holds_neither_of_two_panels_whose_content_fits_side_by_side_in_a_narrower_room() {
-  // Room for both as wide as their content, not for both as wide as twice that.
+  // Both fit at the width of their content, but not at twice that.
   let narrow: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 30.0), egui::pos2(1700.0, 1390.0));
   let mut audio: DevtoolsAudioPanel = DevtoolsAudioPanel::default();
   let mut alife: DevtoolsAlifePanel = DevtoolsAlifePanel::default();

@@ -2,32 +2,32 @@ use std::fmt;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Instant;
 
-/// Answer requested from another thread, delivered once on a channel and mapped on the asking thread. It is polled,
-/// never waited on. When the replier is gone it answers its lost reason, and past an optional deadline its deadline
-/// reason, so a hung thread blocks nobody. Used by console replies, bridge reads and captures, developer panel reads
-/// and inspector picks.
+/// Answer requested from another thread, received once on a channel, mapped on the polling thread and never waited on.
+///
+/// It fails with the lost reason when the replying side is gone, and with the deadline's reason past an optional
+/// deadline.
 pub struct Pending<T> {
   /// Polls the reply once, mapping it on arrival.
   receive: Box<dyn FnMut() -> Result<T, TryRecvError>>,
-  /// Answer once nothing can reply.
+  /// Reason given when nothing can reply any more.
   lost: String,
-  /// Deadline and its reason; `None` waits while anything can reply.
+  /// Deadline and its reason; `None` waits as long as a reply can arrive.
   deadline: Option<PendingDeadline>,
 }
 
-/// Pending answer deadline and its reason.
+/// Deadline of a pending answer and its reason.
 struct PendingDeadline {
   at: Instant,
   reason: String,
 }
 
 impl<T: 'static> Pending<T> {
-  /// Awaits `reply`, mapped by `map`, answering `lost` when nothing can reply.
+  /// Awaits `reply`, mapped by `map`, and fails with `lost` when nothing can reply.
   pub fn new<R: 'static>(reply: Receiver<R>, map: impl FnOnce(R) -> T + 'static, lost: impl Into<String>) -> Self {
     let mut map: Option<_> = Some(map);
 
     Self {
-      // A reply comes once; a second, which nothing sends, is taken as nothing more to come.
+      // The map runs once, so a second reply, which nothing sends, counts as a closed channel.
       receive: Box::new(move || {
         let value: R = reply.try_recv()?;
 
@@ -56,9 +56,10 @@ impl<T: 'static> Pending<T> {
     self.deadline.as_ref().map(|deadline| deadline.at)
   }
 
-  /// Takes the answer at `now`: the reply once arrived, the lost reason when nothing can reply, or the deadline reason
-  /// when late; `None` while waiting. A reply that arrived wins over a passed deadline. Answers once; do not poll
-  /// after.
+  /// Takes the answer at `now`, or returns `None` while waiting.
+  ///
+  /// Fails with the lost reason when nothing can reply, or with the deadline's reason when late. A reply that arrived
+  /// wins over a passed deadline. Do not poll after an answer.
   pub fn try_take(&mut self, now: Instant) -> Option<Result<T, String>> {
     match (self.receive)() {
       Ok(answer) => Some(Ok(answer)),

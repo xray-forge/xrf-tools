@@ -5,27 +5,28 @@ use xrf_job::ReadAhead;
 
 use crate::range::sound_range_source::SoundRangeSource;
 
-/// How far each sound creatures may hear carries to them, read through its source once, at the game's start or the
-/// first time it is made, and kept for the game: a sound reads the same on every level. One that does not read keeps
-/// its error, said at warning level as its read runs, so it is not read again. What it holds and counts follows from
-/// the game's files and the sounds needed alone, never from a step or when a read ran, so it is never digested.
+/// Cache of the distance at which creatures hear each sound, kept for the whole game.
+///
+/// Each sound is read once, when prefetched or first played. One that does not read keeps its error, logged once as a
+/// warning, and is not read again. The content depends only on the game's files and the sounds needed, never on when a
+/// read ran, so it is not digested.
 pub struct SoundRangeCache {
   ranges: ReadAhead<Result<f32, String>>,
 }
 
 impl SoundRangeCache {
-  /// An empty cache reading through `source`.
+  /// Creates an empty cache that reads through `source`.
   pub fn new(source: Arc<dyn SoundRangeSource>) -> Self {
     Self {
       ranges: ReadAhead::new(move |reference: &str| Self::read(&*source, reference)),
     }
   }
 
-  /// Returns the metres past which no creature hears sound `reference`, read now when it was not yet.
+  /// Returns the distance in metres beyond which no creature hears sound `reference`, reading it when needed.
   ///
   /// # Errors
   ///
-  /// Returns why the sound does not read, as it was said when read.
+  /// Returns the reason, logged at the read, when the sound does not read.
   pub fn find_or_read(&mut self, reference: &str) -> Result<f32, &str> {
     self
       .ranges
@@ -35,28 +36,27 @@ impl SoundRangeCache {
       .map_err(String::as_str)
   }
 
-  /// Reads every one of `references` not yet read, each once on the current thread pool, as a game opens with the
-  /// sounds its configs name known.
+  /// Reads each of `references` that is not read yet, once, on the current thread pool.
   pub fn prefetch<'a>(&mut self, references: impl IntoIterator<Item = &'a str>) {
     self.ranges.read_all(references);
   }
 
-  /// Forgets every sound read, keeping the source, as a new cache over it holds nothing.
+  /// Removes every sound and keeps the source.
   pub fn clear(&mut self) {
     self.ranges.clear();
   }
 
-  /// Returns how many sounds were needed, read or not.
+  /// Returns the number of sounds read, including those that failed.
   pub fn count_read(&self) -> usize {
     self.ranges.len()
   }
 
-  /// Returns how many of the sounds needed did not read.
+  /// Returns the number of sounds that did not read.
   pub fn count_refused(&self) -> usize {
     self.ranges.values().filter(|range| range.is_err()).count()
   }
 
-  /// Reads how far sound `reference` carries through `source`, saying once why it does not read.
+  /// Reads the range of sound `reference` through `source`, with one warning when it does not read.
   fn read(source: &dyn SoundRangeSource, reference: &str) -> Result<f32, String> {
     source.read_range(reference).map_err(|error| {
       let reason: String = format!("Sound '{reference}' does not read, so no creature hears it: {error}");

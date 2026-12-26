@@ -18,12 +18,11 @@ at the start or during play.
   skipping bones without a shape or marked `sfNoPickable`. It also keeps the bind-pose bounds (a quick test before
   posing), bone names and the visual's user data. `pose` places each box in world space where the creature stands.
 - **`PoseSampler`** poses bones: it finds each clip by name or fallback, times it by how far the motion has played,
-  loops or holds it, and plays one clip per body part with no blending. Bones no clip drives stay at their bind pose.
-
-- **`BodyRagdoll`** is one visual's form as it falls limp: a part for each jointed bone, holding the shapes and mass of
-  the bones that hang rigidly from it, with the joint limits the visual stores. `pose` stands every bone by where the
-  parts are, the hands and face by the pose they are held in. `fit` tells how near a lying body is to a pose, and
-  `blend` goes from one pose to another. A visual without joints has none, and its creatures never fall limp.
+  loops or holds it, and plays one clip per body part with no blending. Bones without a clip stay at their bind pose.
+- **`BodyRagdoll`** is the body of a creature that falls limp. Each jointed bone is a part with the shapes and mass of
+  the bones welded to it, and with the joint limits of the visual. `pose` places every bone by its part, and takes the
+  hands and face from a held pose. `fit` measures how near a lying body is to a pose, and `blend` moves from one pose to
+  another. A skeleton without bones, or one the physics refuses, has no ragdoll, and its creatures never fall limp.
 
 ## Ray casts
 

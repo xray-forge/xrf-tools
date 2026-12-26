@@ -10,12 +10,12 @@ impl DevtoolsLineView {
     egui::Id::unique("devtools_console_line")
   }
 
-  /// Returns the height the field takes, the gaps around it included.
+  /// Returns the field's height with the gaps around it.
   pub(crate) fn get_height(ui: &egui::Ui) -> f32 {
     ui.spacing().interact_size.y + ui.spacing().item_spacing.y * 2.0
   }
 
-  /// Draws `editor`'s line, taking what is typed into it, then acts on `keys`, pressed beside that text.
+  /// Draws `editor`'s line and takes the text typed into it, then applies `keys`, pressed in the same build.
   pub(crate) fn show(ui: &mut egui::Ui, editor: &mut DevtoolsLineEditor, keys: Vec<DevtoolsLineKey>) -> egui::Response {
     if editor.take_replaced() {
       Self::move_cursor_to_end(ui, editor.get_text());
@@ -37,7 +37,7 @@ impl DevtoolsLineView {
       editor.press(key);
     }
 
-    // Left to the field, which moves the cursor by it; at the line's end, where it moves nothing, it accepts the pick.
+    // Right moves the cursor in the field; at the line's end, where it moves nothing, it accepts the pick.
     if let Some(picked) = editor.get_picked()
       && ui.input(|input| input.key_pressed(egui::Key::ArrowRight))
       && Self::is_cursor_at_end(ui, editor.get_text())
@@ -57,7 +57,7 @@ impl DevtoolsLineView {
     state.store(ui.ctx(), Self::get_id());
   }
 
-  /// Returns whether the text cursor stands at the end of `line`, the field's text.
+  /// Returns whether the text cursor is at the end of `line`, the field's text.
   fn is_cursor_at_end(ui: &egui::Ui, line: &str) -> bool {
     egui::TextEdit::load_state(ui.ctx(), Self::get_id())
       .and_then(|state| state.cursor.char_range())

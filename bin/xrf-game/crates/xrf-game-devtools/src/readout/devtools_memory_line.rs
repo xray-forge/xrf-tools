@@ -2,11 +2,11 @@ use xrf_renderer_contract::RenderMemoryReport;
 
 use crate::readout::devtools_process_memory::DevtoolsProcessMemory;
 
-/// Readout memory line, such as `Commit  1.8 GB · WS  1.2 GB · VRAM  3.1 / 15.2 GB`. Commit is private memory charged
-/// to the process, resident or paged (Task Manager's "Commit size"), which leaks grow; WS is the resident private
-/// working set (Task Manager's "Memory"). On macOS commit is the physical footprint (Activity Monitor's "Memory") and
-/// WS is a dash. Then GPU memory used against the driver's budget, or the renderer allocator's figure, in gibibytes to
-/// one decimal in fixed-width fields, with a dash for unread figures.
+/// Memory line of the readout, such as `Commit  1.8 GB · WS  1.2 GB · VRAM  3.1 / 15.2 GB`.
+///
+/// Commit and WS are the figures of [`DevtoolsProcessMemory`]; a leak grows Commit. VRAM is the GPU memory used against
+/// the driver's budget, or the renderer allocator's figure. All are in gibibytes to one decimal in fields of fixed
+/// width, with a dash for a figure not read.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct DevtoolsMemoryLine {
   /// Process committed and resident bytes, each `None` when unreadable.
@@ -39,8 +39,8 @@ impl DevtoolsMemoryLine {
     }
   }
 
-  /// Formats the line: GPU usage against budget when both are reported, usage alone without a budget, the renderer
-  /// allocator otherwise, and a dash when nothing was read.
+  /// Formats the line. VRAM shows usage against budget, usage alone without a budget, else the renderer allocator's
+  /// figure, or a dash.
   pub(crate) fn describe(&self) -> String {
     let gpu: String = match (self.gpu_used, self.gpu_budget, self.renderer) {
       (Some(_), Some(_), _) => format!(

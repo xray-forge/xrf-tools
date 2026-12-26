@@ -3,15 +3,15 @@ use std::time::Duration;
 use serde::Serialize;
 use xrf_game_definition::{DefinitionChoiceValue, DefinitionValue, DefinitionValueType};
 
-/// How long an effect lasts once applied, Unreal's `EGameplayEffectDurationType`.
+/// Duration of an effect, like Unreal's `EGameplayEffectDurationType`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EffectDuration {
-  /// Its changes apply once and it is gone: food's satiety, a medkit's health.
+  /// Changes that apply once, such as the satiety of food or the health of a medkit.
   Instant,
-  /// Its modifiers hold for this long in real seconds, as X-Ray counts a booster's `boost_time`.
+  /// Modifiers that hold for this real time, as X-Ray counts a booster's `boost_time`.
   HasDuration(Duration),
-  /// Its modifiers hold until its source takes it off: a worn outfit, an artefact on the belt.
+  /// Modifiers that hold until the source takes them off, such as a worn outfit or an artefact on the belt.
   Infinite,
 }
 
@@ -29,7 +29,7 @@ impl DefinitionValue for EffectDuration {
     ])
   }
 
-  /// Reads a number as the seconds it lasts.
+  /// Reads a number as a duration in seconds, or one of the two words.
   fn parse(text: &str) -> Result<Self, String> {
     match text {
       "instant" => Ok(Self::Instant),

@@ -1,4 +1,4 @@
-//! Falls bodies knocked down or dead until they lie, and gets up the living.
+//! Knocks bodies down until they lie, and gets up the living.
 
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace};
 use xrf_math::glam::{Quat, Vec3};
@@ -16,14 +16,12 @@ use crate::tests::fixture_bodies::{FallScene, TestBodies};
 use crate::tests::fixture_levels::floor;
 use crate::tests::fixtures::objects;
 
-/// Ticks a fall may take before a test gives up: seven seconds.
 const MOST_TICKS: u64 = 700;
 
 fn scene() -> FallScene {
   FallScene::new(floor(), objects())
 }
 
-/// A blow on the upper part along `+x`.
 fn blow() -> Blow {
   Blow {
     change: Vec3::new(3.0, 1.0, 0.0),
@@ -112,7 +110,7 @@ fn leaves_the_dead_lying_offline_too_and_stands_the_living() {
 
   let lain: Knockdown = scene.knockdowns.get(dead).expect("it lies").clone();
 
-  // Down again, so it is as it goes offline.
+  // The body falls again, so it is down when it goes offline.
   scene.movers.get_mut(living, scene.tick).expect("a mover").steady_until = 0;
   assert!(knock_down(&mut scene, living));
   scene.objects.take_offline(dead);
@@ -226,7 +224,6 @@ fn gets_the_player_up_crouched_where_the_ceiling_is_low_with_its_eye_back_over_i
   assert!((body.get_feet() - feet).length() < 1e-3);
 }
 
-/// Puts a slab of `half_extents` about `position` into the scene's level.
 fn put_slab(scene: &mut FallScene, position: Vec3, half_extents: Vec3) {
   let slab: ObstacleShape = ObstacleShape::new(&[ObstaclePart::Box {
     center: Vec3::ZERO,

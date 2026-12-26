@@ -20,32 +20,31 @@ use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
 use crate::session::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 
-/// The running game's simulation, with no window: its loop over the state, the level it stands on and the levels it
-/// moves to, the recording it writes or replays, what its saves name it by, and the gameplay log and A-Life history
-/// kept from the loop's events. Dropping it joins the loop's thread.
+/// Simulation of the running game, with no window: its loop, level, recording, save context and A-Life history.
+/// Dropping it joins the loop's thread.
 pub struct GameSimulation {
-  /// The loop stepping the game's state on its own thread.
+  /// Loop that steps the game's state on its own thread.
   game_loop: GameLoop<GameState>,
-  /// The player, the creature a person's keys and windows control.
+  /// Creature the player controls.
   player: ObjectId,
-  /// The game's level as the load or the level change named it.
+  /// Level name from the load or the last level change.
   level: String,
-  /// Reads the levels the game moves to.
+  /// Reader of the levels the game moves to.
   levels: GameLevelLoader,
-  /// Seed the game was created with, kept so it is read without asking the loop.
+  /// Seed of the game, kept so reading it needs no request to the loop.
   seed: u64,
-  /// Recording the game writes or replays; `None` for a live one. Never the loop's.
+  /// Recording the game writes or replays; `None` for a live game.
   recording: Option<GameRecordingRequest>,
-  /// Verdict a replay's check sets at the recording's end; `None` without a replay.
+  /// Verdict set at the end of a replay; `None` without a replay.
   replay_verdict: Option<GameReplayVerdictSlot>,
-  /// What the game's saves name it by.
+  /// Context the game's saves are written with.
   save_context: Arc<GameSaveContext>,
-  /// A-Life history from the events taken, dropped with the game.
+  /// A-Life history of the events taken.
   alife_history: GameAlifeHistory,
 }
 
 impl GameSimulation {
-  /// Starts the loop over `session`'s state from the session's tick, from now.
+  /// Starts the loop with `session`'s state at the session's tick.
   ///
   /// # Errors
   ///
@@ -77,13 +76,13 @@ impl GameSimulation {
     })
   }
 
-  /// Takes the game's level, `name`, which the loop entered.
+  /// Sets the level the loop entered.
   pub(crate) fn set_level(&mut self, name: String) {
     self.level = name;
   }
 
-  /// Takes the verdict of a replay that reached its recording's end and was asked to end the run there
-  /// (`--exit-at-end`), once; `None` before the end, after the take, or for any other game.
+  /// Takes the verdict of a replay started with `--exit-at-end` once its recording ended. `None` before the end, after
+  /// the take, and for any other game.
   pub(crate) fn take_ended_replay(&mut self) -> Option<GameReplayVerdict> {
     let is_exit_at_end: bool = matches!(
       self.recording,
@@ -104,9 +103,10 @@ impl GameSimulation {
     Some(verdict)
   }
 
-  /// Takes the loop's events since the last call, in order, the one drain of them: logs gameplay (jumps, landings,
-  /// weapons, deaths, bullets, damage, searches, effects and uses) and keeps A-Life events in the history with their
-  /// tick. Returns every event taken, for a run that shows the game to play.
+  /// Takes the loop's events since the last call, in order. Logs gameplay events and adds A-Life events to the history
+  /// with their tick.
+  ///
+  /// This is the only place the events are taken from the loop, so a view plays the returned ones.
   pub(crate) fn take_events(&mut self) -> Vec<LoopEvent<GameEvent>> {
     let events: Vec<LoopEvent<GameEvent>> = self.game_loop.get_events().take();
 
@@ -184,7 +184,7 @@ impl GameSimulation {
         GameEvent::Effect(event) => log::debug!("Effect at tick {}: {event:?}", told.tick),
         GameEvent::Use(used) => log::debug!("Use at tick {}: {used:?}", told.tick),
         GameEvent::Alife(event) => self.alife_history.keep(told.tick, *event),
-        // Steps are heard through the sound cues the loop chose for them, sounds and shots are only shown.
+        // Steps are heard through sound cues; sounds and shots are only shown.
         GameEvent::Movement(MoverEvent {
           event: MovementEvent::Step(_),
           ..
@@ -197,8 +197,8 @@ impl GameSimulation {
     events
   }
 
-  /// Asks the loop to put the save shown by `name`, `read` from its store, in place of its state between ticks and step
-  /// on from the tick it was saved at, answering what the load says of it.
+  /// Requests the loop to replace its state with save `read`, shown as `name`, between ticks and to continue from the
+  /// save's tick.
   pub(crate) fn restore_saved(&self, name: String, read: SaveRead) -> Receiver<XrfResult<GameSaveRestored>> {
     let SaveRead {
       file: SaveFile {
@@ -228,21 +228,20 @@ impl GameSimulation {
     })
   }
 
-  /// Sends `command` to the loop (`GameLoop::send`).
+  /// Sends `command` to the loop.
   ///
   /// # Errors
   ///
-  /// Returns why the loop refused it, a replay running or the loop stopped; the command is dropped.
+  /// Returns an error during a replay or after the loop stopped; the command is dropped.
   pub(crate) fn send(&self, command: GameCommand) -> Result<(), LoopError> {
     self.game_loop.send(command)
   }
 
-  /// Sends `control` to the loop for the player, the one place the creature a person's keys and windows control is
-  /// named.
+  /// Sends `control` to the loop for the player.
   ///
   /// # Errors
   ///
-  /// Returns why the loop refused it, a replay running or the loop stopped; the control is dropped.
+  /// Returns an error during a replay or after the loop stopped; the control is dropped.
   pub fn send_player(&self, control: GameControl) -> Result<(), LoopError> {
     self.send(GameCommand::Control(GameControlCommand {
       creature: self.player.get_raw(),
@@ -250,12 +249,12 @@ impl GameSimulation {
     }))
   }
 
-  /// Returns whether the loop steps, or how it ended.
+  /// Returns whether the loop runs, or how it ended.
   pub(crate) fn get_status(&self) -> LoopStatus {
     self.game_loop.get_snapshots().get_status()
   }
 
-  /// Lends the game to a line of the server's commands: its loop, A-Life history and save context.
+  /// Lends the game to a line of the server's commands.
   pub fn lend_console(&self) -> GameServerGame<'_> {
     GameServerGame {
       game_loop: &self.game_loop,
@@ -264,7 +263,7 @@ impl GameSimulation {
     }
   }
 
-  /// Returns the game loop, read between ticks by the control endpoint and developer panels.
+  /// Returns the game loop.
   pub fn get_loop(&self) -> &GameLoop<GameState> {
     &self.game_loop
   }
@@ -274,12 +273,12 @@ impl GameSimulation {
     self.game_loop.get_snapshots().get_latest()
   }
 
-  /// Returns the loop pace: ticking, held still or stepping.
+  /// Returns the pace of the loop: running, held or stepping.
   pub fn get_pace(&self) -> LoopPace {
     self.game_loop.get_snapshots().get_pace()
   }
 
-  /// Returns the replayed player heading; `None` once the replay ended or without a replay.
+  /// Returns the replayed heading of the player; `None` after the replay or without one.
   pub fn get_replayed_heading(&self) -> Option<MovementHeading> {
     if !self.game_loop.is_replaying() {
       return None;
@@ -288,12 +287,12 @@ impl GameSimulation {
     self.get_latest().map(|frame| frame.state.camera.get_heading())
   }
 
-  /// Returns the player.
+  /// Returns the creature the player controls.
   pub fn get_player(&self) -> ObjectId {
     self.player
   }
 
-  /// Returns the game's level as the load or the level change named it.
+  /// Returns the level name from the load or the last level change.
   pub fn get_level(&self) -> &str {
     &self.level
   }
@@ -314,22 +313,22 @@ impl GameSimulation {
       .collect()
   }
 
-  /// Returns the seed every random draw is keyed by.
+  /// Returns the seed of every random draw.
   pub fn get_seed(&self) -> u64 {
     self.seed
   }
 
-  /// Returns the recording the game writes or replays; `None` for a live one.
+  /// Returns the recording the game writes or replays; `None` for a live game.
   pub fn get_recording(&self) -> Option<&GameRecordingRequest> {
     self.recording.as_ref()
   }
 
-  /// Returns what the game's saves name it by.
+  /// Returns the context the game's saves are written with.
   pub(crate) fn get_save_context(&self) -> &Arc<GameSaveContext> {
     &self.save_context
   }
 
-  /// Returns the A-Life history since the game began, with its last events as taken.
+  /// Returns the A-Life history since the game began.
   pub fn get_alife_history(&self) -> &GameAlifeHistory {
     &self.alife_history
   }

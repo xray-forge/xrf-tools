@@ -8,15 +8,18 @@ use crate::settings::alife_settings::AlifeSettings;
 use crate::switch::alife_switch_direction::AlifeSwitchDirection;
 use crate::switch::alife_switch_report::AlifeSwitchReport;
 
-/// Online switch following X-Ray's rules (`CALifeSwitchManager`). One sweep weighs every unheld object of the current
-/// level in id order: offline objects within the online distance go online, online ones beyond the offline distance go
-/// offline. Guards (`alife.can_switch_online`, `alife.can_switch_offline`) can force or block a direction; held objects
-/// follow their holder, and squads follow their nearest member (`CSE_ALifeOnlineOfflineGroup`). Each switch fires
-/// `alife.on_switched`. Going online only sets a registry row; other systems build what online objects need.
+/// Switching of objects online and offline by X-Ray's rules (`CALifeSwitchManager`).
+///
+/// A sweep checks every object of the current level that nothing holds, in id order. Offline ones within the online
+/// distance go online, and online ones beyond the offline distance go offline. The guards `alife.can_switch_online` and
+/// `alife.can_switch_offline` can force or block either.
+///
+/// Held objects follow their holder, and squads their nearest member (`CSE_ALifeOnlineOfflineGroup`). Going online only
+/// sets a registry row; other systems build what online objects need.
 pub struct AlifeSwitch;
 
 impl AlifeSwitch {
-  /// Sweeps `level` once around the engine-space `actor` at `tick`, sending each switch to `events`.
+  /// Sweeps `level` once at `tick`, with the actor at `actor` in engine space, and sends each switch to `events`.
   pub fn sweep(
     objects: &mut ObjectRegistry,
     hooks: &AlifeHooks,
@@ -38,7 +41,7 @@ impl AlifeSwitch {
     let mut going_offline: Vec<ObjectId> = Vec::new();
 
     for id in objects.get_level_objects(level) {
-      // What an object holds, and a squad's member, switches with its holder or squad.
+      // A held object switches with its holder, and a member with its squad.
       if objects.get_parent(id).is_some() || objects.get_members().contains(id) {
         continue;
       }
@@ -47,8 +50,8 @@ impl AlifeSwitch {
         continue;
       };
       let distance: f32 = match record.switching {
-        // A squad stands as near as its nearest member: online when any is within the online distance, offline when
-        // all are beyond the offline one (`CSE_ALifeOnlineOfflineGroup::try_switch_online`, `try_switch_offline`).
+        // A squad is as near as its nearest member: online when any is within the online distance, offline when all are
+        // beyond the offline one (`CSE_ALifeOnlineOfflineGroup::try_switch_online`, `try_switch_offline`).
         ObjectSwitching::Group => {
           let members: &[ObjectId] = objects.get_group_members(id);
 
@@ -106,7 +109,7 @@ impl AlifeSwitch {
     report
   }
 
-  /// Decides an object's switch direction, if any, from its state, its guards and its distance
+  /// Returns the direction an object switches in, if any, from its state, its guards and its distance
   /// (`CALifeSwitchManager::switch_object`).
   fn decide(
     is_online: bool,

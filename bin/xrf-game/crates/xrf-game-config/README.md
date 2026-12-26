@@ -1,8 +1,8 @@
 # xrf-game-config
 
-The one way game systems read a tree's configs. Each system has a typed reader per section, and every value either
-parses or becomes an issue saying where it failed; nothing falls back silently. Systems expose a `read` over a
-`ConfigReader` or `ConfigFile` and never import `xrf-ltx` or a parser of their own. Condlists are parsed here too.
+Reads a tree's configs for the game systems. Every value either parses or becomes an issue with its place. Each system
+has a typed `read` over a `ConfigReader` or `ConfigFile`, and never uses `xrf-ltx` or its own parser. Condlists are parsed
+here too.
 
 ## Parts
 
@@ -12,17 +12,17 @@ parses or becomes an issue saying where it failed; nothing falls back silently. 
   live, and a broken file stops the search instead of being skipped.
 - **`ConfigFile`** is one config, shared or plain text such as custom data. `read_section` reads a section if present;
   `require_section` records an issue when it is missing.
-- **`SectionNames`** matches a definition's name, which writes a dot as an underscore, to the section it is for.
-- **`SectionDefinitionCheck`** warns, once for all of them, of sections of one kind that no definition is for.
-- **`ConfigReader`** reads a section's keys as numbers (`f32`, `u32`), flags (`on`, `yes`, `true`, `1` and their
-  opposites), text, three-number vectors and condlists. It also reads name lists (`read_names`), keys in engine order
+- **`SectionNames`** matches a definition's name, which has an underscore for each dot, to its section.
+- **`SectionDefinitionCheck`** gives one warning for all sections of a kind that have no definition.
+- **`ConfigReader`** reads a section's keys as numbers (`f32`, `u32`, `i32`), flags (`on`, `yes`, `true`, `1` and their
+  opposites), text, vectors of three or four numbers, times of day and condlists. It also reads name lists (`read_names`), keys in engine order
   (`get_keys`), and all keys as one type (`read_all`).
 - **`ConfigIssues`** collects every issue, formatted `file [section] key: message`, in order. Reading never stops at the
-  first issue. Each has a `Severity`: a failure (`push_key`, `push_issue`) is a value the game cannot read or use, a
-  warning (`push_key_warning`) one that reads and that the game does nothing or less with.
-- **`ConfigIssueLog`** logs a read's issues under the reader's log target. `warn` logs them as warnings, capped at
-  `LOGGED` lines and a count of the rest, so a broken tree cannot flood the log; `log` does so for the failures alone and
-  leaves the warnings to the debug level.
+  first issue. Each has a `Severity`: a failure (`push_key`, `push_issue`) is a value the game cannot read or use, and a
+  warning (`push_key_warning`) is a value that reads but that the game ignores or uses only in part.
+- **`ConfigIssueLog`** logs a read's issues under the reader's log target. `warn` logs them as warnings, up to `LOGGED`
+  (10) lines and a count of the rest, so a broken tree cannot flood the log. `log` does so for the failures, and lists
+  the warnings at debug level under their count.
 
 ## Defaults
 

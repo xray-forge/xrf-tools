@@ -6,24 +6,25 @@ use crate::file::save_preamble::SavePreamble;
 use crate::file::save_summary::SaveSummary;
 use crate::header::save_header::SaveHeader;
 
-/// A whole save: its header, its thumbnail and its body, the game's state as `GameState::write_saved` encodes it. A
-/// file holds the preamble, the header, the thumbnail, then the body as one zstd frame; the front reads alone, so a
-/// list of saves never decompresses a body.
+/// Whole save: its header, its thumbnail, and its body, the game's state as `GameState::write_saved` encodes it.
+///
+/// A file holds the preamble, the header, the thumbnail, then the body as one zstd frame. Everything before the body
+/// reads alone ([`SaveSummary`]).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SaveFile {
   pub header: SaveHeader,
-  /// The thumbnail as PNG, empty for none.
+  /// Thumbnail as PNG, empty for none.
   pub thumbnail: Vec<u8>,
-  /// The encoded state, uncompressed.
+  /// Encoded state, uncompressed.
   pub body: Vec<u8>,
 }
 
 impl SaveFile {
-  /// Writes the file's bytes, the body compressed at `compression`.
+  /// Returns the file's bytes, with the body compressed at `compression`.
   ///
   /// # Errors
   ///
-  /// When the header, thumbnail or body is past what a save holds, or the body does not compress.
+  /// Returns an error when the header, thumbnail or body exceeds its limit, or the body does not compress.
   pub fn encode(&self, compression: SaveCompression) -> XrfResult<Vec<u8>> {
     if self.body.len() as u64 > SavePreamble::MAX_BODY {
       return Err(XrfError::invalid(format!(
@@ -64,11 +65,12 @@ impl SaveFile {
     Ok(bytes)
   }
 
-  /// Reads a whole save file, checking both hashes before the body is decompressed.
+  /// Reads a whole save file, checking both hashes before decompressing the body.
   ///
   /// # Errors
   ///
-  /// When the file is not a save, is truncated, has bytes past its body, is damaged, or its header does not read.
+  /// Returns an error when the file is not a save, is truncated or damaged, has bytes after its body, or its header
+  /// does not read.
   pub fn decode(bytes: &[u8]) -> XrfResult<Self> {
     let mut rest: &[u8] = bytes;
     let (preamble, SaveSummary { header, thumbnail }): (SavePreamble, SaveSummary) =
@@ -93,7 +95,7 @@ impl SaveFile {
     })
   }
 
-  /// Returns `length` as the preamble's `u32`, refused past `bound`.
+  /// Returns `length` as a `u32`, or an error naming `what` when it exceeds `bound`.
   fn bound(length: usize, bound: u32, what: &str) -> XrfResult<u32> {
     u32::try_from(length)
       .ok()

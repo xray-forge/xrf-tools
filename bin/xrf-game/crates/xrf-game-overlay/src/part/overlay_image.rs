@@ -1,4 +1,4 @@
-/// Decoded image: size in pixels and RGBA rows from the top, its alpha straight.
+/// Decoded image: its size in pixels and RGBA rows from the top with straight alpha.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OverlayImage {
   pub width: u32,
@@ -7,11 +7,12 @@ pub struct OverlayImage {
 }
 
 impl OverlayImage {
-  /// Bytes a pixel takes.
+  /// Bytes per pixel.
   const CHANNELS: usize = 4;
 
-  /// The image at most `width` by `height` pixels, each the average of those it stands for, weighed by their alpha so
-  /// what is transparent lends no colour. A side already as small is kept: an image is never enlarged.
+  /// Returns the image reduced to at most `width` by `height` pixels, never enlarging a side.
+  ///
+  /// Each pixel averages those it covers, weighted by alpha so transparent pixels add no colour.
   #[must_use]
   pub fn into_reduced(self, width: u32, height: u32) -> Self {
     let (width, height): (u32, u32) = (width.clamp(1, self.width.max(1)), height.clamp(1, self.height.max(1)));
@@ -33,7 +34,7 @@ impl OverlayImage {
     Self { width, height, rgba }
   }
 
-  /// The colour the pixels of `columns` and `rows` average to, each counted by its shares.
+  /// Returns the average colour of the pixels in `columns` and `rows`, weighted by their shares and alpha.
   fn average(&self, columns: &[(usize, f32)], rows: &[(usize, f32)]) -> [u8; Self::CHANNELS] {
     let mut colour: [f32; 3] = [0.0; 3];
     let mut alpha: f32 = 0.0;
@@ -66,7 +67,7 @@ impl OverlayImage {
     [red, green, blue, (alpha / total).round() as u8]
   }
 
-  /// For each of `to` pixels along a side, which of the side's `from` it stands for and how much of each.
+  /// Returns, for each of `to` pixels along a side, the source pixels of `from` it covers and the share of each.
   fn share(from: u32, to: u32) -> Vec<Vec<(usize, f32)>> {
     let step: f32 = from as f32 / to as f32;
 

@@ -19,7 +19,6 @@ use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_report::GameInspectReport;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
 
-/// Ids of the objects `field` adds to the test field.
 struct Added {
   smart: ObjectId,
   squad: ObjectId,
@@ -27,8 +26,6 @@ struct Added {
   item: ObjectId,
 }
 
-/// Creates the test field with a squad assigned to a smart terrain, its one member 30 m along `+x` a trader with health
-/// holding an ammo box, stepped once so A-Life brings nearby objects online.
 fn field() -> (LoopStepper<GameState>, Added) {
   let (field, added) = create_field();
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), field);
@@ -38,7 +35,6 @@ fn field() -> (LoopStepper<GameState>, Added) {
   (stepper, added)
 }
 
-/// Creates the `field` state before stepping.
 fn create_field() -> (GameState, Added) {
   let mut field: GameState = state();
   let objects: &mut ObjectRegistry = &mut field.world.objects;
@@ -104,7 +100,6 @@ fn create_field() -> (GameState, Added) {
   )
 }
 
-/// Reads `target` from the state of `stepper`.
 fn read(stepper: &LoopStepper<GameState>, target: GameInspectTarget) -> GameInspectReport {
   GameInspectRead { target }.read(stepper)
 }
@@ -219,7 +214,7 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
 fn resolves_a_slot_to_the_object_standing_in_it_now_and_finds_none_by_an_id_let_go() {
   let (mut state, added) = create_field();
 
-  // The ammo box let go, its slot taken by an object created after, a generation on.
+  // A new object takes the released slot, one generation later.
   assert!(state.release(added.item));
 
   let created: ObjectId = state

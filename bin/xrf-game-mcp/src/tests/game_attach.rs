@@ -21,13 +21,10 @@ use crate::bridge::log::game_logs::GameLogs;
 use crate::server::mcp_server::McpServer;
 use crate::tests::fixtures::{ExitedProcess, create_directory, describe, describe_pose};
 
-/// Upper bound for every exchange, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(20);
 
-/// Console line the played game answers as a request it cannot read.
 const SKEWED: &str = "skewed";
 
-/// What the played game answers `camera pose` with, as the game answers an actor's pose at the tick taking it.
 fn create_stood() -> GameConsoleResult {
   GameConsoleResult {
     lines: vec![String::from("Actor stood at x 1.0 y 2.0 z 3.0")],
@@ -41,9 +38,6 @@ fn create_stood() -> GameConsoleResult {
   }
 }
 
-/// Plays the game behind `endpoint` until `until` or `stop`: answers requests as the game would, including a status
-/// with its level, its description, an actor's pose and [`SKEWED`] refused as unreadable, and forwards every message
-/// to `taken` in order. The endpoint drops afterwards, as on game exit.
 fn play(mut endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &Receiver<()>, until: Instant) {
   while Instant::now() < until && stop.try_recv().is_err() {
     match endpoint.take_message() {
@@ -57,7 +51,6 @@ fn play(mut endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &
             GameRequestKind::Command { name, .. } if name == "camera pose" => {
               GameResponse::succeed(id, json!(create_stood()))
             }
-            // Answered as a game built apart from the bridge reads a kind it does not know.
             GameRequestKind::Console { line } if line == SKEWED => {
               GameRequest::read(&json!({ "id": id, "kind": "pose" }).to_string())
                 .expect_err("no request")
@@ -74,30 +67,19 @@ fn play(mut endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &
   }
 }
 
-/// Game listening in its own directory named `name`, played on a thread: its attach file, taken messages and stop
-/// channel.
 struct PlayedGame {
-  /// Attach file it wrote.
   file: PathBuf,
-  /// Every message taken, in order.
   taken: Receiver<GameEndpointMessage>,
-  /// Stops the game.
   stop: Sender<()>,
-  /// Game thread.
   thread: thread::JoinHandle<()>,
-  /// Listening directory.
   directory: PathBuf,
 }
 
 impl PlayedGame {
-  /// Starts a development run listening in a directory named for `name`, describing `camera pose` alone as the
-  /// bridge's tests list it.
   fn start(name: &str) -> Self {
     Self::start_describing(name, describe(vec![describe_pose()]), true)
   }
 
-  /// Starts a game listening in a directory named for `name`, offering what `description` says, a development run
-  /// where `is_development`.
   fn start_describing(name: &str, description: GameDescription, is_development: bool) -> Self {
     let directory: PathBuf = create_directory(&format!("attach-{name}"));
     let described: GameDescribeResult = GameDescribeResult {
@@ -118,13 +100,10 @@ impl PlayedGame {
     }
   }
 
-  /// Reads its attach file.
   fn read_attach(&self) -> GameAttach {
     serde_json::from_slice(&xrf_fs::read(&self.file).expect("the attach file")).expect("read")
   }
 
-  /// Creates a bridge using this game's attach file, with this test executable as the game image, listing from the
-  /// description of `camera pose` alone.
   fn create_bridge(&self) -> GameBridge {
     GameBridge::new(
       std::env::current_exe().expect("this executable"),
@@ -134,12 +113,10 @@ impl PlayedGame {
     .with_description(Some(describe(vec![describe_pose()])))
   }
 
-  /// Takes the next message, waiting up to [`WAIT`].
   fn take(&self) -> GameEndpointMessage {
     self.taken.recv_timeout(WAIT).expect("the game took a message")
   }
 
-  /// Stops the game and removes its directory.
   fn stop(self) {
     let _ = self.stop.send(());
 
@@ -156,7 +133,7 @@ fn a_bridge_attaches_by_the_token_written_beside_the_game_and_a_stranger_does_no
 
   assert_eq!(attach.process, std::process::id());
 
-  // A stranger's first line is no token: turned away, its request never reaching the game.
+  // A first line that is no token closes the connection, and the request never reaches the game.
   let mut stranger: TcpStream = TcpStream::connect((Ipv4Addr::LOCALHOST, attach.port)).expect("connected");
 
   // Set before writing: macOS refuses a timeout on a socket the game has already closed.
@@ -164,8 +141,7 @@ fn a_bridge_attaches_by_the_token_written_beside_the_game_and_a_stranger_does_no
   writeln!(stranger, "guess\n{{\"id\":\"9\",\"kind\":\"quit\"}}").expect("written");
 
   let mut closed: String = String::new();
-  // Turned away is the connection closed with nothing answered: its end, or a reset where the endpoint let go with
-  // the stranger's second line still unread.
+  // The closed connection reads as its end, or as a reset when the second line was still unread.
   let is_turned_away: bool = match BufReader::new(&stranger).read_line(&mut closed) {
     Ok(read) => read == 0,
     Err(error) => matches!(error.kind(), ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted),
@@ -173,15 +149,15 @@ fn a_bridge_attaches_by_the_token_written_beside_the_game_and_a_stranger_does_no
 
   assert!(is_turned_away, "answered {closed:?}");
 
-  // A silent connection is let go once its token wait runs out, holding nobody up.
+  // A silent connection is dropped once its token wait runs out.
   let silent: TcpStream = TcpStream::connect((Ipv4Addr::LOCALHOST, attach.port)).expect("connected");
 
-  // One bridge leaving quits nothing: the next attaches, and the game hears each leave.
+  // A leaving bridge quits nothing: the next attaches, and the game sees each leave.
   for _ in 0..2 {
     let mut bridge: GameAttached = GameAttached::connect(attach.clone()).expect("attached");
     let response: GameResponse = bridge
       .channel
-      // Past the token wait a silent connection before it may hold the listener for.
+      // Waits past the token timeout that a silent connection may hold the listener for.
       .request(
         GameRequestKind::Read {
           name: String::from("status"),
@@ -223,7 +199,7 @@ fn a_session_ending_leaves_an_attached_game_running_and_the_game_hears_the_bridg
     "{}",
     String::from_utf8_lossy(&answers)
   );
-  // The attach's describe, then the leave as the session's input ended: never a quit.
+  // The attach's describe, then a leave when the session's input ends, never a quit.
   assert!(matches!(
     game.take(),
     GameEndpointMessage::Request(GameRequest {
@@ -297,7 +273,7 @@ fn tells_a_process_that_runs_from_one_that_exited() {
 fn says_an_attach_file_a_game_that_no_longer_runs_left_behind_is_left_over_and_keeps_it() {
   let directory: PathBuf = create_directory("attach-stale");
   let file: PathBuf = directory.join(GameAttach::FILE_NAME);
-  // A port nothing listens on any more.
+  // A port that no longer has a listener.
   let port: u16 = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
     .and_then(|listener| listener.local_addr())
     .expect("a port")
@@ -350,7 +326,7 @@ fn answers_an_exposed_commands_call_with_its_lines_as_text_and_its_typed_answer_
   let answered: Value = server.handle_line(&call.to_string()).expect("answered");
   let stood: GameConsoleResult = create_stood();
 
-  // The attach's describe, then the call as a command request carrying the tool's arguments as its values.
+  // The attach's describe, then the call as a command request with the tool's arguments as values.
   game.take();
   assert!(
     matches!(
@@ -427,7 +403,6 @@ fn writes_the_digest_of_what_it_offers_and_the_runs_level_into_its_attach_file()
   game.stop();
 }
 
-/// The tools listed by name.
 fn list_names(server: &mut McpServer) -> Vec<String> {
   let listed: Value = server
     .handle_line(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#)
@@ -441,8 +416,6 @@ fn list_names(server: &mut McpServer) -> Vec<String> {
     .collect()
 }
 
-/// A release run describing itself as listed is asked for nothing more, but lists anew for its level: the development
-/// command's tool left out, and a call to it unknown, as any tool not listed is.
 #[test]
 fn lists_a_release_run_anew_for_its_level_alone_leaving_its_development_commands_tools_out() {
   let game: PlayedGame = PlayedGame::start_describing("release", describe(vec![describe_pose()]), false);
@@ -482,7 +455,7 @@ fn lists_a_release_run_anew_for_its_level_alone_leaving_its_development_commands
 
   drop(server);
 
-  // The attach's describe, nothing more asked, then the leave: the call never reached the game.
+  // The attach's describe, then the leave: the call never reached the game.
   assert!(matches!(
     game.take(),
     GameEndpointMessage::Request(GameRequest {
@@ -515,7 +488,7 @@ fn asks_a_game_describing_itself_otherwise_for_its_description_lists_its_tools_a
     .expect("answered");
 
   assert_eq!(attached["result"]["isError"], json!(false), "{attached}");
-  // Asked once: the describe the attach checks the game by is the description its digest told another of.
+  // A single describe serves both as the attach's check and as the new description.
   assert!(matches!(
     game.take(),
     GameEndpointMessage::Request(GameRequest {
@@ -560,7 +533,6 @@ fn asks_a_game_describing_itself_as_listed_for_nothing_more() {
     .handle_line(r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"game_detach"}}"#)
     .expect("answered");
 
-  // The attach's describe and the leave, nothing between.
   assert!(matches!(
     game.take(),
     GameEndpointMessage::Request(GameRequest {

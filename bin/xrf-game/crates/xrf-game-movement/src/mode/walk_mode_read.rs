@@ -8,9 +8,9 @@ impl WalkMode {
   /// Config section of actor movement.
   pub const ACTOR_SECTION: &'static str = "actor";
 
-  /// Reads walking from the tree's `[actor]` (`CActor::Load`): acceleration, pace factors, air control, jump, eye,
-  /// crash speeds, box heights and mass. Missing or invalid keys are issues and keep the defaults, strafe factors
-  /// 1.
+  /// Reads walking from the tree's `[actor]` (`CActor::Load`).
+  ///
+  /// Missing or invalid keys are issues and keep the defaults. A missing strafe factor is 1 and no issue.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();
     let mode: Self = Self {
@@ -52,8 +52,8 @@ impl WalkMode {
     mode
   }
 
-  /// Reads the height of box `key` as twice its vertical half-extent (`0.30, 0.90, 0.30` is 1.8 m); `None` with an
-  /// issue for zero height.
+  /// Reads the height of box `key` as twice its vertical half-extent, so `0.30, 0.90, 0.30` is 1.8 m. A height of zero
+  /// or less is an issue and gives `None`.
   fn read_box_height(section: &mut ConfigReader<'_, '_>, key: &str) -> Option<f32> {
     let half: Vec3 = section.require(key)?;
 

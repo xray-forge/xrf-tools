@@ -10,13 +10,13 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
 impl GameState {
-  /// Routes a control `command` to the creature it names: held input and the heading to its intent, a use and the
-  /// firearm's commands to its requests, which the next step takes, and an inventory change to its inventory.
+  /// Routes a control `command` to its creature. Input and heading change its intent, a use and firearm commands join
+  /// its requests for the next step, and an inventory change goes to its inventory.
   ///
   /// # Errors
   ///
-  /// Refuses, changing nothing, an id naming no object, every control but an inventory change for a creature with no
-  /// intent, and what the inventory refuses.
+  /// Returns an error and changes nothing for an id without an object, for a creature without an intent (except
+  /// inventory changes), and for what the inventory refuses.
   pub(crate) fn apply_control(&mut self, command: GameControlCommand) -> Result<(), GameError> {
     let GameControlCommand { creature, control } = command;
     let id: ObjectId = ObjectId::of_raw(creature)
@@ -32,11 +32,11 @@ impl GameState {
     }
   }
 
-  /// Adds to `creature`'s requests by `ask` at the current tick.
+  /// Changes the requests of `creature` with `ask` at the current tick.
   ///
   /// # Errors
   ///
-  /// Refuses, changing nothing, a creature with no intent.
+  /// Returns an error and changes nothing for a creature without an intent.
   fn request(&mut self, creature: ObjectId, ask: impl FnOnce(&mut CreatureRequests)) -> Result<(), GameError> {
     let tick: u64 = self.progress.time.get_tick();
     let GameStores { intents, requests, .. } = &mut self.world.stores;
@@ -52,11 +52,11 @@ impl GameState {
     Ok(())
   }
 
-  /// Changes `creature`'s intent by `change` at the current tick.
+  /// Changes the intent of `creature` with `change` at the current tick.
   ///
   /// # Errors
   ///
-  /// Refuses, changing nothing, a creature with no intent.
+  /// Returns an error and changes nothing for a creature without an intent.
   fn change_intent(&mut self, creature: ObjectId, change: impl FnOnce(&mut CreatureIntent)) -> Result<(), GameError> {
     let tick: u64 = self.progress.time.get_tick();
     let mut intent: RowMut<'_, CreatureIntent> =

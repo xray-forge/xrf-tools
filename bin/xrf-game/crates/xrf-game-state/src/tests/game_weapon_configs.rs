@@ -1,6 +1,4 @@
-//! The firearms a new game reads, timed by the motions of the hands `[actor_hud_05]` names, each state lasting what the
-//! hands' model says: left untimed, as though the hands played nothing, where the section, its model or the model's
-//! skeleton is missing.
+//! A new game's firearms take their timings from the hands' motions, and stay untimed when those are missing.
 
 use std::sync::Arc;
 
@@ -16,10 +14,8 @@ use crate::fixtures::weapon_definition_fixtures::read_weapon_definitions;
 use crate::spawn::config::game_weapon_configs::GameWeaponConfigs;
 use crate::state::game_state::GameState;
 
-/// The rifle's section.
 const RIFLE: &str = "[wpn_ak74]\nclass = WP_AK74\n";
 
-/// Its hud, naming the hands' draw and idle motions.
 const HUD: &str = "
 [weapon_hud.wpn_ak74_hud]
 visual = weapons\\wpn_ak74_hud.ogf
@@ -29,22 +25,18 @@ motions.idle.motion = hand_idle
 motions.idle.item_motion = wpn_idle
 ";
 
-/// The hands `FixtureSkeletons` holds.
 fn hands_section() -> String {
   format!("\n[actor_hud_05]\nvisual = {}\n", FixtureSkeletons::VISUAL)
 }
 
-/// The configs whose `system.ltx` holds `text`.
 fn configs(text: &str) -> TextConfigSource {
   TextConfigSource::new(text, &[])
 }
 
-/// The rifle's definition, for the sections of `configs`.
 fn definitions(configs: &TextConfigSource) -> WeaponDefinitions {
   read_weapon_definitions(configs.get_system(), &format!("{RIFLE_DEFINITIONS}{HUD}"))
 }
 
-/// The rifle's hud as it reads with the hands playing nothing.
 fn untimed_hud(configs: &TextConfigSource) -> WeaponHudConfig {
   WeaponConfigs::read(
     configs.get_system(),
@@ -106,7 +98,7 @@ fn asks_for_the_hands_models_skeleton_once_and_reads_the_firearms() {
   assert_eq!(skeletons.count_reads(), 1);
 }
 
-/// The hands write their draw `Hand_Draw`: the library's names are lowered, so the config's `hand_draw` finds it.
+/// The hands' motion is named `Hand_Draw`; names are lowercased on reading.
 #[test]
 fn reads_each_hud_motion_by_the_length_rate_end_and_marks_of_the_hands_clip() {
   let configs: TextConfigSource = configs(&format!("{RIFLE}{}", hands_section()));
@@ -118,9 +110,9 @@ fn reads_each_hud_motion_by_the_length_rate_end_and_marks_of_the_hands_clip() {
       motion: String::from("hand_draw"),
       item_motion: String::from("wpn_draw"),
       speed: 1.0,
-      // A second of frames at twice the rate.
+      // One second of frames at twice the rate.
       duration: Some(500),
-      // Where each interval opens, by the state's own clock: the rate does not move a mark.
+      // Marks use the state's clock, which the rate does not change.
       marks: vec![(String::from("draw"), 200), (String::from("draw"), 400)],
     }]
   );
@@ -159,7 +151,7 @@ fn draws_a_rifle_for_as_long_as_the_hands_clip_plays() {
     holder.hand.as_ref().map(|hand| hand.state)
   };
 
-  // The first tick takes the rifle in hand; the draw then plays its 500 ms.
+  // The first tick equips the rifle; the draw then plays for 500 ms.
   stepper.run([], 1);
   assert_eq!(find_state(&stepper), Some(WeaponState::Showing));
   stepper.run([], 49);

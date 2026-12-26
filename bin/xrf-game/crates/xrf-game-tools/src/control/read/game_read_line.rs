@@ -6,26 +6,26 @@ use crate::control::read::game_read_reply::GameReadReply;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::read::status::game_status_shown::GameStatusShown;
 
-/// What one read runs over: what the developer panels are lent, what presentation shows for the status, and the
-/// control endpoint's own sound read.
+/// State one read runs over: the panels' context, what presentation shows, and the endpoint's sound read.
 pub(crate) struct GameReadLine<'a> {
   pub(crate) context: &'a GamePanelContext<'a>,
-  /// Assembles what presentation shows, called by the status alone, so other reads skip that cost.
+  /// Reads what presentation shows; only the status read calls it, so others skip the cost.
   pub(crate) show: &'a dyn Fn() -> GameStatusShown,
-  /// The sound as control last read it.
+  /// Last sound read of the control endpoint.
   pub(crate) sound: &'a mut GameSoundRead,
 }
 
 impl GameReadLine<'_> {
-  /// Answer to loop reads while no game runs: one opening, or none started.
+  /// Failure of loop reads while no game runs.
   pub(crate) const NO_LOOP: &'static str =
     "no game runs: one is still opening, or none was started; console 'start <spawn>' starts one";
 
-  /// Answer when the loop stopped before replying.
+  /// Failure when the loop stopped before replying.
   pub(crate) const LOST: &'static str = "the game loop did not answer: it stopped before it read";
 
-  /// Asks the loop `read`, formatted by `describe` once answered between ticks, or [`Self::LOST`] if it stopped; at
-  /// once when no loop runs.
+  /// Sends `read` to the loop, which answers between ticks, and formats the report with `describe`.
+  ///
+  /// The reply fails at once when no loop runs, and with [`Self::LOST`] when the loop stops first.
   pub(crate) fn ask<Q: GameRead>(
     &self,
     read: Q,

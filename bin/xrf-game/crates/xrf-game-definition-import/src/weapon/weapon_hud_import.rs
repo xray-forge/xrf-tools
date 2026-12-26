@@ -8,9 +8,9 @@ use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 
-/// One hud section being read, as `hud_item_measures::load` and `player_hud_motion_container::load` read it.
+/// Import of one hud section, read as `hud_item_measures::load` and `player_hud_motion_container::load` do.
 pub(crate) struct WeaponHudImport<'a> {
-  /// The section's name.
+  /// Name of the section.
   name: &'a str,
   section: &'a Section,
   hud: DefinitionWriter,
@@ -18,13 +18,13 @@ pub(crate) struct WeaponHudImport<'a> {
 }
 
 impl WeaponHudImport<'_> {
-  /// The file huds are written to, under a tree's `definitions`.
+  /// File for huds, under a tree's `definitions`.
   const PATH: &'static str = "weapons/huds.ltx";
 
-  /// The bone a `fire_bone` line naming none fires from.
+  /// Bone used when `fire_bone` is empty.
   const FIRE_BONE: &'static str = "wpn_body";
 
-  /// Each motion's field and the key it is read from.
+  /// Field of each motion and the key it is read from.
   const MOTIONS: [(&'static str, &'static str); 41] = [
     ("draw", "anm_show"),
     ("draw_empty", "anm_show_empty"),
@@ -69,7 +69,7 @@ impl WeaponHudImport<'_> {
     ("close_empty", "anm_close_empty"),
   ];
 
-  /// Reads each of the sections `huds` in the order of `system`; no file where there is none.
+  /// Reads the sections named in `huds`, in the order of `system`.
   pub(crate) fn read_all(
     system: &Ltx,
     huds: &BTreeSet<String>,
@@ -136,7 +136,7 @@ impl WeaponHudImport<'_> {
     self.hud.finish()
   }
 
-  /// Writes where the hands and the weapon stand, by the widescreen lines where the section has them.
+  /// Writes the placement of the hands and the weapon, preferring the widescreen lines.
   fn write_placement(&mut self) {
     self.hud.start_part("placement");
 
@@ -171,7 +171,7 @@ impl WeaponHudImport<'_> {
       .write("anchor", self.section.get("attach_place_idx").unwrap_or("0"));
   }
 
-  /// Writes each motion the game plays: the hands', the weapon's where it differs, and how fast and how early it ends.
+  /// Writes each motion the game plays: the hands' motion, the weapon's when it differs, its speed and its early end.
   fn write_motions(&mut self) {
     self.hud.start_part("motions");
 
@@ -197,7 +197,7 @@ impl WeaponHudImport<'_> {
       for (part, index, default) in [("speed", 2, 1.0), ("early_end", 3, 0.0)] {
         let number: Option<f32> = items.get(index).and_then(|number| number.parse().ok());
 
-        // 0 leaves the motion as it is, for its speed as for its end.
+        // 0 means the default, for the speed and the early end alike.
         self.hud.write(
           &format!("{field}.{part}"),
           number.filter(|number| *number != 0.0).unwrap_or(default),
@@ -206,7 +206,7 @@ impl WeaponHudImport<'_> {
     }
   }
 
-  /// Returns the numbers of `source`; none, noted as `key`, where they are missing.
+  /// Returns the numbers of `source`, or zeroes with a note on `key` when they are missing.
   fn read_required(&mut self, source: &str, key: &str) -> ConfigVector {
     ConfigVector::read(self.section, source).unwrap_or_else(|| {
       self.note(key, "is no three numbers, so it is written as nothing");

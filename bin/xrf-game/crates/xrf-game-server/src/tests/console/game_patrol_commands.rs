@@ -7,7 +7,6 @@ use crate::console::commands::patrol::game_patrol_walk_command::{GamePatrolWalkA
 use crate::fixtures::fixture_server::wait_line;
 use crate::tests::fixtures::ServerConsole;
 
-/// The arguments `patrol walk` reads from `words`, or its refusal's words.
 fn read_walk(words: &str) -> Result<GamePatrolWalkArguments, String> {
   CommandValues::read_words(&GamePatrolWalkCommand::signature(), words)
     .and_then(|values| GamePatrolWalkCommand::read_arguments(&values))
@@ -84,7 +83,7 @@ fn walks_and_stops_a_creature_by_console_lines_answered_once_the_tick_took_them(
     ConsoleAnswer::fail("Not taken: no object has id 999")
   );
   assert!(answer("patrol walk one walk").is_failed);
-  // The patrol is 20.1 m from the actor at the origin, at its first point.
+  // The actor stands at the origin, 20.1 m from the first point.
   assert_eq!(answer("patrol list").lines, ["walk    3 points    20.1 m"]);
   assert!(answer("patrol list 0").is_failed);
 }

@@ -15,21 +15,15 @@ use crate::control::game_input_steps::GameInputSteps;
 use crate::control::scheduled_input::ScheduledInput;
 use crate::tests::fixtures::{ToolsHost, build_tools};
 
-/// Input sensitivity in radians per mouse count.
 const SENSITIVITY: f32 = 0.0025;
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Read steps: their events and end.
 struct ReadSteps {
-  /// Events in due order.
   scheduled: Vec<ScheduledInput>,
-  /// End of the steps, including a final wait.
   end: Instant,
 }
 
-/// Reads the steps `inputs` play from `start`.
 fn read_from(start: Instant, inputs: Vec<GameInput>) -> ReadSteps {
   let mut end: Instant = start;
   let scheduled: Vec<ScheduledInput> = GameInputSteps::read(inputs, &mut end).expect("the steps read");
@@ -37,7 +31,6 @@ fn read_from(start: Instant, inputs: Vec<GameInput>) -> ReadSteps {
   ReadSteps { scheduled, end }
 }
 
-/// Groups `scheduled` events by due instant, in order, as each delivering frame takes them.
 fn group_by_due(scheduled: Vec<ScheduledInput>) -> Vec<Vec<PlatformEventKind>> {
   let mut frames: Vec<(Instant, Vec<PlatformEventKind>)> = Vec::new();
 
@@ -211,7 +204,7 @@ fn expands_a_drag_to_a_down_moves_at_distinct_instants_and_an_up_and_plays_what_
   .expect("the steps read");
   let (text, drag): (&ScheduledInput, &[ScheduledInput]) = scheduled.split_last().expect("events");
 
-  // The pointer is placed at the start, then pressed there, in a later frame.
+  // The pointer is placed first and pressed in a later frame.
   assert_eq!(
     drag[0].kind,
     PlatformEventKind::MouseMoved {
@@ -267,7 +260,7 @@ fn expands_a_drag_to_a_down_moves_at_distinct_instants_and_an_up_and_plays_what_
 
   assert!((travelled - 100.0).abs() < 1e-3);
 
-  // Every event a step after the one before, so each lands in a frame of its own.
+  // A step apart, so each event lands in its own frame.
   for pair in drag.windows(2) {
     assert!(
       pair[1].due - pair[0].due >= GameInput::DRAG_STEP,
@@ -369,7 +362,7 @@ fn spreads_a_turn_over_its_time_in_motions_a_tick_apart_that_sum_exactly_to_the_
       motions.len()
     );
 
-    // Each motion a tick or more after the one before, so each turns the control rotation in a frame of its own.
+    // At least a tick apart, so each motion turns the view in its own frame.
     for pair in motions.windows(2) {
       assert!(
         pair[1].due - pair[0].due >= GameInputSteps::TICK,
@@ -405,7 +398,7 @@ fn holds_a_pressed_key_past_a_tick_and_plays_what_follows_once_it_is_let_go() {
   assert_eq!(scheduled[1].kind, key(false));
   assert_eq!(scheduled[0].due, start);
 
-  // Each may be delivered up to a main-thread frame late: two ticks apart and more, a tick still falls between them.
+  // Each may be delivered up to a frame late; at two ticks apart, a tick still falls between them.
   assert!(scheduled[1].due - scheduled[0].due >= GameInputSteps::TICK * 2);
   assert!(
     GameInput::PRESS >= GameInputSteps::TICK * 4,
@@ -443,7 +436,7 @@ fn types_a_console_line_by_presses_and_text_as_the_drawer_reads_it() {
   );
   let mut tools: ToolsHost = ToolsHost::default();
 
-  // A frame for each instant the events fall due, each taken in order, then the overlay built.
+  // One frame per due time, then the overlay is built.
   for kinds in group_by_due(scheduled) {
     for kind in kinds {
       let event: PlatformEvent = PlatformEvent {
@@ -492,7 +485,7 @@ fn moves_the_walking_actor_by_a_pressed_movement_key() {
       std::thread::sleep(Duration::from_millis(1));
     }
   };
-  // Long enough for the actor to settle on the floor before the press, and to come to rest after it.
+  // Long enough for the actor to settle on the floor before the press and to stop after it.
   let settle = |ticks: u64| {
     let until: u64 = latest().tick + ticks;
     let deadline: Instant = Instant::now() + WAIT;
@@ -511,7 +504,7 @@ fn moves_the_walking_actor_by_a_pressed_movement_key() {
   let before: Vec3 = latest().state.camera.position;
   let ReadSteps { scheduled, .. } = read_from(Instant::now(), vec![GameInput::Press { key: String::from("W") }]);
 
-  // Each event delivered as the main thread delivers it, once it falls due, to the loop as the player's layer sends it.
+  // Each event reaches the loop when due, as the player's layer sends it.
   for input in scheduled {
     std::thread::sleep(input.due.saturating_duration_since(Instant::now()));
 
@@ -562,7 +555,7 @@ fn turns_the_look_a_motion_a_frame_and_a_free_flight_by_the_whole_turn() {
     }],
   );
   let frames: Vec<Vec<PlatformEventKind>> = group_by_due(scheduled);
-  // Plays every frame of the turn through the player's input, answering what each frame sent the loop.
+  // Returns what each frame of the turn sent to the loop.
   let play = |input: &mut GamePlayerInput| -> Vec<Vec<GamePlayerAct>> {
     let situation: GamePlayerSituation<'_> = GamePlayerSituation {
       camera_manager: &camera_manager,
@@ -594,8 +587,7 @@ fn turns_the_look_a_motion_a_frame_and_a_free_flight_by_the_whole_turn() {
       .collect()
   };
 
-  // Following the actor, the control rotation turns a little each frame and the loop is faced each frame, ending where
-  // asked.
+  // The loop is faced each frame and ends at the requested turn.
   let sent: Vec<Vec<GamePlayerAct>> = play(&mut input);
 
   assert!(frames.len() > 1);
@@ -610,7 +602,7 @@ fn turns_the_look_a_motion_a_frame_and_a_free_flight_by_the_whole_turn() {
 
   assert!((turned - 628.0 * SENSITIVITY).abs() < 1e-4, "{turned}");
 
-  // Flying, the same turn turns the free camera, and the loop is sent nothing.
+  // A free camera turns instead, and the loop receives nothing.
   assert!(camera_manager.follow_free(MovementCamera::default(), Instant::now()));
   assert!(play(&mut input).iter().all(Vec::is_empty));
 

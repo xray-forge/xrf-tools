@@ -4,19 +4,19 @@ use xrf_game_definition::Definition;
 use crate::hud::weapon_hud_offset::WeaponHudOffset;
 use crate::hud::weapon_hud_transform::WeaponHudTransform;
 
-/// Where the hands stand before the eye and the weapon on the hands, and how far aiming moves them, in a widescreen
-/// view. xray16: `hud_item_measures::load`.
+/// Placement of the hands and the weapon in a widescreen view, at rest and while aiming. xray16:
+/// `hud_item_measures::load`.
 #[derive(Clone, Copy, Debug, Default, Definition, PartialEq, Serialize)]
 pub struct WeaponHudPlacement {
-  /// The hands from the eye.
+  /// Placement of the hands relative to the eye.
   pub hands: WeaponHudTransform,
-  /// The weapon from the hands' bone it hangs from.
+  /// Placement of the weapon relative to the bone of the hands that holds it.
   pub item: WeaponHudTransform,
-  /// Which of the hands' bones for holding things the weapon hangs from, the first being 0.
+  /// Index of the hands' bone that holds the weapon, from 0.
   #[field(default = 0)]
   pub anchor: u16,
-  /// How far the hands are moved at rest.
+  /// Offset of the hands at rest.
   pub rest_offset: WeaponHudOffset,
-  /// How far the hands are moved while aiming.
+  /// Offset of the hands while aiming.
   pub aim_offset: WeaponHudOffset,
 }

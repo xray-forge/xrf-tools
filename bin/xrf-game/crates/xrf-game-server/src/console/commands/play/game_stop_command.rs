@@ -5,8 +5,7 @@ use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// `stop`, `start`'s pair and X-Ray's `disconnect`: asks play to stop the game running or loading, back to no game.
-/// Release, as the menu's Stop game runs it.
+/// `stop`, X-Ray's `disconnect`: requests to stop the running or loading game. Available in release runs.
 pub struct GameStopCommand;
 
 impl CommandDeclaration for GameStopCommand {

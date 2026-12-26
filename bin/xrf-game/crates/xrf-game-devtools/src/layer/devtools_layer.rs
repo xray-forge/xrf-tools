@@ -2,9 +2,8 @@ use crate::console::devtools_console::DevtoolsConsole;
 use crate::layer::devtools_layout::DevtoolsLayout;
 use crate::panel::devtools_panels::DevtoolsPanels;
 
-/// The developer tools' own state over the game: the console and whether its drawer is open, the panels' windows, and
-/// where the last build showed the strips. It is painted inside the game's one egui host, lent to each build as a
-/// `DevtoolsBuild`; it owns no egui context and knows nothing of who hosts it.
+/// State the developer tools keep between builds: the console and its drawer, the panels' windows, and the strips' last
+/// places. It owns no egui context; the game's egui host paints it through a `DevtoolsBuild`.
 #[derive(Debug, Default)]
 pub struct DevtoolsLayer {
   console: DevtoolsConsole,
@@ -19,9 +18,10 @@ impl DevtoolsLayer {
     self.is_open
   }
 
-  /// Opens or shuts the drawer. Opened, the console's line takes the keyboard from whatever control had it. Shut, the
-  /// drawer's keyboard goes back to that line, so it reopens there, and the host takes it from any panel field, which
-  /// drops that field's typing.
+  /// Opens or closes the drawer.
+  ///
+  /// Opened, the console's line takes the keyboard from any other control. Closed, the drawer returns the keyboard to
+  /// that line for the next opening, and the host takes it from any panel field, which loses what was typed there.
   pub fn set_open(&mut self, is_open: bool) {
     self.is_open = is_open;
 
@@ -40,17 +40,17 @@ impl DevtoolsLayer {
     &mut self.console
   }
 
-  /// Returns panel window state: positions and close-button closes.
+  /// Returns the panels' window state: their places, and those closed by their buttons.
   pub fn get_panels_mut(&mut self) -> &mut DevtoolsPanels {
     &mut self.panels
   }
 
-  /// Returns where the last build showed the strips.
+  /// Returns the strips' places in the last build.
   pub fn get_layout(&self) -> DevtoolsLayout {
     self.layout
   }
 
-  /// Keeps where a build showed the strips.
+  /// Keeps the strips' places in a build.
   pub(crate) fn set_layout(&mut self, layout: DevtoolsLayout) {
     self.layout = layout;
   }

@@ -7,7 +7,6 @@ use xrf_renderer_contract::{RenderEventSink, RenderFrameReport, RenderSettleRepo
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_render_sink::GameRenderSink;
 
-/// Creates a renderer frame report with `cpu_time` milliseconds of render thread work per frame.
 fn report(cpu_time: f32) -> Box<RenderFrameReport> {
   Box::new(RenderFrameReport {
     cpu_time,
@@ -49,7 +48,6 @@ fn lends_the_latest_frame_report_to_every_reader_until_the_next() {
   assert_eq!(read().map(|report| report.cpu_time), Some(5.0), "the next replaces it");
 }
 
-// Only the shown scene's settle counts: a report of a scene hidden since tells nothing of the level shown.
 #[test]
 fn keeps_how_far_the_shown_scene_settled_alone() {
   let settle: Arc<Mutex<RenderSettleReport>> = Arc::new(Mutex::new(RenderSettleReport::default()));

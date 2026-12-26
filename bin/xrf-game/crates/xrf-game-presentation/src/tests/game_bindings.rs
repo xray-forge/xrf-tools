@@ -43,7 +43,6 @@ fn movement(kind: MovementInputKind) -> Option<GameBindingPress> {
   Some(GameBindingPress::Movement(MovementInput { at: AT, kind }))
 }
 
-/// Movement mode toggle, as the noclip key asks it.
 const TOGGLE: Option<GameBindingPress> = Some(GameBindingPress::Noclip);
 
 #[test]
@@ -65,7 +64,7 @@ fn reads_a_bound_key_by_its_place_and_skips_its_repeats() {
     })
   );
   assert_eq!(bindings.read(&key(26, true, true)), None);
-  // F11 is bound to nothing.
+  // F11 is unbound.
   assert_eq!(bindings.read(&key(68, true, false)), None);
 }
 
@@ -115,7 +114,6 @@ fn leans_on_q_and_e_while_held_or_toggles_on_their_presses_alone() {
 fn screenshot_reads_the_trees_f12_and_rebinds() {
   let screenshot: Option<GameBindingPress> = Some(GameBindingPress::Screenshot);
   let mut issues: ConfigIssues = ConfigIssues::default();
-  // A tree's own line.
   let controls: GameControls = GameControls::read("bind screenshot kF12\n", &mut issues);
   let tree: GameBindings = GameBindings::new(&controls, &GameInputSettings::default());
 
@@ -161,16 +159,15 @@ fn reads_the_trees_controls_and_lays_the_players_bindings_over_them() {
     })
   };
 
-  // The tree's main and second keys; its back moved by the player; jump's second the player's, by X-Ray's name.
+  // The tree's main and second keys, with back rebound by the player and jump's second key by its X-Ray name.
   assert_eq!(bindings.read(&key(82, true, false)), pressed(MovementAction::Forward));
   assert_eq!(bindings.read(&key(26, true, false)), pressed(MovementAction::Forward));
   assert_eq!(bindings.read(&key(22, true, false)), pressed(MovementAction::Back));
   assert_eq!(bindings.read(&key(81, true, false)), None);
   assert_eq!(bindings.read(&key(44, true, false)), pressed(MovementAction::Up));
-  // Actions the tree leaves unbound stay so, an unknown name keeps the tree's; noclip keeps the game's N.
+  // Actions the tree leaves unbound stay so, an unknown name keeps the tree's key, and noclip defaults to N.
   assert_eq!(bindings.read(&key(224, true, false)), None);
   assert_eq!(bindings.read(&key(17, true, false)), TOGGLE);
-  // Mouse buttons bind as keys do.
   assert_eq!(
     bindings.read(&button(PlatformMouseButton::Right, true)),
     pressed(MovementAction::Up)
@@ -220,7 +217,7 @@ fn names_every_action_as_a_main_and_a_second_binding_of_the_settings() {
     .map(|entry| entry.path)
     .collect();
 
-  // The settings' fields and the actions are written apart; each action's name must be a setting of both groups.
+  // The settings' fields and the actions are declared apart, so each action's name must be a setting of both groups.
   for action in GameAction::ALL {
     for group in ["input.bindings", "input.bindings_secondary"] {
       let path: String = format!("{group}.{}", action.get_name());
@@ -250,7 +247,7 @@ fn reads_x_rays_key_names_as_sdls() {
 fn leaves_the_mouse_to_the_look_and_reads_losing_focus_as_letting_go() {
   let bindings: GameBindings = GameBindings::default();
 
-  // The mouse turns presentation's control rotation, never a command.
+  // The mouse turns the control rotation and is never a command.
   assert_eq!(
     bindings.read(&event(PlatformEventKind::MouseMoved {
       position: Some(PlatformPointer { x: 10.0, y: 20.0 }),

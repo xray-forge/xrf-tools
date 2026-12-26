@@ -4,23 +4,23 @@ use std::time::Duration;
 
 use xrf_logging::LogTimestamp;
 
-/// Why and where a run ended: the error it ended with, the first panic logged (its thread, place, message and
-/// backtrace) and the run's identity. Formats in full for the crash report's file, and cut for the dialog.
+/// Reason and place a run ended: its error, the first panic logged (thread, place, message and backtrace) and the run's
+/// identity. It formats in full for the report's file and shortened for the dialog.
 #[derive(Clone, Debug)]
 pub struct GameCrashReport {
-  /// The error the run ended with; `None` for a panic that unwound out of it.
+  /// Error the run ended with; `None` for a panic.
   pub error: Option<String>,
-  /// The first panic of the process as logged, from any thread.
+  /// First panic of the process as logged, from any thread.
   pub panic: Option<String>,
   /// Game version.
   pub version: String,
-  /// The process's arguments, its executable first.
+  /// Process arguments, starting with the executable.
   pub command_line: Vec<String>,
-  /// Process id, as the run's log name holds it.
+  /// Process id, also part of the run's log name.
   pub process: u32,
-  /// When the run ended.
+  /// Time the run ended.
   pub time: LogTimestamp,
-  /// How long the process ran.
+  /// Time the process ran for.
   pub uptime: Duration,
   /// The run's log file; `None` when the run logged to the console alone.
   pub log_file: Option<PathBuf>,
@@ -30,11 +30,11 @@ impl GameCrashReport {
   /// Dialog title.
   pub const TITLE: &'static str = "XRF stopped";
 
-  /// Lines of the panic kept in the dialog: its first line and the start of its backtrace. The report holds the whole.
+  /// Lines of the panic shown in the dialog: its message and the start of its backtrace. The report holds all of them.
   pub const PANIC_LINES: usize = 16;
 
-  /// Formats what the dialog says: why the run ended, the panic cut to [`Self::PANIC_LINES`], and where the full
-  /// report is: `directory`, the report's own directory, or the log where none was written.
+  /// Formats the dialog's text: the reason, the panic cut to [`Self::PANIC_LINES`], and the place of the full report,
+  /// which is `directory`, or the log when no report was written.
   pub fn format_summary(&self, directory: Option<&Path>) -> String {
     let mut text: String = self.format_cause();
 
@@ -61,7 +61,7 @@ impl GameCrashReport {
     text
   }
 
-  /// Formats why the run ended, in one sentence.
+  /// Formats the reason the run ended, in one sentence.
   fn format_cause(&self) -> String {
     match (&self.error, &self.panic) {
       (Some(error), _) => format!("The game stopped: {error}"),
@@ -70,7 +70,7 @@ impl GameCrashReport {
     }
   }
 
-  /// Formats the command line as a shell would take it back, quoting arguments that hold spaces.
+  /// Formats the command line so that a shell can take it back, quoting arguments with spaces.
   fn format_command_line(&self) -> String {
     self
       .command_line
@@ -88,7 +88,7 @@ impl GameCrashReport {
 }
 
 impl fmt::Display for GameCrashReport {
-  /// Formats the report's file: the run's identity, why it ended, and the whole panic.
+  /// Formats the report's file: the run's identity, the reason it ended, and the whole panic.
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     writeln!(formatter, "XRF game crash report")?;
     writeln!(formatter)?;

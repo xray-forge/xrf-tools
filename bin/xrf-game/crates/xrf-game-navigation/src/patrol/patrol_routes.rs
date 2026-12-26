@@ -18,12 +18,14 @@ use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route::PatrolRoute;
 use crate::patrol::patrol_route_type::PatrolRouteType;
 
-/// Patrol route followers, a game loop system and a goal source: each following creature walks a spawn patrol from
-/// its nearest point, one point at a time at its walking speed, its route holding that point as its goal. Once a point
-/// is reached it walks on by a link drawn by weight, never straight back while another leads on; at a dead end its
-/// route type says whether it turns back or stops. A squad's first member walks the route, its other members following
-/// in formation slots. It keeps no state: the routes live in the world's navigation stores, the patrols in the game's
-/// static data, lent by its contexts. xray16: `CPatrolPathManager`.
+/// Goal source and game loop system that walks creatures along spawn patrols, one point at a time at their walking
+/// speed (`CPatrolPathManager`).
+///
+/// A creature starts at the nearest point. At each point it reaches it draws the next link by weight, never straight
+/// back while another leads on. At a dead end its route type decides whether it turns back or stops. A squad's first
+/// member walks the route, and the others follow in formation slots.
+///
+/// It keeps no state: the routes live in the world's navigation stores.
 #[derive(Clone, Copy, Debug)]
 pub struct PatrolRoutes;
 
@@ -31,7 +33,11 @@ impl PatrolRoutes {
   /// Random domain of the next point drawn at a fork.
   const NEXT_POINT_DOMAIN: u64 = RandomAddress::domain("navigation.patrol.next_point");
 
-  /// Takes `command`, writing nothing when it is refused.
+  /// Applies `command`, writing nothing when it is refused.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason the command is refused.
   pub fn apply(command: PatrolCommand, context: PatrolCommandContext<'_>) -> Result<(), PatrolError> {
     match command {
       PatrolCommand::Follow {
@@ -43,9 +49,11 @@ impl PatrolRoutes {
     }
   }
 
-  /// Walks on every follower that reached its point, in id order, each fork drawn from the game's seed, the follower
-  /// and the tick; ends the follow of one whose walk ended or failed. One a stronger source moves waits where its route
-  /// stands.
+  /// Walks on every follower that reached its point, in id order, and ends the follow of one whose walk ended or
+  /// failed.
+  ///
+  /// Each fork is drawn from the game's seed, the follower and the tick. A follower moved by a stronger source keeps
+  /// its route unchanged.
   pub fn step(time: &LoopTime, PatrolContext { patrols, stores, seed }: PatrolContext<'_>) {
     let tick: u64 = time.tick;
     let followers: Vec<ObjectId> = stores.routes.iter().map(|(id, _)| id).collect();
@@ -103,8 +111,8 @@ impl PatrolRoutes {
     }
   }
 
-  /// Returns the index of `patrol`'s point nearest `position` by straight distance, the first of equals; `None` for a
-  /// patrol of no points.
+  /// Returns the index of `patrol`'s point nearest `position` in a straight line, the first of equals, or `None` for a
+  /// patrol without points.
   pub fn find_nearest(patrol: &GamePatrol, position: Vec3) -> Option<u32> {
     let mut nearest: Option<(usize, f32)> = None;
 
@@ -119,9 +127,11 @@ impl PatrolRoutes {
     nearest.and_then(|(index, _)| u32::try_from(index).ok())
   }
 
-  /// Picks the point after `route`'s on `patrol`: one of its links leading elsewhere than the point before, drawn by
-  /// weight from `random`. With none, `Continue` takes the first link, back if that is where it leads, and `Stop` or a
-  /// point with no links ends the walk with `None`.
+  /// Returns the point after `route`'s on `patrol`, drawn from `random` by weight among the links that do not lead
+  /// back.
+  ///
+  /// Without such a link, `Continue` takes the first one and `Stop` ends the walk with `None`, as does a point without
+  /// links.
   pub fn pick_next(patrol: &GamePatrol, route: &PatrolRoute, random: &mut RandomStream) -> Option<u32> {
     let links: &[GamePatrolLink] = patrol.get_links(route.point);
     let is_onward = |link: &&GamePatrolLink| Some(link.to) != route.previous;
@@ -135,7 +145,7 @@ impl PatrolRoutes {
       return links.first().map(|link| link.to);
     }
 
-    // As X-Ray draws it: the first link whose running weight reaches a draw below the total.
+    // As in X-Ray, takes the first link whose running weight reaches a draw below the total.
     let chosen: f32 = random.next_f32() * total;
     let mut sum: f32 = 0.0;
     let mut last: Option<u32> = None;
@@ -153,8 +163,9 @@ impl PatrolRoutes {
   }
 
   /// Starts object `object` following `patrol` under `route_type` once every check passes, writing nothing otherwise.
-  /// A squad's first member, its commander, follows as a lone creature does; the other members take formation slots
-  /// behind it in member order, dropping any route of their own.
+  ///
+  /// A squad's first member, its commander, follows as a lone creature does. The others lose any route they had and
+  /// take formation slots behind it in member order.
   fn follow(
     object: u64,
     patrol: &str,
@@ -220,8 +231,9 @@ impl PatrolRoutes {
     Ok(())
   }
 
-  /// Starts creature `id` following `patrol` under `route_type` once every check passes, writing nothing otherwise; a
-  /// formation slot it held is released and its path ended, whose result may be of the very point it starts at.
+  /// Starts creature `id` following `patrol` under `route_type` once every check passes, writing nothing otherwise.
+  ///
+  /// Releases any formation slot it held and drops its path, whose result may be for the very point it starts at.
   fn start(
     id: ObjectId,
     patrol: &str,
@@ -288,8 +300,7 @@ impl PatrolRoutes {
     Ok(())
   }
 
-  /// Returns `patrol` from `context`'s patrols with creature `id`'s record once the context's graph places the patrol's
-  /// points on the creature's level.
+  /// Returns `patrol` and creature `id`'s record once the patrol is found to lie on the creature's level.
   fn find_patrol<'a>(
     context: &PatrolCommandContext<'a>,
     id: ObjectId,
@@ -353,7 +364,7 @@ impl PatrolRoutes {
     Ok(())
   }
 
-  /// Whether a walk under `route_type` goes on past `patrol`'s point `point` come to from `previous`.
+  /// Returns whether a walk under `route_type` goes on past point `point` of `patrol`, reached from `previous`.
   fn leads_on(patrol: &GamePatrol, point: u32, previous: Option<u32>, route_type: PatrolRouteType) -> bool {
     let links: &[GamePatrolLink] = patrol.get_links(point);
 
@@ -363,7 +374,7 @@ impl PatrolRoutes {
     }
   }
 
-  /// Creates the goal of walking to `point` at `speed`, reached within X-Ray's distance, and stopped at when `is_stop`.
+  /// Creates the goal of walking to `point` at `speed`, stopping there when `is_stop`.
   fn create_goal(point: &GamePatrolPoint, speed: f32, is_stop: bool) -> MoveGoal {
     MoveGoal {
       position: point.position,

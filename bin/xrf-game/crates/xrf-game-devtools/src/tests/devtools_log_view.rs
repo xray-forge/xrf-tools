@@ -9,8 +9,6 @@ use crate::console::devtools_log_view::DevtoolsLogView;
 /// Control as the layer derives it from the left Control key.
 const CONTROL: egui::Modifiers = egui::Modifiers::CTRL.plus(egui::Modifiers::COMMAND);
 
-/// Runs one frame of `view` over `log` handling its keys, with `keys` pressed under `modifiers`; texture changes are
-/// dropped.
 fn run(
   context: &egui::Context,
   view: &mut DevtoolsLogView,
@@ -36,12 +34,10 @@ fn run(
   output.textures_delta.clear();
 }
 
-/// Runs one frame with `keys` pressed under Control.
 fn press(context: &egui::Context, view: &mut DevtoolsLogView, log: &mut DevtoolsLog, keys: &[egui::Key]) {
   run(context, view, log, keys, CONTROL);
 }
 
-/// Draws `log`'s rows once in a view 200 points high, returning the texts of those painted in it, top first.
 fn list_rows(context: &egui::Context, view: &mut DevtoolsLogView, log: &DevtoolsLog) -> Vec<String> {
   let input: egui::RawInput = egui::RawInput {
     screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(640.0, 400.0))),
@@ -123,7 +119,7 @@ fn moves_the_keyboard_to_the_filters_text_and_back_with_control_and_f() {
 
   assert!(!view.is_filtering());
 
-  // Closing the drawer gives the keyboard back to the line, wherever it was.
+  // Closing the drawer returns the keyboard to the line from any field.
   press(&context, &mut view, &mut log, &[egui::Key::F]);
   view.stop_filtering();
 
@@ -146,7 +142,7 @@ fn scrolls_the_rows_a_page_or_to_an_end_and_follows_the_newest_from_the_bottom()
     push(&mut log, number);
   }
 
-  // Scrolls as asked, the rows standing there from the next build.
+  // The rows show the scroll from the next build.
   let scroll = |view: &mut DevtoolsLogView, log: &DevtoolsLog, scroll: Option<DevtoolsLogScroll>| {
     if let Some(scroll) = scroll {
       view.scroll(scroll);

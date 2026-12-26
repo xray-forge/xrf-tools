@@ -1,4 +1,4 @@
-//! Holds which online creatures have bodies, read once per visual, and why any has none.
+//! Bodies of online creatures, read once for each visual.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -15,7 +15,6 @@ use crate::model::body_model_cache::BodyModelCache;
 
 const VISUAL: &str = FixtureSkeletons::VISUAL;
 
-/// Creatures in a registry, their bodies stepped tick by tick from skeletons counting their reads.
 struct Scene {
   objects: ObjectRegistry,
   bodies: CreatureBodies,
@@ -37,7 +36,6 @@ impl Scene {
     }
   }
 
-  /// Adds a creature wearing `visual`, none for `None`, online.
   fn add(&mut self, visual: Option<&str>) -> ObjectId {
     let id: ObjectId = self
       .objects
@@ -69,7 +67,6 @@ impl Scene {
     id
   }
 
-  /// Hands on what was done to objects and steps once.
   fn step(&mut self) {
     self.bodies.apply_deferred(&self.objects.take_lifecycle());
     self
@@ -86,8 +83,7 @@ impl Scene {
   }
 }
 
-// A creature brought online after the game opened, as one spawned in play, has a body from its next step, and a second
-// wearing the same visual shares the one read.
+// A creature spawned in play has a body from its next step. A second one with the same visual shares the read.
 #[test]
 fn gives_a_creature_coming_online_in_play_its_visuals_body_read_once() {
   let mut scene: Scene = Scene::new();
@@ -111,7 +107,7 @@ fn gives_a_creature_coming_online_in_play_its_visuals_body_read_once() {
   assert_eq!(scene.bodies.get_bodies().get_changed_tick(first), Some(1));
 }
 
-// A visual whose skeleton does not read leaves its creature with a reason, read once however many steps pass.
+// The skeleton is read once, whatever the number of steps.
 #[test]
 fn reports_a_creature_whose_skeleton_does_not_read() {
   let mut scene: Scene = Scene::new();
@@ -142,7 +138,6 @@ fn reports_a_creature_whose_skeleton_does_not_read() {
   assert_eq!(scene.models.count(), (1, 1));
 }
 
-// Taken offline, a creature's body goes; changing its visual online gives it the new one's.
 #[test]
 fn drops_bodies_offline_and_follows_a_changed_visual() {
   let mut scene: Scene = Scene::new();
@@ -165,7 +160,6 @@ fn drops_bodies_offline_and_follows_a_changed_visual() {
   assert!(scene.bodies.get_bodies().is_empty());
 }
 
-// The cache reads every visual asked for once, on the pool, and later asks find the read set.
 #[test]
 fn prefetches_each_visual_once() {
   let mut scene: Scene = Scene::new();

@@ -3,7 +3,7 @@ use quote::quote;
 use syn::parse::{Parse, ParseStream};
 use syn::{Error, Lit, Token};
 
-/// A literal given to `#[field(..)]`, a minus before it allowed.
+/// Literal in `#[field(..)]`, with an optional minus.
 pub(crate) struct DefinitionLiteral {
   is_negative: bool,
   literal: Lit,
@@ -19,7 +19,7 @@ impl Parse for DefinitionLiteral {
 }
 
 impl DefinitionLiteral {
-  /// Returns the text a definition file writes the value as.
+  /// Returns the value as a definition file writes it.
   pub(crate) fn format_text(&self) -> syn::Result<String> {
     match &self.literal {
       Lit::Str(text) if !self.is_negative => Ok(text.value()),
@@ -46,7 +46,7 @@ impl DefinitionLiteral {
     })
   }
 
-  /// Returns the number's digits without its sign, or refuses with `refusal` what is no number.
+  /// Returns the number's digits without its sign, or the error `refusal` when the literal is not a number.
   fn read_digits(&self, refusal: &str) -> syn::Result<String> {
     match &self.literal {
       Lit::Int(number) => Ok(String::from(number.base10_digits())),

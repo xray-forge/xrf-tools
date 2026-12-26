@@ -1,25 +1,25 @@
 use xrf_game_objects::ObjectId;
 use xrf_game_script::CallbackKind;
 
-/// What an event callback is told, by its kind, with the arguments the engine passes after the object it fires on.
+/// Event passed to a callback, with the arguments the engine passes after the object.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ScriptEvent {
-  /// The object took a hit (`eHit`): its power, who struck and on which bone. A hit carries no direction yet.
+  /// Hit on the object (`eHit`): its power, the striker and the bone. A hit carries no direction yet.
   Hit {
     amount: f32,
     who: ObjectId,
     bone: Option<String>,
   },
-  /// The object died (`eDeath`), killed by `killer` where known.
+  /// Death of the object (`eDeath`), with its killer when known.
   Death { killer: Option<ObjectId> },
-  /// The holder fired `weapon`, leaving `rounds` in its magazine (`eOnWeaponFired`).
+  /// Shot by the holder (`eOnWeaponFired`), with the rounds left in the magazine.
   WeaponFired { weapon: ObjectId, rounds: u16 },
-  /// The holder's `weapon` jammed (`eOnWeaponJammed`).
+  /// Jam of the holder's `weapon` (`eOnWeaponJammed`).
   WeaponJammed { weapon: ObjectId },
 }
 
 impl ScriptEvent {
-  /// Returns the callback kind the event fires.
+  /// Returns the callback kind of the event.
   pub(crate) fn get_kind(&self) -> CallbackKind {
     match self {
       Self::Hit { .. } => CallbackKind::Hit,

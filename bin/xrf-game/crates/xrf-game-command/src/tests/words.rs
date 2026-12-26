@@ -5,7 +5,6 @@ use crate::command_signature::CommandSignature;
 use crate::tests::fixtures::{Draw, Echo, Give, Pose, PoseArguments, WeatherSet};
 use crate::values::command_values::CommandValues;
 
-/// The values `line`, a whole console line, reads as against `signature`, its command's name taken off.
 fn read(signature: &CommandSignature, line: &str) -> Result<CommandValues, String> {
   let words: &str = line
     .strip_prefix(signature.format_name().as_str())

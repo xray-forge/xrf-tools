@@ -10,7 +10,7 @@ use crate::arguments::verb::game_start_arguments::GameStartArguments;
 use crate::arguments::verb::game_validate_configs_arguments::GameValidateConfigsArguments;
 use crate::arguments::verb::game_verify_arguments::GameVerifyArguments;
 
-/// A verb the command line runs in place of the menu, each taking only the arguments its run serves.
+/// Verb of the command line, with only the arguments that its run uses.
 #[derive(Clone, Debug, PartialEq, Eq, Subcommand)]
 pub enum GameVerbArgument {
   /// Starts a new game from a spawn at once, as the console's `start` does

@@ -4,8 +4,8 @@ use clap::Args;
 
 use crate::arguments::game_tree_arguments::GameTreeArguments;
 
-/// What `replay` and `verify` both take: the recording, the tree it replays on, and what the replay does beside
-/// stepping it. Spawn, seed and mode come from the recording, so neither verb takes them.
+/// Arguments common to `replay` and `verify`: the recording, its tree, and the work done beside stepping it. The
+/// recording gives the spawn, seed and mode.
 #[derive(Clone, Debug, PartialEq, Eq, Args)]
 pub struct GameRecordingArguments {
   /// Recording file to replay on the same tree, ignoring input until its end and logging digest mismatches.

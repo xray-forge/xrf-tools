@@ -1,7 +1,7 @@
 use crate::panel::devtools_combo_empty::DevtoolsComboEmpty;
 use crate::panel::devtools_combo_pick::DevtoolsComboPick;
 
-/// Panel picker of names, showing the pick or its empty word.
+/// Picker of a name from a list in a panel.
 pub(crate) struct DevtoolsCombo<'a> {
   /// Key egui uses to remember whether the list is open.
   pub key: &'a str,
@@ -13,7 +13,7 @@ pub(crate) struct DevtoolsCombo<'a> {
 }
 
 impl DevtoolsCombo<'_> {
-  /// Draws it into `ui`, returning the clicked entry, if any.
+  /// Draws the picker into `ui` and returns the clicked entry, if any.
   pub(crate) fn show(self, ui: &mut egui::Ui) -> Option<DevtoolsComboPick> {
     let (DevtoolsComboEmpty::Shown(word) | DevtoolsComboEmpty::Offered(word)) = self.empty;
     let mut clicked: Option<DevtoolsComboPick> = None;
@@ -22,7 +22,7 @@ impl DevtoolsCombo<'_> {
       .selected_text(egui::RichText::new(self.picked.map_or(word, String::as_str)).monospace())
       .width(self.width)
       .show_ui(ui, |ui| {
-        // The list is a popup of its own, which the window's monospace does not reach.
+        // The list is a separate popup, which the window's monospace style does not reach.
         ui.style_mut().override_text_style = Some(egui::TextStyle::Monospace);
 
         if let DevtoolsComboEmpty::Offered(word) = self.empty

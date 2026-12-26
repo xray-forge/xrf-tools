@@ -5,17 +5,18 @@ use crate::region::adjacency_list::AdjacencyList;
 use crate::region::navigation_region::NavigationRegion;
 use crate::region::region_builder::RegionBuilder;
 
-/// A level's regions and the links between them, the coarse map a long route is searched over (HPA*'s abstract graph,
-/// Unreal's hierarchical navigation graph). It is built from the AI map as a level loads and never saved, so nothing
-/// kept may name a region.
+/// Regions of a level and the links between them, over which long routes are searched (HPA*'s abstract graph, Unreal's
+/// hierarchical navigation graph).
+///
+/// It is built from the AI map as a level loads and never saved, so nothing saved may name a region.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct RegionGraph {
   /// Region of each node.
   pub(super) node_regions: Vec<u32>,
   pub(super) regions: Vec<NavigationRegion>,
-  /// Which regions each region's nodes lead into.
+  /// Links between regions.
   pub(super) links: AdjacencyList,
-  /// Which components each component's regions lead into.
+  /// Links between components.
   pub(super) component_links: AdjacencyList,
 }
 
@@ -25,12 +26,12 @@ impl RegionGraph {
     RegionBuilder::new(grid, nodes).build()
   }
 
-  /// Regions held.
+  /// Returns the number of regions.
   pub(crate) fn get_count(&self) -> usize {
     self.regions.len()
   }
 
-  /// Bytes the graph takes.
+  /// Returns the size of the graph in bytes.
   pub(crate) fn get_size(&self) -> usize {
     self.node_regions.len() * size_of::<u32>()
       + self.regions.len() * size_of::<NavigationRegion>()
@@ -38,23 +39,22 @@ impl RegionGraph {
       + self.component_links.get_size()
   }
 
-  /// Returns region `index`; `None` past the regions.
+  /// Returns region `index`, or `None` past the regions.
   pub(crate) fn get(&self, index: u32) -> Option<&NavigationRegion> {
     self.regions.get(index as usize)
   }
 
-  /// Returns the region of node `node`; `None` past the nodes.
+  /// Returns the region of node `node`, or `None` past the nodes.
   pub(crate) fn find_region(&self, node: u32) -> Option<u32> {
     self.node_regions.get(node as usize).copied()
   }
 
-  /// Returns the regions that region `index`'s links lead into.
+  /// Returns the regions that region `index` links into.
   pub(crate) fn get_links(&self, index: u32) -> &[u32] {
     self.links.get(index)
   }
 
-  /// Returns whether any walk leads from region `from` to region `to`, searching no route: always between two of one
-  /// component, else where the links between components lead there.
+  /// Returns whether any walk leads from region `from` to region `to`, by their components and the links between those.
   pub(crate) fn is_reachable(&self, from: u32, to: u32) -> bool {
     let (Some(from), Some(to)) = (self.get(from), self.get(to)) else {
       return false;

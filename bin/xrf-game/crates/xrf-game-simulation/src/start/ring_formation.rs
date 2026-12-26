@@ -2,20 +2,21 @@ use std::f32::consts::{PI, TAU};
 
 use xrf_math::glam::Vec3;
 
-/// Where a new squad's members stand around the point it is created at: evenly on a ring with [`Self::SPACING`]
-/// between neighbours, at the point's height, so members created together never stand inside each other.
-// todo: drop the ring once online AI places a squad's members where they stand.
+/// Positions of a new squad's members around its point, so they never overlap: an even ring at the point's height with
+/// [`Self::SPACING`] between neighbours.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RingFormation {
-  /// How many members the ring holds.
+  /// Number of members on the ring.
   pub count: usize,
+  // todo: drop the ring once online AI places a squad's members where they stand.
 }
 
 impl RingFormation {
-  /// Spacing between ring neighbours in metres, wider than a bind-pose stalker (about 1.8 m) or a dog.
+  /// Distance between neighbours in metres, wider than a stalker in bind pose (about 1.8 m) or a dog.
   pub const SPACING: f32 = 2.0;
 
-  /// The engine-space offset from the ring's centre of the member at `index`, commander first; zero for a ring of one.
+  /// Returns the engine-space offset of the member at `index` from the ring's centre, the commander first; zero for a
+  /// ring of one.
   pub fn get_offset(self, index: usize) -> Vec3 {
     if self.count < 2 {
       return Vec3::ZERO;

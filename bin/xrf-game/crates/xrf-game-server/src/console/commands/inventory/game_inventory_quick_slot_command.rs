@@ -7,7 +7,7 @@ use crate::console::commands::inventory::game_inventory_commands::GameInventoryC
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `inventory quick_slot` takes: the quick slot, the section it names or none, and the owner whose slot it is.
+/// Arguments of `inventory quick_slot`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryQuickSlotArguments {
   /// The quick slot by its number, as its quick_use key numbers it
@@ -20,16 +20,15 @@ pub(crate) struct GameInventoryQuickSlotArguments {
   pub(crate) owner: Option<u64>,
 }
 
-/// `inventory quick_slot <1-4> <section|none> [owner]`, a verb of the inventory group: names an eatable section in a
-/// quick slot, or empties it, through the loop, as dropping an item on the actor menu's quick slot does, recorded and
-/// refused during replays.
+/// `inventory quick_slot <1-4> <section|none> [owner]`: assigns an eatable section to a quick slot, or empties the
+/// slot. Goes through the loop, so it is recorded, and refused during replays.
 pub(crate) struct GameInventoryQuickSlotCommand;
 
 impl GameInventoryQuickSlotCommand {
-  /// The word emptying the slot in place of a section.
+  /// Word that empties the slot in place of a section.
   const NONE: &'static str = "none";
 
-  /// The inventory's command for `arguments`: the slot naming their section, or emptied for `none`.
+  /// Creates the inventory command of `arguments`; `none` empties the slot.
   pub(crate) fn create_command(arguments: GameInventoryQuickSlotArguments) -> InventoryCommand {
     InventoryCommand::SetQuick {
       slot: arguments.slot,

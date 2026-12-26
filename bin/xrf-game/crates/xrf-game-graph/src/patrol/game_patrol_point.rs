@@ -3,18 +3,18 @@ use xrf_spawn::PatrolPoint;
 
 use crate::id::game_vertex_id::GameVertexId;
 
-/// Patrol point: level position, level node and game vertex.
+/// Point of a patrol: level position, level node and game vertex.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GamePatrolPoint {
   pub name: String,
   pub position: Vec3,
-  /// Node of its level's AI map; `None` where the level compiler found no ground under it.
+  /// Node of the level's AI map, or `None` when the level compiler found no ground under the point.
   pub level_vertex: Option<u32>,
   pub game_vertex: GameVertexId,
 }
 
 impl GamePatrolPoint {
-  /// The level node a spawn gives a point off the AI map.
+  /// Level node that a spawn gives a point off the AI map.
   const NO_VERTEX: u32 = u32::MAX;
 
   /// Reads a spawn patrol point.

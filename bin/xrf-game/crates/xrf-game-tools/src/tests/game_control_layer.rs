@@ -29,10 +29,8 @@ use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirector
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::tests::fixtures::{GameScreenshotJobFixture, screenshot_copy, screenshot_job, temporary_directory};
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Polls capture `pending` until answered, as play does each frame, returning it as request `1`.
 fn poll_capture(pending: &mut Pending<Result<Value, String>>) -> GameResponse {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -89,7 +87,7 @@ fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings
   assert_eq!(result["sizeBytes"], xrf_fs::metadata(&path).expect("the file").len());
   assert_eq!(result["metadata"]["kind"], "tools");
   assert_eq!(result["metadata"]["isDeveloperLayerShown"], true);
-  // Nothing omitted: a value not known is present and null, and its absence named.
+  // An unknown value is present as null, with a named reason.
   assert!(result["metadata"]["drawnWidthPx"].is_null());
   assert!(
     result["metadata"]
@@ -123,7 +121,6 @@ fn fails_a_capture_by_its_reason_alone() {
     "the window drew no frame to take in 10 s"
   );
 
-  // The writer gone before it answered.
   let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();
 
   drop(reply);
@@ -134,7 +131,6 @@ fn fails_a_capture_by_its_reason_alone() {
   );
 }
 
-/// Creates the wait log, waking nobody.
 fn create_log() -> GameWaitLog {
   GameWaitLog {
     watches: Arc::new(LogWatches::default()),
@@ -142,7 +138,6 @@ fn create_log() -> GameWaitLog {
   }
 }
 
-/// Pauses `game_loop` for the developer and returns the tick it holds at.
 fn pause(game_loop: &GameLoop<GameState>) -> u64 {
   match game_loop
     .pause(GamePauseReason::DEVELOPER)
@@ -155,14 +150,12 @@ fn pause(game_loop: &GameLoop<GameState>) -> u64 {
   }
 }
 
-/// Takes a wait for `until` now against `game_loop` with `timeout`.
 fn take(until: GameWaitUntil, game_loop: &GameLoop<GameState>, log: &GameWaitLog, timeout: Duration) -> GameWait {
   let goal: GameWaitGoal = GameWaitGoal::of(until, Some(game_loop), log).expect("a goal in bounds");
 
   GameWait::new(String::from("1"), goal, timeout, Instant::now())
 }
 
-/// Polls `wait` against `game_loop` until it answers, as play does each frame.
 fn poll(wait: &mut GameWait, game_loop: &GameLoop<GameState>) -> Result<Value, String> {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -183,7 +176,6 @@ fn answers_a_tick_wait_once_a_frame_reaches_it() {
   let paused: u64 = pause(&game_loop);
   let mut wait: GameWait = take(GameWaitUntil::Ticks { ticks: 10 }, &game_loop, &log, WAIT);
 
-  // Stepping toward it, the wait waits.
   game_loop
     .step(GamePauseReason::DEVELOPER, 10)
     .recv_timeout(WAIT)
@@ -191,8 +183,8 @@ fn answers_a_tick_wait_once_a_frame_reaches_it() {
 
   let met: Value = poll(&mut wait, &game_loop).expect("met");
 
-  // The step holds the loop at the very tick the wait counted to. Its last frame is published a moment before its
-  // simulation state says it stands still there, so the simulation state met may still be the step's.
+  // The loop publishes the step's last frame before its paused state, so the state at the met goal may still be the
+  // step's.
   let until: u64 = paused + 10;
 
   assert_eq!(met["met"], true);
@@ -233,7 +225,6 @@ fn fails_a_tick_wait_at_once_while_paused() {
     );
   }
 
-  // A goal the paused loop already reached is met.
   let mut reached: GameWait = take(GameWaitUntil::Tick { tick: paused }, &game_loop, &log, WAIT);
 
   assert!(
@@ -243,7 +234,6 @@ fn fails_a_tick_wait_at_once_while_paused() {
   );
 }
 
-/// Returns the tick `wait` waits for.
 fn wait_goal_tick(wait: &GameWait) -> u64 {
   match wait.goal {
     GameWaitGoal::Tick(tick) => tick,
@@ -258,7 +248,7 @@ fn waits_for_the_step_its_own_console_line_runs_while_paused() {
   let paused: u64 = pause(&game_loop);
   let mut wait: GameWait = take(GameWaitUntil::Ticks { ticks: 3 }, &game_loop, &log, WAIT);
 
-  // Its line run but unanswered: the loop has not taken the step yet, and the wait does not judge it short.
+  // The loop has not taken the step of the unanswered line yet, so the paused loop is not a failure.
   wait.console = Some(GameConsoleRequestId(0));
 
   assert_eq!(
@@ -288,7 +278,7 @@ fn holds_a_met_goal_until_its_console_line_answers_so_the_answer_carries_it() {
   let paused: u64 = pause(&game_loop);
   let mut wait: GameWait = take(GameWaitUntil::Tick { tick: paused }, &game_loop, &log, WAIT);
 
-  // Met at once, but its line is unheard: held.
+  // Met at once, but held until the line is answered.
   wait.console = Some(GameConsoleRequestId(0));
 
   assert_eq!(
@@ -307,7 +297,7 @@ fn holds_a_met_goal_until_its_console_line_answers_so_the_answer_carries_it() {
 
   assert_eq!(met["console"], serde_json::json!(["done"]));
 
-  // A line never heard fails the met wait at its timeout, saying so.
+  // A line that is never answered fails the met wait at its timeout.
   let mut unheard: GameWait = take(
     GameWaitUntil::Tick { tick: paused },
     &game_loop,
@@ -392,7 +382,7 @@ fn fails_a_wait_at_its_timeout_naming_the_tick() {
   );
   assert!(failed.ends_with(", running"), "{failed}");
 
-  // A log wait with no game times out naming that none runs.
+  // Without a game, a log wait times out and says that no loop runs.
   let mut none: GameWait = GameWait::new(
     String::from("2"),
     GameWaitGoal::of(
@@ -567,7 +557,7 @@ fn answers_a_log_wait_with_a_line_logged_after_it_never_a_console_lines_echo() {
     "logged before it was armed"
   );
 
-  // The echo of the wait's own line, which holds its text, and of any other line, tells nothing of the game.
+  // Echoes of console lines hold the text but do not count.
   see(
     GameConsoleFlights::LINE_TARGET,
     Level::Debug,
@@ -597,7 +587,6 @@ fn answers_a_log_wait_with_a_line_logged_after_it_never_a_console_lines_echo() {
   assert_eq!(met["line"]["level"], "INFO");
 }
 
-/// Log target of game loop pauses.
 const LOOP_TARGET: &str = "xrf_game_loop::thread::game_loop";
 
 #[test]
@@ -625,8 +614,7 @@ fn refuses_a_tick_goal_while_no_loop_runs_and_fails_a_wait_whose_console_line_wa
   assert_eq!(wait.console_lines, Some(vec![String::from("Steps 1 tick")]));
 }
 
-/// A console line the command model takes whole, its rest of a line at its longest, crosses the wire too; the game
-/// holds the two, since the wire names no model.
+/// The wire names no command model, so the game checks that the longest line fits the wire.
 #[test]
 fn carries_a_console_line_as_long_as_the_command_model_takes() {
   let line: String = "x".repeat(CommandKind::LONGEST_REST);

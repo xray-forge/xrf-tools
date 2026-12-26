@@ -1,10 +1,10 @@
 use crate::saves::ui_saves_action::UiSavesAction;
 use crate::saves::ui_saves_row::UiSavesRow;
 
-/// The saves window the main menu opens in place of its buttons: the saves listed newest first, whether a listing is
-/// on its way, why the last one failed, whether a game is played to save, the name typed for a new save, the save
-/// whose deletion awaits its confirm, and what was clicked for the game to do. It uses no egui types; `UiSavesView`
-/// draws it.
+/// Saves window that the main menu opens in place of its buttons.
+///
+/// It holds the listed saves, the name typed for a new one, the save whose deletion awaits confirmation, and the queued
+/// clicks. It uses no egui types; `UiSavesView` draws it.
 #[derive(Debug, Default)]
 pub struct UiSaves {
   rows: Vec<UiSavesRow>,
@@ -17,7 +17,7 @@ pub struct UiSaves {
 }
 
 impl UiSaves {
-  /// Shows `rows` from the next build, newest first, dropping the confirm of a save no longer listed.
+  /// Shows `rows`, newest first, from the next build, and drops the confirmation of a save no longer listed.
   pub fn set_rows(&mut self, rows: Vec<UiSavesRow>) {
     if self
       .deleting
@@ -35,7 +35,7 @@ impl UiSaves {
     &self.rows
   }
 
-  /// Says whether a listing is on its way, as the window shows while it has none yet.
+  /// Sets whether a listing is on its way, which the window shows while it lists no saves.
   pub fn set_listing(&mut self, is_listing: bool) {
     self.is_listing = is_listing;
   }
@@ -45,7 +45,7 @@ impl UiSaves {
     self.is_listing
   }
 
-  /// Shows `notice` under the list, as why the saves did not list; none clears it.
+  /// Shows `notice` under the list, such as the reason a listing failed; `None` clears it.
   pub fn set_notice(&mut self, notice: Option<String>) {
     self.notice = notice;
   }
@@ -55,7 +55,7 @@ impl UiSaves {
     self.notice.as_deref()
   }
 
-  /// Offers saving only while `can_save`: a game is played.
+  /// Sets whether saving is offered, which needs a game being played.
   pub fn set_can_save(&mut self, can_save: bool) {
     self.can_save = can_save;
   }
@@ -70,17 +70,17 @@ impl UiSaves {
     &self.name
   }
 
-  /// Lends the name typed for a new save, as its text field edits it.
+  /// Returns the name typed for a new save, for its text field to edit.
   pub fn get_name_mut(&mut self) -> &mut String {
     &mut self.name
   }
 
-  /// Returns the save whose deletion awaits its confirm.
+  /// Returns the save whose deletion awaits confirmation.
   pub fn get_deleting(&self) -> Option<&str> {
     self.deleting.as_deref()
   }
 
-  /// Asks the confirm of deleting save `name`, or cancels it with none.
+  /// Shows the confirmation for deleting save `name`; `None` cancels it.
   pub fn set_deleting(&mut self, name: Option<String>) {
     self.deleting = name;
   }
@@ -90,7 +90,7 @@ impl UiSaves {
     self.asked.push(action);
   }
 
-  /// Takes what was clicked since the last take, in order.
+  /// Takes the clicks queued since the last take, in order.
   pub fn take_asked(&mut self) -> Vec<UiSavesAction> {
     std::mem::take(&mut self.asked)
   }

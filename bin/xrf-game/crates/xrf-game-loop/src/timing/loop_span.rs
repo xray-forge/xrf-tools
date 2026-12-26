@@ -1,7 +1,7 @@
-/// Named timed part of a step, the one [`crate::LoopState::get_span`] answers for a system and timed at the system's
-/// place in [`crate::LoopState::SYSTEMS`]. The loop keeps its last, mean and worst time per second, so the state names
-/// its systems while the loop knows none, and the state never holds times. Its name is also the profiler zone the loop
-/// opens around the system's step.
+/// Name of a timed part of a step, given by [`crate::LoopState::get_span`] for a system.
+///
+/// It is shown in timing readouts and names the profiler zone around the system's step. The times are kept by the loop
+/// at the system's place in [`crate::LoopState::SYSTEMS`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LoopSpan {
   name: &'static str,

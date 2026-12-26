@@ -2,27 +2,27 @@ use xrf_game_definition::Definition;
 
 use crate::creature::creature_body_kind::CreatureBodyKind;
 
-/// The body creatures of a sort stand, are met and are thrown in: an upright capsule and its mass. xray16: the first
-/// `ph_box` of a `CPHSimpleCharacter`.
+/// Body that creatures of a sort stand and are thrown in: an upright capsule and its mass, from the first `ph_box` of
+/// X-Ray's `CPHSimpleCharacter`.
 #[derive(Clone, Debug, Definition, PartialEq)]
 #[definition(kind = CreatureBodyKind)]
 pub struct CreatureBodyDefinition {
-  /// How tall it is, no less than twice its radius.
+  /// Height, at least twice the radius.
   #[field(above = 0, unit = "metres")]
   pub height: f32,
-  /// Half its width.
+  /// Half the width.
   #[field(above = 0, unit = "metres")]
   pub radius: f32,
-  /// How high its middle is over the creature's feet; without it, half its height, so it stands on them.
+  /// Height of the capsule's middle over the feet; half the height by default, so the body stands on them.
   #[field(min = 0, unit = "metres")]
   pub center_height: Option<f32>,
-  /// How heavy it is.
+  /// Mass of the body.
   #[field(above = 0, unit = "kilograms")]
   pub mass: f32,
-  /// The least speed a blast must give it to knock it down.
+  /// Least speed a blast must give the body to knock it down.
   #[field(default = 0.8, min = 0, unit = "metres a second")]
   pub knockdown_speed: f32,
-  /// How many times harder than it struck the hit that kills it moves it.
+  /// Factor on the impulse of the hit that kills the creature.
   #[field(default = 6.0, min = 0)]
   pub killing_impulse_factor: f32,
 }

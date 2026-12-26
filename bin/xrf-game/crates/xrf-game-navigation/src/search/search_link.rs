@@ -1,11 +1,11 @@
-/// A step a search may take from one node to the next.
+/// Step of a search from one node to the next.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SearchLink {
   pub(crate) to: u32,
-  /// Where the search keeps what it knows of the node, from zero and close together.
+  /// Index of the search's data on the node, counted closely from zero.
   pub(crate) slot: usize,
-  /// What the step costs.
+  /// Cost of the step.
   pub(crate) cost: u32,
-  /// What going on from the node to the goal costs at least.
+  /// Least cost of going on from the node to the goal.
   pub(crate) estimate: u32,
 }

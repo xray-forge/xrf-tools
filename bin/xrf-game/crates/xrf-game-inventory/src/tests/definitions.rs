@@ -1,5 +1,4 @@
-//! The item table: definitions put under the sections they define, what an item says by them alone, and what is wrong
-//! or odd in one told at its line.
+//! Item definitions, their defaults and the issues reported at their lines.
 
 use xrf_game_config::{ConfigFile, ConfigIssue, SectionNames};
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
@@ -14,7 +13,6 @@ use crate::item::item_picture_place::ItemPicturePlace;
 use crate::item::item_usage::ItemUsage;
 use crate::item::item_uses::ItemUses;
 
-/// Reads `definitions` for the sections of `system`, answering the items and each issue as it is shown.
 fn read(system: &ConfigFile, definitions: &str) -> (ItemDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
     files: vec![DefinitionSource {

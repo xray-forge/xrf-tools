@@ -5,10 +5,8 @@ use crate::arguments::game_tree_arguments::GameTreeArguments;
 use crate::arguments::game_verb_argument::GameVerbArgument;
 use crate::arguments::game_window_arguments::GameWindowArguments;
 
-/// Game command line as clap reads it: a verb and its own arguments (`start <spawn>`), or with none the window opening
-/// on the menu, taking the tree, the movement mode of every game later started and the window's options. Options of the
-/// bare command line never go before a verb, so each verb takes only what its run serves. It is only the declaration;
-/// `GameLaunchPlan::read` makes the run of it.
+/// Game command line as clap reads it: a verb with its own arguments, or none for a window on the menu. Options of the
+/// bare command line cannot go before a verb. `GameLaunchPlan::read` turns it into the run.
 #[derive(Clone, Debug, Default, Parser)]
 #[command(
   name = "xrf-game",

@@ -113,7 +113,7 @@ fn the_belt_holds_what_the_outfit_allows() {
   assert_eq!(inventory.get().get_extra_weight(&registry, owner), 14.0);
 }
 
-// A belt artefact's 2 kg count by its condition; the outfit's 10 kg in full whatever its own.
+// A belt artefact's 2 kg count by its condition, and the outfit's 10 kg always in full.
 #[test]
 fn a_belt_artefact_adds_carry_weight_by_its_condition() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
@@ -152,7 +152,7 @@ fn an_outfit_with_no_room_for_a_helmet_or_backpack_moves_them_to_the_ruck() {
   assert_eq!(inventory.get().get_place(helmet), Some(ItemPlace::Ruck));
   assert_eq!(inventory.get().get_place(backpack), Some(ItemPlace::Ruck));
 
-  // Put on from the ruck, as the inventory view moves it, it rucks them the same.
+  // An outfit put on from the ruck moves them to the ruck in the same way.
   assert_eq!(
     inventory.edit().take(&mut registry, owner, open),
     Ok(Some(ItemPlace::Ruck))
@@ -331,13 +331,13 @@ fn give_makes_a_held_online_item_in_its_sections_visual_and_a_full_ammo_box() {
   assert!(registry.is_online(rifle));
   assert_eq!(inventory.get().get_place(rifle), Some(RIFLE_PLACE));
   assert_eq!(registry.get_ammo().get(ammo).map(|it| it.rounds), Some(30));
-  // In its section's visual, as `CSE_ALifeItem`'s constructor sets it; the ammo box's section names none.
+  // The visual comes from the section, as in `CSE_ALifeItem`. The section of the ammo box names none.
   assert_eq!(
     registry.get_visuals().get(rifle).map(|it| &*it.name),
     Some(RIFLE_VISUAL)
   );
   assert!(registry.get_visuals().get(ammo).is_none());
-  // New and empty, as `CSE_ALifeItemWeapon`'s constructor makes a weapon: a magazine only for the weapon.
+  // Only the weapon gets a magazine, which starts empty, as in `CSE_ALifeItemWeapon`.
   assert_eq!(
     registry.get_items().get(rifle).map(|it| it.condition),
     Some(ObjectItem::NEW_CONDITION)

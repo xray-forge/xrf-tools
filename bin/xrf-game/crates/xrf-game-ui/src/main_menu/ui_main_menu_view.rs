@@ -2,8 +2,10 @@ use crate::main_menu::ui_main_menu::UiMainMenu;
 use crate::main_menu::ui_main_menu_ask::UiMainMenuAsk;
 use crate::main_menu::ui_main_menu_item::UiMainMenuItem;
 
-/// Draws a `UiMainMenu` as a centred column of buttons on a dark backing, each hinting its console line, over
-/// the whole window dimmed when it shows over a game. Clicking a button queues its ask.
+/// Painter of a `UiMainMenu` as a centred column of buttons on a dark backing.
+///
+/// A button shows its console line as a hint, and a click queues its request. The window is dimmed when the menu shows
+/// over a game.
 pub struct UiMainMenuView;
 
 impl UiMainMenuView {
@@ -13,7 +15,7 @@ impl UiMainMenuView {
   /// Opacity of the black laid over a paused game.
   const DIM: u8 = 160;
 
-  /// Paints the dimming over all of `ui` when `menu` shows over a game; under everything the host draws after it.
+  /// Dims all of `ui` when `menu` shows over a game; call it before painting anything else.
   pub fn dim(ui: &egui::Ui, menu: &UiMainMenu) {
     if menu.is_over_game() {
       ui.painter()
@@ -21,7 +23,8 @@ impl UiMainMenuView {
     }
   }
 
-  /// Draws `menu`'s buttons centred in `ui`, nothing without buttons, queuing what clicked ones ask.
+  /// Draws the buttons of `menu` centred in `ui` and queues the requests of clicked ones; draws nothing without
+  /// buttons.
   pub fn show(ui: &egui::Ui, menu: &mut UiMainMenu) {
     if menu.get_items().is_empty() {
       return;
@@ -54,7 +57,7 @@ impl UiMainMenuView {
     }
   }
 
-  /// Draws `item` with its label left and its line, if it asks one, right, returning whether it was clicked.
+  /// Draws `item` with its label left and its console line, if any, right, and returns whether it was clicked.
   fn show_item(ui: &mut egui::Ui, item: &UiMainMenuItem) -> bool {
     let mut button: egui::Button<'_> = egui::Button::new(egui::RichText::new(&item.label).monospace().size(18.0))
       .min_size(egui::vec2(Self::BUTTON_WIDTH, 36.0));

@@ -4,7 +4,7 @@ use xrf_report::Severity;
 
 use crate::issue::definition_issue::DefinitionIssue;
 
-/// Everything wrong with a game's definitions. A load never stops at the first issue, so one run lists all.
+/// Every issue of a game's definitions, collected over a whole load.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct DefinitionIssues {
   issues: Vec<DefinitionIssue>,
@@ -15,7 +15,7 @@ impl DefinitionIssues {
     self.issues.push(issue);
   }
 
-  /// Puts the issues in the order a person walks the files: by file, then by line.
+  /// Sorts the issues by file, then by line.
   pub(crate) fn sort(&mut self) {
     self.issues.sort_by(|left, right| left.location.cmp(&right.location));
   }
@@ -28,7 +28,7 @@ impl DefinitionIssues {
     self.issues.is_empty()
   }
 
-  /// Returns how many issues refuse the game.
+  /// Returns the number of failures, which refuse the game.
   pub fn count_failures(&self) -> usize {
     self.iter().filter(|issue| issue.severity == Severity::Failure).count()
   }

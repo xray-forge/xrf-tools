@@ -1,4 +1,4 @@
-//! The reads themselves, a file each with its arguments.
+//! Declared reads, one file each with its arguments.
 
 pub(crate) mod game_control_alife_read;
 pub(crate) mod game_control_events_read;

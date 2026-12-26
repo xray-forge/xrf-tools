@@ -2,7 +2,6 @@ use std::io::Cursor;
 
 use crate::bridge::game_stderr_tail::GameStderrTail;
 
-/// Drains `written` as a game's standard error and returns the tail kept.
 fn drain(written: Vec<u8>) -> String {
   GameStderrTail::drain(Cursor::new(written), "xrf-game-mcp-test-errors")
     .expect("the thread starts")

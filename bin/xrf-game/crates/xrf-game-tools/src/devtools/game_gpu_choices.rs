@@ -7,27 +7,30 @@ use xrf_game_devtools::DevtoolsSettingChoice;
 use xrf_renderer_contract::{RenderBackend, RenderBackendAvailability, RenderDeviceReport};
 use xrf_renderer_core::RenderGpu;
 
-/// The machine's GPUs as the graphics panel offers them for `render.gpu` (`RenderGpu::LIST`): listed once a run, off
-/// the main thread, for the backend the view is drawn with, the first time the panel fills with a GPU started.
+/// GPUs offered by the graphics panel for `render.gpu` (`RenderGpu::LIST`).
+///
+/// They are listed once per run on another thread, for the view's backend, when the panel first fills with a GPU
+/// started.
 #[derive(Debug, Default)]
 pub(crate) struct GameGpuChoices {
-  /// The listing while it runs.
+  /// Listing in progress.
   pending: Option<Pending<Vec<DevtoolsSettingChoice>>>,
-  /// The GPUs listed, each its word labelled by its name; empty before the listing answers and where it failed.
+  /// Listed GPUs, each a setting word labelled by name; empty before the listing ends or after it failed.
   choices: Vec<DevtoolsSettingChoice>,
-  /// Whether the listing was started, so it runs once.
+  /// Whether the listing was started.
   is_asked: bool,
 }
 
 impl GameGpuChoices {
-  /// Name of the listing's thread.
+  /// Name of the listing thread.
   const THREAD: &'static str = "gpu-list";
 
-  /// Answer when the listing's thread ended without one.
+  /// Failure when the listing thread ended without an answer.
   const LOST: &'static str = "the GPU listing ended without an answer";
 
-  /// Starts the listing for `device`'s backend once one is started, and takes its answer once it comes. Returns
-  /// whether the GPUs came in this call, so the settings are listed again with them.
+  /// Starts the listing for `device`'s backend once and takes its answer when it comes.
+  ///
+  /// Returns whether the GPUs arrived in this call, so the settings must be listed again.
   pub(crate) fn follow(&mut self, device: Option<&RenderDeviceReport>, now: Instant) -> bool {
     if let Some(device) = device
       && !self.is_asked
@@ -56,7 +59,7 @@ impl GameGpuChoices {
     }
   }
 
-  /// Returns the words `list` takes: the GPUs listed for `RenderGpu::LIST`, none for any other.
+  /// Returns the choices of supplied list `list`: the GPUs for `RenderGpu::LIST`, else none.
   pub(crate) fn list(&self, list: &str) -> Vec<DevtoolsSettingChoice> {
     if list == RenderGpu::LIST {
       self.choices.clone()
@@ -65,8 +68,9 @@ impl GameGpuChoices {
     }
   }
 
-  /// Returns the GPUs `availability` lists, each its word labelled by its name and word, so two of one name stay
-  /// apart; none, logged, where its backend cannot draw.
+  /// Creates the choices of `availability`'s GPUs, labelled by name and word so two of one name differ.
+  ///
+  /// A backend that cannot draw is logged with its reason.
   pub(crate) fn create_choices(availability: RenderBackendAvailability) -> Vec<DevtoolsSettingChoice> {
     if let Some(reason) = &availability.reason {
       log::warn!(
@@ -85,13 +89,12 @@ impl GameGpuChoices {
       .collect()
   }
 
-  /// Lists `backend`'s GPUs on a thread of its own, answering through the pending listing; none, logged, where the
-  /// thread cannot start.
+  /// Lists `backend`'s GPUs on a new thread, or logs and returns `None` when the thread cannot start.
   fn ask(backend: RenderBackend) -> Option<Pending<Vec<DevtoolsSettingChoice>>> {
     let (reply, answer) = mpsc::channel();
     let spawned: std::io::Result<thread::JoinHandle<()>> =
       thread::Builder::new().name(String::from(Self::THREAD)).spawn(move || {
-        // The panel may be gone by the time the listing answers, which leaves nothing to tell.
+        // The panel may already be gone, so a failed send is ignored.
         let _ = reply.send(xrf_renderer::probe_render_backend(backend));
       });
 

@@ -1,11 +1,11 @@
 use std::fmt;
 
-/// Reason a launch is refused, changing nothing.
+/// Reason a launch is refused. A refused launch changes nothing.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameLaunchError {
-  /// Nothing moves the object: it is no online creature.
+  /// Object without a mover, so not an online creature.
   NoMover { creature: u64 },
-  /// Its section names no way to stagger, as the player's.
+  /// Section without a stagger definition, such as the player's.
   NeverStaggers { creature: u64 },
 }
 

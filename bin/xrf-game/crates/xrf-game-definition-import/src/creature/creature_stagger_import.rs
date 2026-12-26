@@ -5,14 +5,14 @@ use xrf_ltx::Section;
 
 use crate::creature::creature_sections::CreatureSections;
 
-/// How hits wear a creature section down until it staggers, as `CCustomMonster` reads its critical wounds.
+/// Import of a creature's stagger, the critical wounds of `CCustomMonster`.
 pub(crate) struct CreatureStaggerImport;
 
 impl CreatureStaggerImport {
-  /// The key naming a stalker's section of body parts, each naming its section of bones.
+  /// Key naming a stalker's section of body parts, each of which names a section of bones.
   const PARTS_KEY: &'static str = "body_parts_section_id";
 
-  /// A stalker's body parts beside the motions it staggers by unarmed, as the shipped library spells them.
+  /// Body parts of a stalker, each with its unarmed stagger motion, spelled as in the shipped motion library.
   const STALKER_PARTS: [(&'static str, &'static str); 6] = [
     ("head", "norm_critical_hit_head_"),
     ("torso", "norm_critical_hit_torso_"),
@@ -22,22 +22,23 @@ impl CreatureStaggerImport {
     ("leg_right", "norm_critical_hit_legs_right_"),
   ];
 
-  /// A monster's keys naming the section of bones of a body part beside those naming its motion.
+  /// Keys of a monster's body parts: the section of bones and the motion.
   const MONSTER_PARTS: [(&'static str, &'static str); 3] = [
     ("critical_wound_bones_head", "critical_wound_anim_head"),
     ("critical_wound_bones_torso", "critical_wound_anim_torso"),
     ("critical_wound_bones_legs", "critical_wound_anim_legs"),
   ];
 
-  /// Reads the stagger of creature section `name`; `None` for one that never does: naming no threshold, one below
-  /// zero, or no bones.
+  /// Reads the stagger of creature section `name`.
+  ///
+  /// Returns `None` when it never staggers: its threshold is missing or below zero, or it names no bones.
   pub(crate) fn read(sections: &mut CreatureSections<'_>, name: &str, section: &Section) -> Option<WrittenDefinition> {
     let threshold: f32 = section
       .get_f32("critical_wound_threshold")
       .filter(|threshold| *threshold >= 0.0)?;
     let recovery: f32 = section.get_f32("critical_wound_decrease_quant").unwrap_or(0.0);
     let mut stagger: DefinitionWriter = DefinitionWriter::new::<CreatureStaggerDefinition>();
-    // A bone two parts name is of the first.
+    // A bone named by two parts belongs to the first.
     let mut covered: BTreeSet<String> = BTreeSet::new();
     let mut count: usize = 0;
 

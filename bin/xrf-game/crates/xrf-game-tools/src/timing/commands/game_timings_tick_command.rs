@@ -7,8 +7,7 @@ use crate::console::game_tools_line::GameToolsLine;
 use crate::timing::commands::game_timings_commands::GameTimingsCommands;
 use crate::timing::game_tick_times::GameTickTimes;
 
-/// `timings tick`, a verb of the timings group: what the loop's ticks cost over the last second, read from what the
-/// loop publishes without waiting on its thread.
+/// `timings tick`: cost of the loop's ticks over the last second, as the loop publishes it.
 pub(crate) struct GameTimingsTickCommand;
 
 impl CommandDeclaration for GameTimingsTickCommand {

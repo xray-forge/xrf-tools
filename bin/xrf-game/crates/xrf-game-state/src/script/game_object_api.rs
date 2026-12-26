@@ -11,30 +11,33 @@ use crate::script::script_callbacks::{ScriptCallback, ScriptCallbacks};
 use crate::script::script_event::ScriptEvent;
 use crate::state::game_stores::GameStores;
 
-/// The world as a script sees it at a yield point (`game_object` and `alife()`), over `&mut` world access: a setter
-/// writes its store at once, so the script reads its own writes in the same call. Created objects get their id and
-/// record at once; their other rows join when the yield ends (`close`), as the engine's spawn queue spawns them after
-/// the script returns (`Level_network_spawn.cpp`). Scripts draw from the script stream of the object they run for.
-/// Methods are grouped by domain beside this file.
+/// World access of a running script (`game_object` and `alife()`). A setter writes at once, so the script reads its own
+/// writes.
+///
+/// A created object gets its id and record at once and its other rows when the yield ends (`close`), as the engine
+/// spawns after the script returns (`Level_network_spawn.cpp`). Random draws use the stream of the object the script
+/// runs for.
 pub struct GameObjectApi<'w> {
   pub(crate) world: &'w mut GameWorld<GameStores>,
   pub(crate) items: &'w ItemDefinitions,
   pub(crate) hooks: &'w ResolvedHooks,
   pub(crate) callbacks: &'w mut ScriptCallbacks,
   pub(crate) tick: u64,
-  /// The object the script runs for, whose stream it draws from.
+  /// Object the script runs for.
   subject: ObjectId,
   random: Option<RandomStream>,
-  /// Objects created during the yield, their rows waiting for its end.
+  /// Objects created during the yield, completed at its end.
   pub(crate) created: Vec<ObjectId>,
 }
 
 impl<'w> GameObjectApi<'w> {
-  /// Random domain of every script draw.
+  /// Random domain of script draws.
   const RANDOM_DOMAIN: u64 = RandomAddress::domain("scripts");
 
-  /// Opens `world` to scripts at `tick`, with the item sections created objects are made by, and the `hooks` and
-  /// `callbacks` scripts bind binders and set callbacks with.
+  /// Opens `world` to scripts at `tick`.
+  ///
+  /// `items` defines the objects scripts can create; scripts bind binders through `hooks` and set callbacks through
+  /// `callbacks`.
   pub(crate) fn new(
     world: &'w mut GameWorld<GameStores>,
     items: &'w ItemDefinitions,
@@ -56,7 +59,7 @@ impl<'w> GameObjectApi<'w> {
     }
   }
 
-  /// Runs the next script for `subject`, which draws from its own stream.
+  /// Makes `subject` the object the next script runs for, with its own random stream.
   pub(crate) fn enter(&mut self, subject: ObjectId) {
     self.subject = subject;
     self.random = None;
@@ -70,8 +73,10 @@ impl<'w> GameObjectApi<'w> {
     self.tick
   }
 
-  /// Returns the next draw in [0, 1) of the subject's script stream (`math.random()`), keyed by the subject, the tick
-  /// and the subject's count of scripts run in it, so one object's scripts never shift another's draws.
+  /// Returns the next draw in [0, 1) of the subject's script stream (`math.random()`).
+  ///
+  /// The stream is keyed by the subject, the tick and the subject's count of scripts run in it, so one object's scripts
+  /// never shift another's draws.
   pub fn draw(&mut self) -> f64 {
     let GameWorld { random, .. } = &mut *self.world;
     let (subject, tick): (ObjectId, u64) = (self.subject, self.tick);
@@ -82,7 +87,7 @@ impl<'w> GameObjectApi<'w> {
       .next_f64()
   }
 
-  /// Fires `event` on `object`: its own callback of the event's kind, then every global one in registration order.
+  /// Fires `event` on `object`: first its own callback of the kind, then every global one in registration order.
   pub(crate) fn fire(&mut self, object: ObjectId, event: &ScriptEvent) {
     let kind: CallbackKind = event.get_kind();
     let own: Option<Arc<ScriptCallback>> = self.callbacks.get(object, kind);
@@ -99,8 +104,7 @@ impl<'w> GameObjectApi<'w> {
     }
   }
 
-  /// Ends the yield: every item created in it is filled as every made item is ([`ItemDefinitions::fill_made`]: new, in
-  /// its visual, full) and comes online, as a spawn queued during a script is spawned once the script returns.
+  /// Ends the yield: every item created in it is filled by [`ItemDefinitions::fill_made`] and comes online.
   pub(crate) fn close(self) {
     let Self {
       world,

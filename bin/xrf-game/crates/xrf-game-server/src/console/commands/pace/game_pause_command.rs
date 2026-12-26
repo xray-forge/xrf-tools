@@ -5,15 +5,15 @@ use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `pause` takes: whether to hold the game or run it, switched with none.
+/// Arguments of `pause`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GamePauseArguments {
   /// Hold the game's ticks on or run them off; switched with none
   pub switch: Option<bool>,
 }
 
-/// `pause [on|off]`: holds the game under the developer pause, drawing on, or runs it again, as Escape and Pause do.
-/// A loop command: never recorded, taken during replays. Every run holds it, a player's pause; `step` is development's.
+/// `pause [on|off]`: holds the game under the developer pause, or runs it again; drawing goes on. Never recorded, and
+/// taken during replays. Available in every run, unlike `step`.
 pub struct GamePauseCommand;
 
 impl CommandDeclaration for GamePauseCommand {

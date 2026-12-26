@@ -1,6 +1,5 @@
 fn main() {
-  // Gives the executable the application mark in Explorer, shortcuts and the console window. `compile` reports
-  // `NotWindows` and does nothing when the target is not Windows, so it needs no cfg of its own.
+  // Gives the executable the application icon. `compile` does nothing for a target other than Windows.
   println!("cargo::rerun-if-changed=xrf-game-mcp.rc");
   println!("cargo::rerun-if-changed=icons");
 

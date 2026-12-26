@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec3;
 
-/// A ray cast at a creature's hit boxes, in engine space: from `start` heading unit `direction`, `range` long.
+/// Ray against a creature's hit boxes, in engine space. It has a `start`, a unit `direction` and a `range`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BodyRay {
   pub start: Vec3,

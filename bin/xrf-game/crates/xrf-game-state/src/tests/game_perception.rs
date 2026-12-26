@@ -1,6 +1,4 @@
-//! Holds what creatures remember through the tick's whole step: a stalker the player shoots remembers the shot's hit as
-//! its guards left it until it dies, by a hit or by a script, or goes offline, a save keeps it, and a tick that strikes
-//! no one leaves it as it was. One standing near hears the shot, and steps on alike from caches cold or warm.
+//! Creatures remember hits and sounds until they die or go offline, and a save keeps the memories.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -28,7 +26,7 @@ use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 
-/// The armed player, its rifle drawn, looking along `+z` at a living stalker whose spine stands in its line of fire.
+/// The stalker's spine is in the player's line of fire along `+z`.
 fn facing_stalker(module: &ScriptModule) -> (SyncTestStepper, ObjectId) {
   let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
     let mut game: GameState = armed_state();
@@ -40,7 +38,7 @@ fn facing_stalker(module: &ScriptModule) -> (SyncTestStepper, ObjectId) {
       stalker,
       ObjectVisual::of_name(FixtureSkeletons::VISUAL).expect("a visual"),
     );
-    // The fixture's spine box stands a metre up, so the player's eye at the origin looks through its middle.
+    // The spine box is a metre up, so the eye at the origin looks through its middle.
     game.world.objects.teleport_to(
       stalker,
       ObjectPlace {
@@ -61,11 +59,10 @@ fn facing_stalker(module: &ScriptModule) -> (SyncTestStepper, ObjectId) {
   (stepper, stalker)
 }
 
-/// Metres the rifle's shot carries to creatures in these tests.
+/// Metres at which creatures hear the rifle.
 const SHOT_RANGE: f32 = 60.0;
 
-/// The armed player, its rifle drawn and its shot carrying [`SHOT_RANGE`], firing at nothing with a stalker 30 m aside
-/// and another 80 m; the shot's range read before it where `is_warm`. Answers the game after the shot, and the two.
+/// One stalker is 30 m to the side and another 80 m. With `is_warm`, the shot's range is read beforehand.
 fn hear_shot(is_warm: bool) -> (SyncTestStepper, ObjectId, ObjectId) {
   let (mut stepper, (near, far)): (SyncTestStepper, (ObjectId, ObjectId)) = SyncTestStepper::new_with(|| {
     let mut game: GameState = armed_state();
@@ -91,8 +88,7 @@ fn hear_shot(is_warm: bool) -> (SyncTestStepper, ObjectId, ObjectId) {
   (stepper, near, far)
 }
 
-/// Pulls the player's trigger once and steps to the end of the tick its bullet strikes `stalker` in, answering that
-/// tick and what the hit did.
+/// Ends with the tick the bullet hits, and returns it with the damage.
 fn shoot(stepper: &mut SyncTestStepper, stalker: ObjectId) -> (u64, CreatureDamage) {
   let pull = |is_down: bool| vec![player_control(GameControl::Weapon(WeaponCommand::Fire { is_down }))];
   let mut commands = pull(true);
@@ -178,7 +174,7 @@ fn remembers_a_hit_by_the_power_its_guard_left_it_though_it_took_no_health() {
   );
 }
 
-/// A module whose `killing_binder` class takes every object bound to it to no health.
+/// The binder sets every object bound to it to zero health.
 fn killing_binder() -> ScriptModule {
   let mut module: ScriptModule = ScriptModule::default();
 
@@ -194,7 +190,7 @@ fn killing_binder() -> ScriptModule {
   module
 }
 
-/// A binder runs after health's step, so the death it makes is told only the next tick; the memory goes in its own.
+/// The binder runs after health, so the death is reported next tick, but the memory goes at once.
 #[test]
 fn forgets_in_the_tick_a_binder_kills_it() {
   let (mut stepper, stalker): (SyncTestStepper, ObjectId) = facing_stalker(&killing_binder());
@@ -226,7 +222,7 @@ fn a_stalker_near_the_player_hears_its_shot_and_one_far_off_does_not() {
     .clone()
     .try_into()
     .expect("the shot alone");
-  // Ten times what is left of the volume at its 30 m and little more, by the factor of weapons' sounds.
+  // Ten times the volume left at 30 m, by the factor of weapon sounds.
   assert!((4.8..5.0).contains(&heard.strength), "{heard:?}");
   assert_eq!(
     (heard.subject, heard.sense, heard.position),

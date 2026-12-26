@@ -1,4 +1,4 @@
-//! The digest's writing: values in order into one hash, or one hash per field path to tell where two states part.
+//! Digests of the state: one hash of all values, or one for each field to find a difference.
 
 pub(crate) mod digest_writer;
 pub(crate) mod field_digests;

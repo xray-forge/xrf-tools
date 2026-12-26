@@ -6,7 +6,7 @@ use crate::console::commands::weather::game_weather_commands::GameWeatherCommand
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// What `weather list` takes: whether to list every cycle the game has, or the level's alone.
+/// Arguments of `weather list`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameWeatherListArguments {
   /// List every cycle the game has in place of the level's
@@ -14,8 +14,9 @@ pub(crate) struct GameWeatherListArguments {
   pub(crate) all: bool,
 }
 
-/// `weather list [all]`, a verb of the weather group: lists the cycles the level offers, the one it starts in marked,
-/// or every cycle the game has. A read, so a development run's.
+/// `weather list [all]`: lists the cycles the level offers, marking the one it starts in, or every cycle of the game.
+///
+/// Development runs only.
 pub(crate) struct GameWeatherListCommand;
 
 impl CommandDeclaration for GameWeatherListCommand {

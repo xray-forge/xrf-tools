@@ -2,21 +2,20 @@ use serde_json::{Value, json};
 
 use crate::answer::command_answer_kind::CommandAnswerKind;
 
-/// One field of a command's typed answer, as its type describes it (`CommandAnswer::describe`): its name as written,
-/// its doc as its description, its JSON type, and whether it may be null.
+/// Field of a command's typed answer, as `CommandAnswer::describe` lists it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct CommandAnswerField {
-  /// The name it is written by, its field's.
+  /// Name in JSON, as the field is written.
   pub name: &'static str,
-  /// What it holds, its field's doc.
+  /// Description, from the field's doc.
   pub help: &'static str,
   pub kind: CommandAnswerKind,
-  /// Whether it may be null, as an `Option` is; it is written either way.
+  /// Whether the value may be null, for an `Option`; the field is written either way.
   pub is_optional: bool,
 }
 
 impl CommandAnswerField {
-  /// Its property in its answer's schema: its kind's type keys and its description.
+  /// Creates the field's property in the answer's schema: its type keys and description.
   pub fn create_schema(&self) -> Value {
     let mut schema: Value = self.kind.create_schema(self.is_optional);
 

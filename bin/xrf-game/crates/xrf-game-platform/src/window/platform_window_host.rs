@@ -5,17 +5,18 @@ use xrf_renderer_host::{HostedWindow, OffscreenWindowHost};
 
 use crate::window::platform_window_handle::PlatformWindowHandle;
 
-/// The game window as renderer viewports are attached to it.
+/// Host that attaches renderer viewports to the game window.
 pub enum PlatformWindowHost {
-  /// A desktop window, kept open while the renderer may draw into it: drop it on the window's thread once its viewports
-  /// are detached, as `HostedWindow` requires.
+  /// Desktop window, kept open while the renderer may draw into it.
+  ///
+  /// Drop it on the window's thread once its viewports are detached, as `HostedWindow` requires.
   Desktop(HostedWindow<PlatformWindowHandle>),
-  /// An offscreen window, which the renderer draws nothing of SDL's for.
+  /// Offscreen window, whose frames never reach SDL.
   Offscreen(Arc<OffscreenWindowHost>),
 }
 
 impl PlatformWindowHost {
-  /// Returns the host to attach the window's viewports with.
+  /// Returns the host for attaching the window's viewports.
   pub fn get_host(&self) -> Arc<dyn RenderWindowHost> {
     match self {
       Self::Desktop(hosted) => hosted.get_host(),

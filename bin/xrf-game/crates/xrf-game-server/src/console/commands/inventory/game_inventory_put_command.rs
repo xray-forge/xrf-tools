@@ -7,7 +7,7 @@ use crate::console::commands::inventory::game_inventory_commands::GameInventoryC
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `inventory put` takes: the box or body put into, the item, and the owner putting it.
+/// Arguments of `inventory put`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryPutArguments {
   /// The open inventory box's or dead stalker's id, as find shows it
@@ -18,8 +18,8 @@ pub(crate) struct GameInventoryPutArguments {
   pub(crate) owner: Option<u64>,
 }
 
-/// `inventory put <holder> <item> [owner]`, a verb of the inventory group: has a living owner put a held item into a
-/// box or a body through the loop, recorded and refused during replays.
+/// `inventory put <holder> <item> [owner]`: makes a living owner put a held item into a box or a body. Goes through the
+/// loop, so it is recorded, and refused during replays.
 pub(crate) struct GameInventoryPutCommand;
 
 impl CommandDeclaration for GameInventoryPutCommand {

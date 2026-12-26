@@ -4,27 +4,27 @@ use crate::console_variable::ConsoleVariable;
 
 /// Program state the console runs against, which owns the variables.
 pub trait ConsoleContext {
-  /// Whether the run is a development one, which alone runs the commands declared `Development`: in any other, a line
-  /// or a call of one is refused before its words are read, and `help` marks them.
+  /// Returns whether this is a development run, the only kind that runs commands declared `Development`.
   fn is_development(&self) -> bool;
 
   /// Lists every variable in name order.
   fn list_variables(&self) -> Vec<ConsoleVariable>;
 
-  /// Sets variable `name` to `value`, answering its new value or why it refused.
+  /// Sets variable `name` to `value` and returns its new value or the refusal.
   fn set_variable(&mut self, name: &str, value: &str) -> ConsoleAnswer;
 
-  /// Describes variable `name` for `help` beyond its value: its type and bounds; or, where `name` is no variable, the
-  /// group of them its dotted path opens (`view.shadows`) and the line listing it. The default `None` shows a
-  /// variable's value alone and names no group.
+  /// Describes for `help` variable `name`, with its type and bounds, or the group of variables under dotted path
+  /// `name`.
+  ///
+  /// The default `None` shows only a variable's value and describes no group.
   fn describe_variable(&self, _name: &str) -> Option<Vec<String>> {
     None
   }
 
-  /// Lists the values of supplied list `list` that only the program state knows, by the name an argument the model
-  /// declares supplied gives it (`levels`), each with its completion hint: completion offers them, `help <command>`
-  /// lists them and a line's word is held to them, in any case. None where it lists none now (no game played), a
-  /// word then taken as given for its command to check. The default lists none.
+  /// Lists the values of supplied list `list` (`levels`), each with a completion hint.
+  ///
+  /// Completion and `help <command>` show them, and a word must be one of them. `None`, the default, means there is no
+  /// list now, such as before a game is played, and the command checks the word itself.
   fn list_supplied(&self, _list: &str) -> Option<Vec<ConsoleValue>> {
     None
   }

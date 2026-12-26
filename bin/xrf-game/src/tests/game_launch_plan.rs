@@ -27,12 +27,10 @@ use crate::launch::windowed::game_window_options::GameWindowOptions;
 use crate::launch::windowed::game_windowed_plan::GameWindowedPlan;
 use crate::launch::windowed::game_windowed_start::GameWindowedStart;
 
-/// Reads the command line `words` into its plan, which must be taken.
 fn plan(words: &[&str]) -> GameLaunchPlan {
   GameLaunchPlan::read(GameArguments::try_parse_from(words).expect("the command line reads")).expect("the plan reads")
 }
 
-/// Reads the command line `words` into its run, which it must ask for.
 fn run(words: &[&str]) -> GameLaunchRun {
   match plan(words) {
     GameLaunchPlan::Run(run) => run,
@@ -40,7 +38,6 @@ fn run(words: &[&str]) -> GameLaunchRun {
   }
 }
 
-/// Reads the command line `words` into its run in a window, which it must ask for.
 fn windowed(words: &[&str]) -> GameWindowedPlan {
   match run(words) {
     GameLaunchRun::Windowed(plan) => plan,
@@ -48,7 +45,6 @@ fn windowed(words: &[&str]) -> GameWindowedPlan {
   }
 }
 
-/// The tree at `root`, what is derived from it kept.
 fn tree(root: Option<&str>) -> GameTreeOptions {
   GameTreeOptions {
     root: root.map(PathBuf::from),
@@ -56,7 +52,6 @@ fn tree(root: Option<&str>) -> GameTreeOptions {
   }
 }
 
-/// Returns why the command line `words` after `xrf-game` is refused by the plan.
 fn refuse(words: &[&str]) -> String {
   GameLaunchPlan::read(
     GameArguments::try_parse_from([["xrf-game"].as_slice(), words].concat()).expect("the command line reads"),
@@ -64,7 +59,6 @@ fn refuse(words: &[&str]) -> String {
   .expect_err("the plan is refused")
 }
 
-/// Returns the kind of clap's refusal of the command line `words` after `xrf-game`.
 fn refuse_parse(words: &[&str]) -> ErrorKind {
   GameArguments::try_parse_from([["xrf-game"].as_slice(), words].concat())
     .expect_err("the command line is refused")
@@ -357,8 +351,6 @@ fn answers_the_help_verb_checks_configs_and_exports_shaders_and_docs_as_verbs_of
   );
 }
 
-/// `console` reads its lines from the file named, else from standard input, `-` naming it too, at the level its flags
-/// name, keeping saves only in the directory `--saves` names, and takes no window option.
 #[test]
 fn runs_console_lines_from_a_file_or_standard_input_at_the_level_named() {
   assert_eq!(
@@ -481,8 +473,6 @@ fn starts_no_game_unless_a_spawn_is_named_and_the_named_one_with_its_seed() {
   assert_eq!(request.recording, None::<GameRecordingRequest>);
 }
 
-/// `start`'s values are the console's words: a difficulty after the seed or alone, passing over it, in any case, the
-/// new game played by it; a seed or a difficulty the console's `start` refuses is refused in its words.
 #[test]
 fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them() {
   let veteran: GameRules = GameRules {
@@ -514,12 +504,11 @@ fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them(
     assert_eq!(refuse(&words), refusal, "{words:?}");
   }
 
-  // A word past a seed is a difficulty or none, which the command line's own parser refuses.
+  // A word after the seed can only be a difficulty, which clap itself checks.
   assert_eq!(refuse_parse(&["start", "all", "7", "hard"]), ErrorKind::InvalidValue);
   assert_eq!(refuse_parse(&["start", "all", "veteran", "7"]), ErrorKind::InvalidValue);
 }
 
-/// A replay starts the game its recording's header names: its spawn, mode, seed and rules.
 #[test]
 fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
   let file: PathBuf = GeneratedResources::write(
@@ -683,7 +672,6 @@ fn opens_no_window_where_asked_and_lets_none_of_its_input_play_unless_told_to() 
   );
 }
 
-/// Reads the line the wire's `GameLaunch` writes for `arguments`, headless when `is_headless`, into its run.
 fn read_launch(arguments: Value, is_headless: bool) -> GameLaunchRun {
   let launch: GameLaunch = GameLaunch {
     is_headless,
@@ -729,7 +717,7 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
       window: window.clone(),
     })
   );
-  // A difficulty with no seed passes over it.
+  // A difficulty may follow the spawn with no seed.
   assert!(matches!(
     read_launch(json!({ "root": "r", "spawn": "all", "difficulty": "novice" }), false),
     GameLaunchRun::Windowed(GameWindowedPlan {
@@ -791,8 +779,6 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
   );
 }
 
-/// The run's level is the flag named, the last of the two where both are, else the build's: a build with debug
-/// assertions runs as a development one. Every windowed run takes the flags.
 #[test]
 fn runs_as_a_development_run_by_the_last_flag_named_else_by_the_build() {
   let level = |words: &[&str]| windowed(words).window.is_development;
@@ -819,7 +805,7 @@ fn runs_as_a_development_run_by_the_last_flag_named_else_by_the_build() {
     }
   }
 
-  // The bridge's `development` reads back as the level it names, unset as the build's.
+  // Unset, the bridge's `development` leaves the level to the build.
   for (development, is_development) in [(Some(true), true), (Some(false), false), (None, cfg!(debug_assertions))] {
     let mut arguments: Value = json!({ "root": "r", "spawn": "all" });
 
@@ -842,8 +828,6 @@ fn runs_as_a_development_run_by_the_last_flag_named_else_by_the_build() {
   );
 }
 
-/// A development option is refused in a run that is not a development one, through the usage as the plan's other
-/// refusals are, and taken in one that is.
 #[test]
 fn refuses_each_development_option_without_development_with_the_usage() {
   for (words, option) in [

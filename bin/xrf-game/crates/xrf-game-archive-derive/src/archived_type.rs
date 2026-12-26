@@ -7,29 +7,28 @@ use crate::archived_fields::ArchivedFields;
 use crate::archived_shape::ArchivedShape;
 use crate::archived_variant::ArchivedVariant;
 
-/// A struct or enum deriving `Archived`, and what the derive generates for it.
+/// Struct or enum that derives `Archived`.
 pub(crate) struct ArchivedType {
   ident: Ident,
-  /// Its name in errors and notes, without `r#`.
+  /// Type's name in errors and notes, without `r#`.
   name: String,
   generics: Generics,
   shape: ArchivedShape,
-  /// The method `#[archived(rebuild = "method")]` names, called on the value read to rebuild its derived fields.
+  /// Method of `#[archived(rebuild = "method")]`, called after reading to rebuild derived fields.
   rebuild: Option<Path>,
 }
 
 impl ArchivedType {
-  /// The crate the generated code names, `xrf-game-archive`, by its fixed path.
+  /// Returns the path of `xrf-game-archive` in generated code.
   pub(crate) fn get_crate_path() -> TokenStream {
     quote!(::xrf_game_archive)
   }
 
-  /// Reads the type `input` declares.
+  /// Reads the type declared by `input`.
   ///
   /// # Errors
   ///
-  /// On a union, unnamed fields, an untagged or twice-tagged variant, and unknown attributes, all at once where they
-  /// can be.
+  /// Returns the errors found, for a union, unnamed fields, a missing or repeated tag, or an unknown attribute.
   pub(crate) fn read(input: TokenStream) -> syn::Result<Self> {
     let input: DeriveInput = syn::parse2(input)?;
     let mut rebuild: Option<Path> = None;
@@ -73,7 +72,7 @@ impl ArchivedType {
     })
   }
 
-  /// `Archived`, with every type parameter bound by it.
+  /// Expands the `Archived` implementation, which requires `Archived` of every type parameter.
   pub(crate) fn expand(&self) -> TokenStream {
     let ident: &Ident = &self.ident;
     let archive: TokenStream = Self::get_crate_path();

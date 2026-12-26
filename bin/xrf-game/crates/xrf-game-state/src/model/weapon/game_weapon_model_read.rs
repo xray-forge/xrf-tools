@@ -7,9 +7,10 @@ use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
-/// Subscribed read of the player's drawn firearm for the HUD; `None` with no firearm drawn. Keyed by the weapon, ammo
-/// and holding tables, the firearm in hand, read straight as the holder's row changes whenever its aim or dispersion
-/// does, its own row and the places of what the player holds, whose boxes it counts.
+/// Subscribed read of the player's drawn firearm; `None` without one.
+///
+/// Keyed by the weapon, ammo and holding tables, the firearm's row and the places of the player's items. The firearm in
+/// hand is read directly, since the holder's row changes with every aim and dispersion change.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct GameWeaponModelRead;
 

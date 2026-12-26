@@ -2,11 +2,10 @@ use std::fmt;
 
 use crate::thread::loop_pause_reason::LoopPauseReason;
 
-/// Last published loop pace: running, held at a tick by named holds, or stepping under them toward the tick it stops
-/// at. Presentation and the console read it from the snapshots each time.
+/// Last published pace of the loop: running, held at a tick, or stepping to a tick.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum LoopPace {
-  /// Ticking at its rate with no holds.
+  /// Ticking at its rate without holds.
   Running,
   /// Held at `tick` by `holds`, in the order taken.
   Paused { tick: u64, holds: Vec<LoopPauseReason> },
@@ -38,8 +37,9 @@ impl LoopPace {
     self.get_holds().contains(&reason)
   }
 
-  /// Returns whether it is held still by `reason`, which a pause toggle for `reason` releases. Running or stepping, a
-  /// toggle holds it instead, ending a step `reason` asked.
+  /// Returns whether the loop is still and held by `reason`, so a pause toggle should release `reason`.
+  ///
+  /// Otherwise the toggle should hold the loop, which also ends a step `reason` started.
   pub fn is_still_by(&self, reason: LoopPauseReason) -> bool {
     self.is_paused() && self.is_held_by(reason)
   }

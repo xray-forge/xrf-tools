@@ -6,7 +6,7 @@ use crate::control::read::game_read_declaration::GameReadDeclaration;
 use crate::control::read::game_read_line::GameReadLine;
 use crate::control::read::game_read_reply::GameReadReply;
 
-/// What `paths` takes: how many creatures to list.
+/// Arguments of `paths`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlPathsArguments {
   /// Rows of creatures sent somewhere, 50 unless given
@@ -14,7 +14,7 @@ pub(crate) struct GameControlPathsArguments {
   pub(crate) rows: Option<usize>,
 }
 
-/// `paths`: creatures sent somewhere as their panel shows them.
+/// `paths`: creatures sent somewhere, as their panel shows them.
 pub(crate) struct GameControlPathsRead;
 
 impl CommandDeclaration for GameControlPathsRead {

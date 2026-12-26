@@ -6,16 +6,14 @@ use crate::draw::commands::game_view_debug_command::GameViewDebugCommand;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 
-/// Console commands for tool drawings and debug views, kept with the tools' open panels (`GamePanels`). They belong to
-/// presentation, are never saved, recorded or sent to the loop, and work without a game, while paused and during
-/// replays. The View menu runs them as lines.
+/// Console commands of the tools' drawings and debug views, `draw` and `view debug`.
 pub(crate) struct GameDrawCommands;
 
 impl GameDrawCommands {
-  /// The view group's name, beside the `view.` settings: its verb shows a debug picture; its name alone lists it.
+  /// Name of the view group, shared with the `view.` settings.
   pub(crate) const VIEW: &'static str = "view";
 
-  /// Registers drawing commands, completion offering each kind and view by name with its title.
+  /// Registers the drawing commands, with each kind's and view's title as its completion hint.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameToolsFamily>) {
     registry.register(
       ConsoleCommand::of::<GameDrawCommand>().with_argument(ConsoleArgument::new(

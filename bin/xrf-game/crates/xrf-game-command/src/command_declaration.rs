@@ -6,31 +6,28 @@ use crate::command_signature::CommandSignature;
 use crate::values::command_refusal::CommandRefusal;
 use crate::values::command_values::CommandValues;
 
-/// A command as every caller sees it, the console, the bridge and scripts alike: its name, group, about text, whether
-/// agents call it as a call of its own, which runs hold it, and the type its values read into. Declared on a unit
-/// struct; the console's command adds what it runs.
+/// Declaration of a command, shared by the console, the bridge and scripts, on a unit struct.
 pub trait CommandDeclaration {
-  /// The name a line names it by, within its group where it has one.
+  /// Name in a line, after the group if any.
   const NAME: &'static str;
 
-  /// The noun it acts on, written before its name; none for a lone command.
+  /// Group written before the name, such as `weather`; `None` for a lone command.
   const GROUP: Option<&'static str> = None;
 
-  /// What it does, as `help` lists it.
+  /// Help text in `help`.
   const ABOUT: &'static str;
 
-  /// The remote call agents reach it by with values, no console line between, its schema and description from its
-  /// signature (the bridge's tool `game_<call>`); none for a command reached by console lines alone.
+  /// Remote call for agents, which takes values instead of a console line (the bridge's tool `game_<call>`); `None` for
+  /// a command reached only by console lines.
   const EXPOSURE: Option<CommandExposure> = None;
 
-  /// Which runs hold it, as a marker type: `Release` or `Development`. It has no default: a declaration states it, so
-  /// none reaches players by being forgotten, and none is kept from them; a caller requiring a level bounds by it.
+  /// Runs that hold the command, `Release` or `Development`; it has no default, so every declaration states it.
   type Availability: CommandAvailabilityMarker;
 
-  /// The type its values read into.
+  /// Type the values are read into.
   type Arguments: CommandArguments;
 
-  /// Its signature, its arguments described by their type.
+  /// Creates the signature.
   fn signature() -> CommandSignature {
     CommandSignature {
       name: Self::NAME,
@@ -42,11 +39,11 @@ pub trait CommandDeclaration {
     }
   }
 
-  /// Its arguments read from `values`, ones read against its signature.
+  /// Reads the arguments from `values` checked against this signature.
   ///
   /// # Errors
   ///
-  /// Refuses values its arguments' type does not read, which only values read against another signature are.
+  /// Refuses values the arguments type does not read, which happens only for values of another signature.
   fn read_arguments(values: &CommandValues) -> Result<Self::Arguments, CommandRefusal> {
     serde_json::from_value(values.to_value()).map_err(|error| CommandRefusal::Read {
       command: Self::signature().format_name(),
@@ -54,7 +51,7 @@ pub trait CommandDeclaration {
     })
   }
 
-  /// `arguments` as its values, held to its signature's bounds, as a line others build gives them.
+  /// Creates the values of `arguments`, checked against the signature's bounds.
   ///
   /// # Errors
   ///
@@ -69,7 +66,7 @@ pub trait CommandDeclaration {
     CommandValues::read_json(&signature, &given)
   }
 
-  /// The console line running it with `arguments` (`pose 1 2 3 free`), for menus, keys and panels to run.
+  /// Creates the console line that runs the command with `arguments` (`pose 1 2 3 free`).
   ///
   /// # Errors
   ///
@@ -78,9 +75,11 @@ pub trait CommandDeclaration {
     Ok(Self::create_values(arguments)?.create_line(&Self::signature()))
   }
 
-  /// The console line running it with `arguments`, as `create_line` writes it, for a command every run holds: the line
-  /// the game's menu, its windows and the player's keys send. A `Development` declaration has none, refused where it
-  /// is called, so a player's line cannot name a command a release run refuses.
+  /// Creates the same line as [`Self::create_line`] for a `Release` command only, for the game's menu, windows and
+  /// player keys.
+  ///
+  /// A `Development` command does not compile here, so a player's line cannot name a command that a release run
+  /// refuses.
   ///
   /// # Errors
   ///

@@ -1,17 +1,17 @@
 use xrf_game_definition::{DefinitionChoiceValue, DefinitionValue, DefinitionValueType};
 
-/// How many shots one pull of the trigger fires.
+/// Number of shots fired by one pull of the trigger.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FireMode {
   Single,
-  /// This many, at least two.
+  /// Fixed number of shots, at least two.
   Burst(i8),
-  /// As many as it is held for.
+  /// Shots for as long as the trigger is held.
   Automatic,
 }
 
 impl FireMode {
-  /// The shots a pull fires, -1 for no end.
+  /// Returns the shots a pull fires, -1 for automatic.
   pub const fn get_queue_size(self) -> i8 {
     match self {
       Self::Single => 1,

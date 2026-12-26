@@ -3,7 +3,7 @@ use xrf_game_settings::GameBindingSettings;
 
 use crate::input::game_binding_press::GameBindingPress;
 
-/// Bindable action by its X-Ray name, as `default_controls.ltx`, the settings file and the console's `bind` name it.
+/// Bindable action, called by its X-Ray name in `default_controls.ltx`, the settings file and the console's `bind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum GameAction {
   Forward,
@@ -18,40 +18,40 @@ pub(crate) enum GameAction {
   LeanLeft,
   /// Lean right, X-Ray's `kR_LOOKOUT`.
   LeanRight,
-  /// Take the item looked at, X-Ray's `kUSE`.
+  /// Pickup of the item or search of the holder looked at, X-Ray's `kUSE`.
   Use,
-  /// Drop the item in hand, X-Ray's `kDROP`.
+  /// Drop of the item in hand, X-Ray's `kDROP`.
   Drop,
-  /// Switch between walking and flight, the game's own, unbound in Call of Pripyat.
+  /// Switch between walking and flight. X-Ray has no such action, so Call of Pripyat binds no key to it.
   Noclip,
-  /// Screenshot, X-Ray's `kSCREENSHOT`, bound to F12 in its trees.
+  /// Screenshot, X-Ray's `kSCREENSHOT`, F12 in its trees.
   Screenshot,
-  /// Quick save and quick load, X-Ray's `kQUICK_SAVE` and `kQUICK_LOAD`, bound to F5 and F9 in its trees.
+  /// Quick save and quick load, X-Ray's `kQUICK_SAVE` and `kQUICK_LOAD`, F5 and F9 in its trees.
   QuickSave,
   QuickLoad,
-  /// Pause and resume, X-Ray's `kPAUSE`, bound to Pause in its trees.
+  /// Pause and resume, X-Ray's `kPAUSE`, Pause in its trees.
   Pause,
-  /// The firearm's trigger while held, X-Ray's `kWPN_FIRE`.
+  /// Firearm's trigger, active while held, X-Ray's `kWPN_FIRE`.
   Fire,
-  /// The sights raised while held, X-Ray's `kWPN_ZOOM`.
+  /// Aiming down the sights while held, X-Ray's `kWPN_ZOOM`.
   Aim,
   /// Reload, X-Ray's `kWPN_RELOAD`.
   Reload,
   /// Reload with the next ammo type, X-Ray's `kWPN_NEXT`.
   NextAmmoType,
-  /// Turn the fire mode forward or back, X-Ray's `kWPN_FIREMODE_NEXT` and `kWPN_FIREMODE_PREV`.
+  /// Next and previous fire mode, X-Ray's `kWPN_FIREMODE_NEXT` and `kWPN_FIREMODE_PREV`.
   NextFireMode,
   PreviousFireMode,
-  /// Take a slot's item in hand or put it away, X-Ray's `kWPN_1` to `kWPN_6` for slots 1 to 6.
+  /// Draw or holster of the slot's item, X-Ray's `kWPN_1` to `kWPN_6`.
   Slot1,
   Slot2,
   Slot3,
   Slot4,
   Slot5,
   Slot6,
-  /// Open or close the player's inventory window, X-Ray's `kINVENTORY`.
+  /// Opening or closing of the inventory window, X-Ray's `kINVENTORY`.
   Inventory,
-  /// Use what a quick slot names, X-Ray's `kQUICK_USE_1` to `kQUICK_USE_4` for quick slots 1 to 4.
+  /// Use of a quick slot's item, X-Ray's `kQUICK_USE_1` to `kQUICK_USE_4`.
   QuickUse1,
   QuickUse2,
   QuickUse3,
@@ -177,12 +177,12 @@ impl GameAction {
     }
   }
 
-  /// Parses the X-Ray `name` of a bound action.
+  /// Returns the action with the X-Ray `name`.
   pub(crate) fn of_name(name: &str) -> Option<Self> {
     Self::ALL.into_iter().find(|action| action.get_name() == name.trim())
   }
 
-  /// Returns the movement driven while held, `None` for other actions.
+  /// Returns the movement driven while the key is held, or `None` for other actions.
   pub(crate) fn get_movement(self) -> Option<MovementAction> {
     match self {
       Self::Forward => Some(MovementAction::Forward),
@@ -199,7 +199,7 @@ impl GameAction {
     }
   }
 
-  /// Returns the side a lean key leans to, `None` for other actions.
+  /// Returns the side a lean key leans to, or `None` for other actions.
   pub(crate) fn get_lean(self) -> Option<MovementLean> {
     match self {
       Self::LeanLeft => Some(MovementLean::Left),
@@ -208,8 +208,9 @@ impl GameAction {
     }
   }
 
-  /// Returns the ask of a key going down or, with `is_down` false, up: the trigger and the sights both ways, every
-  /// other one-shot action on key down; `None` for held movements.
+  /// Returns the press of a key going down or up, or `None` for held movements.
+  ///
+  /// The trigger and the sights act on both; every other action acts on key down only.
   pub(crate) fn get_press(self, is_down: bool) -> Option<GameBindingPress> {
     let weapon = |command: WeaponCommand| Some(GameBindingPress::Weapon(command));
 
@@ -243,7 +244,7 @@ impl GameAction {
     }
   }
 
-  /// Returns the player's key name in `bindings`, `None` when the tree's binding stands.
+  /// Returns the player's key name in `bindings`, or `None` when the tree's binding applies.
   pub(crate) fn get_setting(self, bindings: &GameBindingSettings) -> Option<&str> {
     let setting: &Option<String> = match self {
       Self::Forward => &bindings.forward,

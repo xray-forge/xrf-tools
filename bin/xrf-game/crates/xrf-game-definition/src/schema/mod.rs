@@ -1,4 +1,4 @@
-//! What a kind's definitions hold, declared once by the type they read into.
+//! Schemas of kinds, derived from the types their definitions read into.
 
 pub(crate) mod definition_bounds;
 pub(crate) mod definition_choice_value;

@@ -4,22 +4,23 @@ use xrf_game_world::{Online, Persistent, Store};
 
 use crate::wound::creature_wounds::CreatureWounds;
 
-/// Creatures' condition beyond the registry's health in the game world: the last tick each spared creature takes no
-/// harm until, past which harm reaches it again, each wounded online creature's open wounds, each online creature
-/// limping on low health or stamina, and the tick each creature was set to no health outside a hit, whose death the
-/// next step tells as the engine's update kills a creature no longer alive (`CEntityAlive::shedule_Update`).
+/// Condition of the creatures in the game world beyond the health in the registry: spared creatures, open wounds,
+/// limping creatures, and deaths to report.
+///
+/// A creature set to no health outside a hit has its death reported in the next step, as X-Ray's
+/// `CEntityAlive::shedule_Update` does.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct HealthStores {
   pub spared: Store<u64, Persistent>,
   pub wounds: Store<CreatureWounds, Online>,
-  /// Unable to run (`m_bLimping`), a row for each creature that limps of low health or stamina.
+  /// Creatures that limp from low health or stamina and cannot run (`m_bLimping`).
   pub limping: Store<(), Online>,
   pub killed: Store<u64, Persistent>,
 }
 
 impl HealthStores {
-  /// Forgets the spans and pending deaths of released creatures, and the wounds and limp of those released or gone
-  /// offline, as an offline creature keeps no condition.
+  /// Removes the spared times and pending deaths of released creatures, and the wounds and limps of those released or
+  /// gone offline. An offline creature keeps no condition.
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
     let Self {
       spared,

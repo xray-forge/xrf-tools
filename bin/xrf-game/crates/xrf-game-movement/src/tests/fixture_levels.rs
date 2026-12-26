@@ -30,8 +30,10 @@ pub(crate) fn floor() -> PhysicsWorld {
   PhysicsWorld::with_level(&PhysicsLevel::of_cform(&geometry, &materials).expect("the floor")).expect("a world")
 }
 
-/// Creates a world of steep rough ground around `origin`: two by two 0.5 m cells whose corners lie up to 0.7 m off
-/// it, most faces too steep to stand on, with a pit between them about 0.5 m under `origin + (0.1, 0, 0.8)`.
+/// Creates a world of steep rough ground around `origin`: two by two cells of 0.5 m whose corners lie up to 0.7 m off
+/// it.
+///
+/// Most faces are too steep to stand on. A pit between them lies about 0.5 m under `origin + (0.1, 0, 0.8)`.
 pub(crate) fn steep_rough_ground(origin: Vec3) -> PhysicsWorld {
   const HEIGHTS: [[f32; 3]; 3] = [
     [-0.0544, -0.692, 0.1896],
@@ -75,7 +77,8 @@ pub(crate) fn steep_rough_ground(origin: Vec3) -> PhysicsWorld {
   PhysicsWorld::with_level(&PhysicsLevel::of_cform(&geometry, &materials).expect("the ground")).expect("a world")
 }
 
-/// Creates a world of one side through the origin, 40 m wide and rising 2 m a metre along `+x`, too steep to stand on.
+/// Creates a world of one slope through the origin, 40 m wide and rising 2 m per metre along `+x`, too steep to stand
+/// on.
 pub(crate) fn steep_wall() -> PhysicsWorld {
   let corner = |x: f32, y: f32, z: f32| Vector3d { x, y, z };
   let face = |vertices: [u32; 3]| LevelCformFace {

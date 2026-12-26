@@ -12,7 +12,7 @@ pub(crate) mod write;
 #[cfg(test)]
 mod tests;
 
-// The derives' expansions name `::xrf_game_definition`, which this crate's tests derive under too.
+// The derives expand to `::xrf_game_definition`, and this crate's tests use them too.
 extern crate self as xrf_game_definition;
 
 pub use xrf_game_definition_derive::{Definition, DefinitionChoice};

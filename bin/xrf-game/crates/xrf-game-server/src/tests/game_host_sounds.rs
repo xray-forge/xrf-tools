@@ -1,4 +1,4 @@
-//! How far a tree's sounds carry to creatures, read from the start of each sound's file.
+//! Distances at which creatures hear a tree's sounds.
 
 use std::path::PathBuf;
 

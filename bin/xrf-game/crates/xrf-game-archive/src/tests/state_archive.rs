@@ -15,7 +15,6 @@ use crate::reference::state_key::StateKey;
 use crate::reference::state_keys::StateKeys;
 use crate::{Archived as ArchivedDerive, StateReadNote};
 
-/// Writes `value` as a save.
 fn encode<T: Archived>(value: &T) -> Vec<u8> {
   let keys: StateKeys<'_> = StateKeys::default();
   let mut encoder: StateEncoder<'_> = StateEncoder::new(&keys);
@@ -24,7 +23,6 @@ fn encode<T: Archived>(value: &T) -> Vec<u8> {
   encoder.finish().expect("a save")
 }
 
-/// Reads a save of `bytes` in `mode`, with the notes a tolerant reading made.
 fn decode<T: Archived>(bytes: &[u8], mode: StateReadMode) -> (T, Vec<String>) {
   let keys: StateKeys<'_> = StateKeys::default();
   let mut reader: StateReader<'_> = StateReader::new(bytes, mode, &keys).expect("a name table");
@@ -178,8 +176,6 @@ struct Blob {
   saved: Vec<u8>,
 }
 
-/// A tuple variant writes its fields in order inside the variant and digests them after its tag; a byte blob writes
-/// whole and digests its length then its bytes, as a list of bytes would.
 #[test]
 fn writes_tuple_variants_in_order_and_byte_blobs_whole() {
   let blob: Blob = Blob {
@@ -239,8 +235,6 @@ struct NewShape {
   kind: NewKind,
 }
 
-/// A field or variant renamed since a save was written reads back from its old name, strictly, so a rename needs no
-/// migration.
 #[test]
 fn reads_a_renamed_field_and_variant_from_their_old_names() {
   let bytes: Vec<u8> = encode(&OldShape {
@@ -259,7 +253,6 @@ fn reads_a_renamed_field_and_variant_from_their_old_names() {
   );
 }
 
-/// A table of effects by key, standing in for the game's.
 struct Effects(Vec<&'static str>);
 
 impl crate::reference::state_key_space::StateKeySpace for Effects {
@@ -280,7 +273,6 @@ impl crate::reference::state_key_space::StateKeySpace for Effects {
   }
 }
 
-/// An effect id, written by its key.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct EffectRef(u32);
 
@@ -309,8 +301,6 @@ struct Afflictions {
   after: u32,
 }
 
-/// An entry naming an effect the game no longer has is dropped, noted, by a tolerant reader, whatever it framed and
-/// wherever it stood, the rest read whole; a strict reader refuses it.
 #[test]
 fn drops_an_entry_naming_a_key_the_game_no_longer_has() {
   let saved: Effects = Effects(vec!["bleeding", "psy", "radiation"]);
@@ -358,7 +348,6 @@ fn drops_an_entry_naming_a_key_the_game_no_longer_has() {
   assert!(strict.read_whole::<Afflictions>().is_err());
 }
 
-/// A table that grew or was reordered moves an entry's index, never what the digest takes for it.
 #[test]
 fn digests_a_named_key_the_same_wherever_its_table_puts_it() {
   let digest = |key: StateKey| {
@@ -375,7 +364,6 @@ fn digests_a_named_key_the_same_wherever_its_table_puts_it() {
   );
 }
 
-/// One field of each form a save writes a value in.
 #[derive(ArchivedDerive)]
 struct Wires {
   count: u32,
@@ -397,10 +385,7 @@ struct Wires {
   class: ClsId,
 }
 
-/// Pins the bytes a save writes for one field of each wire form: a varint, a zigzagged negative, an `f32`'s and an
-/// `f64`'s bits, text, a byte blob, a key by its name, struct, tuple and unit variants by their names, a sequence, an
-/// array, a held handle, a `Duration` and a class by its name. The bytes expected are the name table, the value's
-/// length, then each field's header and value on a line of its own.
+/// The expected bytes are the name table, the value's length, then each field's header and value on its own line.
 #[test]
 fn writes_each_wire_form_as_the_bytes_a_save_holds() {
   let effects: Effects = Effects(vec!["bleeding", "psy"]);

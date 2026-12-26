@@ -8,8 +8,8 @@ use crate::read::find::game_goto_report::GameGotoReport;
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 
-/// `goto` read: where object `id` is shown (its own or its outermost holder's place), its graph level and the actor's.
-/// The console places the free camera from it on the main thread, so nothing reaches the loop.
+/// Read of `goto`: the place object `id` is shown at, and the actor's graph level. The camera moves on the main thread,
+/// so nothing reaches the loop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GameGotoRead {
   pub id: ObjectId,
@@ -21,7 +21,7 @@ impl GameGotoRead {
     let record: &ObjectRecord = objects.get_records().get(id)?;
     let mut shown: ObjectId = id;
 
-    // The registry refuses a holder that would hold itself, so the walk ends.
+    // The loop ends, as the registry refuses a cycle of holders.
     while let Some(parent) = objects.get_parent(shown) {
       shown = parent;
     }
@@ -46,13 +46,13 @@ impl GameRead for GameGotoRead {
 
     GameGotoReport {
       id: self.id,
-      // Read from the registry the object's own level is, so the two are compared within one table.
+      // Read from the table that holds the object's level, so both are comparable.
       actor_level: objects.get_level(state.world.player),
       object: Self::copy(objects, self.id),
     }
   }
 
-  /// Describes where the object is shown, or why it cannot be.
+  /// Describes the place of the object, or the reason `goto` cannot reach it.
   fn describe(report: GameGotoReport) -> ConsoleAnswer {
     match report.find_shown() {
       Ok(object) => ConsoleAnswer::succeed(report.describe_place(object)),

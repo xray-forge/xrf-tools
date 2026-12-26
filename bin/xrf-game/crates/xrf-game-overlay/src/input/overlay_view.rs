@@ -1,5 +1,7 @@
-/// Window the host draws over this frame: drawable size in device pixels, device pixels per egui point, and device
-/// pixels per window coordinate unit, which mouse positions use.
+/// Window the host draws over: its drawable size in device pixels and its scales.
+///
+/// One scale is device pixels per egui point; the other is device pixels per window coordinate unit, used by mouse
+/// positions.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct OverlayView {
   pub width: u32,
@@ -9,7 +11,7 @@ pub struct OverlayView {
 }
 
 impl OverlayView {
-  /// Minimum layout scale, so windows reporting zero still lay out.
+  /// Minimum layout scale, so a window reporting zero still lays out.
   const MIN_SCALE: f32 = 0.5;
 
   /// Returns device pixels per point, at least `MIN_SCALE`.

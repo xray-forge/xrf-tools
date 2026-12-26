@@ -5,8 +5,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigFile, ConfigSource};
 use xrf_ltx::{Ltx, LtxResolution};
 
-/// Configs from text: a `system.ltx` and files by path, sections' parents resolved as the tree's configs are, any other
-/// path refused.
+/// Configs from text: a `system.ltx` and files by path, with section parents resolved as in a tree. Other paths are
+/// refused.
 pub struct TextConfigSource {
   system: ConfigFile,
   files: HashMap<String, String>,
@@ -23,7 +23,7 @@ impl TextConfigSource {
     }
   }
 
-  /// Reads `text` as the file at `path`, its sections' parents resolved.
+  /// Reads `text` as the file at `path`, with section parents resolved.
   ///
   /// # Errors
   ///
@@ -49,8 +49,7 @@ impl ConfigSource for TextConfigSource {
     Self::resolve(path, text)
   }
 
-  /// Reads `text` with its sections' parents resolved, refusing one with an include,
-  /// which this source does not resolve.
+  /// Reads `text` with section parents resolved and refuses includes, which this source cannot resolve.
   fn read_text(&self, name: &str, text: &str) -> XrfResult<ConfigFile> {
     Self::resolve(name, text)
   }

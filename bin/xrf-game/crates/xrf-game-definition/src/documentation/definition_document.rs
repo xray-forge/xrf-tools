@@ -1,7 +1,7 @@
-/// One file of a documentation.
+/// File of a game's definition documentation.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DefinitionDocument {
-  /// Its path under the documentation's directory, parted by `/`.
+  /// Path under the documentation's directory, with `/` separators.
   pub path: String,
   pub text: String,
 }

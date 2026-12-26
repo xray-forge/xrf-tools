@@ -30,43 +30,37 @@ use crate::render::game_view::GameView;
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
 use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 
-/// Shared presentation layer state: window and view, run settings, the server and the flow showing it (load, game,
-/// control rotation), window input, whether the game is in the background, the main thread's times, the screenshot
-/// taker, the console and whether the run is a development one. Play owns it and lends it to each layer in turn, so no
-/// layer holds another.
+/// State shared by the presentation layers. Play owns it and lends it to each layer in turn.
 pub struct GameLayerContext<'a> {
   pub window: &'a mut PlatformWindow,
   pub view: &'a GameView,
-  /// Run settings, lent to console lines; play applies changes once per frame.
+  /// Settings of the run, also lent to console lines; play applies changes once per frame.
   pub settings: GameSettingsStore,
-  /// The game's flow with no window: its loads, its simulation and their notices.
+  /// Game's flow without a window: its loads, its simulation and their notices.
   pub server: GameServer<GamePresentationLoad>,
-  /// The server's flow as presentation shows it: the load's view and the game shown.
+  /// Server's flow as presentation shows it: the loading view and the running game.
   pub flow: GameFlow,
-  /// Window input state, lent to console lines, read where play takes window events, and noticed by the overlay
-  /// while off.
+  /// Window input state, which filters window events and is lent to console lines.
   pub window_input: GameWindowInput,
-  /// Whether the game is in the background, followed by play from every window event and told to the renderer and the
-  /// running game's mixer on change.
+  /// Background state, updated from every window event.
   pub background: GameBackground,
-  /// What the main thread's work cost, recorded by play and the overlay's builds, lent to console lines.
+  /// Costs of the main thread's work, recorded by play and the overlay.
   pub main_times: GameMainTimes,
-  /// Takes the shots play is asked for: the screenshot writer the game is assembled with, ended with play.
+  /// Taker of screenshots, supplied by the assembly.
   pub screenshot_taker: Box<dyn GameScreenshotTaker>,
   console: GameConsole,
-  /// Console lines kept until answered and shown in entry order.
+  /// Console lines waiting for their answers.
   console_flights: GameConsoleFlights,
-  /// Why a layer asked play to end; `None` while it plays on.
+  /// Reason a layer ended play; `None` while it goes on.
   quitting: Option<GameQuitReason>,
-  /// Whether the run is a development one, as its command line resolved it, from the menu to its end: the console runs
-  /// development commands only then.
+  /// Whether this is a development run, the only kind that accepts development commands.
   is_development: bool,
 }
 
 impl<'a> GameLayerContext<'a> {
-  /// Creates the context for `window` and `view` with `settings`, `server`, initial `window_input`, `console` and
-  /// `screenshot_taker`, no game shown and nothing timed yet, the server keeping the run's saves, and a release run
-  /// until given the run's level (`with_development`), so a context never given it refuses development commands.
+  /// Creates the context of a release run with no game and nothing timed.
+  ///
+  /// Development commands are refused unless [`Self::with_development`] allows them.
   pub fn new(
     window: &'a mut PlatformWindow,
     view: &'a GameView,
@@ -95,7 +89,7 @@ impl<'a> GameLayerContext<'a> {
     }
   }
 
-  /// Times the renderer's start in the view of `launch`, the game the server started at launch, if any.
+  /// Times the renderer's start in the view of `launch`, the game the server started at launch.
   pub fn with_launch(mut self, launch: Option<GameLoadId>) -> Self {
     if let Some(load) = launch {
       self.flow.time_renderer(load);
@@ -104,37 +98,39 @@ impl<'a> GameLayerContext<'a> {
     self
   }
 
-  /// Plays the run as a development one where `is_development`, as its command line resolved it.
+  /// Sets whether this is a development run.
   pub fn with_development(mut self, is_development: bool) -> Self {
     self.is_development = is_development;
     self
   }
 
-  /// Returns whether the run is a development one (`--development`), which alone runs development commands.
+  /// Returns whether this is a development run (`--development`), the only kind that accepts development commands.
   pub fn is_development(&self) -> bool {
     self.is_development
   }
 
-  /// Returns the run's saves, which the menu's saves window lists; `None` for a run that keeps none.
+  /// Returns the run's saves, or `None` when it keeps none.
   pub(crate) fn get_saves(&self) -> Option<&GameServerSaves> {
     self.server.get_saves()
   }
 
-  /// Runs console line `text` from `source` against settings and the running game, keeping it until answered and
-  /// showing lines in entry order; play effects are applied. Agents take the answer by request id
-  /// (`take_console_answer`).
+  /// Runs console line `text` from `source`, applies its effects on play and keeps it until it is answered.
+  ///
+  /// Lines show in entry order. An agent takes its answer by the returned id (`take_console_answer`).
   pub fn run_console(&mut self, text: &str, source: GameConsoleSource) -> GameConsoleRequestId {
     self.run_console_by(text, source, |console, play, game| console.execute(play, game, text))
   }
 
-  /// The signature of the console's command `name` by its whole name (`camera pose`), which a call's values are read
-  /// against before `run_values`; none for a name no command has.
+  /// Returns the signature of the command with the whole name `name` (`camera pose`), or `None` for an unknown name.
+  ///
+  /// The values of `run_values` are read against it.
   pub fn find_signature(&self, name: &str) -> Option<CommandSignature> {
     self.console.find_signature(name)
   }
 
-  /// Runs the command `signature` declares with `values` from `source`, as the bridge calls an exposed command, kept
-  /// and shown as the line its values write (`camera pose 1 2 3 free`) and answered as a line is (`run_console`).
+  /// Runs the command of `signature` with `values` from `source`, as the bridge calls an exposed command.
+  ///
+  /// It shows as the console line its values write (`camera pose 1 2 3 free`), and is answered as `run_console` is.
   pub fn run_values(
     &mut self,
     signature: &CommandSignature,
@@ -148,8 +144,9 @@ impl<'a> GameLayerContext<'a> {
     })
   }
 
-  /// Runs `execute` on the console against settings and the running game, applying the effects it asks of play, the
-  /// server's then the screenshots, and keeping its reply, line `text` from `source`, until answered.
+  /// Runs `execute` on the console as the line `text` from `source`, and keeps its reply until it is answered.
+  ///
+  /// It then applies the requested effects: the server's first, then the screenshots.
   fn run_console_by(
     &mut self,
     text: &str,
@@ -194,7 +191,7 @@ impl<'a> GameLayerContext<'a> {
             .console_flights
             .follow(GameFollowedLine::new(text, outcome), source);
         }
-        // The server's own, applied by it.
+        // The server applies these itself.
         GameServerEffect::Start { .. }
         | GameServerEffect::Stop
         | GameServerEffect::JumpToLevel { .. }
@@ -211,8 +208,7 @@ impl<'a> GameLayerContext<'a> {
     self.console_flights.begin(text, reply, source, Instant::now())
   }
 
-  /// Stops the game running or loading, back to no game: the server joins its loop, then the view lets go of its level
-  /// and the flow of what showed it.
+  /// Stops the running or loading game: the server joins its loop, then the view and the flow release the game.
   pub fn stop_game(&mut self) {
     self.server.stop();
     self.take_notices(self.flow.get_camera_manager().get_restored_cut());
@@ -222,10 +218,10 @@ impl<'a> GameLayerContext<'a> {
   ///
   /// # Errors
   ///
-  /// Returns the server's error (`GameServer::pump`): a game whose failure is fatal did not open, or a loop did not
-  /// start or stopped stepping.
+  /// Returns the error of `GameServer::pump`: a game whose failure is fatal did not open, or a loop did not start or
+  /// stopped stepping.
   pub(crate) fn advance_flow(&mut self) -> XrfResult<()> {
-    // Before the pump, which alone puts a save in place, so the load of one waits for no cut declared earlier.
+    // The pump restores saves, so this is read before it; a restore then waits for its own cut, not an earlier one.
     let restored: u64 = self.flow.get_camera_manager().get_restored_cut();
 
     self.server.pump()?;
@@ -235,8 +231,9 @@ impl<'a> GameLayerContext<'a> {
     Ok(())
   }
 
-  /// Takes the server's notices into the flow, a game opened shown with the current settings and background, `restored`
-  /// being the latest restore cut before the server's pump (`GameFlow::take_notices`).
+  /// Takes the server's notices into the flow (`GameFlow::take_notices`).
+  ///
+  /// `restored` is the latest restore cut from before the server's pump.
   fn take_notices(&mut self, restored: u64) {
     let notices: Vec<GameServerNotice<GamePresentationLoad>> = self.server.take_notices();
     let is_background: bool = self.is_background();
@@ -251,8 +248,7 @@ impl<'a> GameLayerContext<'a> {
     );
   }
 
-  /// Returns whether the menu shows: always with no game, over a game played while the menu holds it, never while one
-  /// loads.
+  /// Returns whether the menu shows: always without a game, over a game while the menu holds it, never during a load.
   pub fn is_menu_open(&self) -> bool {
     match self.server.get_stage() {
       GameFlowStage::Menu => true,
@@ -264,12 +260,12 @@ impl<'a> GameLayerContext<'a> {
     }
   }
 
-  /// Returns whether the game is in the background, window input as it stands.
+  /// Returns whether the game is in the background under the current window input.
   pub(crate) fn is_background(&self) -> bool {
     self.background.is_background(&self.window_input)
   }
 
-  /// Lists the game graph's level names of the running game; empty with none.
+  /// Lists the level names of the running game's graph; empty without a game.
   fn list_levels(&self) -> Vec<String> {
     self
       .server
@@ -278,13 +274,12 @@ impl<'a> GameLayerContext<'a> {
       .unwrap_or_default()
   }
 
-  /// Polls pending console lines: hands over agent answers, readies drawer lines in order, answers expired ones as
-  /// missing, and readies the late refusals of lines followed. Play calls it once per frame before layer updates.
+  /// Polls the pending console lines (`GameConsoleFlights::settle`), once per frame before the layers update.
   pub(crate) fn settle_console(&mut self) {
     self.console_flights.settle(Instant::now());
   }
 
-  /// Takes the answer of agent line `request_id`, once it came.
+  /// Takes the answer to agent line `request_id` once it has come.
   pub fn take_console_answer(&mut self, request_id: GameConsoleRequestId) -> Option<ConsoleAnswer> {
     self.console_flights.take_answer(request_id)
   }
@@ -294,7 +289,7 @@ impl<'a> GameLayerContext<'a> {
     self.console_flights.forget_answer(request_id);
   }
 
-  /// Completes console line `text` as Tab does: the completed line and choices with hints.
+  /// Completes console line `text` as Tab does, with choices and hints.
   pub fn complete_console(&mut self, text: &str) -> ConsoleCompletion {
     let flow: GameFlowStage = self.server.get_stage();
     let is_loading: bool = self.server.is_loading();
@@ -317,30 +312,30 @@ impl<'a> GameLayerContext<'a> {
     )
   }
 
-  /// Takes lines answered since the last take, in entry order.
+  /// Takes the lines answered since the last call, in entry order.
   pub(crate) fn take_console_lines(&mut self) -> Vec<GameConsoleShown> {
     self.console_flights.take_shown()
   }
 
-  /// Sends `control` to the loop as the player's (`GameSimulation::send_player`), returning the latest frame's tick
-  /// once the loop channel takes it, which bounds the taking tick; `None` when not taken. Refusals are silent, since
-  /// players send many per second, replays refuse them all, and a stopped loop ends play at the next
-  /// `GameServer::pump`. Nothing is sent while the game opens.
+  /// Sends `control` to the loop as the player's, returning the latest frame's tick, or `None` when it was refused.
+  ///
+  /// The loop takes the control after that tick. Refusals are not logged: a replay refuses every control, and a stopped
+  /// loop ends play at the next `GameServer::pump`. Nothing is sent while the game opens.
   pub(crate) fn send_player(&self, control: GameControl) -> Option<u64> {
     let simulation: &GameSimulation = self.server.get_simulation()?;
 
-    // Refused only as above, each case shown elsewhere; nothing more to tell.
+    // Every refusal is reported elsewhere.
     simulation.send_player(control).ok()?;
 
     Some(simulation.get_latest().map_or(0, |frame| frame.tick))
   }
 
-  /// Ends play after the frame for `reason`; the first reason asked stands.
+  /// Ends play after this frame for `reason`; the first reason given is kept.
   pub fn quit(&mut self, reason: GameQuitReason) {
     self.quitting.get_or_insert(reason);
   }
 
-  /// Returns why play was asked to end; `None` while it plays on.
+  /// Returns the reason play was asked to end, or `None` while it goes on.
   pub(crate) fn get_quitting(&self) -> Option<GameQuitReason> {
     self.quitting
   }

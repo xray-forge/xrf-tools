@@ -1,7 +1,9 @@
 use crate::search::ui_search_item::UiSearchItem;
 
-/// The search window, as X-Ray's actor menu searches a dead body or a box: the searched holder's `title`, what the
-/// player `carried` with the `weight` it carries against what it may carry, and what the holder keeps (`searched`).
+/// Search window for a dead body or a box, like X-Ray's actor menu.
+///
+/// It shows the holder's `title` and items (`searched`) beside the player's items (`carried`) and carried `weight`
+/// against the limit.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct UiSearch {
   pub title: String,

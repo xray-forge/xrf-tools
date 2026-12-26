@@ -1,4 +1,4 @@
-//! Values, parts and lists read into their types, and what is told of one that does not read.
+//! Reading of values, parts and lists, and the issues of those that do not read.
 
 use crate::load::definition_loader::DefinitionLoader;
 use crate::tests::fixtures::{BASE, Effect, EffectChange, FireMode, Loaded, RIFLE, Weapon, layer, load, load_mod};
@@ -199,7 +199,7 @@ fn a_text_reads_in_one_way_alone() {
   assert!(bool::parse("on").is_err() && bool::parse("true") == Ok(true));
   assert_eq!(String::parse("\"a; b\""), Ok(String::from("a; b")));
   assert!(String::parse("").is_err() && String::parse("\"\"").is_err());
-  // What a comma inside quotes leaves of a list's text.
+  // A comma inside quotes splits a list's text into such halves.
   assert!(String::parse("\"a").is_err() && String::parse("b\"").is_err() && String::parse("\"").is_err());
 }
 

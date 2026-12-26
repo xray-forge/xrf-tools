@@ -2,17 +2,17 @@ use xrf_character::{CharacterProfile, Characters};
 use xrf_collections::BTreeSet;
 use xrf_engine_target::XrayEngine;
 
-/// Specific character pick input (`CSE_ALifeTraderAbstract::specific_character`): characters in index order, the
-/// trader's profile with drawn rank and reputation, used characters, and the engine whose rule applies.
+/// Input of a specific character choice (`CSE_ALifeTraderAbstract::specific_character`), with the characters in index
+/// order.
 pub struct CharacterPick<'a> {
   pub characters: &'a Characters,
   pub profile: &'a CharacterProfile,
-  /// Profile rank drawn once from its range; `None` (`NO_RANK`) admits any.
+  /// Profile rank drawn once from its range; `None` (`NO_RANK`) accepts any.
   pub rank: Option<i32>,
-  /// Profile reputation drawn once from its range; `None` admits any.
+  /// Profile reputation drawn once from its range; `None` accepts any.
   pub reputation: Option<i32>,
-  /// Characters already handed out, which class picks skip.
+  /// Characters already assigned, which a choice by class skips.
   pub used: &'a BTreeSet<String>,
-  /// Tree engine, whose rule applies where engines differ.
+  /// Engine of the tree, whose rule applies where engines differ.
   pub engine: XrayEngine,
 }

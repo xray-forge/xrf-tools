@@ -2,33 +2,32 @@
 
 Records what creatures perceive and decides what they do.
 
-A controller reads the world through the stores it receives and answers two kinds of ask, both rows from
+A controller reads the world through the stores it receives and writes two kinds of row from
 [xrf-game-contract](../xrf-game-contract/README.md):
 
-- `CreatureIntent` holds what goes on: how to move, the heading and the aim. The game state writes it whole each tick,
-  asking each controller for its part, so nothing asked before lingers in it.
+- `CreatureIntent` holds continuous input: movement, heading and aim. The game state writes it whole each tick from the
+  parts of each controller, so no earlier input remains.
 - `CreatureRequests` holds one-shot commands, each consumed once, which a controller writes itself.
 
-The crate sits below the game state and cannot reach `GameState`. A step reads and changes only what the state's think
-and perceive phases pass to it. It may read other systems' rows, such as an `Inventory`, but no system depends on it.
+A step reads and changes only what the think and perceive phases of the game state pass to it. It may read other systems'
+rows, such as an `Inventory`, but no system depends on this crate.
 
 ## Attack
 
-- `AttackOrder` tells a creature to attack: its target, the tick the order was given and the last leap made under it.
-  The game state stores and saves the orders. Its attack command adds or removes an order, and gives an attacker that is
-  no monster firearms.
-- `AttackController` is a fixed controller in place of a decision layer and keeps no state. Each tick, for every order
-  whose attacker and target are alive, a monster attacks as below. Any other pulls the trigger every `PERIOD` (50) ticks
-  from the order's tick and releases it the next tick. When the magazine in hand is empty, it reloads instead. It ends
-  the order once either is dead or gone. However an order ends, `AttackController::release_trigger` lets the trigger go,
-  so an automatic weapon never fires on.
-- `AttackController::find_aim` answers where an attacker aims now: from its eye (1.6 m) at the target's chest (1.3 m).
-  It also turns to that point, whatever way it walks. An order taken back takes the aim with it.
+- `AttackOrder` orders a creature to attack a target, from the tick it was given. The game state saves the orders. Its
+  attack command adds or removes one, and gives firearms to an attacker that is not a monster.
+- `AttackController` is a fixed controller, used until there is a decision layer. It keeps no state. A monster attacks as
+  described below. Any other attacker presses the trigger every `PERIOD` (50) ticks from the order's tick and releases it
+  on the next tick, or reloads when the magazine in hand is empty.
+- An order ends when its attacker or target is dead or gone. Every end of an order must call
+  `AttackController::release_trigger`, or an automatic weapon would keep firing.
+- `AttackController::find_aim` returns the current aim, from the attacker's eye (1.6 m) at the target's chest (1.3 m). The
+  attacker also turns to that point, even while it walks another way.
 
 ### Monsters
 
-A `creature_attack` definition ([xrf-game-definition](../xrf-game-definition/README.md)) says how the creatures naming
-it attack with their bodies. A creature that names none attacks with a firearm.
+A `creature_attack` definition ([xrf-game-definition](../xrf-game-definition/README.md)) describes the body attacks of the
+creatures that name it. A creature that names none attacks with a firearm.
 
 ```ltx
 [creature.dog_normal]
@@ -50,32 +49,30 @@ hit.impulse = 100
 hit.direction = 0, 1, 4
 ```
 
-- **Strikes.** Once a `PERIOD` a monster lands the first of its strikes that reaches its target, each having its turn. A
-  strike with `is_running`, such as a boar's charge, lands only from a monster on the run (`AttackGait`).
-- **Leaps.** One with a `jump` leaps (`CControlJump`) when no strike reaches: at a target within its
-  distances, height and angle, with a free way there, once the delay has passed. In the air it strikes once, as it
-  passes its target.
+- **Strikes.** Once a `PERIOD` a monster lands the first of its strikes that reaches the target, starting one strike
+  later each time. A strike with `is_running`, such as a boar's charge, needs a running monster (`AttackGait`).
+- **Leaps.** When no strike reaches, a monster with a `jump` leaps (`CControlJump`) at a target within its distances,
+  height and angle, if the way is free and the delay has passed. It strikes once in the air, as it passes the target.
 
-The hits go to the state's hit channel and a leap to `CreatureRequests`. `AttackBodies`, which the state answers, says
-how a body goes and whether it can leap. The controller does not chase: a monster out of reach stands and turns.
+The hits go to the state's hit channel and a leap to `CreatureRequests`. The game state implements `AttackBodies`, which
+returns a body's movement state and its possible leap. The controller does not chase: a monster out of reach stands and
+turns.
 
 ## Hit reaction
 
-`HitReaction::find` reads the last hit a creature remembers: for half a second it stands, turned to where its striker
-stood, and then goes on as before. Each hit begins the half second anew, so steady fire holds it in place. It keeps no
-row, so a save in the middle of one goes on with it.
+`HitReaction::find` reads the last hit a creature remembers. For half a second the creature stands and faces the place
+its attacker stood at. Each hit restarts the half second, so steady fire holds it in place. The reaction has no row and
+continues after a load.
 
 ## Stagger
 
-`Staggers::step` wears creatures down by the hits they take and has them stagger, as X-Ray's
-`CCustomMonster::update_critical_wounded` does. Each hit adds its power to the creature's `Stagger` row, and
-`recovery` takes some off a second. At `threshold` the creature stops for a motion
-chosen by the bone struck, one of those its visual has. A hit on no bone, as a blast's or a bite's, counts as one on
-the torso, where X-Ray counts its power but never has it stagger. Meanwhile the creature neither walks, strikes nor
-fires, and is worn no further.
+`Staggers::step` staggers creatures after enough hits, as X-Ray's `CCustomMonster::update_critical_wounded` does. Each hit
+adds its power to the creature's `Stagger` row, and `recovery` removes some each second. At `threshold` the creature stops
+for a motion chosen by the bone that was hit, from those its visual has. A hit on no bone, such as a blast or a bite,
+counts as one on the torso; X-Ray adds its power but never staggers from it. While it staggers, the creature does not
+walk, strike or fire (`AttackGait::Helpless`), and hits add nothing.
 
-A `creature_stagger` definition says how hits wear down the creatures naming it. A creature that names none never
-staggers.
+A `creature_stagger` definition sets this for the creatures that name it. A creature that names none never staggers.
 
 ```ltx
 [creature.dog_normal]
@@ -94,8 +91,6 @@ threshold = 0.3
 A part's `motion` is a motion's name or the start of several: `norm_critical_hit_head_` finds
 `norm_critical_hit_head_0` to `norm_critical_hit_head_3`. A bone in two parts is a failure.
 
-A creature off its feet or staggering is `AttackGait::Helpless` to the attack controller.
-
 ## Perception
 
 `CreatureMemory` holds what a creature remembers as `Stimulus` facts: the subject, the `Sense`, the tick, the subject's
@@ -103,19 +98,19 @@ position at that tick, and the strength. It keeps one stimulus per subject and s
 sense, so a footstep never replaces a shot.
 
 - A newer stimulus replaces an older one. Within one tick, the stronger one stays.
-- Memory makes no judgements. Its reader decides who is an enemy and how old a fact may be.
+- Memory holds only facts. Its reader decides who is an enemy and how old a fact may be.
 - The game state stores, saves and digests the memories. A creature gets a row with its first stimulus and loses it
   when it dies or goes offline. The player never has one.
 - The inspector panel shows memories, and `game_read` `object` returns them as `memory`, newest first.
 
 `Perception::step` turns the tick's hits and sounds into stimuli. It runs after the scripts that can still kill and
-before the tick's channels are cleared. It works out everything each creature heard before it stores any of it.
+before the tick's channels are cleared. It evaluates every sound before it stores any.
 
 ### Hits
 
 Hits follow the X-Ray `CHitMemoryManager`. The strength is the hit's power after the before-hit guards, regardless of
-how much health it took. A creature does not remember a hit it dealt itself, such as a fall, or a hit with no creature
-behind it. It does remember a striker that has died since.
+how much health it took. A creature does not remember a hit by itself, such as a fall, or by no creature. It does
+remember an attacker that has died since.
 
 ### Sounds
 
@@ -123,17 +118,17 @@ Sounds come from the tick's sound cues. The maker must be a creature. Every livi
 and the maker hears a cue within its range times its volume, with volume capped at 1. The strength is
 `(1 - distance / range) * volume`, then weighed by the listener's `CreatureHearing`:
 
-- Nothing past its `max_distance` is heard.
-- The strength is multiplied by the factor of what made the sound: `weapon`, `item`, `creature` or `world`. A draw or
-  holster takes both `weapon` and `item`. Where `is_shot_whole` is set, a shot comes at full strength instead.
+- Nothing beyond its `max_distance` is heard.
+- The strength is multiplied by the factor for the source of the sound: `weapon`, `item`, `creature` or `world`. A draw or
+  holster takes both `weapon` and `item`. With `is_shot_whole`, a shot has full strength instead.
 - A sound at the `threshold` or above is remembered.
 
-Walls do not muffle sound, and friends are not excluded.
+Walls do not muffle sound, and the sounds of friends are heard too.
 
 ### Definitions
 
-A `creature_perception` definition ([xrf-game-definition](../xrf-game-definition/README.md)) says what the creatures
-naming it notice and remember. A creature that names none notices nothing.
+A `creature_perception` definition ([xrf-game-definition](../xrf-game-definition/README.md)) sets what the creatures
+that name it notice and remember. A creature that names none notices nothing.
 
 ```ltx
 [creature.dog_normal]
@@ -149,10 +144,10 @@ hits = 32
 sounds = 32
 ```
 
-- `memory` caps the creatures whose hits it remembers, and all the sounds it remembers together. At a cap, the oldest
+- `memory` limits the creatures whose hits are remembered, and all remembered sounds together. At a limit, the oldest
   stimulus counted toward it is dropped.
-- X-Ray hears in two ways, both written with these fields. A stalker weighs each family of sounds; a monster hears to a
-  distance, and any shot whole.
+- These fields express both kinds of X-Ray hearing. A stalker weighs each family of sounds. A monster hears up to a
+  distance, and any shot at full strength.
 
 ## Checks
 

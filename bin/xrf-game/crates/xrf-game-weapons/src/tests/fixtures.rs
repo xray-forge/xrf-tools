@@ -8,10 +8,10 @@ use crate::hud::hands_motions::HandsMotions;
 
 pub(crate) const RIFLE: &str = "wpn_ak74";
 pub(crate) const SHOTGUN: &str = "wpn_toz34";
-/// A pump shotgun loading shell by shell, four to a tube.
+/// Pump shotgun that loads single cartridges, with a tube of four.
 pub(crate) const PUMP: &str = "wpn_spas12";
 pub(crate) const RIFLE_HUD: &str = "wpn_ak74_hud";
-/// The rifle's two ammo types, 30 to a box, and the shotgun's, 10 to a box.
+/// Two ammo types of the rifle, 30 to a box, and one of the shotgun, 10 to a box.
 pub(crate) const FMJ: &str = "ammo_5.45x39_fmj";
 pub(crate) const AP: &str = "ammo_5.45x39_ap";
 pub(crate) const BUCK: &str = "ammo_12x70_buck";
@@ -234,8 +234,8 @@ pub(crate) fn configs() -> WeaponConfigs {
   WeaponConfigs::read(&system, &definitions, &hands(), &mut ConfigIssues::default())
 }
 
-/// Reads `definitions` for the sections of `system`, answering the weapons and each failure as it is shown:
-/// the items they name are another system's to read, which a warning tells of here.
+/// Reads `definitions` for the sections of `system`, and returns the weapons and the text of each failure. The items
+/// they name are not read here, which only gives warnings.
 pub(crate) fn read_definitions(system: &ConfigFile, definitions: &str) -> (WeaponDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
     files: vec![DefinitionSource {

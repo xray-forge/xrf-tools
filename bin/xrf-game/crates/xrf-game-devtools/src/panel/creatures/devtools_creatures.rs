@@ -1,19 +1,18 @@
 use crate::panel::devtools_answer_age::DevtoolsAnswerAge;
 use crate::panel::table::devtools_table::DevtoolsTable;
 
-/// Data of a panel listing creatures as the game fills it from its last read: freshness, summary, the creatures nearest
-/// the player, and the rows clicked. Plain data without egui types.
+/// Data of a panel that lists creatures, which the game fills from its last read, and the rows clicked.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DevtoolsCreatures {
   pub answer: DevtoolsAnswerAge,
-  /// The counts of all of them, a line each.
+  /// Totals over all the creatures, one per line.
   pub summary: Vec<String>,
   pub nearest: DevtoolsTable,
   asked: Vec<usize>,
 }
 
 impl DevtoolsCreatures {
-  /// Asks the game to inspect the creature of `row`, by its index in the rows the game last filled.
+  /// Requests an inspection of the creature at `row`, an index in the rows the game last filled.
   pub fn ask(&mut self, row: usize) {
     self.asked.push(row);
   }

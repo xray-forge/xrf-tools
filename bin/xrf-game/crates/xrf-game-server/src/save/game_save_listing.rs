@@ -2,12 +2,12 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use xrf_game_save::{SaveHeader, SaveListing};
 
-/// How a listed save is told to a person: the level it stands on, its time of day, its tick and how long ago it was
-/// written, or why its front does not read. The console's `saves` and the saves window share it.
+/// Text of a listed save, shared by the console's `saves` and the saves window: its level, time of day, tick and age,
+/// or the reason its header does not read.
 pub struct GameSaveListing;
 
 impl GameSaveListing {
-  /// Describes `listing` as one line, its age counted to `now_unix_ms`.
+  /// Describes `listing` on one line, with its age at `now_unix_ms`.
   pub fn describe(listing: &SaveListing, now_unix_ms: u64) -> String {
     match &listing.summary {
       Ok(summary) => {
@@ -27,14 +27,14 @@ impl GameSaveListing {
     }
   }
 
-  /// Returns the wall clock now, in milliseconds since the Unix epoch, as saves are stamped and their ages counted.
+  /// Returns the wall clock in milliseconds since the Unix epoch.
   pub fn get_now_unix_ms() -> u64 {
     SystemTime::now()
       .duration_since(UNIX_EPOCH)
       .map_or(0, |since| u64::try_from(since.as_millis()).unwrap_or(u64::MAX))
   }
 
-  /// Describes an age of `age_ms` in its largest whole unit.
+  /// Describes `age_ms` in its largest whole unit.
   fn describe_age(age_ms: u64) -> String {
     let seconds: u64 = age_ms / 1000;
 

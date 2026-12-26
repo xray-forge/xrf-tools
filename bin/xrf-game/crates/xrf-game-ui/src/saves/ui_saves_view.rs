@@ -2,10 +2,10 @@ use crate::saves::ui_saves::UiSaves;
 use crate::saves::ui_saves_action::UiSavesAction;
 use crate::saves::ui_saves_row::UiSavesRow;
 
-/// Paints a [`UiSaves`] as a window at the screen's centre: the saves in striped rows across the window's width, each
-/// with its thumbnail, shown by URI through egui's image loaders, its name and detail, and Load and Delete at its right
-/// edge, a deletion asking its confirm in the row, then a name field with Save and Back. Clicks are queued on the
-/// model.
+/// Painter of a [`UiSaves`] as a window at the screen's centre, which queues clicks on the model.
+///
+/// Each save is a striped row with its thumbnail, name, detail, and the Load and Delete buttons; a deletion is
+/// confirmed in the row. A name field with Save, and Back, are below the list.
 pub struct UiSavesView;
 
 impl UiSavesView {
@@ -15,14 +15,13 @@ impl UiSavesView {
   /// Height of the list before it scrolls, in points.
   const LIST_HEIGHT: f32 = 360.0;
 
-  /// Size of a thumbnail's cell, in points, its picture fitted and centred inside, so rows align whatever the shape of
-  /// the frame each was taken from.
+  /// Size of a thumbnail's cell, in points; the picture is fitted inside, so rows align for any frame shape.
   const THUMBNAIL_SIZE: egui::Vec2 = egui::vec2(128.0, 72.0);
 
   /// Width of the window's content, in points.
   const WIDTH: f32 = 640.0;
 
-  /// Paints `saves` over `ui`, queuing this build's clicks in the order made.
+  /// Paints `saves` over `ui` and queues this build's clicks in order.
   pub fn show(ui: &egui::Ui, saves: &mut UiSaves) {
     let mut asked: Vec<UiSavesAction> = Vec::new();
     let mut is_open: bool = true;
@@ -49,9 +48,9 @@ impl UiSavesView {
     }
   }
 
-  /// Paints the saves, a row each, or what stands in for them, and the notice under them.
+  /// Paints a row for each save, or a line saying there are none or they are being listed, and the notice below.
   fn show_rows(ui: &mut egui::Ui, saves: &mut UiSaves, asked: &mut Vec<UiSavesAction>) {
-    // A click on Delete, Yes or No changes which row awaits its confirm, after the rows are painted.
+    // A click changes the row awaiting confirmation only after all rows are painted.
     let mut deleting: Option<Option<String>> = None;
 
     if saves.get_rows().is_empty() {
@@ -61,7 +60,7 @@ impl UiSavesView {
         "No saves"
       });
     } else {
-      // Not shrunk to its rows, so they span the window and the scroll bar stands at its right edge.
+      // Keeps the full width, so rows span the window and the scroll bar is at its right edge.
       egui::ScrollArea::vertical()
         .max_height(Self::LIST_HEIGHT)
         .auto_shrink([false, true])
@@ -90,7 +89,7 @@ impl UiSavesView {
     }
   }
 
-  /// Paints `row`'s thumbnail fitted and centred in a [`Self::THUMBNAIL_SIZE`] cell, left blank for a save with none.
+  /// Paints the thumbnail of `row` centred in a [`Self::THUMBNAIL_SIZE`] cell, blank for a save without one.
   fn show_thumbnail(ui: &mut egui::Ui, row: &UiSavesRow) {
     match &row.thumbnail {
       Some(uri) => {
@@ -105,8 +104,10 @@ impl UiSavesView {
     }
   }
 
-  /// Paints `row`: its thumbnail, its name over its detail, then at the right edge Load while it reads, and Delete, or
-  /// its confirm while it awaits one.
+  /// Paints `row`: the thumbnail, the name over the detail, then Load and Delete, or its confirmation, at the right
+  /// edge.
+  ///
+  /// Load is disabled for a save that cannot be read.
   fn show_row(
     ui: &mut egui::Ui,
     row: &UiSavesRow,
@@ -117,7 +118,7 @@ impl UiSavesView {
     ui.horizontal(|ui| {
       Self::show_thumbnail(ui, row);
 
-      // Right to left, so the buttons keep the right edge and the text takes the width left, wrapping in it.
+      // Laid out from the right, so the buttons keep the edge and the text wraps in the width left.
       ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
         if awaiting == Some(row.name.as_str()) {
           if ui.button("No").clicked() {
@@ -146,7 +147,7 @@ impl UiSavesView {
     });
   }
 
-  /// Paints the name field with Save, offered while a game is played and a name is typed, then Back.
+  /// Paints the name field with Save, enabled while a game is played and a name is typed, then Back.
   fn show_new(ui: &mut egui::Ui, saves: &mut UiSaves, asked: &mut Vec<UiSavesAction>) {
     ui.horizontal(|ui| {
       ui.add(

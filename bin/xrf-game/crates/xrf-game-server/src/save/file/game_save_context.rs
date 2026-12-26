@@ -5,9 +5,8 @@ use xrf_game_archive::StateKeys;
 use xrf_game_save::{SaveBuild, SaveKeySpace, SaveLevel, SaveOrigin};
 use xrf_game_state::GameStaticData;
 
-/// What a session's saves name the game by, kept from its start: the build, the spawn it started from and the key
-/// spaces its game data is named by, whose tables a save off the loop's thread encodes with. The key spaces are the
-/// state's own static data, shared, which no step writes.
+/// Identity of the session in its saves: the build, the spawn and the key tables that name the game data. The tables
+/// are shared with the state's static data, which no step writes, so a save can encode outside the loop's thread.
 #[derive(Debug)]
 pub struct GameSaveContext {
   build: SaveBuild,
@@ -16,7 +15,7 @@ pub struct GameSaveContext {
 }
 
 impl GameSaveContext {
-  /// Creates the context of a session started from `spawn` with `static_data`, run by the binary `build` names.
+  /// Creates the context of a session started from `spawn` with `static_data`, run by `build`.
   pub(crate) fn new(spawn: String, static_data: &Arc<GameStaticData>, build: &BuildInfo) -> Self {
     Self {
       build: SaveBuild {
@@ -34,12 +33,12 @@ impl GameSaveContext {
     &self.spawn
   }
 
-  /// Returns the key tables a save names game data by, in the order the state's own name them.
+  /// Returns the key tables that name game data in a save.
   pub(crate) fn get_keys(&self) -> StateKeys<'_> {
     self.static_data.get_state_keys()
   }
 
-  /// Creates the origin of a save of this session standing on `level`.
+  /// Creates the origin of a save of this session on `level`.
   pub fn create_origin(&self, level: SaveLevel) -> SaveOrigin {
     SaveOrigin {
       build: self.build.clone(),

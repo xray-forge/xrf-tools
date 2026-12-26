@@ -10,7 +10,6 @@ use crate::play::game_level_distance::GameLevelDistance;
 use crate::play::game_level_distances::GameLevelDistances;
 use crate::play::game_level_streaming_policy::GameLevelStreamingPolicy;
 
-/// The policy over the travel graph with preloading `is_preloading` within `range` meters.
 fn policy(is_preloading: bool, range: u32) -> GameLevelStreamingPolicy {
   GameLevelStreamingPolicy::new(
     Arc::clone(&travel_state().static_data.graph),
@@ -21,7 +20,7 @@ fn policy(is_preloading: bool, range: u32) -> GameLevelStreamingPolicy {
   )
 }
 
-/// Three levels in reach: one near, one past the default range but within 1.5 times it, one farther with two nearer.
+/// One level is near, one between the default range and 1.5 times it, and one farther with two nearer.
 fn distances() -> GameLevelDistances {
   GameLevelDistances {
     levels: [("near", 40.0), ("edge", 350.0), ("third", 400.0)]
@@ -34,8 +33,6 @@ fn distances() -> GameLevelDistances {
   }
 }
 
-// Nearer the level's changer, sooner its loads run, by shares of the preload range; past it a level keeps the priority
-// of one only kept loaded.
 #[test]
 fn prioritizes_a_kept_level_by_the_path_to_its_changer_within_the_range() {
   let policy: GameLevelStreamingPolicy = policy(true, 300);
@@ -53,8 +50,7 @@ fn prioritizes_a_kept_level_by_the_path_to_its_changer_within_the_range() {
   );
 }
 
-// Levels are chosen once per vertex the player stands nearest, and again when asked; the travel state stands the player
-// beside the changer to Hilltop.
+// The travel state places the player beside the changer to Hilltop.
 #[test]
 fn chooses_the_levels_in_reach_once_per_vertex() {
   let game: GameState = travel_state();
@@ -77,8 +73,7 @@ fn chooses_the_levels_in_reach_once_per_vertex() {
   assert_eq!(policy.choose(&frame), Some(distances), "the settings changed");
 }
 
-// With preloading on, the nearest levels within the range are wanted, at most two, and one is kept to 1.5 times the
-// range while no more than one level lies nearer.
+// At most two levels are wanted, and one is kept up to 1.5 times the range while at most one lies nearer.
 #[test]
 fn wants_the_nearest_levels_and_keeps_them_to_the_unload_range() {
   let policy: GameLevelStreamingPolicy = policy(true, 300);
@@ -95,7 +90,6 @@ fn wants_the_nearest_levels_and_keeps_them_to_the_unload_range() {
   assert!(!policy.is_kept(&distances, "gone"), "out of reach");
 }
 
-// Off, as by default, no level is wanted and none the policy preloaded is kept.
 #[test]
 fn preloads_nothing_and_keeps_nothing_while_off() {
   let policy: GameLevelStreamingPolicy = GameLevelStreamingPolicy::new(

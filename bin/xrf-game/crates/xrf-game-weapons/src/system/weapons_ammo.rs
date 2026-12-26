@@ -5,7 +5,7 @@ use crate::system::holder_context::HolderContext;
 use crate::system::weapons::Weapons;
 
 impl Weapons<'_> {
-  /// `weapon`'s magazine row; an empty one for an object that keeps none.
+  /// Returns the magazine row of `weapon`, or an empty row for an object without one.
   pub(crate) fn get_row(context: &HolderContext<'_>, weapon: ObjectId) -> ObjectWeapon {
     context
       .objects
@@ -19,8 +19,10 @@ impl Weapons<'_> {
       })
   }
 
-  /// `CWeapon::unlimited_ammo`: whether `weapon` in the holder's hands loads from nothing, a living holder whose trader
-  /// row says so (`CAI_Stalker::unlimited_ammo`) and a loaded round that may be (`can_be_unlimited`).
+  /// Returns whether `weapon` loads without a box, as X-Ray's `CWeapon::unlimited_ammo`.
+  ///
+  /// The holder must be alive with unlimited ammo in its trader row (`CAI_Stalker::unlimited_ammo`), and the loaded
+  /// round must allow it (`can_be_unlimited`).
   pub(crate) fn is_unlimited(&self, context: &HolderContext<'_>, config: &WeaponConfig, weapon: ObjectId) -> bool {
     let is_holder_unlimited: bool = context
       .objects
@@ -36,7 +38,7 @@ impl Weapons<'_> {
         .is_some_and(|section| self.share_configs().get_ammo(section).can_be_unlimited)
   }
 
-  /// The first box of ammo type `ammo_type` the holder carries with rounds left, in the inventory's order
+  /// Returns the first box of ammo type `ammo_type` with rounds left that the holder carries, in inventory order
   /// (`CInventory::GetAny`).
   pub(crate) fn find_box(context: &HolderContext<'_>, config: &WeaponConfig, ammo_type: u8) -> Option<ObjectId> {
     let section: &str = config.ammo_classes.get(usize::from(ammo_type))?;
@@ -48,7 +50,7 @@ impl Weapons<'_> {
       .find(|item| Self::is_box_of(context.objects, *item, section))
   }
 
-  /// Rounds of ammo type `ammo_type` the holder carries in all its boxes.
+  /// Returns the rounds of ammo type `ammo_type` in all boxes the holder carries.
   pub(crate) fn count_rounds(context: &HolderContext<'_>, config: &WeaponConfig, ammo_type: u8) -> u32 {
     let Some(section) = config.ammo_classes.get(usize::from(ammo_type)) else {
       return 0;
@@ -58,7 +60,7 @@ impl Weapons<'_> {
     Self::count_carried(context.objects, &items, section)
   }
 
-  /// Rounds of ammo `section` in the boxes among `items`, the ids a holder's inventory lists.
+  /// Returns the rounds of ammo `section` in the boxes among `items`.
   pub fn count_carried(objects: &ObjectRegistry, items: &[ObjectId], section: &str) -> u32 {
     items
       .iter()
@@ -68,8 +70,8 @@ impl Weapons<'_> {
       .sum()
   }
 
-  /// Takes up to `wanted` rounds of ammo type `ammo_type` from the first box carried, throwing the box away once empty
-  /// as `CWeaponAmmo::Get` and `ReloadMagazine` do. Answers the rounds taken; `None` with no box.
+  /// Takes up to `wanted` rounds of ammo type `ammo_type` from the first box carried, and returns how many it took, or
+  /// `None` without a box. An emptied box is removed, as in X-Ray's `CWeaponAmmo::Get` and `ReloadMagazine`.
   pub(crate) fn take_rounds(
     context: &mut HolderContext<'_>,
     config: &WeaponConfig,
@@ -89,8 +91,8 @@ impl Weapons<'_> {
     Some(taken)
   }
 
-  /// `UnloadMagazine` into the boxes: `rounds` of `section` go to the first box of it with room, then to new boxes made
-  /// in the holder's hands as `SpawnAmmo` makes them, or, for an unlimited holder, nowhere.
+  /// Puts `rounds` of `section` into the first box with room, then into new boxes in the holder's hands
+  /// (`UnloadMagazine`, `SpawnAmmo`). An unlimited holder gets no new boxes.
   pub(crate) fn unload(&self, context: &mut HolderContext<'_>, section: &str, rounds: u16, is_unlimited: bool) {
     let size: u16 = context.inventory.get_box_size(section).unwrap_or(0);
 
@@ -127,7 +129,7 @@ impl Weapons<'_> {
     }
   }
 
-  /// Whether `item` is a box of ammo `section` with rounds left.
+  /// Returns whether `item` is a box of ammo `section` with rounds left.
   fn is_box_of(objects: &ObjectRegistry, item: ObjectId, section: &str) -> bool {
     objects
       .get_records()

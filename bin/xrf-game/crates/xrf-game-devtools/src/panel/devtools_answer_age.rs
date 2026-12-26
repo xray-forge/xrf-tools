@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-/// Freshness of a panel's game data: no answer yet, the last answer's age, or none coming because the loop stopped.
+/// Age of a panel's data: no answer yet, the last answer's age, or no more answers because the loop stopped.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DevtoolsAnswerAge {
   #[default]

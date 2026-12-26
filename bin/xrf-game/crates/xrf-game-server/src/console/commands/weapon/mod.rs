@@ -1,5 +1,4 @@
-//! The weapon group, `weapon` showing the player's drawn firearm and its verbs working it as its keys do, declared,
-//! `attack` beside it, and their registrar.
+//! Console commands for firearms: the `weapon` group and `attack`.
 
 pub(crate) mod game_attack_command;
 pub(crate) mod game_weapon_aim_command;

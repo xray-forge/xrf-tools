@@ -1,8 +1,7 @@
 use xrf_collections::VecDeque;
 use xrf_logging::LogRecord;
 
-/// Newest whole records within a line budget: adding one past the budget drops and counts the oldest, though the newest
-/// record is always kept.
+/// Newest whole records within a line budget, dropping and counting the oldest; the newest record is always kept.
 pub(crate) struct GameLogTail {
   /// Line budget.
   most_lines: usize,

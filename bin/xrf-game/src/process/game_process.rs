@@ -23,12 +23,13 @@ use crate::logging::game_log_setup::GameLogSetup;
 use crate::run::game_exit::GameExit;
 use crate::run::game_run::GameRun;
 
-/// The game's process: the one place its command line is read and an outcome becomes an exit code.
+/// Game process, which reads its command line and turns the outcome into an exit code.
 pub struct GameProcess;
 
 impl GameProcess {
-  /// Reads the process's command line and does what it asks: refuses it, answers it from the build, or runs it on a
-  /// game tree. Call it once. Never inlined, so nothing built for a newer processor runs in `main` before its check.
+  /// Reads the command line, then refuses it, answers it from the build, or runs it on a game tree. Call it once.
+  ///
+  /// It is never inlined, so nothing built for a newer processor runs in `main` before the processor check.
   #[inline(never)]
   pub fn run() -> ExitCode {
     xrf_profiler::start();
@@ -42,11 +43,11 @@ impl GameProcess {
     }
   }
 
-  /// Prints clap's error for a command line that asks for nothing to do: `--help` and `--version`, which succeed, and
-  /// one the game does not take, with its own exit code.
+  /// Prints clap's message and returns the exit code: success for `--help` and `--version`, and
+  /// [`GameLaunch::USAGE_EXIT_CODE`] for a refused command line.
   fn refuse(refused: &clap::Error) -> ExitCode {
-    // Clap writes help and the version on standard output and a refusal on standard error; a stream that cannot be
-    // written to leaves the exit code to tell.
+    // Clap prints help and the version on standard output, and a refusal on standard error. A stream that cannot be
+    // written leaves only the exit code.
     drop(refused.print());
 
     if refused.use_stderr() {
@@ -56,7 +57,7 @@ impl GameProcess {
     }
   }
 
-  /// Writes `answer` on standard output, or why it could not be written on standard error.
+  /// Writes `answer` on standard output, or the reason it failed on standard error.
   fn answer(answer: &GameLaunchAnswer) -> ExitCode {
     match Self::write_answer(answer, &mut io::stdout().lock()) {
       Ok(()) => ExitCode::SUCCESS,
@@ -72,12 +73,11 @@ impl GameProcess {
     }
   }
 
-  /// Writes `answer` to `output`, its files where it says, saying there how many it wrote.
+  /// Writes `answer` to `output`. An answer made of files writes them to its directory and reports them on `output`.
   ///
   /// # Errors
   ///
-  /// Returns an error when no tree is found to export shaders under, or for a file or an `output` that cannot be
-  /// written.
+  /// Returns an error when no tree is found to export shaders under, or when a file or `output` cannot be written.
   pub(crate) fn write_answer(answer: &GameLaunchAnswer, output: &mut impl Write) -> XrfResult<()> {
     match answer {
       GameLaunchAnswer::Help { is_json } => GameDescriber::write_help(output, *is_json)?,
@@ -93,8 +93,8 @@ impl GameProcess {
     Ok(())
   }
 
-  /// Runs `run` under the log and the crash handler, returning its exit code, or a failure's for a run that cannot run.
-  /// A panic is told and goes on, so the process ends with 101.
+  /// Runs `run` under the log and the crash handler, and returns its exit code, or a failure when it cannot run. A
+  /// panic is reported and resumed, so the process ends with code 101.
   fn play(run: &GameLaunchRun) -> ExitCode {
     let directories: GameDirectories = GameDirectories::for_game();
     let log: GameLog = GameLogSetup::install(&directories, env!("CARGO_PKG_VERSION"));
@@ -107,8 +107,8 @@ impl GameProcess {
     }
     .install();
 
-    // The run stops its window before a panic leaves it. A build that aborts on panic never gets here: its hook told
-    // the panic.
+    // The run closes its window before a panic reaches this. A build that aborts on panic never gets here: its hook
+    // reported the panic.
     let ran: thread::Result<XrfResult<GameExit>> =
       panic::catch_unwind(AssertUnwindSafe(|| GameRun::run(run, &directories, log)));
 

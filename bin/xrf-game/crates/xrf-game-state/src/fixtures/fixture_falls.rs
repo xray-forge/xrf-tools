@@ -15,17 +15,17 @@ use crate::state::game_knockdown_command::GameKnockdownCommand;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// Where the player of a [`fall_state`] stands, within the AI map.
+/// Place of the player in [`fall_state`], within the AI map.
 pub const PLAYER: Vec3 = Vec3::new(0.0, 0.0, 30.0);
 
-/// Where its walker stands, eight metres ahead of the player.
+/// Place of the walker, eight metres ahead of the player.
 pub const WALKER: Vec3 = Vec3::new(0.0, 0.0, 38.0);
 
-/// Creates the forms creatures leave the ground as: a stalker's, 1.8 m tall and of 80 kg.
+/// Creates the shapes creatures fall with: a stalker's, 1.8 m tall and 80 kg.
 ///
 /// # Panics
 ///
-/// Panics when the forms do not read.
+/// Panics when the shapes cannot be read.
 pub fn creature_shapes() -> Arc<CreatureShapes> {
   read_definitions(
     "[creature.stalker]\nbody = stalker\n[creature_body.stalker]\nheight = 1.8\nradius = 0.35\nmass = 80\n",
@@ -34,7 +34,7 @@ pub fn creature_shapes() -> Arc<CreatureShapes> {
   .shapes
 }
 
-/// Creates the patrol state on a floor, its walker and its player wearing bodies that fall.
+/// Creates the patrol state on a floor, with a walker and a player whose bodies can fall.
 pub fn fall_state() -> GameState {
   let mut state: GameState = patrol_state();
 
@@ -65,7 +65,7 @@ pub fn fall_state() -> GameState {
   state
 }
 
-/// Creates the command knocking `id` down at 3 m/s forward and 1 up.
+/// Creates the command that knocks `id` down at 3 m/s forward and 1 m/s up.
 pub fn knock_down(id: ObjectId) -> GameCommand {
   GameCommand::World(GameWorldCommand::Knockdown(GameKnockdownCommand {
     creature: id.get_raw(),

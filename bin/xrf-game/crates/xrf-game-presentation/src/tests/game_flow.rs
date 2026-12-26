@@ -1,5 +1,4 @@
-//! The flow's view of the server's loads: keyed by the load, so only its own failure takes it down, and why a load
-//! failed kept to show but for a save put in place, whose asker is answered it.
+//! Loads as the flow shows them: matched by id, with failures kept except for a restored save's.
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -11,10 +10,8 @@ use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::play::game_flow::GameFlow;
 use crate::tests::fixtures::{begin_load, create_idle_server};
 
-/// Why every load here fails.
 const FAILURE: &str = "it did not read";
 
-/// Begins a load of `kind` on `server` and shows it in `flow`.
 fn begin(flow: &mut GameFlow, server: &mut GameServer<GamePresentationLoad>, kind: GameLoadKind) -> GameLoadId {
   let load: GameLoadId = begin_load(server);
   let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&[]));

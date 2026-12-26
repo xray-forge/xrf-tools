@@ -7,7 +7,7 @@ use crate::console::commands::inventory::game_inventory_commands::GameInventoryC
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `inventory give` takes: the section of the item to make, and the owner whose hands it is made in.
+/// Arguments of `inventory give`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameInventoryGiveArguments {
   /// The item's section, as the items panel lists it
@@ -16,8 +16,8 @@ pub struct GameInventoryGiveArguments {
   pub owner: Option<u64>,
 }
 
-/// `inventory give <section> [owner]`, a verb of the inventory group: makes an item of a section in an owner's hands
-/// through the loop, a world command, recorded and refused during replays. The items panel runs it.
+/// `inventory give <section> [owner]`: creates an item of a section in an owner's inventory. Goes through the loop, so
+/// it is recorded, and refused during replays.
 pub struct GameInventoryGiveCommand;
 
 impl CommandDeclaration for GameInventoryGiveCommand {

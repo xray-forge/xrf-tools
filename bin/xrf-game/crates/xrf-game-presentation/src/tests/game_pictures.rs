@@ -5,7 +5,6 @@ use xrf_game_overlay::{OverlayImage, OverlayImages};
 use crate::catalog::game_picture_loader::GamePictureLoader;
 use crate::catalog::game_pictures::GamePictures;
 
-/// Updates `pictures` until `is_met`, giving their worker time to answer.
 fn update_until(
   pictures: &mut GamePictures<&'static str>,
   images: &OverlayImages,
@@ -45,7 +44,7 @@ fn a_picture_shows_once_made_and_is_let_go_once_unasked() {
     .is_some()));
   assert_eq!(pictures.find_uri(&"broken"), None, "never shown, as it was not made");
 
-  // Ten seconds of builds, and then some, that draw it no more.
+  // A little over ten seconds of builds without it.
   for _ in 0..302 {
     pictures.update(&images);
   }

@@ -5,7 +5,7 @@ use xrf_game_server::{GameCreaturePathsRead, GameCreaturePathsReport};
 
 use crate::devtools::game_creature_list::GameCreatureList;
 
-/// The creatures sent somewhere, as the creature paths panel lists them.
+/// Creatures sent somewhere, for the creature paths panel.
 pub(crate) struct GamePathList;
 
 impl GameCreatureList for GamePathList {

@@ -1,5 +1,4 @@
-//! The root's test fixtures: the console as the run assembles it, played, and the tools', presentation's and the
-//! server's fixtures, which it passes on; and the Rust sources the tests of the code itself read.
+//! Test fixtures of the root: its assembled console, the lower crates' fixtures passed on, and a list of Rust sources.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -13,13 +12,13 @@ use xrf_logging::{LogFilter, LogLevels};
 
 use crate::run::game_run::GameRun;
 
-/// Creates the game console as the run assembles it, the tools' commands included, with log commands from the default
-/// rules, installed nowhere.
+/// Creates the console as the run assembles it, with the tools' commands and default log levels that are installed
+/// nowhere.
 pub(crate) fn console() -> GameConsole {
   GameRun::create_console(Arc::new(LogLevels::new(LogFilter::without_directives())))
 }
 
-/// The console played as the run assembles it.
+/// Assembly of the run's console, for a played fixture.
 #[derive(Default)]
 pub(crate) struct GameRunAssembly;
 
@@ -29,7 +28,7 @@ impl GamePlayedAssembly for GameRunAssembly {
   }
 }
 
-/// The run's console played.
+/// Played fixture with the run's console.
 pub(crate) type Played = GamePlayedFixture<GameRunAssembly>;
 
 /// Lists every Rust source below `directory`, sorted.

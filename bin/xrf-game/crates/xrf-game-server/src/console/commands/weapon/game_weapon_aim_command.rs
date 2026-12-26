@@ -6,8 +6,7 @@ use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// `weapon aim`, a verb of the weapon group: raises the drawn firearm's sights as its aim key held down does, held
-/// until `weapon lower`, through the loop.
+/// `weapon aim`: raises the drawn firearm's sights, as its held aim key does, until `weapon lower`.
 pub(crate) struct GameWeaponAimCommand;
 
 impl CommandDeclaration for GameWeaponAimCommand {

@@ -1,6 +1,5 @@
 use crate::channel::tick_channel::TickChannel;
 
-/// A writing phase, whose value alone lends its channels for writing.
 struct Writer;
 
 #[test]

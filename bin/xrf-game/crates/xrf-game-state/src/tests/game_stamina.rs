@@ -1,5 +1,4 @@
-//! Walks the player until its stamina stops it: vitals' latches reach movement through the capabilities the act phase
-//! hands it, with the limp beside them, and what movement says the body did is spent by vitals.
+//! Stamina limits the player's movement, and movement spends stamina.
 
 use xrf_game_contract::MovementAction;
 use xrf_game_loop::LoopState;
@@ -14,15 +13,14 @@ use crate::state::game_state::GameState;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 
-/// What a walk of the player did: its speed and stamina at the end, and every event of its ticks.
+/// Speed and stamina at the end, and the events of all ticks.
 struct Walked {
   speed: f32,
   events: Vec<GameEvent>,
   stamina: f32,
 }
 
-/// Walks the player of the walking game `ticks` ticks at a time factor of 1 with `actions` held, its stamina at
-/// `stamina` spent by `config`.
+/// Uses a time factor of 1.
 fn walk(config: StaminaConfig, stamina: f32, actions: &[MovementAction], ticks: usize) -> Walked {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
     let mut game: GameState = walking_state();
@@ -80,9 +78,9 @@ fn stamina_stops_a_sprint_a_run_a_jump_and_every_move_and_sprinting_spends_it() 
   let sprint: [MovementAction; 2] = [MovementAction::Sprint, MovementAction::Forward];
 
   assert!((speed_with(1.0, &sprint) - 5.76).abs() < 0.05);
-  // Limping under 0.18 neither runs nor sprints: a walk, its toggle kept.
+  // Limping below 0.18 only walks, with the toggle kept.
   assert!((speed_with(0.15, &sprint) - 1.15).abs() < 0.02, "limping walks");
-  // Under 0.0015 no key moves it.
+  // Below 0.0015 no key moves it.
   assert!(speed_with(0.001, &[MovementAction::Forward]) < 0.01, "exhausted stands");
   assert!(
     !walk(free, 0.05, &[MovementAction::Up], 200)
@@ -114,8 +112,7 @@ fn stamina_stops_a_sprint_a_run_a_jump_and_every_move_and_sprinting_spends_it() 
   );
 }
 
-/// A limp begun walks on while the stamina stands between its thresholds, where a game not limping at that stamina
-/// runs.
+/// Between the thresholds, a player who was not limping still runs.
 #[test]
 fn a_limp_begun_stops_a_run_between_the_thresholds() {
   let config: StaminaConfig = StaminaConfig {

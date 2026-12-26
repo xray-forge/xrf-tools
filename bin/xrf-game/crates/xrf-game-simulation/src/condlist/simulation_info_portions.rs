@@ -4,17 +4,19 @@ use xrf_random::RandomStream;
 
 use crate::condlist::simulation_functions::SimulationFunctions;
 
-/// The actor's info portions simulation condlists are judged against (`xr_logic.pick_section_from_condlist`), none in a
-/// new game. Condition functions (`=name(...)`, `!name(...)`) come from `SimulationFunctions`.
+/// Info portions of the actor that condlists are checked against (`xr_logic.pick_section_from_condlist`), none in a new
+/// game.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SimulationInfoPortions {
   pub infos: BTreeSet<String>,
 }
 
 impl SimulationInfoPortions {
-  /// Returns the result of `condlist`'s first branch whose conditions all hold; `None` when none holds or it names
-  /// nothing. Unregistered condition functions are false. Probabilities (`~50`) share one draw from `random` per pick,
-  /// as `math.random(100)` is drawn once; effects (`%...%`) are not run.
+  /// Returns the result of the first branch of `condlist` whose conditions all hold, or `None` when none does or its
+  /// result is empty.
+  ///
+  /// Unknown condition functions are false. Probabilities (`~50`) share one draw from `random`, as X-Ray draws
+  /// `math.random(100)` once. Effects (`%...%`) are not run.
   pub fn pick<'a>(
     &self,
     condlist: &'a Condlist,

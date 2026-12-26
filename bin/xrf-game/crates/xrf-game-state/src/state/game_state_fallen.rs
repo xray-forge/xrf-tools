@@ -11,13 +11,13 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
 impl GameState {
-  /// Whether creature `id` is off its feet, standing in nobody's way: falling or lying, and up again once it gets up.
+  /// Returns whether creature `id` falls or lies and so blocks nobody's way; `false` once it is getting up.
   pub(crate) fn is_fallen(&self, id: ObjectId) -> bool {
     self.world.stores.is_fallen(id)
   }
 
-  /// Returns the bones of creature `id` off its feet or getting up, as the last tick left them; `None` for one its
-  /// motion alone poses.
+  /// Returns the bones of creature `id`, down or getting up, as the last tick left them; `None` when only its motion
+  /// poses it.
   pub fn find_fallen_bones(&self, id: ObjectId) -> Option<Arc<[Mat4]>> {
     let GameStores {
       knockdowns,
@@ -42,12 +42,12 @@ impl GameState {
 }
 
 impl GameStores {
-  /// Whether creature `id` falls or lies.
+  /// Returns whether creature `id` falls or lies.
   pub(crate) fn is_fallen(&self, id: ObjectId) -> bool {
     self.knockdowns.get(id).is_some_and(|down| !down.is_rising())
   }
 
-  /// Returns what a fall or a stagger has creature `id` play at the tick of `time`; `None` for one free of both.
+  /// Returns the motion a fall or a stagger imposes on creature `id` at the tick of `time`, if any.
   pub(crate) fn find_motion_lead(&self, id: ObjectId, time: &LoopTime) -> Option<MotionLead> {
     match self.knockdowns.get(id).map(Knockdown::get_stage) {
       Some(KnockdownStage::Falling(_) | KnockdownStage::Lying { .. }) => Some(MotionLead::Hold),

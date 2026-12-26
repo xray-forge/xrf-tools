@@ -6,8 +6,7 @@ use crate::console::game_tools_line::GameToolsLine;
 use crate::timing::commands::game_timings_commands::GameTimingsCommands;
 use crate::timing::game_main_times_text::GameMainTimesText;
 
-/// `timings main`, a verb of the timings group: what the main thread's work cost over the last second, answered at
-/// once from the record play keeps (`GameMainTimes`), also during loading.
+/// `timings main`: cost of the main thread's work over the last second (`GameMainTimes`), also while loading.
 pub(crate) struct GameTimingsMainCommand;
 
 impl CommandDeclaration for GameTimingsMainCommand {

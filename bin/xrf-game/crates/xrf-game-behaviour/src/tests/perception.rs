@@ -1,5 +1,4 @@
-//! Holds what a step makes creatures remember of the tick's hits: who may remember and be remembered, one entry a
-//! subject, and the oldest leaving at the section's cap.
+//! Memories of the tick's hits.
 
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;

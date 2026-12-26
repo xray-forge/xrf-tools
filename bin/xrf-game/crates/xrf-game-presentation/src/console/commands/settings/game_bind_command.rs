@@ -5,7 +5,7 @@ use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// What `bind` takes: the action, the key to bind it to, and whether that is its second key.
+/// Arguments of `bind`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameBindArguments {
   /// The action to bind, by its X-Ray name
@@ -19,14 +19,15 @@ pub(crate) struct GameBindArguments {
   pub(crate) second: bool,
 }
 
-/// `bind <action> [key|none] [second]`, X-Ray's `bind` and `bind_sec` in one: binds an action's main key, or its second
-/// with `second`, in place of the tree's, stored as `input.bindings` and `input.bindings_secondary`; with no key shows
-/// both. The key is one word, so a key SDL names in two (`Left Shift`) is given by X-Ray's name (`kLSHIFT`). The
-/// action is a word of the list the console supplies, every action `GameAction` binds.
+/// `bind <action> [key|none] [second]`: shows or sets an action's keys, as X-Ray's `bind` and `bind_sec` do.
+///
+/// The key is stored in `input.bindings`, or in `input.bindings_secondary` with `second`, and overrides the tree's;
+/// `none` restores the tree's. The key must be one word, so a key SDL names in two (`Left Shift`) needs X-Ray's name
+/// (`kLSHIFT`).
 pub(crate) struct GameBindCommand;
 
 impl GameBindCommand {
-  /// The supplied list of the actions a key binds, which the console lists with what each does.
+  /// Name of the supplied list of bindable actions.
   pub(crate) const ACTIONS: &'static str = "actions";
 }
 

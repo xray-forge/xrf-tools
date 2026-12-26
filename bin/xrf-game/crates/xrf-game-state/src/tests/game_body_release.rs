@@ -10,7 +10,7 @@ use xrf_spawn::ClsId;
 use crate::fixtures::fixture_states::{LEVEL, player_id, record, state, static_data_mut};
 use crate::state::game_state::GameState;
 
-/// The test game keeping one corpse at once, released from 10 m of the player as soon as it lies.
+/// Keeps one corpse, released beyond 10 m of the player as soon as it lies.
 fn game() -> GameState {
   let mut game: GameState = state();
 
@@ -23,7 +23,6 @@ fn game() -> GameState {
   game
 }
 
-/// Creates a dead stalker `ahead` metres along +Z of the player.
 fn dead(game: &mut GameState, ahead: f32) -> ObjectId {
   let objects: &mut ObjectRegistry = &mut game.world.objects;
   let standing: Vec3 = objects
@@ -47,7 +46,6 @@ fn dead(game: &mut GameState, ahead: f32) -> ObjectId {
   body
 }
 
-/// A tick of 10 ms at `tick`.
 fn at(tick: u64) -> LoopTime {
   LoopTime {
     tick,

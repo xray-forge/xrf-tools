@@ -2,7 +2,7 @@ use serde::Serialize;
 use serde_json::Value;
 use xrf_game_console::Pending;
 
-/// Read answer: immediate for presentation reads and refusals, or later once the loop reads between ticks.
+/// Reply of a read: immediate for presentation reads and refusals, later for loop reads.
 #[derive(Debug)]
 pub(crate) enum GameReadReply {
   /// Immediate JSON or reason.
@@ -12,7 +12,7 @@ pub(crate) enum GameReadReply {
 }
 
 impl GameReadReply {
-  /// Encodes `reading` as the JSON a read answers.
+  /// Encodes `reading` as JSON.
   pub(crate) fn encode(reading: &impl Serialize) -> Result<Value, String> {
     serde_json::to_value(reading).map_err(|error| format!("the read did not write as JSON: {error}"))
   }

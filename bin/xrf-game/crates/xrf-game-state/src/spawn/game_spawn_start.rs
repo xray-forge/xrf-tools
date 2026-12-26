@@ -7,22 +7,21 @@ use xrf_spawn::ClsId;
 
 use crate::spawn::game_spawn::GameSpawn;
 
-/// New game's start as its spawn places it, read before the level: the spawn, its objects in the registry, the player
-/// (the spawn's actor) and the level the actor stands on, which the load opens, as X-Ray's `start` takes the level from
-/// the actor.
+/// Start of a new game as its spawn places it: the spawn, the registry of its objects, the player (the spawn's actor)
+/// and the level the actor stands on.
 pub struct GameSpawnStart {
-  /// Name of the spawn the start is of.
+  /// Name of the spawn.
   pub name: String,
   pub spawn: GameSpawn,
   pub objects: ObjectRegistry,
   pub(crate) player: ObjectId,
-  /// Game graph level of the actor's game vertex.
+  /// Graph level of the actor's game vertex.
   pub level: GameGraphLevel,
 }
 
 impl GameSpawnStart {
-  /// Creates the start `spawn`, read as `name`, gives a new game, and logs what it holds and how long that took since
-  /// `started`, when the spawn's reading began.
+  /// Creates the start of a new game from `spawn` named `name`, logging its contents and the time since `started`, when
+  /// reading the spawn began.
   ///
   /// # Errors
   ///
@@ -66,11 +65,11 @@ impl GameSpawnStart {
     })
   }
 
-  /// Finds the player object in spawn `name`'s `objects`: its actor, as X-Ray spawns it for a new game.
+  /// Returns the player among `objects`: the actor of spawn `name`.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the spawn holds no actor, which leaves the game no level to start on.
+  /// Returns an invalid error when the spawn holds no actor.
   fn find_player(objects: &ObjectRegistry, name: &str) -> XrfResult<ObjectId> {
     objects
       .get_records()

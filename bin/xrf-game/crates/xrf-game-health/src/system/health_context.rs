@@ -13,12 +13,7 @@ use crate::hit::creature_death::CreatureDeath;
 use crate::hooks::health_hooks::HealthHooks;
 use crate::state::health_stores::HealthStores;
 
-/// What a health step reads and writes: the sections' and visuals' configs, the creatures' spans and wounds, the
-/// attributes the game knows and each creature's row of them, whose modifiers change its immunities and rates and whose
-/// radiation hits raise and time lowers, the tick's hits and instant changes to health and wounds, the registry whose
-/// creature rows hold health and whose item rows hold worn armour's condition, what each creature wears, the hooks,
-/// where what each hit did and each death go, the game's random streams sizing the wounds, and the game time the tick
-/// covers, which wounds bleed and close over.
+/// Data that a health step reads and writes, with the game time it covers.
 pub struct HealthContext<'a> {
   pub configs: &'a HealthConfigs,
   pub visuals: &'a CreatureVisualConfigs,

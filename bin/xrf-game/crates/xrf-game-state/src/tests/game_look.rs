@@ -1,6 +1,5 @@
-//! What the player looks at, which the use key acts on: the crosshair's holder first, by bone shapes or a ball, then
-//! the item nearest the view ray, each hidden by a solid face; and the use itself, resolved in the tick it lands at.
-//! The fixture's eye sits at the origin looking along `+z`.
+//! The use key acts on the crosshair's holder first, then on the item nearest the view ray, unless a solid face hides
+//! it.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -27,10 +26,9 @@ use crate::state::game_look_target::GameLookTarget;
 use crate::state::game_state::GameState;
 use crate::state::game_system::GameSystem;
 
-/// A takeable item section, a rifle.
 const ITEM: &str = "wpn_test";
 
-/// The test game over `physics`'s level knowing `ITEM`, its player alive.
+/// The fixture's eye is at the origin, looking along `+z`.
 fn game_in(physics: PhysicsWorld) -> GameState {
   let mut game: GameState = state_in(physics);
 
@@ -51,8 +49,7 @@ fn game() -> GameState {
   game_in(PhysicsWorld::new().expect("a world"))
 }
 
-/// Creates an online object of `section` and `class` at `position`, facing nowhere, so a body's fixture box rides a
-/// metre up and a metre along `+z` of it.
+/// Unturned, so a body's fixture box is a metre up and a metre along `+z`.
 fn create(game: &mut GameState, section: &str, class: ClsId, position: Vec3) -> ObjectId {
   let objects: &mut ObjectRegistry = &mut game.world.objects;
   let id: ObjectId = objects
@@ -75,7 +72,6 @@ fn item(game: &mut GameState, position: Vec3) -> ObjectId {
   create(game, ITEM, ClsId::WpAk74, position)
 }
 
-/// Creates a stalker of `health` wearing the fixture's skeleton at `position`, and gives it its body.
 fn stalker(game: &mut GameState, health: f32, position: Vec3) -> ObjectId {
   let id: ObjectId = create(game, "stalker", ClsId::AiStlS, position);
   let mut events: Vec<GameEvent> = Vec::new();
@@ -100,7 +96,6 @@ fn stalker(game: &mut GameState, health: f32, position: Vec3) -> ObjectId {
   id
 }
 
-/// Creates an open inventory box at `position`.
 fn inventory_box(game: &mut GameState, position: Vec3) -> ObjectId {
   let id: ObjectId = create(game, "inventory_box", ClsId::SInvBox, position);
 
@@ -109,7 +104,7 @@ fn inventory_box(game: &mut GameState, position: Vec3) -> ObjectId {
   id
 }
 
-/// A level of one solid wall across the way at `z`, 10 m wide and 6 m tall round the eye.
+/// One solid wall across the view at `z`, 10 m wide and 6 m tall.
 fn wall(z: f32) -> PhysicsWorld {
   let corner = |x: f32, y: f32| Vector3d { x, y, z };
   let face = |vertices: [u32; 3]| LevelCformFace {
@@ -134,12 +129,10 @@ fn wall(z: f32) -> PhysicsWorld {
   PhysicsWorld::with_level(&PhysicsLevel::of_cform(&geometry, &materials).expect("the wall")).expect("a world")
 }
 
-/// What the player looks at now, by the pick its use key acts on.
 fn looked_at(game: &GameState) -> Option<GameLookTarget> {
   game.find_looked_at(player_id(), &game.find_searchable_holders(player_id()))
 }
 
-/// Returns the digest the game `create` makes comes to stepped one tick taking `command`.
 fn digest_stepped(create: impl Fn() -> GameState, command: Option<GameCommand>) -> GameStateDigest {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(create);
 
@@ -174,7 +167,7 @@ fn skips_held_untakeable_and_far_off_ray_items() {
   assert_eq!(looked_at(&game), None);
 }
 
-// X-Ray tries no other item once the nearest is hidden.
+// X-Ray tries no other item when the nearest is hidden.
 #[test]
 fn a_solid_face_hides_an_item_behind_it() {
   let mut walled: GameState = game_in(wall(1.0));
@@ -204,7 +197,7 @@ fn searches_a_dead_body_the_crosshair_meets_by_its_bones() {
   assert_eq!(looked_at(&living), None, "a living stalker is not searched");
 }
 
-// The crosshair's holder comes before the item nearest the ray, as the actor's use opens a box before its pickup.
+// The actor's use opens a box before its pickup.
 #[test]
 fn searches_a_box_by_its_ball_before_an_item() {
   let mut game: GameState = game();

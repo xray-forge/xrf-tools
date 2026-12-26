@@ -5,13 +5,13 @@ use xrf_game_movement::MovementEvent;
 
 use crate::script::game_object_api::GameObjectApi;
 
-/// A movement listener: told the jump or landing of the actor the API has entered, reading and writing the world as
-/// its movement left it.
+/// Movement listener, called with a jump or landing of the actor after the movement is applied.
 pub(crate) type MovementListener = dyn Fn(&mut GameObjectApi<'_>, &MovementEvent) + Send + Sync;
 
-/// The listeners the engine calls by global name as the actor moves: on a jump (`CActor_on_jump`,
-/// `Actor_Movement.cpp`) and on a landing, told its speed (`CActor_on_land`, `Actor_Movement.cpp`). Each does nothing
-/// until a script replaces it.
+/// Listeners the engine calls by global name when the actor jumps (`CActor_on_jump`) or lands (`CActor_on_land`), in
+/// `Actor_Movement.cpp`.
+///
+/// Each does nothing until a script replaces it.
 #[derive(Clone, Debug)]
 pub(crate) struct MovementListeners {
   on_jump: Hook<MovementListener>,
@@ -30,7 +30,7 @@ impl Default for MovementListeners {
 }
 
 impl MovementListeners {
-  /// Returns the listener told `event`; `None` for a step, which no listener hears.
+  /// Returns the listener of `event`; `None` for a step.
   pub(crate) fn find(&self, event: &MovementEvent) -> Option<&Hook<MovementListener>> {
     match event {
       MovementEvent::Jump(_) => Some(&self.on_jump),
@@ -39,14 +39,14 @@ impl MovementListeners {
     }
   }
 
-  /// Returns the listener the engine calls by global `name`; `None` for a name no listener has.
+  /// Returns the listener with the global `name`, if any.
   pub(crate) fn find_by_name(&mut self, name: &str) -> Option<&mut Hook<MovementListener>> {
     [&mut self.on_jump, &mut self.on_land]
       .into_iter()
       .find(|hook| hook.get_name() == name)
   }
 
-  /// Returns whether every listener still does nothing, so the seam need not open the world to scripts.
+  /// Returns whether every listener is the default, so the world need not open to scripts.
   pub(crate) fn is_default(&self) -> bool {
     self.on_jump.is_default() && self.on_land.is_default()
   }

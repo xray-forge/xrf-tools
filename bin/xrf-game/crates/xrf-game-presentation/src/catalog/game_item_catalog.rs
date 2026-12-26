@@ -15,34 +15,34 @@ use xrf_vfs::{XrayLogicalPath, XraySearch};
 use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_category::GameItemCategory;
 
-/// Every item a tree lists, as the developer tools and the player's screens show them: by category, then
-/// name, each with its name and description in the tree's language and where its icon comes from. Read once per tree,
-/// as its host is built; presentation alone, never read by the loop. It holds no pixels: `GameItemIcons` decodes
-/// pictures as screens show them.
+/// Listed items of a tree with their names, descriptions and icon sources, for the player's screens and the tools.
+///
+/// It is read once per tree and never by the loop. It holds no pixels: `GameItemIcons` decodes the pictures.
 #[derive(Debug, Default)]
 pub struct GameItemCatalog {
-  /// In listing order: by category, then name, then section.
+  /// Items by category, then name, then section.
   items: Vec<GameCatalogItem>,
-  /// Each item's index in `items`, by section.
+  /// Index of each item in `items`, by section.
   sections: HashMap<String, usize>,
-  /// How the tree's inventory sheet is laid out, which the icons lying on it are cut by.
+  /// Layout of the tree's inventory sheet, which the icons on it are cut by.
   sheet: ItemIconSheet,
 }
 
 impl GameItemCatalog {
-  /// Section and key naming the language the tree's string tables are read in (`localization.ltx`).
+  /// Section and key of the language the tree's string tables are read in (`localization.ltx`).
   const LANGUAGE_SECTION: &'static str = "string_table";
   const LANGUAGE_KEY: &'static str = "language";
 
-  /// The language read where the tree names none.
+  /// Language read when the tree names none.
   const DEFAULT_LANGUAGE: &'static str = "eng";
 
-  /// The directory holding a language's string tables, its name appended.
+  /// Path prefix of a language's string table directory, completed by the language's name.
   const TEXT_DIRECTORY: &'static str = "configs\\text\\";
 
-  /// Reads the catalog of the items of `definitions` over `search`, their looks from the sections of `configs`: every
-  /// one listed that has a picture. A string table that does not read is logged and leaves names untranslated, and a
-  /// sheet's layout that does not is logged and leaves the sheet read as every X-Ray one is.
+  /// Reads the catalog of the listed items of `definitions` that have a picture, with their looks from `configs`.
+  ///
+  /// A string table that does not read is logged and leaves names untranslated. A sheet layout that does not read is
+  /// logged and replaced by X-Ray's.
   pub(crate) fn read(configs: &GameConfigs, definitions: &GameDefinitions, search: &XraySearch) -> Self {
     let started: Instant = Instant::now();
     let system: &ConfigFile = configs.get_system();
@@ -83,8 +83,9 @@ impl GameItemCatalog {
     catalog
   }
 
-  /// The catalog of the items of `definitions`, their looks read from `ltx` and their texts looked up in `strings`,
-  /// `has_file` saying which files the tree holds and `find_shape` the shape of a model of it.
+  /// Creates the catalog of the items of `definitions`, with looks from `ltx` and texts from `strings`.
+  ///
+  /// `has_file` returns whether the tree holds a file, and `find_shape` returns the shape of one of its models.
   pub(crate) fn of_definitions(
     definitions: &GameDefinitions,
     ltx: &Ltx,
@@ -135,7 +136,7 @@ impl GameItemCatalog {
     Self::of(items)
   }
 
-  /// A catalog of `items`, already in listing order.
+  /// Creates a catalog of `items`, which must be in listing order.
   pub fn of(items: Vec<GameCatalogItem>) -> Self {
     let sections: HashMap<String, usize> = items
       .iter()
@@ -150,23 +151,24 @@ impl GameItemCatalog {
     }
   }
 
-  /// How the tree's inventory sheet is laid out.
+  /// Returns the layout of the tree's inventory sheet.
   pub(crate) fn get_sheet(&self) -> ItemIconSheet {
     self.sheet
   }
 
-  /// Every item, in listing order.
+  /// Returns every item, in listing order.
   pub fn get_items(&self) -> &[GameCatalogItem] {
     &self.items
   }
 
-  /// The item of `section`; `None` for a section the catalog does not list.
+  /// Returns the item of `section`, or `None` when the catalog does not list it.
   pub(crate) fn get(&self, section: &str) -> Option<&GameCatalogItem> {
     self.sections.get(section).and_then(|index| self.items.get(*index))
   }
 
-  /// How the configs `ltx` draw `item`'s icon from a model, `None` where they keep it from that; a section it cannot be
-  /// drawn by is logged and leaves it drawn as its category is, by the configs where they can.
+  /// Reads how `ltx` draws `item`'s icon from a model, or `None` when it forbids that.
+  ///
+  /// A section that does not read is logged, and its icon is drawn as its category's.
   fn read_render(
     ltx: &Ltx,
     item: &Item,
@@ -182,7 +184,7 @@ impl GameItemCatalog {
     })
   }
 
-  /// The language the tree's string tables are read in: its `[string_table]`'s `language`, else English.
+  /// Reads the language of the tree's string tables from `[string_table]`, English by default.
   fn read_language(system: &ConfigFile) -> String {
     let mut issues: ConfigIssues = ConfigIssues::default();
 
@@ -195,8 +197,7 @@ impl GameItemCatalog {
       .to_owned()
   }
 
-  /// What `definition` says of the item of `section` to whoever shows it, but the addons, which a
-  /// weapon's definition says; `None` for one with no picture.
+  /// Creates the item of `section` from its `definition`, without the addons, or `None` when it has no picture.
   fn read_item(
     section: &str,
     definition: &ItemDefinition,

@@ -23,36 +23,35 @@ use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 
-/// State one console line runs against: the server's line (the running loop, the run's level, the levels a game can
-/// move to, the logger's levels and the server's effects), the settings store (the console's variables), window input,
-/// what of the HUD shows, the main thread's times, the flow stage, the screenshots asked and the lent running game
-/// (weather, music, view, and the loop the server's line holds too), absent while it opens.
+/// State one console line runs against: the server's line, play's state and the running game, absent until it opens.
+///
+/// The settings store holds the console's variables.
 pub struct GameConsoleState<'a> {
-  /// The line the server's commands run in, wrapped into this console's.
+  /// Line the server's commands run in.
   pub server: GameServerLine<'a>,
   pub(crate) settings: &'a mut GameSettingsStore,
   pub(crate) window_input: &'a mut GameWindowInput,
   pub(crate) hud_visibility: &'a GameHudVisibility,
   pub(crate) main_times: &'a GameMainTimes,
   pub(crate) flow: GameFlowStage,
-  /// Screenshots a line asks of play, taken once it ran.
+  /// Screenshots the line requests, taken by play after it ran.
   pub(crate) screenshots: &'a mut Vec<GameScreenshotAsk>,
   pub(crate) game: Option<GameConsoleGame<'a>>,
 }
 
 impl GameConsoleState<'_> {
-  /// Settings group read only when the window opens.
+  /// Prefix of the settings read only when the window opens.
   const WINDOW_GROUP: &'static str = "window.";
 
-  /// Note on when a window setting takes effect.
+  /// Note that a window setting applies from the next start.
   const WINDOW_NEXT_START: &'static str = "The window takes it the next time the game starts";
 
-  /// Returns what the main thread's work cost, as play last recorded it.
+  /// Returns the main thread's times as play last recorded them.
   pub fn get_main_times(&self) -> &GameMainTimes {
     self.main_times
   }
 
-  /// Runs `act` on what the view follows, answering now or later, or answers that no game runs.
+  /// Runs `act` on the view target, or answers that no game runs.
   pub(crate) fn with_camera<R: Into<ConsoleReply>>(
     &self,
     act: impl FnOnce(&GameConsoleCamera<'_>) -> R,
@@ -94,12 +93,13 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// Settings group of key bindings overriding the tree's, main and secondary.
+  /// Settings groups of key bindings that override the tree's, main and secondary.
   pub(crate) const BINDINGS: &'static str = "input.bindings";
   pub(crate) const BINDINGS_SECONDARY: &'static str = "input.bindings_secondary";
 
-  /// Binds the action named `name` to `key`, by SDL name (X-Ray names read as SDL's), in the second key's bindings
-  /// where `is_second`, else the main's, or to none to restore the tree's. Shows both of its bindings with no key.
+  /// Binds the action `name` to `key`, an SDL or X-Ray name, in the secondary bindings when `is_second`.
+  ///
+  /// `none` restores the tree's key, and no key shows both bindings.
   pub(crate) fn bind(&mut self, name: &str, key: Option<&str>, is_second: bool) -> ConsoleAnswer {
     let Some(action) = GameAction::of_name(name) else {
       let names: Vec<&str> = GameAction::ALL.into_iter().map(GameAction::get_name).collect();
@@ -131,7 +131,7 @@ impl GameConsoleState<'_> {
     self.set_variable(&path, &sdl)
   }
 
-  /// Shows the settings at `paths`, a line each, or refuses the first the settings do not hold.
+  /// Lists the settings at `paths`, one per line, or refuses the first unknown path.
   fn show_settings(&self, paths: &[String]) -> ConsoleAnswer {
     let entries: Vec<GameSettingEntry> = self.settings.get_entries();
     let mut lines: Vec<String> = Vec::with_capacity(paths.len());
@@ -146,7 +146,7 @@ impl GameConsoleState<'_> {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// Saves settings changed since the last save to the settings file, answering where, or that nothing changed.
+  /// Saves the settings changed since the last save, answering with the file or that nothing changed.
   pub(crate) fn save(&mut self) -> ConsoleAnswer {
     let count: usize = self.settings.count_unsaved();
 
@@ -157,7 +157,7 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// Describes a save of `count` settings to `file`.
+  /// Describes the save of `count` settings to `file`.
   fn describe_saved(count: usize, file: &Path) -> String {
     format!(
       "Saved {count} {} to '{}'",
@@ -166,8 +166,8 @@ impl GameConsoleState<'_> {
     )
   }
 
-  /// Describes the group of settings dotted path `name` opens (`view.shadows`) by its size and the line listing it;
-  /// none where no setting is in it.
+  /// Describes the settings group `name` (`view.shadows`) by its size and the line that lists it, or `None` for an
+  /// empty group.
   fn describe_group(&self, name: &str) -> Option<Vec<String>> {
     let group: String = format!("{}.", name.trim_end_matches('.'));
     let count: usize = self
@@ -197,7 +197,7 @@ impl GameConsoleState<'_> {
 }
 
 impl ConsoleContext for GameConsoleState<'_> {
-  /// Answers the run's level as the server's line does, which holds it.
+  /// Returns whether this is a development run, as the server's line holds it.
   fn is_development(&self) -> bool {
     self.server.is_development()
   }
@@ -211,7 +211,7 @@ impl ConsoleContext for GameConsoleState<'_> {
       .collect()
   }
 
-  /// Sets setting `name` within renderer bounds, answering its new value.
+  /// Sets setting `name` within its bounds and answers its new value.
   fn set_variable(&mut self, name: &str, value: &str) -> ConsoleAnswer {
     let entry: GameSettingEntry = match self.settings.set(name, value) {
       Ok(entry) => entry,
@@ -226,8 +226,9 @@ impl ConsoleContext for GameConsoleState<'_> {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// Describes setting `name` (`GameSettingHelp`): kind, words or bounds, and for window settings when they apply;
-  /// or the group of settings `name` opens, with the line listing it.
+  /// Describes setting `name` by its kind and its values or bounds (`GameSettingHelp`), or the settings group `name`.
+  ///
+  /// A window setting also says when it applies.
   fn describe_variable(&self, name: &str) -> Option<Vec<String>> {
     let Some(mut lines) = GameSettingHelp::list_lines(name) else {
       return self.describe_group(name);
@@ -240,8 +241,7 @@ impl ConsoleContext for GameConsoleState<'_> {
     Some(lines)
   }
 
-  /// Lists every bindable action with what it does, else the server line's lists (the game graph's levels), which
-  /// `help` and completion of the server's commands read here.
+  /// Lists the bindable actions with their titles, or a list of the server's line, such as the game graph's levels.
   fn list_supplied(&self, list: &str) -> Option<Vec<ConsoleValue>> {
     match list {
       GameBindCommand::ACTIONS => Some(

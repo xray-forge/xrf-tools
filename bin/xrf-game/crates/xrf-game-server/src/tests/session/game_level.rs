@@ -1,5 +1,4 @@
-//! A played level opened from a tree the test writes, and the session parts built from it: one cache of the level's
-//! visuals, which bodies, shells and the level's drawn source all read through.
+//! Level opened from a tree the test writes, and the session parts created from it.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -22,13 +21,10 @@ use crate::level::game_level::GameLevel;
 use crate::session::game_session_parts::GameSessionParts;
 use crate::tests::session::fixtures::{geometry_bytes, level_bytes};
 
-/// Name of the tree's one level.
 const LEVEL_NAME: &str = "field";
 
-/// A visual the tree does not hold.
 const MISSING_VISUAL: &str = "dynamics\\missing";
 
-/// A host of a tree holding the one level, under `name`, mounted as a run mounts one, keeping no collision.
 fn mount_host(name: &str) -> GameHost {
   let root: PathBuf = GeneratedTree::fill(
     &format!("game/level-{name}/tree"),
@@ -87,7 +83,7 @@ fn reads_bodies_and_shells_through_the_levels_one_visuals_cache() {
     .expect("a body's read builds the level's visuals");
 
   assert!(parts.visuals.shells.read_bounds(MISSING_VISUAL).is_err());
-  // The level's drawn source reads its visuals as this does.
+  // The level's drawn source reads its visuals this way.
   LevelSpawnVisualsPart::with_reader(
     level.get_snapshot(),
     &tree.search().expect("the tree searches"),
@@ -105,8 +101,7 @@ fn reads_bodies_and_shells_through_the_levels_one_visuals_cache() {
   ));
 }
 
-// A level opened again while something holds the first opening shares its session, as the world's scene of it does;
-// once nothing holds it, it reads afresh.
+// While the first opening is held, the second shares its session; once released, the level is read again.
 #[test]
 fn shares_the_session_of_a_level_still_held() {
   let host: GameHost = mount_host("shared");

@@ -11,27 +11,24 @@ use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
 use crate::visual::game_hands::GameHands;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
-/// What presentation starts a new game with, read from the run's host and the spawn before the simulation's read
-/// (`GameSessionRead`) takes it: the controls, the sounds' first-person volumes, the camera effects, the crosshair, the
-/// player's hands and the looks of spawn objects when online.
+/// Presentation's part of a new game, read from the run's host and the spawn before `GameSessionRead` takes the spawn.
 pub struct GamePresentationStart {
-  /// Tree controls, under the player bindings.
+  /// Controls of the tree, under the player's bindings.
   pub(crate) controls: GameControls,
-  /// Plays the sounds the loop chose at the first-person volumes from `[hud_sound]`.
+  /// First-person volumes from `[hud_sound]` for the sounds the loop chose.
   pub(crate) sound_cues: GameSoundCues,
-  /// Camera effects over the actor's drawn view: the head bob from `[bobbing_effector]` and the tree's move effects.
+  /// Camera effects over the actor's view: the head bob from `[bobbing_effector]` and the tree's move effects.
   pub(crate) camera_effects: GameCameraEffectsConfig,
-  /// The HUD's crosshair, from `[hud_cursor]`.
+  /// Crosshair of the HUD, from `[hud_cursor]`.
   pub(crate) crosshair: GameCrosshairConfig,
-  /// The player's first-person hands, from `[actor_hud_05]`.
+  /// First-person hands, from `[actor_hud_05]`.
   pub(crate) hands: GameHands,
-  /// Looks of spawn objects when online, owned by presentation outside the state.
+  /// Looks of the spawn's objects when online.
   pub(crate) object_visuals: GameObjectVisuals,
 }
 
 impl GamePresentationStart {
-  /// Reads presentation's start from `game`'s tree and configs and `start` as the spawn placed it, before the game's
-  /// own start takes it, logging its config issues as a block of their own.
+  /// Reads the start from `game`'s tree and configs and from the spawn `start`, logging its config issues in one block.
   ///
   /// # Errors
   ///

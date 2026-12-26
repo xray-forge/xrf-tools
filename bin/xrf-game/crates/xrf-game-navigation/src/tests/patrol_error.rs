@@ -7,7 +7,6 @@ use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route_type::PatrolRouteType;
 use crate::tests::fixtures::{LEVEL, OTHER_LEVEL, World, create, create_squad};
 
-/// Creates an online knife, no creature, at the origin of the test level.
 fn create_knife(world: &mut World) -> ObjectId {
   let id: ObjectId = world
     .objects
@@ -53,7 +52,6 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
   let ghost: ObjectId = create(&mut world.objects, "ghost", ClsId::AiStlS, Vec3::ZERO, LEVEL);
   let away: ObjectId = create(&mut world.objects, "stalker", ClsId::AiStlS, Vec3::ZERO, OTHER_LEVEL);
   let player: u64 = world.player.get_raw();
-  // A squad whose commander is refused is refused for it, naming the commander.
   let led_offline: ObjectId = create_squad(&mut world.objects, &[offline, stalker]);
 
   assert!(world.objects.form_group(squad, None));

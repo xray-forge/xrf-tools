@@ -7,15 +7,15 @@ use crate::console::commands::inventory::game_inventory_commands::GameInventoryC
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `inventory drop_active` takes: the owner dropping what it holds in hand.
+/// Arguments of `inventory drop_active`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryDropActiveArguments {
   /// The owner's id, as find shows it; the player unless given
   pub(crate) owner: Option<u64>,
 }
 
-/// `inventory drop_active [owner]`, a verb of the inventory group and the drop key's act (`kDROP`): drops the item in
-/// hand as the tick takes it, through the loop, recorded and refused during replays.
+/// `inventory drop_active [owner]`, the drop key's action (`kDROP`): drops the item in hand when the tick takes the
+/// command. Goes through the loop, so it is recorded, and refused during replays.
 pub(crate) struct GameInventoryDropActiveCommand;
 
 impl CommandDeclaration for GameInventoryDropActiveCommand {

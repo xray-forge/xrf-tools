@@ -3,17 +3,17 @@ use xrf_game_objects::ObjectId;
 
 use crate::goal::move_goal::MoveGoal;
 
-/// A creature making way for another: a goal source, which outranks what else sends it anywhere until it ends.
+/// Creature making way for another. As a goal source it outranks every other until it ends.
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct GiveWay {
-  /// Where it stands aside.
+  /// Place where the creature stands aside.
   #[archived(required)]
   pub goal: MoveGoal,
   /// Tick at which it goes back to what it did.
   #[archived(required)]
   pub until: u64,
-  /// The creature whose place in the order of who gives way it has meanwhile, so it may ask whoever that one may: the
-  /// first in that order of those who asked one another, itself where it comes before them.
+  /// Creature whose id ranks this one meanwhile: the lowest among itself and those that asked one another. So it may
+  /// ask any creature that one may.
   #[archived(required)]
   pub rank: ObjectId,
 }

@@ -1,20 +1,20 @@
 use xrf_error::{XrfError, XrfResult};
 
-/// How a save frames a field's value, kept in the field's header so a reader that does not know the field skips it.
+/// Framing of a field's value, stored in the field's header so a reader can skip an unknown field.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum StateWire {
-  /// An integer or a flag as a varint, or a key or variant name by its name-table index.
+  /// Varint: an integer, a flag, or the name-table index of a key.
   Varint,
-  /// Four bytes: an `f32`'s bits.
+  /// Four bytes: the bits of an `f32`.
   Fixed32,
-  /// Eight bytes: an `f64`'s bits.
+  /// Eight bytes: the bits of an `f64`.
   Fixed64,
-  /// A varint byte length, then that many bytes: text, bytes, a struct, a sequence or a variant.
+  /// Varint byte length, then that many bytes: text, bytes, a struct, a sequence or a variant.
   Delimited,
 }
 
 impl StateWire {
-  /// Bits of a field header the wire takes, below the field's name index.
+  /// Number of low bits in a field header that hold the framing, below the name index.
   pub(crate) const BITS: u32 = 2;
 
   pub(crate) fn get_number(self) -> u64 {
@@ -26,11 +26,11 @@ impl StateWire {
     }
   }
 
-  /// Reads the wire a field header's low bits name.
+  /// Returns the framing with the number `number`, from a field header's low bits.
   ///
   /// # Errors
   ///
-  /// On a number no wire has.
+  /// Returns an error when no framing has that number.
   pub(crate) fn from_number(number: u64) -> XrfResult<Self> {
     match number {
       0 => Ok(Self::Varint),

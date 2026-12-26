@@ -8,11 +8,11 @@ pub(crate) mod reference;
 #[cfg(test)]
 mod tests;
 
-// The derive's expansion names `::xrf_game_archive`, which this crate's own tests derive under too.
+// The derive expands to `::xrf_game_archive`, and this crate's tests use it too.
 #[cfg(test)]
 extern crate self as xrf_game_archive;
 
-/// What the archive derive's code names and its users need not: not an interface of its own.
+/// Items that the derive's code uses, not a public interface.
 #[doc(hidden)]
 pub mod __private {
   pub use xrf_error::XrfResult;

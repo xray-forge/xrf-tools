@@ -6,7 +6,7 @@ use crate::settings::alife_settings::AlifeSettings;
 
 #[test]
 fn spaces_the_update_as_xrays_scheduler_does() {
-  // Call of Pripyat's bounds of 1 ms: 30 + (500 - 30) / 2.
+  // For Call of Pripyat's bounds of 1 ms: 30 + (500 - 30) / 2.
   assert_eq!(
     AlifeSettings::default().get_update_interval(),
     Duration::from_millis(265)

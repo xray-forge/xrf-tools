@@ -1,7 +1,5 @@
-//! Links Steam Audio so the game starts without it on Windows and macOS, playing dry, and finds it in `bin/` on Linux.
-//! Embeds the application icon on Windows. Stages the native libraries the game loads from its install's `bin/` into
-//! `target/<profile>/bin/`, so a development build finds them where a packaged one does. Records the build, which a
-//! save names its game by.
+//! Build script of the game: links Steam Audio, embeds the Windows icon, stages the native libraries into
+//! `target/<profile>/bin/` as an install lays them out, and records the build that a save names its game by.
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -16,15 +14,16 @@ fn main() {
   link_steam_audio();
   stage_libraries();
 
-  // Gives the executable the application mark in Explorer, shortcuts and the window. `compile` reports `NotWindows` and
-  // does nothing when the target is not Windows, so it needs no cfg of its own.
+  // The icon shows in Explorer, shortcuts and the window. `compile` does nothing when the target is not Windows, so it
+  // needs no cfg.
   embed_resource::compile("xrf-game.rc", embed_resource::NONE)
     .manifest_required()
     .expect("failed to embed the windows resource");
 }
 
-/// Adds whichever delay-loads of `.cargo/config.toml` the game needs and the build flags lack, so it starts without
-/// Steam Audio and loads SDL by its path: Cargo drops that table's flags whenever `RUSTFLAGS` is set.
+/// Adds the delay-loads that the build flags lack, so the game starts without Steam Audio and loads SDL by its path.
+///
+/// `.cargo/config.toml` sets them too, but Cargo drops that table's flags when `RUSTFLAGS` is set.
 fn keep_delay_loads() {
   const DELAY_LOADS: [&str; 2] = ["phonon.dll", "SDL3.dll"];
 
@@ -51,9 +50,10 @@ fn keep_delay_loads() {
   }
 }
 
-/// Links Steam Audio weakly on macOS, so the game starts without it: only links depending on it get the flag, since
-/// only they carry its search path. On Linux the game looks for it in the `bin/` beside its executable, where it is
-/// staged and installed, and does not start without it.
+/// Links Steam Audio: weakly on macOS, so the game starts without it, and from the `bin/` beside the executable on
+/// Linux, where the game does not start without it.
+///
+/// Only links that depend on Steam Audio get the macOS flag, since only they carry its search path.
 fn link_steam_audio() {
   match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
     Ok("macos") => println!("cargo::rustc-link-arg=-Wl,-weak-lphonon"),
@@ -62,8 +62,8 @@ fn link_steam_audio() {
   }
 }
 
-/// Copies each library `cargo make fetch-sdks` placed in `.sdks/` into the profile's `bin/`. A library not fetched is
-/// skipped: the game then names it when it fails to load, or plays without it.
+/// Copies each library that `cargo make fetch-sdks` placed in `.sdks/` into the profile's `bin/`, skipping those not
+/// fetched. The game then names a missing library when it fails to load, or plays without it.
 fn stage_libraries() {
   let sdks: PathBuf = PathBuf::from(env("CARGO_MANIFEST_DIR")).join("../../.sdks");
   // `OUT_DIR` lies under `target/<profile>/build/`, as `<package>-<hash>/out` or, in Cargo's newer layout,
@@ -84,8 +84,7 @@ fn stage_libraries() {
     if source.is_file() {
       let target: PathBuf = binaries.join(source.file_name().expect("a library has a file name"));
 
-      // A staged library deleted or never copied (a profile directory emptied by hand, a copy refused while a running
-      // game held it) runs the script again.
+      // A staged library that was deleted, or not copied because a running game held it, runs the script again.
       println!("cargo::rerun-if-changed={}", target.display());
 
       fs::create_dir_all(&binaries).expect("the profile's libraries directory is made");
@@ -94,7 +93,7 @@ fn stage_libraries() {
   }
 }
 
-/// The libraries the game loads on the target, each relative to `.sdks/`.
+/// Lists the libraries the game loads on the target, relative to `.sdks/`.
 fn list_libraries() -> Vec<&'static str> {
   match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
     Ok("windows") => {
@@ -112,9 +111,10 @@ fn list_libraries() -> Vec<&'static str> {
   }
 }
 
-/// Copies `source` over `target` unless it already holds the same bytes, so a running game keeps its loaded copy. The
-/// target takes the source's modification time: Cargo reruns a script whose watched file is newer than its last run, so
-/// a copy stamped during the run would rerun it on every build.
+/// Copies `source` over `target` unless the bytes are the same, so a running game keeps its loaded copy.
+///
+/// The target takes the source's modification time: Cargo reruns a script whose watched file is newer than its last
+/// run, so a copy stamped during the run would rerun it on every build.
 fn copy_changed(source: &Path, target: &Path) {
   let is_same: bool = fs::read(target).is_ok_and(|held| fs::read(source).is_ok_and(|read| read == held));
 
@@ -129,7 +129,7 @@ fn copy_changed(source: &Path, target: &Path) {
   if let Some(modified) = source_modified
     && source_modified != target_modified
   {
-    // A library a running game holds refuses the write; the script then only runs again next build.
+    // A running game that holds the library refuses the write; the script then runs again on the next build.
     let _ = File::options()
       .write(true)
       .open(target)

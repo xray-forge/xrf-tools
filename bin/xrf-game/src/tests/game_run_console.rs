@@ -1,7 +1,4 @@
-//! The `console` verb's run: each line printed after `> ` with its answer, the server's commands alone, a command only
-//! the window runs answered as needing one, the saves written, listed, deleted and loaded where it keeps them and
-//! refused where it keeps none, and the run ended at `quit`, the input's end or the first line that fails, with no game
-//! or over one adopted.
+//! Run of the `console` verb: answers, window-only commands, saves and the run's end.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -15,18 +12,16 @@ use xrf_testing::GeneratedResources;
 use crate::run::game_exit::GameExit;
 use crate::run::headless::game_run_console::GameRunConsole;
 
-/// How a run of lines ended and what it wrote.
 struct Ran {
   exit: GameExit,
   output: String,
 }
 
-/// Creates a server with no game, on a tree no line it runs reads but a start's, which fails to mount it.
+/// The tree does not exist, so a `start` fails to mount it.
 fn idle() -> GameServer<()> {
   create_server(GeneratedResources::path("game/console-no-tree"))
 }
 
-/// Runs the lines of `input` over `server` in a development run, returning how the run ended and what it wrote.
 fn run(server: GameServer<()>, input: &str) -> Ran {
   let mut output: Vec<u8> = Vec::new();
   let exit: GameExit = GameRunConsole::new(server, Arc::new(LogLevels::new(LogFilter::without_directives())), true)
@@ -39,17 +34,14 @@ fn run(server: GameServer<()>, input: &str) -> Ran {
   }
 }
 
-/// Returns the run's end at a failed line `line`.
 fn failed(line: &str) -> GameExit {
   GameExit::new(1, format!("the console line '{line}' failed"))
 }
 
-/// Returns the run's end at the input's end.
 fn input_ended() -> GameExit {
   GameExit::new(0, "the console's input ended")
 }
 
-/// Returns the run's end at `quit`.
 fn quit() -> GameExit {
   GameExit::new(0, "`quit` from the console's input")
 }
@@ -176,7 +168,6 @@ fn refuses_saves_in_a_run_that_keeps_none() {
   assert!(ran.output.contains(GameServerLine::NO_SAVES), "{}", ran.output);
 }
 
-/// Returns a server with no game keeping its saves in the directory `name`, holding a save named `first light`.
 fn idle_with_saves(name: &str) -> GameServer<()> {
   let directory: PathBuf = saves_directory(name);
 
@@ -221,7 +212,7 @@ fn opens_the_save_a_load_read_from_its_spawn_and_fails_a_save_not_kept() {
     "> load second light\nNo save was loaded: there is no save named 'second light'\n"
   );
 
-  // The save is read and its spawn opened, which the tree it plays on has none of.
+  // The save reads, but its spawn is missing from the tree.
   let ran: Ran = run(idle_with_saves("console-load-read"), "load\nhelp\n");
   let lines: Vec<&str> = ran.output.lines().collect();
 
@@ -243,7 +234,7 @@ fn saves_the_game_played_and_loads_the_save_in_place_of_it() {
   );
   let lines: Vec<&str> = ran.output.lines().collect();
 
-  // Opened from its spawn instead, it would fail: the tree it plays on has none.
+  // Opened from its spawn instead, the save would fail, since the tree has none.
   assert_eq!(ran.exit, input_ended(), "{}", ran.output);
   assert_eq!(lines[..2], ["> save", "Saved 'Quick save 1'"], "{lines:?}");
   assert!(lines[2].contains("taken at tick "), "{lines:?}");
@@ -259,7 +250,7 @@ fn saves_the_game_played_and_loads_the_save_in_place_of_it() {
 fn fails_a_load_whose_save_is_not_put_in_place_saying_why_once() {
   let directory: PathBuf = saves_directory("console-load-failed");
 
-  // Of the game's own spawn and level, with no state to put in place.
+  // The save has the game's own spawn and level, but no state to load.
   write_save(&directory, "first light", 1);
 
   let ran: Ran = run(

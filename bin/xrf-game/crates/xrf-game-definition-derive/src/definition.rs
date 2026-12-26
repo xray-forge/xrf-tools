@@ -5,8 +5,8 @@ use syn::{Data, DataStruct, DeriveInput, Error, Fields, LitStr, Type};
 use crate::definition_field::describe_field;
 use crate::definition_help::read_help;
 
-/// Expands `#[derive(Definition)]`: the schema of a struct's named fields and their reading, with the kind where
-/// `#[definition(kind = ..)]` gives one.
+/// Expands `#[derive(Definition)]`: a struct's schema and its reading, and its kind when `#[definition(kind = ..)]`
+/// names one.
 pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   let model: TokenStream = quote!(::xrf_game_definition);
   let name: &Ident = &input.ident;
@@ -55,7 +55,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
       }
 
       fn read(reader: &mut #model::DefinitionReader<'_>) -> ::std::option::Option<Self> {
-        // Every field reads before any missing one ends the struct, so each is told.
+        // Every field is read before a missing one ends the struct, so each issue is reported.
         #(
           let #values: ::std::option::Option<#types> =
             reader.read(&<Self as #model::DefinitionPart>::describe().fields[#indexes]);
@@ -93,7 +93,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   })
 }
 
-/// Reads the kind `#[definition(kind = ..)]` names; none for a part.
+/// Returns the kind of `#[definition(kind = ..)]`, or `None` for a part.
 fn read_kind(input: &DeriveInput) -> syn::Result<Option<Type>> {
   let mut kind: Option<Type> = None;
 
@@ -118,7 +118,6 @@ mod tests {
 
   use super::expand;
 
-  /// The message `input`'s expansion refuses it with.
   fn refuse(input: &DeriveInput) -> String {
     expand(input).expect_err("refused").to_string()
   }

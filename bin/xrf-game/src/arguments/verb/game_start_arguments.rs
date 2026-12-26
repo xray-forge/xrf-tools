@@ -9,8 +9,8 @@ use crate::arguments::game_mode_argument::GameModeArgument;
 use crate::arguments::game_tree_arguments::GameTreeArguments;
 use crate::arguments::game_window_arguments::GameWindowArguments;
 
-/// What `start <spawn> [seed] [difficulty]` takes, its words read as the console's `start` reads them
-/// (`GameLaunchPlan::read`), so a difficulty alone passes over the seed (`start all veteran`) there too.
+/// Arguments of `start <spawn> [seed] [difficulty]`, read as the words of the console's `start`
+/// (`GameLaunchPlan::read`). A difficulty may therefore follow the spawn without a seed (`start all veteran`).
 #[derive(Clone, Debug, PartialEq, Eq, Args)]
 pub struct GameStartArguments {
   /// Spawn to start a new game from (`all` for `spawns\all.spawn`), by name; the level is the one its actor stands on.

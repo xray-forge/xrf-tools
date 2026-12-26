@@ -25,7 +25,6 @@ fn walks_its_rows_in_id_order_whatever_order_they_were_put_in() {
   }
 
   assert_eq!(store.insert(newer, 33, 1), None);
-  // Put again, a row's value is replaced and the old one answered.
   assert_eq!(store.insert(id(9), 90, 1), Some(9));
 
   assert_eq!(
@@ -36,7 +35,7 @@ fn walks_its_rows_in_id_order_whatever_order_they_were_put_in() {
     [(0, 0), (newer.get_raw(), 33), (5, 5), (7, 7), (9, 90)]
   );
   assert_eq!(store.len(), 5);
-  // A stale id of a slot finds nothing, nor removes the newer row.
+  // A stale id finds nothing and does not remove the newer row.
   assert_eq!(store.get(id(3)), None);
   assert_eq!(store.remove(id(3)), None);
   assert_eq!(store.remove(newer), Some(33));
@@ -128,7 +127,7 @@ fn stamps_a_row_updated_if_changed_only_when_its_value_then_differs() {
 
   store.insert(id(1), 10, 4);
 
-  // Written over with the value it held, and changed and changed back, the row keeps its tick.
+  // The row keeps its tick when written with the same value, or changed and changed back.
   assert_eq!(store.update_if_changed(id(1), 6, |value| *value = 10), Some(()));
   assert_eq!(
     store.update_if_changed(id(1), 7, |value| {
@@ -139,7 +138,6 @@ fn stamps_a_row_updated_if_changed_only_when_its_value_then_differs() {
   );
   assert_eq!(store.get_changed_tick(id(1)), Some(4));
 
-  // Changed, it is stamped at the tick given, and the change's answer comes back.
   assert_eq!(
     store.update_if_changed(id(1), 8, |value| std::mem::replace(value, 11)),
     Some(10)
@@ -147,7 +145,7 @@ fn stamps_a_row_updated_if_changed_only_when_its_value_then_differs() {
   assert_eq!(store.get(id(1)), Some(&11));
   assert_eq!(store.get_changed_tick(id(1)), Some(8));
 
-  // A walk's rows compare alike, and an id with no row runs nothing.
+  // Rows of a walk compare the same way, and an id without a row runs nothing.
   for (_, mut row) in store.iter_mut(9) {
     row.update_if_changed(|value| *value = 11);
   }

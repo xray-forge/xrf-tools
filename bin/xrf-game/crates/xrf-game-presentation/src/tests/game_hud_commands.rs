@@ -1,4 +1,4 @@
-//! `hud`: what of the HUD shows, told and set by its parts, with a game and without one, in every run.
+//! The `hud` command, with and without a game, also in a release run.
 
 use xrf_collections::BTreeSet;
 use xrf_game_loop::LoopSession;
@@ -7,7 +7,6 @@ use xrf_game_settings::GameSettings;
 use crate::hud::game_hud_part::GameHudPart;
 use crate::tests::fixtures::Played;
 
-/// The lines `line` answers, without what each part holds.
 fn run(played: &mut Played, line: &str) -> Vec<String> {
   let answer = played.run(line);
 
@@ -24,7 +23,6 @@ fn run(played: &mut Played, line: &str) -> Vec<String> {
 fn hud_tells_switches_and_sets_one_part_or_all_of_them() {
   let mut played: Played = Played::running(LoopSession::default());
 
-  // A release run's player has it too.
   played.is_release = true;
 
   assert_eq!(

@@ -4,25 +4,25 @@ use xrf_game_definition::Definition;
 
 use crate::perception::hearing::sound_factors::SoundFactors;
 
-/// What a creature makes of the sounds reaching it. xray16: `CSoundMemoryManager` for a stalker, and
-/// `CBaseMonster::feel_sound_new` for a monster.
+/// Hearing of a creature, as in X-Ray's `CSoundMemoryManager` for a stalker and `CBaseMonster::feel_sound_new` for a
+/// monster.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 pub struct CreatureHearing {
-  /// The least strength of a sound it notices, from 0 for one wholly faded to 1 for one at its ear.
+  /// Least strength of a sound the creature notices, from 0 for a fully faded sound to 1 for a sound at its ear.
   #[field(default = 0.05, min = 0)]
   pub threshold: f32,
-  /// The farthest it hears; without it, as far as a sound carries.
+  /// Greatest distance at which the creature hears; without it, as far as each sound carries.
   #[field(min = 0, unit = "metres")]
   pub max_distance: Option<f32>,
-  /// Whether a shot it hears at all comes at full strength, however far it was fired.
+  /// Whether a shot the creature can hear arrives at full strength from any distance.
   #[field(default = false)]
   pub is_shot_whole: bool,
-  /// What the strength of each sound is multiplied by.
+  /// Factors on the strength of each sound, by its source.
   pub factors: SoundFactors,
 }
 
 impl Default for CreatureHearing {
-  /// Hearing every sound as strong as it comes, from wherever it carries.
+  /// Creates hearing that takes every sound at its own strength and range.
   fn default() -> Self {
     Self {
       threshold: 0.05,
@@ -34,8 +34,8 @@ impl Default for CreatureHearing {
 }
 
 impl CreatureHearing {
-  /// Returns how strong a sound of `kind` reaching it at `strength` from `distance` metres is to it; `None` for one it
-  /// does not notice.
+  /// Returns the strength of a sound of `kind` that arrives with `strength` from `distance` metres, or `None` when the
+  /// creature does not notice it.
   pub(crate) fn weigh(&self, kind: SoundKind, distance: f32, strength: f32) -> Option<f32> {
     if self.max_distance.is_some_and(|farthest| distance > farthest) {
       return None;

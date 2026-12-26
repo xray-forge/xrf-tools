@@ -1,26 +1,27 @@
 use crate::region::adjacency_list::AdjacencyList;
 
-/// The strongly connected components of a region graph, found by Tarjan's algorithm: a walk between two regions of one
-/// component is always possible both ways, while a drop no link leads back up joins two components one way.
+/// Strongly connected components of a region graph, found by Tarjan's algorithm.
+///
+/// Two regions of one component always lead to each other. A drop no link leads back up joins two components one way.
 pub(crate) struct RegionComponents {
   /// Component of each region, numbered after every component it leads to.
   pub(crate) of_regions: Vec<u32>,
-  /// Which components each leads to.
+  /// Links between components.
   pub(crate) links: AdjacencyList,
 }
 
 impl RegionComponents {
-  /// The component, or the place in the order visited, of a region without one yet.
+  /// Component or visiting order of a region without one yet.
   const NONE: u32 = u32::MAX;
 
   /// Finds the components of a graph of `count` regions linked by `links`.
   pub(crate) fn find(count: usize, links: &AdjacencyList) -> Self {
     let mut of_regions: Vec<u32> = vec![Self::NONE; count];
-    // Each region's place in the order visited, and the earliest place still open it leads back to.
+    // Visiting order of each region, and the earliest still open one it leads back to.
     let mut places: Vec<u32> = vec![Self::NONE; count];
     let mut lowest: Vec<u32> = vec![0; count];
     let mut open: Vec<u32> = Vec::new();
-    // Regions being visited, each with how many of its links are done, in place of a recursion as deep as the level.
+    // Regions being visited, kept in a list because recursion could go as deep as the level.
     let mut visits: Vec<Visit> = Vec::new();
     let (mut visited, mut components): (u32, u32) = (0, 0);
 
@@ -90,9 +91,9 @@ impl RegionComponents {
   }
 }
 
-/// A region whose links are being followed.
+/// Region whose links are being followed.
 struct Visit {
   region: u32,
-  /// How many of its links were followed.
+  /// Number of its links followed.
   done: usize,
 }

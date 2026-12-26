@@ -7,13 +7,13 @@ use crate::schema::definition_schema::DefinitionSchema;
 use crate::write::written_definition::WrittenDefinition;
 use crate::write::written_field::WrittenField;
 
-/// Writes one definition by the schema the game reads it by: what stands at its default is left out, and what the game
-/// would not take is told as an issue.
+/// Writes one definition by its schema, leaving out fields at their defaults and reporting values the game would
+/// refuse.
 #[derive(Clone, Debug)]
 pub struct DefinitionWriter {
   kind: &'static str,
   schema: &'static DefinitionSchema,
-  /// The part whose header fields are written under.
+  /// Part whose header the next fields are written under.
   part: String,
   fields: Vec<WrittenField>,
   issues: Vec<String>,
@@ -31,14 +31,15 @@ impl DefinitionWriter {
     }
   }
 
-  /// Puts the fields written after it under the header of the part `part`, or of the definition itself where empty. A
-  /// part nothing is written in has no header.
+  /// Starts the part `part`, or the definition itself when empty, for the fields written next. A part without fields
+  /// gets no header.
   pub fn start_part(&mut self, part: &str) {
     self.part = String::from(part);
   }
 
-  /// Writes `value` as the field at `path` of the part started last. One the game does not read, or takes another
-  /// value for, is told as an issue.
+  /// Writes `value` as the field at `path` of the current part.
+  ///
+  /// A field the schema lacks, or a value it refuses, is reported as an issue.
   pub fn write(&mut self, path: &str, value: impl Display) {
     let mut field: WrittenField = WrittenField {
       part: self.part.clone(),
@@ -63,8 +64,10 @@ impl DefinitionWriter {
     self.fields.push(field);
   }
 
-  /// Returns the definition, its fields at their defaults left out. A part that is there only by what it holds keeps
-  /// the last of them where it holds nothing else.
+  /// Returns the definition without its fields at their defaults.
+  ///
+  /// An optional part or a record whose fields are all at their defaults keeps the last one, since it exists only
+  /// through its fields.
   pub fn finish(self) -> WrittenDefinition {
     let Self {
       kind,

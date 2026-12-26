@@ -14,25 +14,26 @@ use crate::system::flight_context::FlightContext;
 use crate::target::bullet_target::BulletTarget;
 
 impl Ballistics<'_> {
-  /// Radians a ricochet's reflected way may turn (`ObjectHit`'s ten degrees).
+  /// Most radians a ricochet's reflected direction may turn (ten degrees in `ObjectHit`).
   const RICOCHET_SPREAD: f32 = 10.0 * std::f32::consts::PI / 180.0;
 
-  /// Radians a piercing bullet's way may bend (`ObjectHit`'s two degrees).
+  /// Most radians a piercing bullet may bend (two degrees in `ObjectHit`).
   const PIERCE_SPREAD: f32 = 2.0 * std::f32::consts::PI / 180.0;
 
-  /// Lowest and highest chance draw a ricochet's turn must beat (`Random.randF(0.2f, 0.6f)`).
+  /// Range of the draw that the cosine of a ricochet's turn must exceed (`Random.randF(0.2f, 0.6f)`).
   const RICOCHET_DRAW: (f32, f32) = (0.2, 0.6);
 
-  /// X-Ray's `EPS`, under which piercing counts as none.
+  /// Piercing below this counts as none (`EPS`).
   const PIERCE_EPSILON: f32 = 1e-5;
 
-  /// `RegisterEvent` with `ObjectHit`: `bullet`, heading as it meets `hit` at `position`, first, at a level face, loses
-  /// speed to the material it was inside and goes inside this one if it meets the face's front; a body's bone shape
-  /// leaves that alone, its normal running from the shape's centre to the point. Then it passes a material its
-  /// piercing needs none against, ricochets by a draw against how near the reflected way stays to its own unless the
-  /// material or the round forbids it, sticks when its piercing falls short of the material's, or pierces, slowed by
-  /// the share of its piercing it keeps. The hit, told as it met the surface, strikes with its power by the speed it
-  /// kept and the impulse of the speed it lost.
+  /// Applies `hit` at `position` to `bullet` and records it (`RegisterEvent` with `ObjectHit`).
+  ///
+  /// A level face first takes the speed lost in the material the bullet was inside, and the bullet enters the new one
+  /// through a front face. Bodies leave that unchanged, and their normal points from the shape's centre to the point.
+  ///
+  /// A material without a shoot factor lets the bullet pass; any other makes it ricochet, stick or pierce as `deflect`
+  /// decides. The recorded hit has the direction before the outcome, power scaled by the speed left and impulse scaled
+  /// by the speed lost.
   pub(crate) fn strike(
     &self,
     bullet: &mut Bullet,
@@ -95,9 +96,10 @@ impl Ballistics<'_> {
     });
   }
 
-  /// `ObjectHit`'s density for a level face `distance` along the bullet's heading with front `normal`: the bullet loses
-  /// speed to the material it was inside since it entered it, then is inside `material` if it meets the face's front,
-  /// else outside any.
+  /// Takes from `bullet` the speed lost in the material it was inside, then puts it inside `material` when it meets the
+  /// front of the face, else in none (`ObjectHit`).
+  ///
+  /// The face lies `distance` along the bullet's direction and has the front `normal`.
   fn enter_face(bullet: &mut Bullet, distance: f32, normal: Vec3, material: BulletMaterial) {
     let entered: Vec3 = bullet.position + bullet.direction * distance;
 
@@ -111,8 +113,10 @@ impl Ballistics<'_> {
     });
   }
 
-  /// The ricochet, stick or pierce of `ObjectHit` for a bullet meeting a surface of `normal` and `material`, which its
-  /// piercing goes through by the share `pierced`: scales its speed and turns it as the outcome does.
+  /// Decides whether a bullet ricochets, sticks or pierces (`ObjectHit`), and changes its speed and direction to match.
+  ///
+  /// `pierced` is the share of its piercing the bullet keeps through `material`. It ricochets when a draw is below the
+  /// cosine between its direction and the randomly turned reflection, unless the material or the round forbids it.
   fn deflect(
     &self,
     bullet: &mut Bullet,

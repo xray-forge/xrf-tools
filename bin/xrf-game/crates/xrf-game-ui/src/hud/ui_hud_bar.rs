@@ -1,12 +1,11 @@
-/// One condition bar of the HUD, as `CUIHudStatesWnd`'s progress bars show health and stamina: a name, how full it
-/// is and its colour, with a mark beside it such as bleeding.
+/// Condition bar of the HUD, such as health or stamina, like the progress bars of X-Ray's `CUIHudStatesWnd`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiHudBar {
   pub name: String,
-  /// How full, from 0 to 1.
+  /// Filled share, from 0 to 1.
   pub share: f32,
   /// Unmultiplied RGBA colour of the filled part.
   pub color: [u8; 4],
-  /// A warning painted beside the bar; `None` for none.
+  /// Warning painted beside the bar, such as bleeding.
   pub mark: Option<String>,
 }

@@ -19,21 +19,19 @@ use crate::load::game_load_task::GameLoadTask;
 use crate::load::travel::game_travel_level::GameTravelLevel;
 use crate::session::game_level_loader::GameLevelLoader;
 
-/// Reads the level a game travels to, once started, as a load of its own: the level for the world beside its AI map,
-/// then the level's physics over its collision form; the simulated part these make is entered with the visuals of the
-/// level read for the world, then what the parts `P` show it by.
+/// Reader of the level a game moves to: its session, AI map and physics, then the parts `P` that show it.
 pub(crate) struct GameTravelReader<P: GameLoadParts> {
   pub(crate) levels: GameLevelLoader,
   pub(crate) host: Arc<P::Host>,
   pub(crate) name: String,
   pub(crate) workers: LoadWorkers,
   pub(crate) progress: Arc<GameLoadProgress>,
-  /// Wakes the runner once the level is read.
+  /// Waker of the runner, used once the level is read.
   pub(crate) waker: Waker,
 }
 
 impl<P: GameLoadParts> GameTravelReader<P> {
-  /// Starts reading the level, ahead of every load waiting that is not as urgent.
+  /// Starts reading the level at critical priority.
   pub(crate) fn start(self) -> GameLoadTask<XrfResult<GameTravelLevel<P>>> {
     let Self {
       levels,
@@ -50,9 +48,8 @@ impl<P: GameLoadParts> GameTravelReader<P> {
     })
   }
 
-  /// Reads level `name` for the world, shown through the parts' run `host`, and its simulated part on `pool`: the level
-  /// beside its AI map, then its physics over the level's collision form, which the level's own reads share. The part
-  /// reads its visuals through the level read for the world, which draws them.
+  /// Reads level `name` with its simulated part, and the parts that show it through `host`, on `pool`. The AI map reads
+  /// beside the level, whose collision form the physics then shares.
   fn read(
     levels: &GameLevelLoader,
     host: &P::Host,
@@ -78,7 +75,7 @@ impl<P: GameLoadParts> GameTravelReader<P> {
       || GameLevelLoader::read_map(tree, &name),
     );
     let (level, physics): (GameLevel, PhysicsWorld) = opened?;
-    // A simulated part that does not read ends the change before the level's shown parts are read for nothing.
+    // A simulated part that does not read ends the change before the view parts are read.
     let state: GameLevelState = levels.create_state(graph_level, physics, map?);
     let entry: GameLevelEntry = GameLevelEntry::new(state, level.create_visuals(tree));
 

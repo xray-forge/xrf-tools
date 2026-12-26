@@ -4,11 +4,10 @@ use crate::item::item_definition::ItemDefinition;
 use crate::item::item_definitions::ItemDefinitions;
 
 impl ItemDefinitions {
-  /// Gives `item`, just made of an item section, the rows its server class's constructor gives a new one, as every item
-  /// made in play is filled: new (`CSE_ALifeInventoryItem`), in its definition's visual (`CSE_ALifeItem`), an ammo box
-  /// full (`CSE_ALifeItemAmmo`), and a weapon with an empty magazine and no addons (`CSE_ALifeItemWeapon`, whose
-  /// constructor loads and attaches nothing). `false` for an object whose section makes no inventory item,
-  /// left as it was.
+  /// Fills the rows of `item`, just created from an item section, and returns whether it is an inventory item.
+  ///
+  /// The item gets full condition (`CSE_ALifeInventoryItem`) and the visual of its definition (`CSE_ALifeItem`). An
+  /// ammo box is full (`CSE_ALifeItemAmmo`), and a weapon has an empty magazine and no addons (`CSE_ALifeItemWeapon`).
   pub fn fill_made(&self, registry: &mut ObjectRegistry, item: ObjectId) -> bool {
     let Some(definition): Option<&ItemDefinition> = registry
       .get_records()

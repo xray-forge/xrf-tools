@@ -10,13 +10,14 @@ use crate::perception::sense::Sense;
 use crate::perception::stimulus::Stimulus;
 
 impl Perception {
-  /// Metres a sound must carry to be heard at all (`CSoundRender_Emitter::Event_Propagade`).
+  /// Least range in metres of a sound that can be heard (`CSoundRender_Emitter::Event_Propagade`).
   const MIN_SOUND_RANGE: f32 = 0.1;
 
-  /// Returns what each living online creature but the player hears at `tick` of the sounds other creatures make, in the
-  /// sounds' order and then the creatures', remembering nothing. A sound carries its range, shorter when played quieter
-  /// than its own volume, and fades evenly to it (`IGame_Level::SoundEvent_Register`); one that does not read carries
-  /// nowhere. Walls muffle nothing.
+  /// Returns the sounds heard at `tick`, ordered by sound and then by creature, without remembering them.
+  ///
+  /// Every living online creature except the player hears the sounds of other creatures. A sound carries over its
+  /// range, shortened when it plays quieter than its own volume, and fades evenly over it
+  /// (`IGame_Level::SoundEvent_Register`). A sound that does not read carries nowhere, and walls muffle nothing.
   pub(crate) fn hear<'a>(tick: u64, context: &mut PerceptionContext<'a>) -> Vec<HeardSound<'a>> {
     let mut heard: Vec<HeardSound<'a>> = Vec::new();
 
@@ -48,7 +49,7 @@ impl Perception {
         let distance: f32 = listener.position.distance(cue.position);
         let strength: f32 = (1.0 - distance / range) * cue.volume;
 
-        // A sound wholly faded is no sound, whatever a monster makes of a shot.
+        // A fully faded sound is not heard, even a shot that a monster would take at full strength.
         if distance > reach || strength <= 0.0 {
           continue;
         }
@@ -71,15 +72,16 @@ impl Perception {
     heard
   }
 
-  /// Has each listener of `heard` remember what it heard, up to the count of sounds it keeps.
+  /// Remembers each sound of `heard` for its listener, up to the listener's limit of sounds.
   pub(crate) fn remember_heard(heard: &[HeardSound<'_>], memories: &mut Store<CreatureMemory, Online>) {
     for HeardSound { listener, stimulus } in heard {
       Self::remember(listener.id, *stimulus, listener.perception.memory.sounds, memories);
     }
   }
 
-  /// Returns every living online creature but the player that notices anything, in id order. Most online objects are no
-  /// creatures, so they are walked once for all the tick's sounds.
+  /// Returns every living online creature except the player that has a perception definition, in id order.
+  ///
+  /// Most online objects are not creatures, so one walk serves all the tick's sounds.
   fn gather_listeners<'a>(context: &PerceptionContext<'a>) -> Vec<Listener<'a>> {
     let PerceptionContext {
       definitions,

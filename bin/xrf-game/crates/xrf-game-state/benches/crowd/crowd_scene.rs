@@ -23,31 +23,31 @@ use crate::crowd_level::CrowdLevel;
 use crate::crowd_person::CrowdPerson;
 use crate::crowd_save::CrowdSave;
 
-/// Where one group of a crowd goes round, in cells of the level: the middle of its ground, and how far from it its
-/// patrol's points and its members' places lie.
+/// Area one group of a crowd patrols, in cells of the level: its middle and its half side.
 struct CrowdRoute {
   column: u32,
   row: u32,
   reach: u32,
 }
 
-/// A game with everybody of a crowd online and sent round a patrol, stepped until all have their ways.
+/// Game with every creature of a crowd online on a patrol, stepped until all have their paths.
 pub(crate) struct CrowdScene {
   stepper: LoopStepper<GameState>,
   creatures: Vec<ObjectId>,
 }
 
 impl CrowdScene {
-  /// Points of a patrol.
+  /// Points per patrol.
   const POINTS: u32 = 6;
 
-  /// Ticks the crowd walks before anything is timed: its first ways are searched over many, and a packed one closes up.
+  /// Ticks the crowd walks before anything is timed: the first path searches spread over many ticks, and a packed crowd
+  /// closes up.
   const SETTLE_TICKS: usize = 1_000;
 
-  /// Threads falls step on, as many as the game gives its own work on a common machine.
+  /// Threads that step falls, as many as the game uses on a common machine.
   const WORKERS: usize = 6;
 
-  /// `count` creatures in tens, each ten walking a patrol of its own over a few hundred metres of `level`.
+  /// Creates `count` creatures in groups of ten, each group on its own patrol over a few hundred metres of `level`.
   pub(crate) fn walking(level: &CrowdLevel, count: u16) -> Self {
     let routes: Vec<CrowdRoute> = (0..u32::from(count).div_ceil(10))
       .map(|route| CrowdRoute {
@@ -60,7 +60,7 @@ impl CrowdScene {
     Self::new(level, count, &routes)
   }
 
-  /// `count` creatures in eight throngs, each going round within one yard of `level`, everybody in another's way.
+  /// Creates `count` creatures in eight throngs, each patrolling within one yard of `level`, so all block each other.
   pub(crate) fn packed(level: &CrowdLevel, count: u16) -> Self {
     let routes: Vec<CrowdRoute> = (0..8)
       .map(|route| CrowdRoute {
@@ -131,7 +131,7 @@ impl CrowdScene {
     self.stepper.step_timed(commands, spans).expect("a step");
   }
 
-  /// The commands throwing the first `count` up and ahead, each half a second in the air.
+  /// Returns commands that throw the first `count` creatures up and forward, each in the air for half a second.
   pub(crate) fn launch(&self, count: u16) -> Vec<GameCommand> {
     self
       .list_creatures()
@@ -146,12 +146,12 @@ impl CrowdScene {
       .collect()
   }
 
-  /// The commands knocking the first `count` down.
+  /// Returns commands that knock down the first `count` creatures.
   pub(crate) fn knock_down(&self, count: u16) -> Vec<GameCommand> {
     self.list_creatures().take(usize::from(count)).map(knock_down).collect()
   }
 
-  /// Creatures going faster than a slow step.
+  /// Returns the number of creatures moving faster than 0.3 m/s.
   pub(crate) fn count_moving(&self) -> usize {
     let movers = &self.stepper.get_state().world.stores.movers;
 
@@ -161,12 +161,12 @@ impl CrowdScene {
       .count()
   }
 
-  /// Creatures off their feet.
+  /// Returns the number of creatures knocked down.
   pub(crate) fn count_down(&self) -> usize {
     self.stepper.get_state().world.stores.knockdowns.len()
   }
 
-  /// The game as it is, to put it back to.
+  /// Saves the current state of the game.
   pub(crate) fn save(&self) -> CrowdSave {
     let state: &GameState = self.stepper.get_state();
     let body: Vec<u8> = state
@@ -180,7 +180,7 @@ impl CrowdScene {
     }
   }
 
-  /// Puts the game back to `save`.
+  /// Restores the game to `save`.
   pub(crate) fn load(&mut self, save: &CrowdSave) {
     self
       .stepper
@@ -196,7 +196,7 @@ impl CrowdScene {
     self.creatures.iter().copied()
   }
 
-  /// Creates the crowd's creature `index` online on the ground of `route`, one of the test game's own while they last.
+  /// Creates creature `index` of the crowd online on the ground of `route`, using the test game's own stalkers first.
   fn create(state: &mut GameState, index: u16, route: &CrowdRoute) -> ObjectId {
     let position: Vec3 = Self::pick_place(route, u32::from(index), 3);
     let objects = &mut state.world.objects;
@@ -228,7 +228,7 @@ impl CrowdScene {
     id
   }
 
-  /// Gives the crowd its routes, its build, and a switch distance past the level's ends, so all stay online.
+  /// Sets the patrols, the creature build, and a switch distance past the level's ends, so all stay online.
   fn set_configs(configs: &mut GameStaticData, routes: &[CrowdRoute]) {
     configs.creature_shapes = creature_shapes();
     configs.alife = AlifeSettings {
@@ -253,7 +253,7 @@ impl CrowdScene {
     }
   }
 
-  /// A patrol round points of `route`'s ground, each linked to the next and the last to the first.
+  /// Renders a closed patrol of points on the ground of `route`.
   fn render_patrol((index, route): (usize, &CrowdRoute)) -> Patrol {
     Patrol {
       name: Self::name_route(index),
@@ -262,7 +262,7 @@ impl CrowdScene {
           name: format!("wp{point:02}"),
           position: Vector3d::from(Self::pick_place(route, index as u32 * Self::POINTS + point, 5)),
           flags: 0,
-          // None, so a point is looked up by where it is.
+          // No vertex, so the point is looked up by its position.
           level_vertex_id: u32::MAX,
           game_vertex_id: 0,
         })
@@ -280,7 +280,8 @@ impl CrowdScene {
     format!("route_{index:03}")
   }
 
-  /// A hashed cell of `route`'s ground clear of its yard's walls, `draw` telling its draws of `salt` apart.
+  /// Returns a hashed cell on the ground of `route`, clear of the yard's walls; `salt` separates the draws of one
+  /// `draw`.
   fn pick_place(route: &CrowdRoute, draw: u32, salt: u32) -> Vec3 {
     let clear = |cell: u32| cell - cell % CrowdLevel::YARD + (cell % CrowdLevel::YARD).clamp(6, CrowdLevel::YARD - 6);
     let along = |middle: u32, salt: u32| clear(Self::pick(draw, salt, middle - route.reach, middle + route.reach));

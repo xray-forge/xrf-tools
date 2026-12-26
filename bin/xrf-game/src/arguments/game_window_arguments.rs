@@ -4,8 +4,8 @@ use xrf_game_settings::GamePreset;
 use crate::arguments::game_development_arguments::GameDevelopmentArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 
-/// What a windowed run takes for its window, its control endpoint and its settings, as the menu and each verb opening a
-/// window take it; any other opens none and takes none of it.
+/// Arguments of a run in a window, for the window, its control endpoint and its settings. The menu, `start`, `load` and
+/// `replay` take them.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Args)]
 pub struct GameWindowArguments {
   /// Serves control endpoint requests over standard input and output, as the MCP bridge (`xrf-game-mcp`) starts the

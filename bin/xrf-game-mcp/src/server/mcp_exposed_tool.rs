@@ -1,9 +1,8 @@
-/// A tool the bridge lists for a command a game exposes: the tool's name, `game_` and the description's `exposure`,
-/// and the command's whole name a call runs (`game_pose`, of call `pose`, runs `camera pose`).
+/// Tool listed for a command the game exposes: `game_pose`, for exposure `pose`, runs `camera pose`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct McpExposedTool {
-  /// The tool's name.
+  /// Tool name: `game_` and the command's exposure.
   pub tool: String,
-  /// The command's whole name, as a line starts with it.
+  /// Whole command name, as a console line starts.
   pub command: String,
 }

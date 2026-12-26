@@ -1,10 +1,10 @@
 use crate::game_preset::GamePreset;
 use crate::game_settings::GameSettings;
 
-/// Settings as a run starts with them, and the preset they start from. By default the default preset's own.
+/// Settings a run starts with, and the preset they start from; by default the default preset's.
 #[derive(Clone, Debug)]
 pub struct GameLoadedSettings {
-  /// The preset asked for, else the file's, else the default.
+  /// Preset the run requested, else the file's, else the default.
   pub preset: GamePreset,
   pub settings: GameSettings,
 }
@@ -15,7 +15,7 @@ impl Default for GameLoadedSettings {
   }
 }
 
-/// Starts from `preset` with nothing changed over it.
+/// Creates the settings of `preset` without changes.
 impl From<GamePreset> for GameLoadedSettings {
   fn from(preset: GamePreset) -> Self {
     Self {

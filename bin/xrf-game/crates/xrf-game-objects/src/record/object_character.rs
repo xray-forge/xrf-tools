@@ -6,10 +6,10 @@ use crate::record::object_visual::ObjectVisual;
 pub struct ObjectCharacter {
   /// Character id.
   pub id: String,
-  /// Trader rank from now on; `None` when neither spawn nor character sets one.
+  /// New trader rank; `None` when neither spawn nor character sets one.
   pub rank: Option<i32>,
-  /// Trader reputation from now on; `None` when neither spawn nor character sets one.
+  /// New trader reputation; `None` when neither spawn nor character sets one.
   pub reputation: Option<i32>,
-  /// The trader's visual from now on; `None` for a character naming none, which keeps the one it had.
+  /// New trader visual; `None` keeps the old one.
   pub visual: Option<ObjectVisual>,
 }

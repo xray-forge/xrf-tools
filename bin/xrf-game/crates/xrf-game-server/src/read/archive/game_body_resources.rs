@@ -6,14 +6,13 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_archive::StateResources;
 use xrf_game_body::{BodyModel, CreatureBodies};
 
-/// The body models a running game's bodies already wear, by visual: what a check reading a save back on the loop thread
-/// finds them by, as a load reads them through the game's cache.
+/// Body models of a running game's bodies, by visual, for a save read back on the loop thread.
 pub(crate) struct GameBodyResources {
   sets: HashMap<Arc<str>, Arc<BodyModel>>,
 }
 
 impl GameBodyResources {
-  /// The sets `bodies` wear.
+  /// Collects the models of `bodies`.
   pub(crate) fn of(bodies: &CreatureBodies) -> Self {
     Self {
       sets: bodies

@@ -12,9 +12,9 @@ use crate::panel::settings::devtools_setting_rows::DevtoolsSettingRows;
 use crate::panel::table::devtools_table_view::DevtoolsTableView;
 use crate::readout::devtools_process_memory::DevtoolsProcessMemory;
 
-/// Graphics panel: collapsible sections for recent frame times and phases (open initially), loop tick and main thread
-/// timings, GPU pass times behind a timing toggle, and render, view, upscaling and world settings as settings rows. It
-/// draws a game-filled `DevtoolsGraphics` and holds only the setting being typed or dragged.
+/// Graphics panel, drawn from a `DevtoolsGraphics`: folding sections for frame times and phases (open at first), tick
+/// and main thread timings, GPU passes behind a timing switch, and the settings. It holds only the value being typed or
+/// dragged.
 #[derive(Debug, Default)]
 pub struct DevtoolsGraphicsPanel {
   graphics: DevtoolsGraphics,
@@ -68,7 +68,7 @@ impl DevtoolsGraphicsPanel {
     });
   }
 
-  /// Draws the settings as rows, requesting each value set, typed.
+  /// Draws the settings as rows and queues the values set.
   fn show_settings(&mut self, ui: &mut egui::Ui) {
     let changes: Vec<DevtoolsSettingChange> = self.settings.show(ui, Self::SETTINGS_ID, self.graphics.get_settings());
 

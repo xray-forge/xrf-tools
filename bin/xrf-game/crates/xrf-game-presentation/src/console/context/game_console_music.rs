@@ -4,24 +4,22 @@ use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundMusicReport};
 use crate::sound::game_music_report_text::GameMusicReportText;
 use crate::sound::game_sound_view::GameSoundView;
 
-/// Level music lent to a console line through the view's world. It belongs to presentation: nothing is sent to the
-/// loop, recorded or saved.
+/// Level music lent to a console line. It belongs to presentation: nothing is sent to the loop, recorded or saved.
 pub struct GameConsoleMusic<'a> {
   pub(crate) view: &'a dyn GameSoundView,
 }
 
 impl GameConsoleMusic<'_> {
-  /// `music set` word restoring the schedule.
+  /// Word of `music set` that restores the schedule.
   pub(crate) const AUTO: &'static str = "auto";
 
-  /// Answer while no level is shown.
+  /// Answer while no level shows.
   pub const NO_LEVEL: &'static str = "No level shown: no music plays";
 
   /// Answer before the level's sounds are read.
   pub const NOT_READ: &'static str = "The level's sounds are not read yet";
 
-  /// Runs `music`: the playing track and position, or the wait for the next, and whether a pick or the schedule chose
-  /// it.
+  /// Runs `music`: shows the track and its position, or the wait for the next, and whether it was picked or scheduled.
   pub(crate) fn show(&self) -> ConsoleAnswer {
     match self.read() {
       Ok(music) => ConsoleAnswer::succeed(GameMusicReportText::describe(&music)),
@@ -29,7 +27,7 @@ impl GameConsoleMusic<'_> {
     }
   }
 
-  /// Runs `music list`: the level's tracks, sorted by name.
+  /// Runs `music list`: lists the level's tracks by name.
   pub(crate) fn list(&self) -> ConsoleAnswer {
     match self.read() {
       Ok(music) if music.tracks.is_empty() => ConsoleAnswer::succeed(vec![String::from(GameMusicReportText::NO_MUSIC)]),
@@ -38,8 +36,7 @@ impl GameConsoleMusic<'_> {
     }
   }
 
-  /// Runs `music set <track>|auto`: repeats level track `name`, in any case, from its start until `auto` restores
-  /// the schedule.
+  /// Runs `music set <track>|auto`: repeats the track `name`, in any case, until `auto` restores the schedule.
   pub(crate) fn set(&self, name: &str) -> ConsoleAnswer {
     let music: WorldSoundMusicReport = match self.read() {
       Ok(music) => music,
@@ -65,7 +62,7 @@ impl GameConsoleMusic<'_> {
     }])
   }
 
-  /// Reads the music as last scheduled, or why it cannot.
+  /// Reads the music's last report, or the reason there is none.
   fn read(&self) -> Result<WorldSoundMusicReport, &'static str> {
     let Some(WorldSceneSound { report, .. }) = self.view.report_sound() else {
       return Err(Self::NO_LEVEL);

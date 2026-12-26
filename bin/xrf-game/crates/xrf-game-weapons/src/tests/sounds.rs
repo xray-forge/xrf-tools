@@ -10,7 +10,6 @@ use crate::system::weapons::Weapons;
 use crate::tests::fixtures::{BUCK, FMJ, PUMP, RIFLE};
 use crate::tests::scene::Scene;
 
-/// A scene whose actor holds the rifle drawn with `rounds` of its first ammo, its draw sound taken.
 fn drawn_rifle(rounds: u16) -> Scene {
   let mut scene: Scene = Scene::new();
   let rifle: ObjectId = scene.give(RIFLE);
@@ -83,7 +82,6 @@ fn a_pump_sounds_each_stage_of_its_reload() {
   );
 }
 
-/// One layer playing `file`.
 fn layers(file: &str) -> Vec<WeaponSoundLayer> {
   vec![WeaponSoundLayer {
     files: vec![String::from(file)],
@@ -91,7 +89,6 @@ fn layers(file: &str) -> Vec<WeaponSoundLayer> {
   }]
 }
 
-/// What `sounds` play at `event`; empty where they are silent.
 fn played(sounds: &WeaponSounds, event: WeaponEventKind, kind: WeaponKind, is_player: bool) -> String {
   sounds
     .find_played(event, kind, is_player)

@@ -3,7 +3,7 @@ use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::motion::creature_cycle::CreatureCycle;
 
-/// Which body a creature animates: a stalker its legs, torso and head apart, a monster its whole body.
+/// Kind of an animated body. A stalker animates its legs, torso and head separately, and a monster its whole body.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
 pub enum CreatureKind {
   #[archived(tag = 0)]
@@ -13,32 +13,32 @@ pub enum CreatureKind {
 }
 
 impl CreatureKind {
-  /// A stalker's legs, torso and head motions for each cycle, unarmed and at ease, as `stalker_animation_names.cpp`
-  /// composes them.
+  /// Motions of a stalker's legs, torso and head for each cycle, unarmed and at ease, as X-Ray's
+  /// `stalker_animation_names.cpp` composes them.
   const STALKER_MOTIONS: [[&'static str; 3]; 3] = [
     ["norm_idle_0", "norm_torso_0_idle_0", "head_idle_0"],
     ["norm_walk_fwd_0", "norm_torso_0_walk_0", "head_idle_0"],
     ["norm_run_fwd_0", "norm_torso_0_run_0", "head_idle_0"],
   ];
 
-  /// A monster's whole-body motion for each cycle, the first of each in its stand chain (`eAnimStandIdle` and on).
+  /// Whole-body motion of a monster for each cycle, the first of its stand chain (`eAnimStandIdle` and later).
   const MONSTER_MOTIONS: [[&'static str; 1]; 3] = [["stand_idle_0"], ["stand_walk_fwd_0"], ["stand_run_fwd_0"]];
 
-  /// A stalker's death motion where its section draws none, as one naming no `death_anims` motion, which the engine
-  /// leaves to a ragdoll: the stalker library's own fall.
+  /// Death motion of a stalker whose section names none. X-Ray leaves such a stalker to a ragdoll. This is the fall
+  /// from the stalker library.
   const STALKER_DEATH: &'static str = "norm_death_0";
 
-  /// A monster's death motion, the first of its `eAnimDie` chain (`stand_die_`), which the engine registers but never
-  /// plays.
+  /// Death motion of a monster, the first of its `eAnimDie` chain (`stand_die_`). X-Ray registers it but never plays
+  /// it.
   const MONSTER_DEATH: &'static str = "stand_die_0";
 
-  /// The pose a monster lacking `stand_die_0` falls to: `death_init`, which the engine plays for one spawned dead.
+  /// Pose of a dead monster that lacks `stand_die_0`. X-Ray plays it for a monster that is spawned dead.
   const MONSTER_DEATH_FALLBACK: &'static str = "death_init";
 
-  /// The motions a stalker gets up by from its face, its side and its back.
+  /// Motions by which a stalker gets up from its face, its side and its back.
   const STALKER_GET_UPS: [&'static str; 3] = ["wounded_3_out", "wounded_2_out", "waunded_1_out"];
 
-  /// The motions monsters get up by, each kind's visual holding the one of its own: from lying, sleep and sitting.
+  /// Motions by which monsters get up from lying, sleeping and sitting. Each visual holds only some of them.
   const MONSTER_GET_UPS: [&'static str; 4] = [
     "lie_stand_up_0",
     "sleep_to_stand_0",
@@ -46,7 +46,7 @@ impl CreatureKind {
     "sleep_stand_up_0",
   ];
 
-  /// Returns the motions a creature of this kind gets up by, of which a visual holds some or none.
+  /// Returns the motions by which a creature of this kind gets up. A visual may hold some of them or none.
   pub const fn get_get_ups(self) -> &'static [&'static str] {
     match self {
       Self::Stalker => &Self::STALKER_GET_UPS,
@@ -54,8 +54,8 @@ impl CreatureKind {
     }
   }
 
-  /// Returns the motions a creature of this kind plays for a cycle by speed, each on its own partition: a stalker's
-  /// legs, torso and head, a monster's whole body. None for a cycle that names its own motion.
+  /// Returns the motions of this kind for a cycle by speed, one for each partition. The list is empty for a cycle that
+  /// names its own motion.
   pub const fn get_motions(self, cycle: &CreatureCycle) -> &'static [&'static str] {
     let index: usize = match cycle {
       CreatureCycle::Idle => 0,
@@ -70,7 +70,7 @@ impl CreatureKind {
     }
   }
 
-  /// Returns the death motion a creature of this kind plays where its section draws none.
+  /// Returns the death motion of this kind where the section names none.
   pub const fn get_death_motion(self) -> &'static str {
     match self {
       Self::Stalker => Self::STALKER_DEATH,
@@ -78,7 +78,7 @@ impl CreatureKind {
     }
   }
 
-  /// Returns the motion played in place of a death motion the visual lacks.
+  /// Returns the motion played in place of a death motion that the visual lacks.
   pub const fn get_death_fallback(self) -> &'static str {
     match self {
       Self::Stalker => Self::STALKER_DEATH,
@@ -86,7 +86,7 @@ impl CreatureKind {
     }
   }
 
-  /// Returns the kind of a creature of server class `class`; `None` for anything but a stalker or monster.
+  /// Returns the kind of a creature of server class `class`, or `None` for anything but a stalker or monster.
   pub fn of_class(class: &ClsId) -> Option<Self> {
     match AlifeClass::from_cls_id(class) {
       AlifeClass::SeStalker | AlifeClass::ClearSkySeStalker => Some(Self::Stalker),

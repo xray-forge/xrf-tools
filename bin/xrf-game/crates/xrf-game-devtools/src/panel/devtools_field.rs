@@ -1,8 +1,8 @@
 use crate::panel::devtools_held_input::DevtoolsHeldInput;
 
-/// Panel one-line text field entered with Enter: it shows `value`, or the draft typed into it while focused.
+/// One-line text field of a panel, entered with Enter. While focused it shows the draft typed into it.
 pub(crate) struct DevtoolsField<'a> {
-  /// Key of its draft among the panel's.
+  /// Key of the draft, unique in the panel.
   pub key: &'a str,
   pub value: &'a str,
   /// Width in points.
@@ -10,12 +10,12 @@ pub(crate) struct DevtoolsField<'a> {
 }
 
 impl DevtoolsField<'_> {
-  /// Draws it into `ui`, keeping its draft in `held`. Returns the trimmed value entered with Enter when non-empty and
-  /// changed, as the console line takes values.
+  /// Draws the field into `ui`, keeping its draft in `held`. Returns the trimmed text entered with Enter, when not
+  /// empty and changed.
   pub(crate) fn show(self, ui: &mut egui::Ui, held: &mut DevtoolsHeldInput<String>) -> Option<String> {
     let mut text: String = held.get(self.key).cloned().unwrap_or_else(|| self.value.to_owned());
-    // At least its width, as egui narrows a field to the width offered and a window sized to its content offers no
-    // more than the rest took.
+    // egui would narrow the field to the width offered, which in a window sized to its content is only what the rest
+    // took.
     let field = ui.add(
       egui::TextEdit::singleline(&mut text)
         .font(egui::TextStyle::Monospace)

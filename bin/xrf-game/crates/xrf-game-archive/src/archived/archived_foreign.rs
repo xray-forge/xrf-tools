@@ -29,7 +29,7 @@ impl Archived for Quat {
 }
 
 impl Archived for ClsId {
-  /// Writes its class name, as configs name it.
+  /// Writes the class name as configs spell it.
   fn write<W: StateWriter>(&self, writer: &mut W) {
     writer.write_str(self.get_class_name());
   }

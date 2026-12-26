@@ -3,12 +3,12 @@ use xrf_math::glam::Vec3;
 
 use crate::perception::creature_perception_definition::CreaturePerceptionDefinition;
 
-/// A creature that may hear the tick's sounds.
+/// Creature that may hear the tick's sounds.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Listener<'a> {
   pub(crate) id: ObjectId,
-  /// Where it stands in engine space.
+  /// Position in engine space.
   pub(crate) position: Vec3,
-  /// How it hears, and how much it remembers.
+  /// Hearing and memory limits.
   pub(crate) perception: &'a CreaturePerceptionDefinition,
 }

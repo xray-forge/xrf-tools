@@ -29,25 +29,26 @@ use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::weather::game_weather::GameWeather;
 
-/// What a played console is assembled from: presentation's commands alone, or with what an assembly adds and keeps
-/// beside them, the tools' and their state among them, which a test then reads.
+/// Assembly of a played console: presentation's commands alone, or with the tools' commands and state, which a test can
+/// read.
 pub trait GamePlayedAssembly: Default {
-  /// Creates the console the lines run in.
+  /// Creates the console that runs the lines.
   fn create_console(&self) -> GameConsole;
 }
 
-/// Screenshot a console line asked of play: kind and filing place.
+/// Screenshot a console line requested from play.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct GameScreenshotAskedFixture {
-  /// Picture content.
+  /// Content of the picture.
   pub kind: GameScreenshotKind,
-  /// Filing place.
+  /// Location the file is saved to.
   pub place: GameScreenshotPlace,
 }
 
-/// Console and settings store lent per line, as play holds them, with window input and the main thread's times, plus
-/// the server's game and the weather when a game runs and the run's saves, kept in a directory of the fixture's own, in
-/// a development run unless `is_release`, assembled by `assembly`.
+/// Console with everything play lends each line, assembled by `assembly`.
+///
+/// It lends the settings, window input, main thread times and saves, and the server's game with its weather when one
+/// runs. The run is a development one unless `is_release`, and its saves have their own directory.
 pub struct GamePlayedFixture<A: GamePlayedAssembly> {
   pub store: GameSettingsStore,
   pub console: GameConsole,
@@ -63,7 +64,7 @@ pub struct GamePlayedFixture<A: GamePlayedAssembly> {
 }
 
 impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
-  /// Creates a store over `settings` saving to `files`, and the console with no game running.
+  /// Creates a store over `settings` that saves to `files`, and the console with no game running.
   pub fn new(settings: GameSettings, files: Vec<PathBuf>) -> Self {
     let assembly: A = A::default();
 
@@ -88,7 +89,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     }
   }
 
-  /// Creates the console over the test field stepped by a loop in `session`.
+  /// Creates the console over the test field, stepped by a loop in `session`.
   pub fn running(session: LoopSession<GameState>) -> Self {
     Self {
       server: Self::keep_saves(GameServerFixture::running(session)),
@@ -96,8 +97,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     }
   }
 
-  /// Keeps `server`'s saves in a directory of its own, numbered apart from every other fixture's, so tests
-  /// running at once never meet each other's saves.
+  /// Gives `server`'s saves a numbered directory, so tests running at once never share saves.
   fn keep_saves(server: GameServerFixture) -> GameServerFixture {
     static FIXTURES: AtomicUsize = AtomicUsize::new(0);
 
@@ -109,13 +109,12 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     self.server.saves.as_ref().expect("a played fixture keeps saves")
   }
 
-  /// Writes the save named `name` into the run's saves, as the server fixtures' `write_save` makes one, returning its
-  /// file.
+  /// Writes the save `name` into the run's saves, as the server fixtures' `write_save` does, and returns its file.
   pub fn write_save(&self, name: &str) -> PathBuf {
     write_save(self.get_saves().get_store().get_directory(), name, 1)
   }
 
-  /// Returns the flow stage: a game played, or the menu with none.
+  /// Returns the flow stage: playing, or the menu with no game.
   fn get_flow(&self) -> GameFlowStage {
     if self.server.is_played() {
       GameFlowStage::Playing
@@ -124,7 +123,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     }
   }
 
-  /// Runs `run` on the console with the store, window input and main thread times lent, and the game when one runs.
+  /// Runs `run` on the console with play's state, and the game when one runs.
   fn lend<R>(
     &mut self,
     run: impl for<'a> FnOnce(&'a mut GameConsole, GameConsolePlay<'a>, Option<GameConsoleGame<'a>>) -> R,
@@ -160,12 +159,12 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     )
   }
 
-  /// Runs `line` with the store and game lent, returning its reply.
+  /// Runs `line` and returns its reply.
   pub fn ask(&mut self, line: &str) -> ConsoleReply {
     self.lend(|console, play, game| console.execute(play, game, line))
   }
 
-  /// Runs command `name` with `values` as the bridge calls an exposed command, with the store and game lent.
+  /// Runs command `name` with `values`, as the bridge calls an exposed command.
   pub fn ask_values(&mut self, name: &str, values: &CommandValues) -> ConsoleReply {
     self.lend(|console, play, game| console.execute_values(play, game, name, values))
   }
@@ -175,7 +174,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     self.lend(|console, play, _| console.complete(play, line))
   }
 
-  /// Runs `line`, which answers at once.
+  /// Runs `line`, which must answer at once.
   pub fn run(&mut self, line: &str) -> ConsoleAnswer {
     match self.ask(line) {
       ConsoleReply::Now(answer) => answer,
@@ -183,8 +182,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     }
   }
 
-  /// Answers every screenshot asked since the last call with `answer`, as the writer would, and returns the screenshot
-  /// kinds and places asked.
+  /// Answers every screenshot requested since the last call with `answer`, and returns the requests.
   pub fn answer_asks(
     &mut self,
     answer: impl Fn(GameScreenshotKind) -> GameScreenshotAnswer,
@@ -201,8 +199,9 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
       .collect()
   }
 
-  /// Polls `reply` until answered, as play does each frame, meanwhile answering each load whose save was read
-  /// (`GameServerFixture::answer_loads`); fails after the server fixtures' [`WAIT`].
+  /// Polls `reply` until it is answered, answering each load whose save was read (`GameServerFixture::answer_loads`).
+  ///
+  /// It fails after the server fixtures' [`WAIT`].
   pub fn wait_line(&self, reply: &mut ConsoleReply) -> ConsoleAnswer {
     let deadline: Instant = Instant::now() + WAIT;
 

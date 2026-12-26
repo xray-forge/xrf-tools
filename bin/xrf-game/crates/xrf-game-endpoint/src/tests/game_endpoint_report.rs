@@ -59,7 +59,7 @@ fn forgets_a_request_once_answered_and_every_one_when_the_bridge_leaves() {
 
   assert_eq!(report.count_taken(), 1);
 
-  // An answer to a request no longer awaited, as after a leave, changes nothing.
+  // An answer to a request that no longer waits, as after a leave, changes nothing.
   report.leave();
   report.answer(&GameResponse::fail("3", "the game ended before it answered"), now);
 

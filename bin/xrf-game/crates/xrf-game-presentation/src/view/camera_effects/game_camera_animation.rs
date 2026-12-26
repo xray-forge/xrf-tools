@@ -8,14 +8,14 @@ use xrf_math::glam::Vec3;
 
 use crate::view::camera_effects::game_camera_shake::GameCameraShake;
 
-/// Camera animation playing once over the view at a fixed strength (`CAnimatorCamLerpEffectorConst`), as a move
-/// effect does.
+/// Camera animation played once over the view at a fixed strength, as a move effect does
+/// (`CAnimatorCamLerpEffectorConst`).
 #[derive(Clone, Debug)]
 pub(crate) struct GameCameraAnimation {
   animation: Arc<AnmFile>,
-  /// Seconds it has played.
+  /// Seconds played so far.
   played: f32,
-  /// Share of the animation shown, from none to all of it.
+  /// Share of the animation applied, from 0 to 1.
   strength: f32,
 }
 
@@ -28,18 +28,20 @@ impl GameCameraAnimation {
     }
   }
 
-  /// Plays it `seconds` on.
+  /// Advances it by `seconds`.
   pub(crate) fn advance(&mut self, seconds: f32) {
     self.played += seconds;
   }
 
-  /// Returns whether it has played out, holding its last frame no longer (`CObjectAnimator::GetLength`).
+  /// Returns whether the animation has ended; its last frame is not held (`CObjectAnimator::GetLength`).
   pub(crate) fn is_over(&self) -> bool {
     self.played >= self.animation.get_duration_seconds()
   }
 
-  /// Returns `camera` moved by the animation where it has played to: its position along the camera's axes and its
-  /// rotation as the object animator hands it to `setXYZi`, both at its strength.
+  /// Returns `camera` moved and turned by the animation's current frame at its strength.
+  ///
+  /// The position is along the camera's axes, and the rotation follows the order the object animator passes to
+  /// `setXYZi`.
   pub(crate) fn apply(&self, camera: &MovementCamera) -> MovementCamera {
     let time: f32 = self
       .animation

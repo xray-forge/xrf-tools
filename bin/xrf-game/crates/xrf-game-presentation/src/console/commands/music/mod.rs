@@ -1,5 +1,4 @@
-//! The music group, `music` showing what plays and its verbs listing the level's tracks and picking one, declared,
-//! and its registrar.
+//! Music command group: `music`, `music list` and `music set`, and their registrar.
 
 pub(crate) mod game_music_command;
 pub(crate) mod game_music_commands;

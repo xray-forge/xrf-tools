@@ -1,5 +1,4 @@
-//! Creatures' bodies over the systems that move them: where their bones stand by motion or by fall, and what a fall is
-//! lent of the game's state.
+//! Creature bodies: bone poses by motion or fall, and the state a fall borrows.
 
 pub(crate) mod creature_poser;
 pub(crate) mod fallen_poses;

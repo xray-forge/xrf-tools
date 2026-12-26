@@ -14,7 +14,7 @@ use crate::system::effect_event::EffectEvent;
 use crate::system::effects::Effects;
 use crate::system::effects_context::EffectsContext;
 
-/// What Call of Pripyat's food and medicine put on, trimmed to what the tests use, with an effect of each policy.
+/// Effects of Call of Pripyat's food and medicine, reduced to what the tests use, and an effect for each policy.
 pub(crate) const EFFECTS: &str = "\
 [effect.bread]
 changes.1.attribute = satiety
@@ -69,7 +69,7 @@ modifiers.1.magnitude = 5
 stacking.policy = extend_duration
 ";
 
-/// Reads the effects of `text`, a definition file, with each issue as a line.
+/// Reads the effects of `text`, a definition file, and returns them with each issue as a line.
 pub(crate) fn read(text: &str) -> (EffectDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
     files: vec![DefinitionSource {
@@ -82,7 +82,7 @@ pub(crate) fn read(text: &str) -> (EffectDefinitions, Vec<String>) {
   (definitions, loader.finish().iter().map(ToString::to_string).collect())
 }
 
-/// The definitions of `EFFECTS`.
+/// Returns the definitions of `EFFECTS`.
 pub(crate) fn definitions() -> EffectDefinitions {
   let (definitions, issues): (EffectDefinitions, Vec<String>) = read(EFFECTS);
 
@@ -91,7 +91,7 @@ pub(crate) fn definitions() -> EffectDefinitions {
   definitions
 }
 
-/// `EFFECTS` and the world's rows they write, with the events told and the changes left to other systems.
+/// World rows of the effects, with the events and the changes left to other systems.
 pub(crate) struct Scene {
   pub definitions: EffectDefinitions,
   pub registry: AttributeRegistry,
@@ -115,7 +115,7 @@ impl Default for Scene {
 }
 
 impl Scene {
-  /// Puts the effects `names` on `target` at `tick`, returning the changes they left to other systems.
+  /// Puts the effects `names` on `target` at `tick`, and returns the changes left to other systems.
   pub(crate) fn put_on(&mut self, target: ObjectId, names: &[&str], tick: u64) -> Vec<CreatureAttributeChange> {
     let effects: Vec<EffectId> = names
       .iter()
@@ -134,12 +134,12 @@ impl Scene {
     std::mem::take(&mut self.changes)
   }
 
-  /// Steps effects from `tick` by `step` of real time.
+  /// Steps the effects from `tick` by `step` of real time.
   pub(crate) fn step(&mut self, tick: u64, step: Duration) {
     Effects::step(&LoopTime { tick, step }, self.context(tick));
   }
 
-  /// Returns `target`'s current attribute values.
+  /// Returns the current attribute values of `target`.
   pub(crate) fn values(&self, target: ObjectId) -> AttributeValues<'_> {
     AttributeValues::new(&self.registry, self.attributes.get(target))
   }

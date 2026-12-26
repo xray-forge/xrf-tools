@@ -1,4 +1,4 @@
-/// Settings group by the first path segment, so each game part applies only changes it reads.
+/// Settings group, named by the first path segment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum GameSettingsGroup {
   /// Per-frame rendering (`render.`).
@@ -7,7 +7,7 @@ pub enum GameSettingsGroup {
   View,
   /// Scene resolution and upscaling (`upscaling.`).
   Upscaling,
-  /// How the world plays (`world.`).
+  /// World reactions (`world.`).
   World,
   /// Window (`window.`), applied only when it opens.
   Window,
@@ -15,11 +15,11 @@ pub enum GameSettingsGroup {
   Input,
   /// Audio volumes (`audio.`).
   Audio,
-  /// The player's screens (`interface.`), read as each is built.
+  /// Player's screens (`interface.`), read as each is built.
   Interface,
-  /// Level streaming (`streaming.`): which levels beside the one played are kept loaded.
+  /// Level preloading (`streaming.`).
   Streaming,
-  /// The app cache (`cache.`), read only as the game starts.
+  /// App cache (`cache.`), read only as the game starts.
   Cache,
 }
 

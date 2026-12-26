@@ -1,9 +1,9 @@
-/// One definition file an import writes.
+/// Definition file written by an import.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DefinitionImportFile {
-  /// Its path under a tree's `definitions`, `/` between its parts.
+  /// Path under a tree's `definitions`, with `/` separators.
   pub path: String,
   pub text: String,
-  /// How many definitions it holds.
+  /// Number of definitions in the file.
   pub definitions: usize,
 }

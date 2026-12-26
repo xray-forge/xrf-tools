@@ -7,7 +7,7 @@ use crate::console::commands::inventory::game_inventory_commands::GameInventoryC
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `inventory take` takes: the item, and the owner taking it.
+/// Arguments of `inventory take`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryTakeArguments {
   /// The item's id, as find or inventory shows it
@@ -16,8 +16,8 @@ pub(crate) struct GameInventoryTakeArguments {
   pub(crate) owner: Option<u64>,
 }
 
-/// `inventory take <item> [owner]`, a verb of the inventory group: has an owner take an item through the loop,
-/// recorded and refused during replays.
+/// `inventory take <item> [owner]`: makes an owner take an item. Goes through the loop, so it is recorded, and refused
+/// during replays.
 pub(crate) struct GameInventoryTakeCommand;
 
 impl CommandDeclaration for GameInventoryTakeCommand {

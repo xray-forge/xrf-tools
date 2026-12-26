@@ -13,28 +13,27 @@ use crate::read::paths::game_creature_path::GameCreaturePath;
 use crate::read::paths::game_creature_path_state::GameCreaturePathState;
 use crate::read::paths::game_creature_paths_report::GameCreaturePathsReport;
 
-/// Creature paths read: every creature sent somewhere counted by how it gets on, and up to `rows` of them nearest the
-/// player with their ways. It walks the paths once.
+/// Read of the creatures on their way to a goal: counts by state, and up to `rows` nearest the player with their ways.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct GameCreaturePathsRead {
   pub rows: usize,
 }
 
 impl GameCreaturePathsRead {
-  /// The panel's read.
+  /// Read of the panel.
   pub const PANEL: Self = Self {
     rows: GameAlifeRead::PANEL.rows,
   };
 
-  /// The drawing's read, whose ways are looked at from afar.
+  /// Read of the drawn overlay, with the most rows, as its ways are seen from afar.
   pub const DRAWN: Self = Self {
     rows: GameAlifeRead::MOST_ROWS as usize,
   };
 
-  /// Gap in metres to another within which that one stands beside a creature.
+  /// Maximum gap in metres between two bodies that stand beside each other.
   const BESIDE_GAP: f32 = 0.5;
 
-  /// Finds how a creature on `path` that `request` moves gets on at `tick`.
+  /// Finds the state of a creature on `path`, moved by `request`, at `tick`.
   fn find_state(path: &PathFollower, request: Option<MoveRequest>, tick: u64) -> GameCreaturePathState {
     if request == Some(MoveRequest::Hold) {
       return GameCreaturePathState::Held;
@@ -49,7 +48,7 @@ impl GameCreaturePathsRead {
     }
   }
 
-  /// Finds who stands nearest to creature `id`'s body at `position`, a step from it at most.
+  /// Finds the nearest creature to `id`'s body at `position`, within `BESIDE_GAP`.
   fn find_beside(state: &GameState, id: ObjectId, position: Vec3) -> Option<ObjectId> {
     let body: &CrowdBody = state.level.crowd.get(id)?;
     let measure = |other: &CrowdBody| (other.position - position).with_y(0.0).length() - other.radius;
@@ -63,7 +62,7 @@ impl GameCreaturePathsRead {
       .map(|other| other.id)
   }
 
-  /// Reads the path of the creature `near` names at `time`.
+  /// Reads the path of creature `near` at `time`.
   fn read_path(state: &GameState, near: GameAlifeNear, time: &LoopTime) -> Option<GameCreaturePath> {
     let GameAlifeNear { id, squared } = near;
     let record: &ObjectRecord = state.world.objects.get_records().get(id)?;
@@ -127,7 +126,7 @@ impl GameRead for GameCreaturePathsRead {
     let state: &GameState = stepper.get_state();
     let time: &LoopTime = stepper.get_time();
     let navigation: &NavigationStores = &state.world.stores.navigation;
-    // Without a record of the player nothing is nearer than anything, so ids order the list.
+    // Without a player record every distance is 0, so ids order the list.
     let from: Option<Vec3> = state
       .world
       .objects

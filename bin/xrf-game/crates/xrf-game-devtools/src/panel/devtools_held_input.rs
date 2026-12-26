@@ -1,21 +1,23 @@
-/// The input a panel's user is giving, dragged or typed and not entered yet, keyed by the control it is given to, which
-/// shows it instead of the host's value. Only a control drawn holding it keeps it for the next build, so it never
-/// outlives its control: shut away in a closed section or gone, one is drawn from the host's value again.
+/// Input being dragged or typed but not entered yet, by the key of its control, which shows it instead of the game's
+/// value.
+///
+/// A control must hold it again in each build. One that is not drawn, as in a closed section, loses it and later shows
+/// the game's value again.
 #[derive(Debug, Default)]
 pub(crate) struct DevtoolsHeldInput<T> {
-  /// What the last build held, which this one's controls show.
+  /// Input held in the last build, which this build's controls show.
   last: Option<KeyedInput<T>>,
-  /// What this build holds, for the next one's.
+  /// Input held in this build, for the next one.
   next: Option<KeyedInput<T>>,
 }
 
 impl<T> DevtoolsHeldInput<T> {
-  /// Begins a panel's build: what the last one held is shown, and dropped unless it is held again.
+  /// Begins a panel's build: the last build's input is shown, and dropped unless a control holds it again.
   pub(crate) fn begin_build(&mut self) {
     self.last = self.next.take();
   }
 
-  /// Returns the input the control of `key` was holding in the last build.
+  /// Returns the input that the control of `key` held in the last build.
   pub(crate) fn get(&self, key: &str) -> Option<&T> {
     self
       .last
@@ -33,7 +35,7 @@ impl<T> DevtoolsHeldInput<T> {
   }
 }
 
-/// An input and the key of the control it is given to.
+/// Input with the key of its control.
 #[derive(Debug)]
 struct KeyedInput<T> {
   key: String,

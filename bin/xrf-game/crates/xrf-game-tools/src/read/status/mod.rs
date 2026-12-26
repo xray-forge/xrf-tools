@@ -1,5 +1,4 @@
-//! The status read as agents read it: where play stands, the loop's state with what presentation shows, and the
-//! readout's measurements.
+//! Status read as agents receive it: the flow, the loop's state, what presentation shows, and measurements.
 
 pub(crate) mod game_level_reading;
 pub(crate) mod game_memory_reading;

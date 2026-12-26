@@ -2,18 +2,18 @@ use serde::Serialize;
 use xrf_game_config::ConfigReader;
 use xrf_game_contract::HitKind;
 
-/// How an exploding section's blast wave hits (`CExplosive::Load`).
+/// Blast wave of an exploding section (`CExplosive::Load`).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct BlastConfig {
-  /// Metres it reaches (`blast_r`).
+  /// Reach in metres (`blast_r`).
   pub radius: f32,
-  /// Hit power at its centre (`blast`).
+  /// Hit power at the centre (`blast`).
   pub power: f32,
-  /// Impulse in N·s at its centre (`blast_impulse`).
+  /// Impulse in N·s at the centre (`blast_impulse`).
   pub impulse: f32,
-  /// How much more it throws up than away, a length added to a unit one (`up_throw_factor`).
+  /// Upward length added to the unit direction away from the blast (`up_throw_factor`).
   pub up_throw: f32,
-  /// What its hits are (`hit_type_blast`).
+  /// Kind of its hits (`hit_type_blast`).
   pub kind: HitKind,
 }
 
@@ -22,8 +22,8 @@ impl BlastConfig {
 
   const KIND_KEY: &'static str = "hit_type_blast";
 
-  /// Reads how `section` blasts; `None` for one that reaches nowhere, as a smoke grenade, or names no kind of hit,
-  /// which is its issue.
+  /// Reads the blast of `section`, or `None` when `blast_r` is not above 0, as for a smoke grenade, or when the hit
+  /// kind is unknown, which is an issue.
   pub(crate) fn read(section: &mut ConfigReader<'_, '_>) -> Option<Self> {
     let radius: f32 = section.read(Self::RADIUS_KEY).filter(|radius| *radius > 0.0)?;
     let name: String = section.require(Self::KIND_KEY)?;

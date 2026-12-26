@@ -1,4 +1,4 @@
-//! Holds that a spawn creates nothing it cannot build.
+//! A spawn that cannot be built creates nothing.
 
 use xrf_game_loop::{LoopOutcome, LoopState};
 
@@ -10,7 +10,6 @@ use crate::state::game_spawn_error::GameSpawnError;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
-// The fixture's game reads no tree, so it has no section to spawn from, and refuses without creating an object.
 #[test]
 fn refuses_a_spawn_with_no_configs_to_read_its_section_from() {
   let mut state: GameState = state();

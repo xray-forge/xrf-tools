@@ -1,30 +1,31 @@
 use serde::{Deserialize, Serialize};
 
-/// A-Life and level data tools can draw into the view, switched by `draw` and the View menu, off at start and never
-/// saved. `draw` takes it by the name serde reads it by, `get_name`'s.
+/// A-Life and level data the tools can draw into the view, off at start and never saved.
+///
+/// `draw` and the View menu switch each kind; `draw` names it by the serde name that [`Self::get_name`] returns.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum GameDrawKind {
-  /// Squad points on the shown level, with lines to their assigned smart terrains.
+  /// Squads on the shown level, with lines to their assigned smart terrains.
   Squads,
-  /// Smart terrain posts on the shown level.
+  /// Smart terrains on the shown level, as posts.
   Smarts,
-  /// Online and offline distances around the actor's record and the objects switching by them.
+  /// Online and offline distances around the actor's record, and the objects that switch by them.
   Switch,
-  /// Game graph vertices and edges on the shown level.
+  /// Vertices and edges of the game graph on the shown level.
   Graph,
-  /// Smart terrain, restrictor, anomaly and level changer volumes.
+  /// Volumes of smart terrains, restrictors, anomalies and level changers.
   Volumes,
-  /// Ladders of the shown level: their boxes and the side each is climbed from.
+  /// Ladders of the shown level: their boxes and climbing sides.
   Ladders,
-  /// Ways of the creatures sent somewhere, coloured by how they get on.
+  /// Paths of creatures sent somewhere, coloured by progress.
   Paths,
-  /// Bodies of creatures off their feet, coloured by what they do.
+  /// Bodies of creatures off their feet, coloured by state.
   Falls,
 }
 
 impl GameDrawKind {
-  /// Every kind in console and View menu order; adding one here lists it everywhere.
+  /// Every kind in console and View menu order.
   pub(crate) const ALL: [Self; 8] = [
     Self::Squads,
     Self::Smarts,
@@ -36,7 +37,7 @@ impl GameDrawKind {
     Self::Falls,
   ];
 
-  /// Returns the name `draw` takes and the status read writes.
+  /// Returns the name in `draw` and the status read.
   pub(crate) fn get_name(self) -> &'static str {
     match self {
       Self::Squads => "squads",
@@ -50,7 +51,7 @@ impl GameDrawKind {
     }
   }
 
-  /// Returns the View menu title.
+  /// Returns the title for the View menu.
   pub(crate) fn get_title(self) -> &'static str {
     match self {
       Self::Squads => "Squads",
@@ -64,7 +65,7 @@ impl GameDrawKind {
     }
   }
 
-  /// Describes what it draws and its colours, as `draw` lists it.
+  /// Describes the drawing and its colours for `draw`.
   pub(crate) fn describe(self) -> &'static str {
     match self {
       Self::Squads => {

@@ -1,10 +1,8 @@
 use crate::console::devtools_console::DevtoolsConsole;
 use crate::console::line::devtools_suggestion::DevtoolsSuggestion;
 
-/// Lines the typed console completes and suggests from.
 const LINES: [&str; 3] = ["settings list", "settings save", "status"];
 
-/// Console typed into beside a button the keyboard could move to, its lines answered between builds as the game does.
 #[derive(Default)]
 struct Typed {
   context: egui::Context,
@@ -12,7 +10,6 @@ struct Typed {
 }
 
 impl Typed {
-  /// Creates the console opened and drawn, its line holding the keyboard.
   fn new() -> Self {
     let mut typed: Self = Self::default();
 
@@ -21,7 +18,6 @@ impl Typed {
     typed
   }
 
-  /// Builds one frame with `events`, then answers the line asked completed and the one typed.
   fn build(&mut self, events: Vec<egui::Event>) {
     let console: &mut DevtoolsConsole = &mut self.console;
     let input: egui::RawInput = egui::RawInput {
@@ -47,7 +43,6 @@ impl Typed {
     }
   }
 
-  /// Types `text`, then presses each of `keys` in a frame of its own.
   fn enter(&mut self, text: &str, keys: &[egui::Key]) {
     if !text.is_empty() {
       self.build(vec![egui::Event::Text(text.to_owned())]);
@@ -58,7 +53,6 @@ impl Typed {
     }
   }
 
-  /// Presses `key` under `modifiers` in a frame of its own, then draws the next.
   fn press(&mut self, key: egui::Key, modifiers: egui::Modifiers) {
     self.build(vec![egui::Event::Key {
       key,
@@ -70,14 +64,12 @@ impl Typed {
     self.build(Vec::new());
   }
 
-  /// Returns the line as it would run, entering it.
   fn run(&mut self) -> String {
     self.enter("", &[egui::Key::Enter]);
 
     self.console.take_entered().join("; ")
   }
 
-  /// Returns `line` as far as every line starting with it goes on alike.
   fn complete(line: &str) -> String {
     let mut found = LINES.into_iter().filter(|it| it.starts_with(line));
     let first: &str = found.next().unwrap_or(line);
@@ -93,7 +85,6 @@ impl Typed {
     first[..shared].to_owned()
   }
 
-  /// Returns the lines starting with `line`, none for an empty one.
   fn suggest(line: &str) -> Vec<DevtoolsSuggestion> {
     LINES
       .into_iter()
@@ -107,12 +98,10 @@ impl Typed {
   }
 }
 
-/// Returns the id of a panel field drawn beside the console.
 fn get_field_id() -> egui::Id {
   egui::Id::unique("panel_field")
 }
 
-/// Runs one frame of `console` in `context`, then `add_beside` as a panel would; texture changes are dropped.
 fn run(context: &egui::Context, console: &mut DevtoolsConsole, mut add_beside: impl FnMut(&mut egui::Ui)) {
   let mut output: egui::FullOutput = context.run_ui(egui::RawInput::default(), |ui| {
     console.show(ui);
@@ -122,14 +111,12 @@ fn run(context: &egui::Context, console: &mut DevtoolsConsole, mut add_beside: i
   output.textures_delta.clear();
 }
 
-/// Draws the panel field.
 fn add_field(ui: &mut egui::Ui) {
   let mut text: String = String::from("2048");
 
   ui.add(egui::TextEdit::singleline(&mut text).id(get_field_id()));
 }
 
-/// Returns whether the panel field has the keyboard.
 fn has_field_keyboard(context: &egui::Context) -> bool {
   context.memory(|memory| memory.has_focus(get_field_id()))
 }
@@ -167,7 +154,7 @@ fn walks_the_lines_entered_with_up_and_down_and_types_on_where_it_stands() {
 fn completes_with_tab_as_far_as_the_lines_agree_then_goes_round_them_and_enter_runs_the_one_shown() {
   let mut typed: Typed = Typed::new();
 
-  // The same again: nothing of one completion is left in the way of the next.
+  // Again: one completion leaves nothing that changes the next.
   for _ in 0..3 {
     typed.enter("se", &[egui::Key::Tab, egui::Key::Tab]);
 
@@ -280,7 +267,7 @@ fn leaves_the_keyboard_with_a_panels_field_and_takes_it_back_once_the_field_is_g
 
   assert!(!has_field_keyboard(&context), "the line has the keyboard first");
 
-  // As a click on it gives it the keyboard.
+  // A click on the field focuses it the same way.
   run(&context, &mut console, |ui| {
     add_field(ui);
     ui.memory_mut(|memory| memory.request_focus(get_field_id()));
@@ -296,7 +283,7 @@ fn leaves_the_keyboard_with_a_panels_field_and_takes_it_back_once_the_field_is_g
     "the line leaves it there while the field is drawn"
   );
 
-  // A field no longer drawn, its section shut, loses the keyboard to egui, and the line takes it back.
+  // egui takes the keyboard from a field that is no longer drawn, and the line takes it back.
   run(&context, &mut console, |_| {});
   run(&context, &mut console, |_| {});
 

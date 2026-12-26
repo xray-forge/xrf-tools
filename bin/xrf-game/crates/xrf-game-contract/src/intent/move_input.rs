@@ -4,27 +4,26 @@ use xrf_math::glam::Vec3;
 use crate::intent::movement_input_kind::MovementInputKind;
 use crate::intent::movement_input_state::MovementInputState;
 
-/// How a controller asks its body to move: by keys the body's own rules turn into motion, as a player does, or at a
-/// velocity worked out already, as an AI does (Unreal Mover `EMoveInputType`).
+/// Movement input to a body: keys for a player, or a velocity for an AI.
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub enum MoveInput {
-  /// The movement keys held and toggles pressed.
+  /// Movement keys held and toggles pressed, which the body's own rules turn into motion.
   #[archived(tag = 0)]
   Keys(MovementInputState),
-  /// Engine-space velocity along the ground in metres a second.
+  /// Velocity along the ground in engine space, in metres a second.
   #[archived(tag = 1)]
   Velocity(Vec3),
 }
 
 impl Default for MoveInput {
-  /// No key held.
+  /// Returns input with no key held.
   fn default() -> Self {
     Self::Keys(MovementInputState::default())
   }
 }
 
 impl MoveInput {
-  /// Returns the keys held; none for a controller asking a velocity.
+  /// Returns the keys held, or none for a velocity.
   pub fn get_keys(&self) -> MovementInputState {
     match self {
       Self::Keys(keys) => *keys,
@@ -32,7 +31,7 @@ impl MoveInput {
     }
   }
 
-  /// Returns the velocity asked; zero for a controller holding keys, which only its body's rules make one.
+  /// Returns the velocity, or zero for keys, which only the body's rules turn into one.
   pub fn get_velocity(&self) -> Vec3 {
     match self {
       Self::Keys(_) => Vec3::ZERO,
@@ -40,7 +39,7 @@ impl MoveInput {
     }
   }
 
-  /// Applies `kind` to the keys held, a velocity asked giving way to them.
+  /// Applies `kind` to the keys held, replacing a velocity with keys.
   pub fn apply(&mut self, kind: MovementInputKind) {
     let mut keys: MovementInputState = self.get_keys();
 

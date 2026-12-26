@@ -36,70 +36,68 @@ use crate::spawn::game_start_parts::GameStartParts;
 use crate::spawn::game_supplies::GameSupplies;
 use crate::time::game_clock::GameClock;
 
-/// New game start read from the tree spawn and the run's configs while the level opens: spawn objects and the player,
-/// the game graph and patrols, A-Life's settings, resolved hooks, start graph level, every level's ladders, and player,
-/// sound, bullet, creature, attribute and effect configs.
+/// Start of a new game, read from the tree spawn and the run's configs while the level opens.
 pub struct GameStart {
   pub objects: ObjectRegistry,
   pub(crate) player: ObjectId,
-  /// The spawn's game graph, shared with the level loader and the game's static data.
+  /// Game graph of the spawn, shared with the level loader and the game's static data.
   pub graph: Arc<GameGraph>,
-  /// The spawn's patrol paths by name.
+  /// Patrol paths of the spawn.
   pub(crate) patrols: GamePatrols,
-  /// A-Life's settings from `[alife]`.
+  /// A-Life settings from `[alife]`.
   pub(crate) alife: AlifeSettings,
   /// Day clock from `[alife]`.
   pub(crate) clock: GameClock,
   pub(crate) hooks: ResolvedHooks,
-  /// The level the actor stands on, which the game starts on.
+  /// Level the actor stands on, where the game starts.
   pub(crate) level: String,
   pub(crate) graph_level: Option<u8>,
-  /// Every level's ladders, shared with the levels the game moves to.
+  /// Ladders of every level, shared with the levels entered later.
   pub ladders: Arc<GameLadders>,
   pub(crate) player_config: GamePlayerConfig,
   /// Collide sound volumes from `[sound]`.
   pub(crate) material_sounds: MaterialSoundsConfig,
-  /// What bullets fly by, from `[bullet_manager]`.
+  /// Bullet settings from `[bullet_manager]`.
   pub(crate) ballistics: BallisticsConfig,
-  /// How each exploding section blasts.
+  /// Blast settings by explosive section.
   pub(crate) blasts: BlastConfigs,
-  /// Every creature the tree defines.
+  /// Creatures the tree defines.
   pub(crate) creatures: GameCreatures,
-  /// What every creature section gives its hits.
+  /// Hit settings of every creature section.
   pub(crate) health: HealthConfigs,
-  /// The attributes creatures have.
+  /// Attributes creatures have.
   pub(crate) attributes: AttributeRegistry,
-  /// Every effect the tree defines.
+  /// Effects the tree defines.
   pub(crate) effects: EffectDefinitions,
-  /// The speeds each walking creature section's cycles are chosen by, from its locomotion.
+  /// Walking and running speeds of each walking creature section, by which its motions are chosen.
   pub(crate) gaits: CreatureGaits,
-  /// The death motions each walking creature section draws from.
+  /// Death motions of each walking creature section.
   pub(crate) death_motions: CreatureDeathMotions,
-  /// How owners carry, from `[inventory]`.
+  /// Carrying rules from `[inventory]`.
   pub(crate) inventory: InventoryConfig,
-  /// Every item section as the inventory reads it.
+  /// Item definitions by section.
   pub(crate) items: Arc<ItemDefinitions>,
-  /// How each firearm fires.
+  /// Weapon definitions by section.
   pub(crate) weapons: Arc<WeaponDefinitions>,
-  /// Every owner's inventory, empty of places until owners come online, with the supplies stalkers and traders are
-  /// made with.
+  /// Inventories, holding the supplies of stalkers and traders. Places stay empty until the owners come online.
   pub(crate) inventory_stores: InventoryStores,
-  /// Death loot's rules from `managers\drop_manager.ltx`.
+  /// Death loot rules from `managers\drop_manager.ltx`.
   pub(crate) death_loot: DeathLootConfig,
-  /// Body release's rules from `managers\release_body_manager.ltx`.
+  /// Body release rules from `managers\release_body_manager.ltx`.
   pub(crate) body_release: BodyReleaseConfig,
-  /// Every object's custom data, for rules reading it after the start.
+  /// Custom data of every object, for rules that read it in play.
   pub(crate) custom_data: GameCustomData,
-  /// Every specific character and profile, for creatures made in play and dead stalkers' communities.
+  /// Specific characters and profiles, for creatures made in play and the communities of dead stalkers.
   pub(crate) characters: Arc<Characters>,
-  /// The engine whose rules characters are picked by.
+  /// Engine whose rules pick the characters.
   pub(crate) engine: XrayEngine,
 }
 
 impl GameStart {
-  /// Reads what a new game starts with besides player movement from `parts`: spawn objects and the player, the spawn's
-  /// graph and patrols, simulation start squads from the simulation configs, which no step reads after the start, and
-  /// A-Life's settings from `[alife]`. The game starts on the actor's level.
+  /// Reads the start of a new game on the actor's level from `parts`.
+  ///
+  /// Traders pick their characters and get their supplies, and the start squads are created from the simulation
+  /// configs, which nothing reads after the start. Config issues are logged.
   ///
   /// # Errors
   ///
@@ -199,7 +197,8 @@ impl GameStart {
       placed, graph, patrols, ..
     } = spawn;
 
-    // Nothing reads the spawn's placed objects past the simulation read, so they go before the start squads are made.
+    // Nothing reads the placed objects after the simulation configs, so they are dropped before the start squads are
+    // created.
     drop(placed);
 
     let graph: Arc<GameGraph> = Arc::new(graph);
@@ -217,7 +216,7 @@ impl GameStart {
       seed,
     };
     let picked: Instant = Instant::now();
-    // The spawn's traders are registered before the start squads are made, each picking as it is and then supplied, as
+    // The spawn's traders come before the start squads, each picking a character and then supplied, as
     // `CALifeSimulatorBase::create` calls `spawn_supplies` on each spawn object.
     let spawn_issues: Vec<String> = picker.pick_all(&mut objects);
     let (spawn_made, spawn_supply_issues): (usize, Vec<String>) = supplies.give(
@@ -251,7 +250,7 @@ impl GameStart {
 
     let created: Instant = Instant::now();
     let mut start_made: usize = 0;
-    // Each start member is supplied as it is created, so its items take the ids after it, as `create_npc`'s do.
+    // Each member is supplied as it is created, so its items take the ids after it, as in `create_npc`.
     let report: SimulationStartReport = SimulationStart {
       config: &simulation,
       graph: &graph,
@@ -333,18 +332,16 @@ impl GameStart {
     })
   }
 
-  /// Resolves every hook the game calls from the scripts loaded, each system's default where no script replaces it.
-  /// No script runtime loads scripts yet, so every hook holds its default.
+  /// Resolves every hook the game calls. No script runtime loads scripts yet, so every hook is its system's default.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a script function no hook of its shape takes.
+  /// Returns an invalid error for a script function that fits no hook.
   pub(crate) fn create_hooks() -> XrfResult<ResolvedHooks> {
     ResolvedHooks::resolve(&ScriptModule::default())
   }
 
-  /// Reads the simulation configs from `configs` for `spawn`'s levels and smart terrains, logging what they hold and
-  /// their issues.
+  /// Reads the simulation configs for the levels and smart terrains of `spawn`, logging their counts and issues.
   fn read_simulation(configs: &dyn ConfigSource, spawn: &GameSpawn) -> SimulationConfig {
     let started: Instant = Instant::now();
     let levels: Vec<String> = spawn
@@ -376,7 +373,7 @@ impl GameStart {
     simulation
   }
 
-  /// Returns the gait of every creature section `locomotion` walks: its walking and running speeds.
+  /// Returns the walking and running speeds of every creature section in `locomotion`.
   fn read_gaits(locomotion: &BTreeMap<String, LocomotionSettings>) -> CreatureGaits {
     CreatureGaits::new(
       locomotion
@@ -394,7 +391,7 @@ impl GameStart {
     )
   }
 
-  /// Returns the death motions each creature section `locomotion` walks names, from its `random_death_animations`.
+  /// Returns the death motions of each creature section in `locomotion`, from its `random_death_animations`.
   fn read_death_motions(
     system: &ConfigFile,
     locomotion: &BTreeMap<String, LocomotionSettings>,

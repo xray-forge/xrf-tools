@@ -1,4 +1,4 @@
-//! What an import writes, as the game loads it.
+//! Loading of imported definitions as the game does it.
 
 use xrf_game_behaviour::{
   AttackReach, CreatureAttackDefinition, CreatureHearing, CreaturePerceptionDefinition, CreatureStaggerDefinition,
@@ -19,7 +19,6 @@ use xrf_weapon::WeaponAddons;
 
 use crate::import::definition_import::DefinitionImport;
 
-/// A drug doing everything a consumable's section can say, and an item sharing a booster with it.
 const SYSTEM: &str = "\
 [panacea]
 class = S_FOOD
@@ -58,7 +57,6 @@ boost_time = 5
 boost_health_restore = 0.2
 ";
 
-/// Reads the definitions of `files` for the sections of `system`, answering each issue as it is shown.
 fn read(files: Vec<DefinitionSource>, system: Option<&ConfigFile>) -> (GameDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer { files }]);
   let definitions: GameDefinitions = GameDefinitions::read(&mut loader, system);
@@ -66,7 +64,6 @@ fn read(files: Vec<DefinitionSource>, system: Option<&ConfigFile>) -> (GameDefin
   (definitions, loader.finish().iter().map(ToString::to_string).collect())
 }
 
-/// Imports `system` and reads what is written.
 fn import(system: &str) -> (DefinitionImport, GameDefinitions, Vec<String>) {
   let config: ConfigFile = ConfigFile::parse("system.ltx", system).expect("the configs");
   let import: DefinitionImport = DefinitionImport::read(config.get_ltx()).expect("imported");
@@ -96,7 +93,7 @@ fn reads_everything_an_import_writes_with_no_issue() {
   let find = |name: &str| definitions.effects.find(name).expect("an effect");
 
   assert!(import.notes.is_empty() && issues.is_empty(), "{issues:?}");
-  // One made at once, and one for each of X-Ray's 17 boosters.
+  // One immediate effect, and one for each of X-Ray's 17 boosters.
   assert_eq!(usage("panacea").effects.len(), 18);
   assert_eq!(definitions.effects.len(), 19);
   assert_eq!(usage("well").uses, ItemUses::Unlimited);
@@ -108,7 +105,6 @@ fn reads_everything_an_import_writes_with_no_issue() {
   );
 }
 
-/// A shotgun saying everything a firearm's section can of how it fires, and a round of a dotted name.
 const SHOTGUN: &str = "\
 [wpn_spas12]
 class = WP_ASHTG
@@ -288,7 +284,7 @@ fn reads_every_field_of_a_firearm_and_a_round_an_import_writes() {
     import.notes
   );
   assert_eq!(shotgun.sounds.player.reload_jammed[0].files, ["reload_misfire_actor"]);
-  // Everything is written away from its default, so a field spelt wrong in the import is a warning above.
+  // Every value differs from its default, so a misspelled field of the import shows as a warning above.
   assert_eq!(shotgun.recoil.relax_speed, 5.0);
   assert_eq!(shotgun.zoom_recoil.step_horizontal, Some(1.0));
   assert_eq!(
@@ -315,7 +311,6 @@ fn reads_every_field_of_a_firearm_and_a_round_an_import_writes() {
   );
 }
 
-/// An outfit and a helmet saying everything their sections can of what they protect from.
 const ARMORS: &str = "\
 [stalker_outfit]
 class = E_STLK
@@ -372,7 +367,6 @@ fn reads_every_field_of_armour_an_import_writes() {
   );
 }
 
-/// The sections creatures name for how they take hits.
 const CREATURE_PARTS: &str = "\
 [immunities]
 burn_immunity = 0.2
@@ -394,7 +388,6 @@ skin_armor = 0.5
 hit_fraction_monster = 0.3
 ";
 
-/// Everything a creature's section can say of how it takes hits.
 const CREATURE_KEYS: &str = "\
 immunities_sect = immunities
 damage = actor_damage

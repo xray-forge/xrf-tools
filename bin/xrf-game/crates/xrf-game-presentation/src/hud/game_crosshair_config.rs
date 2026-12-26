@@ -1,15 +1,16 @@
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 use xrf_math::glam::Vec4;
 
-/// Crosshair settings from `[hud_cursor]` (`CHUDCrosshair::Load`): arm length and the bounds of the gap a firearm's
-/// dispersion opens, as shares of the screen's width, and the colour. Defaults stand in for missing or invalid keys.
+/// Crosshair settings from `[hud_cursor]` (`CHUDCrosshair::Load`), with lengths as shares of the screen's width.
+///
+/// Missing or invalid keys keep the defaults.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameCrosshairConfig {
   /// Arm length (`cross_length`).
   pub(crate) length: f32,
-  /// Narrowest gap (`min_radius`).
+  /// Base gap, and the lowest value of the dispersion's gap added to it (`min_radius`).
   pub(crate) min_radius: f32,
-  /// Widest gap (`max_radius`).
+  /// Highest value of the dispersion's gap (`max_radius`).
   pub(crate) max_radius: f32,
   /// Red, green, blue and alpha from 0 to 1 (`cross_color`).
   pub(crate) color: Vec4,
@@ -30,16 +31,17 @@ impl GameCrosshairConfig {
   /// Section holding the crosshair (`HUD_CURSOR_SECTION`).
   pub(crate) const SECTION: &'static str = "hud_cursor";
 
-  /// Reads the crosshair from `system`'s `[hud_cursor]`; a missing section is an issue in `issues` and keeps the
-  /// defaults, as does each missing or invalid key.
+  /// Reads the crosshair from `system`'s `[hud_cursor]`.
+  ///
+  /// A missing section, or a missing or invalid key, is added to `issues` and keeps the defaults.
   pub(crate) fn of_system(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
     system
       .require_section(Self::SECTION, issues)
       .map_or_else(Self::default, |mut section| Self::read(&mut section))
   }
 
-  /// Reads the crosshair from its section. Missing or invalid keys are issues and keep the defaults, as X-Ray reads
-  /// each unconditioned.
+  /// Reads the crosshair from its section. Missing or invalid keys are issues and keep the defaults, since X-Ray
+  /// requires every key.
   pub(crate) fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();
 
@@ -51,9 +53,10 @@ impl GameCrosshairConfig {
     }
   }
 
-  /// Returns the gap the crosshair shows for `dispersion` radians seen through a lens whose half width has
-  /// `half_width_tangent`, as `CHUDCrosshair::SetDispersion` projects it: X-Ray's narrowest gap plus the dispersion's
-  /// own, `sin(dispersion)` across the half width, clamped low first and high second as its `clamp` does.
+  /// Returns the gap for a `dispersion` in radians, seen through a lens whose half width has `half_width_tangent`.
+  ///
+  /// As in `CHUDCrosshair::SetDispersion`, it is `min_radius` plus `sin(dispersion)` across the half width. The second
+  /// term is clamped to the minimum first and to the maximum after, as X-Ray's `clamp` does.
   pub(crate) fn get_radius(&self, dispersion: f32, half_width_tangent: f32) -> f32 {
     let target: f32 = dispersion.sin().abs() / (2.0 * half_width_tangent);
     let clamped: f32 = if target < self.min_radius {

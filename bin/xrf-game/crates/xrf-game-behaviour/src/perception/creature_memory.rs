@@ -2,16 +2,18 @@ use xrf_game_archive::Archived;
 
 use crate::perception::stimulus::Stimulus;
 
-/// What a creature remembers of those it met: one stimulus a subject and sense, the oldest first.
+/// Memory of a creature: one stimulus for each subject and sense, the oldest first.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct CreatureMemory {
   pub stimuli: Vec<Stimulus>,
 }
 
 impl CreatureMemory {
-  /// Remembers `stimulus`, no older than any remembered, in place of what its subject left by the same sense, unless
-  /// that is of the same tick and no weaker. Senses sharing a cap (`Sense::shares_cap`) and holding `cap` stimuli,
-  /// `cap` at least one, lose their oldest to a new one.
+  /// Remembers `stimulus`, which must be no older than any remembered.
+  ///
+  /// It replaces the stimulus of the same subject and sense, unless that one is of the same tick and at least as
+  /// strong. A new one drops the oldest among the senses that share its cap (`Sense::shares_cap`) once they hold `cap`
+  /// stimuli. `cap` is at least one.
   pub(crate) fn remember(&mut self, stimulus: Stimulus, cap: usize) {
     if let Some(index) = self
       .stimuli

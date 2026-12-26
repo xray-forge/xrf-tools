@@ -4,8 +4,9 @@ use xrf_game_overlay::OverlayImage;
 use xrf_random::{RandomAddress, RandomStream};
 use xrf_vfs::XraySearch;
 
-/// Loading picture picked as X-Ray's `IGame_Persistent::Level_Set` does: a random `intro\intro_<level>_N`, else
-/// `intro\intro_<level>`, else `intro\intro_no_start_picture`, else none.
+/// Picks a level's loading picture as X-Ray's `IGame_Persistent::Level_Set` does.
+///
+/// It is a random `intro\intro_<level>_N`, else `intro\intro_<level>`, else `intro\intro_no_start_picture`, else none.
 pub(crate) struct GameLoadingPicture;
 
 impl GameLoadingPicture {
@@ -17,8 +18,8 @@ impl GameLoadingPicture {
 
   const RANDOM_DOMAIN: u64 = RandomAddress::domain("game.loading.image");
 
-  /// Reads `level`'s picture from `search`, choosing among several by `seed`; `None`, logged, when missing or
-  /// undecodable.
+  /// Reads `level`'s picture from `search`, choosing among several by `seed`, or logs and returns `None` when it is
+  /// missing or does not decode.
   pub(crate) fn read(search: &XraySearch, level: &str, seed: u64) -> Option<OverlayImage> {
     let path: String = Self::pick(search, level, seed)?;
 
@@ -32,7 +33,7 @@ impl GameLoadingPicture {
     }
   }
 
-  /// Picks the picture path: a random numbered one, else the level's own, else the fallback.
+  /// Picks the path of the picture.
   fn pick(search: &XraySearch, level: &str, seed: u64) -> Option<String> {
     let numbered = |number: u64| format!("{}{level}_{number}.dds", Self::DIRECTORY);
     let count: u64 = (1..)

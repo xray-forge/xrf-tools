@@ -5,16 +5,16 @@ use xrf_weapon::{WEAPON_ADDON_KINDS, WeaponAddon, WeaponAddonKind, WeaponAddonSl
 
 use crate::definition::weapon_addon_slot_definition::WeaponAddonSlotDefinition;
 
-/// The addons a weapon takes.
+/// Addons of a weapon.
 #[derive(Clone, Debug, Default, Definition, PartialEq)]
 pub struct WeaponAddonsDefinition {
-  /// Its place for a scope.
+  /// Slot for a scope.
   pub scope: WeaponAddonSlotDefinition,
-  /// Its place for a silencer.
+  /// Slot for a silencer.
   pub silencer: WeaponAddonSlotDefinition,
-  /// Its place for a grenade launcher under the barrel.
+  /// Slot for a grenade launcher under the barrel.
   pub grenade_launcher: WeaponAddonSlotDefinition,
-  /// Whether a scope draws as a model of its own, rather than as a part of the weapon's.
+  /// Whether a scope is drawn as a separate model rather than as a part of the weapon's.
   #[field(default = false)]
   pub is_scope_own_model: bool,
 }
@@ -28,7 +28,7 @@ impl WeaponAddonsDefinition {
     }
   }
 
-  /// Returns the addons as the weapon is dressed by them, each item under the section `sections` says it is for.
+  /// Returns the addons with each item resolved to its config section through `sections`.
   pub fn to_addons(&self, sections: &SectionNames) -> WeaponAddons {
     WeaponAddons {
       slots: WEAPON_ADDON_KINDS

@@ -2,8 +2,9 @@ use std::time::{Duration, Instant};
 
 use crate::memory::game_process_memory::GameProcessMemory;
 
-/// Process memory for the readout, graphics panel and control reads, read at most once a period on the main thread
-/// during developer builds. A failed read is kept as `None`, shown as a dash and logged once per run.
+/// Process memory for the readout, graphics panel and control reads, read at most once a period on the main thread.
+///
+/// A failed read is kept as `None`, shown as a dash, and logged once per run.
 #[derive(Debug, Default)]
 pub(crate) struct GameMemoryWatch {
   /// Last read time; `None` before the first.
@@ -18,7 +19,7 @@ impl GameMemoryWatch {
   /// Minimum gap between reads.
   pub(crate) const PERIOD: Duration = Duration::from_secs(1);
 
-  /// Reads memory through `read` at `now` when a period passed or none was made; otherwise keeps the last.
+  /// Reads memory through `read` when a period has passed at `now` or none was made; otherwise keeps the last.
   pub(crate) fn read_if_due(&mut self, now: Instant, read: impl FnOnce() -> Result<GameProcessMemory, String>) {
     if self
       .read_at

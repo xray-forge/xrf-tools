@@ -7,7 +7,7 @@ use crate::console::game_tools_line::GameToolsLine;
 use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_draw_kind::GameDrawKind;
 
-/// What `draw` takes: what to draw and whether, switched with none.
+/// Arguments of `draw`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameDrawArguments {
   /// What to draw; every kind listed with its colours with none
@@ -17,17 +17,18 @@ pub(crate) struct GameDrawArguments {
   pub(crate) switch: Option<bool>,
 }
 
-/// `draw [kind] [on|off]`: lists what the view can draw of A-Life and the level, or draws one, kept with the tools'
-/// open panels (`GamePanels`). It belongs to presentation: never saved, recorded or sent to the
-/// loop, and works without a game, while paused and during replays. The View menu runs it as lines.
+/// `draw [kind] [on|off]`: lists what the tools can draw of A-Life and the level, or switches one kind.
+///
+/// It changes only the tools' `GamePanels`: never saved, recorded or sent to the loop. It works without a game, while
+/// paused and during replays.
 pub(crate) struct GameDrawCommand;
 
 impl GameDrawCommand {
-  /// The line drawing `kind` where `is_drawn`, else stopping it.
+  /// Creates the line that draws `kind` when `is_drawn`, else stops drawing it.
   ///
   /// # Errors
   ///
-  /// Refuses what its declaration refuses, which no kind and switch are.
+  /// Refuses arguments outside the declaration, which no kind and switch are.
   pub(crate) fn create_switch_line(kind: GameDrawKind, is_drawn: bool) -> Result<String, CommandRefusal> {
     Self::create_line(&GameDrawArguments {
       kind: Some(kind),
@@ -35,7 +36,7 @@ impl GameDrawCommand {
     })
   }
 
-  /// Lists the kinds with `arguments` naming none, else sets or switches the one named.
+  /// Sets or toggles the kind `arguments` name, or lists the kinds when they name none.
   fn switch(panels: &mut GamePanels, arguments: GameDrawArguments) -> ConsoleAnswer {
     let Some(kind) = arguments.kind else {
       return match arguments.switch {
@@ -50,7 +51,7 @@ impl GameDrawCommand {
     ConsoleAnswer::succeed(vec![Self::describe(panels, kind)])
   }
 
-  /// Returns one line per kind: name, drawn state and colours.
+  /// Lists the kinds, one line each: name, drawn state and colours.
   fn list(panels: &GamePanels) -> Vec<String> {
     GameDrawKind::ALL
       .into_iter()
@@ -58,12 +59,12 @@ impl GameDrawCommand {
       .collect()
   }
 
-  /// Describes `kind` with its drawn state as the line setting it, as `draw squads on`.
+  /// Formats `kind` with its drawn state as the line that sets it, such as `draw squads on`.
   fn describe(panels: &GamePanels, kind: GameDrawKind) -> String {
     Self::create_switch_line(kind, panels.get_drawn().contains(&kind)).unwrap_or_else(|refusal| refusal.to_string())
   }
 
-  /// Returns the kind names for refusals.
+  /// Returns the kind names, for refusals.
   fn get_names() -> String {
     GameDrawKind::ALL
       .into_iter()

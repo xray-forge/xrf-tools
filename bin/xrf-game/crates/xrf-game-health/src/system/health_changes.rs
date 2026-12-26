@@ -8,10 +8,11 @@ use crate::system::health::Health;
 use crate::wound::creature_wounds::CreatureWounds;
 
 impl Health<'_> {
-  /// Takes each of `changes` to health and wounds, the attributes health keeps, on its living creature at `tick`:
-  /// health joins `losses` as a regain or a loss, applied with the tick's other changes (`ChangeHealth`), and wounds
-  /// close at once by its size (`ChangeBleeding`, `CWound::Incarnation`), a creature whose wounds all closed forgotten.
-  /// The dead take none, as `UpdateCondition` leaves them alone; changes to other attributes are their keepers'.
+  /// Applies the health and wound changes of `changes` to living creatures. Changes to other attributes are left to
+  /// their owners.
+  ///
+  /// A change of health joins `losses` and applies with the tick's other changes (`ChangeHealth`). A change of wounds
+  /// closes them at once by its size (`ChangeBleeding`, `CWound::Incarnation`).
   pub(crate) fn take_changes(
     configs: &HealthConfigs,
     wounds: &mut Store<CreatureWounds, Online>,
@@ -35,7 +36,7 @@ impl Health<'_> {
     }
   }
 
-  /// Closes each kind of each of creature `id`'s wounds by `size` at `tick`, forgetting it once all closed.
+  /// Closes every wound of creature `id` by `size` at `tick`, and removes its row once all are closed.
   fn close_by(
     configs: &HealthConfigs,
     wounds: &mut Store<CreatureWounds, Online>,

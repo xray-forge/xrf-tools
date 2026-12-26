@@ -6,22 +6,23 @@ use crate::part::overlay_image::OverlayImage;
 use crate::part::overlay_image_lease::OverlayImageLease;
 use crate::part::overlay_image_loader::OverlayImageLoader;
 
-/// The overlay's images, which any screen shows by URI with `egui::Image::new(uri)`, as egui's image loaders take
-/// them: whoever holds an image leases it under a URI of its own, egui uploads it once on its first build, and the
-/// lease let go frees its texture. The host owns the one store of its context; screens see only URIs.
+/// Images of the overlay, which any screen shows by URI with `egui::Image::new(uri)`.
+///
+/// Each lease has a separate URI. egui uploads the image on its first build and frees its texture when the lease is
+/// dropped.
 #[derive(Clone)]
 pub struct OverlayImages {
   context: egui::Context,
   loader: Arc<OverlayImageLoader>,
-  /// The number the next lease's URI ends in, so no two leases share one, nor does a lease its texture from before.
+  /// Number that ends the next URI, so no two leases share a URI or an old texture.
   next: Arc<AtomicU64>,
 }
 
 impl OverlayImages {
-  /// Scheme of the URIs the images are served at.
+  /// Scheme of the served URIs.
   pub const SCHEME: &'static str = "overlay://";
 
-  /// Creates the store of `context`, installing its loader there.
+  /// Creates the store of `context` and installs its loader there.
   pub fn new(context: &egui::Context) -> Self {
     let loader: Arc<OverlayImageLoader> = Arc::new(OverlayImageLoader::default());
 
@@ -34,8 +35,9 @@ impl OverlayImages {
     }
   }
 
-  /// Serves `image` under a new URI naming `name` until the lease returned is let go; `None` when its pixels do not
-  /// fill its size.
+  /// Serves `image` under a new URI containing `name` until the returned lease is dropped.
+  ///
+  /// Returns `None` when the pixels do not match the size.
   pub fn lease(&self, name: &str, image: &OverlayImage) -> Option<OverlayImageLease> {
     let size: [usize; 2] = [image.width as usize, image.height as usize];
 
@@ -53,12 +55,12 @@ impl OverlayImages {
     Some(OverlayImageLease::new(uri, self.clone()))
   }
 
-  /// Returns how many images are leased.
+  /// Returns the number of leased images.
   pub fn count(&self) -> usize {
     self.loader.count()
   }
 
-  /// Serves nothing at `uri` and frees its texture, as its lease is let go.
+  /// Stops serving `uri` and frees its texture, when its lease is dropped.
   pub(crate) fn release(&self, uri: &str) {
     self.loader.remove(uri);
     self.context.forget_image(uri);

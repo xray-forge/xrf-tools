@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use clap::Args;
 
-/// What `export-definition-docs <directory>` takes: where the files go. It reads no tree.
+/// Arguments of `export-definition-docs <directory>`, which reads no tree.
 #[derive(Clone, Debug, PartialEq, Eq, Args)]
 pub struct GameExportDefinitionDocsArguments {
   /// Directory the files are written to, over any of the same names: `index.md`, a page for each kind, and

@@ -13,38 +13,38 @@ use crate::material::material_sound_table::MaterialSoundTable;
 use crate::material::material_sounds_config::MaterialSoundsConfig;
 use crate::material::material_sounds_context::MaterialSoundsContext;
 
-/// The sounds objects make meeting materials, chosen in the loop so a replay chooses alike and scripts may change them:
-/// a step plays one of the pair's step sounds, never the last again (`material_sound::play_next`), the last kept in the
-/// world's rows. X-Ray leaves the jump and the landing to scripts; the defaults here sound a jump as a running step and
-/// a landing as a step, a hard one at full weight with the pair's collide sound by X-Ray's impact volume. Each kind's
-/// hook point gets the default cues and returns those to play.
+/// Sounds of objects that meet materials, chosen in the loop so a replay chooses the same and scripts can change them.
+///
+/// A step plays one of the pair's step sounds, never the last one again (`material_sound::play_next`). X-Ray leaves
+/// jumps and landings to scripts. Here a jump and a soft landing sound as a running step by default, and a hard landing
+/// as a sprinting step with a collide sound at X-Ray's impact volume.
 #[derive(Debug)]
 pub struct MaterialSounds;
 
 impl MaterialSounds {
-  /// Step power a jump pushes off with, a running step's.
+  /// Step power of a jump, that of a running step.
   pub const JUMP_POWER: f32 = 0.9;
 
-  /// Contact speed in m/s over which a landing is hard, as X-Ray's landing state takes it (`mcLanding`).
+  /// Contact speed in m/s above which a landing is hard, as in X-Ray's landing state (`mcLanding`).
   pub const HARD_LANDING_SPEED: f32 = 4.0;
 
-  /// Step power of a soft landing, a running step's.
+  /// Step power of a soft landing, that of a running step.
   pub const SOFT_LANDING_POWER: f32 = 0.9;
 
-  /// Step power of a hard landing, a sprinting step's.
+  /// Step power of a hard landing, that of a sprinting step.
   pub const HARD_LANDING_POWER: f32 = 1.3;
 
-  /// Metres above the feet a sound plays at (`CStepManager::material_sound::play_next`).
+  /// Height above the feet at which a sound plays, in metres (`CStepManager::material_sound::play_next`).
   pub const SOUND_HEIGHT: f32 = 0.5;
 
-  /// Contact speed X-Ray's character impact volume counts from and the span it spreads over
+  /// Span over which X-Ray scales the impact volume of a character's contact speed
   /// (`CharacterEffectPars::vel_cret_sound`, `sqrt(mass_limit) * default_l_limit`).
   const IMPACT_SPAN: f32 = 100.0 * 150.0 - 20.0;
 
-  /// Kind of the draws choosing a contact's sounds, one stream a contact.
+  /// Random domain of a contact's sounds, with one stream for each contact.
   const RANDOM_DOMAIN: u64 = RandomAddress::domain("sound.material");
 
-  /// Chooses each contact's cues in order, passes them through the kind's hook and hands on what it returns.
+  /// Chooses the cues of each contact in order and emits what the hook of its kind returns.
   pub fn step(time: &LoopTime, context: MaterialSoundsContext<'_>) {
     let MaterialSoundsContext {
       table,
@@ -65,8 +65,7 @@ impl MaterialSounds {
     }
   }
 
-  /// Returns the default cues of `contact` by `table` and `config`'s volumes, drawing from `random` and keeping the
-  /// step sound played in `last_steps` at `tick`.
+  /// Returns the default cues of `contact` and records its step sound in `last_steps` at `tick`.
   fn choose(
     table: &MaterialSoundTable,
     config: &MaterialSoundsConfig,
@@ -118,8 +117,10 @@ impl MaterialSounds {
     cues
   }
 
-  /// Picks the step sound `contact`'s object makes on its material from `set`: any at first or on another material,
-  /// then any but the last in `last_steps`, which keeps the pick at `tick`; `None` without a material or a step sound.
+  /// Chooses a step sound of `set` for `contact` and records it in `last_steps` at `tick`.
+  ///
+  /// It is never the last one on the same material, when there are others. Returns `None` without a material or step
+  /// sounds.
   fn pick_step(
     contact: &MaterialContact,
     set: &MaterialSoundSet,

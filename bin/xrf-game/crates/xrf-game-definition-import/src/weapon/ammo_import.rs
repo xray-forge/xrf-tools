@@ -6,14 +6,14 @@ use xrf_spawn::AlifeClass;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_sections::ObjectSections;
 
-/// The rounds of a tree's ammo sections, as `CCartridge::Load` reads them.
+/// Import of a tree's ammo sections, read as `CCartridge::Load` does.
 pub(crate) struct AmmoImport;
 
 impl AmmoImport {
-  /// The file rounds are written to, under a tree's `definitions`.
+  /// File for ammo, under a tree's `definitions`.
   const PATH: &'static str = "weapons/ammo.ltx";
 
-  /// Each factor's field and the key it is read from.
+  /// Field of each factor and the key it is read from.
   const FACTORS: [(&'static str, &'static str); 7] = [
     ("distance_factor", "k_dist"),
     ("dispersion_factor", "k_disp"),

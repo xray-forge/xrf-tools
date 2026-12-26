@@ -6,7 +6,7 @@ use xrf_game_definition::DefinitionLoader;
 
 use crate::definition::armor_definition::ArmorDefinition;
 
-/// Every outfit and helmet a game knows, read once with its definitions, by the section objects made of it name.
+/// Outfits and helmets of a game by section, read once with its definitions.
 #[derive(Clone, Debug, Default, Serialize)]
 #[serde(transparent)]
 pub struct ArmorDefinitions {
@@ -14,9 +14,9 @@ pub struct ArmorDefinitions {
 }
 
 impl ArmorDefinitions {
-  /// Reads every armour of `loader`, put under the sections `sections` says they are for.
+  /// Reads every armour of `loader`. `sections` gives the sections of the items.
   ///
-  /// A plate over no bone is a failure, as is a bone under two plates.
+  /// Reports a failure for a plate over no bone, and for a bone under two plates.
   pub fn read(loader: &mut DefinitionLoader, sections: &SectionNames) -> Self {
     let armors: BTreeMap<String, ArmorDefinition> = loader.read::<ArmorDefinition>();
 
@@ -33,12 +33,12 @@ impl ArmorDefinitions {
     }
   }
 
-  /// The armour of `section`; `None` for a section that is no outfit or helmet.
+  /// Returns the armour of `section`, or `None` for a section that is no outfit or helmet.
   pub fn get(&self, section: &str) -> Option<&ArmorDefinition> {
     self.armors.get(section)
   }
 
-  /// Every armour's section.
+  /// Returns the section of every armour.
   pub fn list_sections(&self) -> impl Iterator<Item = &str> {
     self.armors.keys().map(String::as_str)
   }

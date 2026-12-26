@@ -1,12 +1,12 @@
 use xrf_game_archive::Archived;
 
-/// How a body's fall goes, in seconds.
+/// Progress of a body's fall, in seconds.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct KnockdownFall {
-  /// For how long it has hardly moved: long enough and it lies.
+  /// Time the body has hardly moved. It lies once this is long enough.
   pub calm: f32,
-  /// For how long it has touched anything: one that never comes to rest is laid down.
+  /// Total time the body has touched anything. One that never comes to rest is laid down by this.
   pub grounded: f32,
-  /// Whether it touches nothing.
+  /// Whether the body touches nothing.
   pub is_airborne: bool,
 }

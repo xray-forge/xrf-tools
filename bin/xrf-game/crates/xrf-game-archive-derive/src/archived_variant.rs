@@ -5,19 +5,18 @@ use syn::{Error, LitInt, LitStr, Variant};
 
 use crate::archived_payload::ArchivedPayload;
 
-/// One variant of an archived enum: its name, which a save writes, its fixed tag, which the digest takes, and what it
-/// carries.
+/// Variant of an archived enum: a save writes its name, and the digest its fixed tag.
 pub(crate) struct ArchivedVariant {
   ident: Ident,
   name: String,
   pub(crate) tag: u8,
   payload: ArchivedPayload,
-  /// Names it had in older saves, `#[archived(renamed_from = "old")]`, read as its own.
+  /// Names in older saves, from `#[archived(renamed_from = "old")]`.
   renamed_from: Vec<String>,
 }
 
 impl ArchivedVariant {
-  /// Reads `variant`, whose `#[archived(tag = N)]` is required: the digest never depends on declaration order.
+  /// Reads `variant`, which must have `#[archived(tag = N)]` so the digest never depends on declaration order.
   pub(crate) fn read(variant: &Variant) -> syn::Result<Self> {
     let mut tag: Option<u8> = None;
     let mut renamed_from: Vec<String> = Vec::new();
@@ -70,7 +69,7 @@ impl ArchivedVariant {
     &self.ident
   }
 
-  /// The match arm writing this variant into `writer`.
+  /// Expands the match arm that writes this variant into `writer`.
   pub(crate) fn expand_write(&self) -> TokenStream {
     let ident: &Ident = &self.ident;
     let name: &str = &self.name;
@@ -87,7 +86,7 @@ impl ArchivedVariant {
     }
   }
 
-  /// The match arm reading this variant's payload from `reader`, for `owner`.
+  /// Expands the match arm that reads this variant's payload from `reader`, for the type `owner`.
   pub(crate) fn expand_read(&self, owner: &str) -> TokenStream {
     let ident: &Ident = &self.ident;
     let name: &str = &self.name;

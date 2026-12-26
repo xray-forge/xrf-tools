@@ -1,27 +1,27 @@
 use xrf_game_definition::Definition;
 
-/// What is different of a weapon's recoil down the sights: what is left out is as from the hip.
+/// View recoil while aiming. A value left out is the same as from the hip.
 #[derive(Clone, Debug, Default, Definition, PartialEq)]
 pub struct WeaponZoomRecoilDefinition {
-  /// How fast the view sinks back.
+  /// Speed the view sinks back at.
   #[field(min = 0, unit = "degrees a second")]
   pub relax_speed: Option<f32>,
-  /// How far a shot climbs.
+  /// Climb of a shot.
   #[field(unit = "degrees")]
   pub dispersion: Option<f32>,
-  /// How much further each later shot of a pull climbs.
+  /// Climb added for each later shot of a pull.
   #[field(unit = "degrees")]
   pub dispersion_increment: Option<f32>,
-  /// The share of a climb always taken, the rest drawn at random.
+  /// Share of a climb always taken. The rest is drawn at random.
   #[field(min = 0)]
   pub dispersion_fraction: Option<f32>,
-  /// How far shots climb in all.
+  /// Greatest climb of all shots together.
   #[field(min = 0, unit = "degrees")]
   pub max_vertical: Option<f32>,
-  /// How far they swing to either side in all.
+  /// Greatest swing to either side of all shots together.
   #[field(min = 0, unit = "degrees")]
   pub max_horizontal: Option<f32>,
-  /// How far a shot swings to either side at the most climb.
+  /// Swing of a shot to either side at the greatest climb.
   #[field(unit = "degrees")]
   pub step_horizontal: Option<f32>,
 }

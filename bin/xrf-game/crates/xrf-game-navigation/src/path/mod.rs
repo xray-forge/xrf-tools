@@ -1,4 +1,4 @@
-//! Path layer: a creature's way to its goal, how it is kept from tick to tick and how it is followed.
+//! Path layer: a creature's way to its goal, how it is kept between ticks and followed.
 
 pub(crate) mod leg_request;
 pub(crate) mod path_agent;

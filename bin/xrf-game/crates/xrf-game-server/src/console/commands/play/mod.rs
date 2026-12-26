@@ -1,5 +1,4 @@
-//! Play's commands: starting a game and stopping it, quitting, travelling to another level or preloading one, where
-//! the game stands and its hook points, and the play registrar.
+//! Console commands for the whole game: start, stop, quit, travel, preload, status and hook points.
 
 pub(crate) mod game_hooks_command;
 pub(crate) mod game_play_commands;

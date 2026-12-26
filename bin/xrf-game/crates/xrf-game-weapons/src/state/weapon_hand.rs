@@ -5,44 +5,44 @@ use crate::state::weapon_motion_play::WeaponMotionPlay;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
 use crate::state::weapon_state::WeaponState;
 
-/// The firearm the player has drawn and what it is doing, as `CWeaponMagazined` and `CWeaponShotgun` keep it between
-/// frames.
+/// Firearm a holder has drawn and its current action, as X-Ray's `CWeaponMagazined` and `CWeaponShotgun` keep it
+/// between frames.
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub struct WeaponHand {
   #[archived(required)]
   pub item: ObjectId,
-  /// The weapon's section, which names its config.
+  /// Section of the weapon, which names its config.
   pub section: String,
   #[archived(required)]
   pub state: WeaponState,
   pub motion: Option<WeaponMotionPlay>,
-  /// Busy with a motion that takes no other action (`SetPending`).
+  /// Whether a motion blocks every other action (`SetPending`).
   pub is_pending: bool,
-  /// Aiming down the sights (`m_zoom_params.m_bIsZoomModeNow`).
+  /// Whether the holder aims down the sights (`m_zoom_params.m_bIsZoomModeNow`).
   pub is_zoomed: bool,
-  /// The trigger held (`bWorking`).
+  /// Whether the trigger is held (`bWorking`).
   pub is_working: bool,
-  /// A queue's first shot still owed though the trigger was let go (`m_bFireSingleShot`).
+  /// Whether the first shot of a pull is still due after the trigger was released (`m_bFireSingleShot`).
   pub is_single_shot: bool,
-  /// Seconds until the next shot may go; below zero it may (`fShotTimeCounter`).
+  /// Seconds until the next shot may go. Below zero it may go now (`fShotTimeCounter`).
   pub shot_timer: f32,
   /// Shots of the current pull (`m_iShotNum`).
   pub shots: u32,
-  /// The reload still owes the magazine its fill (`m_needReload`).
+  /// Whether the reload has yet to fill the magazine (`m_needReload`).
   pub needs_reload: bool,
-  /// The ammo type the next reload loads (`m_set_next_ammoType_on_reload`).
+  /// Ammo type the next reload loads (`m_set_next_ammoType_on_reload`).
   pub next_ammo_type: Option<u8>,
-  /// A misfire reload that only clears the jam (`bClearJamOnly`).
+  /// Whether the reload only clears a jam (`bClearJamOnly`).
   pub is_clearing_jam: bool,
   pub reload_stage: WeaponReloadStage,
-  /// A shotgun's reload began on an empty tube (`BeginReloadWasEmpty`).
+  /// Whether a shotgun's reload began on an empty tube (`BeginReloadWasEmpty`).
   pub was_empty: bool,
-  /// The pending mode switch turns forward (`m_nextFireMode`).
+  /// Whether the pending mode switch goes forward (`m_nextFireMode`).
   pub is_next_mode: bool,
 }
 
 impl WeaponHand {
-  /// A weapon just taken in hand, about to show.
+  /// Creates the state of a weapon just taken in hand, before it is shown.
   pub fn new(item: ObjectId, section: String) -> Self {
     Self {
       item,

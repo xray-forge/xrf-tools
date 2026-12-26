@@ -1,5 +1,4 @@
-//! Holds what moves a creature through the tick's whole step: the strongest of its patrol, its formation and the hit it
-//! takes moves it, what it attacks turns it apart from its way, all of it goes on over a save, and a death ends it.
+//! A creature's strongest source moves it through the whole tick, across a save and until its death.
 
 use xrf_game_behaviour::{CreatureMemory, HitReaction, Sense, Stimulus};
 use xrf_game_contract::{CreatureIntent, MovementAction};
@@ -16,10 +15,9 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// Ticks a creature reacts to a hit for.
 const REACTION_TICKS: u64 = (HitReaction::DURATION.as_millis() / STEP.as_millis()) as u64;
 
-/// Creates the patrol state's walker on its patrol, half a second along it.
+/// Half a second along its patrol.
 fn walking() -> SyncTestStepper {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(patrol_state);
 
@@ -29,7 +27,6 @@ fn walking() -> SyncTestStepper {
   stepper
 }
 
-/// Has the walker remember a hit of the last tick by someone who stood at `striker`.
 fn strike(stepper: &mut SyncTestStepper, striker: Vec3) {
   stepper.edit(|state, tick| {
     state.world.stores.memories.insert(
@@ -48,12 +45,10 @@ fn strike(stepper: &mut SyncTestStepper, striker: Vec3) {
   });
 }
 
-/// Stalker the walker is told to attack, standing at the field's start.
 fn target_id() -> ObjectId {
   ObjectId::of_index(0)
 }
 
-/// Tells the walker to attack `target`, or to stop with none.
 fn attack(target: Option<ObjectId>) -> GameCommand {
   GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
     attacker: walker_id().get_raw(),
@@ -203,7 +198,7 @@ fn a_death_ends_what_moved_a_creature_and_leaves_it_where_it_fell() {
 
 #[test]
 fn a_creature_has_a_mover_while_it_is_online() {
-  // Too far off along the field for A-Life to bring it online itself.
+  // Too far along the field for A-Life to bring it online.
   let member: ObjectId = ObjectId::of_index(40);
   let mut stepper: SyncTestStepper = SyncTestStepper::new(patrol_state);
   let mode = |stepper: &SyncTestStepper| stepper.get_state().world.stores.movers.get(member).map(Mover::get_mode);

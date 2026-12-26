@@ -3,8 +3,9 @@ use std::path::Path;
 
 use crate::bridge::log::game_logs::GameLogs;
 
-/// Position where an earlier log read stopped: the log file name and the offset after the last whole line. Agents pass
-/// it back as `after` to read only newer records; written `<file>@<offset>` and kept as given.
+/// Position where an earlier log read stopped, written `<file>@<offset>`.
+///
+/// Agents pass it back as `after` to read only newer records.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct GameLogMark {
   /// Bare log file name.

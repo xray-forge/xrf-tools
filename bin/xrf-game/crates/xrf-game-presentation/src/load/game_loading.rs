@@ -10,44 +10,42 @@ use crate::load::game_loading_cut::GameLoadingCut;
 use crate::load::game_loading_end::GameLoadingEnd;
 use crate::render::game_view::GameView;
 
-/// One load of the server's as play shows it: its progress and the view's own stages, with the loading view over the
-/// level until every stage ends and player input held. The main thread holds one per load (new game, saved game, a save
-/// put in place or level travel), releasing the server's hold of it once it ends, and follows the view's stages here
-/// after the server's: the renderer's first frame and streaming, which ends once the level is ready and the view drew
-/// the load's own cut whole (`GameLoadingCut`, `RenderSettleReport`), so the level shows no frame of the place before.
-/// While the view is hidden, no frame is drawn to settle it, and nobody sees one: the load ends once the level is ready
-/// and its cut declared, and the first frame drawn after is a cut.
+/// Progress of one server load (new game, saved game, restore in place or level travel) with the view's own stages.
+///
+/// The loading view covers the level and player input is held until every stage ends. After the server's stages come
+/// the renderer's first frame and streaming, which ends once the level is ready and the view has drawn the load's own
+/// cut whole (`GameLoadingCut`), so no frame of the previous place shows.
+///
+/// A hidden view draws no frames, so the load then ends once the level is ready and its cut is declared.
 pub(crate) struct GameLoading {
-  /// The server's load shown, whose hold is released once the view ends.
+  /// Server's load, released once the view ends.
   load: GameLoadId,
-  /// What loads, as the view and the log name it: a spawn, a level or a save.
+  /// Name of the spawn, level or save in the view and the log.
   name: String,
-  /// The simulation's stages, reported from the load's threads.
+  /// Server's stages, reported from the load's threads.
   progress: Arc<GameLoadProgress>,
-  /// The renderer's start until it first draws, for a load begun before it drew.
+  /// Renderer's start until its first frame, for a load begun before it.
   renderer: Option<GameLoadStageState>,
-  /// The level's sectors and textures uploaded until all settle.
+  /// Upload of the level's sectors and textures.
   streaming: GameLoadStageState,
   started: Instant,
-  /// When the level first stood with every part resident, after which the view still draws its caches whole.
+  /// First time every part of the level was resident, after which the view still draws its caches whole.
   resident_at: Option<Instant>,
-  /// The cut it waits for the view to draw whole.
+  /// Cut the view must draw whole.
   cut: GameLoadingCut,
-  /// Whether it waits for the level it loads to be entered (`enter_level`), not following the view, which still shows
-  /// the level before.
+  /// Whether the load waits for its level to be entered (`enter_level`), while the view still shows the previous one.
   is_awaiting_level: bool,
 }
 
 impl GameLoading {
-  /// Maximum loading view time, so a renderer that never settles still leaves a playable level.
+  /// Longest time the loading view shows, so a renderer that never settles still leaves a playable level.
   const WAIT: Duration = Duration::from_secs(60);
-  /// The renderer stage's title.
+  /// Title of the renderer stage.
   const RENDERER: &str = "Starting the renderer";
-  /// The streaming stage's title.
+  /// Title of the streaming stage.
   const STREAMING: &str = "Streaming the level";
 
-  /// Creates the view of the server's `load` named `name`, of a level shown anew, begun at `started` and following
-  /// `progress`.
+  /// Creates the view of the server's `load` of a newly shown level, begun at `started` and following `progress`.
   pub(crate) fn new(load: GameLoadId, name: String, progress: Arc<GameLoadProgress>, started: Instant) -> Self {
     Self {
       load,
@@ -62,26 +60,26 @@ impl GameLoading {
     }
   }
 
-  /// Times the renderer's start from the load's, for one begun before the renderer drew.
+  /// Adds the renderer's start as a stage, for a load begun before the renderer drew.
   pub(crate) fn with_renderer(mut self) -> Self {
     self.renderer = Some(GameLoadStageState::begun_at(self.started));
     self
   }
 
-  /// Ends once the cut declared for a save put in place settles, the first restore's numbered past `before`.
+  /// Ends the load once the cut of a save restored in place settles, the first restore cut numbered past `before`.
   pub(crate) fn with_restore_after(mut self, before: u64) -> Self {
     self.cut = GameLoadingCut::Restore { before };
     self
   }
 
-  /// Waits for the level it loads to be entered (`enter_level`) before it follows the view, which shows the level
-  /// before while a level change reads.
+  /// Holds the view's stages until the level is entered (`enter_level`), since a level change still shows the previous
+  /// one.
   pub(crate) fn awaiting_level(mut self) -> Self {
     self.is_awaiting_level = true;
     self
   }
 
-  /// Follows the view from now, which shows the level loaded.
+  /// Starts following the view, which now shows the loaded level.
   pub(crate) fn enter_level(&mut self) {
     self.is_awaiting_level = false;
   }
@@ -91,8 +89,9 @@ impl GameLoading {
     self.load
   }
 
-  /// Follows the view's own stages from `view`, unless it awaits its level, and returns the loading view,
-  /// `restored` being the camera manager's latest restore cut; `None`, logged, once done or timed out.
+  /// Follows the view's stages and returns the loading view, or logs and returns `None` once done or timed out.
+  ///
+  /// `restored` is the camera manager's latest restore cut.
   pub(crate) fn update(&mut self, view: &GameView, restored: u64) -> Option<OverlayLoading> {
     if self.is_awaiting_level {
       return Some(self.describe(None));
@@ -157,12 +156,12 @@ impl GameLoading {
     Some(self.describe(view.get_load()))
   }
 
-  /// Sets streaming to `load`'s sectors and textures uploaded, beginning it if needed.
+  /// Sets the streaming progress from `load`, starting the stage when needed.
   pub(crate) fn advance_streaming(&mut self, load: &RenderLoadReport) {
     self.streaming.advance(Self::get_streamed(load));
   }
 
-  /// Describes the loading view: overall progress and running stages, with streaming counts.
+  /// Describes the loading view: the overall progress and the running stages.
   pub(crate) fn describe(&self, load: Option<RenderLoadReport>) -> OverlayLoading {
     OverlayLoading {
       title: format!("Loading {}", self.name),
@@ -171,12 +170,12 @@ impl GameLoading {
     }
   }
 
-  /// Returns whether the server's stages and the view's own ended.
+  /// Returns whether every stage of the server and the view has ended.
   fn is_done(&self) -> bool {
     self.progress.is_done() && self.renderer.is_none_or(|renderer| renderer.is_ended()) && self.streaming.is_ended()
   }
 
-  /// Returns overall progress from 0 to 1, the server's stages and the view's own each an equal share.
+  /// Returns the overall progress from 0 to 1, with every stage an equal share.
   fn get_progress(&self) -> f32 {
     let mut shares: Vec<f32> = self.progress.list_shares();
 
@@ -186,8 +185,7 @@ impl GameLoading {
     shares.iter().sum::<f32>() / shares.len() as f32
   }
 
-  /// Lists the titles of running stages in load order, the server's before the view's own, streaming with `load`'s
-  /// counts when given.
+  /// Lists the titles of the running stages in load order, streaming with `load`'s counts when given.
   fn list_running(&self, load: Option<RenderLoadReport>) -> Vec<String> {
     let mut running: Vec<String> = self
       .progress
@@ -217,7 +215,7 @@ impl GameLoading {
     running
   }
 
-  /// Returns streaming progress over sectors and textures together.
+  /// Returns the uploaded share of sectors and textures together.
   fn get_streamed(load: &RenderLoadReport) -> f32 {
     let total: u32 = load.sectors_total + load.textures_total;
 
@@ -228,8 +226,7 @@ impl GameLoading {
     (load.sectors + load.textures) as f32 / total as f32
   }
 
-  /// Describes when each of `load`'s parts finished and how much it streamed, so a load's log shows which part held it
-  /// longest.
+  /// Describes when each part of `load` finished and how much it streamed, for the log.
   fn describe_parts(load: &RenderLoadReport) -> String {
     let durations: RenderLoadDurations = load.durations;
     let parts: String = [

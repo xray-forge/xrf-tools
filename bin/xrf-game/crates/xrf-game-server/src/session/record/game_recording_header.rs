@@ -9,40 +9,38 @@ use xrf_game_state::GameRules;
 
 use crate::session::game_load_request::GameLoadRequest;
 
-/// First recording line: what the session started from, which a replay starts from again, and the spawn it was read
-/// from, so a replay on another tree is refused before it starts rather than parting at its first digest.
+/// First line of a recording: the start of the session, and the spawn it was read from, so a replay on another tree is
+/// refused before it starts.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameRecordingHeader {
-  /// Recording format version; other versions are refused.
+  /// Version of the recording format; other versions are refused.
   pub(crate) version: u32,
-  /// Spawn name in the tree, the level being its actor's.
+  /// Name of the spawn in the tree. The level is the one its actor is placed on.
   pub spawn: String,
-  /// The spawn's own GUID, as its header carries it: the tree's identity, as X-Ray matches a save to its spawn.
+  /// GUID from the spawn's header, which identifies the spawn, as X-Ray matches a save to its spawn.
   pub(crate) spawn_guid: Uuid,
-  /// New game seed.
+  /// Seed of the new game.
   pub seed: u64,
-  /// The rules the session opened with: the new game's, or those of the save it started from. Required, so a header
-  /// naming none is refused at its line.
+  /// Rules the session opened with: the new game's, or those of its save. A header without rules is refused.
   pub rules: GameRules,
-  /// Player movement mode at the session start.
+  /// Movement mode of the player at the start.
   pub mode: MovementMode,
   /// Loop ticks per second.
   pub(crate) tick_rate: u32,
-  /// The state's fields by path ([`xrf_game_state::GameStateDigests`]), whose values each digest line holds in this
-  /// order; none in a recording made before fields were named, whose parting names no field.
+  /// Fields of the state by path ([`xrf_game_state::GameStateDigests`]), in the order each digest line holds their
+  /// values; empty in a recording that names no fields.
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
   pub(crate) fields: Vec<String>,
 }
 
 impl GameRecordingHeader {
-  /// Format version this build writes and replays. A recording is a debugging aid, not a save: before the first
-  /// release the format stays at 1 and makes no compatibility promise, so a recording may not replay on later builds.
+  /// Version this build writes and replays. A recording is a debugging aid, not a save: before the first release the
+  /// format stays at 1, so a recording may not replay on later builds.
   pub(crate) const VERSION: u32 = 1;
 
-  /// Creates the header of the session `request` opens as a new game of `seed` from the spawn of `spawn_guid`, at the
-  /// default loop rate, naming no fields and the rules the state is built with until its recorder names the opened
-  /// state's (`with_opened`): a save's rules are read only as it loads.
+  /// Creates the header of the session `request` opens with `seed` from the spawn `spawn_guid`, at the default tick
+  /// rate. It names no fields yet, and a save's rules are known only after it loads, so `with_opened` sets both.
   pub(crate) fn of(request: &GameLoadRequest, seed: u64, spawn_guid: Uuid) -> Self {
     Self {
       version: Self::VERSION,
@@ -56,7 +54,7 @@ impl GameRecordingHeader {
     }
   }
 
-  /// Returns the header naming the opened state's `fields` and the `rules` it plays by, as its recording writes it.
+  /// Returns the header with the opened state's `fields` and `rules`.
   pub(crate) fn with_opened(self, fields: Vec<String>, rules: GameRules) -> Self {
     Self { rules, fields, ..self }
   }
@@ -65,7 +63,7 @@ impl GameRecordingHeader {
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a different format version or tick rate.
+  /// Returns an invalid error for another format version or tick rate.
   pub(crate) fn check(&self) -> XrfResult<()> {
     if self.version != Self::VERSION {
       return Err(XrfError::invalid(format!(
@@ -86,12 +84,11 @@ impl GameRecordingHeader {
     Ok(())
   }
 
-  /// Checks that the header of the recording `file` names the `rules` its replay's game opened with: the new game's, or
-  /// those of the save the recording starts from, which its load put in place.
+  /// Checks that the header of the recording `file` names the `rules` its replay opened with.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error naming both for other rules, a header saying the game played by rules it did not.
+  /// Returns an invalid error naming both when the rules differ.
   pub(crate) fn check_rules(&self, file: &Path, rules: GameRules) -> XrfResult<()> {
     if self.rules != rules {
       return Err(XrfError::invalid(format!(
@@ -105,16 +102,16 @@ impl GameRecordingHeader {
     Ok(())
   }
 
-  /// Returns `rules` as a header line writes them.
+  /// Formats `rules` as in a header line.
   fn format_rules(rules: GameRules) -> String {
     serde_json::to_string(&rules).unwrap_or_else(|_| format!("{rules:?}"))
   }
 
-  /// Checks that the recording was made from the spawn of `spawn_guid`, the one the tree replaying it holds.
+  /// Checks that the recording was made from the spawn `spawn_guid`.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a recording of another spawn, which its states would part from at the first digest.
+  /// Returns an invalid error for a recording of another spawn.
   pub(crate) fn check_spawn(&self, spawn_guid: Uuid) -> XrfResult<()> {
     if self.spawn_guid != spawn_guid {
       return Err(XrfError::invalid(format!(

@@ -1,4 +1,4 @@
-//! What a run in a window is asked to be.
+//! Launch plan of a run in a window.
 
 pub(crate) mod game_development_option;
 pub(crate) mod game_launch_endpoint;

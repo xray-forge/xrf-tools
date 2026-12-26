@@ -16,26 +16,28 @@ use crate::monster::attack_jump::AttackJump;
 use crate::monster::creature_attack_definition::CreatureAttackDefinition;
 use crate::monster::monster_attack::MonsterAttack;
 
-/// A fixed controller for creatures told to attack, standing in for their decision layer. One with a firearm aims from
-/// its eye at its living target's chest and pulls its trigger once a period from the tick it was told, releasing it the
-/// next, or reloads in place of a pull while the magazine in its hands is empty. A monster strikes a target in its
-/// reach once a period, and leaps at one farther off. What each does it asks through its requests; it goes nowhere to
-/// find its target. It keeps no state; the orders and requests are the world's.
+/// Fixed controller of creatures ordered to attack, used until they have a decision layer.
+///
+/// A creature with a firearm aims from its eye at its target's chest. Once every [`AttackOrder::PERIOD`] ticks it
+/// presses the trigger, releasing it on the next tick, or reloads when the magazine is empty. A monster strikes a
+/// target in reach once a period and leaps at one farther away. The controller never moves a creature toward its
+/// target, and it keeps no state.
 pub struct AttackController;
 
 impl AttackController {
-  /// Height of a standing stalker's eye over its feet, in metres.
+  /// Height of a standing stalker's eye above its feet, in metres.
   const EYE_HEIGHT: f32 = 1.6;
 
-  /// Height of a standing target's chest over its feet, in metres.
+  /// Height of a standing target's chest above its feet, in metres.
   const CHEST_HEIGHT: f32 = 1.3;
 
-  /// Has each attacker with an order act at the tick of `time`, in id order; ends the order of one dead or gone or
-  /// whose target is, its trigger let go.
+  /// Runs every attack order at the tick of `time`, in id order.
+  ///
+  /// An order ends when its attacker or target is dead or gone, and the attacker then releases its trigger.
   ///
   /// # Errors
   ///
-  /// Returns an error when a leap is out of the physics world's range.
+  /// Returns an error when a leap is outside the physics world's range.
   pub fn think(
     time: &LoopTime,
     AttackContext {
@@ -61,7 +63,7 @@ impl AttackController {
       let gait: AttackGait = bodies.get_gait(attacker);
 
       let Some(attack) = Self::find_monster_attack(definitions, objects, attacker, &order) else {
-        // Its hands let go as it falls, whatever it was at.
+        // A creature that falls or staggers releases its trigger.
         let command: Option<WeaponCommand> = if gait == AttackGait::Helpless {
           Some(WeaponCommand::Fire { is_down: false })
         } else {
@@ -75,7 +77,7 @@ impl AttackController {
         continue;
       };
 
-      // Down again, so a throw it takes later is no leap it could strike in.
+      // The leap ends on landing, so a later throw through the air cannot strike.
       if gait != AttackGait::InAir {
         Self::end_jump(&mut order);
       }
@@ -107,7 +109,7 @@ impl AttackController {
     Ok(())
   }
 
-  /// Ends the leap last made under `order`, the row left as it is with none going on.
+  /// Marks the last leap under `order` as over, without changing a row that has none in progress.
   fn end_jump(order: &mut RowMut<'_, AttackOrder>) {
     if order.jump.is_some_and(|jump| !jump.is_over)
       && let Some(jump) = &mut order.jump
@@ -116,7 +118,7 @@ impl AttackController {
     }
   }
 
-  /// Returns `attacker`'s attack under `order` with its body; `None` for one that is no monster.
+  /// Returns the body attack of `attacker` under `order`, or `None` when its section has none.
   fn find_monster_attack<'a>(
     definitions: &'a BTreeMap<String, Arc<CreatureAttackDefinition>>,
     objects: &ObjectRegistry,
@@ -132,7 +134,7 @@ impl AttackController {
     ))
   }
 
-  /// Returns what `attacker` does with the firearm in its hands under `order` at the tick of `time`.
+  /// Returns the command `attacker` gives the firearm in its hands at the tick of `time`, if any.
   fn find_weapon_command(
     time: &LoopTime,
     order: &AttackOrder,
@@ -148,8 +150,9 @@ impl AttackController {
     }
   }
 
-  /// Has `attacker` let its trigger go at `tick`, as whatever ends its order must: the order may end between a pull and
-  /// its release, and an automatic weapon fires while its trigger is held.
+  /// Releases the trigger of `attacker` at `tick`. Every end of an order must call it.
+  ///
+  /// An order may end between a press and its release, and an automatic weapon fires while its trigger is held.
   pub fn release_trigger(attacker: ObjectId, requests: &mut Store<CreatureRequests, Online>, tick: u64) {
     requests
       .get_mut_or_default(attacker, tick)
@@ -157,7 +160,7 @@ impl AttackController {
       .push(WeaponCommand::Fire { is_down: false });
   }
 
-  /// Whether the firearm in `holder`'s hands has no round loaded; false with no firearm in hand.
+  /// Returns whether the firearm in `holder`'s hands has no round loaded; false without a firearm in hand.
   fn is_empty(objects: &ObjectRegistry, inventory: Inventory<'_>, holder: ObjectId) -> bool {
     inventory
       .get_active_item(objects, holder)
@@ -165,8 +168,8 @@ impl AttackController {
       .is_some_and(|weapon| weapon.rounds == 0)
   }
 
-  /// Returns the aim of `attacker` under `order`, from its eye at its target's chest; `None` when either is dead or has
-  /// no record.
+  /// Returns the aim of `attacker` under `order`, from its eye at its target's chest, or `None` when either is dead or
+  /// has no record.
   pub fn find_aim(objects: &ObjectRegistry, attacker: ObjectId, order: &AttackOrder) -> Option<ShotAim> {
     let target: ObjectId = order.target;
 

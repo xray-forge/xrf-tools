@@ -2,8 +2,9 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::file::config_file::ConfigFile;
 
-/// Source of a tree's configs, kept from game start: `system.ltx`, resolved once, and other configs by path under
-/// `configs`, resolved the same way, as `pSettings` and `ini_file` read them.
+/// Source of a tree's configs, as `pSettings` and `ini_file` read them.
+///
+/// `system.ltx` is resolved once, and other configs are read by path under `configs`.
 pub trait ConfigSource: Send + Sync {
   /// `configs\system.ltx`.
   fn get_system(&self) -> &ConfigFile;
@@ -12,26 +13,28 @@ pub trait ConfigSource: Send + Sync {
   ///
   /// # Errors
   ///
-  /// Returns `XrfError::NotFound` when the tree lacks it, another error when it does not resolve.
+  /// Returns `XrfError::NotFound` when the tree lacks the config, and another error when it does not resolve.
   fn read_file(&self, path: &str) -> XrfResult<ConfigFile>;
 
-  /// Reads `text`, held outside any config, such as a visual's user data, as X-Ray's `create_ini_file` does: standing
-  /// in the config directory, so its includes resolve from there as a config's do, one that is not held adding
-  /// nothing. `name` is what the file read is called by its issues; nothing is looked up by it.
+  /// Reads `text` that is not a config file, such as a visual's user data, as X-Ray's `create_ini_file` does.
+  ///
+  /// Its includes resolve from the config directory, and a missing one adds nothing. `name` only identifies the text in
+  /// issues.
   ///
   /// # Errors
   ///
-  /// Returns an error when the text or a config it includes does not read, or when the source resolves no includes and
-  /// the text has one.
+  /// Returns an error when the text or an included config does not read, or when it has an include and the source
+  /// resolves none.
   fn read_text(&self, name: &str, text: &str) -> XrfResult<ConfigFile>;
 
-  /// Reads a config that trees keep in different places, such as `misc\simulation.ltx` and xrf-engine's
-  /// `managers\simulation\simulation.ltx`, from the first of `paths` the tree holds; a held one that does not resolve
-  /// ends the search, so a broken file is never hidden behind a missing one.
+  /// Reads the first of `paths` that the tree has, for a config that trees keep in different places, such as
+  /// `misc\simulation.ltx` and xrf-engine's `managers\simulation\simulation.ltx`.
+  ///
+  /// One that exists but does not resolve ends the search, so a broken file is never skipped.
   ///
   /// # Errors
   ///
-  /// Returns the first held place's error when it does not resolve, else `XrfError::NotFound` naming every place.
+  /// Returns the error of the first existing path when it does not resolve, or `XrfError::NotFound` with every path.
   fn read_first(&self, paths: &[&str]) -> XrfResult<ConfigFile> {
     for path in paths {
       match self.read_file(path) {

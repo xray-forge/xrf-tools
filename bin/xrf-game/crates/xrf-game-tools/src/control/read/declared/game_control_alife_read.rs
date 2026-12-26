@@ -6,7 +6,7 @@ use crate::control::read::game_read_declaration::GameReadDeclaration;
 use crate::control::read::game_read_line::GameReadLine;
 use crate::control::read::game_read_reply::GameReadReply;
 
-/// What `alife` takes: how many objects and squads to list.
+/// Arguments of `alife`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlAlifeArguments {
   /// Rows of online objects and of squads, 50 unless given

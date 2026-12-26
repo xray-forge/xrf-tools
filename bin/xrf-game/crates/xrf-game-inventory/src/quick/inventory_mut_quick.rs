@@ -8,13 +8,13 @@ use crate::quick::quick_slot_change::QuickSlotChange;
 use crate::quick::quick_slots::QuickSlots;
 
 impl InventoryMut<'_> {
-  /// Sets `owner`'s quick slot as `change` says, naming a section or emptying it, as the actor menu drops an eatable on
-  /// the quick slot (`CUIActorMenu::ToQuickSlot`); an owner left with no slot named keeps no row.
+  /// Sets the quick slot of `owner` that `change` names, or empties it (`CUIActorMenu::ToQuickSlot`). An owner whose
+  /// quick slots are all empty keeps no row.
   ///
   /// # Errors
   ///
-  /// Refuses an owner keeping no inventory, a quick slot that is not, a section that makes no inventory item, and one
-  /// that is not eatable.
+  /// Refuses an owner without an inventory, an unknown quick slot, and a section that makes no inventory item or no
+  /// eatable one.
   pub fn set_quick(
     &mut self,
     registry: &ObjectRegistry,

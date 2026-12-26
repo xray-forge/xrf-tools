@@ -6,8 +6,8 @@ use crate::panel::devtools_combo_pick::DevtoolsComboPick;
 use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
 
-/// A setting's value picked from a list of `values`, each shown as the setting shows it. One that may be unset offers
-/// its none word first, and shows it for a value the list does not hold.
+/// Control that picks a setting's value from the list `values`. A setting that may be unset offers its none word first,
+/// and shows it for a value that is not in the list.
 pub(crate) struct DevtoolsChoiceControl<'a> {
   pub setting: &'a DevtoolsSetting,
   pub values: Vec<SettingValue>,
@@ -16,7 +16,7 @@ pub(crate) struct DevtoolsChoiceControl<'a> {
 }
 
 impl DevtoolsChoiceControl<'_> {
-  /// Draws it into `ui`, returning the setting set to another value or unset.
+  /// Draws the list into `ui` and returns the change of a new pick.
   pub(crate) fn show(self, ui: &mut egui::Ui) -> Option<DevtoolsSettingChange> {
     let Self { setting, values, width } = self;
     let labels: Vec<String> = values.iter().map(|value| setting.format_value(Some(value))).collect();

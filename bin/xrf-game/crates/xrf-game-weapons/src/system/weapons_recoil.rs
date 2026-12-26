@@ -12,9 +12,10 @@ use crate::system::weapons::Weapons;
 impl Weapons<'_> {
   const RECOIL_DOMAIN: u64 = RandomAddress::domain("weapons.recoil");
 
-  /// `on_weapon_shot_start`: a shot of the weapon in `hand` climbs the holder's view by its aiming recoil while aimed,
-  /// else its hip one; another weapon's recoil starts over, the same weapon's takes the config. A weapon of no modes
-  /// fires single shots, as `GetCurrentFireMode` answers 1. The draws are the weapon's next stream of the tick.
+  /// Adds the recoil of a shot to the holder's view, from the aiming values while aiming (`on_weapon_shot_start`).
+  ///
+  /// Another weapon starts a new recoil, and the same weapon updates its values. A weapon without modes counts as
+  /// single-shot, as X-Ray's `GetCurrentFireMode` returns 1. The draws use the weapon's next stream of the tick.
   pub(crate) fn kick(
     &mut self,
     hand: &WeaponHand,
@@ -41,8 +42,8 @@ impl Weapons<'_> {
     recoil.shot(hand.shots, ammo.camera_dispersion_factor, is_single_shot, &mut stream);
   }
 
-  /// `CActor::update_camera`: the recoil updates over `seconds` and turns the holder's view by what changed, as game
-  /// state the eye faces with no presentation running; one no longer active goes.
+  /// Moves the recoil on by `seconds` and turns the holder's view by its change (`CActor::update_camera`). A finished
+  /// recoil is removed.
   pub(crate) fn update_recoil(&mut self, seconds: f32, context: &mut HolderContext<'_>) {
     let Some(recoil) = &mut self.recoil else {
       return;

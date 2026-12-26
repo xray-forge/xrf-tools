@@ -5,8 +5,7 @@ use syn::{Data, DataStruct, DeriveInput, Error, Field, Fields, LitStr, Type};
 
 use crate::command_arguments::{Shape, find_wrapped, read_help, read_shape, refuse_serde_rename};
 
-/// Expands `#[derive(CommandAnswer)]`: a struct with named fields describes each, in order, as one field of the
-/// answer.
+/// Expands `#[derive(CommandAnswer)]`, describing each named field, in order, as one field of the answer.
 pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   let name: &Ident = &input.ident;
 
@@ -41,8 +40,8 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   })
 }
 
-/// The answer's field one field describes: its name as written, its doc as its description, its kind, and whether it
-/// may be null, as an `Option` is.
+/// Describes `field` as an answer's field: its name, its doc as the description, its kind and whether it is an
+/// `Option`.
 fn describe_field(field: &Field) -> syn::Result<TokenStream> {
   let model: TokenStream = quote!(::xrf_game_command);
   let ident: &Ident = field.ident.as_ref().expect("named fields");
@@ -92,7 +91,6 @@ mod tests {
 
   use super::expand;
 
-  /// The message `input`'s expansion refuses it with.
   fn refuse(input: &DeriveInput) -> String {
     expand(input).expect_err("refused").to_string()
   }

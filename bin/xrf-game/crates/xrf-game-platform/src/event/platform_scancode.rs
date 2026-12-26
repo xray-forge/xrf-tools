@@ -1,5 +1,6 @@
-/// Physical key numbered as SDL and the USB HID usage tables do, as X-Ray 16's key codes use: `4` is where a
-/// US layout prints A. Keys the game reads directly are named here; others come from SDL or `from_name`.
+/// Physical key, numbered as in SDL and the USB HID usage tables: `4` is the key a US layout labels A.
+///
+/// X-Ray 16's key codes use the same numbers. The keys the game reads directly are named here.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct PlatformScancode(pub u16);
 
@@ -71,10 +72,10 @@ impl PlatformScancode {
   /// E, lean right by default.
   pub const E: Self = Self(8);
 
-  /// F, use by default: takes the item looked at.
+  /// F, use by default, which takes the item looked at.
   pub const F: Self = Self(9);
 
-  /// G, drop by default: drops the item in hand.
+  /// G, drop by default, for the item in hand.
   pub const G: Self = Self(10);
 
   /// N, fly toggle by default.
@@ -89,7 +90,7 @@ impl PlatformScancode {
   /// Y, the next ammo type by default.
   pub const Y: Self = Self(28);
 
-  /// The main block's digits: 1 to 6 take a slot in hand, 0 and 9 turn the fire mode, by default.
+  /// Digits of the main block: by default 1 to 6 take a slot in hand, 0 and 9 change the fire mode.
   pub const DIGIT_1: Self = Self(30);
   pub const DIGIT_2: Self = Self(31);
   pub const DIGIT_3: Self = Self(32);
@@ -99,15 +100,15 @@ impl PlatformScancode {
   pub const DIGIT_9: Self = Self(38);
   pub const DIGIT_0: Self = Self(39);
 
-  /// Code of the first letter, A; `FIRST_DIGIT` is the first digit's, 1.
+  /// Code of A, the first letter; `FIRST_DIGIT` is the code of 1.
   const LETTER_A: u16 = 4;
   const FIRST_DIGIT: u16 = 30;
   const FIRST_FUNCTION: u16 = 58;
   const KEYPAD_1: u16 = 89;
 
-  /// Returns the key SDL names `name`, ignoring case (`W`, `Return`, `Left Shift`, `` ` `` as `SDL_GetScancodeName`
-  /// names them), or `Grave`; `None` when unknown. Uses its own table, so load threads can read controls before SDL
-  /// starts.
+  /// Returns the key with SDL's `name`, ignoring case, such as `W`, `Return`, `Left Shift` or `` ` `` (also `Grave`).
+  ///
+  /// Returns `None` for an unknown name. It uses a separate table, so controls can be read before SDL starts.
   pub fn from_name(name: &str) -> Option<Self> {
     let name: String = name.trim().to_ascii_lowercase();
 
@@ -144,7 +145,7 @@ impl PlatformScancode {
     }
   }
 
-  /// Returns the code of a key SDL names by a word or symbol.
+  /// Returns the code of a key that SDL names by a word or symbol.
   fn of_word(name: &str) -> Option<u16> {
     let code: u16 = match name {
       "return" => 40,

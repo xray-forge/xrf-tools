@@ -1,10 +1,10 @@
-/// How an object met a material.
+/// Kind of an object's contact with a material.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum MaterialContactKind {
-  /// A footstep at `power`, X-Ray's step power from its motion (`CStepManager`): 1 a full step.
+  /// Footstep at `power`, X-Ray's step power of the motion (`CStepManager`), where 1 is a full step.
   Step { power: f32 },
-  /// Leaving the ground in a jump.
+  /// Jump off the ground.
   Jump,
-  /// Touching ground after a fall at `speed` metres per second downwards.
+  /// Landing after a fall at `speed` metres a second downwards.
   Landing { speed: f32 },
 }

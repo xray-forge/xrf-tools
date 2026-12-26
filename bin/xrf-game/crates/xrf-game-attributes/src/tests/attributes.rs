@@ -6,7 +6,6 @@ use crate::modifier::attribute_aggregate::AttributeAggregate;
 use crate::modifier::attribute_modifier::AttributeModifier;
 use crate::modifier::modifier_operation::ModifierOperation;
 
-/// An aggregate of `modifiers` on `attribute`, each once.
 fn aggregate(attribute: AttributeId, modifiers: &[(ModifierOperation, f32)]) -> AttributeAggregate {
   let mut aggregate: AttributeAggregate = AttributeAggregate::new(attribute);
 

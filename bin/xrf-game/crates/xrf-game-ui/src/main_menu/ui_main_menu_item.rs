@@ -1,6 +1,6 @@
 use crate::main_menu::ui_main_menu_ask::UiMainMenuAsk;
 
-/// Main menu button: its label and what a click asks, its console line shown as a hint.
+/// Main menu button: its label and the request a click makes; a console line is shown as a hint.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UiMainMenuItem {
   pub label: String,
@@ -8,7 +8,7 @@ pub struct UiMainMenuItem {
 }
 
 impl UiMainMenuItem {
-  /// Creates the button labelled `label` requesting console line `line`.
+  /// Creates a button labelled `label` that requests the console line `line`.
   pub fn new(label: impl Into<String>, line: impl Into<String>) -> Self {
     Self {
       label: label.into(),
@@ -16,7 +16,7 @@ impl UiMainMenuItem {
     }
   }
 
-  /// Creates the button labelled `label` opening the saves window.
+  /// Creates a button labelled `label` that opens the saves window.
   pub fn saves(label: impl Into<String>) -> Self {
     Self {
       label: label.into(),
@@ -24,7 +24,7 @@ impl UiMainMenuItem {
     }
   }
 
-  /// Creates the button labelled `label`, naming the difficulty chosen, stepping on to the next.
+  /// Creates a button labelled `label`, which names the chosen difficulty, that steps to the next one.
   pub fn difficulty(label: impl Into<String>) -> Self {
     Self {
       label: label.into(),

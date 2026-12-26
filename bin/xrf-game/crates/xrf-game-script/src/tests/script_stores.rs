@@ -1,4 +1,4 @@
-//! Script stores: every row digested, values in name order, rows kept offline and forgotten on release.
+//! Digest, order and lifetime of the script stores' rows.
 
 use xrf_collections::BTreeMap;
 use xrf_game_archive::StateHasher;
@@ -114,7 +114,6 @@ fn keeps_rows_offline_and_forgets_them_on_release() {
   assert!(!stores.callbacks.contains(object));
 }
 
-/// A stalker record at the origin, off the graphs.
 fn record() -> ObjectRecord {
   ObjectRecord {
     section: String::from("stalker"),

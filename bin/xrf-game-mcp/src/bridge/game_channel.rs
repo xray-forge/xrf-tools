@@ -6,9 +6,10 @@ use std::time::{Duration, Instant};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_wire::{GameEvent, GameLine, GameRequest, GameRequestKind, GameResponse};
 
-/// Line protocol with one game over any transport, a child's standard streams or an attached socket: requests are
-/// written a line each, and a reader thread turns lines into answers and events. Request ids carry a per-channel
-/// prefix, so late answers to another bridge's requests are never mistaken for this channel's.
+/// Line protocol with one game over a child's standard streams or an attached socket.
+///
+/// Requests are written a line each, and a reader thread turns lines into answers and events. Request ids carry a
+/// prefix per channel, so a late answer to another bridge's request is never taken for this channel's.
 pub(crate) struct GameChannel {
   /// Request writer; `None` once closed.
   input: Option<Box<dyn Write + Send>>,
@@ -21,7 +22,7 @@ pub(crate) struct GameChannel {
 }
 
 impl GameChannel {
-  /// Creates the protocol over request `input` and answer and event `output`, read on thread `name`.
+  /// Creates the protocol over request `input` and answer and event `output`, read on a thread named `name`.
   ///
   /// # Errors
   ///
@@ -46,8 +47,7 @@ impl GameChannel {
     format!("{}-{}", self.prefix, self.next_id)
   }
 
-  /// Waits for the game's ready line, returning it: the level shown, `None` with no game started, and the digest of
-  /// its description, `None` from a game older than its description.
+  /// Waits for the game's ready event and returns it.
   ///
   /// # Errors
   ///
@@ -93,7 +93,7 @@ impl GameChannel {
     }
   }
 
-  /// Closes the game's input: a child treats it as quit, an attached game as the bridge leaving.
+  /// Closes the game's input, which quits a child and detaches from an attached game.
   pub(crate) fn close_input(&mut self) {
     drop(self.input.take());
   }

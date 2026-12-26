@@ -1,10 +1,9 @@
 use std::fmt::{self, Debug, Formatter};
 use std::marker::PhantomData;
 
-/// What one phase of a tick hands the phases after it within the same tick, as Bevy's `Events` and Unreal's Mass
-/// signals carry one frame's messages: cleared at the tick's start, read by later phases. `W` is the one phase that
-/// writes it, and only a value of `W` lends it for writing, so a channel's writer is named in its type and the compiler
-/// refuses a second.
+/// Messages from one phase of a tick to the later phases of the same tick, cleared at the start of each tick.
+///
+/// `W` is the phase that writes them. Writing needs a value of `W`, so the compiler refuses a second writer.
 pub struct TickChannel<T, W> {
   items: Vec<T>,
   writer: PhantomData<fn(&W)>,
@@ -26,22 +25,22 @@ impl<T: Debug, W> Debug for TickChannel<T, W> {
 }
 
 impl<T, W> TickChannel<T, W> {
-  /// Lends the items for writing to `_writer`, the phase this channel names.
+  /// Returns the items for writing by `_writer`, the phase this channel names.
   pub fn write(&mut self, _writer: &W) -> &mut Vec<T> {
     &mut self.items
   }
 
-  /// Returns what the writing phase handed on this tick.
+  /// Returns the items written this tick.
   pub fn get(&self) -> &[T] {
     &self.items
   }
 
-  /// Takes every item, leaving the channel empty, as the tick's last phase hands them out of the tick.
+  /// Takes every item and leaves the channel empty, for the last phase of a tick.
   pub fn take(&mut self) -> Vec<T> {
     std::mem::take(&mut self.items)
   }
 
-  /// Empties the channel at a tick's start.
+  /// Removes every item, at the start of a tick.
   pub fn clear(&mut self) {
     self.items.clear();
   }

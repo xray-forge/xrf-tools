@@ -8,8 +8,8 @@ use crate::read::status::game_status_flow_reading::GameStatusFlowReading;
 use crate::read::status::game_status_reading::GameStatusReading;
 use crate::read::status::game_status_shown::GameStatusShown;
 
-/// `status`: the loop's state with what presentation shows beside it (`GameStatusShown`), or with no game loop where
-/// play stands alone (`GameStatusFlowReading`).
+/// `status`: the loop's state with what presentation shows (`GameStatusShown`), or the flow alone
+/// (`GameStatusFlowReading`) while no game loop runs.
 pub(crate) struct GameControlStatusRead;
 
 impl CommandDeclaration for GameControlStatusRead {
@@ -29,7 +29,7 @@ impl GameReadDeclaration for GameControlStatusRead {
   fn run(line: &mut GameReadLine<'_>, _: CommandNoArguments) -> GameReadReply {
     let shown: GameStatusShown = (line.show)();
 
-    // With no loop to read, where play stands is all there is to tell: the menu, or a game still opening.
+    // Without a loop there is only the flow: the menu, or a game still opening.
     if line.context.game_loop.is_none() {
       return GameReadReply::Now(GameReadReply::encode(&GameStatusFlowReading::of(
         &shown.presentation_status,

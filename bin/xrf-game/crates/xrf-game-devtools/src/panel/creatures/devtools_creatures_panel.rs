@@ -4,19 +4,18 @@ use crate::panel::devtools_panel_kind::DevtoolsPanelKind;
 use crate::panel::devtools_section::DevtoolsSection;
 use crate::panel::table::devtools_table_view::DevtoolsTableView;
 
-/// A panel listing creatures, as those sent somewhere or those off their feet: read freshness, then collapsible
-/// sections for the summary and the creatures nearest the player, both open initially. Clicking a row requests
-/// inspecting its creature. It draws a game-filled `DevtoolsCreatures` and holds no state.
+/// Panel that lists creatures (`paths` or `falls`), drawn from a `DevtoolsCreatures`: the read's age, then folding
+/// sections for the summary and the creatures nearest the player, open at first. Clicking a row requests an inspection.
 #[derive(Debug)]
 pub struct DevtoolsCreaturesPanel {
   kind: DevtoolsPanelKind,
-  /// What it says in place of a table without rows.
+  /// Text shown instead of a table without rows.
   empty: &'static str,
   creatures: DevtoolsCreatures,
 }
 
 impl DevtoolsCreaturesPanel {
-  /// Creates the panel of `kind`, saying `empty` while it lists none.
+  /// Creates the panel of `kind`, which shows `empty` while it has no rows.
   pub fn new(kind: DevtoolsPanelKind, empty: &'static str) -> Self {
     Self {
       kind,

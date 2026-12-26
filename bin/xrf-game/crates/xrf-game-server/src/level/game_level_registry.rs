@@ -5,16 +5,15 @@ use xrf_level_source::SelectedLevel;
 use xrf_session::SessionSnapshot;
 use xrf_vfs::XrayRevision;
 
-/// The levels opened from the tree that something still holds, by name, so opening one again shares its session, and
-/// with it the world's scene keyed by it, as an asset server hands out the live handle of a path it loaded. A level
-/// nothing holds any more reads afresh, and so does one whose tree changed since it was read.
+/// Opened levels still held, by name, so opening one again shares its session and the scene keyed by it. A level that
+/// is no longer held, or whose tree changed since, is read again.
 #[derive(Default)]
 pub(crate) struct GameLevelRegistry {
   levels: Mutex<HashMap<String, Weak<SessionSnapshot<SelectedLevel>>>>,
 }
 
 impl GameLevelRegistry {
-  /// The level `name` opened at the tree's `revision` that something still holds.
+  /// Returns level `name` when it is still held and was read at the tree's `revision`.
   pub(crate) fn find(&self, name: &str, revision: XrayRevision) -> Option<Arc<SessionSnapshot<SelectedLevel>>> {
     self
       .levels
@@ -25,7 +24,7 @@ impl GameLevelRegistry {
       .filter(|level| level.revision == revision)
   }
 
-  /// Whether something still holds level `name`, read at any revision of the tree.
+  /// Returns whether level `name` is still held, read at any revision of the tree.
   pub(crate) fn is_held(&self, name: &str) -> bool {
     self
       .levels
@@ -35,7 +34,7 @@ impl GameLevelRegistry {
       .is_some_and(|level| level.strong_count() > 0)
   }
 
-  /// Lists `level` as level `name` while something holds it, letting go of every level nothing holds any more.
+  /// Registers `level` as `name` without holding it, and removes the levels that are no longer held.
   pub(crate) fn insert(&self, name: &str, level: &Arc<SessionSnapshot<SelectedLevel>>) {
     let mut levels: MutexGuard<'_, HashMap<String, Weak<SessionSnapshot<SelectedLevel>>>> =
       self.levels.lock().unwrap_or_else(PoisonError::into_inner);

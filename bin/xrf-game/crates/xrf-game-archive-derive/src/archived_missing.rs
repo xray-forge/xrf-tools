@@ -1,11 +1,11 @@
 use syn::Path;
 
-/// What a field a save lacks reads as, or what a field no save holds starts as.
+/// Value of a field that a save lacks, or that is never saved.
 pub(crate) enum ArchivedMissing {
-  /// Its type's `Default`.
+  /// `Default` of the field's type.
   Default,
-  /// The function `#[archived(default = "path")]` names.
+  /// Result of the function named by `#[archived(default = "path")]`.
   With(Path),
-  /// Nothing: a save without it is refused, `#[archived(required)]`, for a field no default can stand for.
+  /// No value: `#[archived(required)]` refuses a save without the field.
   Refused,
 }

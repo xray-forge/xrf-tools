@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-/// Knocks creature `creature`, by raw id, down as a blow does: its body falls limp, thrown at the next tick by
-/// `forward` metres a second along where it faces, or back below 0, and by `up`.
+/// Knocks down creature `creature`, a raw id, as a blow does. At the next tick its body falls limp, thrown at `forward`
+/// m/s along its facing (back if negative) and `up` m/s.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameKnockdownCommand {

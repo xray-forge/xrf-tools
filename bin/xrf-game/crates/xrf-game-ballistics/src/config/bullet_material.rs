@@ -1,19 +1,19 @@
 use serde::Serialize;
 use xrf_gamemtl::GameMtlMaterial;
 
-/// What a game material does to a bullet meeting it (`SGameMtl`'s shoot factors).
+/// Effect of a game material on a bullet meeting it (`SGameMtl`'s shoot factors).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct BulletMaterial {
-  /// Armour piercing a bullet needs to go through; zero lets every bullet pass untouched (`fShootFactor`).
+  /// Armour piercing a bullet needs to go through; at zero every bullet passes untouched (`fShootFactor`).
   pub shoot_factor: f32,
-  /// Speed a bullet loses a metre inside it (`fDensityFactor`).
+  /// Speed in m/s a bullet loses per metre inside (`fDensityFactor`).
   pub density_factor: f32,
-  /// Whether no bullet ricochets off it (`flNoRicoshet`).
+  /// Whether bullets never ricochet off it (`flNoRicoshet`).
   pub is_ricochet_blocked: bool,
 }
 
 impl BulletMaterial {
-  /// A material the library lacks, which every bullet that cannot pierce it sticks in.
+  /// Material missing from the library, in which every bullet that cannot pierce it sticks.
   pub const UNKNOWN: Self = Self {
     shoot_factor: 1.0,
     density_factor: 0.0,

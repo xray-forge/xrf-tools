@@ -14,7 +14,6 @@ fn writes_a_save_and_reads_it_back_the_same() {
   assert_eq!(SaveFile::decode(&bytes).expect("decoded"), file);
 }
 
-/// The front reads alone and leaves the reader at the body, so a list of saves never decompresses one.
 #[test]
 fn reads_the_summary_from_the_front_alone() {
   let file: SaveFile = sample::file(1_765_000_000, 4096);
@@ -37,8 +36,6 @@ fn reads_an_empty_body_and_no_thumbnail() {
   assert_eq!(SaveFile::decode(&bytes).expect("decoded"), file);
 }
 
-/// One flipped byte anywhere is refused before anything is decoded: in the preamble, the header, the thumbnail or the
-/// body.
 #[test]
 fn refuses_a_damaged_byte_in_each_part() {
   let file: SaveFile = sample::file(1_765_000_000, 4096);
@@ -108,7 +105,6 @@ fn refuses_a_later_format_and_a_length_past_its_bound() {
   }
 }
 
-/// A frame decompressing to more than its file declares is refused without growing past the declared length.
 #[test]
 fn refuses_a_body_longer_than_declared() {
   let compressed: Vec<u8> = SaveCompression::DEFAULT.compress(&[7; 4096]).expect("compressed");
@@ -119,7 +115,6 @@ fn refuses_a_body_longer_than_declared() {
   assert!(error.contains("where its file declares 100"), "{error}");
 }
 
-/// Every level writes a frame any level reads.
 #[test]
 fn reads_a_body_at_every_level_it_measures() {
   let file: SaveFile = sample::file(1, 32 * 1024);
@@ -135,7 +130,6 @@ fn reads_a_body_at_every_level_it_measures() {
   }
 }
 
-/// A header written by a later build, with a field this one does not know, still reads.
 #[test]
 fn reads_a_header_carrying_a_field_it_does_not_know() {
   #[derive(Archived)]
@@ -173,7 +167,6 @@ fn reads_a_header_carrying_a_field_it_does_not_know() {
   assert_eq!(later.difficulty, 3);
 }
 
-/// The compressed body's length, read from the preamble.
 fn zstd_length(bytes: &[u8]) -> usize {
   let mut length: [u8; 8] = [0; 8];
 

@@ -4,16 +4,17 @@ use xrf_physics::RigidBodyState;
 use crate::knockdown::state::fallen_part::FallenPart;
 use crate::knockdown::state::knockdown_stage::KnockdownStage;
 
-/// A creature's body off its feet, a row only one knocked down or dead has: where each part of its ragdoll is and what
-/// the body does. The living lose it once they stand or go offline; the dead keep it while they lie, offline too.
+/// Body of a creature off its feet: the parts of its ragdoll and its stage.
+///
+/// The living lose the row once they stand or go offline. The dead keep it, offline too.
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub struct Knockdown {
-  /// The parts by the order of the body's ragdoll.
+  /// Parts in the order of the body's ragdoll.
   #[archived(required)]
   pub(crate) parts: Vec<FallenPart>,
   #[archived(required)]
   pub(crate) stage: KnockdownStage,
-  /// Whether a blast threw it again while it was down, which one living takes once before it gets up.
+  /// Whether a blast threw the body again while it was down, which the living take once before they get up.
   pub(crate) is_rethrown: bool,
 }
 
@@ -22,7 +23,7 @@ impl Knockdown {
     &self.stage
   }
 
-  /// Returns the parts of its ragdoll where the last step left them.
+  /// Returns the parts of the ragdoll as the last step left them.
   pub fn list_parts(&self) -> Vec<RigidBodyState> {
     self.parts.iter().map(|part| part.to_state()).collect()
   }
@@ -31,7 +32,7 @@ impl Knockdown {
     matches!(self.stage, KnockdownStage::Falling(_))
   }
 
-  /// Whether it gets up, standing as an obstacle to others again.
+  /// Returns whether the body gets up, and so is an obstacle to others again.
   pub fn is_rising(&self) -> bool {
     matches!(self.stage, KnockdownStage::Rising(_))
   }

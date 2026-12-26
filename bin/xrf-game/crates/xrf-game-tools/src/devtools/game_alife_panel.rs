@@ -16,12 +16,13 @@ use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
 
-/// Game side of the A-Life panel: loop reads at most four times a second while open, one in flight, turned into lines
-/// and tables. Event rows are rebuilt only when the history grows, and a clicked row inspects its object.
+/// Game side of the A-Life panel, reading the loop at most four times a second while open, one read in flight.
+///
+/// Event rows are rebuilt only when the history grows, and a clicked row inspects its object.
 pub(crate) struct GameAlifePanel {
   view: DevtoolsAlifePanel,
   read: GamePanelRead<GameAlifeRead>,
-  /// History event count when rows were last built; `None` without a game.
+  /// Number of events in the history when the rows were last built; `None` without a game.
   events_told: Option<u64>,
   /// Object of each event row, in row order.
   event_objects: Vec<ObjectId>,
@@ -59,7 +60,7 @@ impl GameAlifePanel {
     self.events_told = told;
   }
 
-  /// Creates one row per event, newest first.
+  /// Creates the event table, one row per event, newest first.
   fn create_events(events: &[GameAlifeEventReading]) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
       DevtoolsTableColumn::number("tick"),
@@ -82,8 +83,7 @@ impl GameAlifePanel {
     &mut self.view
   }
 
-  /// Shows `report` in `alife`: status and last update as `AlifeStatus` says them, the console's lines, and object and
-  /// squad tables, or why they are empty.
+  /// Shows `report` in `alife`: status lines, object and squad tables, or why they are empty.
   fn show_report(alife: &mut DevtoolsAlife, report: &GameAlifeReport) {
     let status: &AlifeStatus = &report.status;
     let lists: GameAlifeLists = report.lists.clone().unwrap_or_default();
@@ -95,7 +95,7 @@ impl GameAlifePanel {
     alife.squads = Self::create_squads(&lists.squads);
   }
 
-  /// Creates one row per online object near the player, nearest first.
+  /// Creates the table of online objects near the player, nearest first.
   fn create_objects(objects: &[GameAlifeNearObject]) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
       DevtoolsTableColumn::number("id"),
@@ -118,7 +118,7 @@ impl GameAlifePanel {
     table
   }
 
-  /// Creates one row per squad with online members near the player, nearest first.
+  /// Creates the table of squads with online members near the player, nearest first.
   fn create_squads(squads: &[GameAlifeNearSquad]) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
       DevtoolsTableColumn::number("id"),
@@ -149,7 +149,7 @@ impl GamePanelSource for GameAlifePanel {
     self.get_view_mut()
   }
 
-  /// Fills the panel: shows an arrived read, asks the next when due (not without a game), and shows the data's age.
+  /// Shows an arrived read with its age and requests the next when due and a game runs.
   fn fill(&mut self, context: &GamePanelContext<'_>) {
     let now: Instant = context.now;
 
@@ -177,7 +177,7 @@ impl GamePanelSource for GameAlifePanel {
     };
   }
 
-  /// Drops the read in flight while shut.
+  /// Drops the read in flight.
   fn shut(&mut self) {
     self.read.let_go();
   }

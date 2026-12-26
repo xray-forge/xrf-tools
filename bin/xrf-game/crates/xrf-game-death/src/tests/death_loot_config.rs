@@ -1,4 +1,4 @@
-//! Reads `drop_manager.ltx`'s sections by their roles, and a level's counts from the difficulty's by its multipliers.
+//! Sections of `drop_manager.ltx` and the drop counts for a level.
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::Difficulty;
@@ -8,7 +8,6 @@ use crate::loot::death_loot_config::DeathLootConfig;
 use crate::loot::drop_count::DropCount;
 use crate::tests::fixtures::config;
 
-/// A drop of `section` at `chance`.
 fn drop(section: &str, chance: f32) -> DeathDrop {
   DeathDrop {
     section: String::from(section),

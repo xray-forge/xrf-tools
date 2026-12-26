@@ -5,25 +5,26 @@ use crate::menu_bar::devtools_menu_bar::DevtoolsMenuBar;
 use crate::menu_bar::devtools_menu_bar_view::DevtoolsMenuBarView;
 use crate::panel::devtools_panel::DevtoolsPanel;
 
-/// The tools lent to one build of the game's egui host, shown stage by stage as the host lays its work area out:
-/// the strips across the top (`show_top`), the readouts in the work area's corners (`show_readouts`) and the panels in
-/// the room between (`show_panels`). The host may run a build more than once while egui settles a layout.
+/// Tools lent to one build of the game's egui host, which shows them in stages: the strips across the top (`show_top`),
+/// the readouts in the corners of the area left (`show_readouts`) and the panels between them (`show_panels`).
+///
+/// The host may run a build several times while egui settles a layout.
 pub struct DevtoolsBuild<'a> {
   pub layer: &'a mut DevtoolsLayer,
   /// Frame readout lines, top left.
   pub frame: &'a [String],
   /// Camera readout lines, bottom right.
   pub camera: &'a [String],
-  /// Open panel views lent for the build; the game owns and fills each.
+  /// Views of the open panels, which the game owns and fills.
   pub panels: Vec<&'a mut dyn DevtoolsPanel>,
-  /// Menu bar lent for the build; the game owns and fills it in tools mode.
+  /// Menu bar, which the game owns and fills in tools mode.
   pub menu_bar: Option<&'a mut DevtoolsMenuBar>,
-  /// Whether tools mode is on, as the game holds it, which shows the menu bar.
+  /// Whether tools mode is on, which shows the menu bar.
   pub is_tools: bool,
 }
 
 impl<'a> DevtoolsBuild<'a> {
-  /// Window height share of the open console drawer.
+  /// Height of the open console drawer, as a share of the window's.
   const CONSOLE_SHARE: f32 = 0.4;
 
   /// Creates a bare build of `layer`: no readouts, panels or menu bar, tools mode off.
@@ -38,9 +39,8 @@ impl<'a> DevtoolsBuild<'a> {
     }
   }
 
-  /// Shows the strips across the top of `ui`: the menu bar in tools mode, then the drawer under it when open, keeping
-  /// where they stand (`DevtoolsLayer::get_layout`). Leaving tools mode closes a menu open in the bar, as egui lets go
-  /// of a popup not shown.
+  /// Shows the strips across the top of `ui`: the menu bar in tools mode, then the open drawer. It keeps their places
+  /// for `DevtoolsLayer::get_layout`. Leaving tools mode closes an open menu, as egui drops a popup that is not shown.
   pub fn show_top(&mut self, ui: &mut egui::Ui) {
     let height: f32 = ui.ctx().content_rect().height();
     let fill: egui::Color32 = egui::Color32::from_black_alpha(220);
@@ -56,9 +56,7 @@ impl<'a> DevtoolsBuild<'a> {
         .response
         .rect
     });
-    // A drawer under the menu bar, full width, as X-Ray's, id Tech's and Unreal's consoles open, shown whole at once at
-    // a fixed height: a panel sized from its content would shrink by its margin every frame. Closing it is the console
-    // key's or Escape's.
+    // The height is fixed, since a panel sized from its content would shrink by its margin every frame.
     let mut suggestions: Option<egui::Rect> = None;
     let is_open: bool = self.layer.is_open();
     let console = self.layer.get_console_mut();
@@ -78,8 +76,8 @@ impl<'a> DevtoolsBuild<'a> {
     });
   }
 
-  /// Shows the frame readout top left and the camera readout bottom right of `free`, the work area the strips leave,
-  /// returning where they stand; nothing for a readout without lines.
+  /// Shows the frame readout in the top left and the camera readout in the bottom right of `free`, the area the strips
+  /// leave, and returns their places. A readout without lines is not shown.
   pub fn show_readouts(&mut self, ui: &mut egui::Ui, free: egui::Rect) -> DevtoolsReadouts {
     DevtoolsReadouts {
       frame: Self::show_block(
@@ -104,8 +102,8 @@ impl<'a> DevtoolsBuild<'a> {
     self.layer.get_panels_mut().show(ui.ctx(), room, &mut self.panels);
   }
 
-  /// Draws `lines` on a dark backing anchored to a window corner by `anchor` with `offset`, returning the rect; nothing
-  /// without lines.
+  /// Draws `lines` on a dark backing at the `anchor` corner moved by `offset`, and returns the rect; `None` without
+  /// lines.
   fn show_block(
     ui: &mut egui::Ui,
     name: &str,

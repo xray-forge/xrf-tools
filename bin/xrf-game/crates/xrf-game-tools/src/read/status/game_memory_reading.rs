@@ -3,23 +3,24 @@ use xrf_renderer_contract::RenderFrameReport;
 
 use crate::memory::game_process_memory::GameProcessMemory;
 
-/// Readout memory line as agents read it in the status, in bytes. Each value is null where it was not read, and the GPU
-/// values are null before the first frame report.
+/// Memory line of the readout as agents read it in the status.
+///
+/// A value that was not read is null, and the GPU values are null before the first frame report.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameMemoryReading {
   /// Private commit of the process; its physical footprint on macOS.
   pub(crate) committed_bytes: Option<u64>,
-  /// Private working set of the process, resident now; null on macOS.
+  /// Private working set of the process; null on macOS.
   pub(crate) working_set_bytes: Option<u64>,
   /// GPU memory held by the process.
   pub(crate) gpu_used_bytes: Option<u64>,
   /// GPU memory budget the system grants the process.
   pub(crate) gpu_budget_bytes: Option<u64>,
-  /// Bytes allocated for everything the renderer made.
+  /// Bytes allocated by the renderer.
   pub(crate) renderer_allocated_bytes: Option<u64>,
-  /// Buffers and textures the renderer holds, of every viewport, so one a level leaves behind shows as a count that
-  /// does not come back down.
+  /// Count of buffers and textures the renderer holds for all viewports, which stays high when a level leaves some
+  /// behind.
   pub(crate) renderer_resources: Option<u64>,
 }
 

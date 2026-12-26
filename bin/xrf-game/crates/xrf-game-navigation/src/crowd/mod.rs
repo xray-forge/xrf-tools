@@ -1,4 +1,4 @@
-//! Crowd layer: where every body stands as a tick begins, asked for those near a point.
+//! Crowd layer: the place of every body as a tick begins, searched by distance to a point.
 
 pub(crate) mod crowd;
 pub(crate) mod crowd_body;

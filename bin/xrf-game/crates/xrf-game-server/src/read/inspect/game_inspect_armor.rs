@@ -1,8 +1,7 @@
 use xrf_game_health::{ArmorDefinition, WornArmor};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
-/// An outfit or helmet an inspected creature wears, copied from health by the inspect read: the item, its section, its
-/// condition and what it gives the hits on its wearer.
+/// Outfit or helmet an inspected creature wears.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameInspectArmor {
   pub(crate) item: ObjectId,
@@ -13,7 +12,7 @@ pub(crate) struct GameInspectArmor {
 }
 
 impl GameInspectArmor {
-  /// Copies `armor`, its section read from `objects`.
+  /// Copies `armor`, with its section from `objects`.
   pub(crate) fn of(armor: &WornArmor<'_>, objects: &ObjectRegistry) -> Self {
     Self {
       item: armor.item,
@@ -27,7 +26,7 @@ impl GameInspectArmor {
     }
   }
 
-  /// Returns what it is: `helmet` or `outfit`.
+  /// Returns the kind of the item: `helmet` or `outfit`.
   pub(crate) fn get_kind(&self) -> &'static str {
     if self.is_helmet { "helmet" } else { "outfit" }
   }

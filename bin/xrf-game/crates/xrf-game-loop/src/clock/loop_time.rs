@@ -1,10 +1,11 @@
 use std::time::Duration;
 
-/// Loop time of the tick being stepped: the tick and the simulated step length. Systems read time only from it, never
-/// the wall clock; game time belongs to the game state.
+/// Tick being stepped and the simulated step length.
+///
+/// Systems read time only from here, never from the wall clock; game time belongs to the game state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LoopTime {
-  /// Tick being stepped from; the step advances it.
+  /// Tick the step starts from; the step advances it.
   pub tick: u64,
   /// Simulated time per step.
   pub step: Duration,

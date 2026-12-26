@@ -1,39 +1,39 @@
 use serde::Serialize;
 use xrf_game_definition::DefinitionChoice;
 
-/// The sort of item it is to a person looking through a list, in the order lists show them.
+/// Category of an item in lists shown to a person, in the order the lists show them.
 #[derive(Clone, Copy, Debug, DefinitionChoice, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ItemCategory {
-  /// What anomalies leave.
+  /// Artefacts that anomalies leave.
   Artefacts,
-  /// What artefacts are carried in.
+  /// Containers for carrying artefacts.
   ArtefactContainers,
-  /// What is eaten.
+  /// Items to eat.
   Food,
-  /// What is drunk.
+  /// Items to drink.
   Drink,
-  /// What heals.
+  /// Items that heal.
   Medicine,
   /// Detectors, torches and other electronics.
   Devices,
-  /// What gear is worked on with.
+  /// Tools for working on gear.
   Tools,
-  /// What gear is repaired with.
+  /// Items that repair gear.
   Repair,
-  /// What gear is taken apart into.
+  /// Parts left from taking gear apart.
   Parts,
-  /// What has no sort of its own.
+  /// Items that fit none of the other categories.
   Miscellaneous,
   /// Documents and letters.
   Notes,
-  /// What a quest needs.
+  /// Items a quest needs.
   Quest,
-  /// What improves gear.
+  /// Items that improve gear.
   Upgrades,
-  /// What is worn on the head.
+  /// Headgear.
   Helmets,
-  /// Backpacks and what hangs on the belt.
+  /// Backpacks and items that hang on the belt.
   Attachments,
   /// Light suits.
   OutfitsLight,
@@ -41,7 +41,7 @@ pub enum ItemCategory {
   OutfitsMedium,
   /// Heavy suits.
   OutfitsHeavy,
-  /// Rounds and grenades a launcher fires.
+  /// Rounds, and grenades for launchers.
   Ammo,
   /// Knives.
   Melee,
@@ -57,10 +57,10 @@ pub enum ItemCategory {
   SniperRifles,
   /// Grenades and launchers.
   Explosives,
-  /// Scopes, silencers and launchers put on a weapon.
+  /// Scopes, silencers and launchers attached to a weapon.
   WeaponAddons,
-  /// Weapons of no other sort.
+  /// Weapons that fit none of the other categories.
   WeaponsMiscellaneous,
-  /// What nothing says the sort of.
+  /// Items whose category is unknown.
   Other,
 }

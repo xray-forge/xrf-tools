@@ -5,19 +5,18 @@ use xrf_world::WorldAmbientReport;
 
 use crate::weather::game_ambient_effect_reading::GameAmbientEffectReading;
 
-/// The weather's ambient effects near a view's camera as agents read them, the wait named with its unit, as
-/// [`WorldAmbientReport`] keeps them.
+/// Weather's ambient effects near a view's camera for agents, from [`WorldAmbientReport`].
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameAmbientReading<'a> {
-  /// The effect playing, or null.
+  /// Playing effect, or null.
   pub(crate) effect: Option<GameAmbientEffectReading<'a>>,
-  /// Whether the camera stands indoors, where none starts.
+  /// Whether the camera is indoors, where no effect starts.
   pub(crate) is_indoors: bool,
-  /// Real milliseconds until the next may start, zero once it may.
+  /// Real milliseconds until the next effect may start.
   #[serde(with = "xrf_units::duration_ms")]
   pub(crate) wait_ms: Duration,
-  /// How many have started since the level opened.
+  /// Number of effects started since the level opened.
   pub(crate) played: u32,
 }
 

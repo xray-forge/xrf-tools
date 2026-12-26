@@ -5,27 +5,27 @@ use crate::panel::devtools_held_input::DevtoolsHeldInput;
 use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
 
-/// A setting's list as a value dragged per entry, then a button adding one like the last and one taking the last away,
-/// each drawn while the list may grow or shrink: neither for one that holds its count, as a colour's channels do.
+/// Control of a list setting: a drag value per entry, a button that adds an entry like the last, and one that removes
+/// the last. A button shows only while the list may grow or shrink, so a fixed list, such as a colour, has neither.
 pub(crate) struct DevtoolsListControl<'a> {
   pub setting: &'a DevtoolsSetting,
   pub entries: &'a [f32],
-  /// The least each entry may be.
+  /// Least value of an entry.
   pub min: f32,
-  /// The most each entry may be.
+  /// Greatest value of an entry.
   pub max: f32,
-  /// The fewest entries the list holds.
+  /// Fewest entries of the list.
   pub least: u32,
-  /// The most entries the list holds.
+  /// Most entries of the list.
   pub most: u32,
 }
 
 impl DevtoolsListControl<'_> {
-  /// Points an entry is dragged across for its whole range.
+  /// Points of dragging that cover an entry's whole range.
   const ENTRY_DRAG: f32 = 400.0;
 
-  /// Draws it into `ui`, keeping in `held` the value an entry is held at, by the setting's path and the entry's place.
-  /// Returns the setting set to the list changed.
+  /// Draws the list into `ui` and returns the changed list. An entry in use keeps its value in `held`, by the setting's
+  /// path and the entry's index.
   pub(crate) fn show(self, ui: &mut egui::Ui, held: &mut DevtoolsHeldInput<f32>) -> Option<DevtoolsSettingChange> {
     let Self {
       setting,

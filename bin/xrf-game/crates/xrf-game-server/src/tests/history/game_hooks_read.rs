@@ -14,7 +14,6 @@ use crate::read::game_read::GameRead;
 use crate::read::hooks::game_hooks_read::GameHooksRead;
 use crate::tests::fixtures::ServerConsole;
 
-/// Splits each line of `answer` into words: point name, kind and default state.
 fn split_lines(answer: &ConsoleAnswer) -> Vec<Vec<String>> {
   answer
     .lines

@@ -12,32 +12,32 @@ use crate::session::record::game_recorder_end::GameRecorderEnd;
 use crate::session::record::game_recording_file::GameRecordingFile;
 use crate::session::record::game_recording_line::GameRecordingLine;
 
-/// Recorder that writes a session to its file as the loop steps it: the header naming the state's fields, the save it
-/// started from, if any, each command with its tick, a state digest with its fields' values at an interval, each load
-/// with the state it put in place as a whole save file, and the end tick on drop or at the tick it ends at. Data is
-/// flushed at each digest, so a crash loses at most a second. A write failure ends the recording with one log line
+/// Recorder of a session as the loop steps it. It writes the header, the save the session started from, each command, a
+/// state digest at an interval, each load with its state as a save file, and the end tick.
+///
+/// Data is flushed at each digest, so a crash loses at most a second. A write failure is logged and ends the recording,
 /// while the game plays on.
 pub(crate) struct GameRecorder {
   file: GameRecordingFile,
-  /// The state's fields the header names, whose values each digest line holds in this order.
+  /// Fields named by the header, in the order each digest line holds their values.
   fields: Vec<String>,
-  /// Writes the state a load put in place.
+  /// Codec that writes the state of each load.
   codec: GameSaveCodec,
   /// Current session tick.
   tick: u64,
-  /// Loads recorded, the save the session started from aside.
+  /// Number of loads recorded, without the save the session started from.
   loads: usize,
-  /// Where the recording ends: the tick, once as many loads as given are recorded; `None` to record until dropped.
+  /// End of the recording; `None` to record until dropped.
   end: Option<GameRecorderEnd>,
   commands: usize,
   digests: usize,
-  /// Longest digest time spent on the loop thread between two ticks.
+  /// Longest time a digest took on the loop's thread.
   slowest_digest: Duration,
 }
 
 impl GameRecorder {
-  /// Creates a recorder writing to `file` the session of `state`, with the header naming its fields and the rules it
-  /// opened with, which keeps a load as `codec` writes the state it put in place.
+  /// Creates a recorder that writes the session of `state` to `file`, starting with the header. `codec` writes the
+  /// state of each load.
   ///
   /// # Errors
   ///
@@ -60,24 +60,24 @@ impl GameRecorder {
     })
   }
 
-  /// Ends the recording once the loop reaches `end`, its last digest written: a replay recorded again stops where its
-  /// recording did, while the game plays on.
+  /// Sets the `end` of the recording, after its last digest. A replay recorded again stops where its recording did,
+  /// while the game plays on.
   pub(crate) fn ending_at(mut self, end: GameRecorderEnd) -> Self {
     self.end = Some(end);
 
     self
   }
 
-  /// Records the state a session from a save starts from, at tick `tick`, as a load before its first step, from which
-  /// its replay opens. It counts no load: a replay recorded again opens from it too.
+  /// Records the save a session starts from, `state` at `tick`, as a load before its first step. It is not counted as a
+  /// load, as a replay recorded again starts from it too.
   pub(crate) fn record_start(&mut self, tick: u64, state: &GameState) {
     if let Some(bytes) = self.record_load(0, tick, state, "Started from") {
       log::info!("Recorded the save the session started from, at tick {tick}, {bytes} bytes");
     }
   }
 
-  /// Writes the load at tick `from` of `state`, now at tick `to`, as the save named `name`, returning its size in
-  /// bytes; `None` when the recording has ended, or ends here as the save is not written.
+  /// Writes the load at tick `from` of `state`, now at tick `to`, as the save `name`, and returns its size in bytes.
+  /// Returns `None` when the recording has ended, or ends here because the save was not written.
   fn record_load(&mut self, from: u64, to: u64, state: &GameState, name: &str) -> Option<usize> {
     if !self.file.is_open() {
       return None;
@@ -104,14 +104,14 @@ impl GameRecorder {
     }
   }
 
-  /// Writes `line`; on failure ends the recording and logs the reason.
+  /// Writes `line`; a failure is logged and ends the recording.
   fn record(&mut self, line: &GameRecordingLine) {
     if let Err(error) = self.file.write(line) {
       self.stop(&format!("its file not written: {error}"));
     }
   }
 
-  /// Ends the recording at the current tick for `reason`, logged; nothing is recorded after.
+  /// Ends the recording at the current tick and logs the `reason`.
   fn stop(&mut self, reason: &str) {
     log::error!(
       "The recording '{}' ended at tick {}, {reason}",
@@ -121,7 +121,7 @@ impl GameRecorder {
     self.file.close();
   }
 
-  /// Returns whether the recording reached the end it was given.
+  /// Returns whether the recording reached its set end.
   fn is_at_end(&self) -> bool {
     self.end
       == Some(GameRecorderEnd {
@@ -130,7 +130,7 @@ impl GameRecorder {
       })
   }
 
-  /// Ends the recording at the current tick; nothing is recorded after.
+  /// Ends the recording at the current tick.
   fn end(&mut self) {
     if !self.file.is_open() {
       return;

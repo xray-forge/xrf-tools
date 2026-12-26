@@ -18,7 +18,6 @@ fn name(name: &str) -> SaveName {
   SaveName::new(name).expect("name")
 }
 
-/// Writes a save named `name` in `slot`, written at `written_unix_ms`.
 fn write_named(store: &SaveStore, slot: &SaveSlot, name: &str, written_unix_ms: u64) -> SaveFile {
   let mut file: SaveFile = sample::file(written_unix_ms, 2048);
 
@@ -30,7 +29,6 @@ fn write_named(store: &SaveStore, slot: &SaveSlot, name: &str, written_unix_ms: 
   file
 }
 
-/// Writes a save named as its slot.
 fn write(store: &SaveStore, slot: &SaveSlot, written_unix_ms: u64) -> SaveFile {
   write_named(store, slot, slot.as_str(), written_unix_ms)
 }
@@ -49,7 +47,6 @@ fn writes_a_save_and_reads_it_back_making_its_directory() {
   assert_eq!(store.read_summary(&name).expect("summary").header, file.header);
 }
 
-/// The second save under a name keeps the first as its backup, which stands in when the save is damaged.
 #[test]
 fn keeps_the_save_it_replaced_and_reads_it_when_the_save_is_damaged() {
   let store: SaveStore = create_store("backup");
@@ -91,7 +88,6 @@ fn refuses_a_damaged_save_without_a_backup_and_a_missing_one() {
   assert!(store.read(&name).is_err());
 }
 
-/// A deleted save is gone with its backup, not brought back from it.
 #[test]
 fn deletes_a_save_with_its_backup() {
   let store: SaveStore = create_store("delete");
@@ -106,7 +102,6 @@ fn deletes_a_save_with_its_backup() {
   assert!(store.read(&name).is_err());
 }
 
-/// A write that fails leaves the save that was there, and its backup, as they were.
 #[test]
 fn leaves_the_save_as_it_was_when_a_write_fails() {
   let store: SaveStore = create_store("failed-write");
@@ -129,7 +124,6 @@ fn leaves_the_save_as_it_was_when_a_write_fails() {
   assert_eq!(leftovers, 2, "the save and its backup, no staged file");
 }
 
-/// Saves list newest first, a save whose front does not read last; backups, staged files and other files never list.
 #[test]
 fn lists_saves_newest_first() {
   let store: SaveStore = create_store("list");
@@ -150,7 +144,6 @@ fn lists_saves_newest_first() {
   assert!(listings[3].summary.is_err());
 }
 
-/// Quick-saves read only their own fronts, in their order, skipping the ones not yet written.
 #[test]
 fn reads_the_listings_of_named_saves_alone() {
   let store: SaveStore = create_store("named");
@@ -177,7 +170,6 @@ fn last_slot(store: &SaveStore) -> Option<String> {
     .map(|listing| listing.slot.as_str().to_owned())
 }
 
-/// A load without a name reads the last save written that reads, quick or named, within one second too.
 #[test]
 fn finds_the_last_save_that_reads() {
   let store: SaveStore = create_store("last");
@@ -214,7 +206,6 @@ fn refuses_a_slot_that_leaves_the_directory_or_hides() {
   assert!(!slot("quicksave_2_2").is_quick());
 }
 
-/// A name takes any text of a line, trimmed, and is the same name whatever its case.
 #[test]
 fn takes_any_name_of_a_line_and_matches_it_whatever_the_case() {
   for name in [
@@ -235,7 +226,6 @@ fn takes_any_name_of_a_line_and_matches_it_whatever_the_case() {
   assert_eq!(SaveName::quick(2).as_str(), "Quick save 2");
 }
 
-/// A slot made from a name is portable to every host: what no file system takes or tells apart by case is folded.
 #[test]
 fn makes_a_portable_slot_of_any_name() {
   for (typed, made) in [
@@ -258,8 +248,6 @@ fn makes_a_portable_slot_of_any_name() {
   );
 }
 
-/// A save is found by its name whatever the case, else by its slot; a save under a name takes the slot of the one
-/// named so, and a new name a slot of its own numbered apart from those taken and the quick-saves'.
 #[test]
 fn finds_a_save_by_its_name_and_gives_a_new_name_a_slot_of_its_own() {
   let store: SaveStore = create_store("by-name");
@@ -288,7 +276,7 @@ fn finds_a_save_by_its_name_and_gives_a_new_name_a_slot_of_its_own() {
   assert_eq!(slot_of("Quicksave 1"), "quicksave_1_2");
   assert_eq!(slot_of("Fresh"), "fresh");
 
-  // A deleted save's slot is free again, its backup gone with it.
+  // The slot of a deleted save is free again, since its backup is gone too.
   store.delete(&slot("bridge")).expect("deleted");
 
   assert_eq!(slot_of("Bridge?"), "bridge");

@@ -18,31 +18,33 @@ use crate::play::game_startup::GameStartup;
 use crate::play::timing::game_main_lap::GameMainLap;
 use crate::play::timing::game_main_part::GameMainPart;
 
-/// Main thread from window open to game end, as a chain of presentation layers over shared context. Each frame it waits
-/// for platform events until layer work is due or another thread wakes it, offers events down the chain, advances the
-/// flow and console answers, then updates and draws layers until a quit or the loop stops. Each iteration's work,
-/// excluding the wait, is timed into `GameMainTimes`.
+/// Main thread of the game, from the window's opening to the end of play, as a chain of layers over a shared context.
+///
+/// Each iteration waits for platform events, a layer's due time or a wake from another thread. It then offers events
+/// down the layers, advances the flow and the console, and updates and draws the layers. Its work, without the wait, is
+/// timed into `GameMainTimes`.
 pub struct GamePlay<'a> {
-  /// Shared layer context: window, view, settings, console and flow.
+  /// Context shared by the layers: window, view, settings, console and flow.
   context: GameLayerContext<'a>,
   /// Layers, topmost first.
   layers: GameLayers<GameLayerContext<'a>>,
-  /// First show of the hidden window.
+  /// First show of the window, which opens hidden.
   startup: GameStartup<'a>,
-  /// Last cursor owner.
+  /// Current owner of the cursor.
   cursor: GameCursor,
 }
 
 impl<'a> GamePlay<'a> {
-  /// Menu key when no layer kept it: Escape, after the overlay uses it to close the drawer, leave tools mode or
-  /// close the menu, and the player layer uses it to end a free camera flight. The Pause key is the player's binding
-  /// (`GameAction::Pause`), which the overlay reads beside the quick keys.
+  /// Key that opens the menu when no layer uses it.
+  ///
+  /// The overlay takes Escape first to close the drawer, tools mode or the menu, and the player layer takes it to end a
+  /// free camera flight.
   const ESCAPE_MENU: PlatformScancode = PlatformScancode::ESCAPE;
 
-  /// Poll interval for showing the hidden window, since drawn frames wake nobody and only the first few matter.
+  /// Longest event wait while the window is hidden, since a drawn frame does not wake the thread.
   const HIDDEN_WAIT: Duration = Duration::from_millis(4);
 
-  /// Creates play of `layers` over `context`, `startup` showing the window still hidden.
+  /// Creates play of `layers` over `context`; `startup` shows the window.
   pub fn new(
     context: GameLayerContext<'a>,
     layers: GameLayers<GameLayerContext<'a>>,
@@ -63,14 +65,14 @@ impl<'a> GamePlay<'a> {
     &mut self.context
   }
 
-  /// Plays until the player or an agent quits, or a replay asked to end the run at its end reaches it.
+  /// Plays until the player or an agent quits, or until a replay that must end the run reaches its end.
   ///
   /// # Errors
   ///
-  /// Returns an error when the loading game did not open, or its loop did not start or stopped stepping.
+  /// Returns an error when the loading game did not open, or when its loop did not start or stopped stepping.
   pub fn run(&mut self, platform: &mut Platform) -> XrfResult<GameRunEnd> {
     let mut events: Vec<PlatformEvent> = Vec::new();
-    // Always on, as the loop's tick times are: a clock read at each boundary between the iteration's stretches.
+    // Always on, like the loop's tick times, at one clock read per boundary.
     let mut lap: GameMainLap = GameMainLap::begin(Instant::now());
 
     loop {
@@ -94,11 +96,10 @@ impl<'a> GamePlay<'a> {
       {
         xrf_profiler::scope!("main events");
 
-        // Before window input drops focus while off, so input taken back finds the window as it stands.
+        // This runs before window input is filtered, so that input turned back on finds the window's real state.
         self.context.background.follow(&events);
 
-        // Before the layers feed theirs, which play either way, so an agent's played input never takes the window
-        // back.
+        // This runs before the layers add their events, so an agent's input never triggers the takeover chord.
         if self.context.window_input.filter(&mut events)
           && let Some(line) = GameWindowTakeover::create_line()
         {
@@ -163,8 +164,7 @@ impl<'a> GamePlay<'a> {
     }
   }
 
-  /// Returns the event wait: until the first layer's next work is due, since other threads end the wait themselves, and
-  /// no longer than the hidden window poll while hidden.
+  /// Returns the longest event wait: until the first layer is due, or the hidden window's poll interval.
   fn get_wait(&self) -> Duration {
     let due: Duration = self
       .layers
@@ -178,9 +178,9 @@ impl<'a> GamePlay<'a> {
     }
   }
 
-  /// Applies settings changed since the last frame by group: the view draws with them from this frame, the running game
-  /// rebinds keys, sets audio gains and chooses the levels it keeps loaded afresh, and window settings wait for the
-  /// next start. A game started later takes them at start.
+  /// Applies the settings changed since the last frame to the view and the running game.
+  ///
+  /// Window settings apply at the next start.
   fn apply_settings(&mut self) {
     let changes: GameSettingsChanges = self.context.settings.take_changes();
 
@@ -210,15 +210,14 @@ impl<'a> GamePlay<'a> {
     }
   }
 
-  /// Sets the running game's audio gains from the settings, as the background is heard while in it.
+  /// Sets the running game's audio gains from the settings and the background state.
   fn set_audio(&self) {
     if let Some(running) = self.context.flow.get_running() {
       running.set_audio(&self.context.settings.get().audio, self.context.is_background());
     }
   }
 
-  /// Tells the renderer and the running game's mixer when the game goes into the background or comes back, its window's
-  /// focus or window input having changed; a console line switching window input is taken at the next frame's.
+  /// Passes a change of the background state to the renderer and the running game's mixer.
   fn settle_background(&mut self) {
     let Some(is_background) = self.context.background.take_change(&self.context.window_input) else {
       return;
@@ -232,9 +231,11 @@ impl<'a> GamePlay<'a> {
     self.set_audio();
   }
 
-  /// Settles keyboard and mouse ownership after layers updated, at `at` on the platform clock, since a console line can
-  /// switch modes without an event. When window input was turned off, every layer releases held input, as those key
-  /// releases will never arrive; the cursor is handed over on change.
+  /// Settles the owner of keyboard and mouse after the layers updated, since a console line can change it without an
+  /// event.
+  ///
+  /// When window input was turned off, every layer releases its held input, whose key releases will never arrive. `at`
+  /// is a time on the platform clock.
   fn settle_input(&mut self, at: Duration) {
     if self.context.window_input.take_release() {
       self.layers.release_input(at, &mut self.context);
@@ -244,8 +245,7 @@ impl<'a> GamePlay<'a> {
     self.hand_cursor();
   }
 
-  /// Hands the cursor to its current owner on change: nobody while window input plays nothing, else a layer holding
-  /// input, or the view.
+  /// Passes the cursor to its current owner when that changed.
   fn hand_cursor(&mut self) {
     let cursor: GameCursor = GameCursor::of(self.layers.is_seized(), self.context.window_input.is_playing());
 
@@ -255,9 +255,9 @@ impl<'a> GamePlay<'a> {
     }
   }
 
-  /// Takes one platform event: window events first (close ends play, resize fits the view), then down the chain,
-  /// handing the cursor as layers seize or release input. Escape not kept by a layer opens the menu over a game played;
-  /// it does nothing while a game loads or none runs.
+  /// Handles one platform event: closing ends play, resizing fits the view, and anything else goes down the layers.
+  ///
+  /// Escape no layer keeps opens the menu, but only over a game being played.
   fn take_event(&mut self, event: &PlatformEvent) {
     match &event.kind {
       PlatformEventKind::Quit => return self.context.quit(GameQuitReason::Window),
@@ -279,7 +279,7 @@ impl<'a> GamePlay<'a> {
     }
   }
 
-  /// Returns whether `kind` presses Escape, ignoring repeats, so a held key opens the menu once.
+  /// Returns whether `kind` presses Escape, ignoring repeats.
   pub(crate) fn is_escape_menu(kind: &PlatformEventKind) -> bool {
     matches!(
       kind,

@@ -1,4 +1,4 @@
-//! What `cargo metadata` answers about the workspace's packages, and which of them are the game's crates.
+//! Workspace packages from `cargo metadata`, and the game's crates among them.
 
 pub(super) mod cargo_dependency;
 pub(super) mod cargo_metadata;

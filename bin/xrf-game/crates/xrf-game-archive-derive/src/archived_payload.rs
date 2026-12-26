@@ -5,8 +5,9 @@ use syn::{Error, Fields};
 use crate::archived_fields::ArchivedFields;
 use crate::archived_type::ArchivedType;
 
-/// What a variant carries: nothing, named fields written as a struct by name, or a tuple's fields written in order
-/// inside the variant, as a wrapped value is: a tuple's fields have no names, so a save keeps them only as declared.
+/// Payload of a variant: nothing, named fields archived as a struct, or a tuple's fields.
+///
+/// A tuple's fields have no names, so a save holds them in declaration order.
 pub(crate) enum ArchivedPayload {
   Unit,
   Named(ArchivedFields),
@@ -14,7 +15,7 @@ pub(crate) enum ArchivedPayload {
 }
 
 impl ArchivedPayload {
-  /// Reads `fields`; a tuple's fields take no `#[archived(...)]` attribute, having no name to save them by.
+  /// Reads `fields`. A tuple's fields accept no `#[archived(...)]` attribute, since they have no names in a save.
   pub(crate) fn read(fields: &Fields) -> syn::Result<Self> {
     match fields {
       Fields::Unit => Ok(Self::Unit),
@@ -36,7 +37,7 @@ impl ArchivedPayload {
     }
   }
 
-  /// The pattern after the variant's path binding what it carries.
+  /// Expands the pattern that binds the payload, placed after the variant's path.
   pub(crate) fn expand_bindings(&self) -> TokenStream {
     match self {
       Self::Unit => TokenStream::new(),
@@ -49,7 +50,7 @@ impl ArchivedPayload {
     }
   }
 
-  /// Writes what the variant carries, bound by [`ArchivedPayload::expand_bindings`], into `writer`.
+  /// Expands the writing of the payload, bound by [`ArchivedPayload::expand_bindings`], into `writer`.
   pub(crate) fn expand_write(&self) -> TokenStream {
     match self {
       Self::Unit => TokenStream::new(),
@@ -63,7 +64,7 @@ impl ArchivedPayload {
     }
   }
 
-  /// An expression reading the variant `constructor` from `reader`, for `owner`.
+  /// Expands an expression that reads the variant `constructor` from `reader`, for the type `owner`.
   pub(crate) fn expand_read(&self, owner: &str, constructor: &TokenStream) -> TokenStream {
     match self {
       Self::Unit => constructor.clone(),

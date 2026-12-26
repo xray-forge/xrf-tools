@@ -1,28 +1,31 @@
 use xrf_game_archive::Archived;
 
-/// The player's dispersion: the crosshair's, easing toward what the weapon and its holder give as
-/// `CFireDispertionController` eases it, from where it stood when the target last changed, linearly, over the weapon's
-/// inertion seconds a radian of the change; and the holder's own share, which a shot adds to the weapon's at once
-/// (`CWeapon::GetFireDispersion`), never eased.
+/// Dispersion of a holder's shots: the eased value of the crosshair, and the holder's own share.
+///
+/// The eased value moves linearly from where it stood when its target last changed, over the weapon's inertion in
+/// seconds for each radian of the change, as X-Ray's `CFireDispertionController`. A shot adds the holder's share to the
+/// weapon's dispersion without easing (`CWeapon::GetFireDispersion`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct WeaponDispersion {
-  /// Radians it eased from, and toward.
+  /// Start and target of the easing, in radians.
   pub start: f32,
   pub end: f32,
-  /// Microseconds of the weapons clock the target last changed at.
+  /// Time of the last target change, in microseconds of the weapons clock.
   pub started: u64,
-  /// Radians it stands at.
+  /// Current eased value, in radians.
   pub current: f32,
-  /// Radians the holder adds, as the last step measured it (`GetWeaponAccuracy`).
+  /// Holder's share as the last step measured it, in radians (`GetWeaponAccuracy`).
   pub holder: f32,
 }
 
 impl WeaponDispersion {
-  /// How near a new target must be to the last to count as unchanged, `fsimilar`'s `EPS`.
+  /// Greatest difference at which a new target counts as unchanged (`EPS` of `fsimilar`).
   const SIMILAR: f32 = 0.00001;
 
-  /// `SetDispertion` then `Update`: a new `target` eases on from where it stands (from the target itself the first
-  /// time), and the dispersion moves to where `now` puts it on the way at `inertion` seconds a radian.
+  /// Eases toward `target` at `inertion` seconds a radian and moves to the value at `now` (`SetDispertion` and
+  /// `Update`).
+  ///
+  /// A changed target starts a new easing from the current value. The first target is taken at once.
   pub fn ease(&mut self, target: f32, now: u64, inertion: f32) {
     if (target - self.end).abs() > Self::SIMILAR {
       self.start = if self.start.abs() <= Self::SIMILAR {

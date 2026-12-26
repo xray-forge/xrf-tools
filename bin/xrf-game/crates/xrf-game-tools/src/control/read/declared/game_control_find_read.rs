@@ -6,7 +6,7 @@ use crate::control::read::game_read_declaration::GameReadDeclaration;
 use crate::control::read::game_read_line::GameReadLine;
 use crate::control::read::game_read_reply::GameReadReply;
 
-/// What `find` takes: the text looked for, of any number of words, and how many objects to list.
+/// Arguments of `find`.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlFindArguments {
   /// Objects listed, 50 unless given
@@ -21,7 +21,7 @@ pub(crate) struct GameControlFindArguments {
 pub(crate) struct GameControlFindRead;
 
 impl GameControlFindRead {
-  /// Answer to a blank text, which would match every object.
+  /// Refusal of a blank text, which would match every object.
   pub(crate) const BLANK: &'static str =
     "a find needs a text to look for: part of a name, section, class or story id, or an id";
 }

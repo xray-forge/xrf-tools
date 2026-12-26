@@ -1,6 +1,4 @@
-//! A save job keeps the name it was given in the save's header and writes it in a slot of the store's: the slot of the
-//! save named so whatever the case, else one made from the name; with no name, the next quick-save's. Its thumbnail is
-//! what the frame made, empty with none.
+//! Names, slots and thumbnails of the saves a job writes.
 
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -17,7 +15,6 @@ use crate::save::game_save_frame::GameSaveFrame;
 use crate::save::game_save_job::GameSaveJob;
 use crate::save::game_save_written::GameSaveWritten;
 
-/// Runs a job saving `game` into `store` under `name`, its thumbnail made by `frame`.
 fn save(game: &GameState, store: &SaveStore, name: Option<&str>, frame: Option<GameSaveFrame>) -> GameSaveWritten {
   let (snapshot_sender, snapshot): (Sender<GameSaveSnapshot>, Receiver<GameSaveSnapshot>) = mpsc::channel();
 
@@ -51,7 +48,6 @@ fn save(game: &GameState, store: &SaveStore, name: Option<&str>, frame: Option<G
   .expect("saved")
 }
 
-/// Reads the save in `slot`.
 fn read(store: &SaveStore, slot: &str) -> SaveRead {
   store.read(&SaveSlot::new(slot).expect("a slot")).expect("read")
 }
@@ -67,7 +63,7 @@ fn keeps_the_name_in_the_header_and_replaces_the_save_named_so_whatever_the_case
   assert!(first.path.ends_with("before_the_bridge.xrfgs"), "{:?}", first.path);
   assert_eq!(read(&store, "before_the_bridge").file.header.name, "Before the Bridge");
 
-  // The same name in another case replaces it in its slot, keeping the name as typed last.
+  // The same name in another case replaces the save, and the last spelling is kept.
   let again: GameSaveWritten = save(&game, &store, Some("before THE bridge"), None);
 
   assert_eq!(again.path, first.path);
@@ -78,7 +74,7 @@ fn keeps_the_name_in_the_header_and_replaces_the_save_named_so_whatever_the_case
       .exists()
   );
 
-  // Another name the same slot would be made from takes one numbered apart.
+  // This name maps to the same slot, so it takes a numbered one.
   let other: GameSaveWritten = save(&game, &store, Some("Before the bridge?"), None);
 
   assert!(other.path.ends_with("before_the_bridge_2.xrfgs"), "{:?}", other.path);

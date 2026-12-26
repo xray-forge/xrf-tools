@@ -1,14 +1,15 @@
-/// The directed links of a graph whose nodes count from zero, each node's in one run (compressed sparse row).
+/// Directed links of a graph whose nodes count from zero, each node's in one run (compressed sparse row).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct AdjacencyList {
-  /// Where each node's run starts in `targets`, and past the last node where the last run ends.
+  /// Start of each node's run in `targets`, and the end of the last run.
   starts: Vec<u32>,
   targets: Vec<u32>,
 }
 
 impl AdjacencyList {
-  /// Creates the list of a graph of `count` nodes from its links packed by [`Self::pack`], in any order and repeated
-  /// as they come; each is kept once, a node's in the order of where they lead.
+  /// Creates the list of a graph of `count` nodes from links packed by [`Self::pack`], in any order.
+  ///
+  /// Repeated links are kept once, and a node's links are sorted by target.
   pub(crate) fn new(count: usize, mut links: Vec<u64>) -> Self {
     links.sort_unstable();
     links.dedup();
@@ -33,12 +34,12 @@ impl AdjacencyList {
     Self { starts, targets }
   }
 
-  /// Packs the link leading `from` one node `to` another, so links sort by where they start.
+  /// Packs the link from node `from` to node `to`, so that links sort by their start.
   pub(crate) fn pack(from: u32, to: u32) -> u64 {
     (u64::from(from) << 32) | u64::from(to)
   }
 
-  /// Returns where `node`'s links lead; none past the nodes.
+  /// Returns the targets of `node`'s links, or none past the nodes.
   pub(crate) fn get(&self, node: u32) -> &[u32] {
     let node: usize = node as usize;
 
@@ -48,7 +49,7 @@ impl AdjacencyList {
     }
   }
 
-  /// Bytes the list takes.
+  /// Returns the size of the list in bytes.
   pub(crate) fn get_size(&self) -> usize {
     (self.starts.len() + self.targets.len()) * size_of::<u32>()
   }

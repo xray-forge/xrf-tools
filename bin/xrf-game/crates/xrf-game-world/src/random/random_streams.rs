@@ -5,15 +5,16 @@ use xrf_random::RandomStream;
 
 use crate::random::random_key::RandomKey;
 
-/// The game's random streams under its seed, each at a `RandomKey`. `get` creates the stream at a whole key; `next`
-/// numbers an object's streams for one decision within a tick, from 0 in the order that object asks, so one object's
-/// draws never shift another's.
+/// Random streams of the game under its seed, each at a [`crate::RandomKey`].
+///
+/// [`Self::next`] numbers an object's streams for one decision within a tick from 0, so its draws never shift another
+/// object's.
 #[derive(Clone, Debug, PartialEq, Eq, Archived)]
 pub struct RandomStreams {
-  /// Required: a save without it would draw every stream from seed zero, a different game.
+  /// Required, since a save read without it would draw from seed zero.
   #[archived(required)]
   seed: u64,
-  /// Tick the ordinals count in, and the next ordinal of each domain and object asked in it.
+  /// Tick of the counts in `ordinals`, which hold the next number for each domain and object.
   #[archived(transient = "counted within one tick and started over at the next, so between ticks it steers no draw")]
   tick: u64,
   #[archived(transient = "counted within one tick, as `tick`")]
@@ -29,7 +30,7 @@ impl RandomStreams {
     }
   }
 
-  /// Returns the game's seed, for streams addressed without an object or ordinal.
+  /// Returns the game's seed, for streams without an object or a number.
   pub fn get_seed(&self) -> u64 {
     self.seed
   }
@@ -39,9 +40,9 @@ impl RandomStreams {
     RandomStream::new(self.seed, key.to_address())
   }
 
-  /// Creates `object`'s next stream for `domain` at `tick`: ordinal 0 for its first ask in the tick, each further ask
-  /// the next. A later tick starts every count over; every system asks at the tick being stepped, so the tick never
-  /// goes back, which would start counts over and hand out the tick's streams again.
+  /// Creates the next stream of `object` for `domain` at `tick`, numbered from 0 within the tick.
+  ///
+  /// A later tick restarts the counts. `tick` must never go back, since that would repeat the streams of a tick.
   pub fn next(&mut self, domain: u64, object: ObjectId, tick: u64) -> RandomStream {
     debug_assert!(
       tick >= self.tick,

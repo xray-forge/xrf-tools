@@ -10,12 +10,12 @@ use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::system::weapons::Weapons;
 
 impl Weapons<'_> {
-  /// Metres above the holder's feet a weapon sounds at for listeners elsewhere, about where it is held; X-Ray plays it
-  /// at the muzzle (`get_LastFP`).
+  /// Height above the holder's feet from which a weapon sounds, in metres. It is about where the weapon is held. X-Ray
+  /// uses the muzzle (`get_LastFP`).
   pub const SOUND_HEIGHT: f32 = 1.5;
 
-  /// Chooses the sounds of `events`, as `PlaySound` plays a line's layers: one sound of each layer, drawn at its own
-  /// address of the weapon and `tick`, from where its holder stands.
+  /// Picks the sounds of `events`, one of each layer, from the position of the weapon's holder. The weapon and `tick`
+  /// address each draw.
   pub(crate) fn choose_sounds(
     configs: &WeaponConfigs,
     events: &[WeaponEvent],
@@ -47,7 +47,7 @@ impl Weapons<'_> {
     }
   }
 
-  /// Whether `holder` is the actor, whose weapons sound as the player's own.
+  /// Returns whether `holder` is the actor, whose weapons use the player's own sounds.
   fn is_actor(objects: &ObjectRegistry, holder: ObjectId) -> bool {
     objects
       .get_records()
@@ -55,8 +55,7 @@ impl Weapons<'_> {
       .is_some_and(|record| record.class == ClsId::SActor)
   }
 
-  /// What the sounds of `kind` are to those who hear them: everything done to a weapon in hand but firing it is
-  /// handling it.
+  /// Returns the sound kind of an event. Every action but a shot counts as handling the weapon.
   pub(crate) fn get_sound_kind(kind: WeaponEventKind) -> SoundKind {
     match kind {
       WeaponEventKind::Show => SoundKind::WeaponDraw,

@@ -31,19 +31,19 @@ pub(crate) fn create_key(scancode: PlatformScancode, is_down: bool) -> PlatformE
   }
 }
 
-/// Content showing nothing, the host's own parts alone.
+/// Content that shows nothing, so only the host's parts are drawn.
 pub(crate) struct EmptyContent;
 
 impl OverlayContent for EmptyContent {}
 
-/// Content standing in for the tools and the screens: a block in each corner while `is_cornered`, and a pure red square
-/// at the centre among the screens, keeping the corners it was given. Nothing else of a build paints pure red but a
-/// failed toast, in egui's error colour.
+/// Content with a block in each corner while `is_cornered` and a pure red square at the centre.
+///
+/// Only a failed toast also paints pure red, in egui's error colour.
 #[derive(Default)]
 pub(crate) struct TestContent {
   /// Whether the corners show a block.
   pub(crate) is_cornered: bool,
-  /// The corners the screens were last given; `None` before they were shown.
+  /// Corners last passed to the screens; `None` before the first call.
   pub(crate) corners: Option<OverlayCorners>,
 }
 
@@ -91,7 +91,7 @@ impl OverlayContent for TestContent {
   }
 }
 
-/// Builds `build` with `content` twice, as a new area paints nothing in its first build, returning the second's
+/// Builds `build` with `content` twice, since a new area paints nothing in its first build, and returns the second's
 /// vertices.
 pub(crate) fn draw(
   host: &mut OverlayHost,
@@ -108,7 +108,7 @@ pub(crate) fn draw(
     .collect()
 }
 
-/// How many of `vertices` are pure red.
+/// Counts the pure red vertices.
 pub(crate) fn count_red(vertices: &[RenderUiOverlayVertex]) -> usize {
   vertices
     .iter()

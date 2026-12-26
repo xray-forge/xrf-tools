@@ -9,8 +9,6 @@ use xrf_game_state::{GameSaved, GameState};
 use crate::read::archive::game_state_check_part::GameStateCheckPart;
 use crate::read::archive::game_state_check_read::GameStateCheckRead;
 
-/// Every part a save keeps of a squad, a patrol and a walker reads back strictly writing the same save, the game's
-/// rules and level among them.
 #[test]
 fn reads_back_every_part_of_a_squad_a_patrol_and_a_walker_the_same() {
   for (name, game) in [
@@ -32,8 +30,7 @@ fn reads_back_every_part_of_a_squad_a_patrol_and_a_walker_the_same() {
   }
 }
 
-/// A save holds the loop thread only for its snapshot's copy: the copy and the key tables it names game data by move to
-/// another thread, which writes them while the loop steps on. This builds only while both may cross threads.
+/// This compiles only while the snapshot and its key tables can cross threads.
 #[test]
 fn writes_a_snapshot_on_another_thread_the_loop_handed_it_to() {
   let game: GameState = squad_state();

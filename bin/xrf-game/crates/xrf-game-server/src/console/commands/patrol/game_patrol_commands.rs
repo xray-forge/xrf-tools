@@ -4,12 +4,12 @@ use crate::console::commands::patrol::game_patrol_list_command::GamePatrolListCo
 use crate::console::commands::patrol::game_patrol_walk_command::GamePatrolWalkCommand;
 use crate::console::game_server_family::GameServerFamily;
 
-/// Console commands for creatures' patrol walks. Changes go through the loop, so they are recorded, replayed and
-/// refused during replays; the listing reads between ticks.
+/// Console commands for creatures' patrol walks. Changes go through the loop, so they are recorded, and refused during
+/// replays.
 pub(crate) struct GamePatrolCommands;
 
 impl GamePatrolCommands {
-  /// The patrol group's name: its verbs list the patrols and walk one.
+  /// Name of the patrol command group.
   pub(crate) const PATROL: &'static str = "patrol";
 
   /// Registers patrol commands.

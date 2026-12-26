@@ -1,11 +1,10 @@
-//! The pages and templates written of the kinds a loader read.
+//! Pages and templates written for the kinds a loader read.
 
 use crate::documentation::definition_document::DefinitionDocument;
 use crate::documentation::definition_documentation::DefinitionDocumentation;
 use crate::load::definition_loader::DefinitionLoader;
 use crate::tests::fixtures::{Effect, Weapon, load};
 
-/// Writes both kinds' documentation and returns the file at `path`.
 fn write(path: &str) -> String {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[]);
 

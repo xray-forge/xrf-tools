@@ -16,8 +16,6 @@ use crate::settings::alife_settings::AlifeSettings;
 use crate::switch::alife_switch_report::AlifeSwitchReport;
 use crate::tests::fixtures::{LEVEL, object, registry, schedule};
 
-/// Steps a new game's A-Life once at `tick` by Call of Pripyat's settings over `objects`, with the actor at the test
-/// level's origin.
 fn stepped(objects: &mut ObjectRegistry, tick: u64) -> AlifeState {
   let settings: AlifeSettings = AlifeSettings::default();
   let mut state: AlifeState = AlifeState::default();
@@ -55,8 +53,7 @@ fn moves_with_the_time_to_its_next_update() {
   );
 }
 
-/// Two updates at one tick, one taking an object and one not, differ only in schedule position; reports are not
-/// digested.
+/// Two updates at one tick, only one of which takes an object, differ only in the schedule's position.
 #[test]
 fn moves_with_where_the_schedules_walk_stands() {
   let mut scheduled: ObjectRegistry = registry(vec![object(1_000.0, ObjectSwitching::ByDistance)]);
@@ -79,7 +76,6 @@ fn moves_with_where_the_schedules_walk_stands() {
   );
 }
 
-/// The last update's reports are told to readers and never read back, so they are not digested.
 #[test]
 fn leaves_its_reports_out() {
   let reported: AlifeState = AlifeState {

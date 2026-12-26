@@ -2,14 +2,14 @@ use xrf_game_server::{GameCreaturePath, GameCreaturePathState};
 
 use crate::draw::game_draw_colors::GameDrawColors;
 
-/// What a creature's way is coloured by, the worst news first.
+/// Progress of a creature that colours its path, worst first.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum GameDrawnPathColor {
-  /// It does not get on, or no way leads there.
+  /// Blocked, or no way leads to the goal.
   Blocked,
-  /// It makes way for another.
+  /// Giving way to another creature.
   GivingWay,
-  /// It is on its way or there.
+  /// On its way, held, searching or arrived.
   Walking,
 }
 

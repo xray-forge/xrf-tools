@@ -9,16 +9,16 @@ use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::save::game_server_saves::GameServerSaves;
 
-/// Console `save`, `load`, `saves` and `saves delete`. They send nothing to the loop, so they work while paused: a save
-/// asks play through an effect, copies the state between ticks and writes it off the loop's thread; a load reads off
-/// the main thread through the run's saves, whose owner puts the save in place between ticks, or opens it from its
-/// spawn when it stands elsewhere; a listing or deletion runs off the main thread too. Each answers once done; the
-/// quick save and load keys, the menu and its saves window run them as lines. A save's name is the rest of the line,
-/// spaces and all, as X-Ray's `save` takes it.
+/// Console `save`, `load`, `saves` and `saves delete`. Each answers once its work is done.
+///
+/// They change no state through the loop, so they work while paused. A save copies the state between ticks and writes
+/// it on its own thread. A load, a listing and a deletion read the files on threads of their own too.
+///
+/// A save's name is the rest of the line, spaces included, as in X-Ray's `save`.
 pub(crate) struct GameSaveCommands;
 
 impl GameSaveCommands {
-  /// The saves group's name: `saves` lists them, its verbs act on one.
+  /// Name of the saves command group.
   pub(crate) const SAVES: &'static str = "saves";
 
   /// Registers the save commands.
@@ -29,7 +29,7 @@ impl GameSaveCommands {
     registry.register(ConsoleCommand::of::<GameSavesDeleteCommand>());
   }
 
-  /// Returns the run's saves `line` lends, or the answer `refused` with why, for a run that keeps none.
+  /// Returns the run's saves, or the refusal `refused` with its reason for a run that keeps none.
   pub(crate) fn require_saves<'a>(
     line: &GameServerLine<'a>,
     refused: &str,
@@ -39,7 +39,7 @@ impl GameSaveCommands {
       .ok_or_else(|| ConsoleReply::Now(ConsoleAnswer::fail(format!("{refused}: {}", GameServerLine::NO_SAVES))))
   }
 
-  /// Reads the optional save name `given`, all of it trimmed, refusing a name a save cannot have.
+  /// Reads the optional save name `given`, trimmed. Refuses a name no save can have.
   pub(crate) fn read_name(given: Option<&str>) -> Result<Option<SaveName>, ConsoleAnswer> {
     let given: &str = given.unwrap_or_default().trim();
 

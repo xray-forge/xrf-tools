@@ -1,4 +1,4 @@
-/// Text width in the panels' monospace font, one glyph width per character.
+/// Measure of text in the panels' monospace font.
 pub(crate) struct DevtoolsMonospace;
 
 impl DevtoolsMonospace {

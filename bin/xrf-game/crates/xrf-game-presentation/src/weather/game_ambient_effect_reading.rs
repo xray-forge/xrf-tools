@@ -3,16 +3,15 @@ use std::time::Duration;
 use serde::Serialize;
 use xrf_world::WorldAmbientEffectReport;
 
-/// The weather's ambient effect playing near a view's camera as agents read it, its life left named with its unit, as
-/// [`WorldAmbientEffectReport`] keeps it.
+/// Playing ambient effect of the weather for agents, from [`WorldAmbientEffectReport`].
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameAmbientEffectReading<'a> {
-  /// Its `effects.ltx` section.
+  /// Section in `effects.ltx`.
   pub(crate) name: &'a str,
-  /// The `particles.xr` effect or group it plays.
+  /// Effect or group of `particles.xr` it plays.
   pub(crate) particles: &'a str,
-  /// Real milliseconds its life has left, zero while what it emitted dies out.
+  /// Real milliseconds of its life left, zero while its last particles die out.
   #[serde(with = "xrf_units::duration_ms")]
   pub(crate) remaining_ms: Duration,
 }

@@ -14,12 +14,12 @@ use crate::overlay::game_tools_content::GameToolsContent;
 use crate::overlay::game_tools_drawer::GameToolsDrawer;
 use crate::overlay::game_tools_taken::GameToolsTaken;
 
-/// The console's half of the game's overlay, every run's: the drawer and the tools' keys (`GameToolsDrawer`), the lines
-/// typed into it and the log it shows. A release run is lent it alone, so its console opens and runs every line, the
-/// development ones refused by the console's gate as from the menu or the bridge, and it knows no tools mode; a
-/// development run's `GameToolsOverlay` adds tools mode, the readouts, panels, menu bar and drawing over it.
+/// Console half of the game's overlay: the drawer with its log and lines, and the tools' keys.
+///
+/// It is a release run's whole tools half, without tools mode; the console's gate refuses development lines.
+/// `GameToolsOverlay` adds the rest in a development run.
 pub(crate) struct GameConsoleOverlay {
-  /// The tools' state, shared with their console, which the drawer is mirrored into.
+  /// Tools' state, into which the drawer's open state is copied.
   state: Rc<RefCell<GameToolsState>>,
   drawer: GameToolsDrawer,
   /// Log records the drawer shows.
@@ -27,7 +27,7 @@ pub(crate) struct GameConsoleOverlay {
 }
 
 impl GameConsoleOverlay {
-  /// Creates the console's half over the tools' `state` with the drawer shut, showing `log`.
+  /// Creates the console half over the tools' `state`, with the drawer shut and showing `log`.
   pub(crate) fn new(log: Arc<LogTail>, state: Rc<RefCell<GameToolsState>>) -> Self {
     Self {
       state,
@@ -36,8 +36,8 @@ impl GameConsoleOverlay {
     }
   }
 
-  /// Reads the tools' keys from `event` (`GameToolsDrawer::take_key`), mirroring the drawer for whoever reads where the
-  /// game stands when the event was one of them.
+  /// Handles `event` when it is one of the tools' keys (`GameToolsDrawer::take_key`) and copies the drawer's open
+  /// state.
   pub(crate) fn take_key(&mut self, event: &PlatformEvent, host: &mut OverlayHost) -> GameToolsTaken {
     let taken: GameToolsTaken = self.drawer.take_key(event, host);
 
@@ -48,17 +48,17 @@ impl GameConsoleOverlay {
     taken
   }
 
-  /// Lends the drawer to a build with no readouts, panels or menu bar, for the build to add what it shows.
+  /// Returns a build with the drawer alone, to which the caller adds readouts, panels and the menu bar.
   pub(crate) fn lend_drawer(&mut self) -> DevtoolsBuild<'_> {
     self.drawer.lend()
   }
 
-  /// Returns the drawer's console and panels' windows.
+  /// Returns the layer of the drawer's console and the panels' windows.
   pub(crate) fn get_layer_mut(&mut self) -> &mut DevtoolsLayer {
     self.drawer.get_layer_mut()
   }
 
-  /// Mirrors the drawer into the open panels, for whoever reads where the game stands.
+  /// Copies the drawer's open state into the tools' state, for the status read.
   fn mirror_drawer(&self) {
     self.state.borrow_mut().panels.set_drawer_open(self.drawer.is_open());
   }
@@ -73,8 +73,10 @@ impl GameOverlayTools for GameConsoleOverlay {
     self.drawer.hold(holds)
   }
 
-  /// Takes the console and tools keys always. With no tools mode here, the tools key runs `tools on`, which a release
-  /// run refuses with a toast saying why.
+  /// Handles the console and tools keys.
+  ///
+  /// This half has no tools mode, so the tools key runs `tools on`, which a release run refuses with the reason as a
+  /// toast.
   fn take_event(&mut self, event: &PlatformEvent, lent: GameOverlayLent<'_, '_>) -> bool {
     let GameOverlayLent { host, context } = lent;
 
@@ -89,7 +91,7 @@ impl GameOverlayTools for GameConsoleOverlay {
     }
   }
 
-  /// Goes one step back in the drawer, the one hold here: its suggestions hidden, else the drawer shut.
+  /// Steps back in the drawer: hides its suggestions first, then shuts it.
   fn close(&mut self, hold: OverlayHold, lent: GameOverlayLent<'_, '_>) {
     if hold == OverlayHold::Drawer {
       self.drawer.step_back(lent.host);
@@ -101,14 +103,14 @@ impl GameOverlayTools for GameConsoleOverlay {
     self.drawer.show(shown, &self.log)
   }
 
-  /// Lends the drawer alone.
+  /// Returns the drawer alone as the build's content.
   fn lend(&mut self) -> Option<Box<dyn OverlayContent + '_>> {
     Some(Box::new(GameToolsContent {
       devtools: self.lend_drawer(),
     }))
   }
 
-  /// Runs the lines entered into the drawer and copies its shown rows for a copy with nothing selected.
+  /// Runs the lines entered into the drawer, and copies its shown rows for a copy with nothing selected.
   fn finish(&mut self, lent: GameOverlayLent<'_, '_>, built: GameOverlayBuilt) -> bool {
     let GameOverlayLent { context, .. } = lent;
     let is_changed: bool = self.drawer.take_lines(context);

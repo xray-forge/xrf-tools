@@ -1,12 +1,11 @@
 use xrf_collections::HashMap;
 use xrf_game_objects::ObjectRecord;
 
-/// Spawn values indexed by spawn id. [`ObjectRecord::NO_SPAWN_ID`], carried by objects created during play, is never a
-/// key, so no created object takes a spawned one's place.
+/// Values indexed by spawn id. [`ObjectRecord::NO_SPAWN_ID`], which objects created during play carry, is never a key.
 #[derive(Debug)]
 pub struct SpawnIdIndex<T> {
   values: HashMap<u16, T>,
-  /// Values carrying the unkeyed id.
+  /// Number of values with [`ObjectRecord::NO_SPAWN_ID`].
   unkeyed: usize,
 }
 
@@ -30,7 +29,7 @@ impl<T> SpawnIdIndex<T> {
     index
   }
 
-  /// Finds the value carrying `spawn_id`; `None` for [`ObjectRecord::NO_SPAWN_ID`] or an unknown id.
+  /// Returns the value with `spawn_id`; `None` for [`ObjectRecord::NO_SPAWN_ID`] or an unknown id.
   pub fn find(&self, spawn_id: u16) -> Option<&T> {
     if spawn_id == ObjectRecord::NO_SPAWN_ID {
       return None;
@@ -39,7 +38,7 @@ impl<T> SpawnIdIndex<T> {
     self.values.get(&spawn_id)
   }
 
-  /// Returns how many values carried [`ObjectRecord::NO_SPAWN_ID`] and were left out.
+  /// Returns the number of values left out for carrying [`ObjectRecord::NO_SPAWN_ID`].
   pub fn count_unkeyed(&self) -> usize {
     self.unkeyed
   }

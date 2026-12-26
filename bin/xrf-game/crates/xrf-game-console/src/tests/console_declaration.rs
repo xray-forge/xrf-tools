@@ -18,8 +18,6 @@ use crate::console_reply::ConsoleReply;
 use crate::console_value::ConsoleValue;
 use crate::console_variable::ConsoleVariable;
 
-/// Context counting nudges, with no variables, listing the targets `aim` takes where it knows them, in a development
-/// run unless `is_release`.
 #[derive(Default)]
 struct Nudged {
   count: u32,
@@ -52,7 +50,6 @@ impl ConsoleFamily for Nudged {
   type Context<'a> = Self;
 }
 
-/// `nudge [on|off] [times]`: a listed switch, then a bounded count.
 struct Nudge;
 
 impl CommandDeclaration for Nudge {
@@ -83,7 +80,6 @@ impl ConsoleDeclaration<Nudged> for Nudge {
   }
 }
 
-/// `shove <distance>`, a required count.
 struct Shove;
 
 impl CommandDeclaration for Shove {
@@ -101,7 +97,6 @@ struct ShoveArguments {
   distance: u32,
 }
 
-/// What `shove` answers beside its lines.
 #[derive(Serialize, CommandAnswer)]
 struct ShoveAnswer {
   /// The count shoved to
@@ -120,7 +115,6 @@ impl ConsoleDeclaration<Nudged> for Shove {
   }
 }
 
-/// `steer <heading> [gear] [on|off]`: a count, a choice declared unlisted, then a listed switch.
 struct Steer;
 
 impl CommandDeclaration for Steer {
@@ -142,7 +136,6 @@ struct SteerArguments {
   switch: Option<bool>,
 }
 
-/// How hard `steer` steers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum SteerGear {
@@ -165,11 +158,9 @@ struct AimArguments {
   target: String,
 }
 
-/// `aim <target>`: a word of a list the context supplies.
 struct Aim;
 
 impl Aim {
-  /// The supplied list of what `aim` takes.
   const TARGETS: &'static str = "targets";
 }
 
@@ -195,7 +186,6 @@ fn create_registry() -> ConsoleRegistry<Nudged> {
     .with(ConsoleCommand::of::<Aim>())
 }
 
-/// The answer to `reply`, which every command here gives at once.
 fn read_now(reply: ConsoleReply) -> ConsoleAnswer {
   match reply {
     ConsoleReply::Now(answer) => answer,
@@ -277,7 +267,7 @@ fn runs_a_declared_commands_line_read_into_its_arguments() {
   for (line, answer) in [
     ("nudge", "nudged to 1 None"),
     ("nudge ON 3", "nudged to 4 Some(true)"),
-    // The switch passed over, as the count takes the word.
+    // The switch is skipped, because the count takes the word.
     ("nudge 2", "nudged to 6 None"),
     ("shove 3", "shoved to 9"),
   ] {
@@ -295,7 +285,6 @@ fn answers_a_refused_line_in_the_models_words() {
   let mut nudged: Nudged = Nudged::default();
 
   for (line, refusal) in [
-    // A word no argument takes is refused by the first that could have taken it.
     ("nudge 10", "'10' is neither on nor off"),
     ("nudge on 10", "times is 10, past its bounds 1 to 9"),
     ("nudge on 2 3", "'3' is past what nudge takes"),
@@ -324,7 +313,7 @@ fn runs_a_declared_command_from_values_with_no_line() {
     read_now(registry.execute_values(&mut nudged, "nudge", &values)),
     ConsoleAnswer::succeed(vec![String::from("nudged to 3 Some(false)")])
   );
-  // Values read against another signature are refused as its arguments' type reads them.
+  // Values of another signature are refused by the arguments type.
   assert_eq!(
     read_now(registry.execute_values(&mut nudged, "shove", &values)),
     ConsoleAnswer::fail("shove's arguments do not read: missing field `distance`")
@@ -445,7 +434,6 @@ fn refuses_a_development_command_in_a_release_run_before_any_word_and_runs_it_in
   let refused: ConsoleAnswer =
     ConsoleAnswer::fail("'nudge' is a development command; this run started without --development");
 
-  // Words its signature would refuse are never read.
   for line in ["nudge", "nudge on 3", "nudge 10"] {
     assert_eq!(read_now(registry.execute(&mut release, line)), refused, "{line}");
   }

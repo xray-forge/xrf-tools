@@ -5,24 +5,25 @@ use xrf_world::WorldWeatherReport;
 use crate::weather::game_ambient_reading::GameAmbientReading;
 use crate::weather::game_weather_effect_reading::GameWeatherEffectReading;
 
-/// A view's weather as agents read it, every time named with its unit, as [`WorldWeatherReport`] keeps it. The mix in
-/// `current` keeps the keyframe's own names, the ones a keyframe set by hand takes.
+/// View's weather for agents, from [`WorldWeatherReport`].
+///
+/// The mix in `current` uses the keyframe's own field names, which a keyframe set by hand takes.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameWeatherReportReading<'a> {
-  /// The view weather's time of day, in game seconds since midnight.
+  /// Time of day in game seconds since midnight.
   pub(crate) time_of_day_s: f32,
-  /// The times of the two keyframes blended between, in seconds since midnight, the effect's own while one plays.
+  /// Times of the two blended keyframes in seconds since midnight, those of the effect while one plays.
   pub(crate) between_s: [f32; 2],
-  /// How far from the first to the second, a ratio.
+  /// Blend factor from the first keyframe to the second, from 0 to 1.
   pub(crate) weight: f32,
-  /// The effect playing, or null.
+  /// Playing effect, or null.
   pub(crate) effect: Option<GameWeatherEffectReading<'a>>,
-  /// How many of the level's modifiers reach the camera.
+  /// Number of the level's modifiers that reach the camera.
   pub(crate) modifiers: u32,
-  /// What is mixed now as one keyframe, without the modifiers.
+  /// Current mix as one keyframe, without the modifiers.
   pub(crate) current: &'a WeatherDescriptor,
-  /// The ambient effects near the camera, null until the level's particles are read.
+  /// Ambient effects near the camera, null until the level's particles are read.
   pub(crate) ambient: Option<GameAmbientReading<'a>>,
 }
 

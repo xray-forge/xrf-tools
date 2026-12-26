@@ -3,24 +3,24 @@ use std::path::PathBuf;
 use serde::Serialize;
 use serde_json::Value;
 
-/// Written screenshot: path, picture size, file size and metadata, as bridge captures and the console report it.
+/// Written screenshot, as the bridge and the console report it.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameScreenshotSaved {
-  /// Written file.
+  /// Path of the file.
   pub path: PathBuf,
-  /// Picture width in pixels.
+  /// Width of the picture in pixels.
   pub width_px: u32,
-  /// Picture height in pixels.
+  /// Height of the picture in pixels.
   pub height_px: u32,
-  /// File size.
+  /// Size of the file in bytes.
   pub size_bytes: u64,
-  /// Metadata from the file text chunk.
+  /// Metadata from the file's text chunk.
   pub metadata: Value,
 }
 
 impl GameScreenshotSaved {
-  /// Returns the console lines: the file name first, as a toast shows it, then directory and sizes.
+  /// Returns the console lines: the file name, which a toast shows, then the directory and sizes.
   pub(crate) fn describe(&self) -> Vec<String> {
     let name: String = self
       .path

@@ -1,9 +1,10 @@
 use crate::store::save_listing::SaveListing;
 use crate::store::save_slot::SaveSlot;
 
-/// Quick-saves rotate over a few numbered slots, `quicksave_1` and on, named `Quick save 1` and on: each quick-save
-/// takes a missing one or else the oldest, so a quick-save made in a bad moment never costs the one before it. A
-/// quick-load reads the last save of any kind ([`SaveStore::find_last`](crate::SaveStore::find_last)).
+/// Rotation of quick-saves over a few slots, `quicksave_1` and on, named `Quick save 1` and on.
+///
+/// A quick-save takes a missing slot or else the oldest, so it never overwrites the one before it. A quick-load reads
+/// the last save of any kind ([`SaveStore::find_last`](crate::SaveStore::find_last)).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct QuickSaves {
   pub count: usize,
@@ -12,14 +13,15 @@ pub struct QuickSaves {
 impl QuickSaves {
   pub const DEFAULT: Self = Self { count: 3 };
 
-  /// The slots it rotates over, for [`SaveStore::read_listings`](crate::SaveStore::read_listings) to read alone rather
-  /// than every save's front.
+  /// Returns the slots of the rotation, for [`SaveStore::read_listings`](crate::SaveStore::read_listings).
   pub fn get_slots(self) -> Vec<SaveSlot> {
     (1..=self.count.max(1)).map(SaveSlot::quick).collect()
   }
 
-  /// The number of the quick-save the next one is written as, from `listings` holding at least the quick-saves: the
-  /// first missing, else the one whose front does not read, else the oldest.
+  /// Returns the number of the next quick-save: the first missing one, else one whose front does not read, else the
+  /// oldest.
+  ///
+  /// `listings` must include every existing quick-save.
   pub fn find_next(self, listings: &[SaveListing]) -> usize {
     (1..=self.count.max(1))
       .min_by_key(|number| {

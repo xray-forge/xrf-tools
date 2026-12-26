@@ -15,10 +15,8 @@ use crate::devtools::game_panel_source::GamePanelSource;
 use crate::devtools::game_path_list::GamePathList;
 use crate::tests::fixtures::create_lent;
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Fills `panel` as a build would now, with `game_loop` running or none.
 fn fill(panel: &mut GameCreaturesPanel<GamePathList>, game_loop: Option<&GameLoop<GameState>>) {
   let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());

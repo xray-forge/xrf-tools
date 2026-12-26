@@ -51,7 +51,6 @@ fn strafes_along_its_right_and_rises_straight_up_however_it_is_pitched() {
   let mut camera: MovementCamera = MovementCamera::looking_at(Vec3::ZERO, Vec3::new(0.0, -1.0, 1.0));
 
   fly(&mut camera, &holding(&[MovementAction::Right]), SECOND);
-  // Facing `+z`, its right is `+x`, as X-Ray's is.
   assert_near(camera.position, Vec3::new(10.0, 0.0, 0.0));
 
   let mut camera: MovementCamera = MovementCamera::looking_at(Vec3::ZERO, Vec3::new(0.0, -1.0, 1.0));

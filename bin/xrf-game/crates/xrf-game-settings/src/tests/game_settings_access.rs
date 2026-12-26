@@ -6,7 +6,6 @@ use xrf_setting_schema::{
 use crate::game_preset::GamePreset;
 use crate::game_settings::GameSettings;
 
-/// A value as the settings serialize it: a whole number as JSON's, a fraction widened as JSON widens an `f32`.
 fn format_json(value: Option<&SettingValue>) -> Value {
   match value {
     None => Value::Null,
@@ -18,7 +17,6 @@ fn format_json(value: Option<&SettingValue>) -> Value {
   }
 }
 
-/// Adds the keys of every value under `node` that is not a group to `leaves`, a list one value.
 fn collect_leaves(node: &Value, keys: &mut Vec<String>, leaves: &mut Vec<Vec<String>>) {
   match node {
     Value::Object(group) => {

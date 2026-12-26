@@ -1,5 +1,4 @@
-//! A new game started from configs given as text and a spawn built in memory, with no tree on disk: the game a tree's
-//! opening opens from the same configs and spawn. It opens with how far every sound it may make carries read.
+//! A new game starts from text configs and an in-memory spawn, without a tree on disk.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -32,7 +31,6 @@ use crate::state::game_state::GameState;
 use crate::state::game_state_parts::GameStateParts;
 use crate::state::level::game_level_map::GameLevelMap;
 
-/// Starts the test spawn's game from `system` and `definitions`, its sounds read through `sounds`.
 fn start(system: &str, definitions: &GameDefinitions, sounds: Arc<FixtureSoundRanges>) -> GameState {
   let configs: Arc<TextConfigSource> = Arc::new(TextConfigSource::new(system, &[]));
   let start: GameStart = GameStart::read(GameStartParts {

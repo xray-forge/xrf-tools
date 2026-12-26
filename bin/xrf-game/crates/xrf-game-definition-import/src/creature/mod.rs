@@ -1,5 +1,4 @@
-//! Creatures: how each section takes hits, stands, notices others, staggers, attacks and moves, what alike sections
-//! share written once.
+//! Import of creatures and the definitions they share.
 
 pub(crate) mod attack_row;
 pub(crate) mod bone_scale;

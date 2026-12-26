@@ -16,7 +16,6 @@ fn create_image(width: u32, height: u32) -> OverlayImage {
   }
 }
 
-/// Whether egui's texture loader stands ready with the image at `uri`, of `size` pixels.
 fn is_ready(context: &egui::Context, uri: &str, size: [f32; 2]) -> bool {
   matches!(
     context.try_load_texture(uri, egui::TextureOptions::LINEAR, egui::SizeHint::default()),
@@ -63,7 +62,6 @@ fn leases_no_image_whose_pixels_do_not_fill_its_size() {
   assert_eq!(images.count(), 0);
 }
 
-/// The loading view's picture is uploaded with the load's first frame and freed with the first frame without one.
 #[test]
 fn uploads_the_loading_picture_with_the_load_and_frees_it_after() {
   let mut host: OverlayHost = OverlayHost::new(OverlaySetup::default());

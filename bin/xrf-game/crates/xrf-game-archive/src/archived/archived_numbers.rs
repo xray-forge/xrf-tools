@@ -6,7 +6,7 @@ use crate::archived::archived::Archived;
 use crate::archived::state_writer::StateWriter;
 use crate::encoding::state_reader::StateReader;
 
-/// Archives a number or flag through the writer's and reader's methods for its type.
+/// Implements [`Archived`] for numbers and flags with the writer's and reader's methods for each type.
 macro_rules! archive_scalars {
   ($($scalar:ty => $write:ident, $read:ident;)*) => {
     $(
@@ -49,8 +49,9 @@ impl Archived for String {
 }
 
 impl Archived for () {
-  /// Writes an empty struct, so a part with nothing in it, such as a world without stores, is still a field a save
-  /// holds; a tolerant read skips any field a later build put in it.
+  /// Writes an empty struct, so a field with nothing in it still exists in a save.
+  ///
+  /// A tolerant read skips any field that a later build added to it.
   fn write<W: StateWriter>(&self, writer: &mut W) {
     writer.begin_struct();
     writer.end_struct();

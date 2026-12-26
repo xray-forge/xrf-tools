@@ -6,9 +6,9 @@ use xrf_collections::BTreeMap;
 use crate::script::script_callbacks::ScriptCallback;
 use crate::script::script_function::ScriptFunction;
 
-/// What the game's scripts define, as the script engine's global table holds it: functions by global name, and the
-/// global callbacks registered by callback name (`callback` table names). The game resolves it once at start; Rust
-/// closures stand in for script functions until a script runtime loads them.
+/// Definitions of the game's scripts: functions by global name, and global callbacks by name in the `callback` table.
+///
+/// The game resolves the module once at start. The functions are Rust closures until a script runtime loads scripts.
 #[derive(Clone, Default)]
 pub struct ScriptModule {
   functions: BTreeMap<String, ScriptFunction>,
@@ -16,29 +16,29 @@ pub struct ScriptModule {
 }
 
 impl ScriptModule {
-  /// Defines global `name` as `function`, returning what it replaced.
+  /// Defines global `name` as `function` and returns the function it replaced.
   pub fn set_function(&mut self, name: &str, function: ScriptFunction) -> Option<ScriptFunction> {
     self.functions.insert(String::from(name), function)
   }
 
-  /// Registers `callback` for every object's events of the kind named `kind`, after those registered before.
+  /// Registers `callback` for events of `kind` on every object, after earlier ones.
   pub fn add_callback(&mut self, kind: &str, callback: Arc<ScriptCallback>) {
     self.callbacks.push((String::from(kind), callback));
   }
 
-  /// Returns every global function with its name, in name order.
+  /// Returns every global function by name.
   pub(crate) fn get_functions(&self) -> &BTreeMap<String, ScriptFunction> {
     &self.functions
   }
 
-  /// Returns every global callback with its kind's name, in registration order.
+  /// Returns every global callback with the name of its kind, in registration order.
   pub(crate) fn get_callbacks(&self) -> &[(String, Arc<ScriptCallback>)] {
     &self.callbacks
   }
 }
 
 impl Debug for ScriptModule {
-  /// Formats the functions' names and shapes and the callbacks' kinds, without the functions.
+  /// Formats the names and shapes of the functions and the kinds of the callbacks.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     formatter
       .debug_struct("ScriptModule")

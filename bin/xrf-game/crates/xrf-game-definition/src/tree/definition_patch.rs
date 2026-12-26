@@ -8,16 +8,15 @@ use crate::tree::definition_entry::DefinitionEntry;
 use crate::tree::definition_key::DefinitionKey;
 use crate::tree::definition_text::DefinitionText;
 
-/// Everything one layer changes in one definition, gathered from all its files before any of it applies, so the order
-/// of files and lines never matters.
+/// Changes one layer makes to one definition, gathered from all its files before any applies, so their order never
+/// matters.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct DefinitionPatch {
   statements: BTreeMap<String, Vec<DefinitionStatement>>,
 }
 
 impl DefinitionPatch {
-  /// The order changes apply in: a field is cleared before it is written anew, and a list loses items before it gains
-  /// any.
+  /// Order the changes apply in: a field is cleared before it is set, and a list loses items before it gains any.
   const ORDER: [LtxKeyOperation; 4] = [
     LtxKeyOperation::Delete,
     LtxKeyOperation::Set,
@@ -25,8 +24,10 @@ impl DefinitionPatch {
     LtxKeyOperation::ListAppend,
   ];
 
-  /// Adds `statement` of a patch of `key`. A field takes one change from a layer, or one removal from its list beside
-  /// one addition; a second is a failure naming both lines.
+  /// Adds `statement` of a patch of `key`.
+  ///
+  /// A layer may change a field once, or remove from its list once and add to it once. Any further change is a failure
+  /// naming both lines.
   pub(crate) fn add(&mut self, key: &DefinitionKey, statement: DefinitionStatement, issues: &mut DefinitionIssues) {
     let is_list =
       |operation: LtxKeyOperation| matches!(operation, LtxKeyOperation::ListAppend | LtxKeyOperation::ListRemove);
@@ -47,8 +48,7 @@ impl DefinitionPatch {
     }
   }
 
-  /// Applies every change to `entry`, the definition `key`. Undoing what is not there changes nothing, so it is a
-  /// warning.
+  /// Applies every change to `entry`, the definition `key`. Undoing something that is not there is a warning.
   pub(crate) fn apply(self, key: &DefinitionKey, entry: &mut DefinitionEntry, issues: &mut DefinitionIssues) {
     for operation in Self::ORDER {
       for statement in self
@@ -107,7 +107,7 @@ impl DefinitionPatch {
           }
         }
 
-        // A list nothing set stays so, rather than becoming one set to be empty.
+        // Removing from a list that is not set leaves it unset, rather than set and empty.
         if !entry.fields.contains_key(path) {
           return;
         }

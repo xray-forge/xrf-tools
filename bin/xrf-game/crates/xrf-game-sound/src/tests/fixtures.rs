@@ -67,12 +67,12 @@ pub(crate) fn contact(kind: MaterialContactKind, material: Option<u16>) -> Mater
   }
 }
 
-/// Steps `sounds` once at `tick` with `contacts` through the default hooks and returns the cues.
+/// Runs one step at `tick` with `contacts` through the default hooks and returns the cues.
 pub(crate) fn step(sounds: &mut FixtureSounds, tick: u64, contacts: &[MaterialContact]) -> Vec<SoundCue> {
   step_through(sounds, tick, contacts, &SoundHooks::default())
 }
 
-/// Steps `sounds` once at tick 1 with `contacts` through `hooks` and returns the cues.
+/// Runs one step at tick 1 with `contacts` through `hooks` and returns the cues.
 pub(crate) fn step_with(sounds: &mut FixtureSounds, contacts: &[MaterialContact], hooks: &SoundHooks) -> Vec<SoundCue> {
   step_through(sounds, 1, contacts, hooks)
 }

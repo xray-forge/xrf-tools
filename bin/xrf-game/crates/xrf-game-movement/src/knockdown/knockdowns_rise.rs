@@ -27,22 +27,22 @@ impl Knockdowns {
   /// Seconds the living lie at rest before they get up.
   const LIE_TIME: f32 = 0.5;
 
-  /// Seconds a creature lies for want of room before it gets up further off.
+  /// Seconds a creature without room lies before it gets up further off.
   const ROOM_WAIT: f32 = 2.0;
 
-  /// Ticks between two looks for room.
+  /// Ticks between two searches for room.
   const LOOK_PERIOD: u64 = 10;
 
   /// Seconds after getting up in which nothing knocks a creature down again.
   const STEADY_TIME: f32 = 1.0;
 
-  /// As [`Self::STEADY_TIME`] for one moved by keys, whose player would lose control for good between two boars.
+  /// Seconds of steadiness for a body moved by keys, longer so that two boars cannot keep its player down for good.
   const ACTOR_STEADY_TIME: f32 = 3.0;
 
-  /// Metres round one getting up within which what lies on it falls again.
+  /// Metres around a body getting up within which bodies lying on it fall again.
   const WAKE_REACH: f32 = 1.0;
 
-  /// Has the living that lay long enough get up where there is room, and stands those that got up.
+  /// Starts the rise of the living that lay long enough and have room, and ends the rises that are over.
   pub(crate) fn raise(context: &mut KnockdownContext<'_>) -> XrfResult {
     let seconds: f32 = context.time.step.as_secs_f32();
     let down: Vec<(ObjectId, KnockdownStage)> = Self::iter_online(context.knockdowns, context.objects)
@@ -82,8 +82,10 @@ impl Knockdowns {
     Ok(())
   }
 
-  /// Stands where it lay each creature whose row holds the parts of another ragdoll than its body's, as a save made
-  /// before its visual changed does: the living go on from there, and the dead fall anew.
+  /// Ends the knockdown of each creature whose row has another number of parts than its ragdoll, as when its visual
+  /// changed after a save.
+  ///
+  /// The living go on from where they lay, and the dead fall anew.
   pub(crate) fn let_go_unfit(context: &mut KnockdownContext<'_>) -> XrfResult {
     let unfit: Vec<ObjectId> = Self::iter_online(context.knockdowns, context.objects)
       .filter(|(id, down)| {
@@ -103,20 +105,19 @@ impl Knockdowns {
     Ok(())
   }
 
-  /// Whether one of the living at rest since tick `since` lies at `time` for want of room alone: it looked for some
-  /// once and found none.
+  /// Returns whether a living creature at rest since tick `since` has already searched for room once and found none at
+  /// `time`.
   pub fn is_pinned(since: u64, time: &LoopTime) -> bool {
     time.tick.saturating_sub(since) as f32 * time.step.as_secs_f32()
       > Self::LIE_TIME + Self::LOOK_PERIOD as f32 * time.step.as_secs_f32()
   }
 
-  /// Whether `id` is a creature that died; one with no condition of its own lives.
+  /// Returns whether `id` is a dead creature; one without a condition counts as alive.
   pub(crate) fn is_dead(objects: &ObjectRegistry, id: ObjectId) -> bool {
     objects.get_creatures().contains(id) && !objects.is_alive(id)
   }
 
-  /// Stands the record of creature `id` as `stand` finds, where it gets up over the ticks its way takes, and drops what
-  /// lay on it.
+  /// Starts the rise of creature `id` at `stand` and drops the bodies that lay on it.
   fn begin_rise(context: &mut KnockdownContext<'_>, id: ObjectId, stand: Stand) -> XrfResult {
     let Stand {
       get_up,
@@ -162,7 +163,7 @@ impl Knockdowns {
     Ok(())
   }
 
-  /// Has the bodies lying on creature `id` as it gets up fall again, as many as the budget leaves room for.
+  /// Makes the bodies lying on creature `id` fall again as it gets up, as many as the budget has room for.
   fn wake(context: &mut KnockdownContext<'_>, id: ObjectId) {
     let find_center = |down: &Knockdown, id: ObjectId| {
       let shape: &RagdollShape = context.ragdolls.find_ragdoll(id)?;
@@ -198,8 +199,10 @@ impl Knockdowns {
     }
   }
 
-  /// Has creature `id` go on from where it got up: by the AI map, or by hops back to it from off it, or on foot by its
-  /// keys. Nothing knocks it down again for a while.
+  /// Ends the rise of creature `id`, which nothing knocks down again for a while.
+  ///
+  /// A body moved by keys walks on from there. Any other creature walks the AI map, or hops back to it when it stands
+  /// off it.
   fn end_rise(context: &mut KnockdownContext<'_>, id: ObjectId) -> XrfResult {
     let feet: Vec3 = Movement::get_place(context.objects, id)?.position;
     let steady: f32;
@@ -238,7 +241,7 @@ impl Knockdowns {
     Ok(())
   }
 
-  /// How creature `id` moves once it stands.
+  /// Returns the mode of creature `id` once it stands.
   pub(crate) fn find_standing_mode(bodies: &Store<CharacterBody, Online>, id: ObjectId) -> MovementMode {
     if bodies.contains(id) {
       MovementMode::Walk
@@ -247,7 +250,7 @@ impl Knockdowns {
     }
   }
 
-  /// How many ticks `seconds` take, one at least.
+  /// Returns the number of ticks in `seconds`, at least one.
   fn count_ticks(step: Duration, seconds: f32) -> u64 {
     ((seconds / step.as_secs_f32()).round() as u64).max(1)
   }

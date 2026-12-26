@@ -1,20 +1,22 @@
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 
-/// Head bob settings from `[bobbing_effector]` (`CEffectorBobbing`): the view's swing in radians and metres, and its
-/// pace in radians a second, walking, running and limping. Defaults stand in for missing or invalid keys.
+/// Head bob settings from `[bobbing_effector]` (`CEffectorBobbing`), with swings in radians and metres and paces in
+/// radians a second.
+///
+/// Missing or invalid keys keep the defaults.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameHeadBobConfig {
-  /// Swing walking (`walk_amplitude`).
+  /// Swing while walking (`walk_amplitude`).
   pub(crate) walk_amplitude: f32,
-  /// Swing running or sprinting (`run_amplitude`).
+  /// Swing while running or sprinting (`run_amplitude`).
   pub(crate) run_amplitude: f32,
-  /// Swing limping (`limp_amplitude`).
+  /// Swing while limping (`limp_amplitude`).
   pub(crate) limp_amplitude: f32,
-  /// Pace walking (`walk_speed`).
+  /// Pace while walking (`walk_speed`).
   pub(crate) walk_speed: f32,
-  /// Pace running or sprinting (`run_speed`).
+  /// Pace while running or sprinting (`run_speed`).
   pub(crate) run_speed: f32,
-  /// Pace limping (`limp_speed`).
+  /// Pace while limping (`limp_speed`).
   pub(crate) limp_speed: f32,
 }
 
@@ -35,16 +37,17 @@ impl GameHeadBobConfig {
   /// Section holding the head bob (`BOBBING_SECT`).
   pub(crate) const SECTION: &'static str = "bobbing_effector";
 
-  /// Reads the head bob from `system`'s `[bobbing_effector]`; a missing section is an issue in `issues` and keeps
-  /// the defaults, as does each missing or invalid key.
+  /// Reads the head bob from `system`'s `[bobbing_effector]`.
+  ///
+  /// A missing section, or a missing or invalid key, is added to `issues` and keeps the defaults.
   pub(crate) fn of_system(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
     system
       .require_section(Self::SECTION, issues)
       .map_or_else(Self::default, |mut section| Self::read(&mut section))
   }
 
-  /// Reads the head bob from its section. Missing or invalid keys are issues and keep the defaults, as X-Ray reads
-  /// each unconditioned.
+  /// Reads the head bob from its section. Missing or invalid keys are issues and keep the defaults, since X-Ray
+  /// requires every key.
   pub(crate) fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();
 

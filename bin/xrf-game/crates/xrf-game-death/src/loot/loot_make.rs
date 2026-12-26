@@ -1,8 +1,8 @@
-/// Items a death makes in its body's inventory.
+/// Items that a death creates in its body's inventory.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LootMake {
-  /// `count` items of `section`, each made whole.
+  /// New items of `section`, `count` of them.
   Items { section: String, count: u16 },
-  /// `rounds` rounds of ammo `section`, boxed as its `box_size` boxes them.
+  /// Rounds of ammo `section`, boxed by its `box_size`.
   Rounds { section: String, rounds: u16 },
 }

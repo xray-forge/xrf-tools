@@ -5,9 +5,8 @@ use crate::panel::devtools_panel_kind::DevtoolsPanelKind;
 use crate::panel::devtools_section::DevtoolsSection;
 use crate::panel::table::devtools_table_view::DevtoolsTableView;
 
-/// A-Life panel: read freshness, then collapsible sections for status and nearest online objects (open initially), last
-/// update, nearby squads and events, newest first. Clicking a row requests inspecting its object. It draws a
-/// game-filled `DevtoolsAlife` and holds no state.
+/// A-Life panel, drawn from a `DevtoolsAlife`: the read's age, then folding sections for status and nearest online
+/// objects (open at first), last update, nearby squads and events. Clicking a row requests an inspection of its object.
 #[derive(Debug, Default)]
 pub struct DevtoolsAlifePanel {
   alife: DevtoolsAlife,

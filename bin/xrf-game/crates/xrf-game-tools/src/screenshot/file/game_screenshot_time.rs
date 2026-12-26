@@ -4,7 +4,7 @@ use std::time::SystemTime;
 #[cfg(not(windows))]
 use xrf_logging::LogTimestamp;
 
-/// Machine clock time to the second, as screenshot file names carry it, so the player finds files by their own clock.
+/// Machine clock time to the second, for screenshot file names.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct GameScreenshotTime {
   /// Full year.
@@ -22,7 +22,7 @@ pub(crate) struct GameScreenshotTime {
 }
 
 impl GameScreenshotTime {
-  /// Reads the current machine time in its own time zone.
+  /// Reads the current time in the machine's time zone.
   #[cfg(windows)]
   #[expect(unsafe_code, reason = "reads the local time through Win32")]
   pub(crate) fn read_local() -> Self {
@@ -42,7 +42,7 @@ impl GameScreenshotTime {
     }
   }
 
-  /// Reads the current time in UTC, as the log stamps it.
+  /// Reads the current time in UTC, because no time zone is read on this system yet.
   #[cfg(not(windows))]
   pub(crate) fn read_local() -> Self {
     // todo: read the machine's own time zone on Linux and macOS, so a screenshot's name carries the local time there
@@ -60,8 +60,8 @@ impl GameScreenshotTime {
     }
   }
 
-  /// Formats the date and time for a file name, sortable and without colons, which Windows refuses:
-  /// `2026-11-30_14-03-22`.
+  /// Formats the date and time for a file name as `2026-11-30_14-03-22`, sortable and without colons, which Windows
+  /// refuses.
   pub(crate) fn format_stamp(&self) -> String {
     format!(
       "{:04}-{:02}-{:02}_{:02}-{:02}-{:02}",

@@ -6,7 +6,7 @@ use xrf_setting_schema::SettingSchema;
 pub enum GameWindowMode {
   /// Framed, movable and resizable window at the configured size.
   Windowed,
-  /// Borderless over the whole display at its mode.
+  /// Borderless window over the whole display in its mode.
   #[default]
   Fullscreen,
 }

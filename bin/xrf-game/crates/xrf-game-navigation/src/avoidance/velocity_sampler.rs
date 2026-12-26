@@ -6,13 +6,14 @@ use crate::avoidance::avoidance_context::AvoidanceContext;
 use crate::avoidance::possible_meeting::PossibleMeeting;
 use crate::avoidance::velocity_choice::VelocityChoice;
 
-/// Picks the velocity closest to the wanted one that soon meets nobody, by scoring a fixed set of them (Detour
-/// `dtObstacleAvoidanceQuery`). Every creature picks for itself from how all moved last, so the order they pick in
-/// changes nothing.
+/// Picks the velocity closest to the wanted one that soon meets nobody, from a fixed set (Detour
+/// `dtObstacleAvoidanceQuery`).
+///
+/// Every creature picks by the last velocities of all, so the order they pick in changes nothing.
 pub(crate) struct VelocitySampler;
 
 impl VelocitySampler {
-  /// The directions tried, turned from the wanted one by eighths of a turn: the cosine and the sine of each.
+  /// Cosine and sine of each direction tried, turned from the wanted one by eighths of a turn.
   const DIRECTIONS: [[f32; 2]; 8] = [
     [1.0, 0.0],
     [FRAC_1_SQRT_2, FRAC_1_SQRT_2],
@@ -24,13 +25,13 @@ impl VelocitySampler {
     [FRAC_1_SQRT_2, -FRAC_1_SQRT_2],
   ];
 
-  /// The parts of the wanted speed each direction is tried at.
+  /// Shares of the wanted speed tried in each direction.
   const SPEEDS: [f32; 3] = [1.0, 0.6, 0.25];
 
-  /// How far ahead in seconds the ground must lead.
+  /// Seconds ahead the ground must lead.
   const GROUND_HORIZON: f32 = 0.3;
 
-  /// Returns the velocity the context's creature goes at to keep to `wanted`, which leads somewhere, and meet nobody.
+  /// Returns the best velocity of the context's creature for `wanted`, which must not be zero.
   pub(crate) fn sample(context: AvoidanceContext<'_>, wanted: Vec3) -> Vec3 {
     if context.neighbours.is_empty() {
       return wanted;
@@ -72,7 +73,7 @@ impl VelocitySampler {
     best
   }
 
-  /// Whether the ground leads on from the context's creature at `velocity`.
+  /// Returns whether the ground leads on from the context's creature at `velocity`.
   fn is_ground_ahead(context: AvoidanceContext<'_>, velocity: Vec3) -> bool {
     let AvoidanceContext { grid, body, .. } = context;
 

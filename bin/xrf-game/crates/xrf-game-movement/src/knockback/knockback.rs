@@ -13,41 +13,47 @@ use crate::knockdown::knockdowns::Knockdowns;
 use crate::knockdown::state::knockdown::Knockdown;
 use crate::mode::movement_mode::MovementMode;
 
-/// Moves bodies by the hits they take: a hit adds its impulse over the body's mass to how the body goes. One moved by
-/// keys is stopped and shoved by the kinds that do so to X-Ray's actor (`CPHMovementControl::ApplyHit`), and one that
-/// walks by its own mind, which X-Ray never moves, by a blast or any hit hard enough. The hardest of these knock their
-/// target down, and the dead fall as what killed them struck. The rules keep no state: a shove waits on its mover for
-/// the next step, and a fall in its [`Knockdown`] row.
+/// Moves bodies by the hits they take, each adding its impulse over the body's mass to the velocity.
+///
+/// A body moved by keys is stopped and shoved by the hit kinds that do so to X-Ray's actor
+/// (`CPHMovementControl::ApplyHit`). Any other creature, which X-Ray never moves, is shoved by a blast or a hit hard
+/// enough. The hardest hits knock their target down, and the dead fall as what killed them struck.
+///
+/// The rules keep no state: a shove waits on its mover for the next step, and a fall in its [`Knockdown`] row.
 #[derive(Clone, Copy, Debug)]
 pub struct Knockback;
 
 impl Knockback {
-  /// Most speed in m/s a hit throws at: X-Ray stops a thrown actor after 0.3 s, where a throw here flies on until it
-  /// lands. Held to this, a boar's charge, 22 m/s by its config, throws about as far.
+  /// Most speed in m/s a hit gives.
+  ///
+  /// X-Ray stops a thrown actor after 0.3 s, but a throw here flies on until it lands. With this limit a boar's charge,
+  /// 22 m/s by its config, throws about as far.
   pub const MOST_SPEED: f32 = 10.0;
 
-  /// Least speed in m/s at which a hit shoves a body at all.
+  /// Least speed in m/s at which a hit shoves a body.
   pub const LEAST_SPEED: f32 = 0.5;
 
-  /// Least speed in m/s at which any hit but a blast's moves a creature, or knocks anyone down: more than a rifle's
+  /// Least speed in m/s at which a hit other than a blast moves a creature or knocks anyone down: more than a rifle
   /// bullet gives a man, less than a charge.
   pub const LEAST_STRIKE_SPEED: f32 = 3.0;
 
-  /// Seconds X-Ray pushes an actor for, its feet held by no ground (`CPHMovementControl::ApplyImpulse`).
+  /// Seconds X-Ray pushes an actor for, with no ground holding its feet (`CPHMovementControl::ApplyImpulse`).
   const ACTOR_PUSH_TIME: f32 = 0.3;
 
-  /// Least part of a throw that goes up, as one along the ground would end where it began.
+  /// Least upward share of a throw, as one along the ground would end where it began.
   const LEAST_LIFT: f32 = 0.3;
 
-  /// Most speed in m/s a hit that knocks no falling body down again adds to it.
+  /// Most speed in m/s a hit adds to a falling body it does not knock down again.
   const MOST_FALLING_SPEED: f32 = 1.0;
 
-  /// Stops, shoves and knocks down the targets of the context's hits, each by the hardest it took: several at once, as
-  /// a shot's pellets, throw no harder than one. Then has those asked fall, and every one of the dead that has not.
+  /// Applies the context's hits to their targets, then knocks down the creatures in `asked` and every dead one that has
+  /// not fallen.
+  ///
+  /// Only the hardest hit on a target throws it, so a shot's several pellets throw no harder than one.
   ///
   /// # Errors
   ///
-  /// Returns an error when a creature struck has no record, or the physics world refuses to let its character go.
+  /// Returns an error when a creature struck has no record, or the physics world refuses to remove its character.
   pub fn step(mut context: KnockbackContext<'_>) -> XrfResult {
     let mut hardest: BTreeMap<ObjectId, &Hit> = BTreeMap::new();
 
@@ -85,7 +91,7 @@ impl Knockback {
     Self::drop_dead(&mut context, &hardest)
   }
 
-  /// Stops the walking target of `hit` where it is moved by keys and the hit is of a kind that does.
+  /// Stops the target of `hit` when it walks on the ground by keys and the hit's kind stops an actor.
   fn stop(knockdown: &mut KnockdownContext<'_>, hit: &Hit) {
     let is_stopped: bool = Self::is_stopping(hit.kind)
       && knockdown
@@ -102,8 +108,8 @@ impl Knockback {
     }
   }
 
-  /// Knocks living creature `id` down by `hit`, or shoves it where the hit is too weak, it is steady on its feet yet or
-  /// cannot fall.
+  /// Knocks living creature `id` down by `hit`, or shoves it when the hit is too weak, the creature still steady, or a
+  /// fall impossible.
   fn strike(context: &mut KnockbackContext<'_>, id: ObjectId, hit: &Hit) -> XrfResult {
     let Some(mover) = context.knockdown.movers.get(id) else {
       return Ok(());
@@ -152,8 +158,10 @@ impl Knockback {
     Ok(())
   }
 
-  /// Throws creature `id`, which is down, by `hit`: a blast hard enough throws one living once more and the dead each
-  /// time, and any other hit only pushes one that still falls.
+  /// Applies `hit` to creature `id`, which is down.
+  ///
+  /// A blast hard enough throws the living once more and the dead each time. Any other hit only pushes a body that
+  /// still falls.
   fn throw_again(context: &mut KnockbackContext<'_>, id: ObjectId, hit: &Hit) -> XrfResult {
     let Some(down) = context.knockdown.knockdowns.get(id) else {
       return Ok(());
@@ -187,8 +195,9 @@ impl Knockback {
     Ok(())
   }
 
-  /// Drops the dead that have not fallen yet, each as the hardest of `hits` it took this tick threw it. Those the
-  /// budget has no room for play their death motion and fall once it does.
+  /// Knocks down the dead that have not fallen yet, each by the hardest of `hits` it took this tick.
+  ///
+  /// The dead past the part budget play their death motion and fall once there is room.
   fn drop_dead(context: &mut KnockbackContext<'_>, hits: &BTreeMap<ObjectId, &Hit>) -> XrfResult {
     let KnockdownContext {
       objects,
@@ -207,7 +216,7 @@ impl Knockback {
       return Ok(());
     }
 
-    // Counted once for all: a massacre leaves many waiting for ticks on end.
+    // Counted once for all, as many dead may wait for several ticks.
     let mut left: usize = Knockdowns::PART_BUDGET.saturating_sub(Knockdowns::count_falling(knockdowns, objects));
 
     for id in dead {
@@ -244,8 +253,10 @@ impl Knockback {
     Ok(())
   }
 
-  /// Whether a hit of `kind` giving a body of `build` `speed` knocks it down: a blast by the body's own threshold, any
-  /// other by one for all, those moved by keys only by wounds, as only those shove them.
+  /// Returns whether a hit of `kind` that gives a body of `build` the speed `speed` knocks it down.
+  ///
+  /// A blast uses the body's own threshold and any other hit [`Self::LEAST_STRIKE_SPEED`]. Of those other hits, only a
+  /// wound knocks down an actor moved by keys.
   fn is_felling(kind: HitKind, speed: f32, build: &BodyBuild, is_actor: bool) -> bool {
     match kind {
       HitKind::Explosion => speed >= build.knockdown_speed,
@@ -254,7 +265,7 @@ impl Knockback {
     }
   }
 
-  /// The build of creature `id`, a man's for one without a record.
+  /// Returns the build of creature `id`, looked up by an empty section when it has no record.
   fn get_build(context: &KnockbackContext<'_>, id: ObjectId) -> BodyBuild {
     let section: &str = context
       .knockdown
@@ -266,14 +277,16 @@ impl Knockback {
     (context.get_build)(section)
   }
 
-  /// Returns the part `hit` struck of the ragdoll of creature `id`; `None` for a hit on no bone.
+  /// Returns the ragdoll part of creature `id` that `hit` struck, or `None` for a hit on no bone.
   fn find_struck(context: &KnockbackContext<'_>, id: ObjectId, hit: &Hit) -> Option<usize> {
     (context.find_part)(id, hit.bone.as_deref()?)
   }
 
-  /// Returns the change of velocity a hit of `kind` and `push` shoves a body moved by keys by; `None` for one that
-  /// shoves none. One on the ground goes up enough to be in the air as long as X-Ray pushes it, so the ground's
-  /// friction takes nothing of it.
+  /// Returns the velocity change of a hit of `kind` and `push` on a body moved by keys, or `None` when it does not
+  /// shove it.
+  ///
+  /// A body on the ground is lifted enough to stay in the air as long as X-Ray pushes it, so ground friction takes none
+  /// of the speed.
   fn find_actor_shove(kind: HitKind, push: Vec3, is_on_ground: bool) -> Option<Vec3> {
     let lift: f32 = if is_on_ground {
       -PhysicsWorld::GRAVITY.y * Self::ACTOR_PUSH_TIME / 2.0
@@ -285,8 +298,8 @@ impl Knockback {
       .then(|| push.with_y(push.y.max(lift)))
   }
 
-  /// Returns the change of velocity a hit of `kind` and `push` shoves a creature by, up enough to leave the ground;
-  /// `None` for one that does not move it.
+  /// Returns the velocity change of a hit of `kind` and `push` on a creature, lifted off the ground, or `None` when it
+  /// does not move it.
   fn find_creature_shove(kind: HitKind, push: Vec3) -> Option<Vec3> {
     let least: f32 = match kind {
       HitKind::Explosion => Self::LEAST_SPEED,
@@ -296,19 +309,19 @@ impl Knockback {
     (push.length() >= least).then(|| Self::lift(push))
   }
 
-  /// Returns `push` turned up enough to leave the ground, as fast.
+  /// Returns `push` turned up enough to leave the ground, at the same speed.
   fn lift(push: Vec3) -> Vec3 {
     let speed: f32 = push.length();
 
     push.with_y(push.y.max(Self::LEAST_LIFT * speed)).normalize_or(Vec3::Y) * speed
   }
 
-  /// Returns the change of velocity `hit` gives a body of `mass`.
+  /// Returns the velocity change `hit` gives a body of `mass`.
   fn get_push(hit: &Hit, mass: f32) -> Vec3 {
     hit.direction * (hit.impulse / mass).min(Self::MOST_SPEED)
   }
 
-  /// Whether a hit of `kind` stops an actor on its feet.
+  /// Returns whether a hit of `kind` stops an actor on its feet.
   fn is_stopping(kind: HitKind) -> bool {
     matches!(kind, HitKind::Burn | HitKind::Shock | HitKind::Strike | HitKind::Wound)
   }

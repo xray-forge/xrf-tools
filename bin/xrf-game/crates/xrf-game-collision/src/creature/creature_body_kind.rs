@@ -1,6 +1,6 @@
 use xrf_game_definition::DefinitionKind;
 
-/// The kind of creature body definitions, each shared by the creatures naming it.
+/// Definition kind of creature bodies, each shared by the creatures naming it.
 #[derive(Clone, Copy, Debug)]
 pub struct CreatureBodyKind;
 

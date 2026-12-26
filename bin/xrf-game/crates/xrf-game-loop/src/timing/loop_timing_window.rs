@@ -6,8 +6,9 @@ use crate::timing::loop_timing::LoopTiming;
 use crate::timing::loop_timing_sums::LoopTimingSums;
 use crate::timing::loop_timings::LoopTimings;
 
-/// Loop thread tick time aggregation: each tick's times become the latest at once and are summed over a one-second
-/// window (`LoopTimingSums`), whose end publishes means, worsts and the late count. Recording allocates nothing.
+/// Tick times of the loop thread, summed over windows of about one second (`LoopTimingSums`).
+///
+/// Recording allocates nothing.
 #[derive(Clone, Debug)]
 pub(crate) struct LoopTimingWindow {
   /// Ticks per window.
@@ -50,7 +51,7 @@ impl LoopTimingWindow {
     }
   }
 
-  /// Returns the published timings: latest tick times, and the last full window's means, worsts and late count.
+  /// Returns the published timings: the latest tick's times and the last full window's figures.
   pub(crate) fn get_timings(&self) -> &LoopTimings {
     &self.timings
   }

@@ -13,8 +13,6 @@ use crate::timing::commands::game_timings_frame_command::{GameTimingsFrameArgume
 use crate::timing::commands::game_timings_main_command::GameTimingsMainCommand;
 use crate::timing::commands::game_timings_tick_command::GameTimingsTickCommand;
 
-/// The tools' commands; presentation's own are read back in its crate, and the assembled console's declarations in the
-/// root's.
 #[test]
 fn reads_every_declared_tools_commands_built_line_back_to_its_arguments() {
   for switch in [Some(true), Some(false), None] {

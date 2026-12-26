@@ -7,7 +7,6 @@ use crate::panel::devtools_panel_kind::DevtoolsPanelKind;
 use crate::panel::table::devtools_table::DevtoolsTable;
 use crate::panel::table::devtools_table_column::DevtoolsTableColumn;
 
-/// Draws `panel` for a frame with `events` in `context` and returns the texts painted with their positions.
 fn draw(
   context: &egui::Context,
   panel: &mut DevtoolsCreaturesPanel,

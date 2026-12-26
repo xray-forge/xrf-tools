@@ -1,4 +1,4 @@
-//! Two kinds shaped as a game's are, and loads of them from text.
+//! Two kinds shaped like a game's, and loads of them from text.
 
 use xrf_collections::BTreeMap;
 
@@ -10,13 +10,13 @@ use crate::source::definition_layer::DefinitionLayer;
 use crate::source::definition_source::DefinitionSource;
 use crate::{Definition, DefinitionChoice};
 
-/// The file the first layer's text is read as.
+/// Path of the first layer's file.
 pub(crate) const BASE: &str = "base.ltx";
 
-/// The file the second layer's text is read as.
+/// Path of the second layer's file.
 pub(crate) const MOD: &str = "mod.ltx";
 
-/// A rifle and the two effects it names, with no issue.
+/// Rifle and the two effects it refers to, with no issue.
 pub(crate) const RIFLE: &str = "\
 [weapon.wpn_ak74]
 hud_scale = 0.5
@@ -84,7 +84,7 @@ pub(crate) struct WeaponSway {
   pub(crate) amplitude: f32,
 }
 
-/// How many rounds a trigger pull fires.
+/// Rounds fired by one trigger pull.
 #[derive(Clone, Copy, Debug, DefinitionChoice, Eq, PartialEq)]
 pub(crate) enum FireMode {
   /// One.
@@ -103,7 +103,7 @@ pub(crate) struct Effect {
   pub(crate) changes: Vec<EffectChange>,
 }
 
-/// How long an effect lasts.
+/// Duration of an effect.
 #[derive(Clone, Copy, Debug, DefinitionChoice, Eq, PartialEq)]
 pub(crate) enum EffectLength {
   /// Not at all.
@@ -121,7 +121,7 @@ pub(crate) struct EffectChange {
   pub(crate) amount: f32,
 }
 
-/// Both kinds as a load read them, with its issues.
+/// Both kinds as loaded, with the load's issues.
 pub(crate) struct Loaded {
   pub(crate) weapons: BTreeMap<String, Weapon>,
   pub(crate) effects: BTreeMap<String, Effect>,
@@ -129,13 +129,13 @@ pub(crate) struct Loaded {
 }
 
 impl Loaded {
-  /// Each issue as a line.
+  /// Returns each issue as a line.
   pub(crate) fn lines(&self) -> Vec<String> {
     self.issues.iter().map(ToString::to_string).collect()
   }
 }
 
-/// A layer of `files`, each a path and its text.
+/// Creates a layer of `files`, each a path and its text.
 pub(crate) fn layer(files: &[(&str, &str)]) -> DefinitionLayer {
   DefinitionLayer {
     files: files
@@ -159,12 +159,12 @@ pub(crate) fn load_layers(layers: &[DefinitionLayer]) -> Loaded {
   }
 }
 
-/// Loads both kinds from the base's `text` alone.
+/// Loads both kinds from one base layer holding `text`.
 pub(crate) fn load(text: &str) -> Loaded {
   load_layers(&[layer(&[(BASE, text)])])
 }
 
-/// Loads both kinds from [`RIFLE`] with a mod's `text` over it.
+/// Loads both kinds from [`RIFLE`] and a mod layer holding `text`.
 pub(crate) fn load_mod(text: &str) -> Loaded {
   load_layers(&[layer(&[(BASE, RIFLE)]), layer(&[(MOD, text)])])
 }

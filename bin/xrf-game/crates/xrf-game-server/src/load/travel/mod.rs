@@ -1,5 +1,4 @@
-//! A level change of the running game on its own thread: the level read for the world and its simulated part, with the
-//! parts a run showing the game reads beside it, then handed to the loop to enter.
+//! Level change of the running game: the level read on its own thread, then entered by the loop.
 
 pub(crate) mod game_arrival;
 pub(crate) mod game_travel;

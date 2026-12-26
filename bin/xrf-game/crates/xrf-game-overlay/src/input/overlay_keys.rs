@@ -1,13 +1,13 @@
 use xrf_game_platform::PlatformScancode;
 
-/// The keys the host reads by physical position (USB HID usage, as SDL scancodes), and their egui names.
+/// Keys the host reads by physical position (SDL scancodes, which are USB HID usages), with their egui names.
 pub(crate) struct OverlayKeys;
 
 impl OverlayKeys {
-  /// Asks the hold in front closed, as X-Ray's Escape shuts its console and leaves its menus.
+  /// Key that requests the front hold to close, as X-Ray's Escape closes its console and menus.
   pub(crate) const CLOSE: PlatformScancode = PlatformScancode::ESCAPE;
 
-  /// Returns the modifier a scancode holds, either side alike; Control is also egui's command key outside macOS.
+  /// Returns the modifier a scancode holds, on either side; Control is also egui's command key outside macOS.
   pub(crate) fn get_modifier(scancode: PlatformScancode) -> Option<egui::Modifiers> {
     Some(match scancode {
       PlatformScancode::LEFT_CONTROL | PlatformScancode::RIGHT_CONTROL => {

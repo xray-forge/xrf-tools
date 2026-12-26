@@ -1,5 +1,4 @@
-//! The server's console over a test game with no window: starting, travelling and stopping a game, the rules, the
-//! running game's reads and commands, replays, and save names.
+//! Server console commands over a test game without a window.
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -30,7 +29,7 @@ fn quits_as_an_effect_and_says_a_game_command_is_not_taken_while_no_game_runs() 
     played.run("noclip"),
     ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
-  // Asked of a game that is not there, a read fails at once rather than waits.
+  // Without a game a read fails at once instead of waiting.
   assert!(played.run("status").is_failed);
   assert!(played.run("alife status").is_failed);
   assert!(played.run("alife").is_failed);
@@ -67,8 +66,6 @@ fn starts_a_game_from_a_spawn_by_its_seed_or_a_clock_seed_and_stops_it_as_effect
   ));
 }
 
-/// A new game plays at the difficulty its `start` names, after a seed or alone, which passes over the seed; the
-/// stalker's unless named.
 #[test]
 fn starts_a_game_at_the_difficulty_named_after_its_seed_or_alone() {
   let mut played: ServerConsole = ServerConsole::default();
@@ -107,8 +104,6 @@ fn starts_a_game_at_the_difficulty_named_after_its_seed_or_alone() {
   assert_eq!(started[1].1.difficulty, Difficulty::Master);
 }
 
-/// `rules difficulty` shows the running game's difficulty and sets it through the loop, which the state then plays
-/// by; `rules` lists it among the rules. Neither runs with no game.
 #[test]
 fn shows_and_sets_the_running_games_difficulty_through_the_loop() {
   let mut idle: ServerConsole = ServerConsole::default();
@@ -159,7 +154,6 @@ fn refuses_a_start_with_no_spawn_name_a_seed_that_is_no_number_or_extra_words_as
   let mut played: ServerConsole = ServerConsole::default();
 
   for (line, refusal) in [
-    // The words are refused in the model's own, a spawn's name by play.
     ("start", "start needs its spawn: start <spawn> [seed]"),
     ("start ../all", "No game was started: "),
     ("start all.spawn", "No game was started: "),
@@ -192,7 +186,6 @@ fn asks_play_to_travel_to_a_level_of_its_graph_named_in_any_case() {
     [GameServerEffect::JumpToLevel { level }] if level == "hilltop"
   ));
 
-  // Completed and listed from the game's own levels, a word none is refused naming them.
   assert_eq!(played.complete("travel HI").line, "travel hilltop ");
   assert_eq!(played.run("help travel").lines[1], "level: shore, hilltop");
 
@@ -201,7 +194,7 @@ fn asks_play_to_travel_to_a_level_of_its_graph_named_in_any_case() {
   assert!(unknown.is_failed);
   assert_eq!(unknown.lines, ["'nowhere' is no level: one of shore, hilltop"]);
 
-  // With no game played, or one replaying its own level changes, nothing is asked.
+  // Without a game, or in a replay with its own level changes, no travel is requested.
   let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 
   log.end_at(1_000_000);
@@ -223,7 +216,7 @@ fn asks_play_to_travel_to_a_level_of_its_graph_named_in_any_case() {
   );
 }
 
-/// A seamless travel leaves the game played, so the line is told apart by the load alone.
+/// A seamless travel keeps the game running, so only the load refuses the line.
 #[test]
 fn refuses_to_travel_while_a_load_runs_over_the_game_played() {
   let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
@@ -274,7 +267,6 @@ fn shows_the_drawn_firearm_and_sends_its_verbs_suggesting_the_one_a_typo_nears()
 
   played.server.wait_frame();
 
-  // Read between two ticks, as `inventory` is.
   assert_eq!(
     wait_line(&mut played.ask("weapon")),
     ConsoleAnswer::fail("The player has no firearm drawn: take one with 'inventory wield <slot>'")
@@ -288,7 +280,7 @@ fn shows_the_drawn_firearm_and_sends_its_verbs_suggesting_the_one_a_typo_nears()
     ConsoleAnswer::fail("'relaod' is past what weapon takes; did you mean 'weapon reload'?")
   );
 
-  // Taken by the loop with no firearm drawn, as a reload key pressed then is.
+  // With no firearm drawn the loop still takes the command, as it does a reload key.
   let reloaded: ConsoleAnswer = wait_line(&mut played.ask("weapon reload"));
 
   assert!(!reloaded.is_failed, "{reloaded:?}");
@@ -400,7 +392,6 @@ fn takes_all_a_box_holds_for_the_player_unless_an_owner_is_named() {
   );
 }
 
-/// Each value goes by its path, and a folder in the file's place fails the line.
 #[test]
 fn writes_every_value_the_game_read_from_its_configs_to_a_file() {
   let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
@@ -496,13 +487,11 @@ fn answers_a_read_of_the_running_game_once_the_loop_read_it() {
 
   let answer: ConsoleAnswer = wait_line(&mut reply);
 
-  // The field's stalkers and the player, none in squads.
   assert!(!answer.is_failed, "{answer:?}");
   assert!(
     answer.lines[0].starts_with(&format!("{} objects, ", STALKERS + 1)),
     "{answer:?}"
   );
-  // Then the distances, and the last update's switch and schedule, as the A-Life panel shows them.
   assert_eq!(answer.lines.len(), 4, "{answer:?}");
   assert!(answer.lines[2].starts_with("The switch "), "{answer:?}");
   assert!(answer.lines[3].starts_with("The schedule "), "{answer:?}");
@@ -547,7 +536,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
   };
   let mut reply: ConsoleReply = played.registry.execute(&mut line, "status");
 
-  // Stopped before or after the read was taken, the reply ends: answered, or answered that none came.
+  // Whether the loop stopped before or after the read, the reply must end.
   drop(game);
 
   let answer: ConsoleAnswer = wait_line(&mut reply);
@@ -572,7 +561,7 @@ fn answers_a_read_asked_as_the_level_is_replaced() {
       .is_ok()
   );
 
-  // Read between two ticks, before the replacing one or after it, never in the middle of it.
+  // The read runs before or after the replacing tick, never during it.
   let answer: ConsoleAnswer = wait_line(&mut played.ask("alife status"));
 
   assert!(!answer.is_failed, "{answer:?}");
@@ -595,7 +584,7 @@ fn says_a_movement_command_is_not_taken_while_a_recorded_session_replays() {
 
   let deadline: Instant = Instant::now() + WAIT;
 
-  // The loop marks the replay over as it starts the tick after its end, so the tick reaching 30 is not yet enough.
+  // The replay ends as the next tick starts, so reaching tick 30 is not enough.
   while played.server.get_loop().is_replaying() {
     assert!(Instant::now() < deadline, "the replay never ended");
     std::thread::sleep(Duration::from_millis(5));
@@ -615,7 +604,6 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
     wait_line(&mut played.ask("time factor")).lines,
     vec!["time factor = 10"]
   );
-  // Each answered once the tick that takes it took it.
   assert_eq!(
     wait_line(&mut played.ask("time factor 60")),
     ConsoleAnswer::succeed(vec![String::from("time factor = 60")])
@@ -625,7 +613,7 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
     ConsoleAnswer::succeed(vec![String::from("Game time moves forward to 22:00")])
   );
 
-  // Both taken in the order sent; the day runs on from 22:00 at a minute a second.
+  // The day runs on from 22:00 at a minute a second.
   let deadline: Instant = Instant::now() + WAIT;
 
   loop {
@@ -640,7 +628,7 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
     std::thread::sleep(Duration::from_millis(5));
   }
 
-  // Values it does not take are refused before anything is sent.
+  // Refused before anything is sent.
   assert!(played.run("time factor 0").is_failed);
   assert!(played.run("time factor fast").is_failed);
   assert!(played.run("time 25:00").is_failed);
@@ -659,7 +647,6 @@ fn answers_not_taken_with_the_states_reason_once_the_tick_refused_a_command() {
     ConsoleAnswer::fail("Not taken: a time factor of 0 is no number of game seconds a second above 0")
   );
 
-  // The factor stands as it was, and one the state takes is answered done.
   assert_eq!(
     wait_line(&mut played.ask("time factor")).lines,
     vec!["time factor = 10"]
@@ -694,7 +681,7 @@ fn says_a_time_or_rules_command_is_not_taken_while_a_recorded_session_replays() 
     );
   }
 
-  // A read is no change, so it answers while the replay plays.
+  // A read changes nothing, so it answers during a replay.
   assert!(!wait_line(&mut played.ask("time")).is_failed);
   assert_eq!(
     wait_line(&mut played.ask("rules difficulty")).lines,
@@ -702,15 +689,13 @@ fn says_a_time_or_rules_command_is_not_taken_while_a_recorded_session_replays() 
   );
 }
 
-/// `save`, `load` and `saves delete` take the rest of the line as a name a save can have, spaces and all, or none
-/// (`saves delete` needs one); `save` asks for a game running, the others for a run keeping saves.
 #[test]
 fn takes_a_save_name_or_none_and_refuses_what_a_save_cannot_be_named() {
   let mut played: ServerConsole = ServerConsole::default();
 
   assert_eq!(played.run("save").lines, vec![GameServerLine::NO_GAME]);
   assert_eq!(played.run("save a b").lines, vec![GameServerLine::NO_GAME]);
-  // A name is text kept in the save, never a path: one only too long is refused.
+  // A name is text kept in the save, never a path, so only a too long one is refused.
   assert_eq!(played.run("save ../a/b?").lines, vec![GameServerLine::NO_GAME]);
   assert!(played.run(&format!("load {}", "x".repeat(65))).lines[0].starts_with("No save can be named so"));
   assert_eq!(

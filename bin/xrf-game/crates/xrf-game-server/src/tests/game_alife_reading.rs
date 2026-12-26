@@ -10,7 +10,6 @@ use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;
 use crate::read::alife::game_alife_reading::GameAlifeReading;
 use crate::read::alife::game_alife_report::GameAlifeReport;
 
-/// Creates an A-Life status with the next update in 1.5 s and the switch swept at tick 40.
 fn status() -> AlifeStatus {
   AlifeStatus {
     objects: 12,
@@ -32,7 +31,7 @@ fn status() -> AlifeStatus {
 
 #[test]
 fn names_distances_in_metres_and_ids_as_inspect_takes_them() {
-  // Slot 5 in its third generation: the plain number `inspect` takes is the slot and generation packed.
+  // The plain number of an id packs the slot and the generation.
   let id: ObjectId = ObjectId::new(5, 2).expect("an id");
   let report: GameAlifeReport = GameAlifeReport {
     status: status(),

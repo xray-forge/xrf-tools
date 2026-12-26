@@ -9,17 +9,16 @@ use crate::time::game_clock::GameClock;
 use crate::time::game_time_command::GameTimeCommand;
 use crate::time::game_time_error::GameTimeError;
 
-/// Game time kept in the game state, not the loop, which counts only ticks: whole game milliseconds since the start, as
-/// X-Ray keeps it, and the day clock. Saves keep it, and sleep, loads and time factor changes set it.
+/// Game time: whole game milliseconds since the start, as X-Ray keeps it, and the day clock. The loop itself counts
+/// only ticks.
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct GameTime {
   clock: GameClock,
-  /// Game milliseconds since the game began.
+  /// Game milliseconds since the start.
   elapsed: u64,
-  /// The loop's tick a command applied now lands at, the one after the last stepped, for writes that stamp a tick.
+  /// Loop tick a command applied now belongs to: the one after the last stepped.
   tick: u64,
-  /// How long the loop's ticks are, as its last step told it, for reads between steps that time by ticks; zero before
-  /// the first step.
+  /// Length of a loop tick at the last step; zero before the first.
   #[archived(
     transient = "the loop's tick length, alike for every state one loop steps and told again at its next \
                            step, so no part of the game"
@@ -28,7 +27,7 @@ pub struct GameTime {
 }
 
 impl GameTime {
-  /// Creates the time of a starting game with its day run by `clock`.
+  /// Creates the time of a starting game with the day clock `clock`.
   pub(crate) fn new(clock: GameClock) -> Self {
     Self {
       clock,
@@ -38,13 +37,12 @@ impl GameTime {
     }
   }
 
-  /// The loop's tick now, between two steps: the one the last step advanced to.
+  /// Returns the loop's current tick, between two steps.
   pub(crate) fn get_tick(&self) -> u64 {
     self.tick
   }
 
-  /// The loop's time now, between two steps: the tick a command lands at and the tick length, as a creature's motion
-  /// is timed by.
+  /// Returns the loop's current tick and tick length, between two steps.
   pub(crate) fn get_loop_time(&self) -> LoopTime {
     LoopTime {
       tick: self.tick,
@@ -61,7 +59,7 @@ impl GameTime {
     self.elapsed
   }
 
-  /// Returns game milliseconds the clock runs over one of the loop's ticks; zero before the first step.
+  /// Returns the game milliseconds in one loop tick; zero before the first step.
   pub fn get_elapsed_per_tick(&self) -> u64 {
     self.get_elapsed_over(self.step)
   }
@@ -76,8 +74,8 @@ impl GameTime {
     self.elapsed = self.elapsed.saturating_add(self.get_elapsed_over(step));
   }
 
-  /// The game milliseconds a simulated `step` covers at the clock factor, rounded to the millisecond. Exact at Call of
-  /// Pripyat 10 ms ticks and factor ten.
+  /// Returns the game milliseconds in a simulated `step` at the clock factor, rounded; exact at 10 ms ticks and factor
+  /// ten.
   fn get_elapsed_over(&self, step: Duration) -> u64 {
     let game: f64 = step.as_secs_f64() * f64::from(self.clock.factor) * 1000.0;
 
@@ -92,8 +90,8 @@ impl LoopSystem for GameTime {
   type Context<'a> = ();
   type Deferred = ObjectLifecycle;
 
-  /// Applies `command`: a new factor from now, or an advance to a time of day. A factor that is not a number above zero
-  /// is refused and the factor is kept.
+  /// Applies a new time factor from now on, or advances to a time of day. Refuses a factor that is not finite and above
+  /// zero.
   fn apply(&mut self, command: GameTimeCommand, (): ()) -> LoopOutcome<GameTimeError> {
     match command {
       GameTimeCommand::SetFactor { factor } if !(factor.is_finite() && factor > 0.0) => {
@@ -112,7 +110,7 @@ impl LoopSystem for GameTime {
     LoopOutcome::Taken
   }
 
-  /// Advances by the tick's step, to the tick after it, keeping the step's length.
+  /// Advances by the tick's step and keeps the next tick and the step's length.
   fn step(&mut self, time: &LoopTime, (): ()) -> XrfResult<()> {
     self.advance(time.step);
     self.tick = time.tick + 1;
@@ -121,13 +119,14 @@ impl LoopSystem for GameTime {
     Ok(())
   }
 
-  /// Keeps nothing by object id. Every field is named, so a new field does not build until it is placed here.
+  /// Does nothing, as no field is keyed by object. Every field is named, so a new one does not compile until it is
+  /// placed here.
   fn apply_deferred(&mut self, _: &ObjectLifecycle) {
     let Self {
-      // The day clock and the time since the start, keyed by no object.
+      // Day clock and time since the start.
       clock: _,
       elapsed: _,
-      // The loop's tick and tick length, keyed by no object.
+      // Tick and tick length of the loop.
       tick: _,
       step: _,
     } = self;

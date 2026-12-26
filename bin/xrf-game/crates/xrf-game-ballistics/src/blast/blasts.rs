@@ -9,26 +9,29 @@ use crate::blast::blast_context::BlastContext;
 use crate::blast::blast_target::BlastTarget;
 use crate::config::bullet_materials::BulletMaterials;
 
-/// Sets blasts off as `CExplosive` does its wave: every body in reach is hit at once, less the farther it is and the
-/// more of the level stands between, and is thrown away and up. Bodies shelter nothing behind them.
+/// Blast waves as `CExplosive` makes them: every body in reach is hit at once and thrown away and up.
+///
+/// A hit weakens with distance and with the level's faces between. Bodies shelter nothing behind them.
 #[derive(Clone, Copy, Debug)]
 pub struct Blasts;
 
 impl Blasts {
-  /// How much weaker a blast is at its radius than at its centre (`exp_dist_extinction_factor`).
+  /// Factor by which a blast is weaker at its radius than at its centre (`exp_dist_extinction_factor`).
   const EDGE_FALLOFF: f32 = 3.0;
 
-  /// Times its section's impulse a blast throws by. X-Ray's impulses, which of the living move its actor alone, knock a
-  /// man down only so near that the blast kills him; twice as hard, a grenade fells those it leaves alive.
+  /// Factor on the section's impulse.
+  ///
+  /// X-Ray's impulses, which move only the actor among the living, knock a man down only so near that the blast kills
+  /// him. Doubled, a grenade also knocks down some it leaves alive.
   const IMPULSE_SCALE: f32 = 2.0;
 
-  /// Metres over its place a blast goes off at, clear of the ground it lies on (`CExplosive::ExplodeParams`).
+  /// Height in metres over its place at which a blast goes off, clear of the ground (`CExplosive::ExplodeParams`).
   const LIFT: f32 = 0.1;
 
-  /// Share of a blast under which what stands between let none through.
+  /// Least share of a blast that still hits.
   const LEAST_SHARE: f32 = 0.01;
 
-  /// Sets off every blast of the context, in order, and tells the hits of the bodies each reaches.
+  /// Sets off every blast of the context in order and writes a hit for each body reached.
   ///
   /// # Errors
   ///
@@ -88,8 +91,9 @@ impl Blasts {
     Ok(())
   }
 
-  /// Returns the share of the blast at `source` that reaches `target`, a little over 1 at most: none out of its
-  /// reach, else the mean of what reaches the points it is traced to (`CExplosive::ExplosionEffect`).
+  /// Returns the share of the blast at `source` that reaches `target`, a little over 1 at most and 0 out of reach.
+  ///
+  /// The share is the mean over the traced points (`CExplosive::ExplosionEffect`).
   fn find_share(
     physics: &PhysicsWorld,
     materials: &BulletMaterials,
@@ -121,14 +125,14 @@ impl Blasts {
     Ok(share / points.len() as f32)
   }
 
-  /// Returns the share of a blast the level's faces let through along `ray` from `source`, each by its material's shoot
-  /// factor (`CExplosive::TestPassEffect`).
+  /// Returns the share of a blast the level's faces let through along `ray` from `source`, by their materials' shoot
+  /// factors (`CExplosive::TestPassEffect`).
   fn find_passed_share(physics: &PhysicsWorld, materials: &BulletMaterials, source: Vec3, ray: Vec3) -> XrfResult<f32> {
     Ok(
       physics
         .cast_level_ray(source, ray)?
         .iter()
-        // A face is met from its front alone, so a wall of two counts once.
+        // Only front faces count, so a wall of two faces counts once.
         .filter(|face| face.normal.dot(ray) < 0.0)
         .map(|face| (1.0 - materials.get(face.material).shoot_factor).max(0.0))
         .product(),

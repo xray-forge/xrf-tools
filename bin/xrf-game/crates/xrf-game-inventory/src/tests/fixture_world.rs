@@ -4,16 +4,16 @@ use xrf_math::glam::Vec3;
 use crate::scene::inventory_ground::InventoryGround;
 use crate::scene::inventory_world::InventoryWorld;
 
-/// A world with one owner's eye, no walls and flat ground at a fixed height, on vertex 7 wherever it is met.
+/// World with one owner's eye, no walls, and flat ground on vertex 7.
 pub(crate) struct FixtureWorld {
-  /// The owner with an eye, its position and forward.
+  /// Owner with an eye, and the eye's position and forward direction.
   pub eye: Option<(ObjectId, Vec3, Vec3)>,
-  /// The ground's height; `None` for a world with none.
+  /// Height of the ground. `None` for a world without ground.
   pub ground: Option<f32>,
 }
 
 impl FixtureWorld {
-  /// The vertex the ground answers everywhere.
+  /// Level vertex of the ground everywhere.
   pub(crate) const GROUND_VERTEX: u32 = 7;
 }
 

@@ -3,14 +3,14 @@ use xrf_setting_schema::SettingValue;
 use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
 
-/// A setting's flag as a switch, named by what it is at.
+/// Switch of a setting's flag, labelled with its current value.
 pub(crate) struct DevtoolsFlagControl<'a> {
   pub setting: &'a DevtoolsSetting,
   pub is_on: bool,
 }
 
 impl DevtoolsFlagControl<'_> {
-  /// Draws it into `ui`, returning the setting switched.
+  /// Draws the switch into `ui` and returns the change when clicked.
   pub(crate) fn show(self, ui: &mut egui::Ui) -> Option<DevtoolsSettingChange> {
     let mut is_on: bool = self.is_on;
 

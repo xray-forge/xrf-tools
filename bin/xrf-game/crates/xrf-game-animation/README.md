@@ -1,7 +1,7 @@
 # xrf-game-animation
 
-Chooses the motion each creature plays. The choice runs in the game loop and is saved state, so presentation draws the
-same motion and a hit tests the creature's bones where they stand on the same tick of every run.
+Chooses the motion each creature plays. The choice runs in the game loop and is saved, so presentation and hits use the
+same motion at the same tick of every run.
 
 The crate keeps no state. Rows live in the game world's `AnimationStores`; gaits and death motions live in an
 `AnimationConfig` read once per game.
@@ -12,8 +12,8 @@ The crate keeps no state. Rows live in the game world's `AnimationStores`; gaits
 stalker and monster whose section can walk: its kind, its cycle (idle, walk or run), the tick the cycle began, its
 playback rate, and how far it had played when the rate last changed.
 
-- **Speed** is what the system that moves creatures moved each at over the step, in the level's plane, lent through
-  `CreatureMotionsContext::find_speed`. A teleport is no speed.
+- **Speed** is the horizontal speed at which another system moved the creature over the step, from
+  `CreatureMotionsContext::find_speed`. A teleport does not count.
 - **Cycle:** idle below 0.1 m/s, walk below the midpoint of the section's walking and running speeds, run above it.
   The idle threshold is wider than X-Ray's, because a creature settling on the ground creeps between ticks.
 - **Rate:** a stalker always plays at rate 1. A monster plays at its speed divided by its section's speed, plus 0.5
@@ -38,9 +38,9 @@ Not modelled: hit-specific death motions (`kill_burst`, `kill_headshot`, ...).
 
 ## Leads
 
-Another system may lead a creature's motion by a `MotionLead`: hold its pose while its body falls limp, stand, or
-stagger by a named motion from its start. A lead comes before both the cycle by speed and death: a creature whose body
-falls holds its last pose, and only one with no body to fall plays its death motion.
+Another system may set a creature's motion with a `MotionLead`: hold its pose while its body falls limp, stand, or
+play a named stagger motion from its start. A lead comes before both the cycle by speed and the death motion. A dead
+creature with a ragdoll therefore holds its last pose, and only one without a ragdoll plays its death motion.
 
 ## Lifecycle
 

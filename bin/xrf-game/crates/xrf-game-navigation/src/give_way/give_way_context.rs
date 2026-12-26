@@ -5,9 +5,8 @@ use crate::crowd::crowd::Crowd;
 use crate::navigation::navigation_grid::NavigationGrid;
 use crate::state::navigation_stores::NavigationStores;
 
-/// Per-step context of giving way: the object registry and the navigation configs, which tell how fast each may go, the
-/// stores, whose give-way rows it writes and whose paths tell who is blocked, the crowd, and the level's navigation
-/// grid.
+/// Inputs of a give-way step: the registry and configs for speeds, the stores whose give-way rows it writes, the crowd,
+/// and the level's grid.
 pub struct GiveWayContext<'a> {
   pub objects: &'a ObjectRegistry,
   pub config: &'a NavigationConfig,

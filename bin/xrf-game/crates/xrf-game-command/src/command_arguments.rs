@@ -3,9 +3,10 @@ use serde::de::DeserializeOwned;
 
 use crate::command_argument::command_argument::CommandArgument;
 
-/// The type a command's values read into, one field an argument: derived (`#[derive(CommandArguments)]`), so the
-/// arguments its signature lists are the fields serde reads and writes, declared once.
+/// Type a command's values are read into, one field per argument.
+///
+/// `#[derive(CommandArguments)]` lists the same fields serde reads and writes, so arguments are declared once.
 pub trait CommandArguments: Serialize + DeserializeOwned {
-  /// Its arguments in their fields' order.
+  /// Lists the arguments in field order.
   fn describe() -> Vec<CommandArgument>;
 }

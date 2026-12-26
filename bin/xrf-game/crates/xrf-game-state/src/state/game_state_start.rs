@@ -31,14 +31,15 @@ use crate::state::level::game_level_visuals::GameLevelVisuals;
 use crate::time::game_time::GameTime;
 
 impl GameState {
-  /// Builds a new game's state from its `start` and `parts`: the firearms timed by the hands, the bodies of online
-  /// creatures, the shells of online props and how far every sound its configs and materials name carries read ahead,
-  /// and the player stood where the spawn placed it, so the loop's first frame counts the start as every later one
-  /// does.
+  /// Builds the state of a new game from its `start` and `parts`.
+  ///
+  /// It times the firearms by the hands' motions and reads ahead the bodies of online creatures, the shells of online
+  /// props and the range of every sound its configs and materials name. The player is placed where the spawn put it, so
+  /// the loop's first frame already counts that start.
   ///
   /// # Errors
   ///
-  /// Returns an internal error when the game holds no record of its player.
+  /// Returns an internal error when the game has no record of its player.
   pub fn of_start(start: GameStart, parts: GameStateParts<'_>) -> XrfResult<Self> {
     let GameStateParts {
       seed,
@@ -155,8 +156,8 @@ impl GameState {
       pool: Some(Arc::clone(pool)),
     };
 
-    // Movement starts at the level's camera; the actor is stood where the spawn placed it before the loop publishes its
-    // first frame, so every frame counts the start alike and none is drawn as stood anew.
+    // Movement starts at the level's camera, so the actor is moved to its spawn place before the first frame, which
+    // must not show a teleport.
     if !state.teleport_player() {
       return Err(XrfError::internal(format!(
         "the game holds no record of its player {}",
@@ -167,9 +168,8 @@ impl GameState {
     Ok(state)
   }
 
-  /// The body model cache over the skeletons `skeletons` reads, its bone materials named by `materials`' ids, with the
-  /// visual of every creature `objects` holds online read at once on `pool`, so the first steps read none, and later
-  /// ones read ahead there.
+  /// Creates the body model cache over `skeletons`, with bone materials named by the ids in `materials`. Visuals of
+  /// online creatures are read at once on `pool`, and later ones are read ahead there.
   fn read_body_models(
     objects: &ObjectRegistry,
     skeletons: Arc<dyn SkeletonSource>,
@@ -208,8 +208,8 @@ impl GameState {
     body_models
   }
 
-  /// The shell cache over the visuals `visuals` reads, with the visual of every prop `objects` holds online read at
-  /// once on `pool`, so the first steps read none, and later ones read ahead there.
+  /// Creates the shell cache over `visuals`. Visuals of online props are read at once on `pool`, and later ones are
+  /// read ahead there.
   fn read_shells(objects: &ObjectRegistry, visuals: Arc<dyn ShellSource>, pool: &Arc<ThreadPool>) -> ShellCache {
     let started: Instant = Instant::now();
     let mut shells: ShellCache = ShellCache::new(visuals).with_pool(Arc::clone(pool));
@@ -229,8 +229,8 @@ impl GameState {
     shells
   }
 
-  /// The cache of how far sounds carry over what `sounds` reads, with every one of `references` read at once on `pool`,
-  /// so the steps read only a sound no config or material names.
+  /// Creates the cache of sound ranges over `sounds`, with all `references` read at once on `pool`. Steps then read
+  /// only sounds no config or material names.
   fn read_sound_ranges<'a>(
     references: impl Iterator<Item = &'a str> + Send,
     sounds: Arc<dyn SoundRangeSource>,

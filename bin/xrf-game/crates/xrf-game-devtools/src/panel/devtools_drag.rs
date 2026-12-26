@@ -2,10 +2,9 @@ use std::ops::RangeInclusive;
 
 use crate::panel::devtools_held_input::DevtoolsHeldInput;
 
-/// Panel drag value, sent once: it shows `value`, or the value held while dragged or typed, and returns the release
-/// value when it differs.
+/// Drag value of a panel. While dragged or typed it shows the held value, and returns a changed value once, on release.
 pub(crate) struct DevtoolsDrag<'a> {
-  /// Key of its held value among the panel's.
+  /// Key of the held value, unique in the panel.
   pub key: &'a str,
   pub value: f32,
   pub range: RangeInclusive<f32>,
@@ -14,7 +13,8 @@ pub(crate) struct DevtoolsDrag<'a> {
 }
 
 impl DevtoolsDrag<'_> {
-  /// Draws it into `ui`, keeping in `held` the value it is held at; returns the changed release value.
+  /// Draws the drag value into `ui`, keeping its value in `held` while in use. Returns the released value when it
+  /// changed.
   pub(crate) fn show(self, ui: &mut egui::Ui, held: &mut DevtoolsHeldInput<f32>) -> Option<f32> {
     let mut value: f32 = held.get(self.key).copied().unwrap_or(self.value);
     let drag = ui.add(egui::DragValue::new(&mut value).range(self.range).speed(self.speed));

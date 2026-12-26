@@ -2,27 +2,26 @@ use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformWindow};
 
 use crate::input::game_window_input::GameWindowInput;
 
-/// Whether the game is in the background: its window unfocused, minimised or hidden while window input plays, which
-/// mutes its sound and paces its frames by the background limit. A game an agent drives, window input off, is never in
-/// the background, so its checks and measurements run heard and at the full frame rate. It follows every window event
-/// before window input drops any, so input taken back finds the window as it stands. Presentation's alone, never sent
-/// to the loop or recorded.
+/// Tracks whether the game is in the background, which mutes its sound and applies the background frame limit.
+///
+/// The game is in the background while its window is unfocused, minimised or hidden and window input plays. With window
+/// input off, as in an agent's run, it never is, so checks and measurements run with sound at the full frame rate. The
+/// state is never sent to the loop or recorded.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct GameBackground {
   is_focused: bool,
   is_shown: bool,
-  /// Whether the game was in the background when last taken; none before the first take.
+  /// Background state at the last `take_change`; `None` before the first.
   taken: Option<bool>,
 }
 
 impl GameBackground {
-  /// Creates it from how `window` stands now: a window not yet shown has no focus, so it starts in the background
-  /// until shown and focused.
+  /// Creates the state from `window`. A window not yet shown has no focus, so the game starts in the background.
   pub(crate) fn of_window(window: &PlatformWindow) -> Self {
     Self::of_state(window.is_focused(), !window.is_minimized())
   }
 
-  /// Creates it for a window focused when `is_focused` and shown when `is_shown`.
+  /// Creates the state of a window from its focus and visibility.
   pub(crate) fn of_state(is_focused: bool, is_shown: bool) -> Self {
     Self {
       is_focused,
@@ -31,7 +30,9 @@ impl GameBackground {
     }
   }
 
-  /// Follows the window's focus and whether it shows through `events`, in order.
+  /// Follows the window's focus and visibility through `events`, in order.
+  ///
+  /// It must see the events before window input drops any, so that input turned back on finds the right state.
   pub(crate) fn follow(&mut self, events: &[PlatformEvent]) {
     for event in events {
       match &event.kind {
@@ -42,13 +43,13 @@ impl GameBackground {
     }
   }
 
-  /// Returns whether the game is in the background with `window_input` as it stands.
+  /// Returns whether the game is in the background under `window_input`.
   pub fn is_background(&self, window_input: &GameWindowInput) -> bool {
     window_input.is_playing() && !(self.is_focused && self.is_shown)
   }
 
-  /// Takes whether the game is in the background with `window_input` as it stands, where that changed since the last
-  /// take or at the first; none otherwise.
+  /// Returns whether the game is in the background when that changed since the last call or on the first, otherwise
+  /// `None`.
   pub(crate) fn take_change(&mut self, window_input: &GameWindowInput) -> Option<bool> {
     let is_background: bool = self.is_background(window_input);
 

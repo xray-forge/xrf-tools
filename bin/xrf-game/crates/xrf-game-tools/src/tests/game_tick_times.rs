@@ -6,7 +6,6 @@ use xrf_game_state::GameState;
 use crate::tests::fixtures::micros;
 use crate::timing::game_tick_times::GameTickTimes;
 
-/// Creates timing `name` with `last`, `mean` and `worst` in microseconds.
 fn timing(name: &'static str, last: u64, mean: u64, worst: u64) -> LoopTiming {
   LoopTiming {
     name,
@@ -16,7 +15,6 @@ fn timing(name: &'static str, last: u64, mean: u64, worst: u64) -> LoopTiming {
   }
 }
 
-/// Creates tick times after a 100-tick window with two late ticks.
 fn measured() -> GameTickTimes {
   GameTickTimes::of(LoopTimings {
     window: Some(100),

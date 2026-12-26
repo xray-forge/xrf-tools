@@ -9,18 +9,18 @@ use crate::read::game_read::GameRead;
 use crate::read::patrol::game_patrol_list_report::GamePatrolListReport;
 use crate::read::patrol::game_patrol_list_row::GamePatrolListRow;
 
-/// `patrol list` read: up to `rows` spawn patrols whose first point lies on the actor's level, by the straight distance
-/// from the actor to their nearest point, then by name. It walks the patrols once.
+/// Read of `patrol list`: up to `rows` spawn patrols whose first point is on the actor's level, ordered by the straight
+/// distance to their nearest point, then by name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GamePatrolListRead {
   pub(crate) rows: usize,
 }
 
 impl GamePatrolListRead {
-  /// Default row count.
+  /// Default number of rows.
   pub(crate) const ROWS: usize = 50;
 
-  /// Most rows a read lists.
+  /// Maximum number of rows.
   pub(crate) const MAX_ROWS: usize = 200;
 }
 
@@ -30,7 +30,7 @@ impl GameRead for GamePatrolListRead {
   fn read(self, stepper: &LoopStepper<GameState>) -> GamePatrolListReport {
     let state: &GameState = stepper.get_state();
     let objects: &ObjectRegistry = &state.world.objects;
-    // The spawn's patrols and graph, which the patrol followers walk by.
+    // Patrols and graph of the spawn, the ones creatures walk by.
     let patrols: &GamePatrols = &state.static_data.patrols;
     let graph: &GameGraph = &state.static_data.graph;
     let player: ObjectId = state.world.player;

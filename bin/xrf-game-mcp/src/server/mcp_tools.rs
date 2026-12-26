@@ -17,34 +17,32 @@ use crate::server::mcp_exposed_tool::McpExposedTool;
 use crate::server::mcp_read_tool::McpReadTool;
 use crate::server::mcp_tool_result::McpToolResult;
 
-/// Bridge tools: names, agent descriptions, argument schemas and bridge calls. The bridge's own tools are written here;
-/// the reads a game's description lists are one more (`McpReadTool`), and each command it exposes (its `exposure`, a
-/// call the bridge names `game_<call>`) and the run's level runs is one more, written from what the description says of
-/// it and called as a `command` request with its arguments as the command's values, answered with its lines as text and
-/// its typed answer as structured content. A list is made from one description at one level, and made anew once a game
-/// describes itself otherwise or tells another level.
+/// Tools of the bridge, listed from one game description at one run level: names, descriptions, schemas and calls.
+///
+/// The list holds the bridge's own tools, `game_read` (`McpReadTool`) and one tool per command the game exposes. An
+/// exposed command is called with a `command` request and answers its lines as text and its typed answer as structured
+/// content.
 pub(crate) struct McpTools {
-  /// Every tool `tools/list` answers: the bridge's own, the reads', then the exposed commands' in the description's
-  /// order.
+  /// Tools `tools/list` answers: the bridge's own, `game_read`, then exposed commands in the description's order.
   listed: Value,
-  /// The reads' tool; none where no game described any.
+  /// Tool of the described reads; `None` when there are none.
   read: Option<McpReadTool>,
-  /// The exposed commands' tools, in the order listed.
+  /// Tools of exposed commands, in the order listed.
   exposed: Vec<McpExposedTool>,
-  /// The digest of the description listed from; `None` where the bridge lists its own tools alone.
+  /// Digest of the description listed from; `None` when only the bridge's own tools are listed.
   digest: Option<GameDescriptionDigest>,
-  /// Whether it lists for a development run, every exposed command, or for a release one, those available in it.
+  /// Whether every exposed command is listed, or only those available in a release run.
   is_development: bool,
 }
 
 impl McpTools {
-  /// Time a verified replay gets to end unless the call says, a windowed first run's shader compile included.
+  /// Default time for a verified replay to end, in seconds, including a windowed first run's shader compile.
   pub(crate) const REPLAY_WAIT_S: u64 = 600;
 
-  /// Longest time a verified replay may be given to end.
+  /// Maximum time a call may give a verified replay to end, in seconds.
   pub(crate) const MOST_REPLAY_WAIT_S: u64 = 3_600;
 
-  /// The goals `game_wait` takes, exactly one per call: each argument's name and the wire's field for its value.
+  /// Goals of `game_wait`, exactly one per call.
   const WAIT_GOALS: [WaitGoal; 7] = [
     WaitGoal {
       argument: "tick",
@@ -76,10 +74,10 @@ impl McpTools {
     },
   ];
 
-  /// Creates the list of the bridge's own tools, the one of the reads `described` lists, and one per command it
-  /// exposes, in its order, named for its call (`name_exposed`): every one for a development run (`is_development`),
-  /// only those available in a release run otherwise, a call to one left out being unknown; its own tools alone where
-  /// no game described itself. An exposure whose tool is listed already is left out, logged.
+  /// Creates the tool list from `described`; without it, only the bridge's own tools.
+  ///
+  /// A release run lists only commands available in it, and calling another is an unknown tool. A command whose tool
+  /// name is already listed is skipped with a warning.
   pub(crate) fn new(described: Option<&GameDescribed>, is_development: bool) -> Self {
     static OWN: LazyLock<Value> = LazyLock::new(McpTools::create_own);
 
@@ -134,12 +132,12 @@ impl McpTools {
     &self.listed
   }
 
-  /// The digest of the description listed from; `None` where the bridge lists its own tools alone.
+  /// Returns the digest of the description listed from; `None` when only the bridge's own tools are listed.
   pub(crate) fn get_digest(&self) -> Option<GameDescriptionDigest> {
     self.digest
   }
 
-  /// Whether it lists for a development run.
+  /// Returns whether the tools are listed for a development run.
   pub(crate) fn is_development(&self) -> bool {
     self.is_development
   }
@@ -154,15 +152,14 @@ impl McpTools {
       .map(|tool| &tool["inputSchema"])
   }
 
-  /// The tool's name for exposed call `call`, the bridge's prefix before it, as every tool of the bridge's is named
-  /// (`game_pose` for `pose`).
+  /// Returns the tool name of an exposed `call`: `game_pose` for `pose`.
   fn name_exposed(call: &str) -> String {
     format!("game_{call}")
   }
 
-  /// Lists in `game_start`'s schema, for each property named for an argument the `start` verb `described` takes of a
-  /// list (`difficulty`), that list as its enum, so its values are the game's and none the bridge's. Where no game
-  /// described itself, or its `start` lists none, the property stays the bounded text the game judges.
+  /// Adds the values the game's `start` verb lists, such as `difficulty`, as enums to `game_start`'s schema.
+  ///
+  /// A property without listed values stays bounded text that the game validates.
   fn enumerate_start(tools: &mut [Value], described: &GameDescribed) {
     let Some(start) = described
       .description
@@ -193,9 +190,7 @@ impl McpTools {
     }
   }
 
-  /// Creates `command`'s tool, named `tool`, from what the game describes of it: its description the command's help
-  /// line (its whole name, usage and what it does, as `help` writes it), its input schema its arguments' and, for a
-  /// command answering a typed value, its output schema that answer's.
+  /// Creates the tool of an exposed `command` from its help line, input schema and answer schema, if any.
   fn create_exposed(tool: &str, command: &GameConsoleCommandDescription) -> Value {
     let help: String = if command.usage.is_empty() {
       format!("{} - {}", command.name, command.about)
@@ -275,7 +270,7 @@ impl McpTools {
           `draw_hidden` true. False unless given"
       })
     };
-    // A windowed verify's own option, refused beside a headless one.
+    // Options of a windowed verify, refused beside a headless one.
     let windowed = |mut schema: Value| {
       let described: String = format!(
         "{}; only with `headless` false",
@@ -293,7 +288,7 @@ impl McpTools {
         "description": "A mark an earlier game_log or game_errors answered"
       })
     };
-    // One step alone runs within the bound all of a request's steps share.
+    // A single step may take as long as all of a request's steps together.
     let longest_ms: u64 = u64::try_from(GameInput::LONGEST.as_millis()).unwrap_or(u64::MAX);
 
     json!([
@@ -710,11 +705,10 @@ impl McpTools {
     ])
   }
 
-  /// Calls tool `name` with `arguments`; `None` for unknown tools. Arguments not in the schema are refused first
-  /// (`McpArguments::check_names`), a read's by what the read named takes (`McpReadTool::create_request`), and game
-  /// requests are parsed as wire requests, so bridge and game apply one check (`GameRequestKind::check`). An exposed
-  /// command's arguments are its values, the game's to judge, and it answers its lines as text and its typed answer,
-  /// where it declares one, as structured content.
+  /// Calls tool `name` with `arguments`; `None` for an unknown tool.
+  ///
+  /// Names not in the schema are refused first. Game requests are parsed as wire requests, so the bridge and the game
+  /// apply the same check (`GameRequestKind::check`). The values of a read or an exposed command are left to the game.
   pub(crate) fn call(
     &self,
     bridge: &mut GameBridge,
@@ -763,8 +757,7 @@ impl McpTools {
     Some(called.map(McpToolResult::from))
   }
 
-  /// Calls the command named `command` by its whole name with `arguments`, its values, answering its lines as text and
-  /// its typed answer as structured content; the game refuses values its signature refuses.
+  /// Calls the console command `command` with `arguments` as its values.
   fn call_exposed(bridge: &mut GameBridge, command: &str, arguments: &Value) -> Result<McpToolResult, GameFailure> {
     let result: Option<Value> = bridge.ask_result(GameRequestKind::Command {
       name: String::from(command),
@@ -782,7 +775,7 @@ impl McpTools {
     })
   }
 
-  /// Parses a `kind` request from `arguments` as the wire parses its lines.
+  /// Parses `arguments` as a wire request of `kind`.
   fn read_request(kind: &str, arguments: &Value) -> Result<GameRequestKind, GameFailure> {
     let mut line: Map<String, Value> = arguments.as_object().cloned().unwrap_or_default();
 
@@ -792,9 +785,9 @@ impl McpTools {
       .map_err(|error| GameFailure::refused(format!("the arguments do not read: {error}")))
   }
 
-  /// Parses `game_verify_replay` arguments: a replay start without `headless` and `timeout_s`, headless unless it is
-  /// false, and that bound, by default [`Self::REPLAY_WAIT_S`]. The start reads `headless` here alone, so no other
-  /// tool's arguments can ask for it.
+  /// Parses `game_verify_replay` arguments into the start and its time limit.
+  ///
+  /// The replay is headless unless `headless` is false. Only this tool reads `headless`, so no other can request it.
   pub(crate) fn read_verify(arguments: &Value) -> Result<(GameLaunch, Duration), GameFailure> {
     let mut line: Map<String, Value> = arguments.as_object().cloned().unwrap_or_default();
     let is_headless: bool = match line.remove("headless") {
@@ -823,8 +816,7 @@ impl McpTools {
     Ok((launch, Duration::from_secs(seconds)))
   }
 
-  /// Parses `game_wait` arguments as the wire reads a wait: exactly one goal, named by its argument, with a timeout and
-  /// an optional console line run once armed; refuses none or several goals before the wire reads the rest.
+  /// Parses `game_wait` arguments into a wait request, refusing any number of goals but one.
   fn read_wait(arguments: &Value) -> Result<GameRequestKind, GameFailure> {
     let named: Vec<WaitGoal> = Self::WAIT_GOALS
       .into_iter()
@@ -839,7 +831,7 @@ impl McpTools {
     })?;
     let mut line: Map<String, Value> = arguments.as_object().cloned().unwrap_or_default();
 
-    // The wire names the goal by `goal`, as the argument is named, its value beside it under the goal's own field.
+    // The wire takes the goal's name as `goal` and its value under the goal's own field.
     if let Some(value) = line.remove(argument) {
       line.insert(String::from(field), value);
     }
@@ -850,10 +842,10 @@ impl McpTools {
   }
 }
 
-/// A goal `game_wait` takes.
+/// Goal of `game_wait`.
 struct WaitGoal {
-  /// The argument naming it, which is also the wire's name for it.
+  /// Argument naming the goal, also its name on the wire.
   argument: &'static str,
-  /// The wire's field for its value.
+  /// Wire field of its value.
   field: &'static str,
 }

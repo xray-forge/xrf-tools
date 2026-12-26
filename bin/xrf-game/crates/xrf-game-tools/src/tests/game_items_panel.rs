@@ -1,4 +1,4 @@
-//! The items panel's game side: what it lists from the host's catalog, and the lines a Give runs.
+//! Items panel: the listed catalog and the lines of a Give.
 
 use std::sync::{Arc, Mutex};
 

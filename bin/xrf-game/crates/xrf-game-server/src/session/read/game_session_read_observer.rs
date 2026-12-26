@@ -1,11 +1,11 @@
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
 
-/// Told of each stage of a session's read as it begins and finishes, from the pool thread running it, so a loading view
-/// shows the read's progress. Every stage begun is finished, whether its read succeeded or failed.
+/// Observer of the stages of a session's read, called from the pool thread that runs each stage. Every stage that
+/// begins also finishes, even when its read fails.
 pub trait GameSessionReadObserver: Sync {
-  /// Tells that `stage` began.
+  /// Reports that `stage` began.
   fn begin(&self, stage: GameSessionReadStage);
 
-  /// Tells that `stage` finished, succeeded or failed.
+  /// Reports that `stage` finished, successfully or not.
   fn finish(&self, stage: GameSessionReadStage);
 }

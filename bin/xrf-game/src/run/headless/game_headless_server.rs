@@ -15,8 +15,8 @@ use crate::launch::game_tree_options::GameTreeOptions;
 pub(crate) struct GameHeadlessServer;
 
 impl GameHeadlessServer {
-  /// Creates a server of games on `tree`, waking nothing but its own waits, keeping levels' collision in the game's
-  /// caches as a windowed run does.
+  /// Creates a server of games on `tree` that wakes only its own waits. It keeps levels' collision in the game's
+  /// caches, as a windowed run does.
   ///
   /// # Errors
   ///

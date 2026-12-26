@@ -1,4 +1,4 @@
-//! Reads how far each sound carries once, prefetched or when needed, keeping why one does not read.
+//! Cached reads of sound ranges.
 
 use std::sync::Arc;
 

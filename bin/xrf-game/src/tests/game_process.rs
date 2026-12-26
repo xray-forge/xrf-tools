@@ -1,4 +1,4 @@
-//! What the process answers from the build alone, with no run started.
+//! Answers the process gives from the build alone.
 
 use xrf_testing::GeneratedTree;
 

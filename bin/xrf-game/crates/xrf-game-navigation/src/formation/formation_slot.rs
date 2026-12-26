@@ -6,17 +6,17 @@ use xrf_game_objects::ObjectId;
 use crate::formation::formation_type::FormationType;
 use crate::goal::move_goal::MoveGoal;
 
-/// A follower's place in its commander's formation, where it is sent and when it is next sent there.
+/// Place of a follower in its commander's formation, and the goal it is sent to.
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct FormationSlot {
-  /// Creature it follows, its squad's first member.
+  /// Creature it follows, the first member of its squad.
   #[archived(required)]
   pub commander: ObjectId,
-  /// Index of its offset in the formation's table.
+  /// Index of the slot's offset in the formation.
   pub index: u8,
   pub formation_type: FormationType,
-  /// Where the slot stood when it was last sent there; `None` before it first is.
+  /// Place of the slot when the follower was last sent there; `None` before that.
   pub goal: Option<MoveGoal>,
-  /// Time left before it is sent to its slot again. xray16: `time_to_update`.
+  /// Time left before the follower is sent to its slot again (`time_to_update` in X-Ray).
   pub time_to_aim: Duration,
 }

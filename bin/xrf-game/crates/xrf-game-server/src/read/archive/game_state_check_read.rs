@@ -11,14 +11,15 @@ use crate::read::archive::game_state_check_part::GameStateCheckPart;
 use crate::read::archive::game_state_check_report::GameStateCheckReport;
 use crate::read::game_read::GameRead;
 
-/// `state_check`: copies what a save keeps as its snapshot would, timing it, then writes every part of the copy as a
-/// save of its own and reads it back strictly, so a part that does not come back the same, or a copy too slow for a
-/// tick, shows on a real level. Unlike other reads it walks whole tables, a developer's check asked between ticks.
+/// Read of `state_check`. It takes a save's snapshot and times it, then writes every part and reads it back strictly.
+/// This shows parts that change in a save, and a snapshot too slow for a tick.
+///
+/// Unlike other reads, it walks whole tables on the loop thread.
 pub(crate) struct GameStateCheckRead;
 
 impl GameStateCheckRead {
-  /// Checks every part of `saved`, the world's store by store, each written and read back alone through `keys`. Every
-  /// field is named, so a part added to a save or to its world does not build until it is checked here.
+  /// Checks every part of `saved` on its own, through `keys`. Every field is named, so a part added to a save does not
+  /// compile until it is checked here.
   pub(crate) fn check_parts(saved: &GameSaved, keys: &StateKeys<'_>) -> Vec<GameStateCheckPart> {
     let GameSaved {
       world:

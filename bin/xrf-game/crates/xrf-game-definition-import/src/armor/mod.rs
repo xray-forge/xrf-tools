@@ -1,3 +1,3 @@
-//! Outfits and helmets as armour: what each section gives the hits on its wearer.
+//! Import of outfits and helmets as armour.
 
 pub(crate) mod armor_import;

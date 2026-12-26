@@ -12,12 +12,14 @@ use std::path::{Path, PathBuf};
 #[cfg(windows)]
 use xrf_directories::InstallLayout;
 
-/// SDL library loader. Windows binaries delay-load it (`.cargo/config.toml`), so it is loaded by full path rather than
-/// the system search path; a later bind by name finds the loaded module wherever it was loaded from.
+/// SDL library loader.
+///
+/// Windows binaries delay-load SDL (`.cargo/config.toml`), so it is loaded by full path instead of the system search
+/// path. A later bind by name finds the loaded module.
 pub(crate) struct PlatformLibrary;
 
 impl PlatformLibrary {
-  /// SDL's library file.
+  /// File name of SDL's library.
   #[cfg(windows)]
   const LIBRARY: &'static str = "SDL3.dll";
 
@@ -25,7 +27,7 @@ impl PlatformLibrary {
   ///
   /// # Errors
   ///
-  /// Returns where the library was looked for, or why it fails to load.
+  /// Returns an error with the searched path when the library is missing or fails to load.
   #[cfg(windows)]
   pub(crate) fn load() -> Result<(), String> {
     let library: PathBuf = InstallLayout::locate_executable()
@@ -44,7 +46,7 @@ impl PlatformLibrary {
     Ok(())
   }
 
-  /// Does nothing; SDL is linked from the system.
+  /// Does nothing, since SDL is linked from the system.
   #[cfg(not(windows))]
   pub(crate) fn load() -> Result<(), String> {
     Ok(())

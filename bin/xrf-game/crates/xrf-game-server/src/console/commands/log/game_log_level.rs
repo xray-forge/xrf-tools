@@ -2,7 +2,7 @@ use log::LevelFilter;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// A level `log level` sets, by the name its line writes: one of the logger's, or the startup rule taken back.
+/// Level `log level` sets, named as the console writes it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum GameLogLevel {
@@ -18,17 +18,17 @@ pub(crate) enum GameLogLevel {
   Trace,
   /// Nothing.
   Off,
-  /// The startup rule, from `RUST_LOG`, taken back.
+  /// Startup rule from `RUST_LOG`, restored.
   Default,
 }
 
 impl GameLogLevel {
-  /// The level named `name` as a line writes it; none for a word that names none.
+  /// Returns the level named `name`, if any.
   pub(crate) fn of_name(name: &str) -> Option<Self> {
     serde_json::from_value(Value::from(name)).ok()
   }
 
-  /// The logger's level it sets; none for the startup rule taken back.
+  /// Returns the logger's level, or `None` for the startup rule.
   pub(crate) fn get_filter(self) -> Option<LevelFilter> {
     match self {
       Self::Error => Some(LevelFilter::Error),

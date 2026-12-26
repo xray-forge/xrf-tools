@@ -22,7 +22,7 @@ fn encode(world: &GameWorld) -> Vec<u8> {
   encoder.finish().expect("a save")
 }
 
-/// The world reads back strictly as it was, its random streams at their seed and its draws within the tick left out.
+/// The draws within the tick are not saved.
 #[test]
 fn writes_a_world_and_reads_it_back_the_same() {
   let mut drawn: GameWorld = world(7);

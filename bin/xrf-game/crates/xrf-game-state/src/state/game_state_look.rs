@@ -12,24 +12,26 @@ use crate::state::game_searchable_holder::GameSearchableHolder;
 use crate::state::game_state::GameState;
 
 impl GameState {
-  /// How far from the eye the crosshair's ray finds what the use key acts on, in metres: X-Ray's actor looks at what
-  /// its ray meets nearer than this (`CActor::shedule_Update`'s `RQ.range < 2.0f`).
+  /// Reach of the use key along the crosshair's ray, in metres (`RQ.range < 2.0f` in `CActor::shedule_Update`).
   pub(crate) const USE_REACH: f32 = 2.0;
 
-  /// How far an item may lie off the view ray and still be taken, in metres (`CActor::PickupModeUpdate_COD`); also the
-  /// radius of the ball a holder with no bone shapes, as a box, is met by.
+  /// Largest distance of a takeable item from the view ray, in metres (`CActor::PickupModeUpdate_COD`). Also the radius
+  /// of the ball that represents a holder without bone shapes, such as a box.
   pub(crate) const RAY_RADIUS: f32 = 1.0;
 
-  /// How far short of an item a solid face may stand and still not hide it, in metres, as an item lies on the face
+  /// Distance in metres a solid face may be in front of an item without hiding it, because an item lies on the face
   /// under it.
   const SIGHT_MARGIN: f32 = 0.1;
 
-  /// What `creature` looks at now from its body's eye, given the holders it may search (`holders`), as X-Ray's actor
-  /// finds what its use key acts on. First what the crosshair's ray meets within `USE_REACH`, short of the first solid
-  /// face: a holder offered is searched, a body by its posed bone shapes and one without them by a `RAY_RADIUS` ball
-  /// round its place, while a creature not offered hides what stands behind it. Else the free-standing takeable item
-  /// nearest the ray within pickup reach and `RAY_RADIUS` off it, unless a solid face stands between the eye and it
-  /// (`PickupModeUpdate_COD`, `CanPickItem`). Passable faces are seen through. `None` without a body.
+  /// Returns what `creature` looks at from its body's eye, as X-Ray's actor finds the target of its use key; `None`
+  /// without a body.
+  ///
+  /// The first target is one of `holders` met by the crosshair's ray within `USE_REACH` and before any solid face: a
+  /// body by its posed bone shapes, others by a ball of `RAY_RADIUS`. A creature not in `holders` hides what is behind
+  /// it.
+  ///
+  /// Otherwise it is the free-standing takeable item nearest the ray, within pickup reach and `RAY_RADIUS`, unless a
+  /// solid face hides it (`PickupModeUpdate_COD`, `CanPickItem`). Passable faces hide nothing.
   pub(crate) fn find_looked_at(&self, creature: ObjectId, holders: &[GameSearchableHolder]) -> Option<GameLookTarget> {
     let camera: &MovementCamera = self.world.stores.character_bodies.get(creature)?.get_camera();
     let eye: Vec3 = camera.position;
@@ -42,7 +44,7 @@ impl GameState {
     self.find_item_looked_at(eye, forward).map(GameLookTarget::Item)
   }
 
-  /// Lends the bodies of the creatures as they stand and lie now to a ray.
+  /// Returns the creatures' bodies, standing or lying, as targets for a ray.
   pub(crate) fn lend_bodies(&self) -> GameBulletTargets<'_> {
     GameBulletTargets {
       poser: CreaturePoser {
@@ -57,7 +59,7 @@ impl GameState {
     }
   }
 
-  /// Returns whether `record` is of an item section that may be taken.
+  /// Returns whether the section of `record` is a takeable item.
   fn is_takeable(&self, record: &ObjectRecord) -> bool {
     self
       .static_data
@@ -66,8 +68,8 @@ impl GameState {
       .is_some_and(|item| item.can_take)
   }
 
-  /// The holder of `holders` that the ray from `creature`'s `eye` along unit `forward` meets first, if what it meets
-  /// first is one; `creature`'s own body never stands in its way.
+  /// Returns the holder the ray from the `eye` of `creature` along unit `forward` meets first, if the first thing met
+  /// is one of `holders`. The creature's own body is ignored.
   fn find_holder_looked_at(
     &self,
     creature: ObjectId,
@@ -102,8 +104,8 @@ impl GameState {
     holders.iter().any(|offered| offered.holder == met).then_some(met)
   }
 
-  /// The free-standing takeable item nearest the ray from `eye` along unit `forward`, within pickup reach and
-  /// `RAY_RADIUS` off it, when no solid face hides it; X-Ray tries no other once the nearest is hidden.
+  /// Returns the free-standing takeable item nearest the ray from `eye` along unit `forward`, unless a solid face hides
+  /// it. As in X-Ray, a hidden nearest item is not replaced by the next one.
   fn find_item_looked_at(&self, eye: Vec3, forward: Vec3) -> Option<ObjectId> {
     let objects: &ObjectRegistry = &self.world.objects;
     let off_ray = |item: ObjectId| -> Option<GameLookCandidate> {
@@ -129,14 +131,14 @@ impl GameState {
     (!is_hidden).then_some(nearest)
   }
 
-  /// How far along `line` from `eye` the first solid face stands; `None` without one, and for a ray the engine refuses
-  /// past its range, which then hides nothing.
+  /// Returns the distance along `line` from `eye` to the first solid face. `None` without one, and for a ray the
+  /// physics refuses as too long, which then hides nothing.
   fn cast_sight(&self, eye: Vec3, line: Vec3) -> Option<f32> {
     self.level.physics.cast_solid_ray(eye, line).ok().flatten()
   }
 
-  /// How far along the ray from `eye` along unit `forward` it enters the `RAY_RADIUS` ball round `center`, zero from
-  /// within it; `None` for a ball it misses or one behind the eye.
+  /// Returns the distance along unit `forward` from `eye` to the `RAY_RADIUS` ball round `center`, zero from inside it;
+  /// `None` for a ball missed or behind the eye.
   fn meet_ball(eye: Vec3, forward: Vec3, center: Vec3) -> Option<f32> {
     let offset: Vec3 = center - eye;
     let along: f32 = offset.dot(forward);

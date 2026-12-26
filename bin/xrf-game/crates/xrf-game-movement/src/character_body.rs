@@ -15,17 +15,17 @@ use crate::mode::walk_strides::WalkStrides;
 use crate::movement_config::MovementConfig;
 use crate::movement_error::MovementError;
 
-/// The body of a creature moved by keys, a row beside its `Mover` only the player has today: its eye, its walking state
-/// (the physics world's character controller), its strides, its sprint toggle and why it was stood elsewhere since the
-/// last step, if it was (Godot `CharacterBody3D`). How each mode moves it is the game's `MovementConfig`.
+/// Body of a creature moved by keys, which only the player is today, in a row beside its `Mover`.
+///
+/// Holds the eye, the walking state with its physics character, the strides, the sprint toggle and a pending teleport.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct CharacterBody {
   pub(crate) camera: MovementCamera,
   pub(crate) walk: WalkState,
   pub(crate) strides: WalkStrides,
   pub(crate) sprint: MovementSprint,
-  /// Why the camera was stood elsewhere since the last step; walking moves its actor there and the step teleports the
-  /// creature's record for it.
+  /// Cause of a camera placement since the last step, which makes the next step move the walking actor there and
+  /// teleport the creature's record.
   #[archived(
     transient = "set by a command or the movement step and taken by the same tick's movement step, which every \
                           body takes, so never pending between ticks where saves are written"
@@ -51,17 +51,17 @@ impl CharacterBody {
     &self.walk
   }
 
-  /// Returns the sprint toggle: on from a press until a press or the walk ends it.
+  /// Returns the sprint toggle.
   pub fn get_sprint(&self) -> MovementSprint {
     self.sprint
   }
 
-  /// Returns the walking actor's footing at the last step; `None` in flight.
+  /// Returns the walking actor's footing at the last step, or `None` in flight.
   pub fn get_footing(&self) -> Option<MovementFooting> {
     self.walk.footing
   }
 
-  /// Returns the feet: below the eye while walking, at the camera in flight.
+  /// Returns the feet, which are below the eye while walking and at the camera in flight.
   pub fn get_feet(&self) -> Vec3 {
     match self.walk.character.is_held() {
       true => self.camera.position - Vec3::Y * self.walk.eye,
@@ -69,13 +69,14 @@ impl CharacterBody {
     }
   }
 
-  /// Places the camera of a body moving in `mode` at `camera`; the next step teleports the creature there. A flyer goes
-  /// anywhere, as flying never touches the physics world.
+  /// Places the camera of a body moving in `mode` at `camera`; the next step teleports the creature there.
+  ///
+  /// A flyer can be placed anywhere, because flying never touches the physics world.
   ///
   /// # Errors
   ///
-  /// Refuses, placing nothing, to stand a walker under a camera where its feet, as `config` stands it, would lie
-  /// outside the physics world's frame.
+  /// Returns an error, placing nothing, when a walker's feet under the camera would lie outside the physics world's
+  /// frame.
   pub fn stand(
     &mut self,
     camera: MovementCamera,
@@ -91,23 +92,23 @@ impl CharacterBody {
     Ok(())
   }
 
-  /// Places the camera at `camera`, a place a walker is known to fit, for `cause`; the next step teleports the creature
-  /// there.
+  /// Places the camera at `camera`, where a walker is known to fit; the next step teleports the creature there for
+  /// `cause`.
   pub(crate) fn place(&mut self, camera: MovementCamera, cause: TeleportCause) {
     self.camera = camera;
     self.teleport = Some(cause);
   }
 
-  /// Stands the body at `feet` looking where it does, its eye at `config`'s standing height and its walk begun anew by
-  /// its next step, which makes its actor there.
+  /// Stands the body at `feet` with its view kept and its eye at standing height. The next step starts its walk anew
+  /// and creates its actor there.
   pub(crate) fn stand_at(&mut self, config: &MovementConfig, feet: Vec3) {
     self.camera.position = feet + Vec3::Y * config.modes.walk.get_eye_height(WalkStance::Standing);
     self.walk = WalkState::default();
     self.strides = WalkStrides::default();
   }
 
-  /// Stands the body up at `feet` in `stance`, as its knockdown ends: its walk begins anew there, its actor made in
-  /// `physics` at once.
+  /// Stands the body up at `feet` in `stance` after a knockdown, with a new walk and its actor created in `physics` at
+  /// once.
   ///
   /// # Errors
   ///
@@ -132,8 +133,8 @@ impl CharacterBody {
     config.modes.walk.rebind(&mut self.walk, physics, feet)
   }
 
-  /// Refuses a camera under which a walker, as `config` stands one, would have its feet outside the physics world's
-  /// frame, where the walking step could not make it: the one rule a pose and a walk toggled on both keep.
+  /// Refuses a camera under which a standing walker's feet would lie outside the physics world's frame, where no actor
+  /// can be created.
   pub(crate) fn check_standing(camera: &MovementCamera, config: &MovementConfig) -> Result<(), MovementError> {
     let feet: Vec3 = camera.position - Vec3::Y * config.modes.walk.get_eye_height(WalkStance::Standing);
 
@@ -143,10 +144,10 @@ impl CharacterBody {
     }
   }
 
-  /// Moves into another level's physics world standing at `feet`, facing `heading`, the camera at `config`'s standing
-  /// eye height over them in either mode. Walking state of the old level is dropped, the sprint toggle kept, and the
-  /// next walking step creates the actor in the new world. The game teleports the creature's record to the entered
-  /// level, so the next step moves it on instead of counting another teleport.
+  /// Stands the body at `feet` facing `heading` in another level, its camera at standing eye height in either mode.
+  ///
+  /// The old level's walking state is dropped and the sprint toggle kept. The next walking step creates the actor in
+  /// the new world and moves the record, which the game itself teleports to the level.
   pub fn enter_level(&mut self, config: &MovementConfig, feet: Vec3, heading: MovementHeading) {
     self.stand_at(config, feet);
     self.camera = MovementCamera::facing(self.camera.position, heading);

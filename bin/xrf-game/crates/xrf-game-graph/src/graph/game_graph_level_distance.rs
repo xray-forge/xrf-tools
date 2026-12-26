@@ -1,5 +1,5 @@
-/// A graph level in reach of a vertex (`GameGraph::find_level_distances`): its id and the path in meters to the nearest
-/// edge leading into it.
+/// Graph level reachable from a vertex ([`crate::GameGraph::find_level_distances`]), with the path in metres to the
+/// nearest edge into it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GameGraphLevelDistance {
   pub level: u8,

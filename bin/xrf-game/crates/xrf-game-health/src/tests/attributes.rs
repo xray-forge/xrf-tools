@@ -5,14 +5,12 @@ use xrf_spawn::ClsId;
 
 use crate::tests::scene::{Scene, bullet};
 
-/// Game seconds a tick, at a factor of a hundred.
 const TIME_FACTOR: f32 = 100.0;
 
 fn assert_near(actual: f32, expected: f32) {
   assert!((actual - expected).abs() < 1e-5, "{actual} is not {expected}");
 }
 
-/// A radiation hit of `power` on `target`.
 fn radiation(target: ObjectId, power: f32) -> Hit {
   Hit {
     kind: HitKind::Radiation,
@@ -32,7 +30,7 @@ fn takes_a_hit_by_the_immunity_its_modifiers_lower() {
   let (_, lost) = hit(&mut plain);
   let stalker: ObjectId = boosted.add_stalker(50);
 
-  // Half the fire wound immunity of 0.5 gone, as a booster lowers `GetHitImmunity`.
+  // The boost takes off half of the fire wound immunity of 0.5, as a booster lowers `GetHitImmunity`.
   boosted.boost(stalker, AttributeId::IMMUNITY_FIRE_WOUND, -0.25);
 
   let boosted_lost: f32 = boosted.step(&[bullet(stalker, None, 0.2, 0.0)]).remove(0).lost;
@@ -65,7 +63,7 @@ fn harms_by_the_radiation_held_which_leaves_by_its_rate_and_its_boost() {
   scene.set_attribute(actor, AttributeId::RADIATION, 0.5);
   scene.step(&[]);
 
-  // 0.5 radiation by 0.5 a game second, less the 0.1 full satiety gives; 0.01 radiation leaves.
+  // The loss is 0.5 radiation at 0.5 a game second, less the 0.1 from full satiety. Radiation falls by 0.01.
   assert_near(scene.get_health(actor), 1.0 - 0.25 + 0.1);
   assert_near(scene.get_attribute(actor, AttributeId::RADIATION), 0.49);
 
@@ -87,7 +85,7 @@ fn starves_below_the_critical_satiety_and_feeds_above_it() {
 
   assert_near(scene.get_health(actor), 0.4);
 
-  // Halfway from the critical 0.25 to full gives half the rate.
+  // A satiety halfway from the critical 0.25 to full gives half the rate.
   scene.set_attribute(actor, AttributeId::SATIETY, 0.625);
   scene.step(&[]);
 
@@ -104,6 +102,6 @@ fn regains_health_faster_by_its_boost() {
   scene.boost(stalker, AttributeId::HEALTH_RESTORE, 0.009);
   scene.step(&[]);
 
-  // The section's 0.001 a game second and the boost's 0.009; its section's `satiety_health_v` is the actor's alone.
+  // The gain is the section's 0.001 a game second and the boost's 0.009. `satiety_health_v` applies to the actor only.
   assert_near(scene.get_health(stalker), 0.51);
 }

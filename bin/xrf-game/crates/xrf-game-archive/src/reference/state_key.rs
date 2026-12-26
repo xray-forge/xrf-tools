@@ -1,7 +1,6 @@
 use crate::digest::state_hasher::StateHasher;
 
-/// A reference into a table of game data (`StateKeySpace`): its entry's index, which holds only within one game, and
-/// what the digest takes for it.
+/// Reference to an entry of a game data table: its index, valid within one game only, and its digest.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct StateKey {
   index: u32,
@@ -9,8 +8,10 @@ pub struct StateKey {
 }
 
 impl StateKey {
-  /// The entry `key` at `index` of a table read from data. It digests by its name, so entries added beside it move no
-  /// digest of a state that does not name them.
+  /// Creates the key of entry `key` at `index` in a table read from data.
+  ///
+  /// Its digest is the hash of the name, so entries added to the table change no digest of a state that does not use
+  /// them.
   pub fn named(index: u32, key: &str) -> Self {
     let mut hasher: StateHasher = StateHasher::default();
 
@@ -22,7 +23,7 @@ impl StateKey {
     }
   }
 
-  /// The entry at `index` of a table whose order the code fixes. It digests by that index.
+  /// Creates the key of the entry at `index` in a table whose order the code fixes. Its digest is the index.
   pub fn fixed(index: u32) -> Self {
     Self {
       index,
@@ -35,7 +36,7 @@ impl StateKey {
     self.index
   }
 
-  /// Returns what the digest takes for the entry.
+  /// Returns the entry's digest.
   pub(crate) fn get_digest(self) -> u64 {
     self.digest
   }

@@ -2,7 +2,7 @@ use xrf_math::glam::Vec3;
 
 use crate::mode::walk_pace::WalkPace;
 
-/// Footstep of the walking player, one stride along the ground: position, material and pace, which select its sound.
+/// Footstep of the walking player, one stride along the ground.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MovementStep {
   /// Feet in engine space.

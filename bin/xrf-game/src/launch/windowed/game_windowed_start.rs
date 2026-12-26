@@ -10,54 +10,54 @@ use xrf_game_state::GameRules;
 use crate::arguments::game_mode_argument::GameModeArgument;
 use crate::launch::game_replay_plan::GameReplayPlan;
 
-/// What a window opens on: the menu, or a game started at once from a spawn, a save or a recording. Only a new game
-/// names its seed and rules, so a contradiction has no value to stand in.
+/// Menu or game that a window opens on. Only a new game has a seed and rules; a save or a recording brings its own.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameWindowedStart {
-  /// The menu, with no game running; every game later started moves in `mode`.
+  /// Menu, with no game running.
   Menu {
     /// Movement mode of every game the run starts.
     mode: MovementMode,
   },
-  /// A new game from a spawn (`start`), as the console's `start` starts one.
+  /// New game from a spawn (`start`), as the console's `start` begins one.
   Start {
-    /// Spawn name under the tree's `spawns`, checked to name one.
+    /// Spawn name under the tree's `spawns`, without a path or an extension.
     spawn: String,
-    /// Simulation seed; from the clock unless given.
+    /// Simulation seed; `None` takes one from the clock.
     seed: Option<u64>,
-    /// The rules the new game is played by: the difficulty named, the stalker's unless named.
+    /// Rules of the new game, with the named difficulty, else stalker.
     rules: GameRules,
-    /// Recording file the game is recorded to, made anew.
+    /// File the game is recorded to, created anew.
     record: Option<PathBuf>,
     /// Whether the game is held at its first tick.
     is_paused: bool,
     /// Movement mode of every game the run starts.
     mode: MovementMode,
   },
-  /// A game from a save file (`load`), its spawn and seed the save's.
+  /// Game from a save file (`load`), with the save's spawn and seed.
   Load {
     /// Save file opened.
     file: PathBuf,
-    /// Recording file the game is recorded to from the save, made anew.
+    /// File the game is recorded to from the save, created anew.
     record: Option<PathBuf>,
     /// Whether the game is held at its first tick.
     is_paused: bool,
     /// Movement mode of every game the run starts.
     mode: MovementMode,
   },
-  /// A recording (`replay`), after which the game plays on unless the run ends at its end.
+  /// Recording (`replay`). The game plays on after it unless the run ends there.
   Replay {
-    /// The recording and what the replay does beside stepping it.
+    /// Recording and the work done beside stepping it.
     replay: GameReplayPlan,
-    /// Whether the run ends at the replay's end, its exit code the verdict (`--exit-at-end`).
+    /// Whether the run ends with the replay, with the verdict as its exit code (`--exit-at-end`).
     is_exit_at_end: bool,
-    /// Whether the replay is held at its first tick, then stepped from its start.
+    /// Whether the replay is held at its first tick.
     is_paused: bool,
   },
 }
 
 impl GameWindowedStart {
-  /// Returns the movement mode of every game the run starts, a replay's own aside: the one named, else walking.
+  /// Returns the movement mode of the games the run starts: the named one, else walking. A replay itself uses its
+  /// recording's mode.
   pub fn get_mode(&self) -> MovementMode {
     match self {
       Self::Menu { mode } | Self::Start { mode, .. } | Self::Load { mode, .. } => *mode,
@@ -65,7 +65,7 @@ impl GameWindowedStart {
     }
   }
 
-  /// Returns whether the run ends by itself, at its replay's end.
+  /// Returns whether the run ends with its replay.
   pub fn is_exit_at_end(&self) -> bool {
     matches!(
       self,
@@ -76,12 +76,11 @@ impl GameWindowedStart {
     )
   }
 
-  /// Returns the game started at once on `tree`: a spawn's new game with its seed, rules, recording and pause, a save's
-  /// on its spawn with recording and pause, or for a replay the game its recording's header names; `None` for the menu.
+  /// Returns the load request of the game started at once on `tree`; `None` for the menu.
   ///
   /// # Errors
   ///
-  /// Returns an error when the replay's header or the save does not read or names no spawn.
+  /// Returns an error when the replay's header or the save does not read, or when the save holds no valid spawn name.
   pub fn read_request(&self, tree: PathBuf) -> XrfResult<Option<GameLoadRequest>> {
     Ok(match self {
       Self::Menu { .. } => None,
@@ -128,11 +127,11 @@ impl GameWindowedStart {
     })
   }
 
-  /// Reads the save file `file` that `load` opens, which must name a spawn of the spawns directory.
+  /// Reads the save `file` that `load` opens.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the file when it cannot be read, is not a save or names no spawn.
+  /// Returns an error that names the file when it cannot be read, is not a save, or holds no valid spawn name.
   fn read_save(file: &Path) -> XrfResult<SaveRead> {
     let bytes: Vec<u8> = xrf_fs::read(file).map_err(|error| {
       XrfError::io(

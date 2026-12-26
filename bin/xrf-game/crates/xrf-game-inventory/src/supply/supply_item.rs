@@ -1,5 +1,5 @@
-/// One `[spawn]` line of an owner's supplies: an item section made `count` times, each with `probability`
-/// (`CSE_ALifeObject::spawn_supplies`). Condition and addon flags are not kept while items hold neither.
+/// Line of a `[spawn]` section: an item section made `count` times, each with `probability`
+/// (`CSE_ALifeObject::spawn_supplies`). Condition and addon flags are not kept.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SupplyItem {
   pub section: String,
@@ -10,8 +10,8 @@ pub struct SupplyItem {
 impl SupplyItem {
   const PROBABILITY_KEY: &'static str = "prob=";
 
-  /// Reads the line `section = value`: the count as `atoi` reads the first comma item, 1 for none or zero, and the
-  /// probability after `prob=`, 1 for none or zero.
+  /// Reads the line `section = value`. The count is the first comma item, and the probability follows `prob=`. A
+  /// missing or zero value of either counts as 1.
   pub fn of_line(section: &str, value: &str) -> Self {
     let probability: f32 = Self::read_after(value, Self::PROBABILITY_KEY).unwrap_or(0.0);
 
@@ -22,7 +22,7 @@ impl SupplyItem {
     }
   }
 
-  /// Returns the count `atoi` reads from `value`'s first comma item, 1 for none or zero.
+  /// Returns the count from the first comma item of `value` as C's `atoi` reads it, or 1 for none or zero.
   pub(crate) fn read_count(value: &str) -> u32 {
     let first: &str = value.split(',').next().unwrap_or_default().trim_start();
     let digits: &str = &first[..first
@@ -32,7 +32,7 @@ impl SupplyItem {
     digits.parse::<u32>().ok().filter(|count| *count > 0).unwrap_or(1)
   }
 
-  /// Returns the number `atof` reads after `key` in `value`; `None` without the key.
+  /// Returns the number after `key` in `value` as C's `atof` reads it, or `None` without the key.
   pub(crate) fn read_after(value: &str, key: &str) -> Option<f32> {
     let rest: &str = &value[value.find(key)? + key.len()..];
     let end: usize = rest

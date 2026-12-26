@@ -1,18 +1,18 @@
 use serde::Serialize;
 use xrf_game_config::ConfigReader;
 
-/// The factor a stalker takes hits by for its rank, `[ranks_properties]` as `CAI_Stalker::reload` weighs it: from the
-/// novice's at rank 0 to the experienced's at rank 100.
+/// Factors on the hits a stalker takes by its rank, from `[ranks_properties]` (`CAI_Stalker::reload`). The factor
+/// changes from the novice's at rank 0 to the experienced one at rank 100.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct RankImmunity {
-  /// `immunities_novice_k`.
+  /// Factor at rank 0 (`immunities_novice_k`).
   pub novice: f32,
-  /// `immunities_experienced_k`.
+  /// Factor at rank 100 (`immunities_experienced_k`).
   pub experienced: f32,
 }
 
 impl Default for RankImmunity {
-  /// Every rank taking hits whole.
+  /// Creates factors that take hits in full at every rank.
   fn default() -> Self {
     Self {
       novice: 1.0,
@@ -22,10 +22,10 @@ impl Default for RankImmunity {
 }
 
 impl RankImmunity {
-  /// The section holding the factors.
+  /// Section with the factors.
   pub const SECTION: &'static str = "ranks_properties";
 
-  /// Reads `[ranks_properties]`, both keys required.
+  /// Reads `[ranks_properties]`, where both keys are required.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let fallback: Self = Self::default();
 
@@ -35,9 +35,9 @@ impl RankImmunity {
     }
   }
 
-  /// Returns the factor of `rank`, held to 0 to 100; a rank never set counts as 0.
+  /// Returns the factor of `rank`, limited to the range 0 to 100. A rank that was never set counts as 0.
   pub fn get(&self, rank: Option<i32>) -> f32 {
-    // Held in whole ranks before the division, as `clamp(rank, 0, 100)` is.
+    // X-Ray limits the whole rank before it divides, with `clamp(rank, 0, 100)`.
     let share: f32 = f32::from(u8::try_from(rank.unwrap_or(0).clamp(0, 100)).unwrap_or(0)) / 100.0;
 
     self.novice + (self.experienced - self.novice) * share

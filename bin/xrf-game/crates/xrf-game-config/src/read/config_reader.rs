@@ -6,10 +6,11 @@ use crate::issue::config_issue::ConfigIssue;
 use crate::issue::config_issues::ConfigIssues;
 use crate::read::config_value::ConfigValue;
 
-/// Typed reader of one config section; each unreadable key becomes an issue naming file, section and key. Keys X-Ray
-/// reads only when present use [`Self::read`] or [`Self::read_or`] and default silently; keys it reads unconditionally
-/// use [`Self::require`] or [`Self::require_or`], where missing is an issue. Wrongly typed values are always issues,
-/// and the game continues with the default.
+/// Typed reader of a config section, which adds an issue with file, section and key for each value that does not read.
+///
+/// Use [`Self::read`] or [`Self::read_or`] for keys X-Ray reads only when present, which default silently. Use
+/// [`Self::require`] or [`Self::require_or`] for keys it always reads, where a missing one is an issue. A value of the
+/// wrong type is always an issue.
 pub struct ConfigReader<'f, 'i> {
   file: &'f str,
   name: &'f str,
@@ -18,7 +19,7 @@ pub struct ConfigReader<'f, 'i> {
 }
 
 impl<'f, 'i> ConfigReader<'f, 'i> {
-  /// Creates a reader of `section`, named `name` in `file`, collecting into `issues`.
+  /// Creates a reader of `section`, called `name` in `file`, that adds to `issues`.
   pub(crate) fn new(file: &'f str, name: &'f str, section: &'f Section, issues: &'i mut ConfigIssues) -> Self {
     Self {
       file,
@@ -28,22 +29,23 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     }
   }
 
-  /// Returns the section name.
+  /// Returns the section's name.
   pub fn get_name(&self) -> &'f str {
     self.name
   }
 
-  /// Returns whether the section holds `key`.
+  /// Returns whether the section has `key`.
   pub fn has(&self, key: &str) -> bool {
     self.section.get(key).is_some()
   }
 
-  /// Returns `key`'s trimmed text, for name lists or possibly empty values; `None` when missing.
+  /// Returns the trimmed text of `key`, or `None` when it is missing. Use it for name lists and values that may be
+  /// empty.
   pub fn get_text(&self, key: &str) -> Option<&'f str> {
     self.section.get(key).map(str::trim)
   }
 
-  /// Reads `key`; `None` when missing or, as an issue, mistyped.
+  /// Reads `key`, or returns `None` when it is missing, or of the wrong type with an issue.
   pub fn read<T: ConfigValue>(&mut self, key: &str) -> Option<T> {
     let text: &str = self.section.get(key)?;
 
@@ -57,13 +59,13 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     }
   }
 
-  /// Reads `key`, or `default` when missing or mistyped.
+  /// Reads `key`, or returns `default` when it is missing or of the wrong type.
   pub fn read_or<T: ConfigValue>(&mut self, key: &str, default: T) -> T {
     self.read(key).unwrap_or(default)
   }
 
-  /// Reads `key`, parsing `default` when missing, as scripts default condlists (`spawn_point`, `self`); `None` with an
-  /// issue when mistyped.
+  /// Reads `key`, or parses `default` when it is missing, as scripts do for condlists (`spawn_point`, `self`). Returns
+  /// `None` with an issue for the wrong type.
   pub fn read_or_parse<T: ConfigValue>(&mut self, key: &str, default: &str) -> Option<T> {
     let text: &str = self.get_text(key).unwrap_or(default);
 
@@ -77,7 +79,7 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     }
   }
 
-  /// Reads a key X-Ray requires; `None` with an issue when missing.
+  /// Reads a key that X-Ray requires, or returns `None` with an issue when it is missing or of the wrong type.
   pub fn require<T: ConfigValue>(&mut self, key: &str) -> Option<T> {
     if !self.has(key) {
       self.push_key(key, String::from("is missing"));
@@ -88,18 +90,18 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     self.read(key)
   }
 
-  /// Reads a key X-Ray requires, or `default` when missing or mistyped.
+  /// Reads a key that X-Ray requires, or returns `default` with an issue when it is missing or of the wrong type.
   pub fn require_or<T: ConfigValue>(&mut self, key: &str, default: T) -> T {
     self.require(key).unwrap_or(default)
   }
 
-  /// Returns the names in list `key` as `utils.parse_names` splits them: runs of letters, digits, `_`, `-`, `.` and
-  /// `\`; empty when missing.
+  /// Returns the names in list `key`, or none when it is missing, split as `utils.parse_names` does: runs of letters,
+  /// digits, `_`, `-`, `.` and `\`.
   pub fn read_names(&self, key: &str) -> Vec<String> {
     self.section.get(key).map(Self::split_names).unwrap_or_default()
   }
 
-  /// Returns keys in `CInifile::r_line` order: sorted by name, each once.
+  /// Returns the keys in the order of `CInifile::r_line`: sorted by name, each once.
   pub fn get_keys(&self) -> Vec<&'f str> {
     let mut keys: Vec<&str> = self.section.iter().map(|(key, _)| key).collect();
 
@@ -108,7 +110,7 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     keys
   }
 
-  /// Reads every key except `except` as `T`; mistyped ones are issues and skipped.
+  /// Reads every key except those in `except` as a `T`. One of the wrong type is an issue and is skipped.
   pub fn read_all<T: ConfigValue>(&mut self, except: &[&str]) -> BTreeMap<String, T> {
     let mut values: BTreeMap<String, T> = BTreeMap::new();
 
@@ -125,22 +127,22 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     values
   }
 
-  /// Records a failure of the whole section.
+  /// Adds a failure of the whole section.
   pub fn push_issue(&mut self, message: impl Into<String>) {
     self.push(None, message.into(), Severity::Failure);
   }
 
-  /// Records a failure of `key`: a value the game cannot read or use.
+  /// Adds a failure of `key`: a value the game cannot read or use.
   pub fn push_key(&mut self, key: &str, message: impl Into<String>) {
     self.push(Some(key), message.into(), Severity::Failure);
   }
 
-  /// Records a warning of `key`: a value that reads, and that the game does nothing or less with.
+  /// Adds a warning of `key`: a value that reads but that the game ignores or uses only in part.
   pub fn push_key_warning(&mut self, key: &str, message: impl Into<String>) {
     self.push(Some(key), message.into(), Severity::Warning);
   }
 
-  /// Records an issue of the section, or of its `key`.
+  /// Adds an issue of the section, or of its `key`.
   fn push(&mut self, key: Option<&str>, message: String, severity: Severity) {
     self.issues.push(ConfigIssue {
       file: String::from(self.file),

@@ -3,9 +3,10 @@ use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 use crate::supply::supply_item::SupplyItem;
 use crate::supply::supply_loadout::SupplyLoadout;
 
-/// What one supply text gives an owner, a custom data's or a character's `<supplies>`: the `[spawn_loadout]`,
-/// `[spawn_loadout2]` and later sections, one line of each picked, then the `[spawn]` lines, and whether the text
-/// keeps its owner's character supplies back (`[dont_spawn_character_supplies]`).
+/// Supplies in one text, the custom data of an object or the `<supplies>` of a character.
+///
+/// An owner gets one line of each loadout section (`[spawn_loadout]`, `[spawn_loadout2]` and later), then the `[spawn]`
+/// lines. The text may also hold back the supplies of the owner's character (`[dont_spawn_character_supplies]`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SupplyList {
   pub loadouts: Vec<Vec<SupplyLoadout>>,
@@ -18,12 +19,12 @@ impl SupplyList {
   const SPAWN_SECTION: &'static str = "spawn";
   const NO_CHARACTER_SECTION: &'static str = "dont_spawn_character_supplies";
 
-  /// Reads `file`'s supplies: loadout sections while each numbered one exists, then `[spawn]`, lines in `r_line`
-  /// order.
+  /// Reads the supplies of `file`: the numbered loadout sections until one is missing, then `[spawn]`. Lines keep the
+  /// order of X-Ray's `r_line`.
   pub fn read(file: &ConfigFile, issues: &mut ConfigIssues) -> Self {
     let mut loadouts: Vec<Vec<SupplyLoadout>> = Vec::new();
 
-    // `spawn_loadout`, then `spawn_loadout2`, `spawn_loadout3` and on until one is missing.
+    // The sections are `spawn_loadout`, `spawn_loadout2`, `spawn_loadout3` and so on.
     for index in 1_u32.. {
       let name: String = match index {
         1 => String::from(Self::LOADOUT_SECTION),
@@ -46,7 +47,7 @@ impl SupplyList {
     }
   }
 
-  /// Returns whether the text gives nothing.
+  /// Returns whether the text gives no supplies.
   pub fn is_empty(&self) -> bool {
     self.loadouts.is_empty() && self.items.is_empty()
   }

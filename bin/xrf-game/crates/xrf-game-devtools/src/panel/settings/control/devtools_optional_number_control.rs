@@ -5,22 +5,25 @@ use crate::panel::settings::control::devtools_number_control::DevtoolsNumberCont
 use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
 
-/// A setting's number that may be unset, as its slider and a box named by its none word beside it, ticked while unset.
-/// The slider is greyed then, at the value unticking sets: the top of its recommended range, else its most, so a limit
-/// put back starts at its loosest.
+/// Control of a number setting that may be unset: a slider, and a checkbox labelled with the none word, ticked while
+/// unset.
+///
+/// While unset, the greyed slider shows the value that unticking sets: the top of the recommended range, else the
+/// maximum, so a limit starts at its loosest.
 pub(crate) struct DevtoolsOptionalNumberControl<'a> {
   pub setting: &'a DevtoolsSetting,
   pub number: &'a SettingNumber,
-  /// The number, or `None` while unset.
+  /// Number set; `None` while unset.
   pub value: Option<f32>,
-  /// What the setting unset means.
+  /// Word for the unset state.
   pub none: &'a str,
   /// Rail width in points.
   pub width: f32,
 }
 
 impl DevtoolsOptionalNumberControl<'_> {
-  /// Draws it into `ui`, keeping in `held` the value its slider is held at. Returns the setting set, reset or unset.
+  /// Draws the control into `ui`, keeping the slider's value in `held` while in use. Returns the setting set, reset or
+  /// unset.
   pub(crate) fn show(self, ui: &mut egui::Ui, held: &mut DevtoolsHeldInput<f32>) -> Option<DevtoolsSettingChange> {
     let Self {
       setting,

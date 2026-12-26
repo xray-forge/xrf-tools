@@ -16,7 +16,7 @@ fn keeps_the_latest_at_once_and_ends_a_window_by_the_clock_with_how_often_a_seco
   let mut window: GameMainWindow = GameMainWindow::new(&["work", "part"]);
   let start: Instant = Instant::now();
 
-  // Records every 250 ms: the first begins the window, the fifth, a second on, ends it.
+  // Records every 250 ms: the first begins the window and the fifth ends it.
   for (at, work) in [0, 250, 500, 750].into_iter().zip([10, 20, 30, 40]) {
     window.record(start + millis(at), [micros(work), micros(1)]);
   }
@@ -39,13 +39,13 @@ fn keeps_the_latest_at_once_and_ends_a_window_by_the_clock_with_how_often_a_seco
     "the first window counts the record that began it"
   );
 
-  // The next window holds what came after the last one's end: one record, a second on, ends it.
+  // The next window holds only what came after the last one ended.
   window.record(start + millis(2_000), [micros(5), micros(1)]);
 
   assert_eq!(window.get_timings()[0].mean, Some(micros(5)));
   assert_eq!(window.get_per_second(), Some(1.0));
 
-  // Within the next, the latest moves and the last window's figures stand.
+  // Within a window the latest changes, and the last window's figures stay.
   window.record(start + millis(2_500), [micros(7), micros(1)]);
 
   assert_eq!(window.get_timings()[0].last, Some(micros(7)));
@@ -102,8 +102,6 @@ fn times_an_iteration_with_its_wait_left_out_and_each_part_apart() {
   assert!(lap.get_parts().iter().all(Duration::is_zero));
 }
 
-/// Creates main thread times over a whole window: a 400 µs iteration with 50 µs parts and a 900 µs build (game side
-/// 300, egui run 450, tessellation 120), each recorded at a start and a second later.
 fn measured() -> GameMainTimes {
   let mut iterations: GameMainWindow = GameMainWindow::new(&GameMainTimes::ITERATION_NAMES);
   let mut builds: GameMainWindow = GameMainWindow::new(&GameMainTimes::BUILD_NAMES);

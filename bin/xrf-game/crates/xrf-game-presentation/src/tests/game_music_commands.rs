@@ -24,17 +24,14 @@ use crate::sound::game_sound_view::GameSoundView;
 use crate::tests::fixtures::console;
 use crate::weather::game_weather::GameWeather;
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Level double with `music`, none before its sounds are read, keeping what it is asked to play.
 struct MusicView {
   music: Option<WorldSoundMusicReport>,
   played: RefCell<Vec<WorldMusicCommand>>,
 }
 
 impl MusicView {
-  /// Creates a level with two tracks, the first playing as scheduled.
   fn playing() -> Self {
     Self {
       music: Some(WorldSoundMusicReport {
@@ -67,7 +64,6 @@ impl GameSoundView for MusicView {
   }
 }
 
-/// Console with a game stepped in `session` playing music through `view`, or with no game.
 struct Played {
   store: GameSettingsStore,
   console: GameConsole,
@@ -93,7 +89,6 @@ impl Played {
     }
   }
 
-  /// Runs `line` with music lent through `view`, answering at once.
   fn run(&mut self, view: &dyn GameSoundView, line: &str) -> ConsoleAnswer {
     let weather: &mut GameWeather = &mut self.weather;
     let frame_times: &Mutex<GameFrameTimes> = &self.frame_times;
@@ -229,7 +224,7 @@ fn plays_a_track_while_a_replay_lets_live_commands_go_and_sends_the_loop_nothing
   assert!(!played.run(&view, "music set music\\shore_2").is_failed);
   assert!(!played.run(&view, "music set auto").is_failed);
 
-  // Some ticks pass, each seen by the observer a recording writes through.
+  // Each tick is seen by the observer a recording uses.
   let game: &GameLoop<GameState> = played.game.as_ref().expect("a game runs");
   let from: u64 = game
     .snapshot(|stepper| stepper.get_time().tick)

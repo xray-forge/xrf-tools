@@ -1,29 +1,27 @@
-/// What a firearm did that presentation sounds or shows and scripts may hear.
+/// Action of a firearm, for sounds, presentation and script callbacks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WeaponEventKind {
-  /// Drawn (`sndShow`) and put away (`sndHide`).
+  /// Weapon drawn (`sndShow`), or put away for `Hide` (`sndHide`).
   Show,
   Hide,
-  /// A round fired: the pull's first, and whether it jammed the weapon (`sndShot` and its actor, first and misfire
-  /// variants).
+  /// Round fired (`sndShot` and its first, misfire and actor variants).
   Shot {
     is_first: bool,
     is_misfired: bool,
   },
-  /// The trigger met an empty or jammed weapon (`sndEmptyClick`, `sndClickMisfire`).
+  /// Trigger pulled on an empty or jammed weapon (`sndEmptyClick`, `sndClickMisfire`).
   EmptyClick {
     is_misfired: bool,
   },
-  /// A reload began: on an empty magazine, clearing a jam, or a double barrel loading one barrel (`sndReload` and its
-  /// empty, misfire and single variants).
+  /// Reload started (`sndReload` and its empty, misfire and single-barrel variants).
   Reload {
     is_empty: bool,
     is_misfired: bool,
     is_single: bool,
   },
-  /// The fire mode switch (`sndSwitchMode`).
+  /// Fire mode switched (`sndSwitchMode`).
   SwitchMode,
-  /// A shotgun's action opened, a cartridge added, the action closed (`sndOpen`, `sndAddCartridge`, `sndClose`).
+  /// Shotgun action opened, cartridge added or action closed (`sndOpen`, `sndAddCartridge`, `sndClose`).
   Open,
   AddCartridge,
   Close {

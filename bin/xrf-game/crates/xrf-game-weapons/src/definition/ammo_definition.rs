@@ -3,48 +3,47 @@ use xrf_game_definition::Definition;
 
 use crate::definition::ammo_kind::AmmoKind;
 
-/// What a round does to the shot of the weapon firing it, X-Ray's `CCartridge`: each factor is on the weapon's own
-/// value.
+/// Effect of a round on a shot, as X-Ray's `CCartridge`. Each factor multiplies the weapon's own value.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = AmmoKind)]
 pub struct AmmoDefinition {
-  /// On how far its bullets fly.
+  /// Factor on the flight distance.
   #[field(default = 1.0, min = 0)]
   pub distance_factor: f32,
-  /// On how wide they scatter.
+  /// Factor on the dispersion.
   #[field(default = 1.0, min = 0)]
   pub dispersion_factor: f32,
-  /// On how far a shot climbs the view.
+  /// Factor on the view climb of a shot.
   #[field(default = 1.0, min = 0)]
   pub camera_dispersion_factor: f32,
-  /// On the hit power.
+  /// Factor on the hit power.
   #[field(default = 1.0, min = 0)]
   pub hit_factor: f32,
-  /// On the push a hit gives.
+  /// Factor on the impulse of a hit.
   #[field(default = 1.0, min = 0)]
   pub impulse_factor: f32,
-  /// On the speed of its bullets.
+  /// Factor on the bullet speed.
   #[field(default = 1.0, min = 0)]
   pub speed_factor: f32,
-  /// On the condition a shot wears off.
+  /// Factor on the condition a shot wears off.
   #[field(default = 1.0, min = 0)]
   pub wear_factor: f32,
-  /// What it pierces, against a material's resistance and armour.
+  /// Piercing strength against armour and material resistance.
   #[field(default = 0.0, min = 0)]
   pub armor_piercing: f32,
-  /// Bullets a round fires.
+  /// Bullets fired by one round.
   #[field(default = 1)]
   pub pellets: u32,
-  /// Whether its bullets may ricochet.
+  /// Whether the bullets may ricochet.
   #[field(default = true)]
   pub is_ricochet_allowed: bool,
-  /// Whether a holder with unlimited ammo loads it from nothing.
+  /// Whether a holder with unlimited ammo loads this round without a box.
   #[field(default = true)]
   pub can_be_unlimited: bool,
 }
 
 impl Default for AmmoDefinition {
-  /// A round changing nothing, as a definition with no field reads.
+  /// Creates a round that changes nothing, the same as a definition without fields.
   fn default() -> Self {
     Self {
       distance_factor: 1.0,

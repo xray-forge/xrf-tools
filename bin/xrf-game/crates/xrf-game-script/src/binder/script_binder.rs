@@ -1,13 +1,14 @@
 use xrf_game_archive::Archived;
 
-/// An object's script binder (`object_binder`): the class a script bound to the object, and the bytes its `save`
-/// wrote at the last real save, which its `load` reads back. A digest reads the bytes as they stand and never calls
-/// `save`, so the digest steers no script.
+/// Script binder of an object (`object_binder`): the class a script bound to it and the bytes of its last save.
+///
+/// The binder's `save` writes the bytes and its `load` reads them. A digest reads the kept bytes and never calls
+/// `save`, so it cannot affect scripts.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
 pub struct ScriptBinder {
-  /// The binder class's name, as the script module knows it.
+  /// Name of the binder class in the script module.
   pub class: String,
-  /// What the binder saved (`net_save_relevant` objects' `save`), empty until it saves.
+  /// Bytes the binder's `save` wrote (`net_save_relevant` objects only), empty until it saves.
   #[archived(bytes)]
   pub saved: Vec<u8>,
 }

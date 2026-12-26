@@ -1,5 +1,4 @@
-//! The player's HUD: the wire crosshair from `[hud_cursor]` while a firearm is drawn and not aimed, and the readout of
-//! its rounds loaded and carried, fire mode and ammo. Its condition as bars under the lasting effects.
+//! Player's HUD: the crosshair, the weapon readout, and the condition bars with the effects.
 
 use std::time::Duration;
 
@@ -15,7 +14,6 @@ use crate::hud::game_hud_frame::GameHudFrame;
 use crate::hud::game_hud_part::GameHudPart;
 use crate::hud::game_hud_visibility::GameHudVisibility;
 
-/// A HUD frame with `hand` drawn as `weapon` counts its rounds and nothing else.
 fn of_weapon<'a>(hand: &'a GameHandFrame, weapon: &'a GameWeaponModel) -> GameHudFrame<'a> {
   GameHudFrame {
     hand: Some(hand),
@@ -24,7 +22,6 @@ fn of_weapon<'a>(hand: &'a GameHandFrame, weapon: &'a GameWeaponModel) -> GameHu
   }
 }
 
-/// A HUD frame with the player's `condition` and nothing else.
 fn of_condition(condition: &GameConditionModel) -> GameHudFrame<'_> {
   GameHudFrame {
     condition: Some(condition),
@@ -70,8 +67,8 @@ fn reads_the_crosshair_and_keeps_the_defaults_for_what_does_not_read() {
   );
 }
 
-// A lens a half width of tangent 1 shows sin(dispersion) as half a share of the width; X-Ray adds the narrowest gap to
-// the clamped one, so a gap below it opens twice the narrowest.
+// With a half-width tangent of 1, sin(dispersion) spans half that share of the width. X-Ray adds the narrowest gap to
+// the clamped one, so the smallest shown gap is twice the narrowest.
 #[test]
 fn opens_the_gap_by_the_dispersion_through_the_lens_plus_its_narrowest() {
   let gap = |min_radius: f32, max_radius: f32, dispersion: f32| -> f32 {
@@ -89,7 +86,7 @@ fn opens_the_gap_by_the_dispersion_through_the_lens_plus_its_narrowest() {
   assert!((gap(0.0, 1.0, wide) - 0.05).abs() < 1e-6);
   assert!((gap(0.01, 1.0, wide) - 0.06).abs() < 1e-6);
   assert_eq!(gap(0.0, 0.02, wide), 0.02, "clamped at the widest");
-  // Clamped low first, as X-Ray's clamp: bounds the wrong way round keep the narrowest below it, the widest above.
+  // X-Ray's clamp applies the low bound first, which decides the result when the bounds are swapped.
   assert_eq!(gap(0.01, 0.0, 0.0), 0.02);
   assert_eq!(gap(0.01, 0.0, wide), 0.01);
 }

@@ -1,4 +1,4 @@
-//! Overlay shapes per kind as the renderer draws them: positions mirrored into renderer space and colours by kind.
+//! Overlay shapes per kind, in renderer space and by colour.
 
 use xrf_game_objects::ObjectId;
 use xrf_game_server::{GameCreaturePath, GameCreaturePathState};
@@ -87,12 +87,11 @@ fn rings_the_actor_at_the_online_and_offline_distances() {
     assert!(found.iter().all(|found| (found - radius).abs() < 1e-3), "{found:?}");
   }
 
-  // The online object, green; no grey points where none is offline.
+  // One online object in green, and no grey discs.
   assert_eq!(overlays.len(), 2);
   assert!(matches!(&overlays[1], RenderOverlay::Points { color, .. } if *color == GameDrawColors::ONLINE));
 }
 
-/// Creates a creature `id` at `x`, 4 m from its goal along `z`.
 fn walker(id: u32, x: f32, state: GameCreaturePathState) -> GameCreaturePath {
   let (from, goal): (Vec3, Vec3) = (Vec3::new(x, 0.0, 0.0), Vec3::new(x, 0.0, 4.0));
 
@@ -130,7 +129,7 @@ fn draws_each_way_by_how_its_creature_gets_on_and_a_line_to_whom_it_makes_way_fo
   let RenderOverlay::Lines { segments, .. } = &overlays[0] else {
     panic!("the lines first, not {:?}", overlays[0]);
   };
-  // A way is four metres long and a ring's segment far shorter.
+  // The path is 4 m long and a ring's segment far shorter.
   let ways: Vec<[f32; 3]> = segments
     .iter()
     .filter(|segment| Vec3::from_array(segment.ends[0]).distance(Vec3::from_array(segment.ends[1])) > 3.0)

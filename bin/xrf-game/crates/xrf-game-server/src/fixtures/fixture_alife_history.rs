@@ -3,7 +3,7 @@ use xrf_game_objects::ObjectId;
 
 use crate::read::events::game_alife_history::GameAlifeHistory;
 
-/// Creates the event of object `index` switched `direction`.
+/// Creates the event of object `index` switching in `direction`.
 pub fn switched(index: u32, direction: AlifeSwitchDirection) -> AlifeEvent {
   AlifeEvent::Switched {
     id: ObjectId::of_index(index),

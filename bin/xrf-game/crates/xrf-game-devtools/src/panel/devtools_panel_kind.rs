@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// Developer panel, opened with the console's `panel` command, which takes it by the name serde reads it by, its
-/// console name ([`Self::get_name`]).
+/// Developer panel, opened by the console's `panel` command. Serde reads it by its console name ([`Self::get_name`]).
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum DevtoolsPanelKind {
@@ -12,15 +11,15 @@ pub enum DevtoolsPanelKind {
   Alife,
   /// Day and weather state, with controls for cycle, effect, time of day and time factor.
   Weather,
-  /// One registry object, picked on the view or chosen from an A-Life row or `inspect`.
+  /// One object of the registry, picked in the view, from an A-Life row or by `inspect`.
   Inspector,
   /// Level sound: listener, voices, music and ambient, mixer and acoustics.
   Audio,
-  /// Every item section by category, with pictures, given to the player from a row.
+  /// Every item section by category, with pictures and a button that gives it to the player.
   Items,
-  /// Creatures sent somewhere: how each gets on, who moves it and who is in its way.
+  /// Creatures sent somewhere: their progress, who moves each and who is in its way.
   Paths,
-  /// Creatures knocked down, dead or staggering: what each does, how fast and what it waits for.
+  /// Creatures knocked down, dead or staggering: the state and speed of each, and the event it waits for.
   Falls,
 }
 

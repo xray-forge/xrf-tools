@@ -2,13 +2,13 @@ use std::sync::{Mutex, PoisonError};
 
 use log::{LevelFilter, Log, Metadata, Record};
 
-/// Process logger keeping log messages for tests.
+/// Process logger that keeps log messages for tests.
 pub(crate) struct KeptLog(Mutex<Vec<String>>);
 
 impl KeptLog {
-  /// Installs the logger if needed, returning the kept messages.
+  /// Installs the logger if needed and returns it.
   pub(crate) fn install() -> &'static Self {
-    // Another test may have installed it first; either way it is this one.
+    // Fails when another test installed it first, which is the same logger.
     let _ = log::set_logger(&KEPT_LOG);
     log::set_max_level(LevelFilter::Info);
 

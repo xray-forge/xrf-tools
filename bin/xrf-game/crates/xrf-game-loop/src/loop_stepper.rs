@@ -9,16 +9,16 @@ use crate::state::loop_outcome::LoopOutcome;
 use crate::state::loop_state::LoopState;
 use crate::timing::loop_spans::LoopSpans;
 
-/// Game state and its fixed step: a pure function of the state and each tick's commands, with no clock, so tests step
-/// it as the thread does.
+/// Game state with its fixed step, which depends only on the state and each tick's commands and reads no clock.
 #[derive(Clone, Debug)]
 pub struct LoopStepper<S> {
   time: LoopTime,
   state: S,
-  /// Loads put in place since the stepper was made (`restore`), which its frames carry.
+  /// Loads put in place since the stepper was created (`restore`), carried by its frames.
   restores: u64,
-  /// Times the state was put back from outside since the stepper was made: each load (`restore`) and each round trip
-  /// (`round_trip`), whatever came back. Subscriptions key on it, since what comes back carries no change stamps.
+  /// Times a load (`restore`) or a round trip (`round_trip`) replaced the state, failed round trips included.
+  ///
+  /// Subscriptions compare it, since a replaced state carries no change stamps.
   replacements: u64,
 }
 
@@ -28,8 +28,7 @@ impl<S: LoopState> LoopStepper<S> {
     Self::at(step, 0, state)
   }
 
-  /// Creates the stepper with `state` at `tick` and step `step`, as a loaded game steps on from the tick it was saved
-  /// at.
+  /// Creates the stepper with `state` at `tick` and step `step`, as for a loaded game.
   pub fn at(step: Duration, tick: u64, state: S) -> Self {
     Self {
       time: LoopTime { tick, step },
@@ -47,20 +46,23 @@ impl<S: LoopState> LoopStepper<S> {
     &self.state
   }
 
-  /// Returns the loads put in place since the stepper was made, which its frames carry: a change means the state was
-  /// replaced rather than stepped.
+  /// Returns the number of loads put in place since the stepper was created.
+  ///
+  /// A change means the state was replaced rather than stepped.
   pub fn get_restores(&self) -> u64 {
     self.restores
   }
 
-  /// Returns the times the state was put back from outside, by a load or a round trip: a change means the state may
-  /// hold the same rows under other change stamps, so nothing keyed on them still stands.
+  /// Returns how many times a load or a round trip replaced the state.
+  ///
+  /// After a change the same rows may carry other change stamps, so nothing keyed on the stamps is valid.
   pub fn get_replacements(&self) -> u64 {
     self.replacements
   }
 
-  /// Applies the commands that arrived since the last tick, in order, and advances one step, returning the step's
-  /// events. Command outcomes are not returned and spans are not timed.
+  /// Applies `commands` in order, advances one step and returns the step's events.
+  ///
+  /// Command outcomes are dropped and spans are not timed.
   ///
   /// # Errors
   ///
@@ -69,7 +71,7 @@ impl<S: LoopState> LoopStepper<S> {
     self.step_timed(commands, LoopSpans::untimed())
   }
 
-  /// Steps as `step` does, timing the state's spans through `spans`; the result is the same either way.
+  /// Steps as `step` does and times the state's spans through `spans`, which does not change the result.
   ///
   /// # Errors
   ///
@@ -82,9 +84,10 @@ impl<S: LoopState> LoopStepper<S> {
     self.step_answered(commands, spans, drop)
   }
 
-  /// Steps as `step_timed` does, passing each command's outcome to `answer` in order before stepping. Refused commands
-  /// still count as taken by the tick. Every command and every system step is followed by the state's
-  /// `apply_deferred`, and each system is timed as its span, inside a profiler zone of the span's name.
+  /// Steps as `step_timed` does, passing each command's outcome to `answer` in order before the systems step.
+  ///
+  /// A refused command still counts as taken by the tick. The state's `apply_deferred` runs after every command and
+  /// every system step. Each system is timed as its span, inside a profiler zone of the span's name.
   ///
   /// # Errors
   ///
@@ -120,9 +123,10 @@ impl<S: LoopState> LoopStepper<S> {
     Ok(events)
   }
 
-  /// Replaces the state between two ticks with what `load` makes of it, then moves the loop to `tick`, the tick the
-  /// state was saved at, so it steps on as it did then, and returns what `load` made; its frames count the load. A
-  /// refused load leaves the tick and the count where they were.
+  /// Replaces the state with what `load` makes of it, moves the loop to `tick`, where that state was saved, and returns
+  /// the result of `load`.
+  ///
+  /// Later frames count the load. A refused load leaves the tick and the count unchanged.
   ///
   /// # Errors
   ///
@@ -140,8 +144,9 @@ impl<S: LoopState> LoopStepper<S> {
     Ok(loaded)
   }
 
-  /// Runs `round_trip` on the state at the tick it stands at, which stays where it is whatever comes back. It counts as
-  /// a replacement, not a load: its frames do not tell it apart.
+  /// Runs `round_trip` on the state without moving the tick.
+  ///
+  /// It counts as a replacement but not as a load, so frames do not show it.
   ///
   /// # Errors
   ///
@@ -152,7 +157,7 @@ impl<S: LoopState> LoopStepper<S> {
     round_trip.round_trip(self.time.tick, &mut self.state)
   }
 
-  /// Returns the frame presentation reads of the current state.
+  /// Returns the frame of the current state for presentation.
   pub fn get_frame(&self) -> LoopFrame<S::Frame> {
     LoopFrame {
       tick: self.time.tick,

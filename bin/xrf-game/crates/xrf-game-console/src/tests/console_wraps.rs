@@ -14,7 +14,6 @@ use crate::console_variable::ConsoleVariable;
 use crate::console_wraps::ConsoleWraps;
 use crate::tests::fixtures::KeptLog;
 
-/// What the inner context borrows: a count, the targets `pick` takes, and whether the run is a development one.
 #[derive(Default)]
 struct InnerState {
   count: u32,
@@ -22,7 +21,6 @@ struct InnerState {
   is_development: bool,
 }
 
-/// The innermost context, a borrow of its state for one line.
 struct Inner<'a> {
   state: &'a mut InnerState,
 }
@@ -51,7 +49,6 @@ impl ConsoleFamily for InnerFamily {
   type Context<'a> = Inner<'a>;
 }
 
-/// The middle context, wrapping the inner one; it lists nothing and is never a development run.
 struct Middle<'a> {
   inner: Inner<'a>,
 }
@@ -82,7 +79,6 @@ impl ConsoleWraps<InnerFamily> for MiddleFamily {
   }
 }
 
-/// The outer context, wrapping the middle one, with its own level and the count its own `count` keeps.
 struct Outer<'a> {
   middle: Middle<'a>,
   is_development: bool,
@@ -90,7 +86,6 @@ struct Outer<'a> {
 }
 
 impl<'a> Outer<'a> {
-  /// Creates the outer context over `state`, a development run where `is_development`.
   fn over(state: &'a mut InnerState, is_development: bool) -> Self {
     Self {
       middle: Middle { inner: Inner { state } },
@@ -126,7 +121,6 @@ impl ConsoleWraps<MiddleFamily> for OuterFamily {
   }
 }
 
-/// `count [times]`: adds to the inner count.
 struct Count;
 
 impl CommandDeclaration for Count {
@@ -155,7 +149,6 @@ impl ConsoleDeclaration<InnerFamily> for Count {
   }
 }
 
-/// `cheat`: a development command setting the inner count.
 struct Cheat;
 
 impl CommandDeclaration for Cheat {
@@ -174,11 +167,9 @@ impl ConsoleDeclaration<InnerFamily> for Cheat {
   }
 }
 
-/// `pick <target>`: a word of the list the inner context supplies.
 struct Pick;
 
 impl Pick {
-  /// The supplied list of what `pick` takes.
   const TARGETS: &'static str = "targets";
 }
 
@@ -203,7 +194,6 @@ impl ConsoleDeclaration<InnerFamily> for Pick {
   }
 }
 
-/// The outer family's own `count`, taking the inner one's name.
 struct OuterCount;
 
 impl CommandDeclaration for OuterCount {
@@ -232,12 +222,10 @@ fn create_inner_registry() -> ConsoleRegistry<InnerFamily> {
     .with(ConsoleCommand::of::<Pick>())
 }
 
-/// The inner commands wrapped twice: for the middle family, then the outer one.
 fn create_outer_registry() -> ConsoleRegistry<OuterFamily> {
   create_inner_registry().wrap::<MiddleFamily>().wrap::<OuterFamily>()
 }
 
-/// Runs `text`, which every command here answers at once.
 fn run(registry: &ConsoleRegistry<OuterFamily>, outer: &mut Outer<'_>, text: &str) -> ConsoleAnswer {
   match registry.execute(outer, text) {
     ConsoleReply::Now(answer) => answer,

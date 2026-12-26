@@ -10,10 +10,8 @@ use crate::read::find::game_find_report::GameFindReport;
 use crate::read::find::game_find_row::GameFindRow;
 use crate::read::game_read::GameRead;
 
-/// Find read: registry objects on any level whose name, section, class name or story id contains `text` (ASCII
-/// case-insensitive) or whose id it is, up to `rows`. Actor-level matches come first by distance (ties by id), then the
-/// rest by id, with a count of further matches; it walks records once and sorts only kept actor-level rows. Its bounds
-/// are the bridge `find` read's too.
+/// Read of objects on any level whose name, section, class or story id contains `text`, ignoring ASCII case, or whose
+/// id it is. Lists up to `rows`: those on the actor's level first, nearest first, then the rest by id.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameFindRead {
   pub text: String,
@@ -21,17 +19,17 @@ pub struct GameFindRead {
 }
 
 impl GameFindRead {
-  /// Default row count, the panels'.
+  /// Default number of rows.
   pub const ROWS: usize = GameAlifeRead::PANEL.rows;
 
-  /// Most objects a read lists.
+  /// Maximum number of rows, also of the bridge `find` read.
   pub const MOST_ROWS: u64 = GameAlifeRead::MOST_ROWS;
 
-  /// Longest text looked for, in characters.
+  /// Maximum length of the text, in characters.
   pub const MOST_TEXT_CHARS: usize = 200;
 
-  /// Returns whether object `id` with `record` matches trimmed `needle` by name, section, class name or story id,
-  /// ignoring ASCII case, or is the object `asked` names by id.
+  /// Returns whether object `id` matches `needle` by name, section, class or story id, ignoring ASCII case, or is the
+  /// object `asked`.
   fn is_match(id: ObjectId, record: &ObjectRecord, needle: &str, asked: Option<ObjectId>) -> bool {
     asked == Some(id)
       || Self::holds(&record.name, needle)
@@ -42,8 +40,7 @@ impl GameFindRead {
         .is_some_and(|story_id| Self::holds(&story_id.to_string(), needle))
   }
 
-  /// Returns whether `haystack` contains `needle`, ignoring ASCII case, without allocating, since a read walks every
-  /// record.
+  /// Returns whether `haystack` contains `needle`, ignoring ASCII case. Allocates nothing, as it runs for every record.
   fn holds(haystack: &str, needle: &str) -> bool {
     needle.is_empty()
       || haystack
@@ -52,7 +49,7 @@ impl GameFindRead {
         .any(|window| window.eq_ignore_ascii_case(needle.as_bytes()))
   }
 
-  /// Copies the row of object `id` with `record`, measuring from `actor` when on the actor's level.
+  /// Copies the row of object `id`, with its distance from `actor` when both are on one level.
   fn copy(objects: &ObjectRegistry, id: ObjectId, record: &ObjectRecord, actor: Option<Vec3>) -> GameFindRow {
     GameFindRow {
       id,
@@ -77,9 +74,9 @@ impl GameRead for GameFindRead {
     let objects: &ObjectRegistry = &state.world.objects;
     let records: &IdMap<ObjectRecord> = objects.get_records();
     let player: ObjectId = state.world.player;
-    // The actor's level and place both come from its record, out of the table every row's level is read from.
+    // Read from the table that holds every row's level.
     let actor_level: Option<u8> = objects.get_level(player);
-    // Measured from only where the actor stands on a level: an object on none is on no level the actor shares.
+    // `None` when the actor is on no level, as no object then shares its level.
     let actor: Option<Vec3> = records
       .get(player)
       .filter(|_| actor_level.is_some())
@@ -125,7 +122,7 @@ impl GameRead for GameFindRead {
     }
   }
 
-  /// Describes one row per line, then further matches, or that none matched.
+  /// Describes one row per line, then the number of further matches.
   fn describe(report: GameFindReport) -> ConsoleAnswer {
     ConsoleAnswer::succeed(report.describe())
   }

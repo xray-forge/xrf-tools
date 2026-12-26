@@ -1,4 +1,4 @@
-//! The `weapon` console read's account of the drawn firearm.
+//! Lines of the `weapon` read.
 
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameHandFrame, GameWeaponModel};

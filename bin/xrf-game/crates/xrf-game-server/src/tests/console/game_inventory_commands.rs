@@ -36,7 +36,6 @@ use crate::console::commands::inventory::game_inventory_wield_command::{
   GameInventoryWieldArguments, GameInventoryWieldCommand,
 };
 
-/// The arguments `C` reads from `words`, the words after its name, or its refusal's words.
 fn read<C: CommandDeclaration>(words: &str) -> Result<C::Arguments, String>
 where
   C::Arguments: Debug,

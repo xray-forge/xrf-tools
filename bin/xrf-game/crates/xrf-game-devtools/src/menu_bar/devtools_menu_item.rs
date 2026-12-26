@@ -1,19 +1,18 @@
-/// Menu bar item: label, the console line a click requests (shown as a hint), check state, and whether it starts a
-/// group.
+/// Item of a menu, which runs a console line when clicked.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DevtoolsMenuItem {
   /// Label.
   pub label: String,
-  /// Console line a click requests, shown as a hint.
+  /// Console line that a click runs, shown as a hint.
   pub line: String,
-  /// Whether it is checked, as for an open panel.
+  /// Whether the item has a check mark, as for an open panel.
   pub is_checked: bool,
-  /// Whether it starts a group, drawn with a separator above.
+  /// Whether the item starts a group, with a separator above.
   pub is_group_start: bool,
 }
 
 impl DevtoolsMenuItem {
-  /// Creates an unchecked item labelled `label` requesting `line`, in the previous item's group.
+  /// Creates an unchecked item that runs `line`, in the previous item's group.
   pub fn new(label: impl Into<String>, line: impl Into<String>) -> Self {
     Self {
       label: label.into(),

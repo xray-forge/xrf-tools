@@ -26,11 +26,10 @@ use crate::bridge::log::game_log_mark::GameLogMark;
 use crate::bridge::log::game_log_query::GameLogQuery;
 use crate::bridge::log::game_logs::GameLogs;
 
-/// Bridge tool backend: starts the game as a child or attaches to one started with `--listen`, and sends it requests;
-/// also reads game logs from disk, with or without a running game. Every failure names who failed (`GameFailure`). It
-/// keeps the description of the game it lists tools from: the built game's (`help --json`) from its start, then a
-/// driven game's own wherever its `ready` event or attach file tells another digest (`describe`); and the level of the
-/// run it lists them for, as the same event or file tells it.
+/// Backend of the bridge's tools: starts or attaches to a game, sends it requests and reads game logs from disk.
+///
+/// It keeps the description and run level its tools are listed from: the built game's (`help --json`) at first, then
+/// those of the last driven game, taken from its `ready` event or attach file and a `describe` request.
 pub struct GameBridge {
   /// Game executable started as the bridge's child.
   executable: PathBuf,
@@ -42,10 +41,9 @@ pub struct GameBridge {
   game: Option<GameLink>,
   /// Running bridge build compared with the one built beside it; `None` when unknown.
   build: Option<GameBridgeBuild>,
-  /// The description its tools are listed from; `None` while no game described itself.
+  /// Description the tools are listed from; `None` until a game describes itself.
   described: Option<GameDescribed>,
-  /// Whether its tools are listed for a development run: the level the last game started or attached to told, and
-  /// development before any, so everything described is listed.
+  /// Whether the tools are listed for a development run: the level of the last driven game, true before any.
   is_development: bool,
 }
 
@@ -53,11 +51,10 @@ impl GameBridge {
   /// Start timeout for the game to stand ready; a first run compiles the renderer's shaders.
   const READY_WAIT: Duration = Duration::from_secs(300);
 
-  /// Time a game with closed output gets to exit before it counts as hung; a panicking game unwinds and writes its log
-  /// first.
+  /// Time a game with closed output gets to exit before it counts as hung; a panicking game first writes its log.
   const EXIT_WAIT: Duration = Duration::from_secs(5);
 
-  /// Log lines about a verified replay its answer quotes, the verdict last.
+  /// Log lines about the replay quoted in a verify answer; the verdict is the last.
   const VERDICT_LINES: usize = 12;
 
   /// Creates a bridge over game `executable`, its `logs`, and candidate `attach_files`.
@@ -73,7 +70,7 @@ impl GameBridge {
     }
   }
 
-  /// Returns the bridge listing tools from `description`, as the game describing it offers them.
+  /// Returns the bridge with its tools listed from `description`.
   #[must_use]
   pub fn with_description(mut self, description: Option<GameDescription>) -> Self {
     self.described = description.map(GameDescribed::new);
@@ -81,18 +78,19 @@ impl GameBridge {
     self
   }
 
-  /// The description its tools are listed from; `None` while no game described itself.
+  /// Returns the description the tools are listed from; `None` until a game describes itself.
   pub fn get_described(&self) -> Option<&GameDescribed> {
     self.described.as_ref()
   }
 
-  /// Whether its tools are listed for a development run, every command described offered; a release run offers only
-  /// those it runs. The last game started or attached to tells it, and before any it is development.
+  /// Returns whether the tools are listed for a development run, which offers every described command.
+  ///
+  /// The level is the last driven game's, and development before any.
   pub fn is_development(&self) -> bool {
     self.is_development
   }
 
-  /// The word naming a run's level in an answer: `development` or `release`.
+  /// Returns the run level's word in an answer: `development` or `release`.
   fn name_level(is_development: bool) -> &'static str {
     match is_development {
       true => "development",
@@ -100,7 +98,7 @@ impl GameBridge {
     }
   }
 
-  /// Returns the bridge reporting, on start or attach, any build newer than `build`'s running one.
+  /// Returns the bridge with `build`, so start and attach report a newer bridge build.
   #[must_use]
   pub fn with_build(mut self, build: Option<GameBridgeBuild>) -> Self {
     self.build = build;
@@ -108,9 +106,11 @@ impl GameBridge {
     self
   }
 
-  /// Creates a bridge over the game built beside it, with logs and attach file in `appdata` beside the executables,
-  /// else its local data directory; it reports newer bridge builds (`GameBridgeBuild`) and lists the tools the built
-  /// game describes (`help --json`), its own alone where none is built or it does not describe itself, which it logs.
+  /// Creates a bridge over the game built beside it.
+  ///
+  /// Logs and the attach file are searched in `appdata` beside the executables, then in the game's local data
+  /// directory. When the game is missing or does not describe itself, the bridge logs a warning and lists only its own
+  /// tools.
   pub fn locate() -> Self {
     let executable: PathBuf = std::env::current_exe()
       .ok()
@@ -132,8 +132,8 @@ impl GameBridge {
       .with_description(description)
   }
 
-  /// Says why the bridge lists its own tools alone, the game `executable` not describing itself for `reason`, and what
-  /// lists the game's.
+  /// Formats the warning that `executable` does not describe itself for `reason`, so only the bridge's tools are
+  /// listed.
   pub(crate) fn describe_own_tools_alone(executable: &Path, reason: &str) -> String {
     format!(
       "The bridge lists its own tools alone, as the game '{}' does not describe itself: {reason}. Build it with `cargo \
@@ -150,16 +150,15 @@ impl GameBridge {
     }
   }
 
-  /// Starts the game as `launch` asks and waits up to [`Self::READY_WAIT`] for it to stand ready: the game its
-  /// spawn, save or replay starts played with its level drawn whole, or its first frame drawn with none started. Which
-  /// options go together is the game's to judge: one refusing its command line exits before standing ready, saying why
-  /// on standard error.
+  /// Starts the game with `launch` and waits up to 300 s (`READY_WAIT`) until it is ready.
+  ///
+  /// A game with a spawn, save or replay is ready once its level is drawn whole; one without is ready after its first
+  /// frame. The game judges which options go together.
   ///
   /// # Errors
   ///
-  /// Returns an error when a value of `launch` is past its bound (`GameLaunch::check`), a game already runs, it cannot
-  /// start, it refuses its start ([`GameFailure::Start`], its standard error's tail), it exits first otherwise (its log
-  /// says why), or it is not ready in time, which stops it.
+  /// Returns an error when a value is out of bounds (`GameLaunch::check`), a game already runs, the game cannot start,
+  /// refuses its command line ([`GameFailure::Start`]) or exits early, or it is not ready in time, which stops it.
   pub fn start(&mut self, launch: &GameLaunch) -> Result<String, GameFailure> {
     if let Some(reason) = launch.check() {
       return Err(GameFailure::refused(reason));
@@ -167,7 +166,7 @@ impl GameBridge {
 
     self.refuse_second()?;
 
-    // A game that exited unseen is let go before its successor starts.
+    // Drops a game that exited unnoticed.
     self.game = None;
 
     let mut game: GameChild =
@@ -197,19 +196,16 @@ impl GameBridge {
     }
   }
 
-  /// Replays the recording `launch` names to its end as a check, fast-forwarded (`create_verify`), and answers once
-  /// the game exits there within `within`: passed when every digest matched or it was recorded again (exit code 0),
-  /// with the seconds taken and the log's lines about the replay. A headless `launch` runs the game's `verify`, with no
-  /// window, asking it nothing; a windowed one runs its `replay` as `start` does, its window input off. The game
-  /// started is never left driven.
+  /// Replays the recording of `launch` fast-forwarded to its end and returns the verdict once the game exits.
+  ///
+  /// Exit code 0 passes: every digest matched, or the replay was recorded again. The answer holds the seconds taken and
+  /// the log's lines about the replay. The game is not driven afterwards.
   ///
   /// # Errors
   ///
-  /// Returns a failed check ([`GameFailure::Check`]) with the same lines when the replay parted from its recording
-  /// ([`GameLaunch::PARTED_EXIT_CODE`]); the game's refusal of its start ([`GameFailure::Start`]) when it refused its
-  /// command line, as `verify` beside a preset; an error when a value of `launch` is past its bound or it names
-  /// no replay, a game is already driven, the game cannot start, exits otherwise (its log's errors said), or does not
-  /// end within `within`, which stops it.
+  /// Returns [`GameFailure::Check`] when the replay parted from its recording ([`GameLaunch::PARTED_EXIT_CODE`]),
+  /// [`GameFailure::Start`] when the game refused its command line, and another failure when `launch` is invalid, a
+  /// game is already driven, or the game cannot start, exits otherwise or outlasts `within`, which stops it.
   pub fn verify_replay(&mut self, launch: &GameLaunch, within: Duration) -> Result<String, GameFailure> {
     let checked: GameLaunch = Self::create_verify(launch)?;
 
@@ -218,7 +214,7 @@ impl GameBridge {
 
     let started: Instant = Instant::now();
     let line: Vec<String> = checked.create_command_line();
-    // The game is dropped once it exits or the wait ends, stopping one still running.
+    // Leaving either branch drops the game, which stops one still running.
     let (process, exited): (u32, Option<GameExit>) = if checked.is_headless {
       let mut game: GameHeadlessChild =
         GameHeadlessChild::start(&self.executable, &line).map_err(GameFailure::of_error)?;
@@ -279,13 +275,12 @@ impl GameBridge {
     }
   }
 
-  /// Returns the start `verify_replay` runs for `launch`: a headless one as given, the game's `verify` fast-forwarding
-  /// its replay to its end; a windowed one fast-forwarded, ended at its end and with window input off. Which options go
-  /// together is the game's to judge.
+  /// Returns the start `verify_replay` runs: a headless `launch` as given, a windowed one fast-forwarded, exiting at
+  /// the replay's end and with window input off.
   ///
   /// # Errors
   ///
-  /// Returns a refusal when `launch` names no replay or a value past its bound (`GameLaunch::check`).
+  /// Returns a refusal when `launch` names no replay or has a value out of bounds (`GameLaunch::check`).
   pub(crate) fn create_verify(launch: &GameLaunch) -> Result<GameLaunch, GameFailure> {
     let checked: GameLaunch = if launch.is_headless {
       launch.clone()
@@ -309,9 +304,11 @@ impl GameBridge {
     Ok(checked)
   }
 
-  /// Attaches to a game started with `--listen`, from the first attach file found, and confirms it answers by having
-  /// it describe itself (`describe`). A file whose process no longer runs the game is reported as stale, left in place,
-  /// and never connected to, since its port may belong to another program.
+  /// Attaches to a game started with `--listen` through the first attach file found, checking it with a `describe`
+  /// request.
+  ///
+  /// A file whose process no longer runs the game is reported as stale and kept. The bridge never connects to its port,
+  /// which may belong to another program.
   ///
   /// # Errors
   ///
@@ -375,8 +372,7 @@ impl GameBridge {
     Ok(self.tell_newer(answer))
   }
 
-  /// Learns what the started game offers, from its `ready` event: the run's level, `is_development`, and, where its
-  /// `digest` differs from the listed description's, its description, asked for (`describe`).
+  /// Takes the started game's run level, and requests its description when `digest` differs from the listed one.
   fn learn(&mut self, digest: GameDescriptionDigest, is_development: bool) {
     self.is_development = is_development;
 
@@ -387,8 +383,7 @@ impl GameBridge {
     }
   }
 
-  /// Takes the description the driven game `answered` a `describe` with as the one tools are listed from. A game that
-  /// gave none leaves the description as it stands, which it logs; the game is driven all the same.
+  /// Lists tools from the description in a `describe` answer; without a readable one, logs a warning and keeps the old.
   fn take_description(&mut self, answered: Result<Option<Value>, GameFailure>) {
     let described: Result<GameDescription, String> = answered
       .map_err(|failure| failure.to_string())
@@ -402,8 +397,7 @@ impl GameBridge {
     }
   }
 
-  /// Leaves an attached game, which keeps running, dropping pending answers and having the game release held input; a
-  /// child game is quit instead.
+  /// Leaves an attached game running, dropping its pending answers and releasing held input; quits a child game.
   ///
   /// # Errors
   ///
@@ -423,14 +417,15 @@ impl GameBridge {
     }
   }
 
-  /// Sends a request to the driven game and returns its answer, refusing out-of-bounds requests first
-  /// (`GameRequestKind::check`). The bridge waits [`GameRequest::ANSWER_WAIT`], plus a wait request's own timeout.
+  /// Sends a request to the driven game and returns its answer as text.
+  ///
+  /// The bridge waits [`GameRequest::ANSWER_WAIT`], plus a wait request's own timeout.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bridge refuses, no game is driven, the answer is late, or the game fails. A game that
-  /// exited or closed its stream is reported gone, with a child's exit code and its log's panics and last errors, and
-  /// released so the next `start` needs no quit.
+  /// Returns an error when the request is out of bounds (`GameRequestKind::check`), no game is driven, the answer is
+  /// late, or the game refuses. A game found gone is released and reported with its exit code and its log's panics and
+  /// last errors.
   pub fn ask(&mut self, kind: GameRequestKind) -> Result<String, GameFailure> {
     Ok(match self.ask_result(kind)? {
       Some(result) => serde_json::to_string_pretty(&result).unwrap_or_else(|_| result.to_string()),
@@ -438,8 +433,7 @@ impl GameBridge {
     })
   }
 
-  /// Sends a request to the driven game as [`Self::ask`] does, returning its result as the game wrote it; none for an
-  /// answer with none.
+  /// Sends a request as [`Self::ask`] does and returns its raw result, `None` for an answer without one.
   ///
   /// # Errors
   ///
@@ -471,7 +465,7 @@ impl GameBridge {
     Self::read_response(response)
   }
 
-  /// The result `response` carries, or the game's refusal.
+  /// Returns the result in `response`, or the game's refusal.
   fn read_response(response: GameResponse) -> Result<Option<Value>, GameFailure> {
     if response.ok {
       Ok(response.result)
@@ -502,7 +496,7 @@ impl GameBridge {
       .map_err(GameFailure::of_error)
   }
 
-  /// Quits the driven game: a child is closed and awaited; an attached game is asked to quit, as its close button does.
+  /// Quits the driven game: closes a child and awaits its exit, or requests an attached game to quit.
   ///
   /// # Errors
   ///
@@ -541,8 +535,8 @@ impl GameBridge {
     )
   }
 
-  /// Describes a child `game` whose output closed before it stood ready: its refusal of its start where it exited so
-  /// ([`GameExit::is_start_refused`]), with the end of its standard error, else as gone (`describe_gone`).
+  /// Describes a child `game` that closed its output before it was ready: as a refused start with the end of its
+  /// standard error, or as gone.
   fn describe_unready(&self, mut game: GameChild) -> GameFailure {
     match game.wait_exit(Self::EXIT_WAIT) {
       Some(exit) if exit.is_start_refused() => GameFailure::refused_start(game.read_errors()),
@@ -558,8 +552,9 @@ impl GameBridge {
     }
   }
 
-  /// Describes a game gone during `when`: a child's exit, briefly awaited, or an attached game's closed connection,
-  /// plus its log's panics and last errors. The game is then dropped, stopping a child that has not exited.
+  /// Describes a game gone during `when` by its exit or closed connection and its log's panics and last errors.
+  ///
+  /// A child gets [`Self::EXIT_WAIT`] to exit; dropping it stops one that has not.
   fn describe_gone(&self, game: GameLink, when: &str) -> GameFailure {
     let gone: GameGone = match game {
       GameLink::Child(mut child) => GameGone {

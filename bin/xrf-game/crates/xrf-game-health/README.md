@@ -1,13 +1,12 @@
 # xrf-game-health
 
-Every creature's health as hits and wounds change it, by X-Ray's single-player rules, run in the game loop so a replay
-takes damage the same way.
+Health of creatures under hits, wounds and time, by X-Ray's single-player rules. It runs in the game loop, so a replay
+gives the same damage.
 
 ## Creature definitions
 
-How a creature takes hits, bleeds and heals is in the tree's definition files
-([xrf-game-definition](../xrf-game-definition/README.md)), in two kinds that many creatures share. A `creature`
-definition, named as its section, names one of each; the game's state declares it, since other systems add theirs to it.
+Two kinds of definition ([xrf-game-definition](../xrf-game-definition/README.md)) say how creatures take hits, bleed and
+heal. The `creature` definition of a section names one of each, so many creatures may share them.
 
 ```ltx
 [creature.boar_normal]
@@ -33,16 +32,15 @@ hit_fraction = 0.4
 fire_wound = 0.5
 ```
 
-- `condition` (`CreatureCondition`) is the share of a hit taken from health and stamina, a last chance, and the rates of
-  bleeding, wound healing, health regeneration and radiation. With `hunger`, satiety feeds or starves it. With `limp`,
-  low health has it limp. Only the actor has either in Call of Pripyat.
-- `hit_scales` (`BoneHitScales`) is how a hit counts on each bone: its zone's scales, else the default's. A zone over no
-  bone and a bone in two zones are failures.
-- `skin` (`SkinArmor`) is a hide that every bullet meets. Writing any field of it gives the creature one.
-- `hit_immunities` (`HitImmunities`) multiplies a hit's power by its kind. A kind left out is taken whole.
+- `condition` holds the shares of a hit taken from health and stamina, the last chance, and the rates of bleeding, wound
+  healing, health and radiation. `hunger` lets satiety change health, and `limp` makes a creature of low health limp.
+  Only the actor has either in Call of Pripyat.
+- `hit_scales` scales a hit by its bone's zone, else by the default. A zone over no bone and a bone in two zones are
+  failures.
+- `skin` is a hide that every bullet meets. Any field of it gives the creature one.
+- `hit_immunities` multiplies the power of each kind of hit. A kind left out is taken whole.
 
-`CreatureHealthDefinitions` reads both kinds, and `DefinedCreatures` holds what each section's creature names. Nothing
-harms a creature that names no health, such as a crow.
+Nothing harms a creature that names no health, such as a crow.
 
 ## Configs
 
@@ -56,9 +54,7 @@ harms a creature that names no health, such as a crow.
 
 ## Armour definitions
 
-What an outfit or helmet protects from is an `armor` definition of its item's name, in the tree's definition files
-([xrf-game-definition](../xrf-game-definition/README.md)). `ArmorDefinitions` holds them by section, and
-`HealthConfigs` takes them.
+The protection of an outfit or helmet is an `armor` definition with the name of its item.
 
 ```ltx
 [armor.stalker_outfit]
@@ -76,11 +72,11 @@ fire_wound = 0.015
 ```
 
 - `bullets.hit_fraction` is required: the share of its power a stopped bullet keeps.
-- A plate gives its bones one armour. Every other bone has `bullets.default_armor`, none unless written. A plate over no
-  bone and a bone under two plates are failures.
-- `protection` is taken off each other kind of hit, and `wear` is the condition a hit of power 1 costs. A kind left out
-  is 0, so armour with no `wear` never wears.
-- An outfit or helmet with no armour, and armour that is neither's, are warnings.
+- A plate gives its bones one armour. Every other bone has `bullets.default_armor`, by default 0. A plate over no bone
+  and a bone under two plates are failures.
+- `protection` is taken off every other kind of hit, and `wear` is the condition lost to a hit of power 1. A kind left
+  out is 0, so armour without `wear` never wears.
+- An outfit or helmet without armour gives a warning, and so does armour of any other item.
 
 ## Hits
 
@@ -109,7 +105,8 @@ condition.
 
 - Against bullets, a bone without armour takes the whole hit; otherwise the rule above applies, `piercing_scale` being
   the AP scale, or bands of piercing where the armour gives `bullets.piercing_bands`.
-- Against other kinds, protection drops with condition: by a tenth of it, except for strikes, wounds and explosions.
+- Against other kinds, the hit loses the protection times the condition: in full for strikes, wounds and explosions,
+  and a tenth of it for the rest.
 - Each piece wears by the power reaching it times its `wear` to the hit kind, before the next hit.
 
 ## Wounds
@@ -129,19 +126,19 @@ Going offline forgets all wounds.
 
 ## Limping
 
-`Health::limp` runs once a tick has changed both health and stamina, whose value and thresholds the game passes it. An
-online creature whose health falls below its `limp.begin`, or its stamina below `limping_power_begin`, gets a row
-in `HealthStores::limping`. The row stays until both are above their end thresholds (`limp.end`,
-`limping_power_end`), as X-Ray's one latch does. While it exists, the game lets the creature walk but not run.
+An online creature limps once its health falls below `limp.begin` or its stamina below `limping_power_begin`. It stops
+once both are above their end thresholds (`limp.end`, `limping_power_end`), as X-Ray's single latch does. A limping
+creature has a row in `HealthStores::limping`, and can walk but not run. Call `Health::limp` after the tick changed
+both health and stamina.
 
 ## Applying health
 
 - **Instant changes:** health applies the tick's `CreatureAttributeChange`s to `health` and `wounds`, and leaves other
   attributes to their owners. A living creature gains or loses that health along with the tick's damage, and each wound
   kind closes by its size at once, before the tick's hits open new ones. The dead take none.
-- **Damage:** `Health` sums each creature's losses and bleeding over a tick and applies them in id order. A loss that
-  would take a creature past its killing threshold leaves it at its last-chance health, invulnerable for a while;
-  other losses apply in full. Health stays between -0.01 and 1.
+- **Damage:** `Health` sums each creature's losses and bleeding over a tick and applies them in id order. A creature
+  whose health is above its killing threshold survives a loss that would take it below 0: it is left at its last-chance
+  health and takes no harm for a while. Other losses apply in full. Health stays between -0.01 and 1.
 - **Reports:** each hit comes back as a `CreatureDamage`: the health it took, the stamina it costs (`stamina_share` of
   the power after armour, none for radiation; vitals spends it), the wound it opened and the creature's health after.
   Hits on objects that are not creatures are dropped.
@@ -157,9 +154,8 @@ satiety feeds or starves it.
 
 ## Damage model
 
-`Health::get_damage_model` returns a `CreatureDamageModel`: everything that weighs one creature's hits right now (its
-definition, rank factor, visual armour, worn armour, immunities and last-chance timer). Hits read nothing else. The
-inspector panel and `game_read` `object` show it as `damageModel`, beside the wounds from `Health::get_wounds`.
+`Health::get_damage_model` returns everything that weighs the hits on one creature now. The inspector panel and
+`game_read` `object` show it as `damageModel`, beside the wounds from `Health::get_wounds`.
 
 ## Checks
 

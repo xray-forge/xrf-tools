@@ -1,5 +1,4 @@
-//! The mounted tree's read of a level's AI map: the bytes `levels\<name>\level.ai` holds, or none for a level without
-//! one.
+//! Reads of a level's AI map from the mounted tree.
 
 use std::path::PathBuf;
 
@@ -7,10 +6,8 @@ use xrf_testing::GeneratedTree;
 
 use crate::host::game_file_system::GameFileSystem;
 
-/// The bytes a map is written as, which no reader parses here.
 const MAP: &[u8] = b"\x00\x01\x02 not a parsed map \xfe\xff";
 
-/// The tree generated as `name` holding `files`, mounted.
 fn mount(name: &str, files: &[(&str, &[u8])]) -> GameFileSystem {
   let root: PathBuf = GeneratedTree::fill(&format!("game/file-system-{name}"), files).expect("the tree is written");
 

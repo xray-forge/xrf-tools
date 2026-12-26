@@ -1,33 +1,33 @@
 use serde::Serialize;
 use xrf_game_definition::Definition;
 
-/// How a firearm jams as it wears: no jam above the start condition, the end probability below the end condition, a
-/// straight line between. xray16: `CWeapon::GetConditionMisfireProbability`.
+/// Jamming of a firearm as it wears. The chance is none above the start condition, the end probability below the end
+/// condition, and linear between them. xray16: `CWeapon::GetConditionMisfireProbability`.
 #[derive(Clone, Copy, Debug, Default, Definition, PartialEq, Serialize)]
 pub struct WeaponMisfire {
-  /// The condition jams begin at.
+  /// Condition at which jams begin.
   #[field(above = 0, max = 1)]
   pub start_condition: f32,
-  /// The condition they stop rising at.
+  /// Condition at which the chance stops rising.
   #[field(default = 0.0, min = 0, max = 1)]
   pub end_condition: f32,
-  /// The chance a shot jams where they begin; below 0, they begin only further down the line.
+  /// Chance that a shot jams at the start condition. A negative value makes jams begin at a lower condition.
   #[field(default = 0.0, max = 1)]
   pub start_probability: f32,
-  /// The chance a shot jams where they stop rising.
+  /// Chance that a shot jams at the end condition and below.
   #[field(max = 1)]
   pub end_probability: f32,
 }
 
 impl WeaponMisfire {
-  /// The chance a shot at `condition` jams, from 0 to 1.
+  /// Returns the chance, from 0 to 1, that a shot at `condition` jams.
   pub fn get_probability(&self, condition: f32) -> f32 {
     let probability: f32 = if condition > self.start_condition {
       0.0
     } else if condition < self.end_condition {
       self.end_probability
     } else {
-      // An equal start and end would divide by nothing: the start condition stands in for the span, as X-Ray has it.
+      // X-Ray divides by the start condition where the start and the end are equal, which would leave a span of zero.
       let span: f32 = if self.start_condition == self.end_condition {
         self.start_condition
       } else {

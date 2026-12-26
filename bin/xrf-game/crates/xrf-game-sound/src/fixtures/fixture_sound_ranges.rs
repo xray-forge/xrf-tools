@@ -5,8 +5,8 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::range::sound_range_source::SoundRangeSource;
 
-/// How far sounds carry by reference for a dependent crate's tests, counting every read; a sound it lacks does not
-/// read.
+/// Fixed sound ranges by reference for the tests of dependent crates, with a count of the reads. A missing sound does
+/// not read.
 #[derive(Default)]
 pub struct FixtureSoundRanges {
   pub ranges: BTreeMap<String, f32>,
@@ -14,7 +14,7 @@ pub struct FixtureSoundRanges {
 }
 
 impl FixtureSoundRanges {
-  /// Holds each of `ranges`: a sound's reference and its range in metres.
+  /// Creates the source from `ranges`, each a sound's reference and its range in metres.
   pub fn new<const N: usize>(ranges: [(&str, f32); N]) -> Self {
     Self {
       ranges: ranges.map(|(reference, range)| (String::from(reference), range)).into(),

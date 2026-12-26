@@ -10,10 +10,10 @@ use crate::game_interface_settings::GameInterfaceSettings;
 use crate::game_streaming_settings::GameStreamingSettings;
 use crate::game_window_settings::GameWindowSettings;
 
-/// Game settings for rendering, the world, window, input, audio, interface, level streaming and caching: a preset
-/// overridden by the settings file and arguments. Groups reuse the renderer's and the world's contracts where they
-/// exist, so every one of their settings is a game setting. Its schema is every group's under the group's name, each
-/// setting reached by its keys from the group (`render`, `frameRate`, `limit`) and held as its group holds it.
+/// Settings of the whole game: a preset overridden by the settings file and arguments.
+///
+/// Groups reuse the renderer's and the world's types where they exist, so all of their settings are game settings. The
+/// schema names a setting by its keys from the group, such as `render`, `frameRate`, `limit`.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct GameSettings {
@@ -23,17 +23,17 @@ pub struct GameSettings {
   pub view: RenderViewFeatures,
   /// Scene resolution and upscaling.
   pub upscaling: RenderUpscalingSettings,
-  /// How the world plays the game's creatures and shots.
+  /// Reactions of the world to creatures and shots.
   pub world: WorldSettings,
   pub window: GameWindowSettings,
   /// Mouse sensitivity and player bindings.
   pub input: GameInputSettings,
   /// Sound volumes.
   pub audio: GameAudioSettings,
-  /// How the player's screens show items.
+  /// Item pictures on the player's screens.
   pub interface: GameInterfaceSettings,
-  /// Which levels beside the one played are kept loaded.
+  /// Preloading of the levels next to the current one.
   pub streaming: GameStreamingSettings,
-  /// Whether what the game derives from the tree is kept between runs.
+  /// Cache of the data derived from the tree.
   pub cache: GameCacheSettings,
 }

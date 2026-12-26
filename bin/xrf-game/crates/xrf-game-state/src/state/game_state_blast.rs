@@ -8,11 +8,11 @@ use crate::state::game_blast_error::GameBlastError;
 use crate::state::game_state::GameState;
 
 impl GameState {
-  /// Sets the blast `command` asks for to go off at the next tick.
+  /// Queues the blast of `command` for the next tick.
   ///
   /// # Errors
   ///
-  /// Refuses a section that does not explode and a place outside the physics world's frame.
+  /// Returns an error for a section that does not explode and for a position outside the physics world's frame.
   pub(crate) fn blast(&mut self, command: GameBlastCommand) -> Result<(), GameBlastError> {
     let GameBlastCommand { section, position } = command;
 
@@ -33,8 +33,10 @@ impl GameState {
     Ok(())
   }
 
-  /// Returns the bodies a blast may reach, in id order: every living online creature's as its section's form stands,
-  /// and everyone's that lies, the dead among them, no higher than it is wide; none while no blast waits.
+  /// Returns the bodies a blast may reach, in id order; empty when no blast is queued.
+  ///
+  /// These are the living online creatures in the standing shape of their section, and everyone lying, the dead
+  /// included, no higher than their width.
   pub(crate) fn find_blast_targets(&self) -> Vec<BlastTarget> {
     let objects: &ObjectRegistry = &self.world.objects;
 

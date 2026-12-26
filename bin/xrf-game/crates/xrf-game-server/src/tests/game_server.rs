@@ -24,25 +24,20 @@ use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::tests::fixtures::{ShownParts, wait_load_pause};
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
 
-/// Returns a tree that is not there, which a load fails to mount.
 fn missing_tree() -> PathBuf {
   GeneratedResources::path("game/server-no-tree")
 }
 
-/// Creates a server of parts `P` on the missing tree.
 fn server<P: GameLoadParts>() -> GameServer<P> {
   create_server(missing_tree())
 }
 
-/// Returns `server`'s running game.
 fn simulation<P: GameLoadParts>(server: &GameServer<P>) -> &GameSimulation {
   server.get_simulation().expect("a game runs")
 }
 
-/// Starts a new game from spawn `all` on `server`, returning its load and the notice of it.
 fn start<P: GameLoadParts>(server: &mut GameServer<P>) -> (GameLoadId, Arc<GameLoadProgress>) {
   let request: GameLoadRequest = server.create_request("all", GameLoadSource::new_game(Some(7), GameRules::default()));
   let load: GameLoadId = server.start(request, false);
@@ -101,7 +96,7 @@ fn tells_why_a_game_did_not_open_and_ends_its_hold_unreleased() {
   let mut server: GameServer<ShownParts> = server();
   let (load, progress) = start(&mut server);
 
-  // A release while the game opens settles nothing.
+  // A release while the game opens has no effect.
   server.release(load);
 
   assert_eq!(server.get_stage(), GameFlowStage::Loading);
@@ -110,7 +105,7 @@ fn tells_why_a_game_did_not_open_and_ends_its_hold_unreleased() {
 
   assert!(failure.starts_with("The game did not start: "));
   assert_eq!(server.get_stage(), GameFlowStage::Menu, "a failed load holds nothing");
-  // The tree's stage ended with its failure rather than running on.
+  // The failed stage must not stay running.
   assert!(!progress.list_running().contains(&GameLoadStage::Tree));
 }
 
@@ -201,7 +196,6 @@ fn preloads_a_level_beside_the_game_played_holding_neither_the_game_nor_its_loop
   assert_eq!(server.get_stage(), GameFlowStage::Playing);
   assert!(!simulation(&server).get_pace().is_held_by(GamePauseReason::LOAD));
 
-  // A travel is not refused for it.
   server.travel("hilltop").expect("a game preloading travels");
 }
 
@@ -231,12 +225,12 @@ fn holds_a_travel_and_its_loop_until_it_settles_or_fails() {
   assert!(server.travel("hilltop").is_err(), "a travel running refuses another");
   wait_load_pause(&server, true);
 
-  // A view giving way while the level reads settles nothing.
+  // A release while the level reads has no effect.
   server.release(load);
 
   assert_eq!(server.get_stage(), GameFlowStage::Loading);
 
-  // The tree holds no level: the game stays on its own, its loop released.
+  // The tree has no such level, so the game stays on its own and its loop is released.
   let failure: String = wait_failure(&mut server);
 
   assert!(failure.starts_with("The level did not load: "), "{failure}");

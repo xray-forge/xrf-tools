@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// Movement action from a held key or button, whatever its binding.
+/// Movement action of a key or button, independent of its binding.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum MovementAction {
@@ -10,7 +10,7 @@ pub enum MovementAction {
   Right,
   Up,
   Down,
-  /// Call of Pripyat's `accel`: walks on foot instead of running; boosts in flight.
+  /// Call of Pripyat's `accel`: walks instead of running on foot, and speeds up flight.
   Accel,
   /// Call of Pripyat's `sprint_toggle`: each press toggles sprinting, as with `g_sprint_toggle on`.
   Sprint,
@@ -34,7 +34,7 @@ impl MovementAction {
     Self::LeanRight,
   ];
 
-  /// Returns its index in [`Self::ALL`].
+  /// Returns the action's index in [`Self::ALL`].
   pub(crate) fn get_index(self) -> usize {
     self as usize
   }

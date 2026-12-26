@@ -1,10 +1,10 @@
-/// What a field is to a save and the digest.
+/// Treatment of a field in a save and in the digest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ArchivedFieldKind {
-  /// Saved by name and digested in order: the default.
+  /// Saved by name and digested in declaration order; the default.
   Saved,
-  /// Neither saved nor digested, `#[archived(transient = "why")]`: made again or meaningless after a load.
+  /// Neither saved nor digested, from `#[archived(transient = "why")]`.
   Transient,
-  /// Digested, not saved, `#[archived(derived = "why")]`: an index the type rebuilds from what it reads.
+  /// Digested but not saved, from `#[archived(derived = "why")]`; the type rebuilds it after a load.
   Derived,
 }

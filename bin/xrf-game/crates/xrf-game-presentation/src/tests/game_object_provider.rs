@@ -1,6 +1,4 @@
-//! Online objects as the world places them: frame contents drawn in the visuals their poses wear, revision moving only
-//! when what stands changes or a static object moves, objects switched offline leaving, objects made in play joining,
-//! held objects never placed, and movable objects drawn between the two latest ticks.
+//! Objects as the provider gives them to the world: the drawn set, its revision, and interpolated movement.
 
 use std::f32::consts::PI;
 use std::sync::Arc;
@@ -24,23 +22,19 @@ use crate::visual::game_object_provider::GameObjectProvider;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_spawn_mark::GameSpawnMark;
 
-/// Free-standing prop, neither released nor hidden until detected.
 const PROP: RenderSpawnGroup = RenderSpawnGroup {
   category: RenderSpawnCategory::Props,
   is_released: false,
   is_detector_hidden: false,
 };
 
-/// Loop tick length, as the game runs it.
 const TICK: Duration = Duration::from_millis(10);
 
-/// Creates object visuals with no spawn marks, every object standing by its class.
 fn object_visuals() -> Arc<GameObjectVisuals> {
   Arc::default()
 }
 
-/// Creates the online pose of slot `index` at `x` metres along, held by `holder` when given: a crate, except slot 2,
-/// which wears no visual and draws nothing.
+/// Slot 2 has no visual, so it is not drawn; every other slot is a crate.
 fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
   GamePose {
     id: ObjectId::of_index(index),
@@ -55,7 +49,6 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
   }
 }
 
-/// Creates the online pose of a dog in slot `index` at `x` metres along, standing movable.
 fn dog(index: u32, x: f32) -> GamePose {
   GamePose {
     visual: Some(Arc::from("dog")),
@@ -64,7 +57,6 @@ fn dog(index: u32, x: f32) -> GamePose {
   }
 }
 
-/// Creates the frame of `tick` with `poses`.
 fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
   LoopFrame {
     tick,
@@ -95,14 +87,12 @@ fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
   }
 }
 
-/// Answer of one provider read and the objects it appended.
 struct ProviderRead {
   answer: WorldObjectRead,
   objects: Vec<WorldHostObject>,
 }
 
 impl ProviderRead {
-  /// Returns the revision answered as changed.
   fn get_revision(&self) -> u64 {
     let WorldObjectRead::Changed { revision } = self.answer else {
       panic!("a changed read, not {:?}", self.answer);
@@ -111,13 +101,11 @@ impl ProviderRead {
     revision
   }
 
-  /// Returns the appended keys in order.
   fn list_keys(&self) -> Vec<WorldObjectKey> {
     self.objects.iter().map(|object| object.key).collect()
   }
 }
 
-/// Reads `provider` with the `known` revision.
 fn read(provider: &GameObjectProvider, known: Option<u64>) -> ProviderRead {
   let mut frame: WorldObjectFrame = WorldObjectFrame::default();
   let answer: WorldObjectRead = provider.read(Instant::now(), known, &mut frame);
@@ -140,7 +128,7 @@ fn feeds_each_online_object_with_a_look_and_no_holder_by_its_id() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
 
-  // Slot 2 has no object visual; slot 3 is held by slot 0.
+  // Slot 2 has no visual, and slot 3 is held by slot 0.
   frames.publish(
     Instant::now(),
     frame(
@@ -171,7 +159,7 @@ fn holds_its_revision_over_ticks_that_change_nothing_drawn() {
 
   let revision: u64 = read(&provider, None).get_revision();
 
-  // A new tick, and an object drawn as nothing coming online, change nothing that stands.
+  // A new tick and an undrawn object coming online keep the revision.
   frames.publish(
     Instant::now(),
     frame(2, vec![pose(0, 0.0, None), pose(1, 1.0, None), pose(2, 9.0, None)]),
@@ -182,7 +170,6 @@ fn holds_its_revision_over_ticks_that_change_nothing_drawn() {
   assert_eq!(unchanged.answer, WorldObjectRead::Unchanged);
   assert!(unchanged.objects.is_empty());
 
-  // One moving does.
   frames.publish(
     Instant::now() + Duration::from_millis(10),
     frame(3, vec![pose(0, 0.0, None), pose(1, 4.0, None)]),
@@ -222,7 +209,7 @@ fn draws_a_creature_created_in_play_in_the_visual_its_pose_wears() {
     ..pose(5, 2.0, None)
   };
 
-  // A spawn command or A-Life made it after the game opened: the next tick's frame alone names its visual.
+  // The object was created after the game opened, so only the next frame names its visual.
   frames.publish(Instant::now(), frame(2, vec![pose(0, 0.0, None), created]));
 
   let after: ProviderRead = read(&provider, Some(revision));
@@ -244,7 +231,7 @@ fn draws_an_item_made_in_play_static_where_it_lies_in_its_classs_group() {
     ..pose(5, 2.0, None)
   };
 
-  // Given in play and dropped: no packet names it, the frame's pose alone does.
+  // No spawn packet names the dropped object, only the frame's pose.
   frames.publish(Instant::now(), frame(1, vec![dropped.clone()]));
 
   let lying: ProviderRead = read(&provider, None);
@@ -259,7 +246,6 @@ fn draws_an_item_made_in_play_static_where_it_lies_in_its_classs_group() {
   );
   assert_eq!(lying.objects[0].transform.w_axis.truncate(), Vec3::new(2.0, 0.0, 0.0));
 
-  // Taken up again, it is drawn as nothing.
   frames.publish(
     Instant::now(),
     frame(
@@ -289,9 +275,8 @@ fn draws_an_object_where_its_pose_stands_with_its_looks_cycle() {
   let read: ProviderRead = read(&provider, None);
   let at: Vec3 = read.objects[0].transform.w_axis.truncate();
 
-  // Engine `x` stays `x`, engine `z` turns to renderer `-z`; nothing sets a creature off its record's place.
+  // Engine `z` becomes renderer `-z`.
   assert_eq!(at, Vec3::new(1.0, 0.0, -3.0));
-  // The cycle its kind idles in goes to the world with its visual.
   assert_eq!(read.objects[0].model.pose.as_deref(), Some("stand_idle_0"));
   assert_eq!(
     frames.get_latest().expect("a frame").state.poses[0].position,
@@ -325,11 +310,11 @@ fn draws_an_object_facing_where_its_place_was_turned_to_go() {
 
     let read: ProviderRead = read(&provider, None);
     let drawn: Vec3 = read.objects[0].transform.z_axis.truncate();
-    // The forward axis mirrored back through `z` into engine space, as the mirror flips the axis and its `z` both.
+    // The axis is mirrored back into engine space, where the mirror flips both the axis and its `z`.
     let forward: Vec3 = Vec3::new(-drawn.x, -drawn.y, drawn.z);
     let level: Vec3 = Vec3::new(travel.x, 0.0, travel.z).normalize();
 
-    // A climb faces level.
+    // A climbing creature stays level.
     assert!(
       forward.abs_diff_eq(level, 1e-5),
       "facing {travel} drew forward {forward}"
@@ -373,7 +358,7 @@ fn frames_each_online_object_with_what_holds_it() {
 fn frames_every_online_object_in_the_visual_it_wears_spawn_placed_or_made_in_play() {
   let mut state: GameState = fixture_states::state();
   let rifle: ObjectVisual = ObjectVisual::of_name("dynamics\\weapons\\wpn_ak74\\wpn_ak74").expect("a visual");
-  // A spawn-placed object that is no creature, dressed as a rifle, beside a rifle made in play.
+  // A spawned object that is no creature but wears a rifle's visual, beside a rifle made in play.
   let placed: ObjectId = ObjectId::of_index(1);
   let objects: &mut ObjectRegistry = &mut state.world.objects;
   let made: ObjectId = objects
@@ -408,13 +393,11 @@ fn frames_every_online_object_in_the_visual_it_wears_spawn_placed_or_made_in_pla
   assert_eq!(framed(placed).visual, framed(made).visual);
 }
 
-/// Publishes `previous` at `start` and `latest` a tick later on `frames`.
 fn publish_two(frames: &LoopSnapshots<GameFrame>, start: Instant, previous: Vec<GamePose>, latest: Vec<GamePose>) {
   frames.publish(start, frame(1, previous));
   frames.publish(start + TICK, frame(2, latest));
 }
 
-/// Reads the movable transforms of `provider` at `now`.
 fn read_transforms(provider: &GameObjectProvider, now: Instant) -> Vec<WorldHostTransform> {
   let mut frame: WorldObjectFrame = WorldObjectFrame::default();
 
@@ -423,19 +406,16 @@ fn read_transforms(provider: &GameObjectProvider, now: Instant) -> Vec<WorldHost
   frame.transforms
 }
 
-/// Returns the instant `alpha` of the way from the latest of two frames published from `start` to the next tick.
 fn blended_at(start: Instant, alpha: f32) -> Instant {
   start + TICK + TICK.mul_f32(alpha)
 }
 
-/// Returns where `transform` stands in engine space, its renderer `z` mirrored back.
 fn get_position(transform: &Mat4) -> Vec3 {
   let at: Vec3 = transform.w_axis.truncate();
 
   Vec3::new(at.x, at.y, -at.z)
 }
 
-/// Returns the engine-space forward axis of `transform`, mirrored back through `z`.
 fn get_forward(transform: &Mat4) -> Vec3 {
   let drawn: Vec3 = transform.z_axis.truncate();
 
@@ -458,14 +438,12 @@ fn holds_its_revision_while_a_movable_object_moves_and_moves_it_when_a_static_on
     ..dog(1, 3.0)
   };
 
-  // Dogs walking and turning stand as they stood.
   frames.publish(
     Instant::now(),
     frame(2, vec![dog(0, 0.5), turned.clone(), pose(3, 2.0, None)]),
   );
   assert_eq!(read(&provider, Some(revision)).answer, WorldObjectRead::Unchanged);
 
-  // A crate moving stands again.
   frames.publish(Instant::now(), frame(3, vec![dog(0, 0.5), turned, pose(3, 4.0, None)]));
   assert_ne!(read(&provider, Some(revision)).get_revision(), revision);
 }
@@ -494,7 +472,6 @@ fn changes_its_revision_with_what_stands_and_how() {
 
   assert_eq!(revision_of(object_visuals(), crates()), standing);
 
-  // Another mobility, visual or group stands the objects again.
   assert_ne!(
     revision_of(object_visuals(), vec![pose(0, 0.0, None), dog(1, 1.0)]),
     standing
@@ -505,7 +482,6 @@ fn changes_its_revision_with_what_stands_and_how() {
   );
   assert_ne!(revision_of(released, crates()), standing);
 
-  // A movable object coming online and one going offline change what stands.
   frames.publish(Instant::now(), frame(1, vec![dog(0, 0.0), dog(1, 1.0)]));
 
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
@@ -557,7 +533,7 @@ fn turns_a_movable_object_the_short_way_across_the_half_turn() {
     ..dog(0, 0.0)
   };
 
-  // A fifth of a radian apart across the half turn, where the long way round faces the other way halfway.
+  // The angles are a fifth of a radian apart across the half turn, so the long way round would face backwards halfway.
   publish_two(&frames, start, vec![facing(PI - 0.1)], vec![facing(0.1 - PI)]);
 
   let transforms: Vec<WorldHostTransform> = read_transforms(&provider, blended_at(start, 0.5));
@@ -576,7 +552,7 @@ fn snaps_a_movable_object_placed_or_new_to_the_latest_tick_as_a_teleport() {
     ..dog(0, 50.0)
   };
 
-  // Slot 0 placed far off, slot 1 gone offline, slot 3 new.
+  // Slot 0 is placed far away, slot 1 is offline and slot 3 is new.
   publish_two(
     &frames,
     start,
@@ -599,8 +575,7 @@ fn snaps_a_movable_object_placed_or_new_to_the_latest_tick_as_a_teleport() {
   }
 }
 
-/// A teleport made on a tick no frame drew, or a load, snaps the object there as a teleport on the next frame drawn,
-/// though the two frames it reads moved it no further than a step; drawn again on the same two ticks, it moves on.
+/// The teleport falls on an undrawn tick, so the two frames read show only a normal step.
 #[test]
 fn snaps_an_object_teleported_or_loaded_since_the_frame_drawn_before_on_ticks_undrawn() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
@@ -647,7 +622,7 @@ fn reads_no_transform_of_a_held_static_or_unseen_object() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
   let start: Instant = Instant::now();
-  // Slot 1 is a dog held by slot 0, slot 2 draws nothing and slot 4 is a static crate, all moving.
+  // Slot 1 is a held dog, slot 2 is not drawn and slot 4 is a static crate; all move.
   let poses = |x: f32| {
     vec![
       dog(0, x),
@@ -688,7 +663,6 @@ fn draws_movable_objects_at_the_latest_tick_while_the_loop_stands_still() {
 
   assert!(frames.is_paused());
 
-  // Two frames of the held loop's own, which steps no further while held.
   publish_two(frames, start, vec![dog(0, 0.0)], vec![dog(0, 1.0)]);
 
   let transforms: Vec<WorldHostTransform> = read_transforms(&provider, blended_at(start, 0.5));
@@ -698,7 +672,6 @@ fn draws_movable_objects_at_the_latest_tick_while_the_loop_stands_still() {
   assert!(!transforms[0].is_teleport);
 }
 
-/// The test frame at `tick` on the level entered `entered`-th, after `restores` saves put in place, with one object.
 fn level_frame(tick: u64, entered: u32, restores: u64) -> LoopFrame<GameFrame> {
   let framed: LoopFrame<GameFrame> = frame(tick, vec![pose(0, 0.0, None)]);
 
@@ -712,8 +685,6 @@ fn level_frame(tick: u64, entered: u32, restores: u64) -> LoopFrame<GameFrame> {
   }
 }
 
-// A provider answers the level its first frame stands on, and one made for the next level answers that one alone, so
-// neither draws the other's objects while the view swaps them.
 #[test]
 fn answers_only_frames_of_its_own_level() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
@@ -733,7 +704,7 @@ fn answers_only_frames_of_its_own_level() {
   assert_eq!(read(&entered, None).list_keys(), [WorldObjectKey::new(0)]);
 }
 
-// A save goes in place on the level shown, counting its own levels entered, which binds the level anew.
+// A restored save has its own count of entered levels.
 #[test]
 fn takes_the_levels_entered_count_of_a_save_put_in_place() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();

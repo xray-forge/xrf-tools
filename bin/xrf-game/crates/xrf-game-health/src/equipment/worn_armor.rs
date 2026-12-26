@@ -2,14 +2,13 @@ use xrf_game_objects::ObjectId;
 
 use crate::definition::armor_definition::ArmorDefinition;
 
-/// An outfit or helmet a creature wears, as its hits meet it: the item, what it gives them and its
-/// condition now, which weighs its protection and armour.
+/// Outfit or helmet that a creature wears, with its armour and its current condition.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WornArmor<'a> {
   pub item: ObjectId,
-  /// Whether it is worn on the head, over an outfit or none.
+  /// Whether the item is worn as the helmet.
   pub is_helmet: bool,
   pub definition: &'a ArmorDefinition,
-  /// Between 0 and 1; 1 for an item with no row.
+  /// Condition from 0 to 1, which scales the protection. It is 1 for an item without a row.
   pub condition: f32,
 }

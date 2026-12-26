@@ -28,7 +28,6 @@ fn id(index: u32) -> ObjectId {
   ObjectId::of_index(index)
 }
 
-/// Creates a registry of `count` objects on the level from id 0.
 fn registry_of(count: u32) -> ObjectRegistry {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 
@@ -39,7 +38,6 @@ fn registry_of(count: u32) -> ObjectRegistry {
   registry
 }
 
-/// Gives object `index` a schedule row of `kind`, and a creature row with `health` when given.
 fn schedule(
   registry: &mut ObjectRegistry,
   index: u32,
@@ -105,7 +103,7 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
     Some(Some(40))
   );
 
-  // A move across levels is indexed as a teleport is.
+  // A move across levels updates the index as a teleport does.
   assert!(registry.move_to(
     id(5),
     ObjectPlace {
@@ -141,7 +139,6 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
   assert_eq!(registry.get_teleports(id(3)).count, 0);
 }
 
-/// Returns object `index`'s place moved to `position`, keeping facing, level and vertices.
 fn moved(registry: &ObjectRegistry, index: u32, position: Vec3) -> ObjectPlace {
   ObjectPlace {
     position,
@@ -202,7 +199,7 @@ fn writes_no_record_for_a_move_to_where_the_object_stands_to_the_bit() {
     "a teleport in place still counted"
   );
 
-  // Equal to the place it stands at by `==`, a signed zero apart, it is written as given.
+  // Equal to the standing place by `==` but with another signed zero, so it is written.
   let signed: ObjectPlace = moved(&registry, 1, Vec3::new(-0.0, 0.0, 0.0));
 
   assert_eq!(signed, standing);
@@ -259,7 +256,7 @@ fn carries_a_squad_with_its_first_members_moves_and_teleports_on_the_squads_own_
     "a member's move counts no teleport of its squad"
   );
 
-  // Another member's moves and teleports, and a lone object's, leave the squad standing.
+  // Moves and teleports of another member or a lone object leave the squad in place.
   let standing: ObjectPlace = squad(&registry);
 
   assert!(registry.move_to(id(2), moved(&registry, 2, Vec3::X)));
@@ -268,7 +265,7 @@ fn carries_a_squad_with_its_first_members_moves_and_teleports_on_the_squads_own_
   assert_eq!(squad(&registry), standing);
   assert_eq!(registry.get_teleports(id(0)).count, 1);
 
-  // The first member's teleport teleports its squad too, counted.
+  // A teleport of the first member also teleports and counts the squad.
   assert!(registry.teleport_to(
     id(1),
     moved(&registry, 1, Vec3::new(50.0, 0.0, 0.0)),
@@ -314,7 +311,7 @@ fn brings_an_object_online_and_offline_with_what_it_holds() {
   assert!(!registry.is_online(id(4)));
   assert_eq!(registry.get_online().get(id(3)).map(|row| row.since), Some(7));
 
-  // Already online, it keeps the tick it came at, and comes again as none.
+  // An object already online keeps its tick and is not returned again.
   assert_eq!(registry.bring_online(id(1), 9), Vec::<ObjectId>::new());
   assert_eq!(registry.get_online().get(id(1)).map(|row| row.since), Some(7));
 
@@ -326,7 +323,7 @@ fn brings_an_object_online_and_offline_with_what_it_holds() {
 fn takes_everything_offline_but_one_object_and_what_it_holds() {
   let mut registry: ObjectRegistry = registry_of(6);
 
-  // Object 1 holds 2, which holds 3; a squad of 5 and what nothing holds go offline.
+  // Object 1 holds 2, which holds 3; the squad of 5 and unheld objects go offline.
   registry.set_parent(id(2), Some(id(1)));
   registry.set_parent(id(3), Some(id(2)));
   registry.form_group(id(4), None);
@@ -343,7 +340,6 @@ fn takes_everything_offline_but_one_object_and_what_it_holds() {
 
   assert_eq!(online, [id(1), id(2), id(3)]);
   assert_eq!(registry.get_online().get(id(1)).map(|row| row.since), Some(7));
-  // Told to the tables kept outside, which forget their rows of each.
   assert_eq!(registry.take_lifecycle().get_offline(), [id(0), id(4), id(5)]);
 }
 
@@ -353,7 +349,7 @@ fn moves_what_an_object_holds_and_refuses_a_loop() {
 
   assert!(registry.set_parent(id(1), Some(id(0))));
   assert!(registry.set_parent(id(2), Some(id(1))));
-  // What an object holds cannot come to hold it.
+  // An object cannot be held by what it holds.
   assert!(!registry.set_parent(id(0), Some(id(2))));
   assert!(!registry.set_parent(id(0), Some(id(0))));
   assert!(!registry.set_parent(id(0), Some(id(9))));
@@ -372,7 +368,7 @@ fn transfers_an_object_online_or_offline_with_its_new_holder_and_what_it_holds()
   registry.bring_online(id(0), 1);
   registry.set_parent(id(3), Some(id(2)));
 
-  // To an online holder: online at the tick, with what it holds.
+  // To an online holder: online at the tick, with everything it holds.
   assert!(registry.transfer(id(2), Some(id(0)), 4));
   assert_eq!(registry.get_children(id(0)), [id(2)]);
   assert_eq!(registry.get_online().get(id(3)).map(|row| row.since), Some(4));
@@ -382,14 +378,14 @@ fn transfers_an_object_online_or_offline_with_its_new_holder_and_what_it_holds()
   assert!(!registry.is_online(id(2)));
   assert!(!registry.is_online(id(3)));
 
-  // Let go: as it was.
+  // Without a holder: unchanged.
   assert!(registry.transfer(id(2), None, 6));
   assert!(!registry.is_online(id(2)));
   assert!(registry.transfer(id(4), Some(id(0)), 7));
   assert!(registry.transfer(id(4), None, 8));
   assert!(registry.is_online(id(4)));
 
-  // Refused as `set_parent` refuses: nothing changes.
+  // Refused like `set_parent`, changing nothing.
   let stamp: u64 = registry.get_children_stamp();
 
   assert!(!registry.transfer(id(0), Some(id(9)), 9));
@@ -401,7 +397,7 @@ fn transfers_an_object_online_or_offline_with_its_new_holder_and_what_it_holds()
     "a refused transfer holds nothing new"
   );
 
-  // Each transfer moves what its holders hold.
+  // Each transfer advances the stamp.
   assert!(registry.transfer(id(4), Some(id(0)), 10));
   assert!(registry.get_children_stamp() > stamp);
 }
@@ -415,13 +411,12 @@ fn lets_neither_a_dead_creature_nor_an_empty_ammo_box_go_offline() {
   registry.set_ammo(id(3), ObjectAmmo { rounds: 30 });
   registry.set_ammo(id(4), ObjectAmmo { rounds: 0 });
 
-  // A thing in no concern table, a living creature and a full box may; a dead creature and an empty box may not.
+  // A plain object, a living creature and a full box may go offline; a dead creature and an empty box may not.
   assert!(registry.may_go_offline(id(0)));
   assert!(registry.may_go_offline(id(1)));
   assert!(!registry.may_go_offline(id(2)));
   assert!(registry.may_go_offline(id(3)));
   assert!(!registry.may_go_offline(id(4)));
-  // No row for an object that does not exist.
   assert!(!registry.set_creature(id(9), ObjectCreature { health: 1.0 }));
 }
 
@@ -434,7 +429,7 @@ fn creates_objects_past_every_id_handed_out() {
   assert_eq!(registry.get_records().len(), 2);
   assert!(!registry.is_online(id(1)));
 
-  // An object put at an id moves creation past it.
+  // Inserting an object at an id moves creation past it.
   registry.insert(id(40), record(), LEVEL);
   assert_eq!(registry.create(record(), LEVEL), Some(id(41)));
 }
@@ -465,7 +460,6 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
   assert_eq!(released.get_ids(), [id(0), id(1)]);
   assert!(registry.release(id(0)).is_empty());
 
-  // Gone from every table and index, and from its squad.
   assert_eq!(registry.get_records().len(), 2);
   assert!(registry.get_creatures().is_empty());
   assert!(registry.get_items().is_empty());
@@ -482,7 +476,7 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
 
   let reused: Option<ObjectId> = registry.create(record(), None);
 
-  // The lowest freed slot, a generation on: the old id names nothing of the newcomer.
+  // The lowest freed slot at the next generation; the old id finds nothing.
   assert_eq!(reused, ObjectId::new(0, 1));
   assert!(registry.get_records().get(id(0)).is_none());
   assert_eq!(registry.create(record(), None), ObjectId::new(1, 1));
@@ -512,8 +506,7 @@ fn hands_a_table_kept_outside_it_what_a_release_let_go_and_a_stale_id_misses_the
 
   assert_eq!(kept.iter().map(|(id, _)| id).collect::<Vec<_>>(), [id(0), id(3)]);
 
-  // The freed slots go out again a generation on: the old ids find nothing of the newcomers, in the table or the
-  // registry, and a newcomer's own row is its own.
+  // The freed slots are reused at the next generation, and old ids find nothing of the new objects.
   let newcomer: ObjectId = registry.create(record(), LEVEL).expect("an id");
 
   assert_eq!(newcomer, ObjectId::new(1, 1).expect("an id"));
@@ -538,7 +531,7 @@ fn logs_what_its_methods_create_release_and_switch_until_the_lifecycle_is_taken(
   registry.take_offline(id(1));
   assert!(!registry.release(id(1)).is_empty());
 
-  // Inserting, placing and parenting tell nothing; what is held is switched and released with its holder.
+  // Inserting, placing and parenting are not logged; held objects switch and are released with their holder.
   let lifecycle: ObjectLifecycle = registry.take_lifecycle();
 
   assert_eq!(lifecycle.get_created(), [created]);
@@ -591,13 +584,13 @@ fn switches_a_squad_with_its_members_and_keeps_members_off_the_schedule() {
     registry.get_members().get(id(2)).map(|member| member.group),
     Some(id(0))
   );
-  // The squad is updated for its members.
+  // The squad is updated instead of its members.
   assert!(registry.needs_update(id(0)));
   assert!(!registry.needs_update(id(1)));
 
   registry.bring_online(id(0), 5);
 
-  // Members and what they hold go with the squad.
+  // Members and what they hold switch with the squad.
   assert_eq!(registry.get_online().len(), 4);
 
   registry.take_offline(id(0));
@@ -605,7 +598,6 @@ fn switches_a_squad_with_its_members_and_keeps_members_off_the_schedule() {
   assert!(registry.get_online().is_empty());
 }
 
-/// Creates a trader row of `profile` with no character.
 fn trader(profile: &str) -> ObjectTrader {
   ObjectTrader {
     profile: String::from(profile),
@@ -631,7 +623,7 @@ fn counts_the_characters_picks_give_out_in_order_and_keeps_them_past_a_release()
 
   assert!(registry.set_trader(id(0), trader("novice")));
   assert!(registry.set_trader(id(1), trader("novice")));
-  // A row naming its character, as a spawn's may, counts nothing.
+  // A trader row naming its character, as a spawn's may, does not mark it used.
   assert!(registry.set_trader(
     id(2),
     ObjectTrader {
@@ -654,11 +646,11 @@ fn counts_the_characters_picks_give_out_in_order_and_keeps_them_past_a_release()
   );
   assert_eq!(registry.get_traders().get(id(0)).and_then(|row| row.rank), Some(20));
 
-  // Given another, a trader's old character is free again.
+  // A trader's old character is freed when it gets another.
   assert!(registry.assign_character(id(0), character("novice_c", 30)));
   assert!(!registry.get_used_characters().contains("novice_a"));
 
-  // Released, its row goes and its character stays given out, as X-Ray's registry keeps it.
+  // A released trader's row is removed, but its character stays used, as in X-Ray's registry.
   assert!(!registry.release(id(0)).is_empty());
   assert!(registry.get_traders().get(id(0)).is_none());
   assert!(registry.get_used_characters().contains("novice_c"));
@@ -692,8 +684,8 @@ fn needs_updating_offline_by_kind_control_and_health() {
 
   let needs: Vec<bool> = (0..8).map(|index| registry.needs_update(id(index))).collect();
 
-  // A living creature A-Life steers, a smart zone it steers and any group do; one barely alive, one a script steers,
-  // an online one and one with no schedule row do not.
+  // Needed by a living creature and a smart zone under A-Life's control, and by any squad. Not needed by a nearly dead
+  // creature, one a script controls, an online one, or one without a schedule row.
   assert_eq!(needs, vec![true, false, false, true, false, true, false, false]);
 }
 

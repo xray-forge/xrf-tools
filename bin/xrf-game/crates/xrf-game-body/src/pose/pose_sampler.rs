@@ -3,20 +3,21 @@ use xrf_visual::{AnimatedSkeleton, AnimationClip, VisualTransform};
 
 use crate::pose::pose_clip::PoseClip;
 
-/// The game's rule for where a skeleton's bones stand at a recorded motion, sampled on demand rather than every frame:
-/// each clip found by name or its fallback, timed by how far the motion has played at rate 1 times the clip's own
-/// speed and wrapped as the clip loops or holds, the first clip covering a bone's partition driving it and no blend, as
-/// a stalker's legs, torso and head play apart. A bone no clip drives stands at its bind. Hits and anything else that
-/// must agree with them on every run pose through it.
+/// Pose of a skeleton at a recorded motion, sampled when needed instead of every frame. Hits and everything that must
+/// agree with them pose through it.
+///
+/// Each clip is found by its name or its fallback, and is timed by the played time and its own speed, looped or held as
+/// the clip says. The first clip that covers a bone's partition drives the bone, without blending. A bone without a
+/// clip stays in its bind pose.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PoseSampler<'a> {
   pub clips: Vec<PoseClip<'a>>,
-  /// How far the motion has played, in seconds at rate 1.
+  /// Played time of the motion, in seconds at rate 1.
   pub played: f32,
 }
 
 impl PoseSampler<'_> {
-  /// Every bone of `skeleton` in engine-space model terms, by bone index.
+  /// Returns the transform of every bone of `skeleton` in engine-space model terms, by bone index.
   pub fn sample(&self, skeleton: &AnimatedSkeleton) -> Vec<Mat4> {
     let clips: Vec<(AnimationClip, f32)> = self
       .clips
@@ -47,7 +48,7 @@ impl PoseSampler<'_> {
       .collect()
   }
 
-  /// A renderer-space transform as an engine-space matrix.
+  /// Converts a renderer-space transform to an engine-space matrix.
   pub fn convert_to_engine(transform: &VisualTransform) -> Mat4 {
     Mat4::from_cols_array(&transform.mirrored().to_matrix())
   }

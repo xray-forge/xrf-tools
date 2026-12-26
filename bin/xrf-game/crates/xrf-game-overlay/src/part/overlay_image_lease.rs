@@ -1,6 +1,6 @@
 use crate::part::overlay_images::OverlayImages;
 
-/// An image the overlay serves at its URI while the lease is held: let go, the image and its texture are freed.
+/// Lease of an image served at its URI; dropping it frees the image and its texture.
 #[derive(Debug)]
 pub struct OverlayImageLease {
   uri: String,
@@ -12,7 +12,7 @@ impl OverlayImageLease {
     Self { uri, images }
   }
 
-  /// Returns the URI a screen shows the image by.
+  /// Returns the URI that screens show the image by.
   pub fn get_uri(&self) -> &str {
     &self.uri
   }

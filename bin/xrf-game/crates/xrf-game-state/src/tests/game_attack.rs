@@ -1,5 +1,4 @@
-//! Holds that an attack ends whole: whatever ends it, its order goes and the trigger it held is let go, so an automatic
-//! rifle fires no shot after but the one its pull owes.
+//! An attack ends whole: its order goes and its trigger is released, with at most the one shot already owed.
 
 use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_weapons::WeaponHand;
@@ -13,10 +12,9 @@ use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// Ticks a trigger left held would empty a good part of the magazine in, at a shot every ten.
+/// Ticks in which a held trigger would empty much of the magazine, at a shot every ten.
 const LEFT_HELD: u64 = 200;
 
-/// Tells `attacker` to attack the player, or to stop.
 fn attack(attacker: ObjectId, is_attacking: bool) -> GameCommand {
   GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
     attacker: attacker.get_raw(),
@@ -31,15 +29,13 @@ fn count_shots(events: &[GameEvent]) -> usize {
     .count()
 }
 
-/// Kills creature `id` between ticks, as no shot of the attack does.
 fn kill(stepper: &mut SyncTestStepper, id: ObjectId) {
   stepper.edit(|state, _| {
     state.world.objects.set_creature(id, ObjectCreature { health: 0.0 });
   });
 }
 
-/// An armed stalker told to attack the player, stopped after the tick it pulls its trigger in, before the one it would
-/// let it go in.
+/// Stopped after the tick that pulls the trigger and before the one that would release it.
 fn pull() -> (SyncTestStepper, ObjectId) {
   let (mut stepper, attacker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
     let mut game: GameState = armed_state();
@@ -77,8 +73,7 @@ fn pull() -> (SyncTestStepper, ObjectId) {
   (stepper, attacker)
 }
 
-/// Runs `stepper` on after `commands` and checks that `attacker`'s attack is over: no order, and no shot but the one
-/// its pull owes.
+/// Allows one shot, which the last pull still owes.
 fn expect_over(mut stepper: SyncTestStepper, attacker: ObjectId, commands: Vec<GameCommand>) {
   let events: Vec<GameEvent> = stepper.run(commands, LEFT_HELD);
 

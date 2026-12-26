@@ -7,13 +7,10 @@ use crate::menu_bar::devtools_menu_bar_view::DevtoolsMenuBarView;
 use crate::menu_bar::devtools_menu_item::DevtoolsMenuItem;
 use crate::tests::fixtures::{DevtoolsHost, VIEW};
 
-/// Index of the general menu, leftmost.
 const GENERAL: usize = 0;
 
-/// Index of the panels menu, after the general menu.
 const PANELS: usize = 1;
 
-/// Creates a menu bar with the general and panels menus, checking panels titled in `open`.
 fn create_menu_bar(open: &[&str]) -> DevtoolsMenuBar {
   let mut menu_bar: DevtoolsMenuBar = DevtoolsMenuBar::default();
   let create_item = |title: &str, name: &str| {
@@ -43,7 +40,6 @@ fn create_menu_bar(open: &[&str]) -> DevtoolsMenuBar {
   menu_bar
 }
 
-/// Menu bar and console drawn top to bottom in their own context, so tests can query widget positions.
 struct Drawer {
   context: egui::Context,
   menu_bar: DevtoolsMenuBar,
@@ -59,7 +55,6 @@ impl Drawer {
     }
   }
 
-  /// Builds a frame with `events`, returning the painted shape count.
   fn draw(&mut self, events: Vec<egui::Event>) -> usize {
     let Self {
       context,
@@ -83,8 +78,7 @@ impl Drawer {
     output.shapes.len()
   }
 
-  /// Returns the clickable widgets in `order` layers as last laid out, in draw order per layer: menu buttons in the
-  /// drawer layer, items in popups.
+  /// Menu buttons are in the drawer's layer, and items in the popups'.
   fn find_clickable(&self, order: egui::Order) -> Vec<egui::WidgetRect> {
     self.context.viewport(|viewport| {
       viewport
@@ -98,7 +92,6 @@ impl Drawer {
     })
   }
 
-  /// Clicks `widget`'s centre within one build, as the bridge does, then builds again.
   fn click(&mut self, widget: egui::WidgetRect) {
     self.click_at(widget.rect.center());
   }
@@ -115,7 +108,6 @@ impl Drawer {
     self.draw(Vec::new());
   }
 
-  /// Opens menu bar menu `index`.
   fn open_menu(&mut self, index: usize) {
     self.draw(Vec::new());
     self.draw(Vec::new());
@@ -169,7 +161,7 @@ fn paints_a_check_before_an_open_panels_item() {
   shut.open_menu(PANELS);
   open.open_menu(PANELS);
 
-  // The same menu but for the check and the marked item's backing; the pointer rests on the menu's button in both.
+  // The two menus differ only in the check and the marked item's backing; the pointer rests on the menu's button.
   assert!(
     open.draw(Vec::new()) > shut.draw(Vec::new()),
     "a check and a backing more"
@@ -222,8 +214,7 @@ fn gives_the_console_line_the_keyboard_back_once_a_menu_closes() {
   assert_eq!(drawer.console.take_typed().as_deref(), Some("status"));
 }
 
-/// Counts the vertices `layer` builds with `menu_bar` lent, in tools mode when `is_tools`, building twice because egui
-/// lays out new areas unseen in their first frame.
+/// Builds twice, since egui lays out new areas unseen in their first frame.
 fn count_vertices(
   host: &DevtoolsHost,
   layer: &mut DevtoolsLayer,
@@ -277,7 +268,7 @@ fn closes_a_menu_open_in_the_bar_once_tools_mode_goes_off() {
   let mut menu_bar: DevtoolsMenuBar = create_menu_bar(&[]);
   let open: usize = count_vertices(&host, &mut layer, &mut menu_bar, true);
 
-  // The menu bar's first menu button, in the strip's top left corner, inside its margin.
+  // First menu button, in the strip's top left corner inside its margin.
   host.click(
     &mut DevtoolsBuild {
       menu_bar: Some(&mut menu_bar),
@@ -291,7 +282,7 @@ fn closes_a_menu_open_in_the_bar_once_tools_mode_goes_off() {
 
   assert!(with_menu > open, "the menu opened under the strip");
 
-  // The game turns it off, as Escape asks, and on again later with the pointer away: no menu shows.
+  // Tools mode goes off, as by Escape, then on again with the pointer away: no menu shows.
   count_vertices(&host, &mut layer, &mut menu_bar, false);
   host.build(
     &mut DevtoolsBuild {

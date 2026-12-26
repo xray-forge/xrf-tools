@@ -5,13 +5,13 @@ use xrf_random::RandomStream;
 use crate::hit::bullet_hit::BulletHit;
 use crate::target::bullet_targets::BulletTargets;
 
-/// What flying one bullet a step reads, draws from and tells.
+/// Inputs of one bullet's flight in a step, its random stream and the hits it writes.
 pub(crate) struct FlightContext<'a> {
   pub(crate) physics: &'a PhysicsWorld,
   pub(crate) targets: &'a dyn BulletTargets,
-  /// The living player, whom another's bullet may miss.
+  /// Living player, whom another creature's bullet may miss.
   pub(crate) player: Option<ObjectId>,
-  /// The flying bullet's own stream this tick.
+  /// Random stream of this bullet and tick.
   pub(crate) random: RandomStream,
   pub(crate) hits: &'a mut Vec<BulletHit>,
 }

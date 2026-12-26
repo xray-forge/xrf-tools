@@ -9,7 +9,7 @@ use crate::console::commands::log::game_log_level::GameLogLevel;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `log level` takes: a target prefix, a level, both, or neither.
+/// Arguments of `log level`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameLogLevelArguments {
   /// The start of a module path whose records it shows or sets, as xrf_world; a level alone sets every target's
@@ -20,17 +20,14 @@ pub(crate) struct GameLogLevelArguments {
   pub(crate) level: Option<GameLogLevel>,
 }
 
-/// `log level [target] [level]`, a verb of the log group: shows the log's level, from `RUST_LOG` at the start, or sets
-/// it for every target or a target prefix, at run time. A lone word naming a level is the level, so a level alone sets
-/// every target's.
+/// `log level [target] [level]`: shows the log's level, or sets it for every target or a target prefix at run time.
 pub(crate) struct GameLogLevelCommand;
 
 impl GameLogLevelCommand {
   /// Maximum target name length.
   pub(crate) const LONGEST_TARGET: usize = 128;
 
-  /// `arguments` as they are run: a lone target naming a level is that level, as a line naming a level alone reads
-  /// into a target, so `log level debug` sets every target's.
+  /// Moves a lone target that names a level into the level, so `log level debug` sets every target.
   pub(crate) fn settle(arguments: GameLogLevelArguments) -> GameLogLevelArguments {
     match (
       arguments.target.as_deref().and_then(GameLogLevel::of_name),
@@ -64,7 +61,7 @@ impl GameLogLevelCommand {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// Sets the level of `target`, or every target, to `level`; `None` restores it.
+  /// Sets the level of `target`, or of every target; `None` restores the startup rule.
   fn set(levels: &LogLevels, target: Option<&str>, level: Option<LevelFilter>) -> ConsoleAnswer {
     if let Err(error) = levels.set(target, level) {
       return ConsoleAnswer::fail(format!("The level is left as it was: {error}"));
@@ -79,7 +76,7 @@ impl GameLogLevelCommand {
     ConsoleAnswer::succeed(vec![line])
   }
 
-  /// Checks `word` as a target name: module path characters.
+  /// Checks that `word` holds only the characters of a module path.
   fn check_target(word: &str) -> Result<&str, String> {
     let is_named: bool = word
       .chars()

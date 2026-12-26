@@ -11,7 +11,7 @@ use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::spawned_custom_data::SpawnedCustomData;
 use crate::state::game_state::GameState;
 
-/// Two sections sharing a custom data file, one naming a file that is missing and one naming none.
+/// Two sections share a file, one names a missing file and one names none.
 const SYSTEM: &str = "\
 [stalker]
 custom_data = misc\\default_custom_data.ltx
@@ -24,14 +24,12 @@ custom_data = misc\\missing.ltx
 [stalker_plain]
 ";
 
-/// Spawn id of the spawn object whose text keeps its items.
+/// Its custom data keeps its items.
 const KEEPING: u16 = 7;
 
-/// Spawn id of the spawn object whose text does not parse, naming a section twice.
+/// Its custom data does not parse, because it names a section twice.
 const BROKEN: u16 = 8;
 
-/// Reads `SYSTEM`'s sections and the custom data of two spawn objects of section `stalker`: [`KEEPING`], whose text
-/// keeps its items, and [`BROKEN`], whose text does not parse, naming a section twice.
 fn read() -> GameCustomData {
   let configs: TextConfigSource =
     TextConfigSource::new(SYSTEM, &[("misc\\default_custom_data.ltx", "[dont_spawn_loot]")]);
@@ -51,7 +49,6 @@ fn read() -> GameCustomData {
   GameCustomData::new(spawned, &configs)
 }
 
-/// A created object of `section`.
 fn created(section: &str) -> ObjectRecord {
   ObjectRecord {
     section: String::from(section),
@@ -64,7 +61,6 @@ fn created(section: &str) -> ObjectRecord {
   }
 }
 
-/// The spawn object of section `stalker` carrying `spawn_id`.
 fn spawned(spawn_id: u16) -> ObjectRecord {
   record(String::from("spawned"), ClsId::AiStlS, Vec3::ZERO, spawn_id)
 }

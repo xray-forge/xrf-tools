@@ -5,7 +5,7 @@ use xrf_sound::SoundFile;
 use crate::host::game_host::GameHost;
 
 impl SoundRangeSource for GameHost {
-  /// Reads the start of `sounds\<reference>.ogg` alone, where the sound's parameters are.
+  /// Reads only the start of `sounds\<reference>.ogg`, which holds the sound's parameters.
   fn read_range(&self, reference: &str) -> XrfResult<f32> {
     let head: Vec<u8> = self.get_file_system().search()?.read_head(
       &format!("sounds\\{}.ogg", reference.trim()),

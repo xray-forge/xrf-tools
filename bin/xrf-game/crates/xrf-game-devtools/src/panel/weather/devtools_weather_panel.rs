@@ -11,10 +11,10 @@ use crate::panel::table::devtools_table_view::DevtoolsTableView;
 use crate::panel::weather::devtools_weather::DevtoolsWeather;
 use crate::panel::weather::devtools_weather_request::DevtoolsWeatherRequest;
 
-/// Weather and time panel: day, tick and weather state, then collapsible sections for cycle and effect, pause and
-/// steps, time of day and time factor, and the current mix. Controls request what the console sets; unavailable ones
-/// are disabled under their reason. It draws a game-filled `DevtoolsWeather` and holds only in-progress input: cut
-/// choice, typed time and dragged factor.
+/// Weather and time panel, drawn from a `DevtoolsWeather`: day, tick and weather, then folding sections for cycle and
+/// effect, pause and steps, time of day and factor, and the current mix.
+///
+/// A control that cannot be used now is disabled under the reason. The panel holds only input in progress.
 #[derive(Debug, Default)]
 pub struct DevtoolsWeatherPanel {
   weather: DevtoolsWeather,
@@ -30,7 +30,7 @@ impl DevtoolsWeatherPanel {
   /// Cycle and effect list width in points.
   const LIST_WIDTH: f32 = 240.0;
 
-  /// List text with nothing picked; effects are stopped by a button, not picked.
+  /// List text with nothing picked. It is not an entry, since a button stops an effect.
   const NONE: &'static str = "none";
 
   /// Time field width in points: `hh:mm` plus room to type.
@@ -63,8 +63,8 @@ impl DevtoolsWeatherPanel {
   /// Preset time factors: real time, Call of Pripyat's, and two faster ones for watching a day pass.
   const FACTORS: [f32; 4] = [1.0, 10.0, 100.0, 1000.0];
 
-  /// Step sizes in ticks: one, a tenth of a second and a second at 100 ticks per second. The menu bar's Time menu
-  /// offers the same.
+  /// Step sizes in ticks, also in the menu bar's Time menu: one, a tenth of a second and a second at 100 ticks a
+  /// second.
   pub const STEPS: [u64; 3] = [1, 10, 100];
 
   /// Drag range of the time factor; other values need the console.
@@ -81,7 +81,7 @@ impl DevtoolsWeatherPanel {
     &mut self.weather
   }
 
-  /// Draws `reason` weakly when the following control is unavailable.
+  /// Draws `reason`, if any, weakly above the control it disables.
   fn show_reason(ui: &mut egui::Ui, reason: Option<&String>) {
     if let Some(reason) = reason {
       let weak: egui::Color32 = ui.visuals().weak_text_color();
@@ -90,7 +90,7 @@ impl DevtoolsWeatherPanel {
     }
   }
 
-  /// Draws `refusal`, why a value given was refused, in the error colour; nothing for none.
+  /// Draws `refusal`, if any, in the error colour.
   fn show_refusal(ui: &mut egui::Ui, refusal: Option<&String>) {
     if let Some(refusal) = refusal {
       let error: egui::Color32 = ui.visuals().error_fg_color;
@@ -115,8 +115,7 @@ impl DevtoolsWeatherPanel {
     }
   }
 
-  /// Draws the cycle picker with the cut toggle, the effect picker with a stop button, and why the last asked was
-  /// refused.
+  /// Draws the cycle picker with the cut switch, the effect picker with a stop button, and the last refusal.
   fn show_weather(&mut self, ui: &mut egui::Ui, asked: &mut Vec<DevtoolsWeatherRequest>) {
     let weather: &DevtoolsWeather = &self.weather;
 
@@ -152,7 +151,7 @@ impl DevtoolsWeatherPanel {
     });
   }
 
-  /// Draws the forward-only time field and buttons for presets and the next keyframe.
+  /// Draws the time field, which only moves time forward, and the buttons of preset times and of the next keyframe.
   fn show_time(&mut self, ui: &mut egui::Ui, asked: &mut Vec<DevtoolsWeatherRequest>) {
     let weather: &DevtoolsWeather = &self.weather;
 
@@ -192,7 +191,8 @@ impl DevtoolsWeatherPanel {
     });
   }
 
-  /// Draws the time factor drag value, sent on release or Enter, with preset buttons; available when time of day is.
+  /// Draws the time factor with its preset buttons. The value is sent on release or Enter, and disabled when the time
+  /// of day is.
   fn show_factor(&mut self, ui: &mut egui::Ui, asked: &mut Vec<DevtoolsWeatherRequest>) {
     let weather: &DevtoolsWeather = &self.weather;
 
@@ -226,7 +226,7 @@ impl DevtoolsWeatherPanel {
     });
   }
 
-  /// Draws Pause or Resume and the step buttons, which pause at their end; usable during replays, since neither changes
+  /// Draws Pause or Resume and the step buttons. They work during a replay too, since they do not change the game's
   /// state.
   fn show_pace(&self, ui: &mut egui::Ui, asked: &mut Vec<DevtoolsWeatherRequest>) {
     let weather: &DevtoolsWeather = &self.weather;
@@ -281,7 +281,7 @@ impl DevtoolsPanel for DevtoolsWeatherPanel {
   }
 }
 
-/// A time of day a button sets.
+/// Time of day set by a button.
 struct TimePreset {
   label: &'static str,
   time: &'static str,

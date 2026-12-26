@@ -49,7 +49,7 @@ fn switched(index: u32, direction: AlifeSwitchDirection) -> AlifeEvent {
 
 #[test]
 fn switches_a_squad_by_its_nearest_member_with_all_its_members() {
-  // The squad's own record stands far off; its members at 100 m and 300 m.
+  // The squad's own record is far away, and its members are at 100 m and 300 m.
   let mut objects: ObjectRegistry = registry(vec![
     object(5_000.0, ObjectSwitching::Group),
     object(100.0, ObjectSwitching::ByDistance),
@@ -62,13 +62,13 @@ fn switches_a_squad_by_its_nearest_member_with_all_its_members() {
 
   let report: AlifeSwitchReport = sweep(&mut objects, 0.0);
 
-  // Members are weighed through their squad, an empty squad not at all.
+  // Members count through their squad, and an empty squad does not count.
   assert_eq!(report.swept, 1);
   assert_eq!(report.went_online, 1);
   assert!(objects.is_online(id(0)) && objects.is_online(id(1)) && objects.is_online(id(2)));
   assert!(!objects.is_online(id(3)));
 
-  // 150 m back: the nearer member is 250 m away, beyond the offline distance, the other 450 m.
+  // From 150 m back, the nearer member is 250 m away, beyond the offline distance, and the other 450 m.
   sweep(&mut objects, -150.0);
   assert!(objects.get_online().is_empty());
 }
@@ -87,16 +87,16 @@ fn goes_online_within_135_metres_and_offline_beyond_165_keeping_either_state_bet
   assert!(objects.is_online(id(0)));
   assert!(!objects.is_online(id(1)) && !objects.is_online(id(2)));
 
-  // The actor walks 20 m closer: 114, 130 and 146 m away.
+  // The actor is 20 m closer: 114, 130 and 146 m away.
   sweep(&mut objects, 20.0);
   assert!(objects.is_online(id(0)) && objects.is_online(id(1)));
   assert!(!objects.is_online(id(2)));
 
-  // Back where it started: 150 m is between the two, so the one online stays online.
+  // Back at the start, 150 m is between the two distances, so the online one stays online.
   sweep(&mut objects, 0.0);
   assert!(objects.is_online(id(1)));
 
-  // 40 m further back: 174 m, beyond the offline distance.
+  // 40 m farther back, it is 174 m away, beyond the offline distance.
   let report: AlifeSwitchReport = sweep(&mut objects, -24.0);
 
   assert!(!objects.is_online(id(1)));
@@ -157,7 +157,7 @@ fn weighs_only_the_current_level_and_what_nothing_holds_which_goes_with_its_hold
   assert_eq!(report.swept, 1);
   assert!(objects.is_online(id(0)));
   assert!(!objects.is_online(id(1)));
-  // Held 10 km away, it is online with its holder.
+  // Its holder is online, so it is too, although it is 10 km away.
   assert!(objects.is_online(id(2)));
 }
 
@@ -171,7 +171,7 @@ fn tells_each_object_that_switches_in_id_order_with_what_goes_with_it() {
   ]);
   let hooks: AlifeHooks = AlifeHooks::default();
 
-  // Object 3 holds object 1, which comes online with it, told between 0 and 2.
+  // Object 3 holds object 1, whose event comes between those of 0 and 2.
   objects.transfer(id(1), Some(id(3)), 0);
 
   assert_eq!(
@@ -198,7 +198,7 @@ fn asks_the_guards_a_script_put_in_place_of_the_defaults() {
     .can_switch_online
     .replace(Arc::new(|_: &ObjectRegistry, _: ObjectId| false) as Arc<AlifeSwitchGuard>);
 
-  // Object 1 may not go online, the rest as the default says.
+  // Object 1 may not go online, and the others follow the default.
   hooks
     .can_switch_online
     .replace(

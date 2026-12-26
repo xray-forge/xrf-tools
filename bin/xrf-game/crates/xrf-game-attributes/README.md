@@ -4,9 +4,8 @@ Creature condition as named attributes, modelled on Unreal's Gameplay Ability Sy
 and a current value: the base with the modifiers of active effects applied. An effect never writes a base, so its
 change ends when the effect does.
 
-The crate holds data only, with no system: effects write modifiers, and the systems that act on a value read it. Game
-crates may depend on it alongside `xrf-game-loop`, `xrf-game-objects` and `xrf-game-world`. Definition files name an
-attribute by its `AttributeId`, checked against the built-in ones as it is read.
+The crate holds data only, with no system: effects write modifiers, and the systems that act on a value read it.
+Definition files may name only the built-in attributes.
 
 ## Parts
 

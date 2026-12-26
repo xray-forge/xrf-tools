@@ -1,5 +1,4 @@
-//! The player's HUD as painted: its crosshair at the view's centre, its condition bottom left and its quick slots
-//! bottom centre.
+//! Painted layout of the player's HUD.
 
 use egui::epaint::Vertex;
 
@@ -28,7 +27,7 @@ fn paints_the_crosshair_around_the_views_centre_out_to_its_arms() {
     .fold(0.0, f32::max);
 
   assert!(!red.is_empty(), "the crosshair is painted");
-  // Arms end 3% of the width from the centre, 38.4 points, and a pixel's feathering past it.
+  // Arms end 3% of the width from the centre, 38.4 points, plus a pixel of feathering.
   assert!((38.0..40.0).contains(&reach), "{reach}");
 }
 
@@ -50,7 +49,7 @@ fn paints_the_condition_bars_bottom_left_filled_by_their_share() {
 
   assert!(!blue.is_empty(), "the bar is painted");
   assert!(blue.iter().all(|point| point.x < 640.0 && point.y > 600.0), "{blue:?}");
-  // Half of the 160-point bar from 8 points in, and a pixel's feathering past it.
+  // Half of the 160-point bar from 8 points in, plus a pixel of feathering.
   assert!((87.0..90.0).contains(&right), "{right}");
 }
 

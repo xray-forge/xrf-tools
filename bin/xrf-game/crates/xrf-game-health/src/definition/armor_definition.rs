@@ -7,25 +7,26 @@ use crate::definition::armor_kind::ArmorKind;
 use crate::definition::armor_protection::ArmorProtection;
 use crate::definition::armor_wear::ArmorWear;
 
-/// An outfit or helmet as its wearer's hits meet it. Its condition weakens all of it. xray16: `CCustomOutfit` and
+/// Protection of an outfit or helmet for its wearer. A lower condition weakens all of it. xray16: `CCustomOutfit` and
 /// `CHelmet`.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = ArmorKind)]
 pub struct ArmorDefinition {
-  /// How it meets bullets.
+  /// Armour against bullets.
   pub bullets: ArmorBullets,
-  /// What it takes off every other kind of hit.
+  /// Protection against every other kind of hit.
   pub protection: ArmorProtection,
-  /// What hits wear its condition by; without it, none do.
+  /// Condition lost to hits. Without it, hits wear nothing.
   pub wear: ArmorWear,
 }
 
 impl ArmorDefinition {
-  /// Returns the power a hit of `power` and `armor_piercing` keeps through it on `bone` at `condition`, and what it
-  /// wears the item's condition by (`HitThroughArmor`). A bullet meets the bone's armour by the condition: through a
-  /// bone without armour whole and wearing nothing; else keeping the hit fraction where it is stopped, or past it the
-  /// share it passes by over the piercing scale, held between the hit fraction and whole. Any other kind loses its
-  /// protection by the condition, a tenth of it for a kind but a strike, wound or explosion, never below none.
+  /// Returns the power that a hit keeps through the armour on `bone` at `condition`, and the condition it wears off
+  /// (`HitThroughArmor`).
+  ///
+  /// A bullet on a bone without armour keeps its whole power and wears nothing. On an armoured bone it keeps the share
+  /// from the bullet settings, with the armour weakened by the condition. Any other hit loses the protection times the
+  /// condition, in full for a strike, wound or explosion and 0.1 of it for the other kinds.
   pub fn take(&self, power: f32, armor_piercing: f32, kind: HitKind, bone: Option<&str>, condition: f32) -> (f32, f32) {
     let kept: f32 = if kind == HitKind::FireWound {
       let armor: f32 = self.bullets.get_armor(bone);

@@ -7,7 +7,6 @@ use crate::GameGraphLevelDistance;
 use crate::graph::game_graph::GameGraph;
 use crate::id::game_vertex_id::GameVertexId;
 
-/// Creates a vertex on `level` at game point `x` with `edges` edges.
 fn vertex(level: u8, x: f32, edges: u8) -> GraphVertex {
   GraphVertex {
     level_point: Vector3d::new(x, 1.0, 0.0),
@@ -39,7 +38,6 @@ fn level(id: u8, name: &str) -> GraphLevel {
   }
 }
 
-/// Creates three linked vertices in a line on `shore` and a lone one on `hilltop`.
 fn graphs() -> SpawnGraphsChunk {
   let mut graphs: SpawnGraphsChunk = SpawnGraphsChunk {
     header: GraphHeader {
@@ -110,8 +108,6 @@ fn measures_straight_lines_between_game_points() {
   assert_eq!(graph.get_distance(GameVertexId(0), GameVertexId(4)), None);
 }
 
-/// Creates `graphs()` with a far `hilltop` vertex 4 joined to `shore`'s end by an edge `crossing` long, past the lone
-/// one at 900 m in straight line.
 fn joined_graphs(crossing: f32) -> SpawnGraphsChunk {
   let mut graphs: SpawnGraphsChunk = graphs();
 
@@ -141,12 +137,12 @@ fn joined_graphs(crossing: f32) -> SpawnGraphsChunk {
 fn arrives_on_a_level_where_the_edges_lead_first_else_nearest_in_straight_line() {
   let joined: GameGraph = GameGraph::of_spawn(&joined_graphs(50.0)).expect("the graph reads");
 
-  // Already on the level: where it stands.
+  // Already on the level, so it stays where it is.
   assert_eq!(joined.find_level_arrival(GameVertexId(1), 1), Some(GameVertexId(1)));
-  // Along the edges, though another of the level's vertices lies nearer in straight line.
+  // It follows the edges, although another vertex of the level is nearer in a straight line.
   assert_eq!(joined.find_level_arrival(GameVertexId(0), 2), Some(GameVertexId(4)));
 
-  // A path past the search's range, or none at all, falls back to the nearest game point.
+  // With a path beyond the search's range, or none at all, it takes the nearest game point.
   let far: GameGraph = GameGraph::of_spawn(&joined_graphs(GameGraph::ARRIVAL_RANGE + 1.0)).expect("the graph reads");
   let lone: GameGraph = GameGraph::of_spawn(&graphs()).expect("the graph reads");
 
@@ -160,7 +156,7 @@ fn arrives_on_a_level_where_the_edges_lead_first_else_nearest_in_straight_line()
   assert_eq!(lone.find_level_arrival(GameVertexId(40), 1), None, "an unknown start");
 }
 
-// The path runs to the last vertex before the crossing, whatever the crossing's own length.
+// The path ends at the last vertex before the crossing, whatever the crossing's length.
 #[test]
 fn measures_the_path_to_the_nearest_edge_into_each_level_in_reach() {
   let joined: GameGraph = GameGraph::of_spawn(&joined_graphs(500.0)).expect("the graph reads");

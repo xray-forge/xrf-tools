@@ -17,29 +17,25 @@ use crate::session::read::game_session_read::GameSessionRead;
 use crate::session::read::game_session_read_context::GameSessionReadContext;
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
 
-/// One opening of the simulation from a spawn's start: what `request` asks, with the run's `host`, by the `build` its
-/// saves name. Every run opens its session through it, windowed or not.
+/// Opening of a session from a spawn, used by every run, with a window or without.
 pub(crate) struct GameSessionOpening<'a> {
-  /// What the opening opens: the game, its mode and its recording.
+  /// Game to open, with its movement mode and recording.
   pub(crate) request: &'a GameLoadRequest,
-  /// The run's tree, configs and materials.
+  /// Host of the run: its tree, configs and materials.
   pub(crate) host: Arc<GameHost>,
-  /// The spawn the game starts from, as read.
+  /// Spawn the game starts from.
   pub(crate) spawn: GameSpawnStart,
-  /// The build running the session, which its saves name.
+  /// Build named in the session's saves.
   pub(crate) build: BuildInfo,
 }
 
 impl GameSessionOpening<'_> {
-  /// Opens the session: the actor's level, then its physics over the level's collision form, read on `context`'s pool
-  /// beside the simulation's read (the recording, the new game and the level's AI map), each stage told to its
-  /// observer, then the session over both, its bodies, props' shells and the hands' motions reading visuals through
-  /// that level for the whole game.
+  /// Opens the session on `context`'s pool. The actor's level and then its physics read beside the recording, the new
+  /// game and the AI map, and the stages are reported to `context`'s observer.
   ///
   /// # Errors
   ///
-  /// Returns the simulation's read's error (a recording that cannot be written or does not read, an unreadable config
-  /// or collision), else the level's, else a session that does not open (`GameSession::open`).
+  /// Returns the first error of the session's read, then of the level, then of `GameSession::open`.
   pub(crate) fn open(self, context: GameSessionReadContext<'_>) -> XrfResult<GameLevelSession> {
     let Self {
       request,
@@ -48,11 +44,10 @@ impl GameSessionOpening<'_> {
       build,
     } = self;
     let GameSessionReadContext { pool, observer } = context;
-    // Kept apart from the spawn, which the simulation's read takes.
+    // Copied, as the session's read takes the spawn.
     let level_name: String = spawn.level.name.clone();
     let tree: &GameFileSystem = host.get_file_system();
-    // The level and the simulation's read share nothing until the session is put together, so both read on the pool
-    // at once; the simulation's read opens the recording first and then reads its own parts at once.
+    // The level and the session's read share nothing, so both read on the pool in parallel.
     let (read, opened): (XrfResult<GameSessionRead>, XrfResult<(GameLevel, PhysicsWorld)>) = pool.join(
       || GameSessionRead::read(request, Arc::clone(&host), spawn, context),
       || {
@@ -66,8 +61,7 @@ impl GameSessionOpening<'_> {
         Ok((level, physics))
       },
     );
-    // The simulation's read first, so a recording that cannot be written or does not read, or a replay of another
-    // spawn, is the error told.
+    // Checked first, so an unusable recording or a replay of another spawn is the reported error.
     let read: GameSessionRead = read?;
     let (level, physics): (GameLevel, PhysicsWorld) = opened?;
     let session: GameSession = GameSession::open(read, GameSessionParts::of_level(&level, physics, tree, build), pool)?;

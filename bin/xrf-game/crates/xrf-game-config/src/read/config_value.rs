@@ -3,7 +3,7 @@ use std::time::Duration;
 use xrf_ltx::Condlist;
 use xrf_math::glam::{Vec3, Vec4};
 
-/// Config value type, parsed from text as X-Ray parses it.
+/// Type of a config value, parsed from text as X-Ray does.
 pub trait ConfigValue: Sized {
   fn parse(text: &str) -> Result<Self, String>;
 }
@@ -18,7 +18,7 @@ impl ConfigValue for f32 {
 }
 
 impl ConfigValue for u32 {
-  /// Parses a non-negative integer; fractions truncate as `atoi` does, negatives are refused.
+  /// Parses a non-negative integer. A fraction is truncated as `atoi` does, and a negative number is refused.
   fn parse(text: &str) -> Result<Self, String> {
     let number: f32 = f32::parse(text)?;
 
@@ -31,8 +31,9 @@ impl ConfigValue for u32 {
 }
 
 impl ConfigValue for i32 {
-  /// Parses a signed integer, such as an item's `slot` of -1 for none, as `atoi` reads it: the leading digits after a
-  /// sign, so `-1d` is -1 and `2.5` is 2; text with no leading digit is refused.
+  /// Parses a signed integer, such as an item's `slot` of -1 for none, as `atoi` does.
+  ///
+  /// It takes the leading digits after a sign, so `-1d` is -1 and `2.5` is 2. Text without a leading digit is refused.
   fn parse(text: &str) -> Result<Self, String> {
     let trimmed: &str = text.trim();
     let unsigned: &str = trimmed.strip_prefix(['-', '+']).unwrap_or(trimmed);
@@ -49,7 +50,7 @@ impl ConfigValue for i32 {
 }
 
 impl ConfigValue for bool {
-  /// Parses a flag as `CInifile::r_bool` does: `on`, `yes`, `true` or `1` and their opposites, in any case.
+  /// Parses a flag as `CInifile::r_bool` does: `on`, `yes`, `true` or `1`, or their opposites, in any case.
   fn parse(text: &str) -> Result<Self, String> {
     match text.trim().to_ascii_lowercase().as_str() {
       "on" | "yes" | "true" | "1" => Ok(true),
@@ -60,7 +61,7 @@ impl ConfigValue for bool {
 }
 
 impl ConfigValue for String {
-  /// Parses trimmed text; empty text is `None`.
+  /// Parses trimmed text; empty text is an error.
   fn parse(text: &str) -> Result<Self, String> {
     let text: &str = text.trim();
 
@@ -97,8 +98,8 @@ impl ConfigValue for Vec4 {
 }
 
 impl ConfigValue for Duration {
-  /// Parses `hours:minutes:seconds` since midnight, as `CALifeTimeManager` reads `start_time`: hours below 24, minutes
-  /// and seconds below 60.
+  /// Parses a time of day `hours:minutes:seconds` as `CALifeTimeManager` reads `start_time`, with hours below 24 and
+  /// minutes and seconds below 60.
   fn parse(text: &str) -> Result<Self, String> {
     let parts: Vec<u32> = text
       .trim()
@@ -118,7 +119,7 @@ impl ConfigValue for Duration {
 
 impl ConfigValue for Condlist {
   fn parse(text: &str) -> Result<Self, String> {
-    // The condlist's own parser, which an inherent method's name reaches before this trait's.
+    // The inherent `parse` of a condlist takes precedence over this trait's.
     Self::parse(text).map_err(|error| format!("'{text}' is no condlist: {error}"))
   }
 }

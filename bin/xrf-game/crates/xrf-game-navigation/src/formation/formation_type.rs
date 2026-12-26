@@ -3,18 +3,18 @@ use xrf_math::glam::Vec3;
 
 use crate::formation::formation_offset::FormationOffset;
 
-/// Shape a squad's followers keep around their commander, each a table of slot offsets in follower order.
-/// xray16: `xr_patrol` formations.
+/// Formation of a squad's followers around their commander, a table of slot offsets in follower order, from X-Ray's
+/// `xr_patrol`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Archived)]
 pub enum FormationType {
-  /// A file behind the commander, alternating sides, 1.2 m further back each slot.
+  /// File behind the commander on alternating sides, each slot 1.2 m further back.
   #[archived(tag = 0)]
   #[default]
   Back,
 }
 
 impl FormationType {
-  /// Slots of [`Self::Back`]: a little to either side of straight behind, 1.2 m apart.
+  /// Slots of [`Self::Back`], a little to either side of straight behind.
   const BACK: [FormationOffset; 6] = [
     FormationOffset {
       direction: Vec3::new(0.3, 0.0, -1.0),
@@ -42,14 +42,14 @@ impl FormationType {
     },
   ];
 
-  /// Returns its slot offsets in follower order.
+  /// Returns the slot offsets in follower order.
   pub fn get_offsets(self) -> &'static [FormationOffset] {
     match self {
       Self::Back => &Self::BACK,
     }
   }
 
-  /// Returns the offset of slot `index`; `None` past the last slot.
+  /// Returns the offset of slot `index`, or `None` past the last slot.
   pub fn get_offset(self, index: u8) -> Option<&'static FormationOffset> {
     self.get_offsets().get(usize::from(index))
   }

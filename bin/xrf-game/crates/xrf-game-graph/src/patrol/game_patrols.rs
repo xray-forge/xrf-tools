@@ -3,7 +3,7 @@ use xrf_spawn::SpawnPatrolsChunk;
 
 use crate::patrol::game_patrol::GamePatrol;
 
-/// Spawn patrol paths by name (`CPatrolPathStorage`), such as story squad spawn points
+/// Patrol paths of the spawn by name (`CPatrolPathStorage`), such as the spawn points of story squads
 /// (`patrol(spawn_point):point(0)`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GamePatrols {
@@ -22,7 +22,7 @@ impl GamePatrols {
     }
   }
 
-  /// Returns the patrol count.
+  /// Returns the number of patrols.
   pub fn len(&self) -> usize {
     self.patrols.len()
   }
@@ -31,12 +31,12 @@ impl GamePatrols {
     self.patrols.is_empty()
   }
 
-  /// Returns patrol `name`; `None` when missing.
+  /// Returns patrol `name`, if it exists.
   pub fn get(&self, name: &str) -> Option<&GamePatrol> {
     self.patrols.get(name)
   }
 
-  /// Iterates the patrols with their names in name order.
+  /// Iterates over the patrols with their names, in name order.
   pub fn iter(&self) -> impl Iterator<Item = (&str, &GamePatrol)> {
     self.patrols.iter().map(|(name, patrol)| (name.as_str(), patrol))
   }

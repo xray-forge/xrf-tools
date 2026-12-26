@@ -1,4 +1,4 @@
-//! Throws bodies by the hits they take: the actor by X-Ray's rules, other creatures by how hard they are struck.
+//! Throws bodies by the hits they take.
 
 use xrf_collections::OrderedMap;
 use xrf_game_contract::{Hit, HitKind};
@@ -16,13 +16,10 @@ use crate::tests::fixture_bodies::FallScene;
 use crate::tests::fixture_levels::floor;
 use crate::tests::fixtures::{objects, player_id};
 
-/// Kilograms of every body here.
 const MASS: f32 = 80.0;
 
-/// The velocity every body goes at before it is struck.
 const GOING: Vec3 = Vec3::new(1.0, 0.0, 2.0);
 
-/// Creates a hit of `kind` along `+x` with `impulse`.
 fn hit(kind: HitKind, impulse: f32) -> Hit {
   Hit {
     target: player_id(),
@@ -37,13 +34,11 @@ fn hit(kind: HitKind, impulse: f32) -> Hit {
   }
 }
 
-/// The actor's launch by a hit giving it `speed` along `+x`: up for 0.3 s in the air besides.
+/// The hit also lifts the actor enough for 0.3 s in the air.
 fn thrown(speed: f32) -> Vec3 {
   Vec3::new(speed, -PhysicsWorld::GRAVITY.y * 0.15, 0.0)
 }
 
-/// A scene of the player with `health`, moved in `mode`; walking by keys it has a body, off the ground for `air_time`.
-/// It wears a ragdoll only when `is_falling`, so it falls where the rules knock it down.
 fn scene(mode: MovementMode, health: f32, air_time: f32, is_falling: bool) -> FallScene {
   let id: ObjectId = player_id();
   let mut scene: FallScene = FallScene::new(floor(), objects());
@@ -72,7 +67,6 @@ fn scene(mode: MovementMode, health: f32, air_time: f32, is_falling: bool) -> Fa
   scene
 }
 
-/// Knocks `scene` back by `hits`.
 fn knock_back(scene: &mut FallScene, hits: &[Hit]) {
   Knockback::step(KnockbackContext {
     hits,
@@ -88,7 +82,6 @@ fn knock_back(scene: &mut FallScene, hits: &[Hit]) {
   .expect("knocked back");
 }
 
-/// Returns the mover of a [`scene`] whose creature never falls, after `hits`.
 fn strike(mode: MovementMode, health: f32, air_time: f32, hits: &[Hit]) -> Mover {
   let mut scene: FallScene = scene(mode, health, air_time, false);
 
@@ -97,7 +90,6 @@ fn strike(mode: MovementMode, health: f32, air_time: f32, hits: &[Hit]) -> Mover
   scene.movers.get(player_id()).expect("the mover").clone()
 }
 
-/// How fast the whole of the player's body goes; `None` for one on its feet.
 fn find_fall(scene: &FallScene) -> Option<Vec3> {
   let down: &Knockdown = scene.knockdowns.get(player_id())?;
 
@@ -115,13 +107,11 @@ fn find_fall(scene: &FallScene) -> Option<Vec3> {
 fn stops_the_actor_on_the_ground_and_throws_it_by_wounds_and_explosions_alone() {
   for (kind, air_time, velocity, launch) in [
     (HitKind::Wound, 0.0, Vec3::ZERO, Some(thrown(2.0))),
-    // An explosion adds to how it goes.
     (HitKind::Explosion, 0.0, GOING, Some(thrown(2.0))),
     (HitKind::Strike, 0.0, Vec3::ZERO, None),
     (HitKind::Burn, 0.0, Vec3::ZERO, None),
     (HitKind::FireWound, 0.0, GOING, None),
     (HitKind::Radiation, 0.0, GOING, None),
-    // In the air nothing stops it, and a wound lifts it no more.
     (HitKind::Wound, 0.5, GOING, Some(Vec3::X * 2.0)),
     (HitKind::Strike, 0.5, GOING, None),
   ] {

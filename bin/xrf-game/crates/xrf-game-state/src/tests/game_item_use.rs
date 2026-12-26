@@ -27,7 +27,6 @@ use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 
-/// The medkit's section.
 const MEDKIT: &str = "medkit";
 
 const DEFINITIONS: &str = "\
@@ -47,8 +46,7 @@ changes.2.attribute = power
 changes.2.amount = 0.2
 ";
 
-/// The fixture's game whose player, at half health and half stamina, holds a medkit of one use giving 0.3 health and
-/// 0.2 stamina.
+/// The player is at half health and half stamina; the medkit's one use gives 0.3 health and 0.2 stamina.
 fn holding_a_medkit() -> (GameState, ObjectId) {
   let mut game: GameState = state();
   let definitions: GameDefinitions = read_definitions(&format!("{STALKER_DEFINITIONS}{DEFINITIONS}"));
@@ -145,7 +143,7 @@ fn a_use_is_refused_at_once_for_a_dead_owner_and_dropped_for_an_item_gone_by_its
     LoopOutcome::Refused(GameError::Inventory(InventoryRefusal::CannotUse))
   );
 
-  // Queued, then released before its tick: the tick checks again and makes nothing.
+  // Released after it was queued, so the tick's second check makes nothing.
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
     let (mut game, medkit) = holding_a_medkit();
 
@@ -216,8 +214,7 @@ fn a_stalker_no_controller_drives_uses_an_item_too() {
   assert!(stepper.get_state().world.stores.requests.is_empty());
 }
 
-/// A script asks after every system taking requests has stepped, so what it asks waits in the saved state for the next
-/// tick.
+/// The requests wait in the saved state.
 #[test]
 fn requests_a_script_makes_after_their_systems_stepped_are_made_next_tick() {
   let ask = |medkit: ObjectId| CreatureRequests {
@@ -268,8 +265,7 @@ fn requests_a_script_makes_after_their_systems_stepped_are_made_next_tick() {
 fn a_quick_slot_uses_the_medkit_it_names_at_the_next_tick_and_is_refused_once_none_is_left() {
   let (mut stepper, medkit): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
     let (mut game, medkit) = holding_a_medkit();
-    // The fixture's player is offline, so its medkit stands nowhere until placed as coming online places it: a quick
-    // slot finds only what is on the belt or in the ruck.
+    // The player is offline, so its medkit has no place yet; a quick slot finds only items on the belt or in the ruck.
     let (mut inventory, objects) = edit_inventory(&mut game);
 
     assert_eq!(inventory.place_held(objects, player_id()), 1);

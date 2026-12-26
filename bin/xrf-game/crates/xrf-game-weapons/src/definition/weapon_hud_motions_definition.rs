@@ -3,12 +3,12 @@ use xrf_game_definition::Definition;
 use crate::definition::hud_motion_definition::HudMotionDefinition;
 use crate::definition::weapon_hud_motion::WeaponHudMotion;
 
-/// The motions the hands and a weapon play, each where the weapon does what it is for.
+/// Motions of the hands and a weapon. Each is played where the weapon has that action.
 #[derive(Clone, Debug, Default, Definition, PartialEq)]
 pub struct WeaponHudMotionsDefinition {
-  /// Drawing it.
+  /// Drawing the weapon.
   pub draw: Option<HudMotionDefinition>,
-  /// Drawing it with nothing loaded; `draw` where left out.
+  /// Drawing the weapon empty. Defaults to `draw`.
   pub draw_empty: Option<HudMotionDefinition>,
   /// Drawing a double barrel with no round loaded.
   pub draw_0: Option<HudMotionDefinition>,
@@ -16,9 +16,9 @@ pub struct WeaponHudMotionsDefinition {
   pub draw_1: Option<HudMotionDefinition>,
   /// Drawing a double barrel with both rounds loaded.
   pub draw_2: Option<HudMotionDefinition>,
-  /// Putting it away.
+  /// Putting the weapon away.
   pub holster: Option<HudMotionDefinition>,
-  /// Putting it away with nothing loaded; `holster` where left out.
+  /// Putting the weapon away empty. Defaults to `holster`.
   pub holster_empty: Option<HudMotionDefinition>,
   /// Putting a double barrel away with no round loaded.
   pub holster_0: Option<HudMotionDefinition>,
@@ -26,9 +26,9 @@ pub struct WeaponHudMotionsDefinition {
   pub holster_1: Option<HudMotionDefinition>,
   /// Putting a double barrel away with both rounds loaded.
   pub holster_2: Option<HudMotionDefinition>,
-  /// Holding it still.
+  /// Holding the weapon still.
   pub idle: Option<HudMotionDefinition>,
-  /// Holding it still with nothing loaded; `idle` where left out.
+  /// Holding the weapon still while empty. Defaults to `idle`.
   pub idle_empty: Option<HudMotionDefinition>,
   /// Holding a double barrel still with no round loaded.
   pub idle_0: Option<HudMotionDefinition>,
@@ -36,31 +36,31 @@ pub struct WeaponHudMotionsDefinition {
   pub idle_1: Option<HudMotionDefinition>,
   /// Holding a double barrel still with both rounds loaded.
   pub idle_2: Option<HudMotionDefinition>,
-  /// Holding it to the eye.
+  /// Aiming the weapon.
   pub aim: Option<HudMotionDefinition>,
-  /// Holding it to the eye with nothing loaded; `aim` where left out.
+  /// Aiming the weapon while empty. Defaults to `aim`.
   pub aim_empty: Option<HudMotionDefinition>,
-  /// Holding a double barrel to the eye with no round loaded.
+  /// Aiming a double barrel with no round loaded.
   pub aim_0: Option<HudMotionDefinition>,
-  /// Holding a double barrel to the eye with one round loaded.
+  /// Aiming a double barrel with one round loaded.
   pub aim_1: Option<HudMotionDefinition>,
-  /// Holding a double barrel to the eye with both rounds loaded.
+  /// Aiming a double barrel with both rounds loaded.
   pub aim_2: Option<HudMotionDefinition>,
-  /// Raising it to the eye; without one it is raised at once.
+  /// Raising the weapon to the eye. Without this motion it is raised at once.
   pub aim_start: Option<HudMotionDefinition>,
-  /// Raising it to the eye with nothing loaded; `aim_start` where left out.
+  /// Raising the weapon to the eye while empty. Defaults to `aim_start`.
   pub aim_start_empty: Option<HudMotionDefinition>,
-  /// Lowering it from the eye; without one it is lowered at once.
+  /// Lowering the weapon from the eye. Without this motion it is lowered at once.
   pub aim_end: Option<HudMotionDefinition>,
-  /// Lowering it from the eye with nothing loaded; `aim_end` where left out.
+  /// Lowering the weapon from the eye while empty. Defaults to `aim_end`.
   pub aim_end_empty: Option<HudMotionDefinition>,
   /// Firing.
   pub shot: Option<HudMotionDefinition>,
-  /// Firing while aimed; `shot` where left out.
+  /// Firing while aiming. Defaults to `shot`.
   pub shot_aimed: Option<HudMotionDefinition>,
-  /// Firing the last round; as any other shot where left out.
+  /// Firing the last round. Defaults to the motion of any other shot.
   pub last_shot: Option<HudMotionDefinition>,
-  /// Firing the last round while aimed; `last_shot` where left out.
+  /// Firing the last round while aiming. Defaults to `last_shot`.
   pub last_shot_aimed: Option<HudMotionDefinition>,
   /// Firing a double barrel with one round loaded.
   pub shot_1: Option<HudMotionDefinition>,
@@ -68,25 +68,25 @@ pub struct WeaponHudMotionsDefinition {
   pub shot_2: Option<HudMotionDefinition>,
   /// Reloading.
   pub reload: Option<HudMotionDefinition>,
-  /// Reloading with nothing loaded; `reload` where left out.
+  /// Reloading while empty. Defaults to `reload`.
   pub reload_empty: Option<HudMotionDefinition>,
-  /// Clearing a jam; a whole reload where left out.
+  /// Clearing a jam. Without this motion a jam takes a whole reload.
   pub reload_jammed: Option<HudMotionDefinition>,
   /// Loading one barrel of a double barrel.
   pub reload_1: Option<HudMotionDefinition>,
   /// Loading both barrels of a double barrel.
   pub reload_2: Option<HudMotionDefinition>,
-  /// Switching the fire mode; without one it is switched at once.
+  /// Switching the fire mode. Without this motion it is switched at once.
   pub switch_mode: Option<HudMotionDefinition>,
-  /// Switching the fire mode with nothing loaded; `switch_mode` where left out.
+  /// Switching the fire mode while empty. Defaults to `switch_mode`.
   pub switch_mode_empty: Option<HudMotionDefinition>,
-  /// Opening a shotgun loaded a round at a time.
+  /// Opening a shotgun that loads one round at a time.
   pub open: Option<HudMotionDefinition>,
-  /// Loading one round of such a shotgun.
+  /// Loading one round of a shotgun that loads one round at a time.
   pub add_cartridge: Option<HudMotionDefinition>,
-  /// Closing such a shotgun.
+  /// Closing a shotgun that loads one round at a time.
   pub close: Option<HudMotionDefinition>,
-  /// Closing one that was opened empty; `close` where left out.
+  /// Closing a shotgun that was opened empty. Defaults to `close`.
   pub close_empty: Option<HudMotionDefinition>,
 }
 

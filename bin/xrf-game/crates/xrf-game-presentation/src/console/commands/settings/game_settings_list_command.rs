@@ -6,15 +6,14 @@ use crate::console::commands::settings::game_settings_commands::GameSettingsComm
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// What `settings list` takes: part of the names to list, every setting with none.
+/// Arguments of `settings list`.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameSettingsListArguments {
   /// Part of a setting's dotted path; every setting with none
   pub(crate) part: Option<String>,
 }
 
-/// `settings list [part]`: lists the settings, the console's variables, whose dotted path holds part, each with its
-/// value.
+/// `settings list [part]`: lists the settings whose dotted path contains `part`, with their values.
 pub(crate) struct GameSettingsListCommand;
 
 impl CommandDeclaration for GameSettingsListCommand {

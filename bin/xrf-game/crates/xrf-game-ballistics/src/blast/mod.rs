@@ -1,4 +1,4 @@
-//! Blasts: what an explosion's wave does to the bodies it reaches.
+//! Blast waves of explosions and their hits on bodies.
 
 pub(crate) mod blast;
 pub(crate) mod blast_config;

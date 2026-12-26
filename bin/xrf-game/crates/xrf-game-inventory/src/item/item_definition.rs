@@ -9,64 +9,62 @@ use crate::item::item_gear::ItemGear;
 use crate::item::item_picture::ItemPicture;
 use crate::item::item_usage::ItemUsage;
 
-/// An inventory item: what it weighs and costs, where it is held, what it gives its wearer, how it is used up and how
-/// it is shown. How a weapon fires is its weapon definition's, and what an outfit or helmet protects from its armour
-/// definition's.
+/// Inventory item: its weight, price, place, effect on its wearer, use and picture. The weapon definition says how a
+/// weapon fires, and the armour definition what an outfit or helmet protects from.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = ItemKind)]
 pub struct ItemDefinition {
-  /// The class of the objects made of it, by its X-Ray name.
+  /// Class of the objects made from the item, by its X-Ray name.
   pub class: ItemClass,
-  /// The sort of item lists show it among.
+  /// Category that lists show the item in.
   #[field(default = "other")]
   pub category: ItemCategory,
-  /// The string its name is translated from; without it, it is shown by its definition's name.
+  /// String id of the translated name. Without it, the item is shown by the name of its definition.
   pub name: Option<String>,
-  /// The string its description is translated from.
+  /// String id of the translated description.
   pub description: Option<String>,
-  /// Whether lists of every item offer it, which a template others are made from and a variant of another item are
-  /// left out of.
+  /// Whether lists of every item offer it. A template for other items or a variant of another item is not offered.
   #[field(default = true)]
   pub is_listed: bool,
-  /// The model it stands in, under `meshes`.
+  /// Model of the item, under `meshes`.
   pub visual: Option<String>,
-  /// What it weighs, an ammo box at full.
+  /// Weight of the item. An ammo box is weighed full.
   #[field(min = 0, unit = "kilograms")]
   pub weight: f32,
-  /// Its price before a trader's own terms.
+  /// Price before a trader's own terms.
   pub cost: u32,
-  /// The one slot it fits: 1 knife, 2 pistol, 3 rifle, 4 grenade, 5 binoculars, 6 bolt, 7 outfit, 8 PDA, 9 detector,
-  /// 10 torch, 11 artefact, 12 helmet, 13 backpack. Without it, it fits none.
+  /// Slot the item fits: 1 knife, 2 pistol, 3 rifle, 4 grenade, 5 binoculars, 6 bolt, 7 outfit, 8 PDA, 9 detector, 10
+  /// torch, 11 artefact, 12 helmet, 13 backpack. Without it, the item fits no slot.
   #[field(min = 1)]
   pub slot: Option<u8>,
-  /// Whether it may hang on the belt.
+  /// Whether the item may hang on the belt.
   #[field(default = false)]
   pub is_belt: bool,
-  /// Whether one taken goes to the ruck, rather than first to its slot or the belt.
+  /// Whether a taken item goes to the ruck, rather than first to its slot or the belt.
   #[field(default = true)]
   pub is_ruck_default: bool,
-  /// Whether an owner may take it.
+  /// Whether an owner may take the item.
   #[field(default = true)]
   pub can_take: bool,
-  /// Whether it may be sold.
+  /// Whether the item may be sold.
   #[field(default = true)]
   pub can_trade: bool,
-  /// Whether a quest needs it, so its owner never drops it.
+  /// Whether a quest needs the item, so its owner never drops it.
   #[field(default = false)]
   pub is_quest: bool,
-  /// Rounds in a full box, for ammo alone.
+  /// Rounds in a full box, for ammo only.
   #[field(min = 1)]
   pub box_size: Option<u16>,
-  /// What it gives and leaves room for while worn or on the belt.
+  /// Effect on its owner while worn or on the belt, and the room an outfit leaves.
   pub gear: ItemGear,
-  /// How its owner uses it up; without it, it is not for using.
+  /// Use of the item. Without it, the item cannot be used.
   pub usage: Option<ItemUsage>,
-  /// How the inventory shows it; without it, no list of items does.
+  /// Picture in the inventory. Without it, no list of items shows the item.
   pub picture: Option<ItemPicture>,
 }
 
 impl ItemDefinition {
-  /// An item of `class` weighing and costing nothing, everything else as a definition that leaves it out has it.
+  /// Creates an item of `class` without weight or price. Every other field has the default of a definition.
   pub fn new(class: ClsId) -> Self {
     Self {
       class: ItemClass::new(class),

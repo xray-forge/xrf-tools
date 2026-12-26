@@ -2,9 +2,10 @@ use xrf_game_archive::Archived;
 
 use crate::stamina::worn_power_loss::WornPowerLoss;
 
-/// What a creature carries and wears, as its inventory tells it each tick: the carried weight in kilograms, the carry
-/// limit (`CActor::MaxCarryWeight`), the weight the outfit, backpack and belt artefacts add to both limits
-/// (`get_additional_weight`), and the worn items' power loss.
+/// Weight and equipment of a creature in a tick. Weights are in kilograms.
+///
+/// The extra weight of the outfit, backpack and belt artefacts (`get_additional_weight`) adds to the carry limit
+/// (`CActor::MaxCarryWeight`) and to the walk limit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct StaminaLoad {
   pub carried: f32,
@@ -14,7 +15,7 @@ pub struct StaminaLoad {
 }
 
 impl StaminaLoad {
-  /// Returns the carried share of the carry limit, past 1 when overloaded; 0 with no limit.
+  /// Returns the carried share of the carry limit, above 1 past the limit, or 0 without a limit.
   pub fn get_share(&self) -> f32 {
     if self.max_carry > 0.0 {
       self.carried / self.max_carry

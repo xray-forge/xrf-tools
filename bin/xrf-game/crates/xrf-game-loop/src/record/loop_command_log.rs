@@ -4,9 +4,10 @@ use xrf_error::{XrfError, XrfResult};
 use crate::record::loop_logged_command::LoopLoggedCommand;
 use crate::record::loop_logged_source::LoopLoggedSource;
 
-/// A session's commands with the ticks that took them, in order. Since steps read no clock, the start state plus this
-/// log determines the outcome, and replaying it reaches the same state. The log ends at the first tick it says nothing
-/// about; sessions can run long after the last command.
+/// Commands of a session with the ticks that took them, in order.
+///
+/// Steps read no clock, so replaying the log from the same start state reaches the same result. The log ends at the
+/// first tick it holds nothing about, which can be long after the last command.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LoopCommandLog<C> {
   commands: VecDeque<LoopLoggedCommand<C>>,
@@ -23,7 +24,7 @@ impl<C> Default for LoopCommandLog<C> {
 }
 
 impl<C> LoopCommandLog<C> {
-  /// Records that `tick` took `command`, after all earlier commands; the log then ends after that tick at least.
+  /// Records that `tick` took `command` and moves the log's end past that tick.
   ///
   /// # Errors
   ///
@@ -32,8 +33,7 @@ impl<C> LoopCommandLog<C> {
     self.push_source(tick, LoopLoggedSource::Logged(command))
   }
 
-  /// Records that `tick` took a command the log does not hold, as `push` does: its replay asks for it by `name` once
-  /// the tick is due.
+  /// Records that `tick` took a command too large for the log, which the replay requests by `name` at that tick.
   ///
   /// # Errors
   ///
@@ -58,12 +58,12 @@ impl<C> LoopCommandLog<C> {
     Ok(())
   }
 
-  /// Ends the log at `tick`, where its session stopped, unless it already holds a command at or after it.
+  /// Ends the log at `tick`, where its session stopped, unless it already ends later.
   pub fn end_at(&mut self, tick: u64) {
     self.end = self.end.max(tick);
   }
 
-  /// Returns the first tick the log says nothing about.
+  /// Returns the first tick the log holds nothing about.
   pub fn get_end(&self) -> u64 {
     self.end
   }
@@ -77,13 +77,12 @@ impl<C> LoopCommandLog<C> {
     self.commands.is_empty()
   }
 
-  /// Returns the tick of the first command not yet taken, logged or awaited; `None` once all were.
+  /// Returns the tick of the first command left, logged or awaited; `None` when none is left.
   pub fn get_first_tick(&self) -> Option<u64> {
     self.commands.front().map(|command| command.tick)
   }
 
-  /// Takes the commands for `tick` in order, plus any untaken ones from earlier ticks, up to one the log does not hold
-  /// (`take_awaited`).
+  /// Takes the logged commands up to `tick` in order, stopping at an awaited one (`take_awaited`).
   pub fn take_at(&mut self, tick: u64) -> impl Iterator<Item = C> + '_ {
     std::iter::from_fn(move || {
       let next: LoopLoggedCommand<C> = self
@@ -97,7 +96,7 @@ impl<C> LoopCommandLog<C> {
     })
   }
 
-  /// Takes the name of the next command when `tick` takes it and the log does not hold it; `None` otherwise.
+  /// Takes the name of the next command when it is awaited and due by `tick`; `None` otherwise.
   pub fn take_awaited(&mut self, tick: u64) -> Option<String> {
     let next: LoopLoggedCommand<C> = self
       .commands

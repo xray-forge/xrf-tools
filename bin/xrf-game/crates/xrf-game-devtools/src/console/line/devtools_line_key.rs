@@ -1,5 +1,5 @@
-/// A key press that acts on the console line rather than typing into it. The presses are taken out of a build's input
-/// before any field is drawn, in the order pressed, and acted on once the line holds what was typed beside them.
+/// Key press that acts on the console line instead of typing into it. The presses are taken from a build's input before
+/// any field is drawn, and applied in order once the line holds the text typed in the same build.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum DevtoolsLineKey {
   /// Enter: runs the line as it stands.
@@ -33,7 +33,7 @@ impl DevtoolsLineKey {
     taken
   }
 
-  /// Returns the press `event` is; `None` for a release, another key, or one held with Control.
+  /// Returns the press that `event` makes; `None` for a release, another key, or one held with Control.
   fn find(event: &egui::Event) -> Option<Self> {
     let egui::Event::Key {
       key,

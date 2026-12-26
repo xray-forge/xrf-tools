@@ -5,12 +5,12 @@ use crate::perception::creature_perception_kind::CreaturePerceptionKind;
 use crate::perception::hearing::creature_hearing::CreatureHearing;
 use crate::perception::memory_capacity::MemoryCapacity;
 
-/// What creatures of a sort notice, and how much of it they remember.
+/// Senses and memory of creatures of a sort.
 #[derive(Clone, Debug, Default, Definition, PartialEq, Serialize)]
 #[definition(kind = CreaturePerceptionKind)]
 pub struct CreaturePerceptionDefinition {
-  /// How much it remembers.
+  /// Limits of the creature's memory.
   pub memory: MemoryCapacity,
-  /// What it makes of the sounds reaching it.
+  /// Hearing of the creature.
   pub hearing: CreatureHearing,
 }

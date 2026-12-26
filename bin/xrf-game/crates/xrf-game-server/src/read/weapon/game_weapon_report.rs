@@ -1,19 +1,18 @@
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
 use xrf_game_weapons::WeaponMotionPlay;
 
-/// The player's drawn firearm as `weapon` reads it: what it does and its motion as the frame holds them, its rounds as
-/// the HUD's model counts them, and the recoil playing, which only this read shows.
+/// Drawn firearm of the player, as `weapon` shows it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameWeaponReport {
   pub(crate) hand: GameHandFrame,
   pub(crate) weapon: GameWeaponModel,
-  /// Radians the weapon's recoil climbed and swung the view, zero with none playing.
+  /// Vertical and horizontal recoil of the view in radians, zero when none plays.
   pub(crate) recoil: (f32, f32),
 }
 
 impl GameWeaponReport {
-  /// Names a fire mode by its queue as X-Ray's HUD does: `A` for automatic (a queue of -1),
-  /// else the shots a pull fires.
+  /// Formats a fire mode by its queue, as X-Ray's HUD does: `A` for automatic (a negative queue), else the shots per
+  /// pull.
   pub fn format_fire_mode(queue: i8) -> String {
     if queue < 0 {
       String::from("A")
@@ -22,7 +21,7 @@ impl GameWeaponReport {
     }
   }
 
-  /// Lines of the firearm: what it is and does, its motion, its rounds as the HUD reads them, then any recoil playing.
+  /// Describes the firearm: its state, motion, rounds, ammo, dispersion and any recoil.
   pub(crate) fn describe(&self) -> Vec<String> {
     let GameHandFrame { hand, now, dispersion } = &self.hand;
     let weapon: &GameWeaponModel = &self.weapon;

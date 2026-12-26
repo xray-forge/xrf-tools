@@ -10,23 +10,19 @@ use crate::state::loop_state::LoopState;
 use crate::state::loop_system::LoopSystem;
 use crate::timing::loop_span::LoopSpan;
 
-/// System whose commands and step defer notes, keeping every note handed back and what it had when it last stepped.
 #[derive(Debug, Default)]
 struct TestNotes {
-  /// Note its step defers, if any.
   note: Option<&'static str>,
   seen: Vec<&'static str>,
   seen_when_stepped: Vec<&'static str>,
 }
 
-/// Names a system of [`TestNotesState`].
 #[derive(Clone, Copy, Debug)]
 enum TestNotesSystem {
   First,
   Second,
 }
 
-/// Composition root of two note systems, deferring their notes until the loop asks it to hand them on.
 #[derive(Debug, Default)]
 struct TestNotesState {
   deferred: Vec<&'static str>,
@@ -121,7 +117,7 @@ fn hands_what_a_command_and_an_earlier_system_deferred_to_a_later_system_within_
 
   let state: &TestNotesState = stepper.get_state();
 
-  // The first system stepped with the command handed on; the second with the first's step too.
+  // The first system saw the command's note when it stepped, the second also the first system's.
   assert_eq!(state.first.seen_when_stepped, ["commanded"]);
   assert_eq!(state.second.seen_when_stepped, ["commanded", "stepped"]);
   assert_eq!(state.second.seen, ["commanded", "stepped"]);

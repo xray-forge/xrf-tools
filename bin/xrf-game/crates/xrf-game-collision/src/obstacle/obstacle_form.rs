@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-/// What an object stands as for the player to collide with, by what its form is read from, so a change of it is seen.
+/// Form of an obstacle, named by its source so that a change is noticed.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ObstacleForm {
-  /// A prop, still in its visual's shell.
+  /// Static prop in the shell of its visual.
   Prop { visual: Arc<str> },
-  /// A living creature, in its section's character form wherever it stands.
+  /// Living creature in the form of its section.
   Creature { section: String },
 }

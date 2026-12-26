@@ -16,25 +16,25 @@ use crate::read::falls::game_creature_fall_state::GameCreatureFallState;
 use crate::read::falls::game_creature_falls_report::GameCreatureFallsReport;
 use crate::read::game_read::GameRead;
 
-/// Creature falls read: every online creature off its feet or worn down by hits counted by what it does, and up to
-/// `rows` of them nearest the player. It walks the two stores once.
+/// Read of the online creatures off their feet or worn down by hits: counts by state, and up to `rows` nearest the
+/// player.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct GameCreatureFallsRead {
   pub rows: usize,
 }
 
 impl GameCreatureFallsRead {
-  /// The panel's read.
+  /// Read of the panel.
   pub const PANEL: Self = Self {
     rows: GameAlifeRead::PANEL.rows,
   };
 
-  /// The drawing's read, whose bodies are looked at from afar.
+  /// Read of the drawn overlay, with the most rows, as its bodies are seen from afar.
   pub const DRAWN: Self = Self {
     rows: GameAlifeRead::MOST_ROWS as usize,
   };
 
-  /// Finds what creature `id` does at `time`; `None` for one on its feet that no hit wore down.
+  /// Finds the state of creature `id` at `time`; `None` for one on its feet and not worn down.
   fn find_state(state: &GameState, id: ObjectId, time: &LoopTime) -> Option<GameCreatureFallState> {
     let GameStores {
       knockdowns, staggers, ..
@@ -62,7 +62,8 @@ impl GameCreatureFallsRead {
     }
   }
 
-  /// Power of the hits that wear creature `id` down at `time`; `None` for one none wore down, or hits never stagger.
+  /// Finds the power of the hits that wore creature `id` down at `time`; `None` when hits never stagger it or none
+  /// struck.
   fn find_worn(state: &GameState, id: ObjectId, time: &LoopTime) -> Option<f32> {
     let section: &str = &state.world.objects.get_records().get(id)?.section;
 
@@ -71,12 +72,12 @@ impl GameCreatureFallsRead {
     Some(state.world.stores.staggers.get(id)?.find_worn(time, recovery))
   }
 
-  /// Seconds from tick `since` to `time`.
+  /// Returns the seconds from tick `since` to `time`.
   fn count_seconds(time: &LoopTime, since: u64) -> f32 {
     time.tick.saturating_sub(since) as f32 * time.step.as_secs_f32()
   }
 
-  /// Reads the fall of the creature `near` names at `time`.
+  /// Reads the fall of creature `near` at `time`.
   fn read_fall(state: &GameState, near: GameAlifeNear, time: &LoopTime) -> Option<GameCreatureFall> {
     let GameAlifeNear { id, squared } = near;
     let record: &ObjectRecord = state.world.objects.get_records().get(id)?;
@@ -122,7 +123,7 @@ impl GameCreatureFallsRead {
     Some(fall)
   }
 
-  /// The joints of the ragdoll creature `id` lies `down` as.
+  /// Lists the joints of creature `id`'s ragdoll in the knockdown `down`.
   fn list_joints(state: &GameState, id: ObjectId, down: Option<&Knockdown>) -> Vec<[Vec3; 2]> {
     let Some((ragdoll, down)) = state
       .world
@@ -157,7 +158,7 @@ impl GameRead for GameCreatureFallsRead {
     let GameStores {
       knockdowns, staggers, ..
     } = &state.world.stores;
-    // Without a record of the player nothing is nearer than anything, so ids order the list.
+    // Without a player record every distance is 0, so ids order the list.
     let from: Option<Vec3> = state
       .world
       .objects

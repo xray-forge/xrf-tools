@@ -1,15 +1,15 @@
 use xrf_math::glam::Vec3;
 
-/// The next stretch of a creature's way, and how wide the creature is.
+/// Next stretch of a creature's way, and the creature's radius.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct WayAhead {
-  /// Where the creature stands, then where its way turns and where the stretch ends.
+  /// Place of the creature, then the turns of its way and the end of the stretch.
   pub(crate) points: Vec<Vec3>,
   pub(crate) radius: f32,
 }
 
 impl WayAhead {
-  /// Whether a body of `radius` at `position` leaves `gap` metres or more to the creature all along the way.
+  /// Returns whether a body of `radius` at `position` leaves more than `gap` metres to the creature all along the way.
   pub(crate) fn is_clear_of(&self, position: Vec3, radius: f32, gap: f32) -> bool {
     let reach: f32 = self.radius + radius + gap;
 

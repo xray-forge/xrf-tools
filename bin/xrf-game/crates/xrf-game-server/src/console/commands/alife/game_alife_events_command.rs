@@ -7,7 +7,7 @@ use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 
-/// What `alife events` takes: how many of the newest events to show.
+/// Arguments of `alife events`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameAlifeEventsArguments {
   /// The events to show, newest first; 50 unless given, 200 at most
@@ -15,8 +15,8 @@ pub(crate) struct GameAlifeEventsArguments {
   pub(crate) count: Option<u64>,
 }
 
-/// `alife events [count]`, a verb of the A-Life group: lists the newest events of the history presentation keeps,
-/// within the bridge `events` read's bounds. A read, so a development run's.
+/// `alife events [count]`: lists the newest events of the A-Life history, within the bounds of the bridge `events`
+/// read. Development runs only.
 pub(crate) struct GameAlifeEventsCommand;
 
 impl CommandDeclaration for GameAlifeEventsCommand {

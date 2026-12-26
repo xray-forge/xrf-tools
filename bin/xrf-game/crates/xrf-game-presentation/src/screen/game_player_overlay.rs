@@ -4,8 +4,7 @@ use xrf_game_ui::{UiHud, UiHudView};
 use crate::screen::game_player_ask::GamePlayerAsk;
 use crate::screen::game_player_window::GamePlayerWindow;
 
-/// The player's screens lent to one overlay build: the HUD under the open screen's window, and what the window was
-/// clicked for, which the game takes after the build.
+/// Player's screens of one overlay build: the HUD under the open window, and the window's requests.
 #[derive(Debug, Default)]
 pub struct GamePlayerOverlay {
   pub hud: Option<UiHud>,
@@ -14,8 +13,9 @@ pub struct GamePlayerOverlay {
 }
 
 impl GamePlayerOverlay {
-  /// Paints the screens over `ui`, the HUD's readout above the bottom right corner the host keeps, adding what the
-  /// window was clicked for in each of a build's passes.
+  /// Paints the screens over `ui`, with the HUD's readout above the host's bottom right corner.
+  ///
+  /// It collects the window's requests in each pass of the build.
   pub(crate) fn show(&mut self, ui: &egui::Ui, corners: OverlayCorners) {
     if let Some(hud) = &self.hud {
       UiHudView::show(ui, hud, corners.bottom_right);

@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 
-/// A-Life event kind with its values, written as `kind` plus its own fields beside the event's tick and object.
+/// Kind of an A-Life event, serialized as `kind` with its own fields.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum GameAlifeEventKindReading {
@@ -25,7 +25,7 @@ impl GameAlifeEventKindReading {
     }
   }
 
-  /// Describes the kind briefly, as panel rows and console lines show it: `switched online`.
+  /// Describes the kind, as `switched online`.
   pub fn describe(&self) -> String {
     match self {
       Self::Switched { direction } => format!("switched {direction}"),

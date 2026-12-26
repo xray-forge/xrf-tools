@@ -3,14 +3,15 @@ use xrf_world::{WorldWeatherPlay, WorldWeatherTransition};
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;
 
-/// Weather played on the shown level, owned by presentation and never stepped, recorded or saved: the available names
-/// and the cycle and effect last asked.
+/// Weather of the shown level: the available names and the last requested cycle and effect.
+///
+/// It belongs to presentation and is never stepped, recorded or saved.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct GameWeather {
   names: GameWeatherNames,
-  /// Cycle last asked to play; `None` before the first.
+  /// Last requested cycle; `None` before the first.
   cycle: Option<String>,
-  /// Effect last asked to play; `None` when none was, it was stopped or the cycle changed.
+  /// Last requested effect; `None` when it was stopped, the cycle changed, or none was requested.
   effect: Option<String>,
 }
 
@@ -24,9 +25,7 @@ impl GameWeather {
     }
   }
 
-  /// Plays the level's start cycle in `view` at once when the level is shown: its first offered, the first state cycle
-  /// when a graph or Atmosfear resolves `weathers`, or the game's own where it offers none. When the game has no cycle,
-  /// it plays none and logs it.
+  /// Plays the level's start cycle in `view` at once (`GameWeatherNames::start`), or logs that the game has no cycle.
   pub(crate) fn start(&mut self, view: &dyn GameWeatherView) {
     let Some(start) = self.names.start.clone() else {
       log::warn!("The game has no weather cycle, so the level plays none");
@@ -38,27 +37,28 @@ impl GameWeather {
     self.play(view, &start, WorldWeatherTransition::Cut);
   }
 
-  /// Plays cycle `name` in `view` with `transition`. The caller checks the name (`has_cycle`); the world reads the
-  /// cycle on its workers and logs one that does not read, playing on.
+  /// Plays cycle `name` in `view` with `transition`. The caller must check the name (`has_cycle`).
+  ///
+  /// The world reads the cycle on its workers. It logs one that does not read and keeps the previous one.
   pub fn play(&mut self, view: &dyn GameWeatherView, name: &str, transition: WorldWeatherTransition) {
     view.play_weather(WorldWeatherPlay::Cycle { name: name.to_owned() }, transition);
     self.cycle = Some(name.to_owned());
-    // A new cycle ends the effect playing, as the world's player does.
+    // A new cycle ends the playing effect in the world too.
     self.effect = None;
   }
 
-  /// Plays effect `name` in `view`, or stops the current one for `None`. The caller checks the name (`has_effect`).
+  /// Plays effect `name` in `view`, or stops the current one for `None`. The caller must check the name (`has_effect`).
   pub(crate) fn play_effect(&mut self, view: &dyn GameWeatherView, name: Option<&str>) {
     view.play_weather_effect(name);
     self.effect = name.map(str::to_owned);
   }
 
-  /// Returns the cycle last asked to play.
+  /// Returns the last requested cycle.
   pub fn get_cycle(&self) -> Option<&str> {
     self.cycle.as_deref()
   }
 
-  /// Returns the effect last asked to play.
+  /// Returns the last requested effect.
   pub fn get_effect(&self) -> Option<&str> {
     self.effect.as_deref()
   }
@@ -67,7 +67,8 @@ impl GameWeather {
     &self.names
   }
 
-  /// Returns whether the game has cycle `name`, offered by the level or not, as X-Ray `level.set_weather` accepts any.
+  /// Returns whether the game has cycle `name`, also one the level does not offer, as X-Ray's `level.set_weather`
+  /// accepts any.
   pub(crate) fn has_cycle(&self, name: &str) -> bool {
     self.names.cycles.iter().any(|cycle| cycle == name)
   }

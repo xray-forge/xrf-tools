@@ -8,14 +8,16 @@ use crate::perception::perception_context::PerceptionContext;
 use crate::perception::sense::Sense;
 use crate::perception::stimulus::Stimulus;
 
-/// Turns what reached creatures this tick into what they remember: facts alone, with no judgement of who is an enemy.
-/// It keeps no state; the memories are the world's.
+/// Turns the hits and sounds that reached creatures this tick into memories, without judging who is an enemy.
+///
+/// It keeps no state; the memories are rows of the world.
 pub struct Perception;
 
 impl Perception {
-  /// Forgets what each of the dead remembered, then has each living online creature but the player remember who struck
-  /// it and whom it heard at the tick of `time`, and where they stood. What it heard is worked out whole before any of
-  /// it is remembered.
+  /// Removes the memories of the dead, then stores for every living online creature except the player who hit it and
+  /// whom it heard.
+  ///
+  /// Every sound is evaluated before any is remembered.
   pub fn step(time: &LoopTime, mut context: PerceptionContext<'_>) {
     for creature in context.dead {
       if !context.objects.is_alive(*creature) {
@@ -30,8 +32,10 @@ impl Perception {
     Self::remember_heard(&heard, context.memories);
   }
 
-  /// Has each creature struck remember its striker and the hit's power, whatever health it took. A hit by the creature
-  /// itself, as a fall, or by no creature is not remembered (`CHitMemoryManager::add`); one by a striker dead since is.
+  /// Remembers the attacker and the power of each hit, whatever health it took.
+  ///
+  /// A hit by the creature itself, such as a fall, or by no creature is not remembered (`CHitMemoryManager::add`). A
+  /// hit by an attacker that has died since is.
   fn remember_hits(tick: u64, context: &mut PerceptionContext<'_>) {
     let PerceptionContext {
       definitions,
@@ -74,7 +78,7 @@ impl Perception {
     }
   }
 
-  /// Has `creature` remember `stimulus`, up to `cap` of its sense. A creature remembering none by it gets no row.
+  /// Remembers `stimulus` for `creature`, up to `cap` stimuli of its sense. A cap of zero creates no row.
   pub(crate) fn remember(
     creature: ObjectId,
     stimulus: Stimulus,

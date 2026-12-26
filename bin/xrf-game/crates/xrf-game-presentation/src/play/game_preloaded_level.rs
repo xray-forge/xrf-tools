@@ -11,28 +11,28 @@ use crate::play::game_streamed_level::GameStreamedLevel;
 use crate::render::game_view::GameView;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
-/// A level the view keeps loaded beside the one played, its scene owned until [`Self::unload`]: how urgently it streams
-/// in, the models of what comes online at its arrival read ahead, and whether it stands ready. A level kept loaded is
-/// never drawn, so never reported unasked: the renderer is asked how far its scene has loaded once a frame, the answer
-/// read the next, until it first stands ready.
+/// Level the view keeps loaded beside the played one, owning its scene until [`Self::unload`].
+///
+/// The renderer reports only drawn scenes unasked, so the level's progress is requested once a frame and read the next,
+/// until the level is ready.
 pub(crate) struct GamePreloadedLevel {
-  /// The level's name, as its preload named it.
+  /// Name the level was preloaded by.
   name: String,
   scene: RenderSceneId,
-  /// Whether it was preloaded by hand, so the streaming policy never lets it go.
+  /// Whether it was preloaded by hand, so the streaming policy never unloads it.
   is_pinned: bool,
-  /// The priority last set; `None` before any.
+  /// Priority last set; `None` before any.
   priority: Option<StreamingPriority>,
   arrival: GameArrivalPreload,
   is_ready: bool,
-  /// The renderer's answer still to come; `None` while none was asked.
+  /// Pending answer of the renderer; `None` while none was requested.
   asked: Option<Receiver<Option<RenderLoadReport>>>,
-  /// When it was kept, which its readiness is logged against.
+  /// Time it was preloaded, from which its readiness is logged.
   kept: Instant,
 }
 
 impl GamePreloadedLevel {
-  /// Follows level `name`, kept loaded as `scene`, by hand when `is_pinned`; not ready yet.
+  /// Creates the level `name` loaded as `scene`, not ready yet; `is_pinned` for one preloaded by hand.
   pub(crate) fn new(name: &str, scene: RenderSceneId, is_pinned: bool) -> Self {
     Self {
       name: name.to_owned(),
@@ -46,27 +46,27 @@ impl GamePreloadedLevel {
     }
   }
 
-  /// Returns the level's name, as its preload named it.
+  /// Returns the name the level was preloaded by.
   pub(crate) fn get_name(&self) -> &str {
     &self.name
   }
 
-  /// Returns the scene it is kept loaded as.
+  /// Returns the scene the level is loaded as.
   pub(crate) fn get_scene(&self) -> RenderSceneId {
     self.scene
   }
 
-  /// Returns whether it was preloaded by hand.
+  /// Returns whether the level was preloaded by hand.
   pub(crate) fn is_pinned(&self) -> bool {
     self.is_pinned
   }
 
-  /// Returns whether it is level `name`, named in any case.
+  /// Returns whether the level is called `name`, in any case.
   pub(crate) fn is_named(&self, name: &str) -> bool {
     self.name.eq_ignore_ascii_case(name)
   }
 
-  /// Returns the level and how far it has streamed: loaded once it stood ready.
+  /// Describes the level with its streaming state.
   pub(crate) fn describe(&self) -> GameStreamedLevel {
     GameStreamedLevel {
       name: self.name.clone(),
@@ -77,16 +77,16 @@ impl GamePreloadedLevel {
     }
   }
 
-  /// Streams it in through `view` at `priority` while no viewport shows it, telling the world only of a change.
+  /// Sets the streaming priority of the hidden level in `view`, only when it changed.
   pub(crate) fn set_priority(&mut self, view: &GameView, priority: StreamingPriority) {
     if self.priority.replace(priority) != Some(priority) {
       view.set_level_priority(self.scene, priority);
     }
   }
 
-  /// Follows the level in `view` for the latest frame of `simulation`: the models of its arrival and its readiness.
-  /// While it is the level shown, which streams at the highest priority and is listed as shown, it only forgets the
-  /// arrival's models.
+  /// Follows the level for the latest frame of `simulation`: its arrival's models and its readiness.
+  ///
+  /// Once it is the shown level, it only forgets the arrival's models.
   pub(crate) fn follow(&mut self, view: &GameView, simulation: &GameSimulation, visuals: &GameObjectVisuals) {
     if self.is_named(simulation.get_level()) {
       self.arrival.forget();
@@ -98,13 +98,12 @@ impl GamePreloadedLevel {
     self.follow_readiness(view);
   }
 
-  /// Lets go of its scene in `view`, which the world releases unless it is shown.
+  /// Releases its scene in `view`, which the world drops unless it is shown.
   pub(crate) fn unload(self, view: &GameView) {
     view.unload_level(self.scene);
   }
 
-  /// Reads the renderer's last answer through `view`, asking again while the level has not stood ready, and logs what
-  /// it holds once it does.
+  /// Reads the renderer's last answer and requests another until the level is ready, which it logs.
   fn follow_readiness(&mut self, view: &GameView) {
     if self.is_ready {
       return;

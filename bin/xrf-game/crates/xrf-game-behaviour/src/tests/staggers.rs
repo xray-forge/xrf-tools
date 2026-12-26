@@ -1,4 +1,4 @@
-//! Has hits wear creatures down until they stagger, tick by tick.
+//! Hits that build up until a creature staggers.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -17,10 +17,8 @@ use crate::reaction::stagger_context::StaggerContext;
 use crate::reaction::staggers::Staggers;
 use crate::tests::fixtures::Scene;
 
-/// Every tick is a tenth of a second.
 const STEP: Duration = Duration::from_millis(100);
 
-/// How a stalker and a boar stagger; nothing says a rat does.
 const DEFINITIONS: &str = "\
 [creature_stagger.stalker]\nthreshold = 1\nrecovery = 0.5\n\
 [creature_stagger.stalker.parts]\n1.bones = bip01_head\n1.motion = norm_critical_hit_head_\n\
@@ -28,7 +26,6 @@ const DEFINITIONS: &str = "\
 [creature_stagger.boar]\nthreshold = 0.4\n\
 [creature_stagger.boar.parts]\n1.bones = bip01_head\n1.motion = critical_hit_head_0\n";
 
-/// Reads every stagger of `text`, with the issues.
 fn read(text: &str) -> (BTreeMap<String, Arc<CreatureStaggerDefinition>>, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
     files: vec![DefinitionSource {
@@ -41,7 +38,6 @@ fn read(text: &str) -> (BTreeMap<String, Arc<CreatureStaggerDefinition>>, Vec<St
   (staggers, loader.finish().iter().map(ToString::to_string).collect())
 }
 
-/// Creatures of the perception scene with staggers of their own.
 struct Room {
   scene: Scene,
   definitions: BTreeMap<String, Arc<CreatureStaggerDefinition>>,
@@ -59,8 +55,6 @@ impl Room {
     }
   }
 
-  /// Steps on `tick` over hits of a creature, its bone and power, every creature standing but `fallen`. A motion plays
-  /// for a second.
   fn step(&mut self, tick: u64, hits: &[(u32, Option<&str>, f32)], asked: &[u32], fallen: Option<u32>) {
     let hits: Vec<Hit> = hits
       .iter()

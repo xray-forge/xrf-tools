@@ -1,15 +1,15 @@
 use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerState;
 
-/// What a step of a fall did.
+/// Result of one step of a fall.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct FallStep {
-  /// Engine-space velocity in m/s it goes on at.
+  /// Engine-space velocity in m/s after the step.
   pub(crate) velocity: Vec3,
-  /// Speed downwards in m/s it met whatever stopped it at; zero while rising.
+  /// Downward speed in m/s before the step's move; zero while rising.
   pub(crate) impact: f32,
-  /// Whether ground holds it now.
+  /// Whether ground holds the creature.
   pub(crate) is_landed: bool,
-  /// Where it stands and on what.
+  /// Place and ground of the character after the move.
   pub(crate) after: CharacterControllerState,
 }

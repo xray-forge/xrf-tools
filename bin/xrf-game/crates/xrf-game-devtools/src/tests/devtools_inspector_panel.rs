@@ -5,7 +5,6 @@ use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::inspector::devtools_inspector::DevtoolsInspector;
 use crate::panel::inspector::devtools_inspector_panel::DevtoolsInspectorPanel;
 
-/// Returns the texts `inspector` paints in its own context on a screen tall enough for every section.
 fn paint(inspector: DevtoolsInspector) -> Vec<String> {
   let mut panel: DevtoolsInspectorPanel = DevtoolsInspectorPanel::default();
   let context: egui::Context = egui::Context::default();
@@ -29,7 +28,6 @@ fn paint(inspector: DevtoolsInspector) -> Vec<String> {
     .collect()
 }
 
-/// Creates object lines as the game fills them, one per section.
 fn create_object() -> DevtoolsInspector {
   DevtoolsInspector {
     answer: Some(DevtoolsAnswerAge::Answered {

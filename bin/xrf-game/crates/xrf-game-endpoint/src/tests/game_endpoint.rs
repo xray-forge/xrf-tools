@@ -18,7 +18,6 @@ use crate::game_endpoint::GameEndpoint;
 use crate::game_endpoint_inbox::GameEndpointInbox;
 use crate::game_endpoint_message::GameEndpointMessage;
 
-/// Waker counting its wakes.
 #[derive(Default)]
 struct CountingWake(AtomicU32);
 
@@ -68,7 +67,7 @@ fn reads_each_request_skips_what_is_none_and_says_its_input_ended_waking_the_gam
       GameEndpointMessage::Ended,
     ]
   );
-  // One wake a message handed over, none for a line that held none.
+  // One wake per delivered message, none for a line that held none.
   assert_eq!(wakes.0.load(Ordering::Acquire), 3);
 }
 
@@ -184,7 +183,6 @@ fn stops_reading_and_wakes_nobody_once_the_game_takes_no_more_requests() {
   assert_eq!(wakes.0.load(Ordering::Acquire), 0);
 }
 
-/// Returns a connected loopback stream pair: client and server ends.
 fn connect_pair() -> (TcpStream, TcpStream) {
   let listener: TcpListener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("listening");
   let client: TcpStream = TcpStream::connect(listener.local_addr().expect("an address")).expect("connected");
@@ -204,7 +202,7 @@ fn gives_a_trickled_token_line_one_deadline_and_reads_a_whole_one_alone() {
     "the token and nothing of the line after it"
   );
 
-  // A byte sent every 50 ms would hold a wait timed a read at a time for good; the whole line has one deadline.
+  // A byte every 50 ms would extend a timeout per read forever; the whole line has one deadline.
   let (mut client, mut server) = connect_pair();
   let trickle = thread::spawn(move || {
     for _ in 0..40 {

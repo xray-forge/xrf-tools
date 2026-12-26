@@ -39,12 +39,10 @@ fn press(action: MovementAction, is_pressed: bool) -> TestCommand {
   })
 }
 
-/// Test start camera: two metres up, facing `+z`.
 fn start() -> MovementCamera {
   MovementCamera::looking_at(Vec3::new(0.0, 2.0, 0.0), Vec3::new(0.0, 2.0, 1.0))
 }
 
-/// Creates a walking step's footing at `x`.
 fn footing(x: f32) -> MovementFooting {
   MovementFooting {
     feet: Vec3::new(x, 0.0, 0.0),
@@ -55,7 +53,6 @@ fn footing(x: f32) -> MovementFooting {
   }
 }
 
-/// Walks `movement` forward `ticks` steps in `physics` over the test registry.
 fn walk(movement: &mut TestMover, physics: &mut PhysicsWorld, ticks: usize) {
   let mut objects: ObjectRegistry = objects();
 
@@ -187,7 +184,7 @@ fn moves_with_each_field_of_the_strides_and_the_input() {
         *strides = WalkStrides::default();
         strides.take(Some(&footing(0.5)));
       }),
-      // Back and forth to where they stood: the feet are where they were, a stride's way walked.
+      // Walks back and forth, so the feet are where they were and only the distance changed.
       DigestChange::new("walked", |strides| {
         strides.take(Some(&footing(0.0)));
         strides.take(Some(&footing(0.3)));
@@ -203,7 +200,7 @@ fn moves_with_each_field_of_the_strides_and_the_input() {
           is_pressed: true,
         });
       }),
-      // Pressed and let go: nothing held, a sprint press counted.
+      // Pressed and released, so only the press count changed.
       DigestChange::new("sprint presses", |input| {
         for is_pressed in [true, false] {
           input.apply(MovementInputKind::Action {
@@ -243,8 +240,7 @@ fn tells_every_variant_of_a_mode_pace_and_stance_apart() {
   assert_eq!((modes.len(), paces.len(), stances.len()), (5, 4, 3));
 }
 
-/// Mover and body fields are the crate's, so each reaches the digest through a command or step; the controller's input
-/// and heading join it as the game digests them.
+/// The fields are private, so each changes through a command or a step.
 #[test]
 fn moves_with_each_field_of_the_mover_and_its_controller() {
   let Mover {
@@ -335,8 +331,7 @@ fn moves_with_each_field_of_the_mover_and_its_controller() {
   );
 }
 
-/// A walking actor's id includes its world, so the same walk in two worlds is never `==`, but the digest takes only
-/// whether there is a controller and agrees.
+/// An actor's id names its world, so the walks are never equal, but the digest holds only whether there is an actor.
 #[test]
 fn digests_the_same_walk_in_two_physics_worlds_alike() {
   let walked = || -> TestMover {
@@ -355,8 +350,7 @@ fn digests_the_same_walk_in_two_physics_worlds_alike() {
   assert_eq!(StateHasher::hash_of(&first), StateHasher::hash_of(&second));
 }
 
-/// A world never repeats a controller's number, so the controller a load makes again holds another one; the walk still
-/// digests the same, or a loaded game could never digest as the one saved.
+/// A world never repeats an actor's number, so the one a load creates again has another.
 #[test]
 fn digests_a_controller_made_again_in_its_world_as_the_first() {
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
@@ -380,8 +374,6 @@ fn digests_a_controller_made_again_in_its_world_as_the_first() {
   );
 }
 
-/// A save keeps whether a walk holds a controller, never the engine's number: a walk read back holds it unbound for a
-/// load to make again, every other field whole, digesting as the walk saved.
 #[test]
 fn reads_a_walk_back_whole_holding_its_controller_unbound() {
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
@@ -420,8 +412,6 @@ fn reads_a_walk_back_whole_holding_its_controller_unbound() {
   assert_eq!(StateHasher::hash_of(&read), StateHasher::hash_of(&walk));
 }
 
-/// A load makes again, in its own world, the controller of every body read back holding one, in its saved stance's
-/// shape, stamping no row changed; a body holding none stays without.
 #[test]
 fn makes_again_the_controller_a_load_read_back_unbound() {
   let config: MovementConfig = MovementConfig::default();

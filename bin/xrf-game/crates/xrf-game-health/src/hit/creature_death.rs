@@ -1,7 +1,7 @@
 use xrf_game_objects::ObjectId;
 
-/// A creature whose health a step took to zero or below, as `CEntityAlive::Die` tells its killer: the creature, and the
-/// object and weapon of the tick's last hit on it; neither for one that bled out.
+/// Creature whose health fell to zero or below in a step, as X-Ray's `CEntityAlive::Die` reports it. The object and
+/// weapon are those of the last hit on it in the tick. A creature that bled out has neither.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CreatureDeath {
   pub creature: ObjectId,

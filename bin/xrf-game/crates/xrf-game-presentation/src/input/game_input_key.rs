@@ -2,7 +2,7 @@ use xrf_game_platform::{PlatformMouseButton, PlatformScancode};
 
 use crate::input::game_key_names::GameKeyNames;
 
-/// A key or mouse button an action binds to, as X-Ray binds both by one key code (`xr_level_controller.cpp`).
+/// Key or mouse button bound to an action, both of which X-Ray binds by one key code (`xr_level_controller.cpp`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum GameInputKey {
   Key(PlatformScancode),
@@ -10,8 +10,8 @@ pub(crate) enum GameInputKey {
 }
 
 impl GameInputKey {
-  /// Parses a key name: X-Ray's mouse buttons (`mouse1` left, `mouse2` right, `mouse3` middle, `mouse4` and `mouse5`
-  /// the side buttons), SDL's key names (`Left Shift`) or X-Ray's (`kLSHIFT`).
+  /// Parses an X-Ray mouse button (`mouse1` left, `mouse2` right, `mouse3` middle, `mouse4` and `mouse5` side), an SDL
+  /// key name (`Left Shift`) or an X-Ray one (`kLSHIFT`).
   pub(crate) fn of_name(name: &str) -> Option<Self> {
     let name: &str = name.trim();
     let button: Option<PlatformMouseButton> = match name {

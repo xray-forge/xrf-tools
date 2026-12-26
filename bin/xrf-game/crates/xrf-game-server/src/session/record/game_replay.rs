@@ -23,21 +23,20 @@ use crate::session::record::game_replay_part::GameReplayPart;
 use crate::session::record::game_replay_session::GameReplaySession;
 use crate::session::record::game_replay_verdict::GameReplayVerdictSlot;
 
-/// Recording read back for replay: the session start, a new game or the save it opened from, the commands by tick and
-/// state digests recorded from it, then each load the session took with those recorded after it.
+/// Recording read for a replay: the start of the session, its commands and digests by tick, then each load with what
+/// followed it.
 pub struct GameReplay {
   header: GameRecordingHeader,
-  /// The whole save file the session started from, until the session opening the replay takes it; `None` for a new
-  /// game.
+  /// Save file the session started from, until taken; `None` for a new game.
   saved: Option<Vec<u8>>,
-  /// The part from the session's start to its first load or its end.
+  /// Part from the session's start to its first load or its end.
   first: GameReplayPart,
   loads: Vec<GameRecordedLoad>,
   end: u64,
 }
 
 impl GameReplay {
-  /// Reads the header of the recording in `file`, which says what a replay opens.
+  /// Reads the header of the recording in `file`.
   ///
   /// # Errors
   ///
@@ -52,12 +51,12 @@ impl GameReplay {
   ///
   /// # Errors
   ///
-  /// Returns an error for a header this build cannot replay, an unreadable line, lines out of tick order within a part,
-  /// a digest holding another count of field values than the header names fields, or a load whose save is not Base64.
+  /// Returns an error for a header this build cannot replay, an unreadable line, lines out of tick order in a part, a
+  /// digest with another value count than the header, or a save that is not Base64.
   pub(crate) fn read(file: &Path) -> XrfResult<Self> {
     let mut lines = Self::read_lines(file)?;
     let header: GameRecordingHeader = Self::take_header(file, &mut lines)?;
-    // A recording starts a new game at its first tick, or a save opened there.
+    // Set by a load before the first step, when the session started from a save.
     let mut saved: Option<Vec<u8>> = None;
     let mut first: GameReplayPart = GameReplayPart::default();
     let mut loads: Vec<GameRecordedLoad> = Vec::new();
@@ -65,7 +64,7 @@ impl GameReplay {
 
     for line in lines {
       let is_first: bool = loads.is_empty();
-      // Lines after a load are its part's.
+      // Lines after a load belong to its part.
       let part: &mut GameReplayPart = loads.last_mut().map_or(&mut first, |load| &mut load.after);
 
       match line? {
@@ -107,7 +106,7 @@ impl GameReplay {
             })?;
 
           part.digests.insert(tick, recorded);
-          // A recording cut short has no end line: it ends at its last digest then.
+          // A recording cut short has no end line, so it ends at its last digest.
           end = end.max(tick);
         }
         GameRecordingLine::Load { tick, to, save } => {
@@ -118,7 +117,7 @@ impl GameReplay {
             ))
           })?;
 
-          // A load before the first step opens the session from its save, as a recording from a save starts.
+          // A load before the first step is the save the session started from.
           if is_first && tick == 0 && saved.is_none() && part.commands.is_empty() && part.digests.is_empty() {
             saved = Some(save);
             part.start = to;
@@ -135,7 +134,7 @@ impl GameReplay {
               ..GameReplayPart::default()
             },
           });
-          // The ticks run on from the load's.
+          // The ticks continue from the save's.
           end = to;
         }
         GameRecordingLine::End { tick } => end = end.max(tick),
@@ -166,24 +165,22 @@ impl GameReplay {
     &self.header
   }
 
-  /// Takes the whole save file the session started from, which the session opening the replay loads before the loop
-  /// starts; `None` for a session started as a new game.
+  /// Takes the save file the session started from, which must load before the loop starts; `None` for a new game.
   pub(crate) fn take_saved(&mut self) -> Option<Vec<u8>> {
     self.saved.take()
   }
 
-  /// Returns the tick the session starts at: 0 for a new game, else the tick of the save it opened.
+  /// Returns the start tick of the session: 0 for a new game, else the save's.
   pub(crate) fn get_start(&self) -> u64 {
     self.first.start
   }
 
-  /// Returns the end tick of the recording, in its last part.
+  /// Returns the end tick of the recording, counted in its last part.
   pub fn get_end(&self) -> u64 {
     self.end
   }
 
-  /// Lists the ticks each part steps over: from the tick it starts at to the tick it ends at, the next part's load or
-  /// the recording's end.
+  /// Lists the tick range of each part, from its start to the next load or the recording's end.
   pub(crate) fn list_spans(&self) -> Vec<Range<u64>> {
     let starts = std::iter::once(self.first.start).chain(self.loads.iter().map(|load| load.after.start));
     let ends = self.loads.iter().map(|load| load.tick).chain(std::iter::once(self.end));
@@ -191,15 +188,14 @@ impl GameReplay {
     starts.zip(ends).map(|(start, end)| start..end).collect()
   }
 
-  /// Converts the replay into a loop session that checks each digest on the way and takes each load where it was
-  /// taken, as `codec` loads the save the recording kept, with the verdict its check sets at the end. The loop waits to
-  /// be supplied each level it enters, by name. With `recorder`, the replay is recorded again to its end, and a digest
-  /// that parts from the recording is expected rather than an error.
+  /// Converts the replay into a loop session that checks each digest and repeats each load through `codec`, with the
+  /// verdict set at the end. The loop waits for each level it enters, by name. With `recorder` the replay is recorded
+  /// again, and differing digests are expected.
   ///
   /// # Errors
   ///
-  /// Returns an error for commands out of tick order, or an internal one for a recording from a save whose save no one
-  /// took (`take_saved`), as the replay would not start from it.
+  /// Returns an error for commands out of tick order, or an internal one when the starting save was not taken with
+  /// `take_saved`.
   pub(crate) fn into_session(
     self,
     recorder: Option<GameRecorder>,
@@ -229,7 +225,7 @@ impl GameReplay {
     let check: GameReplayCheck = GameReplayCheck::of_parts(digests, self.end, self.header.fields);
     let verdict: GameReplayVerdictSlot = check.share_verdict();
     let observer: Box<dyn LoopObserver<GameState>> = match recorder {
-      // The replay's end, past its last command, so the recording again holds every command replayed.
+      // The end lies past the last command, so the new recording holds every command.
       Some(recorder) => Box::new((
         check.recorded_again(),
         recorder.ending_at(GameRecorderEnd {
@@ -250,7 +246,7 @@ impl GameReplay {
     })
   }
 
-  /// Returns the loop's log of a part's `commands`, each level one enters awaited by its name.
+  /// Creates the loop's log of a part's `commands`; the loop waits for each level by name.
   ///
   /// # Errors
   ///
@@ -268,9 +264,8 @@ impl GameReplay {
     Ok(log)
   }
 
-  /// Returns the load the replay takes at `tick`: `save`, written at tick `to`, loaded as `codec` does. What the load
-  /// says of the save, an origin of another build or a part read tolerantly, is logged and refuses nothing: the digests
-  /// after it tell whether the replay follows.
+  /// Creates the load at `tick` of `save`, written at tick `to`. Differences of the save's origin and notes of its read
+  /// are only logged, as the later digests show whether the replay still matches.
   fn create_restore(tick: u64, to: u64, save: Vec<u8>, codec: &GameSaveCodec) -> LoopLoggedRestore<GameState> {
     let codec: GameSaveCodec = codec.clone();
 
@@ -292,7 +287,7 @@ impl GameReplay {
     }
   }
 
-  /// Returns the recording lines in `file`, each read lazily.
+  /// Reads the lines of the recording `file` lazily.
   fn read_lines(file: &Path) -> XrfResult<impl Iterator<Item = XrfResult<GameRecordingLine>> + use<>> {
     let name: String = file.display().to_string();
     let reader: BufReader<File> = BufReader::new(
@@ -319,7 +314,7 @@ impl GameReplay {
     )
   }
 
-  /// Takes the first line as the header and checks that this build can replay it.
+  /// Takes the first line as the header, and checks that this build can replay it.
   fn take_header(
     file: &Path,
     lines: &mut impl Iterator<Item = XrfResult<GameRecordingLine>>,

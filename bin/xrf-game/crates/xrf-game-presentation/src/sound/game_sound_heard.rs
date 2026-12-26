@@ -3,23 +3,24 @@ use std::cmp::Ordering;
 use xrf_audio::AudioGains;
 use xrf_world::{WorldSoundReport, WorldSoundVoiceReport};
 
-/// Result of one shown level sound read: the world report joined with the audio side when it answered, or why not.
+/// Result of one read of the shown level's sound.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GameSoundHeard {
-  /// World report joined with the audio side; `None` while the view shows no level.
+  /// World's report joined with the audio's; `None` while the view shows no level.
   pub report: Option<WorldSoundReport>,
-  /// Master and bus mixer gains; `None` when the audio did not answer.
+  /// Mixer gains; `None` when the audio did not answer.
   pub gains: Option<AudioGains>,
-  /// Reason the audio side is missing, a scene not yet taken or no answer; `None` when joined.
+  /// Reason the audio's part is missing: it has not taken the scene, or did not answer. `None` when present.
   pub unheard: Option<String>,
 }
 
 impl GameSoundHeard {
-  /// Text when the view shows no level.
+  /// Text while the view shows no level.
   pub const NO_LEVEL: &'static str = "No level shown: nothing is heard";
 
-  /// Returns at most `most` report voices, loudest first, unheard ones after, ties nearest first then by id, so rows
-  /// stay stable between reads; empty while the view shows no level.
+  /// Returns at most `most` voices, loudest first and unheard ones last; empty while the view shows no level.
+  ///
+  /// Ties are ordered by distance, then by id, so rows stay stable between reads.
   pub fn list_voices(&self, most: usize) -> Vec<&WorldSoundVoiceReport> {
     let mut sorted: Vec<&WorldSoundVoiceReport> = self
       .report
@@ -31,7 +32,7 @@ impl GameSoundHeard {
     sorted
   }
 
-  /// Returns how many report voices `list_voices` leaves out for `most`.
+  /// Returns the number of voices [`Self::list_voices`] leaves out for `most`.
   pub fn count_unlisted(&self, most: usize) -> usize {
     self
       .report
@@ -39,7 +40,7 @@ impl GameSoundHeard {
       .map_or(0, |report| report.voices.len().saturating_sub(most))
   }
 
-  /// Orders voices louder first and heard before unheard, ties nearer first with a 2D sound nearest, then by id.
+  /// Orders heard voices before unheard and louder first, then nearer first with 2D sounds nearest, then by id.
   fn compare_voices(left: &WorldSoundVoiceReport, right: &WorldSoundVoiceReport) -> Ordering {
     let gain = |voice: &WorldSoundVoiceReport| voice.gain.unwrap_or(f32::NEG_INFINITY);
     let distance = |voice: &WorldSoundVoiceReport| voice.distance.unwrap_or(0.0);

@@ -1,4 +1,4 @@
-//! Holds where a ray meets each kind of bone shape, as `CCF_Skeleton` tests them.
+//! Meeting points of a ray with each kind of bone shape, as in X-Ray's `CCF_Skeleton`.
 
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Cylinder, Obb, Sphere, Vector3d};
@@ -7,8 +7,6 @@ use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 use crate::hit_box::body_ray::BodyRay;
 use crate::hit_box::hit_box::HitBox;
 
-/// A shape of `kind` about the bone's origin: a box 1 m across, a sphere 0.5 m wide or a cylinder up `y` 2 m long and
-/// 0.5 m wide.
 fn hit_box(kind: SkeletonBoneShapeKind) -> HitBox {
   HitBox {
     bone: 0,
@@ -79,8 +77,8 @@ fn a_box_turned_and_moved_with_its_bone_is_met_where_it_stands() {
     },
   );
 
-  // Turned an eighth, its edge points back along the way half a diagonal short of its centre, and its faces fall back
-  // from the edge at 45 degrees, so a ray 0.1 m beside the edge meets one 0.1 m further on.
+  // The box is turned by an eighth, so its edge is half a diagonal before its centre and its faces fall back at 45
+  // degrees. A ray 0.1 m beside the edge meets a face 0.1 m further on.
   assert!(
     met.is_some_and(|distance| (distance - (5.0 - 0.5_f32.sqrt() + 0.1)).abs() < 1e-4),
     "{met:?}"
@@ -128,7 +126,7 @@ fn a_ray_meets_a_cylinder_by_its_wall_or_its_cap() {
 
   assert!(wall.is_some_and(|distance| (distance - 1.5).abs() < 1e-5), "{wall:?}");
   assert!(cap.is_some_and(|distance| (distance - 4.0).abs() < 1e-5), "{cap:?}");
-  // Down at 45 degrees from a metre off and a metre above the top, it meets the top cap at its centre, √2 m along.
+  // The ray falls at 45 degrees from a metre off and a metre above, and meets the top cap at its centre, √2 m along.
   assert!(
     slanted.is_some_and(|distance| (distance - 2.0_f32.sqrt()).abs() < 1e-4),
     "{slanted:?}"

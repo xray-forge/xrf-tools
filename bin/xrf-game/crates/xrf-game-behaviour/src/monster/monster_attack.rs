@@ -13,21 +13,21 @@ use crate::monster::monster_jump::MonsterJump;
 use crate::monster::monster_strike::MonsterStrike;
 use crate::monster::strike_hit::StrikeHit;
 
-/// A monster at a tick of its attack: who it is, how it strikes, how it stands, and where its target stands from it.
+/// Monster at one tick of its attack, with its definition, its facing and its target's place.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct MonsterAttack<'a> {
   definition: &'a CreatureAttackDefinition,
   attacker: ObjectId,
   target: ObjectId,
   heading: MovementHeading,
-  /// Metres from its feet to its target's.
+  /// Offset in metres from its feet to its target's.
   offset: Vec3,
-  /// Its target's feet.
+  /// Position of its target's feet.
   goal: Vec3,
 }
 
 impl<'a> MonsterAttack<'a> {
-  /// Metres over its prey's feet a leap goes for, about the root bone X-Ray's goes for.
+  /// Height above the target's feet that a leap aims at, in metres, about that of the root bone X-Ray aims at.
   const LEAP_HEIGHT: f32 = 0.9;
 
   /// Creates the attack of `attacker`, standing at `place`, on `target`, standing at `goal`.
@@ -48,8 +48,10 @@ impl<'a> MonsterAttack<'a> {
     }
   }
 
-  /// Returns the hit it lands, going as `gait` says, at the tick of `time`: in the air once a leap, as it passes its
-  /// target; on its feet once a period, by the first strike of its gait that reaches, each having its turn.
+  /// Returns the hit landed at the tick of `time` by a body in the state `gait`, if any.
+  ///
+  /// In the air it strikes once a leap, as it passes its target. On the ground it strikes once a period, with the first
+  /// strike for its gait that reaches; the search starts one strike later each period.
   pub(crate) fn find_hit(&self, time: &LoopTime, order: &AttackOrder, gait: AttackGait) -> Option<Hit> {
     let hit: &StrikeHit = match gait {
       AttackGait::Helpless => return None,
@@ -77,12 +79,14 @@ impl<'a> MonsterAttack<'a> {
     Some(hit.create(self.attacker, self.heading, self.target))
   }
 
-  /// Returns the change of velocity by which it leaps at its target at the tick of `time`: at most once a period, once
-  /// its last leap is long enough ago, from where its definition lets it and with a free way there.
+  /// Returns the change of velocity for a leap at the target at the tick of `time`, or `None` when it does not leap.
+  ///
+  /// It leaps at most once a period, after the definition's delay since its last leap, from a place the definition
+  /// allows and with a free way to the target.
   ///
   /// # Errors
   ///
-  /// Returns an error when a place is out of the physics world's range.
+  /// Returns an error when a place is outside the physics world's range.
   pub(crate) fn find_leap(
     &self,
     time: &LoopTime,
@@ -104,7 +108,7 @@ impl<'a> MonsterAttack<'a> {
     )
   }
 
-  /// Whether the delay of `jump` passed since the `last` leap.
+  /// Returns whether the delay of `jump` has passed since the `last` leap.
   fn is_rested(time: &LoopTime, last: Option<AttackJump>, jump: &MonsterJump) -> bool {
     last.is_none_or(|last| {
       u128::from(time.tick.saturating_sub(last.tick)) * time.step.as_nanos() >= jump.get_delay().as_nanos()

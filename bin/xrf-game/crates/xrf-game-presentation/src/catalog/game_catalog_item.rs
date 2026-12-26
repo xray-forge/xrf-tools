@@ -1,32 +1,33 @@
 use xrf_icon_renderer::IconRenderConfig;
 use xrf_item::Item;
 
-/// An item as the catalog lists it: what shows it to a person, never what plays it.
+/// Item of the catalog, with everything a screen shows of it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameCatalogItem {
-  /// What it is to whoever shows it: its category, its icon, what fits it.
+  /// Category, icon and fitting addons of the item.
   pub item: Item,
-  /// How its icon is drawn from a model, as its configs say; none where they keep it from being drawn so.
+  /// Drawing of its icon from a model, or `None` when its configs forbid it.
   pub render: Option<IconRenderConfig>,
-  /// The X-Ray name of its class.
+  /// X-Ray name of the item's class.
   pub class: String,
-  /// Its name in the tree's language, else its section.
+  /// Name in the tree's language, or the section when there is none.
   pub name: String,
-  /// Its description in the tree's language, as lines; empty for none.
+  /// Lines of its description in the tree's language; empty for none.
   pub description: Vec<String>,
-  /// Kilograms.
+  /// Weight in kilograms.
   pub weight: f32,
   pub cost: u32,
 }
 
 impl GameCatalogItem {
-  /// The weight and cost in one line, as a row's brief: `2.50 kg, 1200 RU`.
+  /// Returns the weight and cost in one line, as `2.50 kg, 1200 RU`.
   pub fn describe_brief(&self) -> String {
     format!("{:.2} kg, {} RU", self.weight, self.cost)
   }
 
-  /// Splits a string table's text into the lines it shows as: at the engine's literal `\n` and at line breaks, its
-  /// `%c[colour]` tags left out, blank lines dropped.
+  /// Splits a string table's text into lines at the engine's literal `\n` and at line breaks.
+  ///
+  /// `%c[colour]` tags and blank lines are dropped.
   pub(crate) fn split_text(text: &str) -> Vec<String> {
     let mut plain: String = String::with_capacity(text.len());
     let mut rest: &str = text;

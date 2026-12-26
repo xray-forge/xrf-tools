@@ -3,22 +3,21 @@ use std::time::{Duration, Instant};
 use xrf_game_objects::TeleportKind;
 use xrf_renderer_contract::RenderSettleReport;
 
-/// Black over the drawn view across a jump its caller asked to hide, as a long or scripted teleport does: whole from
-/// the frame it is asked until the renderer reports the cut that jump was drawn as settled (`RenderSettleReport`), or
-/// `DEADLINE` passes, then fading back over `FADE`. The drawn frame reads it with its camera (`get_fade`) and the
-/// renderer fades that frame (`CameraFrame::fade`), so the frame drawing the new place is the one blacked out; the main
-/// thread moves it on (`advance`).
+/// Black cover of the drawn view that hides a jump, such as a long or scripted teleport.
 ///
-/// The view's next jump after the ask is its own, drawn as a cut however short, and it waits for that cut by the number
-/// the drawn frame declared it with: an earlier cut settling, reported late, never lifts it over the place before. A
-/// jump left uncovered keeps its own kind and costs its frame. A level shown anew is identified by its scene instead,
-/// as a load's is: the jumps drawn before it is shown are the place left behind's, and its own first frame is a cut.
+/// It is fully black from the request until the renderer reports the jump's cut settled (`RenderSettleReport`), or
+/// until `DEADLINE`, and then fades out over `FADE`. The drawn frame reads the fade with its camera, so the frame that
+/// shows the new place is already black.
+///
+/// The cover takes the view's next jump as its own and draws it as a cut. It waits for that cut by its number, so an
+/// earlier cut that settles late never lifts it. A newly shown level is identified by its scene instead: jumps drawn
+/// before it belong to the old level, and its first frame is a cut.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct GameCover {
   hold: Option<CoverHold>,
 }
 
-/// A cover asked: when, which cut it waits for, and since when it fades, none while whole.
+/// Active cover: its start, the cut it waits for, and the start of its fade, if any.
 #[derive(Clone, Copy, Debug)]
 struct CoverHold {
   asked: Instant,
@@ -26,29 +25,28 @@ struct CoverHold {
   lifted: Option<Instant>,
 }
 
-/// The cut a cover waits for, from the ask to its number.
+/// Cut a cover waits for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum CoverCut {
-  /// The view's next jump, not drawn yet.
+  /// View's next jump, not drawn yet.
   Awaited,
-  /// Its jump drawn as a cut this frame, its number to come as the frame declares it.
+  /// Jump drawn as a cut by this frame, not numbered yet.
   Taken,
-  /// Its jump's cut, by the number the drawn frame declared.
+  /// Number the drawn frame declared for the jump's cut.
   Numbered(u64),
-  /// A level to be shown anew, not shown yet.
+  /// Level not shown yet.
   Level,
-  /// A level shown anew, its scene the identity: settled once the scene settled its first cut, as the view reports
-  /// only the scene shown.
+  /// First cut of the newly shown level's scene, the only one the view reports.
   Scene,
 }
 
 impl GameCover {
-  /// Longest a cover stays whole, so a jump that never settles still gives the view back.
+  /// Longest time a cover stays fully black, for a jump that never settles.
   pub(crate) const DEADLINE: Duration = Duration::from_secs(1);
-  /// How long it fades back once lifted.
+  /// Time the cover takes to fade out.
   pub(crate) const FADE: Duration = Duration::from_millis(300);
 
-  /// Covers the view at `now` until the cut the view's next jump is drawn as settles; a cover already up starts over.
+  /// Covers the view from `now` until the cut of its next jump settles, replacing any earlier cover.
   pub(crate) fn ask(&mut self, now: Instant) {
     self.hold = Some(CoverHold {
       asked: now,
@@ -57,8 +55,9 @@ impl GameCover {
     });
   }
 
-  /// Covers the view at `now` for a level about to be shown anew, until [`Self::show_level`] says it is shown and its
-  /// scene settled its first cut; a cover already up starts over.
+  /// Covers the view from `now` for a level about to be shown, replacing any earlier cover.
+  ///
+  /// It lifts once [`Self::show_level`] was called and the level's scene settled its first cut.
   pub(crate) fn ask_level(&mut self, now: Instant) {
     self.hold = Some(CoverHold {
       asked: now,
@@ -67,7 +66,7 @@ impl GameCover {
     });
   }
 
-  /// Notes at `now` that the level the cover waits for is shown, which its deadline counts from.
+  /// Notes that the level the cover waits for shows from `now`, from which the deadline counts.
   pub(crate) fn show_level(&mut self, now: Instant) {
     if let Some(hold) = self.hold.as_mut()
       && hold.cut == CoverCut::Level
@@ -77,13 +76,12 @@ impl GameCover {
     }
   }
 
-  /// Takes the cover down at once, as for a jump refused.
+  /// Removes the cover at once, as for a refused jump.
   pub(crate) fn withdraw(&mut self) {
     self.hold = None;
   }
 
-  /// Answers the jump a drawn frame tells (`teleport`): a cut where the cover awaits its jump and the view jumped,
-  /// however short, which the cover takes for its own; else as told.
+  /// Returns the jump a frame must draw for its `teleport`: a cut when the cover takes it as its own, else unchanged.
   pub(crate) fn take_teleport(&mut self, teleport: Option<TeleportKind>) -> Option<TeleportKind> {
     match (teleport, self.hold.as_mut()) {
       (Some(_), Some(hold)) if hold.cut == CoverCut::Awaited && hold.lifted.is_none() => {
@@ -95,7 +93,7 @@ impl GameCover {
     }
   }
 
-  /// Notes the number the drawn frame declared its cut with (`cut`), the cover's own where it took that frame's jump.
+  /// Records `cut` as the number of the cover's own cut, when it took this frame's jump.
   pub(crate) fn number_cut(&mut self, cut: u64) {
     if let Some(hold) = self.hold.as_mut()
       && hold.cut == CoverCut::Taken
@@ -104,8 +102,9 @@ impl GameCover {
     }
   }
 
-  /// Advances to `now` against the renderer's `settle`: lifts the cover once its cut settled or its deadline passed,
-  /// and lets it go once faded.
+  /// Advances the cover to `now` with the renderer's `settle`.
+  ///
+  /// It lifts once its cut settled or the deadline passed, and is removed once faded.
   pub(crate) fn advance(&mut self, settle: RenderSettleReport, now: Instant) {
     let Some(hold) = self.hold.as_mut() else {
       return;
@@ -136,7 +135,7 @@ impl GameCover {
     }
   }
 
-  /// How far a frame drawn at `now` fades to black: whole until the cover lifts, then less over `FADE`, 0 with none.
+  /// Returns the share a frame drawn at `now` fades to black, from 0 without a cover to 1.
   pub(crate) fn get_fade(&self, now: Instant) -> f32 {
     match self.hold {
       None => 0.0,

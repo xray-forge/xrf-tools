@@ -1,4 +1,4 @@
-//! Checks of the state's archive on a running game: a save's writing and reading back, and the snapshot's cost.
+//! Checks that the state of a running game can be saved and read back.
 
 pub(crate) mod game_body_resources;
 pub(crate) mod game_state_check_part;

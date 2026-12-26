@@ -3,11 +3,12 @@ use xrf_game_ui::{UiMainMenu, UiMainMenuView, UiSaves, UiSavesView};
 
 use crate::screen::game_player_overlay::GamePlayerOverlay;
 
-/// What the game lends one overlay build, in the host's stages: the main menu's dim under all, what the tools lend
-/// across the top and in the corners, the player's screens, the tools' panels, then the main menu itself, or its saves
-/// window in place of its buttons.
+/// Game's content of one overlay build, in the host's stages.
+///
+/// From back to front: the main menu's dim, the tools' top and corner parts, the player's screens, the tools' panels,
+/// then the main menu or its saves window.
 pub struct GameOverlayContent<'a> {
-  /// What the tools lend the top, corner and panel stages (`GameOverlayTools::lend`); `None` without tools.
+  /// Tools' content of the top, corner and panel stages (`GameOverlayTools::lend`); `None` without tools.
   pub tools: Option<Box<dyn OverlayContent + 'a>>,
   pub main_menu: Option<&'a mut UiMainMenu>,
   pub saves: Option<&'a mut UiSaves>,
@@ -15,8 +16,8 @@ pub struct GameOverlayContent<'a> {
 }
 
 impl GameOverlayContent<'_> {
-  /// Builds one frame of `overlay` on `host` with this content lent. Tools mode hides the main menu and its saves
-  /// window, so the level they cover can be looked at.
+  /// Builds one frame of `overlay` on `host`. Tools mode hides the main menu and its saves window, to leave the level
+  /// visible.
   pub fn build(mut self, host: &mut OverlayHost, overlay: OverlayBuild<'_>) -> OverlayFrame {
     if overlay.holds.is_tools {
       self.main_menu = None;

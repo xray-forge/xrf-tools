@@ -9,9 +9,9 @@ mod definition_literal;
 use proc_macro::TokenStream;
 use syn::{DeriveInput, Error, parse_macro_input};
 
-/// Describes a struct as a definition, or a part of one, and writes its reading: each field named as written, its doc
-/// its help, its type and `#[field(..)]` how it is written. It expands to `::xrf_game_definition`, which re-exports it;
-/// see the crate's README.
+/// Derives the schema and the reading of a definition, or of a part of one, from a struct with named fields.
+///
+/// The expansion uses `::xrf_game_definition`, which re-exports this macro. The crate's README lists the attributes.
 #[proc_macro_derive(Definition, attributes(definition, field))]
 pub fn definition_derive(input: TokenStream) -> TokenStream {
   let input: DeriveInput = parse_macro_input!(input as DeriveInput);
@@ -21,8 +21,9 @@ pub fn definition_derive(input: TokenStream) -> TokenStream {
     .into()
 }
 
-/// Reads an enum of plain variants from one word each, the variant's name in snake case, its doc the word's help. It
-/// expands to `::xrf_game_definition`, which re-exports it; see the crate's README.
+/// Derives the reading of an enum of plain variants, each written as its name in snake case.
+///
+/// The expansion uses `::xrf_game_definition`, which re-exports this macro.
 #[proc_macro_derive(DefinitionChoice)]
 pub fn definition_choice_derive(input: TokenStream) -> TokenStream {
   let input: DeriveInput = parse_macro_input!(input as DeriveInput);

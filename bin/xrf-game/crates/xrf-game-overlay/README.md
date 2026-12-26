@@ -1,23 +1,22 @@
 # xrf-game-overlay
 
-The single [egui](https://github.com/emilk/egui) interface over the game: the host every screen and tool is painted in.
-The renderer takes one UI overlay per viewport, and two egui contexts cannot share it (both claim egui's font texture).
-So the developer tools ([xrf-game-devtools](../xrf-game-devtools/README.md)) and the player's screens
-([xrf-game-ui](../xrf-game-ui/README.md)) are lent to this host's builds instead of having contexts of their own. The
-game connects them, so no domain crate depends on another.
+The single [egui](https://github.com/emilk/egui) interface over the game, which hosts every screen and tool. The
+renderer takes one UI overlay per viewport, and two egui contexts cannot share it (both claim egui's font texture). So
+the developer tools ([xrf-game-devtools](../xrf-game-devtools/README.md)) and the player's screens
+([xrf-game-ui](../xrf-game-ui/README.md)) are painted in this host's builds. The game connects them, so no domain crate
+depends on another.
 
 ## How it works
 
-The host uses egui's core alone, with no integration crate. On the main thread, the game feeds it platform events
+The host uses egui's core without an integration crate. On the main thread, the game passes it platform events
 (`OverlayHost::take`) and calls `build` with an `OverlayBuild` (view, holds, loading view, notice, pause) and the
-content it lends (`OverlayContent`). The build returns an `OverlayFrame`: meshes and texture changes as the renderer's
+content to paint (`OverlayContent`). The build returns an `OverlayFrame`: meshes and texture changes as the renderer's
 `RenderUiOverlay` types, drawn at the end of the window pass. `get_build_times` reports the egui and tessellation cost.
 
-- **Holds** say what takes the keyboard and mouse: the drawer, tools mode, a player screen or the main menu
-  (`OverlayHolds`). Whoever opens each one owns it and passes the current holds on every event and build; the host keeps
-  none. While anything holds, the host turns keys, text and mouse into egui input instead of passing them to the game.
-  Escape asks the front hold to close, in the order drawer, tools, screen, menu (`OverlayHold::ORDER`); its owner closes
-  it. Losing focus releases all modifiers.
+- **Holds** (`OverlayHolds`) take the keyboard and mouse: the drawer, tools mode, a player screen or the main menu. The
+  game passes the current holds on every event and build; the host keeps none. While anything holds, keys, text and
+  mouse become egui input instead of reaching the game. Escape requests the front hold to close, in the order drawer,
+  tools, screen, menu (`OverlayHold::ORDER`), and its owner closes it. Losing focus releases all modifiers.
 - **Layout** (`OverlayWorkArea`): each build lays the screen out once, from the top:
   1. the content's strips (`show_top`);
   2. its corner blocks (`show_corners`);
@@ -30,7 +29,7 @@ content it lends (`OverlayContent`). The build returns an `OverlayFrame`: meshes
 
 - **Multi-pass builds:** a build may take several egui passes (`OverlaySetup::passes`) while content measures itself.
   Input reaches only the first pass, so content adds up the clicks from every call.
-- **Images:** screens show images by URI (`egui::Image::new(uri)`), so they name an image and never hold its texture.
+- **Images:** screens show images by URI (`egui::Image::new(uri)`), so they never hold a texture.
   The game leases an `OverlayImage` from `get_images` (`OverlayImages::lease`) and passes the lease's URI to the
   screen. egui uploads the image on its first use and frees it when the lease is dropped. The saves window's thumbnails
   and the loading picture are served this way.

@@ -5,26 +5,26 @@ use crate::header::save_part::SavePart;
 use crate::header::save_player::SavePlayer;
 use crate::origin::save_origin::SaveOrigin;
 
-/// What a save says of itself before its body is read: the name the player gave it, what made it, when, the player's
-/// summary for a list of saves, the parts its body holds and the state digest at the snapshot. Archived by name like
-/// the state, so a later build reads an older header and skips fields it no longer knows.
+/// Description of a save, read without its body.
+///
+/// It is archived by name like the state, so a later build reads an older header and skips unknown fields.
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub struct SaveHeader {
-  /// The name the player gave it, which lists and finds it; empty in a save that has none, listed by its slot.
+  /// Name the player gave the save; empty for a save listed by its slot.
   pub name: String,
-  /// The build, spawn, level and game data the save was made with, compared at a load.
+  /// Build, spawn, level and game data the save was made with, compared on a load.
   #[archived(required)]
   pub origin: SaveOrigin,
   #[archived(required)]
   pub moment: SaveMoment,
   pub player: SavePlayer,
-  /// The game's seed, which the save's draws continue from.
+  /// Seed of the game's random draws.
   pub seed: u64,
-  /// Each part the body holds, with the version its meaning was written at.
+  /// Parts of the body, each with a version.
   pub parts: Vec<SavePart>,
-  /// The migrations already applied to the body, by id, so a load applies each once.
+  /// Ids of the migrations already applied to the body, so a load applies each once.
   pub migrations: Vec<String>,
-  /// The state digest at the snapshot, which a load by the same build and data must reach again.
+  /// State digest at the snapshot, which a load by the same build and data must reproduce.
   #[archived(required)]
   pub digest: u64,
 }

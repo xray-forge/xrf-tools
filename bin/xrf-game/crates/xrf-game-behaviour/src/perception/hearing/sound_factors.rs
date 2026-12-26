@@ -2,25 +2,25 @@ use serde::Serialize;
 use xrf_game_contract::SoundKind;
 use xrf_game_definition::Definition;
 
-/// What the strength of a sound is multiplied by to a creature, by what makes it.
+/// Factors on the strength of a sound for a creature, by the source of the sound.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 pub struct SoundFactors {
-  /// For a weapon fired, handled, drawn or put away.
+  /// Factor for a weapon fired, handled, drawn or put away.
   #[field(default = 1.0, min = 0)]
   pub weapon: f32,
-  /// For an item used, and beside the weapon's for one drawn or put away.
+  /// Factor for an item used, applied together with the weapon factor to a weapon drawn or put away.
   #[field(default = 1.0, min = 0)]
   pub item: f32,
-  /// For a creature's steps.
+  /// Factor for the steps of a creature.
   #[field(default = 1.0, min = 0)]
   pub creature: f32,
-  /// For things striking each other.
+  /// Factor for objects striking each other.
   #[field(default = 1.0, min = 0)]
   pub world: f32,
 }
 
 impl Default for SoundFactors {
-  /// Hearing every sound as strong as it comes.
+  /// Creates factors of 1, which leave every sound at its own strength.
   fn default() -> Self {
     Self {
       weapon: 1.0,

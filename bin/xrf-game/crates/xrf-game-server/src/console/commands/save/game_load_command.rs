@@ -11,7 +11,7 @@ use crate::console::game_server_line::GameServerLine;
 use crate::save::game_load_answer::GameLoadAnswer;
 use crate::save::game_server_saves::GameServerSaves;
 
-/// What `load` takes: the save to load, the rest of the line, the last written with none.
+/// Arguments of `load`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameLoadArguments {
   /// The save to load, spaces and all; the last save written with none
@@ -19,9 +19,8 @@ pub struct GameLoadArguments {
   pub name: Option<String>,
 }
 
-/// `load [name]`: reads the save named from the run's saves, the last written by default, which the server's next pump
-/// puts in place or opens (`GameServer::pump`), answering once it is in place or opening.
-/// Release, as the menu's Load last save, the quick load key and the saves window run it.
+/// `load [name]`: reads a save, the last written by default, and answers once the server's next pump has put it in
+/// place or begun to open it. Available in release runs.
 pub struct GameLoadCommand;
 
 impl CommandDeclaration for GameLoadCommand {

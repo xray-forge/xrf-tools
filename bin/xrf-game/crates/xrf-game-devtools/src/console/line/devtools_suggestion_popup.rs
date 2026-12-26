@@ -1,15 +1,15 @@
 use crate::console::line::devtools_suggestion::DevtoolsSuggestion;
 
-/// Popup of the console line's suggestions, standing over its field: it covers only the log, never the readouts and
-/// panels below the drawer.
+/// Popup of the console line's suggestions above its field. It covers only the log, never the readouts and panels below
+/// the drawer.
 pub(crate) struct DevtoolsSuggestionPopup<'a> {
   pub suggestions: &'a [DevtoolsSuggestion],
-  /// Index of the suggestion standing in the line, kept in view.
+  /// Index of the suggestion shown in the line, kept in view.
   pub picked: Option<usize>,
 }
 
 impl DevtoolsSuggestionPopup<'_> {
-  /// Maximum suggestions shown at once, scrolled to the picked one, when height allows.
+  /// Most suggestions shown at once, scrolled to the picked one; fewer show in a low window.
   const SHOWN: usize = 12;
 
   /// Gap between the popup and the field.
@@ -20,15 +20,14 @@ impl DevtoolsSuggestionPopup<'_> {
   const STROKE: f32 = 1.0;
   const ROW_GAP: f32 = 2.0;
 
-  /// Shows the popup above `field`, returning the suggestion clicked and the popup's response; nothing without
-  /// suggestions.
+  /// Shows the popup above `field` and returns its response with the clicked suggestion; `None` without suggestions.
   pub(crate) fn show(self, context: &egui::Context, field: egui::Rect) -> Option<egui::InnerResponse<Option<usize>>> {
     if self.suggestions.is_empty() {
       return None;
     }
 
     let id: egui::Id = egui::Id::unique("devtools_suggestions");
-    // The height egui laid the popup out at last, none for one it has not sized yet.
+    // Height of the popup's last layout; `None` before egui sizes it.
     let before: Option<f32> = egui::AreaState::load(context, id)
       .and_then(|state| state.size)
       .map(|size| size.y);
@@ -49,9 +48,9 @@ impl DevtoolsSuggestionPopup<'_> {
           .inner
       });
 
-    // egui lays an area out from the top its last height put it at and only then takes its new height, so a popup
-    // standing by its bottom that changed height is painted off its place, over the field or short of it; one egui has
-    // not sized yet paints nothing. Built again, it stands where its height now puts it.
+    // egui places an area by its last height and only then measures the new one. A popup anchored by its bottom is
+    // therefore painted off its place when its height changes, and not at all before it is sized. Another pass places
+    // it right.
     if before.is_none_or(|before| (before - shown.response.rect.height()).abs() > 0.5) {
       context.request_discard("the console's suggestions changed height");
     }
@@ -59,7 +58,7 @@ impl DevtoolsSuggestionPopup<'_> {
     Some(shown)
   }
 
-  /// Draws `shown_count` suggestions around the picked one, and how many more there are, returning the one clicked.
+  /// Draws `shown_count` suggestions around the picked one and the number of the others. Returns the clicked one.
   fn show_rows(&self, ui: &mut egui::Ui, shown_count: usize) -> Option<usize> {
     let start: usize = self.picked.map_or(0, |picked| (picked + 1).saturating_sub(shown_count));
     let mut clicked: Option<usize> = None;
@@ -97,8 +96,8 @@ impl DevtoolsSuggestionPopup<'_> {
     clicked
   }
 
-  /// Returns how many suggestions fit above `field`: up to `SHOWN`, at least one, counting the "more" line as a row.
-  /// This keeps egui from pushing a too-tall popup down past the drawer.
+  /// Returns the number of suggestions that fit above `field`, from one to `SHOWN`, counting the "more" line as a row.
+  /// egui would push a taller popup down past the drawer.
   fn count_fitting(context: &egui::Context, field: egui::Rect) -> usize {
     let row: f32 = context.global_style().spacing.interact_size.y + Self::ROW_GAP;
     let room: f32 = field.top() - Self::GAP - context.content_rect().top() - (Self::MARGIN + Self::STROKE) * 2.0;

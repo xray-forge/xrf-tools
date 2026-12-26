@@ -12,13 +12,13 @@ use crate::window::platform_window_handle::PlatformWindowHandle;
 use crate::window::platform_window_host::PlatformWindowHost;
 use crate::window::platform_window_mode::PlatformWindowMode;
 
-/// Game window, kept on its opening thread as SDL requires, with the system clipboard SDL also keeps there.
+/// Game window with the system clipboard, both kept on the thread that opened it, as SDL requires.
 pub struct PlatformWindow {
   window: Window,
   mouse: MouseUtil,
   text: TextInputUtil,
   clipboard: PlatformClipboard,
-  /// What its viewports are drawn in where it is offscreen, sized as it is; none on the desktop.
+  /// Host the viewports draw in when the window is offscreen, at its size; `None` on the desktop.
   offscreen: Option<Arc<OffscreenWindowHost>>,
 }
 
@@ -33,7 +33,7 @@ impl PlatformWindow {
     }
   }
 
-  /// Draws its viewports offscreen, at its size.
+  /// Makes its viewports draw offscreen at its size.
   pub(crate) fn with_offscreen(self) -> Self {
     let PlatformSize { width, height } = self.get_size();
 
@@ -43,21 +43,21 @@ impl PlatformWindow {
     }
   }
 
-  /// Returns whether it is on no screen (`PlatformDisplay::Offscreen`).
+  /// Returns whether the window is on no screen (`PlatformDisplay::Offscreen`).
   pub fn is_offscreen(&self) -> bool {
     self.offscreen.is_some()
   }
 
-  /// Returns the system clipboard, used on this thread.
+  /// Returns the system clipboard, for use on this thread only.
   pub fn get_clipboard_mut(&mut self) -> &mut PlatformClipboard {
     &mut self.clipboard
   }
 
-  /// Creates what renderer viewports attach to; drop it on this thread after their detach is handled.
+  /// Creates the host that renderer viewports attach to; drop it on this thread after they detach.
   ///
   /// # Errors
   ///
-  /// Returns why the window cannot be drawn in, as `HostedWindow::new` does.
+  /// Returns an error when the window cannot be drawn in, as `HostedWindow::new` does.
   pub fn create_host(&self) -> Result<PlatformWindowHost, String> {
     match &self.offscreen {
       Some(host) => Ok(PlatformWindowHost::Offscreen(Arc::clone(host))),
@@ -82,21 +82,21 @@ impl PlatformWindow {
     self.window.pixel_density()
   }
 
-  /// Returns whether the window has the keyboard's focus now; `PlatformEventKind::Focused` tells each change after.
+  /// Returns whether the window has keyboard focus now; `PlatformEventKind::Focused` reports later changes.
   pub fn is_focused(&self) -> bool {
     self.window.has_input_focus()
   }
 
-  /// Returns whether the window is minimised now; `PlatformEventKind::Shown` tells each change after.
+  /// Returns whether the window is minimised now; `PlatformEventKind::Shown` reports later changes.
   pub fn is_minimized(&self) -> bool {
     self.window.is_minimized()
   }
 
-  /// Applies `command`. An offscreen window has no screen to fill, so its mode stays windowed.
+  /// Applies `command`; an offscreen window ignores a mode change, having no screen to fill.
   ///
   /// # Errors
   ///
-  /// Returns why SDL refused it.
+  /// Returns an error when SDL refuses it.
   pub fn apply(&mut self, command: PlatformWindowCommand) -> Result<(), String> {
     match command {
       PlatformWindowCommand::Show => {

@@ -1,7 +1,8 @@
 use xrf_math::glam::Vec3;
 
-/// A-Life switch as drawn: the actor record's position (distances are weighed from it whatever the camera), online and
-/// offline distances, and positions of switching objects on the shown level.
+/// A-Life switch distances around the actor's record, and the objects on the shown level that switch by them.
+///
+/// Distances are measured from the record, not from the camera.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameDrawSwitch {
   pub(crate) actor: Vec3,

@@ -16,7 +16,6 @@ use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{self, BOLT, RIFLE, SECOND_RIFLE, STATUE, TestInventory, actor, inventory, item};
 
-/// Puts `id` at `position` on level 0's vertex 0.
 fn put(registry: &mut ObjectRegistry, id: ObjectId, position: Vec3) {
   let place: ObjectPlace = ObjectPlace {
     position,
@@ -93,7 +92,7 @@ fn a_drop_lands_on_the_ground_ahead_of_the_eye_along_the_level() {
   let mut inventory: TestInventory = inventory();
   let owner: ObjectId = actor(&mut registry);
   let rifle: ObjectId = item(&mut registry, RIFLE);
-  // Looking down and along +X: the drop goes along +X alone.
+  // The view looks down and along +X, so the drop goes along +X only.
   let world: FixtureWorld = FixtureWorld {
     eye: Some((owner, Vec3::new(0.0, 1.7, 0.0), Vec3::new(1.0, -1.0, 0.0).normalize())),
     ground: Some(-0.25),
@@ -224,7 +223,6 @@ fn a_drop_of_the_hand_refuses_empty_hands_and_takes_what_an_activate_just_put_th
   assert_eq!(inventory.get().get_active_slot(owner), 0);
 }
 
-/// The actor with a statue, a quest item, and a bolt, a persistent slot's item, and a rifle, each in its slot.
 struct Kept {
   registry: ObjectRegistry,
   inventory: TestInventory,
@@ -236,7 +234,6 @@ struct Kept {
 }
 
 impl Kept {
-  /// The slot the statue stands in.
   const STATUE_SLOT: u8 = InventoryConfig::PISTOL_SLOT;
 
   fn new() -> Self {
@@ -251,7 +248,7 @@ impl Kept {
       inventory.edit().take(&mut registry, owner, taken).expect("taken");
     }
 
-    // Given and stood in a slot, as no one can take it.
+    // The statue is transferred directly, because no owner can take it.
     registry.transfer(statue, Some(owner), 0);
     inventory.edit().set_place(statue, ItemPlace::Slot(Self::STATUE_SLOT));
 
@@ -266,7 +263,6 @@ impl Kept {
     }
   }
 
-  /// Replaces the drop guard with one answering `answer`, returning every drop it is told of as it is asked.
   fn guard(&mut self, answer: bool) -> Arc<Mutex<Vec<InventoryDrop>>> {
     let asked: Arc<Mutex<Vec<InventoryDrop>>> = Arc::default();
     let told: Arc<Mutex<Vec<InventoryDrop>>> = Arc::clone(&asked);
@@ -300,7 +296,6 @@ impl Kept {
     )
   }
 
-  /// Takes `slot`'s item in hand, then drops what is in hand.
   fn drop_from(&mut self, slot: u8) -> Result<Option<ItemUseAsk>, InventoryRefusal> {
     if self.inventory.get().get_active_slot(self.owner) != slot {
       self.apply(InventoryCommand::Activate { slot }).expect("in hand");

@@ -1,11 +1,11 @@
 use xrf_game_overlay::OverlayImageLease;
 
-/// Where one of `GamePictures` stands.
+/// State of one of the `GamePictures`.
 pub(crate) enum GamePicture {
-  /// Asked of the worker.
+  /// Requested from the worker.
   Making,
-  /// Leased, last asked for at update `used`.
+  /// Leased and last requested at update `used`.
   Shown { lease: OverlayImageLease, used: u64 },
-  /// Never shown: it could not be made. Not asked again until the pictures start over.
+  /// Could not be made; not requested again until the pictures start over.
   Failed,
 }

@@ -12,36 +12,34 @@ use crate::save::game_save_frame::GameSaveFrame;
 use crate::save::game_save_listing::GameSaveListing;
 use crate::save::game_save_written::GameSaveWritten;
 
-/// A save written off the loop's thread: the snapshot the loop takes between ticks, the frame a run showing the game
-/// gives as its thumbnail, none without a view, the session's context, and the store and name it is written under, the
-/// next quick save with none.
+/// Save written outside the loop's thread. Without a name it is the next quick save, and without a frame it has no
+/// thumbnail.
 pub(crate) struct GameSaveJob {
   pub(crate) snapshot: Receiver<GameSaveSnapshot>,
   pub(crate) frame: Option<GameSaveFrame>,
   pub(crate) context: Arc<GameSaveContext>,
   pub(crate) store: SaveStore,
   pub(crate) name: Option<SaveName>,
-  /// When the save was asked, from which its time counts.
+  /// Time of the request, from which the save's duration counts.
   pub(crate) asked: Instant,
 }
 
 impl GameSaveJob {
-  /// Longest wait for the loop's snapshot, which a held loop answers too.
+  /// Maximum wait for the loop's snapshot, which a held loop answers too.
   const SNAPSHOT_WAIT: Duration = Duration::from_secs(10);
 
-  /// Longest wait for the thumbnail's frame from the ask, which a hidden window never draws; the save is written
-  /// without one after.
+  /// Maximum wait for the thumbnail's frame, from the request. A hidden window never draws one, so the save is then
+  /// written without it.
   const FRAME_WAIT: Duration = Duration::from_secs(2);
 
-  /// Takes the snapshot, then the thumbnail of the frame drawn next, digests and encodes the snapshot, compresses and
-  /// writes the save, returning what was written or why nothing was.
+  /// Takes the snapshot and the thumbnail, then encodes, compresses and writes the save.
   pub(crate) fn run(self) -> GameSaveAnswer {
     let snapshot: GameSaveSnapshot = self
       .snapshot
       .recv_timeout(Self::SNAPSHOT_WAIT)
       .map_err(|_| String::from("the game's loop gave no snapshot of its state"))?;
     let snapped: Duration = self.asked.elapsed();
-    // Asked once the state is taken, so the picture is of the moment saved, not of one a body's encoding later.
+    // Requested right after the snapshot, so the picture shows the saved moment.
     let thumbnail: Vec<u8> = self
       .frame
       .map(|frame| Self::read_thumbnail(frame, self.asked))
@@ -86,8 +84,7 @@ impl GameSaveJob {
     })
   }
 
-  /// Returns the slot of `store` the save is written in and the name it keeps: the slot of the save named `name` or one
-  /// of its own, or with no name the next quick-save's.
+  /// Finds the slot and name of the save: the slot `store` gives `name`, or the next quick save.
   fn find_slot(store: &SaveStore, name: Option<SaveName>) -> Result<(SaveSlot, SaveName), String> {
     match name {
       Some(name) => store
@@ -107,8 +104,8 @@ impl GameSaveJob {
     }
   }
 
-  /// Returns the thumbnail `frame` makes in the time left of the frame wait from `asked`, empty, warned of, when none
-  /// came in time or it did not encode.
+  /// Returns the thumbnail from `frame` within the time left from `asked`. Logs a warning and returns an empty one when
+  /// no frame came or it did not encode.
   fn read_thumbnail(frame: GameSaveFrame, asked: Instant) -> Vec<u8> {
     frame(Self::FRAME_WAIT.saturating_sub(asked.elapsed())).unwrap_or_else(|reason| {
       log::warn!("The save has no thumbnail: {reason}");

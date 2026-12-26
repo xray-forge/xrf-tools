@@ -31,33 +31,33 @@ use crate::timing::commands::game_timings_frame_command::GameTimingsFrameCommand
 use crate::timing::game_main_times_text::GameMainTimesText;
 use crate::timing::game_tick_times::GameTickTimes;
 
-/// The developer tools' half of the game's overlay in a development run, lent to it through its hooks: the console's
-/// half (`GameConsoleOverlay`: the drawer, the tools' keys and Escape over them), then the readouts, the open panels,
-/// the menu bar in tools mode and what the tools draw into the view. Tools mode is the open panels' (`GamePanels`),
-/// read from the tools' state when asked; each build reads where the game stands once (`GamePresentationStatus`) and
-/// shows every part from it, and times itself into play's `GameMainTimes`.
+/// Developer half of the game's overlay in a development run.
+///
+/// It adds readouts, open panels, the menu bar in tools mode and drawings in the view to the console half
+/// (`GameConsoleOverlay`). Each build reads `GamePresentationStatus` once and shows every part from it. Build times go
+/// into `GameMainTimes`.
 pub(crate) struct GameToolsOverlay {
-  /// The tools' state, shared with their console, borrowed for one step at a time and never while a line runs.
+  /// Tools' state, borrowed for one step at a time and never while a line runs.
   state: Rc<RefCell<GameToolsState>>,
   console: GameConsoleOverlay,
-  /// Panel sources, owning their views.
+  /// Panel sources, which own the panels' views.
   sources: GamePanelSources,
-  /// Menu bar source, owning the menu bar.
+  /// Menu bar source, which owns the menu bar.
   menu_bar: GameMenuBar,
-  /// Tool drawings, sent from each build.
+  /// Sender of the tools' drawings.
   drawing: GameDrawing,
-  /// Frame readout lines, top left, as the last build prepared them.
+  /// Frame readout lines, top left, from the last build.
   frame: Vec<String>,
-  /// Camera readout lines, bottom right, as the last build prepared them.
+  /// Camera readout lines, bottom right, from the last build.
   camera: Vec<String>,
-  /// Panels the game held open at the last build.
+  /// Panels open at the last build.
   open: BTreeSet<DevtoolsPanelKind>,
   /// Whether tools mode was on at the last build, which shows the menu bar.
   is_tools: bool,
 }
 
 impl GameToolsOverlay {
-  /// Creates the tools' half over the tools' `state` with the drawer shut, showing `log`.
+  /// Creates the developer half over the tools' `state`, with the drawer shut and showing `log`.
   pub(crate) fn new(log: Arc<LogTail>, state: Rc<RefCell<GameToolsState>>) -> Self {
     Self {
       console: GameConsoleOverlay::new(log, Rc::clone(&state)),
@@ -72,16 +72,17 @@ impl GameToolsOverlay {
     }
   }
 
-  /// Returns whether tools mode is on, as the open panels hold it.
+  /// Returns whether tools mode is on.
   fn is_tools(&self) -> bool {
     self.state.borrow().panels.is_tools()
   }
 
-  /// Creates the frame readout's lines: the view's latest frame report, the 1% low over the span the `timings frame`
-  /// line reads, so the two agree, and process memory; then the game's lines from `status`, what the loop's ticks cost
-  /// and what the main thread's work costs, shown while the level opens too.
+  /// Creates the frame readout lines: the frame report, process memory, the game's lines, tick times and main thread
+  /// times.
+  ///
+  /// The 1% low covers the default span of `timings frame`, so the two agree.
   fn create_frame_lines(status: &GamePresentationStatus, panel_context: &GamePanelContext<'_>) -> Vec<String> {
-    // Copied under the render thread's lock and sorted after it is let go.
+    // Copied under the render thread's lock and sorted after releasing it.
     let times: Vec<f32> = panel_context
       .frame_times
       .lock()
@@ -108,8 +109,7 @@ impl GameToolsOverlay {
   }
 }
 
-/// The console's hooks are its half's (`GameConsoleOverlay`), with tools mode added; the build's add what the tools
-/// show over it.
+/// Extends the console half's hooks with tools mode, readouts, panels, the menu bar and drawings.
 impl GameOverlayTools for GameToolsOverlay {
   fn get_setup(&self) -> OverlaySetup {
     self.console.get_setup()
@@ -122,8 +122,7 @@ impl GameOverlayTools for GameToolsOverlay {
     })
   }
 
-  /// Takes the console and tools keys always; the tools key runs a `tools` line, so tools mode has one home. The
-  /// screenshot and Pause keys are the player's, read by the game's overlay beside the quick keys.
+  /// Handles the console and tools keys; the tools key runs a `tools` line.
   fn take_event(&mut self, event: &PlatformEvent, lent: GameOverlayLent<'_, '_>) -> bool {
     let GameOverlayLent { host, context } = lent;
 
@@ -138,7 +137,7 @@ impl GameOverlayTools for GameToolsOverlay {
     }
   }
 
-  /// Asks tools mode off by the `tools` line, or closes the console's hold.
+  /// Turns tools mode off through the `tools` line, or closes the console half's hold.
   fn close(&mut self, hold: OverlayHold, lent: GameOverlayLent<'_, '_>) {
     match hold {
       OverlayHold::Tools => GameToolsCommand::run_switch_line(lent.context, false),
@@ -150,10 +149,10 @@ impl GameOverlayTools for GameToolsOverlay {
     self.console.show_lines(shown)
   }
 
-  /// Reads the process's memory at most once a second, then where the game stands, once: the readouts, the menu bar,
-  /// the panels' simulation state and what the tools draw are all shown from it, as the status read and a capture's
-  /// metadata render it. Each open panel is filled from what the build lends, never waiting; a click on the view the
-  /// last build saw is lent once, to a panel that picks while open, else let go.
+  /// Reads process memory when due and the presentation status once, then fills the readouts, open panels, menu bar and
+  /// drawings from it.
+  ///
+  /// Nothing here waits. A click on the view is passed to the panels for this build only and dropped when none picks.
   fn prepare(&mut self, lent: GameOverlayLent<'_, '_>, item_icons: &GameItemIcons, now: Instant) {
     let GameOverlayLent { host, context } = lent;
 
@@ -177,8 +176,7 @@ impl GameOverlayTools for GameToolsOverlay {
       self.sources.fill(&status.tools.panels, &panel_context);
     }
 
-    // What the tools draw into the view, what the panels outline and the actor's marker among it, sent only as it
-    // changes.
+    // Sent only as they change: drawings, the panels' outline and the actor marker.
     self.drawing.update(
       context.view,
       &GameDrawContext {
@@ -194,7 +192,7 @@ impl GameOverlayTools for GameToolsOverlay {
       },
     );
 
-    // The menu bar is filled only while tools mode shows it.
+    // Filled only while tools mode shows it.
     self.is_tools = status.tools.is_on;
 
     if self.is_tools {
@@ -211,7 +209,7 @@ impl GameOverlayTools for GameToolsOverlay {
     self.open = status.tools.panels;
   }
 
-  /// Lends the drawer, the readouts, the open panels and, in tools mode, the menu bar.
+  /// Returns the drawer, readouts, open panels and, in tools mode, the menu bar as the build's content.
   fn lend(&mut self) -> Option<Box<dyn OverlayContent + '_>> {
     Some(Box::new(GameToolsContent {
       devtools: DevtoolsBuild {
@@ -225,8 +223,8 @@ impl GameOverlayTools for GameToolsOverlay {
     }))
   }
 
-  /// Closes the panels whose close buttons were clicked in the build, runs what the panels and the menu bar asked, then
-  /// follows the build as the console's half does, and records the build's times.
+  /// Closes panels whose close buttons were clicked, runs the requests of the panels and the menu bar, finishes the
+  /// console half and records the build's times.
   fn finish(&mut self, lent: GameOverlayLent<'_, '_>, built: GameOverlayBuilt) -> bool {
     let GameOverlayLent { host, context } = lent;
 

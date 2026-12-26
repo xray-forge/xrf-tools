@@ -2,9 +2,9 @@ use xrf_game_command::{CommandDeclaration, Release};
 
 use crate::console_help_arguments::ConsoleHelpArguments;
 
-/// `help [name]`, the console's own: lists every command, a group once with its verbs; with a name, what the group,
-/// the command or the variable it names takes. The registry runs it, since it reads the registry, unless a command
-/// registered under its name takes its place.
+/// Built-in `help [name]`: lists every command, or describes the named group, command or variable.
+///
+/// The registry runs it, because it reads the registry, unless a command registered under its name overrides it.
 pub struct ConsoleHelpCommand;
 
 impl CommandDeclaration for ConsoleHelpCommand {

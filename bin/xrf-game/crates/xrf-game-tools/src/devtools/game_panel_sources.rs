@@ -15,14 +15,13 @@ use crate::devtools::game_panel_source::GamePanelSource;
 use crate::devtools::game_path_list::GamePathList;
 use crate::devtools::game_weather_panel::GameWeatherPanel;
 
-/// Game side of every developer panel, one source per kind: fills open ones and lends their views, releases shut ones,
-/// and collects asks.
+/// Sources of every developer panel, one per kind.
 pub(crate) struct GamePanelSources {
   sources: Vec<Box<dyn GamePanelSource>>,
 }
 
 impl Default for GamePanelSources {
-  /// Creates a source for each console panel.
+  /// Creates a source for each panel kind.
   fn default() -> Self {
     Self::of(vec![
       Box::new(GameGraphicsPanel::default()),
@@ -42,7 +41,7 @@ impl GamePanelSources {
     Self { sources }
   }
 
-  /// Fills sources whose panels are in `open` from `lent` and shuts the rest.
+  /// Fills the sources of panels in `open` from `context` and shuts the rest.
   pub(crate) fn fill(&mut self, open: &BTreeSet<DevtoolsPanelKind>, context: &GamePanelContext<'_>) {
     for source in &mut self.sources {
       if open.contains(&source.lend_view().get_kind()) {
@@ -53,7 +52,7 @@ impl GamePanelSources {
     }
   }
 
-  /// Returns the views of panels in `open` for the build.
+  /// Returns the views of the panels in `open`.
   pub(crate) fn get_views_mut(&mut self, open: &BTreeSet<DevtoolsPanelKind>) -> Vec<&mut dyn DevtoolsPanel> {
     self
       .sources
@@ -63,12 +62,12 @@ impl GamePanelSources {
       .collect()
   }
 
-  /// Takes every panel's asks in registration order.
+  /// Takes every panel's requests in registration order.
   pub(crate) fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     self.sources.iter_mut().flat_map(|source| source.take_asks()).collect()
   }
 
-  /// Returns the first registered open panel's outline, if any.
+  /// Returns the outline of the first registered panel that has one.
   pub(crate) fn find_outline(&self) -> Option<GamePanelOutline> {
     self.sources.iter().find_map(|source| source.get_outline())
   }

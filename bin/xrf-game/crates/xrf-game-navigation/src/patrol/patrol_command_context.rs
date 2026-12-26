@@ -4,10 +4,8 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use crate::config::navigation_config::NavigationConfig;
 use crate::state::navigation_stores::NavigationStores;
 
-/// Per-command patrol context: the navigation configs, whose speeds a follow checks, the spawn's patrols and the game
-/// graph placing them on levels, the world's navigation stores, whose routes and formation slots it writes and whose
-/// paths it ends, the object registry with the player's id, read to check the object, and the tick the
-/// command is taken at, which the rows it writes are stamped with.
+/// Inputs of a patrol command: the configs, patrols, game graph and objects it checks, the stores it writes, and the
+/// tick it is taken at.
 pub struct PatrolCommandContext<'a> {
   pub config: &'a NavigationConfig,
   pub patrols: &'a GamePatrols,

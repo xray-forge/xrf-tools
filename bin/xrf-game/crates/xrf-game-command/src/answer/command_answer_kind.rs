@@ -1,11 +1,11 @@
 use serde_json::{Value, json};
 
-/// The JSON type of an answer's field, read from its Rust type.
+/// JSON type of an answer's field, from its Rust type.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CommandAnswerKind {
   /// `bool`: true or false.
   Switch,
-  /// A whole number type: an integer, never negative unless `is_signed`.
+  /// Whole number type: an integer, never negative unless `is_signed`.
   Whole { is_signed: bool },
   /// `f32` or `f64`: a number.
   Real,
@@ -16,7 +16,7 @@ pub enum CommandAnswerKind {
 }
 
 impl CommandAnswerKind {
-  /// Its JSON schema's type keys, null among its types where `is_optional` (`["integer", "null"]`).
+  /// Creates the JSON schema's type keys, with null among the types when `is_optional` (`["integer", "null"]`).
   pub fn create_schema(self, is_optional: bool) -> Value {
     let name: &str = match self {
       Self::Switch => "boolean",

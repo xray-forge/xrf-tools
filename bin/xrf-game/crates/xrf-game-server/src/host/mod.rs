@@ -1,5 +1,4 @@
-//! The game's tree and what is read from it once for every game and level: the mounted tree with its target engine, its
-//! configs, its definitions and its materials.
+//! Game tree and the data read from it once: configs, definitions and materials.
 
 pub(crate) mod game_configs;
 pub(crate) mod game_definition_files;

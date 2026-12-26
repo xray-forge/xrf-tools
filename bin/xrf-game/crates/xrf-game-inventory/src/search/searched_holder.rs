@@ -1,16 +1,14 @@
-/// What a searched holder is, as the actor menu tells a box from a body: a box keeps its items in no place and may
-/// refuse what is put in; a body is a dead owner, whose items keep their places and which takes what is put in its
-/// ruck.
+/// Kind of a searched holder. The items in a box have no place, and those of a body keep theirs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SearchedHolder {
-  /// An inventory box (`CInventoryBox`), taking items in only where `can_take` holds.
+  /// Inventory box (`CInventoryBox`). It accepts items only if `can_take` is set.
   Box { can_take: bool },
-  /// A dead stalker or trader (`CInventoryOwner` no longer alive).
+  /// Dead stalker or trader (`CInventoryOwner`). Items put in go to its ruck.
   Body,
 }
 
 impl SearchedHolder {
-  /// Returns whether items may be put in: a box by its flag, a body always, as `deadbody_can_take` starts.
+  /// Returns whether the holder accepts items. A body always does (`deadbody_can_take`).
   pub fn can_take_in(self) -> bool {
     match self {
       Self::Box { can_take } => can_take,

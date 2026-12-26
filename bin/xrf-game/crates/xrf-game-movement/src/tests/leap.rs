@@ -7,7 +7,7 @@ use crate::fall::jump_arc::JumpArc;
 use crate::fall::leap::Leap;
 use crate::tests::fixture_levels::floor;
 
-/// Where the prey's hips are.
+/// Height of the prey's hips.
 const GOAL: Vec3 = Vec3::new(0.0, 0.9, 5.0);
 
 fn find(physics: &PhysicsWorld, haste: f32) -> Option<Vec3> {
@@ -32,7 +32,6 @@ fn leaps_at_its_goal_faster_and_flatter_the_more_haste_it_makes() {
 
   assert!(fast.z > 1.9 * slow.z && fast.y < slow.y, "{slow} and {fast}");
 
-  // Gravity brings it down to the goal.
   let seconds: f32 = JumpArc::find_slowest_seconds(GOAL);
   let end: Vec3 = slow * seconds + PhysicsWorld::GRAVITY * seconds * seconds / 2.0;
 

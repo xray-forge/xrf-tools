@@ -8,18 +8,18 @@ use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::table::devtools_table::DevtoolsTable;
 use crate::readout::devtools_process_memory::DevtoolsProcessMemory;
 
-/// Graphics panel data filled by the game: frame strip, latest renderer frame report (`DevtoolsGraphicsTables`), the
-/// GPU drawn on, the renderer's GPU memory walked by section while the panel shows it, process memory, loop tick and
-/// main thread timings, render, view and upscaling settings, and GPU pass timing. Setting requests queue for
-/// `take_asked`. It uses no egui types, so tests need none.
+/// Data of the graphics panel, which the game fills, and the setting requests it queues for `take_asked`.
+///
+/// `DevtoolsGraphicsTables` builds its tables from the latest frame report. GPU memory is read by section only while
+/// the panel shows it.
 #[derive(Debug, Default)]
 pub struct DevtoolsGraphics {
   strip: DevtoolsFrameStrip,
   report: Option<Arc<RenderFrameReport>>,
   device: Option<RenderDeviceReport>,
-  /// The renderer's GPU memory with its reserve and sections, the latest the game was answered; none before.
+  /// Renderer's GPU memory by section, from the game's last answer; `None` before the first.
   memory: Option<RenderMemoryReport>,
-  /// Whether the memory section was drawn since the game last took it, so it asks for the sections only while shown.
+  /// Whether the memory section was drawn since the last take; the game reads the sections only while it is.
   is_memory_shown: bool,
   process: DevtoolsProcessMemory,
   ticks: DevtoolsTable,
@@ -44,12 +44,12 @@ impl DevtoolsGraphics {
     self.report.as_deref()
   }
 
-  /// Shows `report` from the next build; the readout shares it.
+  /// Shows `report` from the next build.
   pub fn set_report(&mut self, report: Option<Arc<RenderFrameReport>>) {
     self.report = report;
   }
 
-  /// Returns the GPU drawn on, `None` while no GPU is started.
+  /// Returns the GPU in use; `None` before it starts.
   pub fn get_device(&self) -> Option<&RenderDeviceReport> {
     self.device.as_ref()
   }
@@ -59,17 +59,17 @@ impl DevtoolsGraphics {
     self.device = device;
   }
 
-  /// Returns the renderer's GPU memory walked by section, `None` before the first answer.
+  /// Returns the renderer's GPU memory by section; `None` before the first answer.
   pub fn get_memory(&self) -> Option<&RenderMemoryReport> {
     self.memory.as_ref()
   }
 
-  /// Shows `memory`, walked by section, from the next build.
+  /// Shows `memory`, by section, from the next build.
   pub fn set_memory(&mut self, memory: Option<RenderMemoryReport>) {
     self.memory = memory;
   }
 
-  /// Notes the memory section drawn in this build.
+  /// Records that this build drew the memory section.
   pub fn note_memory_shown(&mut self) {
     self.is_memory_shown = true;
   }
@@ -84,7 +84,7 @@ impl DevtoolsGraphics {
     self.process
   }
 
-  /// Shows `process` memory from the next build, as the readout does.
+  /// Shows `process` memory from the next build.
   pub fn set_process_memory(&mut self, process: DevtoolsProcessMemory) {
     self.process = process;
   }

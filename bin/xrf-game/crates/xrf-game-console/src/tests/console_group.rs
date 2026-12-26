@@ -14,7 +14,6 @@ use crate::console_registry::ConsoleRegistry;
 use crate::console_reply::ConsoleReply;
 use crate::console_variable::ConsoleVariable;
 
-/// Context holding a tally, with no variables.
 #[derive(Default)]
 struct Tallied {
   tally: u32,
@@ -38,7 +37,6 @@ impl ConsoleFamily for Tallied {
   type Context<'a> = Self;
 }
 
-/// `tally`, the group's own command: shows the tally.
 struct Tally;
 
 impl CommandDeclaration for Tally {
@@ -55,7 +53,6 @@ impl ConsoleDeclaration<Tallied> for Tally {
   }
 }
 
-/// `tally add <amount>`, a verb of the group.
 struct TallyAdd;
 
 impl CommandDeclaration for TallyAdd {
@@ -82,7 +79,6 @@ impl ConsoleDeclaration<Tallied> for TallyAdd {
   }
 }
 
-/// `tally reset`, another verb of the group.
 struct TallyReset;
 
 impl CommandDeclaration for TallyReset {
@@ -102,7 +98,6 @@ impl ConsoleDeclaration<Tallied> for TallyReset {
   }
 }
 
-/// `shelf list`, a verb of a group with no command of its own.
 struct ShelfList;
 
 impl CommandDeclaration for ShelfList {
@@ -120,7 +115,6 @@ impl ConsoleDeclaration<Tallied> for ShelfList {
   }
 }
 
-/// `shelf clear`, the shelf's other verb.
 struct ShelfClear;
 
 impl CommandDeclaration for ShelfClear {
@@ -138,7 +132,6 @@ impl ConsoleDeclaration<Tallied> for ShelfClear {
   }
 }
 
-/// `bump`, a lone command.
 struct Bump;
 
 impl CommandDeclaration for Bump {
@@ -157,7 +150,6 @@ impl ConsoleDeclaration<Tallied> for Bump {
   }
 }
 
-/// The tally's group with its own command, `shelf`'s with none, and a lone command.
 fn create_registry() -> ConsoleRegistry<Tallied> {
   ConsoleRegistry::default()
     .with(ConsoleCommand::of::<TallyReset>())
@@ -168,7 +160,6 @@ fn create_registry() -> ConsoleRegistry<Tallied> {
     .with(ConsoleCommand::of::<Bump>())
 }
 
-/// The answer to `text`, which every command here gives at once.
 fn run(registry: &ConsoleRegistry<Tallied>, tallied: &mut Tallied, text: &str) -> ConsoleAnswer {
   match registry.execute(tallied, text) {
     ConsoleReply::Now(answer) => answer,
@@ -176,7 +167,6 @@ fn run(registry: &ConsoleRegistry<Tallied>, tallied: &mut Tallied, text: &str) -
   }
 }
 
-/// The names `completion` offers.
 fn names(completion: &ConsoleCompletion) -> Vec<&str> {
   completion.choices.iter().map(|choice| choice.name.as_str()).collect()
 }
@@ -201,7 +191,6 @@ fn suggests_the_nearest_verb_where_a_groups_own_command_refuses_a_mistyped_one()
   let registry: ConsoleRegistry<Tallied> = create_registry();
   let mut tallied: Tallied = Tallied::default();
 
-  // A mistyped verb goes to the group's own command, which refuses it in the model's words, the nearest verb after.
   assert_eq!(
     run(&registry, &mut tallied, "tally ad 3"),
     ConsoleAnswer::fail("'ad' is past what tally takes; did you mean 'tally add'?")

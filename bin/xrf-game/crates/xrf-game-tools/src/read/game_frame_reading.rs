@@ -11,18 +11,16 @@ use xrf_renderer_contract::{
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::read::game_frame_section::GameFrameSection;
 
-/// Graphics panel as agents read it from the latest frame report and the device: the asked `sections`, frame rate, then
-/// each section's fields borrowed from the report, the device's GPU among `sizes`. Every field is present: null when
-/// its section was not asked, or null with a reason when unknown. Frame times come as a summary over the asked seconds,
-/// and as their raw present intervals where asked. Every number names its unit or is a count, id or ratio: report
-/// sections whose renderer names carry no unit (phases, groups, passes, particles, memory) are read through views that
-/// name it.
+/// Graphics panel as agents read it, from the latest frame report and the device.
+///
+/// Every field is present: null when its section was not requested, or null with a reason when unknown. Every number
+/// names its unit or is a count, id or ratio; views name the units for report sections whose renderer names carry none.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameFrameReading<'a> {
-  /// Sections answered, by read names.
+  /// Requested sections, by read name.
   pub(crate) sections: &'a [GameFrameSection],
-  /// Reason every field of the frame report is null because no frame was reported yet; null once one was.
+  /// Reason the frame report's fields are null; null once a frame was reported.
   pub(crate) report_absent: Option<&'static str>,
   /// Frames per second over the report span.
   pub(crate) frames_per_second: Option<f32>,
@@ -30,13 +28,13 @@ pub(crate) struct GameFrameReading<'a> {
   pub(crate) frame_time_ms: Option<f32>,
   /// Slowest frame time over the report span.
   pub(crate) frame_time_max_ms: Option<f32>,
-  /// `times`: frame time summary over the asked seconds.
+  /// `times`: frame time summary over the requested seconds.
   pub(crate) frame_times: Option<GameFrameTimesSummary>,
-  /// Reason the asked frame times are null: no frame was reported in the asked seconds.
+  /// Reason `frame_times` is null: no frame was reported in the requested seconds.
   pub(crate) frame_times_absent: Option<&'static str>,
-  /// `intervals`: present intervals over the asked seconds, oldest first; the frames `times` sums.
+  /// `intervals`: present intervals over the requested seconds, oldest first, of the frames `times` sums.
   pub(crate) frame_intervals_ms: Option<Vec<f32>>,
-  /// Reason the asked frame intervals are null: no frame was reported in the asked seconds.
+  /// Reason `frame_intervals_ms` is null: no frame was reported in the requested seconds.
   pub(crate) frame_intervals_absent: Option<&'static str>,
   /// `phases`: render thread phases.
   pub(crate) phases: Option<GameFramePhasesReading>,
@@ -44,20 +42,20 @@ pub(crate) struct GameFrameReading<'a> {
   pub(crate) cpu_time_ms: Option<f32>,
   /// `phases`: GPU time per frame.
   pub(crate) gpu_time_ms: Option<f32>,
-  /// Reason the asked GPU time is null: the GPU does not time frames here.
+  /// Reason `gpu_time_ms` is null: the GPU does not time frames here.
   pub(crate) gpu_time_absent: Option<&'static str>,
-  /// `phases`: render latency, from a frame's camera read to the GPU finishing it, its present and scanout left out.
+  /// `phases`: render latency, from a frame's camera read to the GPU finishing it, without its present and scanout.
   pub(crate) render_latency_ms: Option<f32>,
-  /// Reason the asked render latency is null: the GPU's clock cannot be placed on the CPU's here.
+  /// Reason `render_latency_ms` is null: the GPU's clock cannot be placed on the CPU's here.
   pub(crate) render_latency_absent: Option<&'static str>,
   /// `phases`: whether NVIDIA Reflex paces the frames.
   pub(crate) is_reflex: Option<bool>,
   /// `phases`: NVIDIA's game-to-render latency from the driver's report, from a frame's simulation start to the GPU
   /// finishing it.
   pub(crate) reflex_latency_ms: Option<f32>,
-  /// Reason the asked Reflex latency is null: Reflex does not pace the frames, or the driver has no whole frame yet.
+  /// Reason `reflex_latency_ms` is null: Reflex does not pace the frames, or the driver has no whole frame yet.
   pub(crate) reflex_latency_absent: Option<&'static str>,
-  /// `groups`: cost per encode group, in frame recording order.
+  /// `groups`: cost per encode group, in recording order.
   pub(crate) groups: Option<Vec<GameGroupCostReading<'a>>>,
   /// `passes`: whether passes are GPU-timed.
   pub(crate) is_gpu_timed: Option<bool>,
@@ -101,14 +99,14 @@ pub(crate) struct GameFrameReading<'a> {
   pub(crate) sector_time_ms: Option<f32>,
   /// `memory`: renderer GPU memory by section.
   pub(crate) memory: Option<GameGpuMemoryReading<'a>>,
-  /// `memory`: process private commit in bytes as the readout shows it, the physical footprint on macOS; null when it
-  /// could not be read.
+  /// `memory`: private commit of the process in bytes, or its physical footprint on macOS; null when it could not be
+  /// read.
   pub(crate) process_committed_bytes: Option<u64>,
-  /// `memory`: process private working set in bytes as the readout shows it; null when it could not be read.
+  /// `memory`: private working set of the process in bytes; null when it could not be read.
   pub(crate) process_working_set_bytes: Option<u64>,
   /// `graph`: frame graph report of the latest frame.
   pub(crate) graph: Option<&'a RenderGraphReport>,
-  /// Reason the asked graph is null: the frame graph has drawn no frame yet.
+  /// Reason `graph` is null: the frame graph has drawn no frame yet.
   pub(crate) graph_absent: Option<&'static str>,
 }
 
@@ -116,24 +114,25 @@ impl<'a> GameFrameReading<'a> {
   /// Reason a reading has no fields before the first report.
   pub(crate) const NO_FRAME: &'static str = "no frame reported yet";
 
-  /// Reason the asked frame times or intervals are null.
+  /// Reason requested frame times or intervals are null.
   const NO_TIMES: &'static str = "no frame was reported in the seconds asked";
 
-  /// Reason the asked GPU time is null.
+  /// Reason the requested GPU time is null.
   const NO_GPU_TIME: &'static str = "the GPU does not time frames here";
 
-  /// Reason the asked render latency is null.
+  /// Reason the requested render latency is null.
   const NO_RENDER_LATENCY: &'static str = "the GPU's clock cannot be placed on the CPU's here";
 
-  /// Reason the asked Reflex latency is null.
+  /// Reason the requested Reflex latency is null.
   const NO_REFLEX_LATENCY: &'static str =
     "NVIDIA Reflex does not pace the frames, or the driver has no whole frame yet";
 
-  /// Reason the asked graph is null.
+  /// Reason the requested graph is null.
   const NO_GRAPH: &'static str = "the frame graph has drawn no frame yet";
 
-  /// Creates the reading of `sections` of `report` (absent before the first), with `frame_times`, the present intervals
-  /// over the asked seconds oldest first, summarized and listed, and the last read process memory.
+  /// Creates the reading of `sections` from `report`, which is absent before the first frame.
+  ///
+  /// `frame_times` are the present intervals over the requested seconds, oldest first; they are summarized and listed.
   pub(crate) fn of(
     report: Option<&'a RenderFrameReport>,
     frame_times: Vec<f32>,
@@ -207,8 +206,7 @@ impl<'a> GameFrameReading<'a> {
     }
   }
 
-  /// Adds `device`'s GPU and what it can do to the `sizes` section where it was asked; left null while no GPU is
-  /// started.
+  /// Adds `device`'s GPU and its capabilities to a requested `sizes` section, which stay null while no GPU is started.
   pub(crate) fn with_device(self, device: Option<&'a RenderDeviceReport>) -> Self {
     let device: Option<&RenderDeviceReport> = device.filter(|_| self.sections.contains(&GameFrameSection::Sizes));
 
@@ -222,8 +220,8 @@ impl<'a> GameFrameReading<'a> {
     }
   }
 
-  /// Puts `memory`, the renderer's walked answer with its reserve and sections, in place of the frame report's totals
-  /// where the `memory` section was asked and a report came; left as it was otherwise.
+  /// Replaces the frame report's memory totals with `memory`, the renderer's full walk, when the `memory` section was
+  /// requested and a report came.
   pub(crate) fn with_memory(self, memory: Option<&'a RenderMemoryReport>) -> Self {
     match memory.filter(|_| self.memory.is_some()) {
       Some(memory) => Self {

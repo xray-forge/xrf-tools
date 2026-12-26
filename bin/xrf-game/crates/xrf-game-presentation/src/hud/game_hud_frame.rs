@@ -3,8 +3,7 @@ use xrf_game_state::{GameConditionModel, GameHandFrame, GameQuickModel, GameWeap
 use crate::hud::game_hud_part::GameHudPart;
 use crate::hud::game_hud_visibility::GameHudVisibility;
 
-/// What the HUD shows: the drawn firearm as the frame holds it and as its model counts its rounds, the player's
-/// condition and its quick slots naming a section.
+/// Input of the HUD: the drawn firearm with its rounds, the player's condition and the quick slots in use.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct GameHudFrame<'a> {
   pub(crate) hand: Option<&'a GameHandFrame>,
@@ -16,8 +15,7 @@ pub(crate) struct GameHudFrame<'a> {
 }
 
 impl GameHudFrame<'_> {
-  /// Leaves out what `visibility` hides of it: the crosshair, and as the indicators the readout, condition and quick
-  /// slots.
+  /// Removes the parts `visibility` hides; the indicators are the readout, the condition and the quick slots.
   pub(crate) fn leave_hidden(mut self, visibility: &GameHudVisibility) -> Self {
     self.is_crosshair_hidden = !visibility.is_shown(GameHudPart::Crosshair);
 

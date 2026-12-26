@@ -11,8 +11,8 @@ use crate::panel::settings::control::devtools_optional_number_control::DevtoolsO
 use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
 
-/// A panel's settings drawn as rows of a path, a reset to its reference and the control for what each takes, as its
-/// schema describes it. It holds only the value being dragged.
+/// Rows of a panel's settings, each with its path, a reset and the control that its schema selects. It holds only the
+/// value being dragged or typed.
 #[derive(Debug, Default)]
 pub(crate) struct DevtoolsSettingRows {
   /// Value of the slider or list entry while dragged or typed, shown instead of the setting's.
@@ -23,15 +23,15 @@ impl DevtoolsSettingRows {
   /// Maximum rows height in points; the rest scrolls.
   const HEIGHT: f32 = 320.0;
 
-  /// Extra control width in characters beyond the longest value, so a value a slider shows wider still fits.
+  /// Characters of control width beyond the longest value, for a slider that shows its value wider.
   const VALUE_ROOM: usize = 4;
 
-  /// Begins a panel's build, whether or not it draws the rows, so a drag never outlives its control.
+  /// Begins a panel's build. Call it even when the rows are not drawn, so that a drag never outlives its control.
   pub(crate) fn begin_build(&mut self) {
     self.held.begin_build();
   }
 
-  /// Draws `settings` as rows under `id`, each keyed by its path. Returns the settings set or unset.
+  /// Draws `settings` as rows under `id`, each keyed by its path, and returns the changes made.
   pub(crate) fn show(
     &mut self,
     ui: &mut egui::Ui,
@@ -55,7 +55,7 @@ impl DevtoolsSettingRows {
               let reset: Option<DevtoolsSettingChange> = Self::show_reset(ui, setting);
               let set: Option<DevtoolsSettingChange> = self.show_control(ui, setting, width);
 
-              // A click on the reset also ends typing in the control beside it, whose value it replaces.
+              // A click on the reset also ends typing in its control, whose value the reset replaces.
               changes.extend(reset.or(set));
               ui.end_row();
             }
@@ -65,8 +65,8 @@ impl DevtoolsSettingRows {
     changes
   }
 
-  /// Measures the width every control takes: the longest value's, so none is cut; a list's entries are each as wide as
-  /// their own.
+  /// Measures the width of every control, that of the longest value. A list's entries each take the width of their own
+  /// value.
   fn measure_width(ui: &egui::Ui, settings: &[DevtoolsSetting]) -> f32 {
     let longest: usize = settings
       .iter()
@@ -78,8 +78,8 @@ impl DevtoolsSettingRows {
     DevtoolsMonospace::measure(ui, longest + Self::VALUE_ROOM)
   }
 
-  /// Draws `setting`'s reset while it is changed, its room kept otherwise, so no row moves as it comes and goes.
-  /// Returns the setting reset once it is clicked.
+  /// Draws `setting`'s reset while its value is changed, else a space of the same size, so that no row moves. Returns
+  /// the reset when clicked.
   fn show_reset(ui: &mut egui::Ui, setting: &DevtoolsSetting) -> Option<DevtoolsSettingChange> {
     let reference: String = setting.format_value(setting.reference.value.as_ref());
     let button: DevtoolsResetButton<'_> = DevtoolsResetButton {
@@ -91,9 +91,10 @@ impl DevtoolsSettingRows {
       .then(|| setting.create_reset())
   }
 
-  /// Draws the control for what `setting` takes, `width` wide: a flag that may be unset as a list of its three states,
-  /// which a switch cannot show. A value of another kind than its schema's, which typed access never gives, and a
-  /// supplied choice its host lists no words for show as text, which sets nothing. Returns the setting set or unset.
+  /// Draws the control of `setting`, `width` wide, and returns the change made.
+  ///
+  /// A flag that may be unset is a list of its three states. A value of another kind than its schema's, or a supplied
+  /// choice without listed words, shows as text that cannot be edited.
   fn show_control(
     &mut self,
     ui: &mut egui::Ui,

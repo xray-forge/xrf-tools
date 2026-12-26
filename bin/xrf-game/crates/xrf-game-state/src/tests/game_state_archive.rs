@@ -3,7 +3,6 @@ use xrf_game_archive::{StateEncoder, StateKeys, StateReadMode, StateReader};
 use crate::fixtures::fixture_states::state;
 use crate::state::game_state::GameState;
 
-/// Writes what `game` saves as one save.
 fn encode(game: &GameState) -> Vec<u8> {
   let keys: StateKeys<'_> = game.static_data.get_state_keys();
   let mut encoder: StateEncoder<'_> = StateEncoder::new(&keys);
@@ -12,7 +11,7 @@ fn encode(game: &GameState) -> Vec<u8> {
   encoder.finish().expect("a save")
 }
 
-/// Lists the fields of the struct `reader` stands at, those named in `nested` by their own fields.
+/// Fields named in `nested` are listed by their own fields.
 fn read_names(reader: &mut StateReader<'_>, prefix: &str, nested: &[&str]) -> Vec<String> {
   let mut names: Vec<String> = Vec::new();
 
@@ -34,8 +33,6 @@ fn read_names(reader: &mut StateReader<'_>, prefix: &str, nested: &[&str]) -> Ve
   names
 }
 
-/// A save names the state's parts as a load reads them back: the world's, the game's progress, its rules and the
-/// level's two.
 #[test]
 fn names_every_part_of_the_state_a_save_keeps() {
   let game: GameState = state();

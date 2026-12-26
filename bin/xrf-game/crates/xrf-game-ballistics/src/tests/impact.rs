@@ -9,7 +9,7 @@ fn outcomes(hits: &[BulletHit]) -> Vec<(u16, BulletHitOutcome)> {
   hits.iter().map(|hit| (hit.material, hit.outcome)).collect()
 }
 
-// Stone 10 m off is met within the first step; the round's 0.5 piercing falls short of the stone's 1.
+// The round's piercing of 0.5 is below the stone's 1.
 #[test]
 fn a_bullet_sticks_in_what_it_cannot_pierce() {
   let mut scene: Scene = Scene::new(Level::default().with_wall(10.0, STONE).build());
@@ -23,13 +23,12 @@ fn a_bullet_sticks_in_what_it_cannot_pierce() {
   assert!(hit.point.abs_diff_eq(Vec3::new(10.0, 1.0, 0.0), 1e-2), "{}", hit.point);
   assert!(hit.normal.abs_diff_eq(Vec3::NEG_X, 1e-4));
   assert!(hit.direction.abs_diff_eq(Vec3::X, 1e-3));
-  // A hundredth of a second in it kept 99% of its speed, and gave all of it as impulse.
+  // After a hundredth of a second the round kept 99% of its speed, all of it given as impulse.
   assert!(hit.power < 0.5 && hit.power > 0.49, "{}", hit.power);
   assert!((hit.impulse - 100.0 * hit.power / 0.5).abs() < 1e-3, "{}", hit.impulse);
   assert!(scene.get_bullets().is_empty());
 }
 
-// A bush passes the round untouched, and the stone behind it stops it.
 #[test]
 fn a_bullet_passes_what_every_round_passes() {
   let mut scene: Scene = Scene::new(Level::default().with_wall(4.0, BUSH).with_wall(8.0, STONE).build());
@@ -43,8 +42,7 @@ fn a_bullet_passes_what_every_round_passes() {
   assert_eq!(scene.hits[0].impulse, 0.0);
 }
 
-// The round's 0.5 piercing keeps 60% of its speed through planks of 0.2, and the hit at the stone behind strikes the
-// weaker for it.
+// A piercing of 0.5 keeps 60% of the speed through planks of 0.2, and the next hit is weaker by as much.
 #[test]
 fn a_bullet_pierces_what_its_piercing_beats_and_slows() {
   let mut scene: Scene = Scene::new(Level::default().with_wall(4.0, PLANK).with_wall(8.0, STONE).build());
@@ -67,8 +65,7 @@ fn a_bullet_pierces_what_its_piercing_beats_and_slows() {
   assert!((plank.impulse - 100.0 * 0.4 * plank.power / 0.5).abs() < 1e-3);
 }
 
-// Fired down at the ground at a shallow angle, the round always glances off within the ten degrees it may turn, keeping
-// half its speed, and flies on upward; it ricochets once at most.
+// At this shallow angle the round always ricochets within the ten degrees it may turn, keeping half its speed.
 #[test]
 fn a_glancing_bullet_ricochets_once() {
   let mut scene: Scene = Scene::new(Level::default().with_ground().build());

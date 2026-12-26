@@ -26,7 +26,6 @@ use crate::read::game_frame_section::GameFrameSection;
 use crate::tests::fixtures::{ReadsFixture, create_lent};
 use crate::timing::commands::game_timings_frame_command::GameTimingsFrameCommand;
 
-/// Runs the read `name` with `values` while no game runs.
 fn read(name: &str, values: Value) -> Result<Value, String> {
   let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
@@ -39,7 +38,6 @@ fn read(name: &str, values: Value) -> Result<Value, String> {
   }
 }
 
-/// The signature of the read `name`.
 fn find_read(name: &str) -> CommandSignature {
   GameTools::list_reads()
     .into_iter()
@@ -216,7 +214,7 @@ fn answers_the_default_sections_where_a_frame_read_names_none() {
   );
 }
 
-/// The bridge writes one argument for the reads that share its name, so they share its kind and bounds too.
+/// The bridge merges arguments that share a name, so they must share kind and bounds.
 #[test]
 fn gives_an_argument_reads_share_by_name_one_kind_and_bounds() {
   let mut shared: BTreeMap<&str, CommandKind> = BTreeMap::new();
@@ -234,7 +232,7 @@ fn gives_an_argument_reads_share_by_name_one_kind_and_bounds() {
   }
 }
 
-/// Doc comments cannot hold a constant, so the numbers they state are held to it here.
+/// A doc comment cannot hold a constant, so the numbers the help states are checked here.
 #[test]
 fn states_the_kept_history_and_each_default_as_they_are() {
   let help = |read: &str, argument: &str| -> &'static str {

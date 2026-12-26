@@ -10,13 +10,13 @@ use crate::game_settings::GameSettings;
 use crate::game_settings_changes::GameSettingsChanges;
 use crate::game_settings_group::GameSettingsGroup;
 
-/// Run settings and their single point of change. The shell owns it and lends it to clients in turn (console lines, the
-/// bridge through it, later the options menu), which set values here, never on copies. Changes are kept by group until
-/// the shell applies them, and unsaved changes are kept for the settings file.
+/// Settings of the run and the only place they change.
+///
+/// Changes are kept by group until the game applies them, and until saved for the settings file.
 #[derive(Clone, Debug)]
 pub struct GameSettingsStore {
   settings: GameSettings,
-  /// The preset the run's settings start from, which a setting resets to.
+  /// Preset the settings start from, whose value resets a setting.
   preset: GamePreset,
   /// Candidate settings files, best first.
   files: Vec<PathBuf>,
@@ -26,7 +26,7 @@ pub struct GameSettingsStore {
 }
 
 impl GameSettingsStore {
-  /// Creates a store over the run's settings as `loaded`, saving to the first existing file in `files`, else the first.
+  /// Creates a store over the settings in `loaded`, saving to the first existing file in `files`, else the first.
   pub fn new(loaded: GameLoadedSettings, files: Vec<PathBuf>) -> Self {
     let GameLoadedSettings { preset, settings } = loaded;
 
@@ -54,12 +54,13 @@ impl GameSettingsStore {
     self.settings.get_entries()
   }
 
-  /// Sets the setting at `path` to `value`, clamped, and returns it as it now reads; records the change for its group
-  /// and for saving.
+  /// Sets the setting at `path` to `value`, clamped, and returns it as it now reads.
+  ///
+  /// The change is kept for its group and for saving.
   ///
   /// # Errors
   ///
-  /// Returns why the path names no setting or the value is not accepted.
+  /// Returns the reason when the path names no setting or the value is refused.
   pub fn set(&mut self, path: &str, value: &str) -> Result<GameSettingEntry, String> {
     let entry: GameSettingEntry = self.settings.set_entry(path, value)?;
 
@@ -82,12 +83,11 @@ impl GameSettingsStore {
     self.unsaved.len()
   }
 
-  /// Saves unsaved changes into the settings file (`GameSettings::save_changes`), returning the written file; `None`
-  /// when nothing changed.
+  /// Saves unsaved changes (`GameSettings::save_changes`) and returns the written file; `None` when there are none.
   ///
   /// # Errors
   ///
-  /// Returns why the file cannot be written; changes are kept for another save.
+  /// Returns an error when the file cannot be written; the changes are kept for another save.
   pub fn save(&mut self) -> XrfResult<Option<PathBuf>> {
     if self.unsaved.is_empty() {
       return Ok(None);

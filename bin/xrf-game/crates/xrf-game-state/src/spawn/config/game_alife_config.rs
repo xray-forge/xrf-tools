@@ -3,7 +3,7 @@ use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
 
 use crate::time::game_clock::GameClock;
 
-/// Tree's `[alife]` settings: A-Life's own and the game clock.
+/// Settings of `[alife]`: A-Life's own and the game clock.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameAlifeConfig {
   pub(crate) settings: AlifeSettings,
@@ -14,8 +14,8 @@ impl GameAlifeConfig {
   /// Config holding `[alife]`.
   const FILE: &'static str = "alife.ltx";
 
-  /// Reads `[alife]` with mod overrides applied: A-Life settings and game clock, using Call of Pripyat values for
-  /// failures, each an issue in `issues`.
+  /// Reads `[alife]` with mod overrides applied. A value that does not read keeps its Call of Pripyat default and adds
+  /// an issue.
   pub(crate) fn read(configs: &dyn ConfigSource, issues: &mut ConfigIssues) -> Self {
     let defaults: Self = Self {
       settings: AlifeSettings::default(),

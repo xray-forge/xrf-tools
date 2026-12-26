@@ -6,17 +6,16 @@ use xrf_logging::LogRecord;
 
 use crate::bridge::log::game_log_mark::GameLogMark;
 
-/// `game_log` query: the newest records within a line budget, at a minimum level, containing a text in message or
-/// target, optionally after a mark. Bounds are checked before reading.
+/// `game_log` query: the newest records that match, within a line budget. Bounds are checked on parsing.
 #[derive(Clone, Debug)]
 pub(crate) struct GameLogQuery {
   /// Line budget; the newest record is always returned whole.
   pub(crate) lines: usize,
-  /// Minimum level.
+  /// Least severe level returned.
   pub(crate) level: LevelFilter,
   /// Lowercased text to match, ignoring case.
   pub(crate) text: Option<String>,
-  /// Where an earlier read stopped; `None` reads the tail.
+  /// Mark an earlier read ended at; `None` reads the tail.
   pub(crate) after: Option<GameLogMark>,
 }
 

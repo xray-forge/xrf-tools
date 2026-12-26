@@ -5,14 +5,14 @@ use crate::control::read::game_read_declaration::GameReadDeclaration;
 use crate::control::read::game_read_line::GameReadLine;
 use crate::control::read::game_read_reply::GameReadReply;
 
-/// One declared read as the list of them holds it: what it is described by and what it runs.
+/// Entry of a declared read in `GameReads`: its signature and the function that runs it.
 pub(crate) struct GameReadEntry {
   pub(crate) signature: CommandSignature,
   run: fn(&mut GameReadLine<'_>, &CommandValues) -> Result<GameReadReply, CommandRefusal>,
 }
 
 impl GameReadEntry {
-  /// The entry of read `R`, from its declaration.
+  /// Creates the entry of read `R` from its declaration.
   pub(crate) fn of<R: GameReadDeclaration>() -> Self {
     Self {
       signature: R::signature(),
@@ -20,8 +20,7 @@ impl GameReadEntry {
     }
   }
 
-  /// Runs it over `line` with `given`, its arguments by name, or answers why its signature refuses them, in the
-  /// console's words.
+  /// Runs the read over `line` with arguments `given` by name, or answers with its signature's refusal.
   pub(crate) fn run(&self, line: &mut GameReadLine<'_>, given: &Value) -> GameReadReply {
     CommandValues::read_json(&self.signature, given)
       .and_then(|values| (self.run)(line, &values))

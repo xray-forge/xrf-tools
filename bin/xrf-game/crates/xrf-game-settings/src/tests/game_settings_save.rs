@@ -6,7 +6,6 @@ use crate::game_preset::GamePreset;
 use crate::game_setting_entry::GameSettingEntry;
 use crate::game_settings::GameSettings;
 
-/// Returns a missing settings file path in a directory of its own among this run's generated resources.
 fn create_file(name: &str) -> PathBuf {
   GeneratedResources::path(&format!("game/settings-{name}/settings.ltx"))
 }
@@ -18,7 +17,6 @@ fn change(path: &str, value: &str) -> GameSettingEntry {
   }
 }
 
-/// The value the High preset gives the setting at `path`.
 fn find_value(path: &str) -> String {
   GamePreset::High
     .get_settings()
@@ -29,7 +27,6 @@ fn find_value(path: &str) -> String {
     .value
 }
 
-/// Returns the High preset with a smaller shadow map and unshadowed grass.
 fn create_changed() -> GameSettings {
   let mut settings: GameSettings = GamePreset::High.get_settings();
 
@@ -40,7 +37,6 @@ fn create_changed() -> GameSettings {
   settings
 }
 
-/// Writes a settings file holding `text` in a directory of its own.
 fn write_file(name: &str, text: &str) -> PathBuf {
   let file: PathBuf = create_file(name);
 
@@ -50,7 +46,6 @@ fn write_file(name: &str, text: &str) -> PathBuf {
   file
 }
 
-/// Saves `changes` into a file that holds `text`, answering what it holds then.
 fn save_over(name: &str, text: &str, changes: &[GameSettingEntry]) -> String {
   let file: PathBuf = write_file(name, text);
 
@@ -72,7 +67,7 @@ fn a_new_file_names_the_preset_and_only_what_differs_from_it() {
       change("view.shadows.resolution", "1024"),
       change("view.grass.is_shadowed", "false"),
       change("render.gpu", "10de:2684"),
-      // As the preset has it.
+      // The preset's value.
       change("view.shadows.cascades", &find_value("view.shadows.cascades")),
     ],
   )
@@ -185,13 +180,12 @@ fn a_group_an_included_file_declares_is_not_declared_again() {
 fn saves_changes_over_the_files_own_settings_and_reads_them_back() {
   let file: PathBuf = create_file("over");
 
-  // A first save makes the file.
   GameSettings::save_changes(
     std::slice::from_ref(&file),
     &[change("view.shadows.resolution", "1024")],
   )
   .expect("saved");
-  // A run's own arguments are not saved: only the changes given are.
+  // Only the given changes are saved, never the run's arguments.
   let run: GameSettings = GameSettings::load(
     std::slice::from_ref(&file),
     None,

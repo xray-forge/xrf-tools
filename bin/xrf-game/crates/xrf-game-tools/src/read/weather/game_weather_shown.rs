@@ -6,14 +6,12 @@ use xrf_world::WorldWeatherReport;
 
 use crate::devtools::game_panel_context::GamePanelContext;
 
-/// Current day and weather read without waiting from what a build lends: the latest loop frame with time of day, factor
-/// and tick, and the latest view weather report. The weather panel and the control endpoint both read it, so they
-/// agree.
+/// Current day and weather, read without waiting for the weather panel and the control endpoint alike.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct GameWeatherShown {
   /// Latest loop frame; `None` while no game runs or before the first.
   pub(crate) frame: Option<Arc<LoopFrame<GameFrame>>>,
-  /// Latest view weather report; `None` while no game runs or before the world read the cycle.
+  /// Latest weather report of the view; `None` while no game runs or before the world has read the cycle.
   pub(crate) report: Option<WorldWeatherReport>,
 }
 
@@ -21,7 +19,7 @@ impl GameWeatherShown {
   /// Reason there is no report while a game runs.
   pub(crate) const UNREPORTED: &'static str = "Not reported yet: the world is still reading the cycle";
 
-  /// Reads the day and weather from `lent`; the report only while a game runs, since the view reports none otherwise.
+  /// Reads the day and weather from `context`; the report is read only while a game runs.
   pub(crate) fn read(context: &GamePanelContext<'_>) -> Self {
     Self {
       frame: context

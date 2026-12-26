@@ -9,7 +9,7 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
 impl GameState {
-  /// A read of every creature's health as it stands, with the visuals read so far.
+  /// Returns a view of every creature's health, with the visuals read so far.
   pub fn get_health(&self) -> Health<'_> {
     Health::new(
       &self.static_data.health,
@@ -18,7 +18,7 @@ impl GameState {
     )
   }
 
-  /// Has each online creature limp by the health and the stamina the tick left it with ([`Health::limp`]).
+  /// Updates the limp of each online creature from the health and stamina the tick left it ([`Health::limp`]).
   pub(crate) fn step_limp(&mut self, tick: u64) {
     let GameStores { health, stamina, .. } = &mut self.world.stores;
     let limp: CreatureLimp = CreatureLimp {
@@ -35,8 +35,7 @@ impl GameState {
     );
   }
 
-  /// Returns what creature `id`'s stamina and health together let its body do: what its stamina permits, without a run
-  /// while it limps.
+  /// Returns the movement creature `id`'s stamina permits, without running while it limps.
   pub(crate) fn find_capabilities(
     stamina: &Store<Stamina, Online>,
     health: &HealthStores,
@@ -52,8 +51,8 @@ impl GameState {
     }
   }
 
-  /// Returns what weighs creature `id`'s hits now, in what it wears as the inventory places it; `None` for an object
-  /// whose hits are dropped ([`Health::get_damage_model`]).
+  /// Returns the damage model of creature `id` with the outfit and helmet it wears now; `None` for an object whose hits
+  /// are dropped ([`Health::get_damage_model`]).
   pub fn get_damage_model(&self, id: ObjectId) -> Option<CreatureDamageModel<'_>> {
     self.get_health().get_damage_model(
       id,

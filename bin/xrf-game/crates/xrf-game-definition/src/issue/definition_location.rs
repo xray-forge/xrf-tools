@@ -1,12 +1,12 @@
 use std::fmt::{self, Display, Formatter};
 use std::sync::Arc;
 
-/// Where a definition file writes something.
+/// Line of a definition file.
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct DefinitionLocation {
-  /// The file as its layer names it.
+  /// Path of the file as its layer names it.
   pub file: Arc<str>,
-  /// One-based.
+  /// One-based line number.
   pub line: u32,
 }
 

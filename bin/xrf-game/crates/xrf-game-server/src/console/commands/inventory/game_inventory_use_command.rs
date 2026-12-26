@@ -7,7 +7,7 @@ use crate::console::commands::inventory::game_inventory_commands::GameInventoryC
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `inventory use` takes: the held item, and the owner using it.
+/// Arguments of `inventory use`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryUseArguments {
   /// The held item's id, as inventory shows it
@@ -16,8 +16,8 @@ pub(crate) struct GameInventoryUseArguments {
   pub(crate) owner: Option<u64>,
 }
 
-/// `inventory use <item> [owner]`, a verb of the inventory group: has a living owner eat, drink or apply a held item
-/// through the loop, recorded and refused during replays.
+/// `inventory use <item> [owner]`: makes a living owner eat, drink or apply a held item. Goes through the loop, so it
+/// is recorded, and refused during replays.
 pub(crate) struct GameInventoryUseCommand;
 
 impl CommandDeclaration for GameInventoryUseCommand {

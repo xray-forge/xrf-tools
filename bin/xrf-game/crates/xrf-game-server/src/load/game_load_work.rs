@@ -4,18 +4,18 @@ use crate::load::opening::game_opening::GameOpening;
 use crate::load::restore::game_restore::GameRestore;
 use crate::load::travel::game_travel::GameTravel;
 
-/// The server's work of a load while it runs.
+/// Work of a load while it runs.
 pub(crate) enum GameLoadWork<P: GameLoadParts> {
-  /// A game opening on its own thread.
+  /// Game opening on its own thread.
   Opening(GameOpening<P>),
-  /// The running game's level change.
+  /// Level change of the running game.
   Travel(Box<GameTravel<P>>),
-  /// A save the running game's loop puts in place.
+  /// Save the running game's loop restores.
   Restore(GameRestore),
 }
 
 impl<P: GameLoadParts> GameLoadWork<P> {
-  /// Returns the kind of the load the work is of.
+  /// Returns the kind of load the work belongs to.
   pub(crate) fn get_kind(&self) -> GameLoadKind {
     match self {
       Self::Opening(_) => GameLoadKind::Opening,

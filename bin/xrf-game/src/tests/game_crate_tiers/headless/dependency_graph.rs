@@ -3,7 +3,7 @@ use xrf_collections::VecDeque;
 use crate::tests::game_crate_tiers::headless::dependency_node::DependencyNode;
 use crate::tests::game_crate_tiers::metadata::cargo_metadata::CargoMetadata;
 
-/// The crate families that open a window, draw or play sound, each a crate's name or the start of one before a `-`.
+/// Crate names, or the start of one before a `-`.
 const WINDOWED: &[&str] = &[
   "xrf-renderer",
   "xrf-audio",
@@ -16,13 +16,12 @@ const WINDOWED: &[&str] = &[
   "cpal",
 ];
 
-/// The workspace's packages and the names of their normal dependencies, a third-party crate only a name.
+/// Third-party crates are known by name alone, so one that only another third-party crate pulls in is not seen.
 pub(super) struct DependencyGraph {
   pub(super) packages: Vec<DependencyNode>,
 }
 
 impl DependencyGraph {
-  /// Every package of `metadata` with its normal dependencies, a platform's own included.
   pub(super) fn read(metadata: &CargoMetadata) -> Self {
     Self {
       packages: metadata
@@ -41,7 +40,6 @@ impl DependencyGraph {
     }
   }
 
-  /// Whether `name` is a windowed family's crate: the family's name, or it followed by `-` and more.
   pub(super) fn is_windowed(name: &str) -> bool {
     WINDOWED.iter().any(|family| {
       name
@@ -50,8 +48,7 @@ impl DependencyGraph {
     })
   }
 
-  /// The shortest path from `start` to each windowed crate its normal closure reaches, walked breadth first and never
-  /// on through a windowed crate; a crate the graph does not hold is a leaf.
+  /// Finds the shortest path to each windowed crate, breadth first, without going on through one.
   pub(super) fn find_windowed<'a>(&'a self, start: &'a str) -> Vec<Vec<&'a str>> {
     let mut seen: Vec<&str> = vec![start];
     let mut pending: VecDeque<Vec<&str>> = VecDeque::from([vec![start]]);

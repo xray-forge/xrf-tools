@@ -8,13 +8,13 @@ use xrf_renderer_contract::{
 
 use crate::render::game_frame_times::GameFrameTimes;
 
-/// Viewport event sink for the renderer: logs draw failures and stores load progress and readiness of the shown scene,
-/// the latest numbered cut the view drew whole, drawn frame count, the latest shared frame report and recent
-/// frame times. It wakes the main thread when the shown level first becomes ready, which ends the load, when a cut
-/// settles, which lifts a cover, and when the view starts or stops being drawn, which a load waits on; the rest is read
-/// when the main thread next has work.
+/// Receives the renderer's viewport events on the render thread and stores the latest state for the main thread.
+///
+/// It logs draw failures. It wakes the main thread when the shown level first becomes ready, when a cut settles, and
+/// when the view starts or stops being drawn, since a load or a cover waits for these. The rest is read at the main
+/// thread's next work.
 pub(crate) struct GameRenderSink {
-  /// Scene shown, whose load reports alone are kept; [`Self::NO_SCENE`] while none.
+  /// Shown scene, the only one whose load reports are kept, or [`Self::NO_SCENE`].
   pub(crate) scene: Arc<AtomicU64>,
   pub(crate) ready: Arc<AtomicBool>,
   pub(crate) load: Arc<Mutex<Option<RenderLoadReport>>>,
@@ -26,7 +26,7 @@ pub(crate) struct GameRenderSink {
 }
 
 impl GameRenderSink {
-  /// Scene value while no level is shown, past every scene id.
+  /// Scene value while no level shows, above every scene id.
   pub(crate) const NO_SCENE: u64 = u64::MAX;
 }
 
@@ -35,7 +35,7 @@ impl RenderEventSink for GameRenderSink {
     match event {
       RenderViewportEvent::Failure { message } => log::error!("The renderer cannot draw the game's view: {message}"),
       RenderViewportEvent::Recovery => log::info!("The renderer draws the game's view again"),
-      // A report of a scene hidden since, read before it was let go, tells nothing of the level shown.
+      // A late report of a scene hidden since does not describe the shown level.
       RenderViewportEvent::Load { report } if u64::from(report.scene) != self.scene.load(Ordering::Acquire) => {}
       RenderViewportEvent::Load { report } => {
         let is_first_ready: bool = report.is_ready && !self.ready.swap(true, Ordering::AcqRel);
@@ -62,7 +62,7 @@ impl RenderEventSink for GameRenderSink {
           .lock()
           .unwrap_or_else(PoisonError::into_inner)
           .push(&report.frame_times);
-        // Shared on the render thread, so a reader on the main thread takes only a reference under the lock.
+        // The report is shared, so a reader on the main thread only copies a reference under the lock.
         *self.frame.lock().unwrap_or_else(PoisonError::into_inner) = Some(Arc::from(report));
       }
       RenderViewportEvent::Applied { .. } => {}

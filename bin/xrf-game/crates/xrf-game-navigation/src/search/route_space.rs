@@ -5,8 +5,9 @@ use crate::region::region_graph::RegionGraph;
 use crate::search::search_link::SearchLink;
 use crate::search::search_space::SearchSpace;
 
-/// The regions of a level as a search for a route takes them, each step from the middle of one to the next's. It grows
-/// with the regions a search reaches, not with the level.
+/// Regions of a level, searched for a route by steps from the middle of one to the middle of the next.
+///
+/// It grows with the regions a search reaches, not with the level.
 pub(crate) struct RouteSpace<'a> {
   regions: &'a RegionGraph,
   goal: u32,
@@ -16,7 +17,7 @@ pub(crate) struct RouteSpace<'a> {
 }
 
 impl<'a> RouteSpace<'a> {
-  /// Creates the space of `regions` for a route to region `goal`; `None` past the regions.
+  /// Creates the space of `regions` for a route to region `goal`, or `None` past the regions.
   pub(crate) fn new(regions: &'a RegionGraph, goal: u32) -> Option<Self> {
     Some(Self {
       regions,
@@ -26,7 +27,7 @@ impl<'a> RouteSpace<'a> {
     })
   }
 
-  /// Returns the step into region `to` that costs `cost`.
+  /// Returns the step into region `to`, which costs `cost`.
   fn step(&mut self, to: u32, cost: u32, centre: NavigationCell) -> SearchLink {
     let next: usize = self.slots.len();
 

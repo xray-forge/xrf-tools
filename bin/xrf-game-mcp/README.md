@@ -1,12 +1,11 @@
 # xrf-game-mcp
 
-A Model Context Protocol (MCP) server over standard streams that lets an agent drive, debug and view the native game.
-It starts the game built beside it (`GameChild`) or attaches to a running one (`GameAttached`). Either way it talks to
-the game's [xrf-game-endpoint](../xrf-game/crates/xrf-game-endpoint/README.md) over the
+A Model Context Protocol (MCP) server over standard streams that lets an agent drive, debug and view the native game. It
+starts the game built beside it (`GameChild`) or attaches to a running one (`GameAttached`). Either way it talks to the
+game's [xrf-game-endpoint](../xrf-game/crates/xrf-game-endpoint/README.md) over the
 [xrf-game-wire](../../crates/xrf-game-wire/README.md) line protocol (`GameChannel`).
 
-The bridge is a separate executable rather than a game subcommand, so an open agent session never blocks rebuilding
-`xrf-game.exe`.
+The bridge is a separate executable, so an open agent session never blocks rebuilding `xrf-game.exe`.
 
 ## Registering the bridge
 
@@ -21,10 +20,10 @@ Then register the bridge as a standard-streams MCP server named `xrf-game`, for 
 }
 ```
 
-Windows refuses to overwrite a running executable, so `cargo make build-game` fails on the bridge while a session runs
-it. To avoid this, a launcher can copy the bridge under its own name into the same directory and run the copy; the copy
-still finds the game, logs and attach file beside it. When a newer `xrf-game-mcp.exe` exists beside a running copy,
-`game_start` and `game_attach` report it (`GameBridgeBuild`); reconnect the server to use it.
+Windows refuses to overwrite a running executable, so `cargo make build-game` fails while a session runs the bridge. A
+launcher can avoid this by running a copy of the bridge under another name in the same directory, where it still finds
+the game, logs and attach file. `game_start` and `game_attach` report a newer `xrf-game-mcp.exe` beside a running copy
+(`GameBridgeBuild`); reconnect the server to use it.
 
 ## Tools
 
@@ -45,26 +44,23 @@ still finds the game, logs and attach file beside it. When a newer `xrf-game-mcp
 | `game_pose`          | Runs the exposed `camera pose`; `target` is optional, `free` and `fade` default to off.                         |
 
 Every tool rejects arguments its schema does not list (`additionalProperties: false`) and names the ones it takes
-(`McpArguments`). Tests check the enums and bounds in the bridge's own tool schemas against the wire's types and
-constants. `game_input`, `game_console`, `game_wait` and `game_capture` parse their arguments as the matching wire
-request, so the bridge and the game apply the same validation.
+(`McpArguments`). `game_input`, `game_console`, `game_wait` and `game_capture` parse their arguments as the matching
+wire request, so the bridge and the game validate alike.
 
 ### `game_read`
 
-`game_read` (`McpReadTool`) is built from the reads the game's description lists (`GameDescription::reads`), so a read
-added to the game needs no change here.
+`game_read` (`McpReadTool`) is built from the reads in the game's description (`GameDescription::reads`), so a read
+added to the game needs no change here. A game that describes no reads gets no `game_read`.
 
-- `what` takes the read names. The tool description has one line per read, using the game's own text.
-- The other arguments are the reads' arguments, each described per read that takes it (`alife: ...; events: ...`).
-- A call is checked against the named read's arguments and sent as a `read` request; the game validates the values.
-- A game that describes no reads gets no `game_read`.
+- `what` takes the read names, each described by a line of the game's text.
+- The other arguments are the reads' arguments, described for each read that takes them (`alife: ...; events: ...`).
+- The bridge checks a call's argument names against the named read; the game validates the values.
 
 ### Exposed commands
 
 The bridge lists one tool per command the game's description (`GameDescription`) exposes, named `game_` plus the
-command's `exposure` (`game_pose` for `pose`). An exposure that clashes with a built-in tool name is skipped. Each
-tool's description is the command's help line, its `inputSchema` the command's `input`, and its `outputSchema` the
-command's `answer` (MCP 2025-06-18).
+command's `exposure` (`game_pose` for `pose`). An exposure that clashes with a built-in tool name is skipped. The help
+line becomes the tool's description, `input` its `inputSchema` and `answer` its `outputSchema` (MCP 2025-06-18).
 
 **Discovery.** At startup the bridge runs the game beside it with `help --json` (`GameHelpChild`, at most 30 s). If no
 game is built, or it does not describe itself, the bridge lists only its own tools and warns with the game's path, the
@@ -81,15 +77,13 @@ event or attach file. When the digest differs from the listed one, the bridge fe
 - `game_start` and `game_attach` answer with the run level. `game_start`'s `development` passes `--development` when
   true, `--no-development` when false, and neither when unset.
 
-**Calls.** A call is sent as a `command` request with the tool's arguments as values. The bridge refuses only
-non-object arguments and names its schema does not list. The game validates the values, and its refusal reaches the
-agent as `The game refused: ...`. Tests build the list from a fixture holding `camera pose` as the game's pinned
-description does.
+**Calls.** A call is sent as a `command` request with the tool's arguments as values. The bridge refuses only non-object
+arguments and names the schema does not list. The game validates the values.
 
 ### `game_start`
 
 `game_start` takes the wire's `GameLaunch` fields, one per game command-line value, and checks their bounds before
-starting a process. Which options combine is left to the game. The fields select the verb
+starting a process. The game decides which options go together. The fields select the verb
 ([Launch](../../crates/xrf-game-wire/README.md#launch)):
 
 - `spawn`: `start <spawn> [seed] [difficulty]`;
@@ -107,39 +101,30 @@ starting a process. Which options combine is left to the game. The fields select
 
 ### `game_verify_replay`
 
-Runs the game's replay check and waits up to `timeout_s` (default 600) for it to exit. The answer depends on the exit
-code:
-
-- 0: passed;
-- 2 (`GameLaunch::PARTED_EXIT_CODE`): fails, saying the replay diverged from the recording;
-- anything else: fails with the log's errors.
-
-Both outcomes include the seconds taken and the log lines about the replay, read from the log of that process id.
+Runs the game's replay check and waits up to `timeout_s` (default 600) for the game to exit. Exit code 0 passes and 2
+(`GameLaunch::PARTED_EXIT_CODE`) fails because the replay diverged from the recording. Both answers include the seconds
+taken and the log lines about the replay. Any other code fails with the log's errors.
 
 - By default the game runs `verify <file>` (`GameHeadlessChild`): fast-forwarded, with no window, renderer, audio,
-  settings or control endpoint. Only its standard error is piped, and it is killed if dropped while running. Agents use
-  this mode.
-- `headless: false` runs `replay <file>` windowed like `game_start` (`GameChild`, `--fast-forward`, `--exit-at-end`,
-  `--mcp`, window input off, drawn hidden) to test the windowed replay path. `preset` and `set` are accepted only in
-  this mode; the game refuses them beside `verify`.
-- Only this tool reads `headless`. `GameLaunch` never deserializes it, so `game_start` cannot request it.
+  settings or control endpoint. The process is killed if dropped while running.
+- `headless: false` runs `replay <file>` like `game_start` (`GameChild`, `--fast-forward`, `--exit-at-end`, `--mcp`,
+  window input off, drawn hidden) to test the windowed replay path. Only this mode accepts `preset` and `set`.
+- Only this tool reads `headless`; `GameLaunch` never deserializes it, so `game_start` cannot request it.
 - `record` re-records the replay with this build's digests.
 - `save_every` saves and reloads the state in memory every that many ticks (`--save-every`). A lossy load ends the game
-  with code 1 and fails the call with the log's errors.
-
-Both children wait for exit through `GameExit`.
+  with code 1.
 
 ### `game_attach` and `game_wait`
 
-`game_attach` looks for `attach.json` beside the game executable or in its local data directory. A file whose process
-no longer runs the game is reported as left over from a crash, and kept.
+`game_attach` looks for `attach.json` beside the game executable or in its local data directory. A file left by a game
+that no longer runs is reported and kept.
 
 `game_wait` takes exactly one goal plus optional `timeout_ms` and `console`. It waits for its timeout plus the 30 s
 answer timeout.
 
 ## Failures
 
-Each failure (`GameFailure`) names who failed in its first words:
+The first words of a failure (`GameFailure`) name who failed:
 
 | Prefix or form                 | Meaning                                                                                                                          |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -149,37 +134,33 @@ Each failure (`GameFailure`) names who failed in its first words:
 | A failed check                 | A check the game ran did not pass (`The replay parted from its recording ...`).                                                  |
 | A lost game                    | `The game did not answer in time: ...`, `The game exited with exit code 1 ...`, `The attached game is gone ...`.                 |
 
-Both child kinds drain the game's standard error on a thread (`GameStderrTail`), so the game never blocks on it, and
-keep its last 4 KiB. A child that exits with `GameLaunch::USAGE_EXIT_CODE` (64) before `ready`, or during
-`game_verify_replay`, rejected its command line; the tool answers `The game refused its start: ` with that tail.
+A thread drains a started game's standard error (`GameStderrTail`) and keeps its last 4 KiB. A game that exits with
+`GameLaunch::USAGE_EXIT_CODE` (64) before `ready`, or during `game_verify_replay`, rejected its command line.
 
 ## Logs
 
-`game_log` and `game_errors` read `xrf-game.*.log` from disk record by record (`GameLogs` in `bridge/log/`, over
-`xrf-logging`'s `LogRecords`), so hung or crashed games still have readable logs. They read the driven game's log if
-there is one, else the log a mark names, else the newest. The first answer line says which
+`game_log` and `game_errors` read `xrf-game.*.log` from disk (`GameLogs`), so logs of hung or crashed games stay
+readable. They read the driven game's log, else the log a mark names, else the newest. The first answer line says which
 (`Log: <path> (the driven game's, process 4120)`).
 
-- `game_log` returns the newest records within `lines` (default 100, range 1 to 2,000), at or above `level`,
-  containing `match` (at most 200 characters).
-- `game_errors` returns warnings and errors since start: each panic in full first, then up to 40 groups by level,
-  target and message, with a count and first and last timestamps, errors first.
+- `game_log` returns the newest records within `lines` (default 100, range 1 to 2,000), at or above `level`, containing
+  `match` (at most 200 characters).
+- `game_errors` returns warnings and errors since start: each panic in full first, then up to 40 groups by level, target
+  and message, with a count and first and last timestamps, errors first.
 
 Both end with `Mark: <file>@<offset>`. Passing it back as `after` limits the answer to newer records, or reads from the
 start when the log is a different file.
 
-The bridge's own records (`GameBridgeLogSetup`) never reach standard output, which carries only the protocol. They go
-to standard error, which an MCP client keeps in its server log, and to `xrf-game-mcp.<UTC start>.<process>.log` in the
-same logs directory, keeping the last 10 runs. `game_log` and `game_errors` never read it, since it lacks the
-`xrf-game.` prefix. Without `RUST_LOG` it keeps warnings, plus info from the bridge and the first line, which names the
-file.
+The bridge's records (`GameBridgeLogSetup`) go to standard error, which an MCP client keeps in its server log, and to
+`xrf-game-mcp.<UTC start>.<process>.log` in the same logs directory, which keeps the last 10 runs. Standard output
+carries only the protocol. `game_log` and `game_errors` never read the bridge's log. Without `RUST_LOG` it keeps
+warnings, plus info from the bridge and the first line, which names the file.
 
 ## Game lifetime
 
 When a game exits or closes its output or connection, the next tool call reports it gone, with a child's exit code and
-its log's panics and last errors; `game_start` can then start another. When the session's input ends, the bridge acts
-as `game_detach`: attached games keep running, so reconnecting never quits a hand-started game, and started games
-quit. The server answers `initialize`, `ping`, `tools/list` and `tools/call` without an async runtime.
+its log's panics and last errors. `game_start` can then start another. When the session's input ends, the bridge acts as
+`game_detach`: attached games keep running and started games quit.
 
 ## Checks
 

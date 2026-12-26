@@ -14,7 +14,7 @@ use syn::Error;
 
 use crate::archived_type::ArchivedType;
 
-/// Implements `xrf_game_archive::Archived`; see the crate's README.
+/// Derives `xrf_game_archive::Archived`. The crate's README lists the attributes.
 #[proc_macro_derive(Archived, attributes(archived))]
 pub fn archived_derive(input: TokenStream) -> TokenStream {
   ArchivedType::read(input.into())

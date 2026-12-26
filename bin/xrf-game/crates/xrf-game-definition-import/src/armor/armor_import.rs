@@ -8,9 +8,9 @@ use crate::import::definition_text::DefinitionText;
 use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
 
-/// One outfit or helmet section being read, as `CCustomOutfit::Load` and `CHelmet::Load` read it.
+/// Import of one outfit or helmet section, read as `CCustomOutfit::Load` and `CHelmet::Load` do.
 pub(crate) struct ArmorImport<'a> {
-  /// The section's name.
+  /// Name of the section.
   name: &'a str,
   section: &'a Section,
   is_helmet: bool,
@@ -19,10 +19,10 @@ pub(crate) struct ArmorImport<'a> {
 }
 
 impl ArmorImport<'_> {
-  /// The file armour is written to, under a tree's `definitions`.
+  /// File for armour, under a tree's `definitions`.
   const PATH: &'static str = "equipment/armor.ltx";
 
-  /// The kinds of hit a definition names, but a bullet, each the start of its keys.
+  /// Hit kinds of a definition except bullets, each a prefix of its config keys.
   const HITS: [&'static str; 8] = [
     "burn",
     "shock",
@@ -70,7 +70,7 @@ impl ArmorImport<'_> {
     text
   }
 
-  /// Reads the armour.
+  /// Reads the armour of the section.
   fn read(mut self, system: &Ltx) -> WrittenDefinition {
     self.write_bullets(system);
     self.armor.start_part("protection");
@@ -81,7 +81,7 @@ impl ArmorImport<'_> {
       self.armor.write(hit, protection);
     }
 
-    // A helmet alone asks whether it has a condition to wear.
+    // Only helmets have a `use_condition` key.
     if !self.is_helmet || self.section.get_bool("use_condition") != Some(false) {
       self.write_wear(system);
     }
@@ -89,7 +89,7 @@ impl ArmorImport<'_> {
     self.armor.finish()
   }
 
-  /// Writes what each kind of hit wears it by.
+  /// Writes the wear from each kind of hit.
   fn write_wear(&mut self, system: &Ltx) {
     let wear: Option<&Section> = self.find_section(system, "immunities_sect");
 
@@ -106,7 +106,7 @@ impl ArmorImport<'_> {
     }
   }
 
-  /// Writes how it meets bullets: the bones of its `bones_koeff_protection`, a plate for each armour they have.
+  /// Writes the protection against bullets: the bones of `bones_koeff_protection`, one plate for each armour value.
   fn write_bullets(&mut self, system: &Ltx) {
     let hit_fraction: f32 = self.require(self.section, "hit_fraction_actor", 1.0);
 
@@ -130,8 +130,7 @@ impl ArmorImport<'_> {
     }
   }
 
-  /// Writes the armour of each bone of `bones`, leaving out bones at the default. Armour below 0 stops nothing, as
-  /// none does.
+  /// Writes the armour of each bone of `bones`, leaving out bones at the default. Armour below 0 counts as none.
   fn write_plates(&mut self, bones: &Section) {
     let default: f32 = bones.get("default").map_or(0.0, Self::parse_armor);
     let mut plates: Vec<(f32, Vec<&str>)> = Vec::new();
@@ -168,7 +167,7 @@ impl ArmorImport<'_> {
     system.section(self.section.get(key)?.trim())
   }
 
-  /// Returns the number of `key` in `section`, which X-Ray requires, noting it where it is taken as `fallback`.
+  /// Returns the number of `key` in `section`, or `fallback` with a note. X-Ray requires the key.
   fn require(&mut self, section: &Section, key: &str, fallback: f32) -> f32 {
     section.get_f32(key).unwrap_or_else(|| {
       self.note(key, &format!("is missing, so it is written as {fallback}"));
@@ -181,7 +180,7 @@ impl ArmorImport<'_> {
     self.notes.push(DefinitionImportNote::of_key(self.name, key, message));
   }
 
-  /// Reads a bone line's armour, its second number, as `atof` does: a missing or unreadable one is 0, as is one below.
+  /// Parses a bone line's armour, its second number. A missing, unreadable or negative one is 0.
   fn parse_armor(line: &str) -> f32 {
     line
       .split(',')

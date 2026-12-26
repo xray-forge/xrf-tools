@@ -30,7 +30,7 @@ impl MovementCamera {
     }
   }
 
-  /// Creates a camera at `position` looking at `target`, with yaw and pitch only. Looking at its own position faces
+  /// Creates a camera at `position` looking at `target`, with yaw and pitch only. A target at `position` faces it along
   /// `+z`.
   pub fn looking_at(position: Vec3, target: Vec3) -> Self {
     Self::facing(position, MovementHeading::of(target - position))
@@ -51,14 +51,16 @@ impl MovementCamera {
     self.rotation * Vec3::X
   }
 
-  /// Returns the heading derived from its rotation.
+  /// Returns the heading of the rotation.
   pub fn get_heading(&self) -> MovementHeading {
     MovementHeading::of(self.get_forward())
   }
 
-  /// Returns this upright eye, `eye` metres over the feet, leaning by torso `roll` radians, right positive, as X-Ray's
-  /// actor camera does (`CActor::cam_Update`): the eye swings by half the roll on a circle of half the eye height
-  /// around the point that high over the feet, sideways along the ground, and the view rolls by a quarter of it.
+  /// Returns this upright eye, `eye` metres over the feet, leaned by a torso roll of `roll` radians, right positive
+  /// (`CActor::cam_Update`).
+  ///
+  /// The eye swings sideways along the ground by half the roll, on a circle of half the eye height, and the view rolls
+  /// by a quarter of it.
   pub fn leaned(&self, roll: f32, eye: f32) -> Self {
     if roll == 0.0 {
       return *self;
@@ -71,7 +73,7 @@ impl MovementCamera {
 
     Self {
       position: self.position + right * (radius * sin) + Vec3::Y * (radius * cos - radius),
-      // Rolling about the view's forward axis by a negative angle tips its top to the right.
+      // A negative angle about the view's forward axis tips its top to the right.
       rotation: self.rotation * Quat::from_rotation_z(-roll * 0.25),
     }
   }

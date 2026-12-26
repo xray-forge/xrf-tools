@@ -1,5 +1,4 @@
-//! The search window: put buttons on the player's side, take buttons and take all on the holder's, and what each click
-//! answers.
+//! Buttons of the search window and the actions they return.
 
 use crate::search::ui_search::UiSearch;
 use crate::search::ui_search_action::UiSearchAction;
@@ -17,7 +16,6 @@ fn item(id: u64, name: &str) -> UiSearchItem {
   }
 }
 
-/// Bread carried, and a rifle in a box.
 fn search() -> UiSearch {
   UiSearch {
     title: String::from("inventory_box"),

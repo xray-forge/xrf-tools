@@ -5,7 +5,7 @@ use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::read::game_status_read::GameStatusRead;
 
-/// `status`: where the game stands, read between two ticks. A read, so a development run's.
+/// `status`: shows the running game's tick, time, camera and objects. Development runs only.
 pub(crate) struct GameStatusCommand;
 
 impl CommandDeclaration for GameStatusCommand {

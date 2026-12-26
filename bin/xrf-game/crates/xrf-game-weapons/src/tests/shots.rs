@@ -7,7 +7,6 @@ use crate::system::weapon_shooter::WeaponShooter;
 use crate::tests::fixtures::{BUCK, PUMP, RIFLE};
 use crate::tests::scene::Scene;
 
-/// A scene whose actor holds the rifle drawn with `rounds` of ammo type `ammo_type`.
 fn drawn_rifle(rounds: u16, ammo_type: u8) -> (Scene, ObjectId) {
   let mut scene: Scene = Scene::new();
   let rifle: ObjectId = scene.give(RIFLE);
@@ -19,7 +18,6 @@ fn drawn_rifle(rounds: u16, ammo_type: u8) -> (Scene, ObjectId) {
   (scene, rifle)
 }
 
-/// Fires one pull of `scene`'s weapon and answers its shots.
 fn fire_once(scene: &mut Scene) -> Vec<Shot> {
   scene.command(WeaponCommand::FireMode { is_next: true });
   scene.run(0.01);
@@ -30,8 +28,8 @@ fn fire_once(scene: &mut Scene) -> Vec<Shot> {
   scene.take_shots()
 }
 
-// The rifle's stalker hit power is 0.4 and its armour piercing factor 1.5; the armour-piercing round scales hit by
-// 1.1, speed by 1.05, range by 1.2 and pierces at 0.3.
+// The rifle's stalker hit power is 0.4 and its armour piercing factor 1.5. The armour-piercing round scales hit by 1.1,
+// speed by 1.05 and range by 1.2, and pierces at 0.3.
 #[test]
 fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
   let (mut scene, rifle) = drawn_rifle(5, 1);
@@ -71,7 +69,7 @@ fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
   );
 }
 
-// The rifle's veteran hit power is 0.5 and its master's, its first, 0.6, which the armour-piercing round scales by 1.1.
+// The rifle's hit power is 0.5 for the veteran and 0.6 for the master. The armour-piercing round scales both by 1.1.
 #[test]
 fn the_player_fires_at_the_games_difficulty_and_every_other_holder_at_the_masters() {
   let mut scene: Scene = Scene::new();
@@ -142,9 +140,8 @@ fn buckshot_fires_its_pellets_and_a_jam_fires_its_round_then_stops() {
   assert!(fire_once(&mut jammed).is_empty(), "a jammed weapon fires no more");
 }
 
-// Standing still, the player's 0.5 degrees doubled by the rifle and widened half again for not crouching makes 1.5
-// degrees, and the new rifle's 0.5 adds to it; running at full speed doubles the player's share, which eases in over
-// 2 s a radian of the change.
+// Standing still, the player's 0.5 degrees are doubled by the rifle and multiplied by 1.5 for not crouching. The new
+// rifle adds its own 0.5. Running at full speed doubles the player's share, which eases in over 2 s a radian.
 #[test]
 fn dispersion_starts_at_its_target_and_eases_toward_a_new_one() {
   let (mut scene, _) = drawn_rifle(5, 0);
@@ -167,8 +164,8 @@ fn dispersion_starts_at_its_target_and_eases_toward_a_new_one() {
   assert!((scene.get_player().dispersion.current - running).abs() < 1e-6);
 }
 
-// The eye turning a quarter around in one 10 ms step turns at about 141 radians a second, which widens the player's
-// share fifteenfold for that step.
+// A quarter turn in one step of 10 ms is about 157 radians a second, measured here as 141 along the chord. It widens
+// the player's share fifteen times for that step.
 #[test]
 fn turning_the_view_widens_the_target_for_the_step_it_turns() {
   let (mut scene, _) = drawn_rifle(5, 0);
@@ -193,8 +190,8 @@ fn turning_the_view_widens_the_target_for_the_step_it_turns() {
   );
 }
 
-// Aiming holds the player's share to the aim's 0.1 degrees; crouching still narrows it by both crouch factors and
-// drops the widening for moving fast.
+// Aiming fixes the player's share to 0.1 degrees. Crouching without moving fast applies both crouch factors and drops
+// the widening for moving fast.
 #[test]
 fn aiming_and_crouching_narrow_the_players_share() {
   let (mut scene, _) = drawn_rifle(5, 0);

@@ -53,8 +53,8 @@ use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::time::game_time_command::GameTimeCommand;
 
-/// Creates the test game with A-Life stepped once at `tick` over an empty registry. That first update changes nothing,
-/// so two such games differ only in the ticks their reports carry.
+/// The first update over an empty registry changes nothing, so two such games differ only in the ticks of their
+/// reports.
 fn stepped_alife_at(tick: u64) -> GameState {
   let mut game: GameState = state();
   let hooks: AlifeHooks = AlifeHooks::default();
@@ -81,11 +81,11 @@ fn stepped_alife_at(tick: u64) -> GameState {
   game
 }
 
-/// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
-/// recordings made before part from this build at their first digest.
+/// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
+/// digest.
 const PINNED: &str = "287171d19d9f11fe";
 
-/// Each field's value at the end of the flight, which tells a moved [`PINNED`] where it moved.
+/// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
   tick 1d5ea25e
   world.objects.records 23d7f0f0
@@ -142,12 +142,11 @@ const PINNED_FIELDS: &str = "
   level.entered ec8a6283
 ";
 
-/// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
+/// A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
 
-/// Returns the pinned flight commands at `tick`: forward along the field, faster and sideways for a while, the day sped
-/// up, a climb and a slide back left. It never turns, so rotations stay exact on any maths library, and never walks, as
-/// physics is not promised to repeat across machines.
+/// The flight never turns, so rotations stay exact with any maths library, and never walks, as physics may differ
+/// between machines.
 fn flight_at(tick: u64) -> Vec<GameCommand> {
   match tick {
     0 => vec![press(MovementAction::Forward, true)],
@@ -164,8 +163,7 @@ fn flight_at(tick: u64) -> Vec<GameCommand> {
   }
 }
 
-/// Flies the seeded test game through the flight with every system running: movement, physics, game time and A-Life.
-/// Nothing reads a clock, thread, path or hash map order, so the digest is the same on every machine for this build.
+/// Nothing depends on a clock, thread, path or hash map order, so the digest is the same on every machine.
 #[test]
 fn pins_the_digest_of_a_fixed_flight() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state());
@@ -180,7 +178,7 @@ fn pins_the_digest_of_a_fixed_flight() {
 
   let game: &GameState = stepper.get_state();
 
-  // The flight went far enough along the field to bring more of it online, and A-Life's schedule ran late in it.
+  // More objects came online along the way, and A-Life still ran near the end.
   assert!(game.world.objects.get_online().len() > online);
   assert!(game.world.stores.alife.last_schedule.tick > Some(FLIGHT_TICKS - 30));
 
@@ -190,8 +188,7 @@ fn pins_the_digest_of_a_fixed_flight() {
   assert_pinned(&digests, "PINNED", PINNED, PINNED_FIELDS);
 }
 
-/// The whole of the digests taken by field is the digest, bit for bit, for every state: the flight's on its way, and
-/// the test game changed by each part.
+/// Checked along the flight and for each changed part.
 #[test]
 fn takes_the_digest_whole_beside_its_fields() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state());
@@ -253,7 +250,6 @@ fn tells_an_object_teleported_from_one_moved_to_the_same_place() {
   );
 }
 
-/// Returns the digest at tick 0 of the test game changed by `change`.
 fn changed(change: fn(&mut GameState)) -> GameStateDigest {
   let mut game: GameState = state();
 
@@ -262,7 +258,6 @@ fn changed(change: fn(&mut GameState)) -> GameStateDigest {
   GameStateDigest::of(0, &game)
 }
 
-/// Returns the digests at tick 0 of the test game changed by `change`.
 fn changed_fields(change: fn(&mut GameState)) -> GameStateDigests {
   let mut game: GameState = state();
 
@@ -271,8 +266,7 @@ fn changed_fields(change: fn(&mut GameState)) -> GameStateDigests {
   GameStateDigests::of(0, &game)
 }
 
-/// Each state part the steps move, changed alone through a command or write, moves the digest and the fields that hold
-/// it; the clock start, which no command writes, through a game time started at another.
+/// No command writes the clock start, so it is changed by starting at another time.
 #[test]
 fn moves_with_each_part_of_the_state() {
   let GameState {
@@ -345,11 +339,9 @@ fn moves_with_each_part_of_the_state() {
   change_each_part(&moves);
 }
 
-/// A change of the test game in place.
 type PartChange = fn(&mut GameState);
 
-/// Changes each part of the test game alone, through a command or a write, telling `moves` the fields each change
-/// moves, by path.
+/// Calls `moves` with the paths of the fields each change moves.
 fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   moves(&["world.random.seed"], |game| {
     game.world.random = RandomStreams::new(game.world.random.get_seed() + 1);
@@ -459,7 +451,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     static_data_mut(game).effects = definitions;
     game.world.stores.effects.insert(game.world.player, effects, tick);
   });
-  // A given item is a new object the player holds, placed in its inventory as the player is online.
+  // The player is online, so the new object is placed in its inventory.
   moves(
     &[
       "world.objects.children",
@@ -823,19 +815,18 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   );
 }
 
-/// A field no change of the state moves, with why.
+/// With the reason no change moves it.
 struct UnmovedField {
   path: &'static str,
   reason: &'static str,
 }
 
-/// The fields [`change_each_part`] moves none of.
+/// Fields that [`change_each_part`] never moves.
 const UNMOVED_FIELDS: [UnmovedField; 1] = [UnmovedField {
   path: "tick",
   reason: "the tick a digest is taken at, beside the state: `tells_two_states_apart_by_one_value` moves it",
 }];
 
-/// The changes of each part together move every field the state names, but those listed with why none can.
 #[test]
 fn moves_every_field_by_a_change_of_some_part() {
   let base: GameStateDigests = changed_fields(|_| {});
@@ -872,7 +863,7 @@ fn moves_every_field_by_a_change_of_some_part() {
   }
 }
 
-/// Returns a stalker's trader row of no character yet.
+/// Has no character yet.
 fn trader() -> ObjectTrader {
   ObjectTrader {
     profile: String::from("sim_default_stalker"),
@@ -883,7 +874,6 @@ fn trader() -> ObjectTrader {
   }
 }
 
-/// The patrols, game graph and settings the movement layers share are read once and never written.
 #[test]
 fn leaves_the_patrols_graph_and_settings_the_movement_layers_share_out_of_the_digest() {
   let base: GameStateDigest = changed(|_| {});
@@ -902,8 +892,7 @@ fn leaves_the_patrols_graph_and_settings_the_movement_layers_share_out_of_the_di
   );
 }
 
-/// Physics is compared through the player it moves, and hooks and script callbacks hold functions, so none is
-/// digested.
+/// Physics is compared through the player it moves, and hooks and callbacks hold functions.
 #[test]
 fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
   let base: GameStateDigest = changed(|_| {});
@@ -936,7 +925,7 @@ fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
   );
 }
 
-/// Ordinals count an object's streams within one tick and start over at the next, so they steer no later draw.
+/// Ordinals start over each tick, so they affect no later draw.
 #[test]
 fn leaves_the_ordinals_of_a_ticks_draws_out_of_the_digest() {
   let base: GameStateDigest = changed(|_| {});

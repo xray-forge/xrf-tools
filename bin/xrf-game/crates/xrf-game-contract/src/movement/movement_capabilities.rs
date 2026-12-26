@@ -1,9 +1,9 @@
-/// What a creature's body may do in a step, as Unreal's `FMovementProperties` says what a pawn can do: move at all,
-/// run, sprint and jump. Movement obeys it and never asks why; the composition makes it from what limits the body. The
-/// default permits all four, as a mover with no stamina row is never tired.
+/// Moves that a creature's body may make in a step, set from its limits such as stamina.
+///
+/// The default permits all four, so a mover without a stamina row never tires.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MovementCapabilities {
-  /// Whether any move key moves it.
+  /// Whether movement keys move the body at all.
   pub can_walk: bool,
   pub can_run: bool,
   pub can_sprint: bool,
@@ -11,7 +11,7 @@ pub struct MovementCapabilities {
 }
 
 impl Default for MovementCapabilities {
-  /// Every move permitted.
+  /// Returns capabilities with every move permitted.
   fn default() -> Self {
     Self {
       can_walk: true,

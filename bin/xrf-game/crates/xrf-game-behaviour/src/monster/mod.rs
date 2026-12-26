@@ -1,4 +1,4 @@
-//! How monsters attack: by the strikes their definitions list, and by a leap at their prey.
+//! Body attacks of monsters: the strikes of their definitions, and leaps at a target.
 
 pub(crate) mod attack_bodies;
 pub(crate) mod attack_gait;

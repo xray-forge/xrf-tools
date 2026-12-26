@@ -10,19 +10,18 @@ use xrf_logging::LogWatch;
 use crate::control::game_wait_log::GameWaitLog;
 use crate::control::read::game_read_line::GameReadLine;
 
-/// Wait goal made absolute when taken: a tick, game time in milliseconds since start, a log watch armed then, or a flow
-/// stage.
+/// Wait goal, made absolute when taken.
 #[derive(Debug)]
 pub(crate) enum GameWaitGoal {
-  /// Tick the latest frame reaches.
+  /// Tick the latest frame must reach.
   Tick(u64),
-  /// Game time in milliseconds since start the latest frame reaches.
+  /// Game time the latest frame must reach, in milliseconds since the start.
   Elapsed(u64),
-  /// Log watch.
+  /// Watch for a log record, armed when the wait is taken.
   Log(LogWatch),
-  /// Flow stage the main thread reaches, with or without a game.
+  /// Flow stage the main thread must reach, with or without a game.
   Flow(GameFlowStage),
-  /// Level the view holds, by name in any case, standing at `state` or past it.
+  /// Level the view must hold, by name in any case, at `state` or past it.
   Level {
     name: String,
     state: GameLevelStreamingState,
@@ -30,14 +29,19 @@ pub(crate) enum GameWaitGoal {
 }
 
 impl GameWaitGoal {
-  /// Creates the goal for `until`: ticks and seconds counted from `game_loop`'s latest frame, log text watched on `log`
-  /// from now. Fails for tick or time goals with no loop; bounds were checked by `GameRequestKind::check`.
+  /// Creates the goal for `until`, already checked by `GameRequestKind::check`.
+  ///
+  /// Ticks and seconds count from `game_loop`'s latest frame, and log text is watched on `log` from now on.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason for a tick or time goal without a loop.
   pub(crate) fn of(
     until: GameWaitUntil,
     game_loop: Option<&GameLoop<GameState>>,
     log: &GameWaitLog,
   ) -> Result<Self, String> {
-    // A tick or time goal needs the loop; its latest frame, none before the first, is where a relative one counts from.
+    // Before the first frame a relative goal counts from zero.
     let latest = || -> Result<Option<Arc<LoopFrame<GameFrame>>>, String> {
       Ok(game_loop.ok_or(GameReadLine::NO_LOOP)?.get_snapshots().get_latest())
     };
@@ -57,7 +61,7 @@ impl GameWaitGoal {
       GameWaitUntil::Ticks { ticks } => {
         latest().map(|frame| Self::Tick(frame.map_or(0, |frame| frame.tick).saturating_add(ticks)))
       }
-      // A span checked finite and not below zero; the cast saturates past what a count of milliseconds holds.
+      // The span was checked to be finite and not negative; the cast saturates.
       GameWaitUntil::GameSeconds { seconds } => latest().map(|frame| {
         Self::Elapsed(
           frame
@@ -68,7 +72,7 @@ impl GameWaitGoal {
     }
   }
 
-  /// Returns the stage the wire's `flow` names, by the name the stage gives itself.
+  /// Converts the wire's `flow` to a flow stage.
   pub(crate) fn read_flow(flow: GameWaitFlow) -> GameFlowStage {
     match flow {
       GameWaitFlow::Menu => GameFlowStage::Menu,
@@ -77,14 +81,14 @@ impl GameWaitGoal {
     }
   }
 
-  /// Returns whether one of `levels` meets a level goal: named alike, in any case, at its state or past it.
+  /// Returns whether one of `levels` has `name`, in any case, and is at `state` or past it.
   pub(crate) fn is_level_reached(name: &str, state: GameLevelStreamingState, levels: &[GameStreamedLevel]) -> bool {
     levels
       .iter()
       .any(|level| level.name.eq_ignore_ascii_case(name) && level.state >= state)
   }
 
-  /// Returns whether the latest `frame` meets the goal; never for log, flow and level goals.
+  /// Returns whether `frame` meets a tick or time goal; always false for other goals.
   pub(crate) fn is_reached(&self, frame: &LoopFrame<GameFrame>) -> bool {
     match self {
       Self::Tick(tick) => frame.tick >= *tick,
@@ -93,8 +97,7 @@ impl GameWaitGoal {
     }
   }
 
-  /// Describes the goal for failures: `tick 4210`, `game time 3600.0 s`, the log watch, `the flow playing`, or `the
-  /// level jupiter loaded`.
+  /// Formats the goal for failures, such as `tick 4210`, `game time 3600.0 s` or `the level jupiter loaded`.
   pub(crate) fn describe(&self) -> String {
     match self {
       Self::Tick(tick) => format!("tick {tick}"),

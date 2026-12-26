@@ -2,19 +2,19 @@ use xrf_game_definition::Definition;
 
 use crate::definition::fire_mode::FireMode;
 
-/// How fast a weapon fires, and how many shots a pull of the trigger gives.
+/// Fire rate and fire modes of a weapon.
 #[derive(Clone, Debug, Definition, PartialEq)]
 pub struct WeaponFire {
-  /// How fast it fires.
+  /// Rate of fire.
   #[field(above = 0, unit = "rounds a minute")]
   pub rate: f32,
-  /// How fast a burst of two or more goes; without it, at `rate`.
+  /// Rate of fire of a burst of two or more. Defaults to `rate`.
   #[field(above = 0, unit = "rounds a minute")]
   pub burst_rate: Option<f32>,
-  /// The modes it switches between, a number being a burst of that many shots. A new weapon is in the last; without
-  /// any, it is automatic.
+  /// Fire modes the weapon switches between. A number is a burst of that many shots. A new weapon starts in the last
+  /// one, and a weapon without modes is automatic.
   pub modes: Vec<FireMode>,
-  /// Whether the first shots of automatic fire, as many as its longest burst less one, go at the burst's rate.
+  /// Whether automatic fire starts at the burst rate, for one shot less than the longest burst.
   #[field(default = false)]
   pub is_burst_rate_first: bool,
 }

@@ -19,10 +19,8 @@ use crate::fixtures::fixture_console::{run_line, run_values};
 use crate::tests::fixtures::console;
 use crate::view::game_camera_manager::GameCameraManager;
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Starts a loop replaying a command-free recording longer than any test runs.
 fn start_replaying() -> GameLoop<GameState> {
   let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 
@@ -37,8 +35,7 @@ fn start_replaying() -> GameLoop<GameState> {
   )
 }
 
-/// `camera pose`'s values read from `given`, a call's arguments, against the signature the console registered it with,
-/// as the game takes a call of its exposure (the bridge's `game_pose`).
+/// Reads a call's arguments against the registered signature, as the bridge's `game_pose` does.
 fn read_call(console: &GameConsole, given: &Value) -> Result<CommandValues, String> {
   let signature: CommandSignature = console
     .find_signature(&GameCameraPoseCommand::signature().format_name())
@@ -47,8 +44,6 @@ fn read_call(console: &GameConsole, given: &Value) -> Result<CommandValues, Stri
   CommandValues::read_json(&signature, given).map_err(|refusal| refusal.to_string())
 }
 
-/// Calls `camera pose` with `arguments` as the game takes a call of its exposure: read against its registered
-/// signature, then run through the console by its name with no line between.
 fn call(
   game_loop: Option<&GameLoop<GameState>>,
   camera_manager: &Arc<GameCameraManager>,
@@ -66,17 +61,14 @@ fn call(
   )
 }
 
-/// `camera pose`'s answer: `lines` and the typed `answer` beside them.
 fn answer(lines: &[&str], answer: &GameCameraPoseAnswer) -> ConsoleAnswer {
   ConsoleAnswer::answer::<GameCameraPoseCommand>(lines.iter().map(|line| String::from(*line)).collect(), answer)
 }
 
-/// The typed answer `answer` carries.
 fn read_answer(answer: &ConsoleAnswer) -> GameCameraPoseAnswer {
   serde_json::from_value(answer.value.clone().expect("a typed answer")).expect("camera pose's answer")
 }
 
-/// Reads the actor camera from the loop state between two ticks.
 fn read_actor(game: &GameLoop<GameState>) -> MovementCamera {
   game
     .snapshot(|stepper| *stepper.get_state().get_player_body().expect("a body").get_camera())
@@ -84,7 +76,6 @@ fn read_actor(game: &GameLoop<GameState>) -> MovementCamera {
     .expect("the loop answers")
 }
 
-/// Returns the free camera of `camera_manager` at `now`.
 fn read_free(camera_manager: &GameCameraManager, now: Instant) -> Option<MovementCamera> {
   camera_manager.get_free_flight().map(|flight| flight.get_camera(now))
 }
@@ -180,7 +171,7 @@ fn stands_the_actor_from_the_bridges_call_as_from_the_line_answered_at_its_tick(
       }
     )
   );
-  // Two loops each take it at a tick of their own.
+  // The two loops take the pose at different ticks.
   assert_eq!(line.lines, called.lines);
   assert_eq!(
     read_answer(&line),
@@ -356,7 +347,7 @@ fn writes_its_answer_as_its_schema_names_every_field_written_null_where_left_emp
   assert_eq!(schema["properties"]["taken"]["minimum"], json!(0));
   assert_eq!(schema["properties"]["view"]["type"], json!("string"));
 
-  // What it writes is what its schema names.
+  // The written fields must match the schema.
   let written: Value = serde_json::to_value(GameCameraPoseAnswer {
     position: [1.0, 2.0, 3.0],
     target: None,

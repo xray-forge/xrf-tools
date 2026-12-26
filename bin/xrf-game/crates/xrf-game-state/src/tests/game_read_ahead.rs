@@ -1,4 +1,4 @@
-//! Reads ahead on the game's pool the visuals objects near the player will need once online.
+//! Visuals of objects near the player are read ahead on the game's pool.
 
 use std::sync::Arc;
 
@@ -17,7 +17,7 @@ use crate::fixtures::fixture_states::{LEVEL, record, walking_state};
 use crate::state::game_caches::GameCaches;
 use crate::state::game_state::GameState;
 
-/// The walking test game with both caches reading ahead on a one-worker pool, through sources counting their reads.
+/// Both caches read ahead on a one-worker pool, through sources that count their reads.
 struct Scene {
   game: GameState,
   pool: Arc<ThreadPool>,
@@ -45,7 +45,6 @@ impl Scene {
     }
   }
 
-  /// Adds an offline object `name` of `class` wearing `visual` at `position` on the played level.
   fn add(&mut self, name: &str, class: ClsId, position: Vec3, visual: &str) -> ObjectId {
     let objects = &mut self.game.world.objects;
     let id: ObjectId = objects
@@ -57,7 +56,7 @@ impl Scene {
     id
   }
 
-  /// Waits until every read ahead started ended: one worker runs what reaches it in order.
+  /// One worker runs jobs in order, so this waits for all reads started.
   fn wait_for_reads(&self) {
     self.pool.install(|| ());
   }

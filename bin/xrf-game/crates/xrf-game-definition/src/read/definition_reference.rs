@@ -8,8 +8,9 @@ use crate::schema::definition_kind::DefinitionKind;
 use crate::schema::definition_value_type::DefinitionValueType;
 use crate::tree::definition_key::DefinitionKey;
 
-/// The name of a definition of kind `K`. A load fails where nothing declares it, so one in a loaded definition always
-/// finds its target.
+/// Name of a definition of kind `K`.
+///
+/// A load fails when nothing declares the name, so a reference in a loaded definition always has its target.
 pub struct DefinitionReference<K: DefinitionKind> {
   name: String,
   kind: PhantomData<fn() -> K>,
@@ -45,7 +46,7 @@ impl<K: DefinitionKind> DefinitionValue for DefinitionReference<K> {
   }
 }
 
-// Written out, as derives would ask the same of `K`, a name alone.
+// Implemented by hand, because a derive would require the same traits of `K`.
 impl<K: DefinitionKind> Clone for DefinitionReference<K> {
   fn clone(&self) -> Self {
     Self {
@@ -62,7 +63,7 @@ impl<K: DefinitionKind> Debug for DefinitionReference<K> {
 }
 
 impl<K: DefinitionKind> Serialize for DefinitionReference<K> {
-  /// Writes its name alone, as a definition file does.
+  /// Serializes the name alone, as a definition file writes it.
   fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
     serializer.serialize_str(&self.name)
   }

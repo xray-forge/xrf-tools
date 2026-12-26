@@ -1,4 +1,4 @@
-//! The inventory window over its model: what it shows of each item and quick slot, and the command each click asks.
+//! Inventory window: its items and quick slots, and the command of each click.
 
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_objects::ObjectId;
@@ -14,7 +14,6 @@ use crate::catalog::game_item_icons::GameItemIcons;
 use crate::screen::game_inventory_window::GameInventoryWindow;
 use crate::screen::game_player_ask::GamePlayerAsk;
 
-/// A rifle in slot 3, bread of one use and a spent flask in the ruck, the bread named in quick slot 2.
 fn inventory() -> GameInventoryModel {
   let item = |id: u64, section: &str, place: ItemPlace, uses_left: Option<u8>| GameItemModel {
     id: ObjectId::of_raw(id).expect("an id"),
@@ -22,7 +21,7 @@ fn inventory() -> GameInventoryModel {
     place: Some(place),
     weight_kg: 0.5,
     uses_left,
-    // The flask stands for a quest item.
+    // The flask acts as a quest item.
     is_kept: section == "flask",
   };
 
@@ -43,7 +42,6 @@ fn inventory() -> GameInventoryModel {
   }
 }
 
-/// A catalog listing the bread alone.
 fn catalog() -> GameItemCatalog {
   GameItemCatalog::of(vec![GameCatalogItem {
     item: Item {
@@ -89,7 +87,7 @@ fn shows_the_weight_every_quick_slot_and_each_item_with_what_it_allows() {
       id: 13,
       name: String::from("Bread loaf"),
       section: String::from("bread"),
-      // Sized by its cells while its picture is not decoded.
+      // Sized by its cells until its picture is decoded.
       picture: Some(UiItemPicture {
         cells: [1, 1],
         uri: None,

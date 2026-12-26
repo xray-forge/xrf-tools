@@ -11,18 +11,17 @@ use xrf_physics::{CharacterControllerSettings, ObstaclePlace, RagdollShape, Rigi
 
 use crate::body::creature_poser::CreaturePoser;
 
-/// Creatures' bodies as they fall: the ragdolls their visuals make, posed by the motions they play, and the obstacles
-/// around them.
+/// Bodies of falling creatures: their ragdolls, the motions that pose them, and the obstacles around them.
 pub(crate) struct GameKnockdownBodies<'a> {
   pub(crate) poser: CreaturePoser<'a>,
   pub(crate) obstacles: &'a Obstacles,
   pub(crate) creatures: &'a CreatureShapes,
-  /// The player while it stands, whom the obstacles leave out; `None` while it is down.
+  /// Player while standing, excluded from the obstacles; `None` while it is down.
   pub(crate) player: Option<ObjectId>,
 }
 
 impl GameKnockdownBodies<'_> {
-  /// Seconds a body with no motion of its own to get up by straightens up over.
+  /// Seconds over which a body without a get-up motion straightens up.
   const STRAIGHTEN_TIME: f32 = 0.8;
 
   fn find_model(&self, id: ObjectId) -> Option<&BodyModel> {
@@ -33,12 +32,12 @@ impl GameKnockdownBodies<'_> {
     self.find_model(id)?.get_ragdoll().ok()
   }
 
-  /// Returns the part of creature `id`'s ragdoll its bone of `name` is of.
+  /// Returns the ragdoll part that bone `name` of creature `id` belongs to.
   pub(crate) fn find_part(&self, id: ObjectId, name: &str) -> Option<usize> {
     self.find_model(id)?.find_part(name)
   }
 
-  /// The form creature `id` stands in; `None` for one of no form.
+  /// Returns the shape of creature `id`; `None` for a section without one.
   fn find_shape(&self, objects: &ObjectRegistry, id: ObjectId) -> Option<&CreatureShape> {
     self.creatures.find(&objects.get_records().get(id)?.section)
   }
@@ -90,7 +89,7 @@ impl KnockdownBodies for GameKnockdownBodies<'_> {
         let BodyFit { position, yaw, apart } = ragdoll.fit(&bones, parts);
 
         (
-          // It straightens up only where it has no motion.
+          // Straightening up is the last choice, used only without a motion.
           if motion.is_some() { apart } else { f32::INFINITY },
           GetUp {
             motion: motion.map(Arc::from),

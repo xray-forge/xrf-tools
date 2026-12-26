@@ -11,7 +11,6 @@ use crate::description::game_describer::GameDescriber;
 use crate::launch::windowed::game_development_option::GameDevelopmentOption;
 use crate::tests::fixtures::console;
 
-/// The description of `name` among `description`'s console commands.
 fn find_command<'a>(description: &'a GameDescription, name: &str) -> &'a GameConsoleCommandDescription {
   description
     .console
@@ -141,7 +140,7 @@ fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_
     }
   }
 
-  // `console` opens no window, yet runs development commands at the level it names and keeps saves where it names.
+  // `console` opens no window, yet takes the level's flags and a directory of saves.
   let console: Vec<String> = names(&find("console").options);
 
   assert_eq!(names(&find("console").arguments), ["file"]);
@@ -158,8 +157,6 @@ fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_
   assert!(names(&description.launch.options).contains(&String::from("version")));
 }
 
-/// Every launch option is described `release` but the development ones, which each run starting a game takes (`--mode`
-/// where it names the movement, `--paused` where it starts a game), and the level's own flags every windowed run takes.
 #[test]
 fn describes_the_development_options_as_development_and_every_other_as_every_runs() {
   let description: GameDescription = GameDescriber::describe();
@@ -220,8 +217,6 @@ fn describes_the_development_options_as_development_and_every_other_as_every_run
   }
 }
 
-/// Each command's exposure, input and answer are read from what the console registered, its declaration's, so the
-/// bridge lists from the description a tool for each command a declaration exposes and for no other.
 #[test]
 fn describes_each_command_with_the_call_input_and_answer_it_was_registered_with() {
   let description: GameDescription = GameDescriber::describe();

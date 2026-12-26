@@ -12,7 +12,7 @@ fn hands_each_tick_its_commands_in_the_order_they_were_taken() {
   assert_eq!(log.take_at(0).count(), 0);
   assert_eq!(log.take_at(2).collect::<Vec<&str>>(), vec!["first", "second"]);
   assert_eq!(log.take_at(3).count(), 0);
-  // A tick past a command's takes it rather than leaving it behind.
+  // A later tick also takes commands left from earlier ones.
   assert_eq!(log.take_at(7).collect::<Vec<&str>>(), vec!["third"]);
   assert!(log.is_empty());
 }
@@ -44,11 +44,10 @@ fn ends_past_its_last_command_or_where_its_session_stopped() {
   log.push(4, 1).expect("in order");
   assert_eq!(log.get_end(), 5);
 
-  // The session ran on without commands.
   log.end_at(40);
   assert_eq!(log.get_end(), 40);
 
-  // An end before a command it holds is not one.
+  // An earlier end does not cut off a held command.
   log.end_at(3);
   assert_eq!(log.get_end(), 40);
 }

@@ -2,9 +2,9 @@ use xrf_setting_schema::{SettingField, SettingKind, SettingNumber, SettingWords}
 
 use crate::game_settings::GameSettings;
 
-/// What `help <setting>` tells beyond a setting's value, read from the settings' schema
-/// (`GameSettings::describe_setting`): the kind it takes with its words, list or bounds, and what none means where it
-/// may be unset.
+/// Description `help <setting>` prints: the kind of value with its words, list or bounds, and the meaning of `none`.
+///
+/// It is read from the settings' schema (`GameSettings::describe_setting`).
 pub struct GameSettingHelp;
 
 impl GameSettingHelp {
@@ -19,8 +19,7 @@ impl GameSettingHelp {
     })
   }
 
-  /// Tells what a kind of value takes: a choice's words, a supplied choice's list, a number's bounds as the console
-  /// writes them.
+  /// Describes the values a kind takes: a choice's words, a supplied list's name, or a number's bounds.
   fn describe_kind(kind: SettingKind) -> String {
     match kind {
       SettingKind::Flag => String::from("a flag: true or false (on, off, yes, no, 1 and 0 too)"),

@@ -4,7 +4,7 @@ use xrf_game_health::ArmorBullets;
 
 use crate::read::inspect::game_inspect_armor::GameInspectArmor;
 
-/// An outfit or helmet an inspected creature wears, as agents read it. A view because the health crate has no serde.
+/// Outfit or helmet of an inspected creature, as agents read it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameInspectArmorReading<'a> {
@@ -14,21 +14,21 @@ pub(crate) struct GameInspectArmorReading<'a> {
   pub(crate) kind: &'static str,
   /// Item section.
   pub(crate) section: &'a str,
-  /// Item condition, which weighs its protections and armour.
+  /// Condition of the item, which scales its protections and armour.
   pub(crate) condition: f32,
-  /// Taken off each hit kind's power at whole condition.
+  /// Power taken off each kind of hit at full condition.
   pub(crate) protection: BTreeMap<&'static str, f32>,
-  /// Share of its power a bullet the armour stops keeps.
+  /// Share of its power a stopped bullet keeps.
   pub(crate) hit_fraction: f32,
-  /// Piercing past the armour a bullet needs to keep its power.
+  /// Piercing above the armour a bullet needs to keep its power.
   pub(crate) piercing_scale: f32,
-  /// The margin and the stopped factor bullets are weighed by bands of piercing with; null where they are not.
+  /// Margin and stopped factor of armour that weighs bullets by bands of piercing; null for other armour.
   pub(crate) piercing_bands: Option<[f32; 2]>,
-  /// Bone armour every bone without a plate takes.
+  /// Armour of every bone without a plate.
   pub(crate) bone_armor_default: f32,
   /// Armour of each bone a plate covers.
   pub(crate) bone_armor: BTreeMap<&'a str, f32>,
-  /// What a hit of each kind and power 1 wears its condition by.
+  /// Condition lost to a hit of each kind at power 1.
   pub(crate) wear: BTreeMap<&'static str, f32>,
 }
 

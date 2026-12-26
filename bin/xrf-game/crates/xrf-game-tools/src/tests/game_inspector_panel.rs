@@ -22,13 +22,10 @@ use crate::devtools::game_panel_outline::GamePanelOutline;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::tests::fixtures::{StubView, create_lent};
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// View click at any point; the view doubles answer the same anywhere.
 const CLICK: OverlayViewClick = OverlayViewClick { x: 960.0, y: 700.0 };
 
-/// View double whose every pick hits `hit` at once.
 struct PickedView {
   hit: Option<RenderLevelHit>,
 }
@@ -37,7 +34,7 @@ impl GamePickView for PickedView {
   fn pick(&self, _: OverlayViewClick) -> Receiver<XrfResult<RenderPick>> {
     let (reply, answer) = mpsc::channel();
 
-    // The receiver holds the answer whatever becomes of the sender.
+    // The receiver may be gone.
     let _ = reply.send(Ok(RenderPick {
       frame: 1,
       hit: self.hit,
@@ -47,7 +44,6 @@ impl GamePickView for PickedView {
   }
 }
 
-/// Settings and frame times a build lends the panel besides the loop and view; the panel does not read them.
 struct Lending {
   store: GameSettingsStore,
   frame_times: Mutex<GameFrameTimes>,
@@ -61,7 +57,6 @@ impl Lending {
     }
   }
 
-  /// Creates a build lend now with `game_loop` running and `pick_view` drawn, no click and no inspect request.
   fn lend<'a>(&'a self, game_loop: &'a GameLoop<GameState>, pick_view: &'a dyn GamePickView) -> GamePanelContext<'a> {
     GamePanelContext {
       pick_view,
@@ -188,7 +183,7 @@ fn says_a_pick_met_the_level_or_nothing_and_inspects_nothing() {
   assert!(inspector.object.is_empty());
   assert!(panel.take_asks().is_empty());
 
-  // An object asked from elsewhere, a row of the A-Life panel or `inspect`, lets the pick's note go.
+  // Inspecting another object clears the pick note.
   panel.fill(&GamePanelContext {
     inspected: Some(ObjectId::of_index(3)),
     ..lending.lend(&game, &StubView)
@@ -204,7 +199,7 @@ fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_it
 
   assert!(released.release(ObjectId::of_index(3)));
 
-  // The same game a moment on, its object 3 let go: a panel asks whichever game's loop it is lent.
+  // The same game later, without object 3.
   let after: GameLoop<GameState> = start_loop(released, LoopSession::default());
   let lending: Lending = Lending::new();
   let mut panel: GameInspectorPanel = GameInspectorPanel::default();
@@ -225,7 +220,6 @@ fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_it
     "3 stalker_3: stalker, class AI_STL_S"
   );
 
-  // Read again once its period passed, four times a second.
   while panel.get_view_mut().get_inspector_mut().absent.is_none() {
     assert!(Instant::now() < deadline, "the object was never read again");
     panel.fill(&GamePanelContext {
@@ -266,7 +260,7 @@ fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or
 
   assert_eq!(panel.get_outline(), None, "nothing shown, nothing outlined");
 
-  // Asked: outlined at once, placed once its read came.
+  // Outlined at once, and placed once a read came.
   panel.fill(&GamePanelContext {
     inspected: Some(id),
     ..lending.lend(&standing, &StubView)
@@ -290,7 +284,7 @@ fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or
     })
   );
 
-  // Shut: let go of; open again, outlined again.
+  // Shutting the panel clears the outline, and reopening restores it.
   panel.shut();
   assert_eq!(panel.get_outline(), None);
   panel.fill(&GamePanelContext {
@@ -299,7 +293,6 @@ fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or
   });
   assert!(panel.get_outline().is_some());
 
-  // Gone: let go of.
   while panel.get_outline().is_some() {
     assert!(Instant::now() < deadline, "the object was never read gone");
     std::thread::sleep(Duration::from_millis(5));

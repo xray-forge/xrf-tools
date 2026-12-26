@@ -18,26 +18,28 @@ use crate::view::game_view::GameView;
 use crate::view::game_view_marks::GameViewMarks;
 use crate::view::game_view_target::GameViewTarget;
 
-/// Single owner of the view target (`GameViewTarget`), the actor control rotation and the actor view's camera effects.
-/// The main thread changes them, and the view provider asks the manager for each frame camera; every camera reader goes
-/// through it, while control stays with the loop. The actor camera is interpolated between the two latest ticks unless
-/// a teleport or a load happened between them; only the drawn view carries the camera effects and tells its jumps, the
-/// one place that sees both the actor's teleports and the free camera's own, and so the one that holds a cover asked
-/// over a jump (`GameCover`). What a view last drew is its drawer's (`GameViewProvider`), made anew with each level
-/// shown, so a new game or level never reads as moved on.
+/// Owner of the view target (`GameViewTarget`), the actor's control rotation and the camera effects of the actor's
+/// view.
+///
+/// The main thread changes them, and every reader of the camera goes through this type. The loop keeps control of the
+/// actor.
+///
+/// Only the drawn view has the camera effects and reports jumps, as it alone sees both the actor's teleports and the
+/// free camera's cuts. The manager therefore also holds the cover over a jump (`GameCover`). The marks of the last
+/// drawn frame belong to the `GameViewProvider`, which is new for each level.
 #[derive(Debug, Default)]
 pub struct GameCameraManager {
-  /// Actor control rotation, turned by presentation.
+  /// Control rotation of the actor.
   control_rotation: Arc<GameControlRotation>,
   view: Mutex<GameView>,
-  /// Camera effects over the drawn actor view, run by the view provider's frames.
+  /// Camera effects of the drawn actor view, advanced by the view provider's frames.
   effects: Mutex<GameCameraEffects>,
-  /// Black over the drawn view across a jump asked to be hidden.
+  /// Black cover of the drawn view across a jump.
   cover: Mutex<GameCover>,
 }
 
 impl GameCameraManager {
-  /// Returns the actor control rotation.
+  /// Returns the actor's control rotation.
   pub fn get_control_rotation(&self) -> &Arc<GameControlRotation> {
     &self.control_rotation
   }
@@ -52,7 +54,7 @@ impl GameCameraManager {
     matches!(self.lock().target, GameViewTarget::FreeCamera(_))
   }
 
-  /// Returns the view camera at `now` from `read`, by the view target.
+  /// Returns the camera of the view target at `now` from `read`, without camera effects.
   pub(crate) fn get_camera(&self, read: &LoopRead<GameFrame>, now: Instant) -> MovementCamera {
     match self.get_view_target() {
       GameViewTarget::Actor => self.get_actor_camera(read),
@@ -60,17 +62,18 @@ impl GameCameraManager {
     }
   }
 
-  /// Returns the view camera as drawn at `now` from `read`: the view target's camera, with the camera effects over the
-  /// actor's, and the strongest jump since the frame its drawer last drew on `drawn`, which this frame replaces; the
-  /// first, on none, is a cut. Only the view provider reads it, once a frame, since each read runs the effects on.
+  /// Returns the camera to draw at `now` from `read`, with the camera effects of the actor's view and the view's jump.
+  ///
+  /// The jump is the strongest since the marks in `drawn`, which this frame replaces; without marks it is a cut. Only
+  /// the view provider may call it, once a frame, since each call advances the effects.
   pub(crate) fn get_drawn_camera(
     &self,
     read: &LoopRead<GameFrame>,
     now: Instant,
     drawn: &mut Option<GameViewMarks>,
   ) -> GameDrawnCamera {
-    // One read of the view, so a target changed meanwhile never takes the actor's effects
-    // or teleports to a free camera.
+    // The view is read once, so a target changed meanwhile never gives the actor's effects or teleports to a free
+    // camera.
     let view: GameView = *self.lock();
     let mut effects: MutexGuard<'_, GameCameraEffects> = self.effects.lock().unwrap_or_else(PoisonError::into_inner);
     let seconds: f32 = effects.advance_to(now, read.is_paused);
@@ -109,14 +112,14 @@ impl GameCameraManager {
     }
   }
 
-  /// Returns the number of the cut declared for the latest load put in place, 0 before any: a load waiting for its own
-  /// reads it before the loop can put the save in place, and waits for a later one to settle.
+  /// Returns the number of the cut declared for the latest restored save, 0 before any.
+  ///
+  /// A load reads it before the loop can restore the save, then waits for a later cut to settle.
   pub(crate) fn get_restored_cut(&self) -> u64 {
     self.lock().restored
   }
 
-  /// Numbers the cut a drawn frame declares, the next after the latest, marking it the cut of a load put in place
-  /// where it is one (`is_restore`).
+  /// Returns the number of a newly declared cut, recording it as the latest restore's when `is_restore`.
   fn declare_cut(&self, is_restore: bool) -> u64 {
     let mut view: MutexGuard<'_, GameView> = self.lock();
 
@@ -129,24 +132,23 @@ impl GameCameraManager {
     view.declared
   }
 
-  /// Returns the view camera at `now` from `snapshots` as the view provider reads it, without camera effects, for a
-  /// reader on another thread;
-  /// `None` before the first loop frame.
+  /// Returns the view's camera at `now` from `snapshots`, without camera effects, or `None` before the first loop
+  /// frame.
   pub fn read_camera(&self, snapshots: &LoopSnapshots<GameFrame>, now: Instant) -> Option<MovementCamera> {
     snapshots.read(now).map(|read| self.get_camera(&read, now))
   }
 
-  /// Returns the actor eyes at `now` from `snapshots` as the view provider would draw them; `None` before the first
-  /// loop frame.
+  /// Returns the actor's camera at `now` from `snapshots`, or `None` before the first loop frame.
   pub(crate) fn read_actor_camera(&self, snapshots: &LoopSnapshots<GameFrame>, now: Instant) -> Option<MovementCamera> {
     snapshots.read(now).map(|read| self.get_actor_camera(&read))
   }
 
-  /// Returns the actor eyes from `read`, facing the current control rotation without delay turned by the game's view
-  /// (`GameFrame::view`), and leaning with the actor (`MovementCamera::leaned`). The position, the lean and the view
-  /// are interpolated a tick behind between the two latest ticks, so changes within a tick are drawn as they happened.
-  /// They hold at the latest tick when the next is late, after a teleport or a load between the two,
-  /// and while the loop is paused.
+  /// Returns the actor's camera from `read`.
+  ///
+  /// It faces the current control rotation without delay, turned by the game's view (`GameFrame::view`), and leans with
+  /// the actor (`MovementCamera::leaned`). Position, lean and view are interpolated between the two latest ticks, one
+  /// tick behind. They hold at the latest tick when the next is late, after a teleport or a restore between the two,
+  /// and while paused.
   pub(crate) fn get_actor_camera(&self, read: &LoopRead<GameFrame>) -> MovementCamera {
     let previous: &GameFrame = &read.previous.state;
     let latest: &GameFrame = &read.latest.state;
@@ -161,31 +163,30 @@ impl GameCameraManager {
       )
     };
     let eye: f32 = latest.camera.position.y - latest.feet.y;
-    // The game's look past the heading, smoothed between ticks: the eye the loop aims from, drawn late.
+    // The game's view is the look past the heading that the loop aims by, interpolated between ticks.
     let heading: MovementHeading = self.control_rotation.get().turned(view.yaw, view.pitch);
 
     MovementCamera::facing(position, heading).leaned(lean, eye)
   }
 
-  /// Returns the actor feet at the `latest` tick, where the developer tools mark the model-less actor while the view
-  /// follows something else.
+  /// Returns the actor's feet at the `latest` tick, where the developer tools mark the actor, which has no model.
   pub fn get_actor_feet(latest: &LoopFrame<GameFrame>) -> Vec3 {
     latest.state.feet
   }
 
-  /// Returns the free camera flight as last changed; `None` while the view follows anything else.
+  /// Returns the free camera's flight as last changed, or `None` while the view follows the actor.
   pub fn get_free_flight(&self) -> Option<GameFreeFlight> {
     self.get_view_target().get_flight().copied()
   }
 
-  /// Plays `effects` over the drawn actor view from now on, in place of any before.
+  /// Replaces the camera effects of the actor's view by `effects`.
   pub(crate) fn set_effects(&self, effects: GameCameraEffects) {
     *self.effects.lock().unwrap_or_else(PoisonError::into_inner) = effects;
   }
 
-  /// Makes the view follow a free camera starting at `camera` at `now`, the actor's view as it is drawn, so the view
-  /// flies on from where it stood with no jump (`stand_free` places one elsewhere); returns whether it started, false
-  /// when one already flies.
+  /// Starts a free camera at `camera`, the actor's view as drawn, returning false when one already flies.
+  ///
+  /// The view continues from there without a jump; `stand_free` places the camera elsewhere.
   pub fn follow_free(&self, camera: MovementCamera, now: Instant) -> bool {
     let mut view: MutexGuard<'_, GameView> = self.lock();
 
@@ -198,34 +199,37 @@ impl GameCameraManager {
     true
   }
 
-  /// Covers the drawn view at `now` until the cut its next jump is drawn as settles, or the cover's deadline passes
-  /// (`GameCover::ask`); that jump, however short, is drawn as a cut.
+  /// Covers the view from `now` until the cut of its next jump settles or the deadline passes (`GameCover::ask`).
+  ///
+  /// That jump is drawn as a cut, however short.
   pub(crate) fn cover(&self, now: Instant) {
     self.lock_cover().ask(now);
   }
 
-  /// Covers the drawn view at `now` for a level about to be shown anew, until it is shown and its scene settled its
-  /// first cut, or the cover's deadline passes from the showing (`GameCover::ask_level`).
+  /// Covers the view from `now` for a level about to be shown, until its scene settles its first cut
+  /// (`GameCover::ask_level`).
+  ///
+  /// The deadline counts from the level's showing.
   pub(crate) fn cover_level(&self, now: Instant) {
     self.lock_cover().ask_level(now);
   }
 
-  /// Notes at `now` that the level the cover waits for is shown (`GameCover::show_level`).
+  /// Notes that the level the cover waits for shows from `now` (`GameCover::show_level`).
   pub(crate) fn show_covered_level(&self, now: Instant) {
     self.lock_cover().show_level(now);
   }
 
-  /// Takes the cover asked for a jump that was refused back down.
+  /// Removes the cover of a jump that was refused.
   pub(crate) fn withdraw_cover(&self) {
     self.lock_cover().withdraw();
   }
 
-  /// Advances the cover to `now` against the renderer's `settle` (`GameCover::advance`).
+  /// Advances the cover to `now` with the renderer's `settle` (`GameCover::advance`).
   pub(crate) fn advance_cover(&self, settle: RenderSettleReport, now: Instant) {
     self.lock_cover().advance(settle, now);
   }
 
-  /// Places the free camera at `camera` at `now` and follows it, starting one when none flies; a cut either way.
+  /// Places the free camera at `camera` as a cut, starting one when none flies.
   pub fn stand_free(&self, camera: MovementCamera, now: Instant) {
     let mut view: MutexGuard<'_, GameView> = self.lock();
 
@@ -237,8 +241,7 @@ impl GameCameraManager {
     view.cuts += 1;
   }
 
-  /// Makes the view follow the actor again, a cut when it followed something else; returns whether it did. The next
-  /// frame is computed afresh from the latest tick and the control rotation.
+  /// Returns the view to the actor as a cut, returning whether it followed something else.
   pub(crate) fn follow_actor(&self) -> bool {
     let mut view: MutexGuard<'_, GameView> = self.lock();
 
@@ -252,23 +255,22 @@ impl GameCameraManager {
     true
   }
 
-  /// Turns the free camera by mouse counts at `sensitivity` radians per count at `now`; does nothing when none flies.
+  /// Turns the free camera by mouse counts at `sensitivity` radians per count, if one flies.
   pub(crate) fn turn_free(&self, dx: f32, dy: f32, sensitivity: f32, now: Instant) {
     self.with_flight(|flight| flight.turn(dx, dy, sensitivity, now));
   }
 
-  /// Passes a movement key press or release, or a release of all keys, to the free camera at `now`; does nothing when
-  /// none flies.
+  /// Passes a movement key's press or release, or a release of all keys, to the free camera, if one flies.
   pub(crate) fn press_free(&self, kind: MovementInputKind, now: Instant) {
     self.with_flight(|flight| flight.press(kind, now));
   }
 
-  /// Scales the free camera speed by wheel `notches` at `now`; does nothing when none flies.
+  /// Scales the free camera's speed by wheel `notches`, if one flies.
   pub(crate) fn scale_free_speed(&self, notches: f32, now: Instant) {
     self.with_flight(|flight| flight.scale_speed(notches, now));
   }
 
-  /// Runs `act` on the free camera flight when one flies.
+  /// Runs `act` on the free camera's flight, if one flies.
   fn with_flight(&self, act: impl FnOnce(&mut GameFreeFlight)) {
     let mut view: MutexGuard<'_, GameView> = self.lock();
 

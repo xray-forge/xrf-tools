@@ -3,8 +3,7 @@ use std::sync::Arc;
 use xrf_game_graph::GameGraph;
 use xrf_renderer_contract::RenderOverlay;
 
-/// Game graph overlays for one graph level; the graph never changes during a game, so they are kept until the level or
-/// graph changes.
+/// Game graph overlays of one graph level, kept because the graph never changes during a game.
 pub(crate) struct GameDrawnGraph {
   /// Graph level.
   pub(crate) level: u8,

@@ -4,8 +4,8 @@ use crate::console::commands::rules::game_rules_command::GameRulesCommand;
 use crate::console::commands::rules::game_rules_difficulty_command::GameRulesDifficultyCommand;
 use crate::console::game_server_family::GameServerFamily;
 
-/// Console commands for the rules the running game plays by. Changes go through the loop, so they are recorded,
-/// replayed, refused during replays and kept by the game's saves; reads happen between ticks.
+/// Console commands for the running game's rules. Changes go through the loop, so they are recorded, and refused during
+/// replays. The game's saves keep them.
 pub(crate) struct GameRulesCommands;
 
 impl GameRulesCommands {

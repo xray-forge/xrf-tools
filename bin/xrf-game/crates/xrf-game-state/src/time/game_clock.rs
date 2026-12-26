@@ -42,8 +42,9 @@ impl GameClock {
     format!("{:02}:{:02}", (minutes / 60) % 24, minutes % 60)
   }
 
-  /// Reads the `[alife]` clock as `CALifeTimeManager::init` does: `start_time` (`hours:minutes:seconds`) and
-  /// `time_factor`. A missing or malformed value is an issue and keeps the Call of Pripyat default.
+  /// Reads `start_time` (`hours:minutes:seconds`) and `time_factor` of `[alife]`, as `CALifeTimeManager::init` does.
+  ///
+  /// A missing or malformed value keeps the Call of Pripyat default and adds an issue.
   pub(crate) fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();
 
@@ -55,7 +56,7 @@ impl GameClock {
     }
   }
 
-  /// Returns seconds since midnight after `elapsed` game seconds since the start.
+  /// Returns the time of day in seconds since midnight, `elapsed` game seconds after the start.
   pub(crate) fn get_time_of_day(&self, elapsed: f64) -> f32 {
     (f64::from(self.start_time) + elapsed).rem_euclid(f64::from(Self::DAY)) as f32
   }

@@ -6,14 +6,14 @@ use xrf_fs::StagedFile;
 use xrf_game_definition::{DefinitionDocument, DefinitionDocumentation};
 use xrf_game_state::GameDefinitions;
 
-/// Writes how to write each kind of definition the game reads (`export-definition-docs`).
+/// Writer of the reference pages and templates for every kind of definition the game reads (`export-definition-docs`).
 pub struct GameDefinitionDocs;
 
 impl GameDefinitionDocs {
-  /// How any definition is written, above the index's list of kinds.
+  /// Rules common to every definition, placed above the index's list of kinds.
   const INTRODUCTION: &'static str = include_str!("definition_docs_introduction.md");
 
-  /// Writes every file under `directory` over those of the same names, then says so on `output`.
+  /// Writes every file under `directory`, replacing those of the same names, then reports it on `output`.
   ///
   /// # Errors
   ///

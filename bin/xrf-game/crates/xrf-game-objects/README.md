@@ -1,9 +1,7 @@
 # xrf-game-objects
 
-Game objects as X-Ray's object registry, kept in tables keyed by id. It is the one store all game systems share. It is
-data, not a system: the game state owns it and lends each system what it needs through the system's context, never
-through lookups. Its types are archived for saves and the replay digest through
-[xrf-game-archive](../xrf-game-archive/README.md).
+Game objects as X-Ray's object registry, kept in tables keyed by id and shared by all game systems. It is data, not a
+system: the game state owns it and passes each system what it needs through the system's context, never through lookups.
 
 ## Ids and tables
 
@@ -16,10 +14,10 @@ through lookups. Its types are archived for saves and the replay digest through
   order, so a walk costs the number of rows, not the registry's size. Lookups binary-search; inserts and removals shift
   later rows.
 - **Stamps.** Each table keeps a `u64` stamp (`get_stamp`). Only its mutating methods advance it: every change, and
-  every `&mut` lent by `get_mut` or `iter_mut`, whether or not it is written. A call that changes nothing leaves the
+  every `&mut` returned by `get_mut` or `iter_mut`, whether or not it is written. A call that changes nothing leaves the
   stamp, such as a missed id, a walk that drops no row, or a move or teleport to the bit-identical position. An equal
-  stamp means an unchanged table, so a subscribed model keys on it instead of comparing rows. The stamp is not state:
-  equality, saves and the digest ignore it, and a table read from a save starts its own count.
+  stamp means an unchanged table, so a subscribed model keys on it instead of comparing rows. Equality, saves and the
+  digest ignore the stamp, and a table read from a save starts a new count.
 
 ## Records
 
@@ -69,10 +67,10 @@ Rows and relations change only through registry methods, which keep tables, inde
 - Records are read-only (`get_records`). Schedule rows can change in place (`get_schedules_mut`), since nothing indexes
   them.
 - Each teleport has a cause, and the cause decides its kind (`TeleportCause::get_kind`): a pose or a recovery is a
-  `Snap` within 10 m and a `Cut` past it, a spawn and a level start are cuts, a drop is a snap. `get_teleports` answers
-  the count and the cuts among it (`ObjectTeleports`), so two readings however far apart tell the strongest teleport
-  between them. A snap stops smoothing; a cut also starts every cache over. Both tables have rows only for objects
-  teleported, and a save without the cuts reads as none.
+  `Snap` under 10 m and a `Cut` from there on, a spawn and a level start are cuts, a drop is a snap. A snap stops
+  smoothing; a cut also resets every cache. `get_teleports` returns the count and how many were cuts
+  (`ObjectTeleports`), so any two readings show the strongest teleport between them. Both tables have rows only for
+  teleported objects, and a save without the cuts reads as none.
 - A squad stands where its first member does: writing the first member's place also writes the squad's position,
   facing and vertices, keeping the squad's own level. Joining, leaving and releasing write no place.
 
@@ -81,9 +79,9 @@ Rows and relations change only through registry methods, which keep tables, inde
 `release` names every registry table, so adding a table does not compile until its release is handled.
 
 `create`, `release`, `bring_online` and `take_offline` record what they did in an `ObjectLifecycle`. The game state
-takes it after each command and system step and passes it on: the systems' stores (`xrf-game-world`'s `Store::forget`)
-drop released objects' rows, and those whose policy ends rows offline the rows of objects taken offline too. The
-lifecycle is not saved.
+takes it after each command and system step and passes it to the systems' stores (`Store::forget` in `xrf-game-world`).
+They drop the rows of released objects and, where the store's policy says so, of objects taken offline. The lifecycle is
+not saved.
 
 `ObjectIds` reuses freed slots before new ones, lowest first, at the next generation, and retires exhausted slots. X-Ray
 avoids reusing ids because its 16-bit ids have no generation, and still runs out. Created objects are named as X-Ray

@@ -1,5 +1,4 @@
-//! The game's flow with no window: the server opening, moving and stopping games and preloading levels, the simulation
-//! it runs, the notices it gives whoever shows the game, and the stage the flow stands at.
+//! Flow of the game with no window: the server, its simulation, its notices and its stage.
 
 pub(crate) mod game_flow_stage;
 pub(crate) mod game_server;

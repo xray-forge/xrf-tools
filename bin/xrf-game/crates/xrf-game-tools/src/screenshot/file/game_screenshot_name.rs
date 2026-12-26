@@ -6,12 +6,13 @@ use xrf_game_presentation::GameScreenshotPlace;
 
 use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;
 
-/// Screenshot file name after X-Ray `ss_<user>_<date>_(<level>)`, without the user and with a sortable local date, such
-/// as `ss_2026-11-30_14-03-22_(zaton).png`. Further shots in the same second take `-2`, `-3` and so on, so no file is
-/// ever replaced.
+/// Screenshot file name with a sortable local date, such as `ss_2026-11-30_14-03-22_(zaton).png`.
+///
+/// It follows X-Ray's `ss_<user>_<date>_(<level>)` without the user. Further shots in the same second end in `-2`, `-3`
+/// and so on, so no file is replaced.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct GameScreenshotName {
-  /// Filing place, which gives the prefix.
+  /// Filing place, which sets the prefix.
   pub(crate) place: GameScreenshotPlace,
   /// Local machine time of the request.
   pub(crate) time: GameScreenshotTime,
@@ -20,13 +21,13 @@ pub(crate) struct GameScreenshotName {
 }
 
 impl GameScreenshotName {
-  /// Maximum names tried per second before a write is refused, far past any burst.
+  /// Limit of names tried for one second before the write is refused.
   const MOST_NAMES: u32 = 1_000;
 
   /// Marker of the staged file beside the screenshot.
   const STAGED: &'static str = "screenshot";
 
-  /// Formats the file name for `attempt`, counted from 1: the first has no count, the rest end in `-<attempt>`.
+  /// Formats the file name for `attempt`, counted from 1; later attempts end in `-<attempt>`.
   pub(crate) fn format_file_name(&self, attempt: u32) -> String {
     let level: String = self
       .level
@@ -46,9 +47,10 @@ impl GameScreenshotName {
     )
   }
 
-  /// Writes `png` into `directory`, created when missing, under the first free name and returns the path. The bytes are
-  /// staged in a hidden sibling, synced, then hard-linked under the name, which fails if taken, so nothing is replaced
-  /// and no partial file appears; the staged file is removed either way.
+  /// Writes `png` into `directory`, created when missing, under the first free name, and returns the path.
+  ///
+  /// The bytes are staged in a hidden sibling, synced and hard-linked under the name. A link fails when the name is
+  /// taken, so nothing is replaced and no partial file appears. The staged file is always removed.
   ///
   /// # Errors
   ///
@@ -75,7 +77,7 @@ impl GameScreenshotName {
     ))
   }
 
-  /// Formats `level` for a file name, replacing anything but letters, digits, `-` and `_` with `_` so it cannot leave
+  /// Formats `level` for a file name, replacing anything but letters, digits, `-` and `_` with `_`, so it cannot leave
   /// the directory.
   fn format_level(level: &str) -> String {
     level

@@ -17,7 +17,7 @@ fn numbers_each_objects_streams_apart_from_every_other_objects() {
   let mut mixed: RandomStreams = RandomStreams::new(9);
 
   let alone_draws: Vec<u64> = (0..3).map(|_| first(alone.next(DOMAIN, one, 5))).collect();
-  // Another object asking in between shifts none of the first's streams.
+  // Draws of another object in between do not shift the first object's streams.
   let mixed_draws: Vec<u64> = (0..3)
     .map(|_| {
       first(mixed.next(DOMAIN, two, 5));

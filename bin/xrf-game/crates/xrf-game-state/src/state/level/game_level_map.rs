@@ -1,8 +1,10 @@
 use xrf_game_navigation::NavigationGrid;
 
-/// A level's AI map as the game reads it: the navigation grid, `None` for a level without a map, and the level's
-/// identity, the hash of the map's bytes (0 without one). The map is built from the level's geometry, so a level
-/// rebuilt with other geometry has another identity, which a save names its level by.
+/// AI map of a level as the game reads it: the navigation grid, or `None` for a level without a map, and the level's
+/// identity.
+///
+/// The identity is the hash of the map's bytes, 0 without a map, by which a save names its level. The map is built from
+/// the level's geometry, so a level rebuilt with other geometry has another identity.
 #[derive(Debug)]
 pub struct GameLevelMap {
   pub grid: Option<NavigationGrid>,

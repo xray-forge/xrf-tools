@@ -1,8 +1,8 @@
-/// Where a leg ends.
+/// End of a leg.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum LegGoal {
-  /// At a node.
+  /// Given node.
   Node(u32),
-  /// At whichever node of a region is reached first.
+  /// First node reached of a region.
   Region(u32),
 }

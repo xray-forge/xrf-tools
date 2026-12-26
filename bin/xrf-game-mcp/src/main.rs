@@ -1,5 +1,6 @@
-//! Bridge: an MCP server over standard streams that starts the native game as a child and drives it over the child's
-//! streams. It is a separate executable, not a game subcommand, so an open agent session never blocks rebuilding the
+//! MCP server over standard streams that starts or attaches to the native game and drives it.
+//!
+//! It is a separate executable rather than a game subcommand, so an open agent session never blocks rebuilding the
 //! game.
 
 use std::io::{self, BufReader};
@@ -12,10 +13,10 @@ fn main() -> ExitCode {
   CpuCheck::report_to_console("xrf-game-mcp").unwrap_or_else(run)
 }
 
-/// The program itself, kept out of `main` so nothing built for a newer processor runs before the check.
+/// Runs the program, apart from `main` so no code built for a newer processor runs before the check.
 #[inline(never)]
 fn run() -> ExitCode {
-  // Its standard output carries the protocol alone, so it logs to standard error and its own log file.
+  // Standard output carries only the protocol, so logging goes to standard error and a log file.
   GameBridgeLogSetup::install();
 
   let mut server: McpServer = McpServer::new(GameBridge::locate());

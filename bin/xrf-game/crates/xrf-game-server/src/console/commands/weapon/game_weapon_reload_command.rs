@@ -6,7 +6,7 @@ use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// `weapon reload`, a verb of the weapon group: reloads the drawn firearm, as its reload key does, through the loop.
+/// `weapon reload`: reloads the drawn firearm, as its reload key does.
 pub(crate) struct GameWeaponReloadCommand;
 
 impl CommandDeclaration for GameWeaponReloadCommand {

@@ -4,9 +4,8 @@ use crate::panel::devtools_panel_kind::DevtoolsPanelKind;
 use crate::panel::devtools_section::DevtoolsSection;
 use crate::panel::inspector::devtools_inspector::DevtoolsInspector;
 
-/// Inspector panel: read freshness, last pick and absence reason, then collapsible sections, initially open, for
-/// identity, placement, relations, schedule, concern tables, health and memory. It draws a game-filled
-/// `DevtoolsInspector` and holds no state.
+/// Inspector panel, drawn from a `DevtoolsInspector`: the read's age and the last pick, then folding sections, open at
+/// first, for identity, placement, relations, schedule, concern tables, health and memory.
 #[derive(Debug, Default)]
 pub struct DevtoolsInspectorPanel {
   inspector: DevtoolsInspector,
@@ -45,7 +44,7 @@ impl DevtoolsPanel for DevtoolsInspectorPanel {
       ui.add(egui::Label::new(egui::RichText::new(line).color(weak)).extend());
     }
 
-    // Wrapped to the width the panel has, so a long reason never sets that width.
+    // Wrapped to the panel's width, so that a long reason does not widen it.
     if let Some(absent) = &inspector.absent {
       ui.add(egui::Label::new(egui::RichText::new(absent).color(ui.visuals().warn_fg_color)).wrap());
     }

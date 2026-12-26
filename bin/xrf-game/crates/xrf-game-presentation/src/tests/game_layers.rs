@@ -7,24 +7,19 @@ use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layers::GameLayers;
 
-/// Actions of the test layers, in order.
 type Told = Vec<String>;
 
-/// Telling layer response to a key.
 struct KeyReply {
   key: PlatformScancode,
   reply: GameInputReply,
 }
 
-/// Layer double that records each call and answers keys from its table, passing every other event.
 struct TellingLayer {
   name: &'static str,
   replies: Vec<KeyReply>,
-  /// Key it plays itself, once.
   fed: Option<PlatformScancode>,
   due: Option<Instant>,
   is_failing: bool,
-  /// Answer when the chain settles input ownership, once.
   settled: Option<GameInputReply>,
 }
 
@@ -119,7 +114,6 @@ const OPEN: u16 = 53;
 const CLOSE: u16 = 41;
 const FORWARD: u16 = 26;
 
-/// Creates a console over a HUD over the player: the console opens and closes, the player moves.
 fn layers() -> GameLayers<Told> {
   let mut layers: GameLayers<Told> = GameLayers::default();
 
@@ -143,7 +137,7 @@ fn offers_an_event_down_the_chain_until_a_layer_keeps_it() {
 
   told.clear();
 
-  // A key no layer reads comes out of the chain's end, for play to take as the window's own.
+  // A key no layer handles is left for play.
   assert!(!layers.take_event(&key(4), &mut told));
   assert_eq!(told, ["console offered 4", "hud offered 4", "player offered 4"]);
 }
@@ -156,7 +150,6 @@ fn a_layer_seizing_input_makes_those_under_it_let_go_until_it_yields() {
   assert!(!layers.is_seized());
   assert!(layers.take_event(&key(OPEN), &mut told));
   assert!(layers.is_seized());
-  // The layers under the console let go, and were never offered the key it kept.
   assert_eq!(told, ["console offered 53", "hud released", "player released"]);
 
   told.clear();
@@ -175,7 +168,7 @@ fn a_layer_seizing_twice_holds_once_and_one_yield_frees_the_cursor() {
   told.clear();
   assert!(layers.take_event(&key(OPEN), &mut told));
   assert!(layers.is_seized());
-  // It held them already: the layers under it are not told to let go again.
+  // The console already held the input, so nothing is released again.
   assert_eq!(told, ["console offered 53"]);
 
   assert!(layers.take_event(&key(CLOSE), &mut told));
@@ -190,7 +183,7 @@ fn a_yield_from_a_layer_holding_nothing_changes_nothing() {
   assert!(layers.take_event(&key(CLOSE), &mut told));
   assert!(!layers.is_seized());
 
-  // The seize after it counts whole.
+  // A later seize counts in full.
   assert!(layers.take_event(&key(OPEN), &mut told));
   assert!(layers.is_seized());
 }
@@ -218,7 +211,7 @@ fn stays_seized_while_one_of_two_holding_layers_still_holds() {
   assert!(layers.take_event(&key(MENU_OPEN), &mut told));
   assert!(layers.take_event(&key(OPEN), &mut told));
   assert!(layers.take_event(&key(CLOSE), &mut told));
-  // The console gave them back; the menu still has them.
+  // The console returned the input, but the menu still holds it.
   assert!(layers.is_seized());
 
   assert!(layers.take_event(&key(MENU_CLOSE), &mut told));
@@ -240,7 +233,6 @@ fn a_layer_taking_input_with_no_event_makes_those_under_it_let_go_once() {
   assert!(layers.is_seized());
   assert_eq!(told, ["player released"]);
 
-  // Asked again with nothing changed, nothing is let go twice.
   layers.settle_input(Duration::from_millis(6), &mut told);
 
   assert_eq!(told, ["player released"]);
@@ -317,13 +309,12 @@ fn feeds_what_a_layer_plays_to_every_layer_as_the_windows_own() {
   layers.push(TellingLayer::new("player").with_reply(FORWARD, GameInputReply::Handled));
   layers.feed(Duration::from_millis(9), &mut events);
 
-  // After the window's own, stamped with the time given.
+  // Fed events come after the window's own, stamped with the given time.
   assert_eq!(events.len(), 2);
   assert_eq!(events[1].at, Duration::from_millis(9));
   assert!(layers.take_event(&events[1], &mut told));
   assert_eq!(told, ["agent offered 26", "player offered 26"]);
 
-  // Played once.
   layers.feed(Duration::from_millis(10), &mut events);
   assert_eq!(events.len(), 2);
 }

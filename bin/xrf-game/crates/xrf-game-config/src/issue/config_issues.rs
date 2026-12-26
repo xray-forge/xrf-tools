@@ -4,8 +4,10 @@ use xrf_report::Severity;
 
 use crate::issue::config_issue::ConfigIssue;
 
-/// Issues collected by a config read, in order. Reads never stop: invalid values take their default or are skipped, so
-/// one read lists every issue, and whether a failure refuses the configs is the caller's to decide.
+/// Issues of a config read, in order.
+///
+/// Reads never stop: an invalid value takes its default or is skipped, so one read finds every issue. The caller
+/// decides whether a failure rejects the configs.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ConfigIssues {
   issues: Vec<ConfigIssue>,
@@ -16,7 +18,7 @@ impl ConfigIssues {
     self.issues.push(issue);
   }
 
-  /// Records a failure of the whole `file`, such as a missing one.
+  /// Adds a failure of the whole `file`, such as a missing one.
   pub fn push_file(&mut self, file: &str, message: impl Into<String>) {
     self.push(ConfigIssue {
       file: String::from(file),
@@ -27,7 +29,7 @@ impl ConfigIssues {
     });
   }
 
-  /// Records the issues `other` read collected, in order, after those held.
+  /// Adds the issues of `other` after these, in order.
   pub fn append(&mut self, mut other: Self) {
     self.issues.append(&mut other.issues);
   }

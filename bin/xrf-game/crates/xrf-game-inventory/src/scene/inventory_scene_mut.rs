@@ -4,8 +4,7 @@ use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::scene::inventory_scene::InventoryScene;
 use crate::scene::inventory_world::InventoryWorld;
 
-/// What an inventory command changes and reads beyond the inventory's own rows: the registry, which says who holds
-/// what, the world's eyes and ground, and the hooks that may refuse it.
+/// Surroundings that an inventory command reads and changes: the registry, the world and the hooks.
 pub struct InventorySceneMut<'a> {
   pub registry: &'a mut ObjectRegistry,
   pub world: &'a dyn InventoryWorld,
@@ -13,7 +12,7 @@ pub struct InventorySceneMut<'a> {
 }
 
 impl InventorySceneMut<'_> {
-  /// A read of the same scene.
+  /// Returns read access to the same scene.
   pub fn get(&self) -> InventoryScene<'_> {
     InventoryScene {
       registry: self.registry,

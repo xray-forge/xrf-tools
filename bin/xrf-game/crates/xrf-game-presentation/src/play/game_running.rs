@@ -42,48 +42,47 @@ use crate::visual::game_player_hud::GamePlayerHud;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 
-/// Running game on the main thread as presentation shows it, beside the server's simulation of it, which each call
-/// needing the loop is lent: level weather, key bindings (tree controls with player bindings over them), event
-/// playback (the sounds the loop chose, the player's shots and the search screen), the player's HUD and screens,
-/// and the host kept for later levels. The server joins the loop before it is dropped.
+/// Running game as presentation shows it, beside the server's simulation, which calls that need the loop receive.
+///
+/// The server joins the loop before it is dropped.
 pub struct GameRunning {
-  /// Weather of the shown level, owned by presentation, not the loop.
+  /// Weather of the shown level, which the loop does not own.
   weather: GameWeather,
   sound_cues: GameSoundCues,
-  /// One-off sound target in the shown level, without the world; `None` when the view shows no level.
+  /// Target of one-off sounds in the shown level; `None` when the view shows no level.
   one_shots: Option<WorldOneShotSounds>,
-  /// Tree controls, under the player bindings.
+  /// Controls of the tree, under the player's bindings.
   controls: GameControls,
   bindings: GameBindings,
-  /// Run host, kept by the server for the next game; read by the developer panels for audio.
+  /// Host of the run, which the server keeps for the next game.
   host: Arc<GamePresentationHost>,
-  /// View target, drawn by the view provider and deciding where the player's steps are heard from.
+  /// View target, which also decides where the player's steps are heard from.
   camera_manager: Arc<GameCameraManager>,
-  /// Object visuals shared with the world object provider, which the developer tools read to tell drawn objects from
-  /// others.
+  /// Looks of objects, shared with the world's object provider and read by the developer tools.
   object_visuals: Arc<GameObjectVisuals>,
-  /// The player's first-person hands and weapon, shared with both world providers.
+  /// First-person hands and weapon, shared with the world's providers.
   player_hud: Arc<GamePlayerHud>,
-  /// What of the HUD shows, which the view provider leaves the hands out by.
+  /// Visible parts of the HUD, by which the view provider hides the hands.
   hud_visibility: Arc<GameHudVisibility>,
-  /// The player's HUD and the screen open over the game.
+  /// HUD and the screen open over the game.
   screens: GamePlayerScreens,
-  /// Objects provider of the level shown, which the next level's follows; `None` before the first is shown.
+  /// Object provider of the shown level, which the next level's continues; `None` before the first.
   objects: Option<Arc<GameObjectProvider>>,
-  /// Which levels are kept loaded beside the one played, and how urgently each streams in.
+  /// Choice of the levels to preload and their priority.
   streaming: GameLevelStreamingPolicy,
-  /// The levels kept loaded beside the one shown, the one shown among them once a travel took it there.
+  /// Preloaded levels, including the shown one after a travel to it.
   preloaded: Vec<GamePreloadedLevel>,
-  /// Levels the streaming policy asked the server to preload, until they are read or shown; one that does not read
-  /// stays here, so it is not asked again.
+  /// Levels the policy requested from the server, until they are read or shown.
+  ///
+  /// A level that fails to read stays here, so it is not requested again.
   requested: Vec<String>,
 }
 
 impl GameRunning {
-  /// Shows the game the server `opened`, its loop running in `simulation`, in `view` through `camera_manager` and by
-  /// `hud_visibility`, with the control rotation starting where the player faces. Keys are bound with the input
-  /// `settings` over the tree controls, and audio gains are set before the level is first heard, as the background is
-  /// heard when `is_background`.
+  /// Creates the running game from what the server `opened` and shows it in `view`.
+  ///
+  /// The control rotation starts at the player's heading. Audio gains are set before the level is first heard, for the
+  /// background when `is_background`.
   pub(crate) fn start(
     opened: GameServerOpened<GamePresentationLoad>,
     simulation: &GameSimulation,
@@ -134,15 +133,16 @@ impl GameRunning {
     };
 
     running.show(view, simulation, Arc::new(level), environment.as_deref());
-    // Nothing of the level is heard until it stands ready, seconds after it is shown.
+    // Nothing of the level is heard until it is ready, seconds after it is shown.
     running.set_audio(&settings.audio, is_background);
 
     running
   }
 
-  /// Shows the level the loop of `simulation` `entered` in `view` in place of the one shown: its world source with
-  /// fresh providers, its weather and its name, the control rotation facing where the loop faced the player. The game's
-  /// day plays on into its cycle.
+  /// Shows the level the loop `entered` in `view`, with new providers and weather, and turns the control rotation to
+  /// the player's new heading.
+  ///
+  /// The game's time of day continues.
   pub(crate) fn show_level(
     &mut self,
     view: &GameView,
@@ -156,14 +156,13 @@ impl GameRunning {
       heading,
     } = entered;
 
-    // It reads, whatever became of a preload of it before.
+    // The level has read, so an earlier failure of its preload no longer counts.
     self.forget_request(&name);
 
-    // The loop faced the player anew, and no mouse turn tells the view: without this it draws the heading left behind
-    // while a walk goes the arrival's way.
+    // Without this, the view keeps the old heading while the player walks along the new one.
     self.camera_manager.get_control_rotation().face(heading);
 
-    // Hidden first, so the view forgets the shown level's load and readiness and follows the new one's.
+    // Hiding first makes the view forget the old level's load and readiness.
     view.hide();
     self.show(view, simulation, Arc::new(level), environment.as_deref());
 
@@ -173,8 +172,7 @@ impl GameRunning {
     }
   }
 
-  /// Shows `source` in `view` with providers over the frames of `simulation`'s loop, and starts the weather of
-  /// `environment`.
+  /// Shows `source` in `view` with providers over `simulation`'s frames, and starts the weather of `environment`.
   fn show(
     &mut self,
     view: &GameView,
@@ -182,7 +180,7 @@ impl GameRunning {
     source: Arc<dyn WorldLevelSource>,
     environment: Option<&LevelEnvironment>,
   ) {
-    // Shots fired while no level took them belong to no place of the new one.
+    // Shots not drawn before the level change do not belong to the new level.
     self.player_hud.forget_shots();
 
     let mut objects: GameObjectProvider = GameObjectProvider::new(
@@ -211,15 +209,14 @@ impl GameRunning {
       objects,
     );
     self.weather = GameWeather::new(environment.map(GameWeatherNames::read).unwrap_or_default());
-    // The level's weather from its first frame on, so the game's day is seen; a request made now plays once the world
-    // has read the level's weather.
+    // A request made now plays once the world has read the level's weather.
     self.weather.start(view);
   }
 
-  /// Keeps level `name`, read beside the one played, loaded in `view`, followed each frame
-  /// ([`Self::follow_streaming`]): pinned unless the streaming policy asked for it, and in place of the same level kept
-  /// before. The policy chooses again, as the level may no longer be wanted. A level read while it came to be shown is
-  /// not kept: the level shown has its own scene, and a second would hold the level twice.
+  /// Keeps the read level `name` loaded in `view`, replacing an earlier preload of it.
+  ///
+  /// It is pinned unless the streaming policy requested it, and the policy then chooses again, as the level may no
+  /// longer be wanted. A level that is already shown is not kept, since that would load it twice.
   pub(crate) fn preload(&mut self, view: &GameView, shown: &str, name: &str, level: Arc<dyn WorldLevelSource>) {
     let is_requested: bool = self.forget_request(name);
 
@@ -245,7 +242,7 @@ impl GameRunning {
     self.streaming.choose_again();
   }
 
-  /// Takes level `name` as asked for no more, so the policy may ask for it again; returns whether it was asked for.
+  /// Removes level `name` from the policy's requests, returning whether it was there.
   fn forget_request(&mut self, name: &str) -> bool {
     let asked: usize = self.requested.len();
 
@@ -254,20 +251,19 @@ impl GameRunning {
     self.requested.len() < asked
   }
 
-  /// Chooses the levels kept loaded as `settings` say from the next frame (`GameLevelStreamingPolicy`).
+  /// Applies `settings` to the choice of preloaded levels (`GameLevelStreamingPolicy`).
   pub(crate) fn set_streaming(&mut self, settings: &GameStreamingSettings) {
     self.streaming.set_settings(settings);
   }
 
-  /// Lets go in `view` of every level kept loaded, as the game stops.
+  /// Unloads every preloaded level from `view`.
   pub(crate) fn unload_levels(&mut self, view: &GameView) {
     for preloaded in self.preloaded.drain(..) {
       preloaded.unload(view);
     }
   }
 
-  /// Lists the levels `view` holds: level `shown`, active once it stands ready, then each level preloaded beside it,
-  /// loaded once it stood ready.
+  /// Lists the levels `view` holds with their streaming states, the level `shown` first.
   pub fn list_levels(&self, view: &GameView, shown: &str) -> Vec<GameStreamedLevel> {
     let shown_level: GameStreamedLevel = GameStreamedLevel {
       name: shown.to_owned(),
@@ -287,10 +283,9 @@ impl GameRunning {
       .collect()
   }
 
-  /// Follows the levels kept loaded in `view` for the latest frame of `simulation`: once the player stands nearest
-  /// another vertex, those the streaming policy no longer wants go and the rest take their priority, then each follows
-  /// its arrival and readiness (`GamePreloadedLevel::follow`). Returns the levels the policy wants preloaded, for the
-  /// server to read.
+  /// Follows the preloaded levels for the latest frame of `simulation`, and returns the levels the server must preload.
+  ///
+  /// The policy chooses again once the player is nearest to another vertex.
   pub(crate) fn follow_streaming(&mut self, view: &GameView, simulation: &GameSimulation) -> Vec<String> {
     let wanted: Vec<String> = simulation
       .get_latest()
@@ -305,9 +300,10 @@ impl GameRunning {
     wanted
   }
 
-  /// Applies the levels the streaming policy chose by `distances` while level `shown` is played: lets go in `view` of
-  /// each level kept that it no longer wants, unless pinned or shown, sets each kept level's priority, and returns
-  /// those wanted that are neither kept, asked for nor shown, noting them asked for.
+  /// Applies the streaming policy's choice by `distances` while level `shown` is played.
+  ///
+  /// It unloads levels no longer wanted, unless pinned or shown, and sets the priority of the rest. It returns the
+  /// wanted levels that are not loaded, requested or shown, and marks them requested.
   fn stream_levels(&mut self, view: &GameView, shown: &str, distances: &GameLevelDistances) -> Vec<String> {
     let (kept, unwanted): (Vec<GamePreloadedLevel>, Vec<GamePreloadedLevel>) =
       std::mem::take(&mut self.preloaded).into_iter().partition(|preloaded| {
@@ -350,35 +346,33 @@ impl GameRunning {
     wanted
   }
 
-  /// Takes over from a save the loop put in place: the control rotation faces `heading`, where the loaded player faces,
-  /// and shots of the replaced state are forgotten.
+  /// Continues from a save the loop restored in place: faces the loaded player's `heading` and forgets earlier shots.
   pub(crate) fn take_restored(&self, heading: MovementHeading) {
     self.camera_manager.get_control_rotation().face(heading);
     self.player_hud.forget_shots();
   }
 
-  /// Returns the binding press for a platform `event`; `None` when no binding reads it.
+  /// Returns the press of `event` under the bindings, or `None` when no binding reads it.
   pub(crate) fn read_input(&self, event: &PlatformEvent) -> Option<GameBindingPress> {
     self.bindings.read(event)
   }
 
-  /// Sets level sound gains from `audio` from the next audio block, as the background is heard when `is_background`:
-  /// at start, on a volume change and on a background change.
+  /// Sets the level's sound gains from `audio` from the next audio block, for the background when `is_background`.
   pub(crate) fn set_audio(&self, audio: &GameAudioSettings, is_background: bool) {
     self.get_audio().set_gains(audio.get_gains(is_background));
   }
 
-  /// Rebinds keys with `input` over the tree controls after player bindings changed.
+  /// Rebinds the keys of `input` over the tree's controls.
   pub(crate) fn rebind(&mut self, input: &GameInputSettings) {
     self.bindings = GameBindings::new(&self.controls, input);
   }
 
-  /// Returns the audio server of the shown level, kept by the run host.
+  /// Returns the audio server.
   pub fn get_audio(&self) -> &AudioServer {
     &self.host.get_audio().server
   }
 
-  /// Returns the presentation object visuals the world object provider draws by.
+  /// Returns the looks the world's object provider draws objects by.
   pub fn get_object_visuals(&self) -> &GameObjectVisuals {
     &self.object_visuals
   }
@@ -388,18 +382,17 @@ impl GameRunning {
     &self.screens
   }
 
-  /// Returns the player's HUD and screens to open or close one.
+  /// Returns the player's HUD and screens, to open or close one.
   pub(crate) fn get_screens_mut(&mut self) -> &mut GamePlayerScreens {
     &mut self.screens
   }
 
-  /// Returns the shown level weather as presentation last asked it.
+  /// Returns the weather of the shown level, as last requested.
   pub fn get_weather(&self) -> &GameWeather {
     &self.weather
   }
 
-  /// Lends the running game to a console line: `simulation`'s loop and A-Life history, weather and level music through
-  /// `view`, recent frame times and view target.
+  /// Lends the running game to a console line.
   pub(crate) fn lend_console<'a>(
     &'a mut self,
     view: &'a GameView,
@@ -417,23 +410,22 @@ impl GameRunning {
     }
   }
 
-  /// Plays `events` the server took from `simulation`'s loop, in order: opens the search window over a holder the
-  /// player's use met in live play, queues the sounds the loop chose, the player's own steps from the listener at the
-  /// actor eyes while the view is on the actor, and flashes each of the player's shots at the muzzle, turning the
-  /// control rotation by the player's recoil. Object switching changes nothing here; the world object provider draws
-  /// online objects from frame poses. Ticks of a fast-forwarded replay play no sound and flash no shot, since many of
-  /// them pass in one frame.
+  /// Plays `events` of `simulation`'s loop, in order.
+  ///
+  /// It opens the search window for the player's use of a holder, plays the sounds the loop chose, and shows the
+  /// player's shots with their recoil. The player's own steps are heard from the actor's eyes only while the view is on
+  /// the actor.
+  ///
+  /// Replayed ticks open no window, and ticks of a fast-forwarded replay also play no sound and show no shot.
   pub(crate) fn play_events(&mut self, events: Vec<LoopEvent<GameEvent>>, simulation: &GameSimulation) {
     let player: ObjectId = simulation.get_player();
     let listener: Option<ObjectId> = (self.camera_manager.get_view_target() == GameViewTarget::Actor).then_some(player);
 
     for told in events {
-      // A fast-forwarded tick stood for a moment long past by the time it is played: what it showed or sounded for that
-      // moment alone is left out, while its record (logs, history) is kept.
+      // Many fast-forwarded ticks pass in one frame, so their sounds and shots are skipped.
       let is_present: bool = !simulation.get_loop().is_fast_forwarded(told.tick);
 
-      // A replayed use searched its holder as the session was recorded, whose window's commands the recording keeps, so
-      // only live play opens one.
+      // The recording already holds the commands of the search window, so only live play opens one.
       if !simulation.get_loop().is_replayed(told.tick) {
         self.screens.take_event(&told.event, simulation.get_loop(), player);
       }
@@ -453,7 +445,7 @@ impl GameRunning {
             simulation.get_loop().get_snapshots().get_time_of(told.tick),
           );
         }
-        // Logged and kept by the simulation as it took them; the rest shows nothing once.
+        // The simulation has already logged and kept these.
         _ => {}
       }
     }

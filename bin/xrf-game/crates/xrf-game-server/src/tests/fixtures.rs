@@ -1,5 +1,4 @@
-//! The server's test fixtures: its commands run over a test game with no window, as presentation lends them a line, the
-//! parts of a run showing each load, and the wait for a load's hold on the loop.
+//! Test fixtures of the server: a console over a test game without a window, and parts that show each load.
 
 use std::time::{Duration, Instant};
 
@@ -21,7 +20,7 @@ use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
 use crate::load::game_load_parts::GameLoadParts;
 
-/// Parts of a run that shows each load, reading nothing, so its loads stay held until released.
+/// Parts that show the level and read nothing, so a load stays held until released.
 pub(crate) struct ShownParts;
 
 impl GameLoadParts for ShownParts {
@@ -47,7 +46,7 @@ impl GameLoadParts for ShownParts {
   fn read_level(_: &Self::Host, _: &GameFileSystem, _: &GameLevel, _: &ThreadPool) -> Self::Level {}
 }
 
-/// Waits until `server`'s loop is held for a level change, or not, as `is_held` asks.
+/// Waits until the loop of `server` is held for a level change, or released, as `is_held` says.
 pub(crate) fn wait_load_pause<P: GameLoadParts>(server: &GameServer<P>, is_held: bool) {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -66,16 +65,15 @@ pub(crate) fn wait_load_pause<P: GameLoadParts>(server: &GameServer<P>, is_held:
   }
 }
 
-/// The server's commands run over a test game with no window: its registry, the game, the logger's levels and the
-/// effects its lines asked of play. Its default runs no game, its levels set by no rule.
+/// Server console over a test game without a window. The default has no game and no log level rules.
 pub(crate) struct ServerConsole {
-  /// The server's commands, as presentation wraps them.
+  /// Registry of the server's commands.
   pub(crate) registry: ConsoleRegistry<GameServerFamily>,
-  /// The game each line runs over.
+  /// Server each line runs on.
   pub(crate) server: GameServerFixture,
-  /// The process logger's levels lent to each line.
+  /// Log levels each line changes.
   pub(crate) log_levels: LogLevels,
-  /// Effects the lines asked of play since the last take, in order.
+  /// Effects requested by the lines since the last take, in order.
   pub(crate) effects: Vec<GameServerEffect>,
 }
 
@@ -86,17 +84,17 @@ impl Default for ServerConsole {
 }
 
 impl ServerConsole {
-  /// Creates the console over the test field stepped by a loop in `session`.
+  /// Creates the console over the test field, with a loop in `session`.
   pub(crate) fn running(session: LoopSession<GameState>) -> Self {
     Self::over_server(GameServerFixture::running(session))
   }
 
-  /// Creates the console over `state`, stepped by a loop in a default session.
+  /// Creates the console over `state`, with a loop in a default session.
   pub(crate) fn over(state: GameState) -> Self {
     Self::over_server(GameServerFixture::over(state, LoopSession::default()))
   }
 
-  /// Creates the console with no game, keeping its saves in the directory `name` (`saves_directory`).
+  /// Creates the console without a game, with its saves in the directory `name` (`saves_directory`).
   pub(crate) fn with_saves(name: &str) -> Self {
     Self::over_server(GameServerFixture::default().with_saves(name))
   }
@@ -111,7 +109,7 @@ impl ServerConsole {
     }
   }
 
-  /// Runs `line` against the game, returning its reply.
+  /// Runs `line` and returns its reply.
   pub(crate) fn ask(&mut self, line: &str) -> ConsoleReply {
     let Self {
       registry,
@@ -123,7 +121,7 @@ impl ServerConsole {
     registry.execute(&mut server.lend(log_levels, effects), line)
   }
 
-  /// Runs `line`, which answers at once.
+  /// Runs `line`, which must answer at once.
   pub(crate) fn run(&mut self, line: &str) -> ConsoleAnswer {
     match self.ask(line) {
       ConsoleReply::Now(answer) => answer,
@@ -131,7 +129,7 @@ impl ServerConsole {
     }
   }
 
-  /// Completes `line` as Tab does in the drawer.
+  /// Completes `line` as Tab does in the console.
   pub(crate) fn complete(&mut self, line: &str) -> ConsoleCompletion {
     let Self {
       registry,
@@ -143,7 +141,7 @@ impl ServerConsole {
     registry.complete(&server.lend(log_levels, effects), line)
   }
 
-  /// Takes the effects the lines asked since the last take, in order.
+  /// Takes the effects requested since the last take, in order.
   pub(crate) fn take_effects(&mut self) -> Vec<GameServerEffect> {
     std::mem::take(&mut self.effects)
   }

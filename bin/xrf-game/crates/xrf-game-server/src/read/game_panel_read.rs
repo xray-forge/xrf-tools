@@ -7,25 +7,24 @@ use xrf_game_state::GameState;
 
 use crate::read::game_read::GameRead;
 
-/// Developer panel read of the running game: at most one snapshot in flight, never waited on, plus the last report and
-/// when it came. A read lost to a stopped loop is flagged, and a new game loop is asked afresh.
+/// Repeated read of a developer panel, with its last report. At most one read is pending, and nothing waits for it.
 pub struct GamePanelRead<R: GameRead> {
-  /// Minimum time between two asked reads.
+  /// Minimum time between two reads.
   period: Duration,
-  /// Answer of the read in flight; `None` while none is.
+  /// Answer of the pending read, if any.
   pending: Option<Pending<R::Report>>,
-  /// When the last read was asked; `None` before the first.
+  /// Time of the last request; `None` before the first.
   asked: Option<Instant>,
   /// Last report received.
   report: Option<R::Report>,
-  /// When the last report came.
+  /// Time the last report came.
   answered: Option<Instant>,
-  /// Whether the last read was never answered because its loop stopped.
+  /// Whether the loop stopped before it answered the last read.
   is_lost: bool,
 }
 
 impl<R: GameRead> GamePanelRead<R> {
-  /// Creates a read asked at most once every `period`.
+  /// Creates a read requested at most once every `period`.
   pub fn every(period: Duration) -> Self {
     Self {
       period,
@@ -37,7 +36,7 @@ impl<R: GameRead> GamePanelRead<R> {
     }
   }
 
-  /// Takes the answer of the read in flight if it came at `now`; returns whether a new report came.
+  /// Takes the pending answer if it came. Returns whether a new report came.
   pub fn poll(&mut self, now: Instant) -> bool {
     let Some(answer) = self.pending.as_mut().and_then(|pending| pending.try_take(now)) else {
       return false;
@@ -61,7 +60,7 @@ impl<R: GameRead> GamePanelRead<R> {
     }
   }
 
-  /// Asks `game_loop` for `read` when none is in flight and `period` has passed; returns whether it asked.
+  /// Requests `read` from `game_loop` when none is pending and `period` has passed. Returns whether it was requested.
   pub fn ask_if_due(&mut self, game_loop: &GameLoop<GameState>, read: R, now: Instant) -> bool {
     let is_due: bool = self
       .asked
@@ -76,15 +75,15 @@ impl<R: GameRead> GamePanelRead<R> {
     true
   }
 
-  /// Asks `game_loop` for `read` at once, dropping the read in flight. Used when what the panel shows changes.
+  /// Requests `read` from `game_loop` at once and drops the pending one, for a panel whose content changed.
   pub fn ask(&mut self, game_loop: &GameLoop<GameState>, read: R, now: Instant) {
-    // The panel says a lost read as its age, not in words.
+    // The panel shows a lost read by its age, not by this text.
     self.pending = Some(read.ask(game_loop, convert::identity, "the game loop stopped before it read"));
     self.asked = Some(now);
   }
 
-  /// Drops the read in flight when the panel closes, so a late answer is not taken as fresh. The last report and its
-  /// time stay.
+  /// Drops the pending read when the panel closes, so a late answer is not taken as fresh. The last report and its time
+  /// stay.
   pub fn let_go(&mut self) {
     self.pending = None;
   }
@@ -99,7 +98,7 @@ impl<R: GameRead> GamePanelRead<R> {
     self.answered.map(|answered| now.saturating_duration_since(answered))
   }
 
-  /// Returns whether the last read was never answered because its loop stopped.
+  /// Returns whether the loop stopped before it answered the last read.
   pub fn is_lost(&self) -> bool {
     self.is_lost
   }

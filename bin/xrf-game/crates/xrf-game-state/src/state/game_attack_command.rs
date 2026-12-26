@@ -1,7 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-/// Tells creature `attacker` to attack `target` with the firearm in its hands, by raw ids, or to stop attacking when
-/// none: its controller aims and pulls the trigger from then on.
+/// Orders creature `attacker` to attack `target`, both raw ids, with the firearm in its hands; without a target, it
+/// stops attacking.
+///
+/// From then on its controller aims and pulls the trigger.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameAttackCommand {

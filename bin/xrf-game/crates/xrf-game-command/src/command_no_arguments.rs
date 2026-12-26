@@ -3,8 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::command_argument::command_argument::CommandArgument;
 use crate::command_arguments::CommandArguments;
 
-/// The arguments of a command that takes none (`quit`, `saves`): its values are an empty object, its line its name
-/// alone, and a word after the name is refused as past what it takes.
+/// Arguments of a command that takes none (`quit`, `saves`); any word after its name is refused.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CommandNoArguments {}
 

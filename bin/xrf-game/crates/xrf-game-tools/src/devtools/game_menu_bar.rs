@@ -16,17 +16,17 @@ use crate::draw::commands::game_view_debug_command::GameViewDebugCommand;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 
-/// Game side of the tools menu bar: builds its menus while tools mode is on, handing them over only when changed, and
-/// returns clicks as console lines run as tool lines. Menus: General (save, window input, screenshots, quit), Panels
-/// (each panel, open ones checked), Time (pause and steps of 1, 10 and 100 ticks), and View (free camera, drawn kinds
-/// and debug views).
+/// Game side of the tools menu bar, whose clicked items run as console lines.
+///
+/// The menus are General (save, window input, screenshots, quit), Panels, Time (pause and steps of 1, 10 and 100 ticks)
+/// and View (free camera, drawn kinds, debug views).
 #[derive(Debug, Default)]
 pub(crate) struct GameMenuBar {
   menu_bar: DevtoolsMenuBar,
 }
 
 impl GameMenuBar {
-  /// Fills the menu bar from `lent`, rebuilding the menus each fill and handing them over only when they differ.
+  /// Rebuilds the menus from `context` and passes them to the menu bar only when they changed.
   pub(crate) fn fill(&mut self, context: &GameMenuBarContext<'_>) {
     let is_paused: bool = context
       .pace
@@ -47,12 +47,12 @@ impl GameMenuBar {
     }
   }
 
-  /// Lends the menu bar to the layer build.
+  /// Returns the menu bar for the layer's build.
   pub(crate) fn lend_menu_bar(&mut self) -> &mut DevtoolsMenuBar {
     &mut self.menu_bar
   }
 
-  /// Takes items clicked since the last take as console lines.
+  /// Takes the items clicked since the last call as console lines.
   pub(crate) fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     self
       .menu_bar
@@ -62,8 +62,7 @@ impl GameMenuBar {
       .collect()
   }
 
-  /// Creates the Panels menu, checking panels in `open`. An item whose line its command refuses, a declaration
-  /// disagreeing with the menu, is left out and logged as an error.
+  /// Creates the Panels menu, with the panels in `open` checked.
   fn create_panels_menu(open: &BTreeSet<DevtoolsPanelKind>) -> DevtoolsMenu {
     DevtoolsMenu {
       title: String::from("Panels"),
@@ -84,16 +83,14 @@ impl GameMenuBar {
     }
   }
 
-  /// Keeps `item` of menu `menu`, or logs its line's refusal, a declaration disagreeing with the menu, as an error.
+  /// Returns `item` of menu `menu`, or logs an error and leaves it out when its command refuses the line.
   fn keep(menu: &str, item: Result<DevtoolsMenuItem, CommandRefusal>) -> Option<DevtoolsMenuItem> {
     item
       .inspect_err(|refusal: &CommandRefusal| log::error!("A {menu} menu item's line is refused: {refusal}"))
       .ok()
   }
 
-  /// Creates the General menu: save settings, window input (checked when `is_window_input`), clean and tools
-  /// screenshots, and quit. An item whose line its command refuses, a declaration past its own bounds, is left out
-  /// and logged as an error.
+  /// Creates the General menu: save settings, window input (checked when `is_window_input`), screenshots and quit.
   fn create_general_menu(is_window_input: bool) -> DevtoolsMenu {
     let save: Result<DevtoolsMenuItem, CommandRefusal> = GameSettingsSaveCommand::create_line(&CommandNoArguments {})
       .map(|line| DevtoolsMenuItem::new("Save settings", line));
@@ -124,8 +121,7 @@ impl GameMenuBar {
     }
   }
 
-  /// Creates the Time menu: pause, checked when `is_paused`, then steps that pause where they end. An item whose line
-  /// its command refuses, a declaration disagreeing with the menu, is left out and logged as an error.
+  /// Creates the Time menu: pause, checked when `is_paused`, then steps, which pause where they end.
   fn create_time_menu(is_paused: bool) -> DevtoolsMenu {
     let pause: Result<String, CommandRefusal> = GamePauseCommand::create_line(&GamePauseArguments {
       switch: Some(!is_paused),
@@ -149,9 +145,10 @@ impl GameMenuBar {
     }
   }
 
-  /// Creates the View menu in three separated groups: free camera (checked when `is_free`), drawn kinds (checked when
-  /// in `drawn`), and debug views (`shown` checked; clicking it returns to the normal picture). An item whose line its
-  /// command refuses, a declaration disagreeing with the menu, is left out and logged as an error.
+  /// Creates the View menu: the free camera (checked when `is_free`), drawn kinds (checked when in `drawn`) and debug
+  /// views (`shown` checked).
+  ///
+  /// Clicking the checked debug view returns to the normal picture.
   fn create_view_menu(is_free: bool, drawn: &BTreeSet<GameDrawKind>, shown: GameDebugView) -> DevtoolsMenu {
     let mut items: Vec<Result<DevtoolsMenuItem, CommandRefusal>> = vec![
       GameCameraFreeCommand::create_line(&GameCameraFreeArguments { switch: Some(!is_free) }).map(|line| {

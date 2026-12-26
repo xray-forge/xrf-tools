@@ -9,25 +9,27 @@ use crate::hud::hud_motions::HudMotions;
 use crate::hud::weapon_fire_point::WeaponFirePoint;
 use crate::hud::weapon_hud_placement::WeaponHudPlacement;
 
-/// A weapon's first-person model, where it and the hands stand, and its motions, resolved against the hands.
+/// First-person model of a weapon, its placement and its motions resolved against the hands.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct WeaponHudConfig {
-  /// The weapon's first-person model.
+  /// First-person model of the weapon.
   pub visual: String,
   pub placement: WeaponHudPlacement,
   pub motions: HudMotions,
-  /// Whether a shot's motion plays out before the weapon idles once the queue stops.
+  /// Whether the motion of a shot plays out before the weapon idles after a pull.
   pub is_full_shot_motion: bool,
-  /// Where its model fires from.
+  /// Fire point of the model.
   pub fire_point: Option<WeaponFirePoint>,
 }
 
 impl WeaponHudConfig {
-  /// What an issue of a motion names as its file: the hands are read after the definitions, whose lines are gone.
+  /// File name given to motion issues. The hands are read after the definitions, when their lines are no longer known.
   const ISSUE_FILE: &'static str = "definitions";
 
-  /// Makes the hud `definition` named `name` defines, timing each motion by `hands`. A motion the hands do not play is
-  /// an issue in `issues`: the fallback plays for it, and nothing where the hands lack that too.
+  /// Creates the hud named `name` from its definition, with each motion timed by `hands`.
+  ///
+  /// A motion the hands lack adds an issue. The fallback motion plays instead, or nothing where the hands lack that
+  /// too.
   pub fn of_definition(
     name: &str,
     definition: &WeaponHudDefinition,
@@ -40,7 +42,7 @@ impl WeaponHudConfig {
       let variants: Vec<HudMotion> = hands.resolve(given.motion);
       let base: &str = &given.motion.motion;
 
-      // Hands that play nothing did not read, which is an issue of its own.
+      // Hands without motions failed to read and have an issue already.
       if !hands.is_empty() && hands.get(base).is_none() {
         let missing: String = format!("'{base}' is no motion the hands play");
         let (message, severity): (String, Severity) = match variants.first() {

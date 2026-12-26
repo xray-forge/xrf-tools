@@ -33,46 +33,47 @@ use crate::devtools::game_panel_context::GamePanelContext;
 use crate::game_tools_state::GameToolsState;
 use crate::read::status::game_status_shown::GameStatusShown;
 
-/// Control endpoint handler, the topmost presentation layer: panel reads, the game's description, exposed commands,
-/// played input, console lines, waits, captures and quit. Each frame it announces readiness once, answers finished
-/// input, answers arrived or expired waits, takes messages in order (checked by `GameRequestKind::check`; a line with
-/// an id that is no request answered with its refusal; a leave drops the bridge's requests and held input; input end
-/// or quit ends play), then answers waits again, an order the bridge relies on. Requests unanswered when play ends are
-/// answered as failed.
+/// Control endpoint handler, the topmost presentation layer: reads, the game's description, exposed commands, input,
+/// console lines, waits, captures and quit.
+///
+/// Each frame runs in an order the bridge relies on: announce readiness once, answer finished input, answer waits, take
+/// messages in order, then answer waits again. A request that fails `GameRequestKind::check` is answered with the
+/// refusal. Requests still pending when play ends are answered as failed.
 pub struct GameControlLayer {
-  /// Request source and answer sink.
+  /// Source of requests and sink of answers.
   endpoint: GameEndpoint,
-  /// Whether a game was started at launch, which readiness then waits to be played with its level drawn whole; else
-  /// the first frame drawn is ready.
+  /// Whether a game was started at launch; readiness then waits until it is played with its level drawn whole, instead
+  /// of for the first drawn frame.
   is_starting: bool,
-  /// The reads it answers.
+  /// Reads the endpoint answers.
   reads: GameReads,
-  /// The sound as its reads last read it, apart from the audio panel's.
+  /// Last sound read of the endpoint, separate from the audio panel's.
   sound: GameSoundRead,
   /// Whether readiness was announced.
   is_announced: bool,
   /// Played input and its pending requests.
   input: GameControlInput,
-  /// Requests awaiting a loop read or goal, in arrival order.
+  /// Requests waiting for a console line, a loop read, a capture or a goal, in arrival order.
   waits: Vec<GameControlWait>,
   /// Log watched by waits.
   log: GameWaitLog,
-  /// The tools' state, read into panel and status reads.
+  /// Tools' state, for panel and status reads.
   tools: Rc<RefCell<GameToolsState>>,
 }
 
 impl GameControlLayer {
-  /// Answer to a capture whose writer stopped first.
+  /// Failure of a capture whose writer stopped before answering.
   pub(crate) const WRITER_GONE: &'static str = "the screenshot writer stopped before it answered";
 
-  /// Answer wait for console lines and loop reads, past the bridge's own wait.
+  /// Deadline for console lines and loop reads, 5 s past the bridge's own wait.
   const ANSWER_DEADLINE: Duration = GameRequest::ANSWER_WAIT.saturating_add(Duration::from_secs(5));
 
-  /// Answer to requests unanswered when play ends.
+  /// Failure of requests still pending when play ends.
   const ENDED: &'static str = "the game ended before it answered";
 
-  /// Creates a handler for `endpoint`, ready once a game started at launch is played when `is_starting`, its waits
-  /// watching `log`, its reads reading the tools' state `tools`.
+  /// Creates a handler for `endpoint` with waits watching `log` and reads over the tools' state `tools`.
+  ///
+  /// With `is_starting`, readiness waits for the game started at launch to be played.
   pub(crate) fn new(
     endpoint: GameEndpoint,
     is_starting: bool,
@@ -92,9 +93,9 @@ impl GameControlLayer {
     }
   }
 
-  /// Settles one frame in the type's order.
+  /// Runs one frame in the order the type documents.
   fn serve(&mut self, context: &mut GameLayerContext<'_>) {
-    // A load whose view gave way is played before its level is whole, so the flow alone does not say so.
+    // A load can be played before its level is whole, so the flow stage alone does not mean ready.
     let is_ready: bool = if self.is_starting {
       context.server.get_stage() == GameFlowStage::Playing && context.view.is_ready()
     } else {
@@ -139,7 +140,7 @@ impl GameControlLayer {
     self.answer_waits(context);
   }
 
-  /// Runs checked request `kind`, answering `id` now or later; returns whether it ended play.
+  /// Runs checked request `kind`, answering `id` now or later, and returns whether the request ended play.
   fn take(&mut self, id: String, kind: GameRequestKind, context: &mut GameLayerContext<'_>) -> bool {
     let now: Instant = Instant::now();
 
@@ -229,10 +230,12 @@ impl GameControlLayer {
     }
   }
 
-  /// Runs exposed command `name` with `given`, its values, through the console as an agent's
-  /// (`GameLayerContext::run_values`), returning the request id its answer comes by, answered as a console line is.
-  /// The game is the judge of a call: it refuses a name the description it offers (`GameEndpoint::get_description`)
-  /// exposes no call by (`exposure`), and values the command's signature refuses, in the console's words.
+  /// Runs exposed command `name` with values `given` through the console, returning the id under which its answer
+  /// comes.
+  ///
+  /// # Errors
+  ///
+  /// Refuses a name the description does not expose, and values the command's signature refuses.
   fn call(
     &self,
     context: &mut GameLayerContext<'_>,
@@ -257,8 +260,9 @@ impl GameControlLayer {
     Ok(context.run_values(&signature, &values, GameConsoleSource::Agent))
   }
 
-  /// Arms the wait `request` before running its console line, so the line can meet it; answers at once when it cannot,
-  /// such as a tick or time goal with no loop.
+  /// Arms the wait `request`, then runs its console line, so the line can meet the goal.
+  ///
+  /// A goal that cannot be armed, such as a tick goal without a loop, is answered as failed at once.
   fn wait(&mut self, id: String, request: GameWaitRequest, context: &mut GameLayerContext<'_>) {
     let timeout: Duration = request.get_timeout();
     let GameWaitRequest { until, console, .. } = request;
@@ -275,8 +279,7 @@ impl GameControlLayer {
     }
   }
 
-  /// Forgets a departed bridge's waiting requests, their console answers and played input, releasing what it holds,
-  /// without answering.
+  /// Drops the departed bridge's waits, their console answers and its input, releasing held keys, without answering.
   fn leave(&mut self, context: &mut GameLayerContext<'_>) {
     for wait in self.waits.drain(..) {
       if let Some(request_id) = wait.get_request_id() {
@@ -287,7 +290,7 @@ impl GameControlLayer {
     self.input.leave(Instant::now());
   }
 
-  /// Answers waiting requests whose answer came or deadline passed, keeping the rest.
+  /// Answers the waits that ended or passed their deadline, keeping the rest.
   fn answer_waits(&mut self, context: &mut GameLayerContext<'_>) {
     let endpoint: &mut GameEndpoint = &mut self.endpoint;
     let now: Instant = Instant::now();
@@ -296,7 +299,7 @@ impl GameControlLayer {
       .waits
       .retain_mut(|wait| match Self::try_answer(wait, context, now) {
         Some(response) => {
-          // A console line's answer still to come is nobody's once its request is answered.
+          // The request is answered, so a console answer still to come is not needed.
           if let Some(request_id) = wait.get_request_id() {
             context.forget_console_answer(request_id);
           }
@@ -309,8 +312,8 @@ impl GameControlLayer {
       });
   }
 
-  /// Returns the answer to `wait` at `now` once available: console lines in the console's words (refusals as errors),
-  /// read JSON or the loop's failure, a met or failed goal, or a deadline failure.
+  /// Returns the answer to `wait` once available at `now`: a console answer, read JSON, a met or failed goal, or a
+  /// deadline failure.
   fn try_answer(wait: &mut GameControlWait, context: &mut GameLayerContext<'_>, now: Instant) -> Option<GameResponse> {
     match wait {
       GameControlWait::Console {
@@ -349,8 +352,8 @@ impl GameControlLayer {
     }
   }
 
-  /// Creates the response to console line or command `id` from `answer`: its lines and its typed answer where it has
-  /// one (`GameConsoleResult`), or as a failure when refused.
+  /// Creates the response `id` from console `answer`: its lines and typed value (`GameConsoleResult`), or a failure
+  /// when refused.
   pub(crate) fn describe_console_answer(id: &str, answer: ConsoleAnswer) -> GameResponse {
     let ConsoleAnswer {
       lines,
@@ -365,7 +368,7 @@ impl GameControlLayer {
     }
   }
 
-  /// Describes a request `who` failed to answer by its deadline.
+  /// Formats the failure of a request that `who` did not answer by its deadline.
   fn describe_unanswered(who: &str) -> String {
     format!(
       "{who} gave no answer in {} s, past the bridge's wait for it",
@@ -373,8 +376,8 @@ impl GameControlLayer {
     )
   }
 
-  /// Follows a capture's `answer`: path, sizes and metadata, or the reason as the failure; [`Self::WRITER_GONE`] when
-  /// the writer stopped first.
+  /// Awaits a capture's `answer` as JSON of its path, sizes and metadata; it fails with [`Self::WRITER_GONE`] when the
+  /// writer stopped first.
   pub(crate) fn follow_capture(answer: Receiver<GameScreenshotAnswer>) -> Pending<Result<Value, String>> {
     Pending::new(
       answer,
@@ -387,7 +390,7 @@ impl GameControlLayer {
 }
 
 impl Drop for GameControlLayer {
-  /// Answers every pending request as failed before the endpoint closes, so a waiting bridge hears why.
+  /// Answers every pending request as failed before the endpoint closes, so a waiting bridge receives the reason.
   fn drop(&mut self) {
     for id in self.input.take_unanswered() {
       self.endpoint.answer(&GameResponse::fail(&id, Self::ENDED));
@@ -400,20 +403,22 @@ impl Drop for GameControlLayer {
 }
 
 impl GameLayer<GameLayerContext<'_>> for GameControlLayer {
-  /// Appends due played input, offered to every layer as window events.
+  /// Appends due input to `events`, which every layer receives as window events.
   fn feed(&mut self, at: Duration, events: &mut Vec<PlatformEvent>) {
     self.input.feed(Instant::now(), at, events);
   }
 
-  /// Settles the frame's requests and messages (`serve`).
+  /// Handles the frame's requests and messages.
   fn update(&mut self, context: &mut GameLayerContext<'_>) -> XrfResult<()> {
     self.serve(context);
 
     Ok(())
   }
 
-  /// Returns when the next input falls due, an input request ends, or the first wait expires; `None` when nothing
-  /// waits. Arriving requests, published frames and matched records wake the main thread themselves.
+  /// Returns when the next input falls due, an input request ends or the first wait expires, or `None` when nothing is
+  /// pending.
+  ///
+  /// New requests, published frames and matched log records wake the main thread themselves.
   fn get_due(&self) -> Option<Instant> {
     self
       .input

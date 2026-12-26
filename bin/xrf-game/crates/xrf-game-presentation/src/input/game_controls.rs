@@ -8,8 +8,10 @@ use xrf_vfs::{XrayLogicalPath, XraySearch};
 use crate::input::game_action::GameAction;
 use crate::input::game_input_key::GameInputKey;
 
-/// Tree's own controls from `configs\default_controls.ltx`: main and secondary keys per action (`bind`, `bind_sec`,
-/// X-Ray key names), so mod controls apply. `GameBindings` lays the player's settings (`GameInputSettings`) over them.
+/// Controls of the tree from `configs\default_controls.ltx`: the main and secondary key of each action (`bind`,
+/// `bind_sec`).
+///
+/// `GameBindings` overrides them with the player's settings (`GameInputSettings`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameControls {
   primary: BTreeMap<GameAction, GameInputKey>,
@@ -17,12 +19,14 @@ pub(crate) struct GameControls {
 }
 
 impl Default for GameControls {
-  /// Creates Call of Pripyat's controls: W, S, A, D for `forward`, `back`, `lstrafe`, `rstrafe`; Space `jump`; Left
-  /// Ctrl `crouch`; Left Shift `accel`; X `sprint_toggle`; Q, E for `llookout`, `rlookout`; F `use`; G `drop`; F12
-  /// `screenshot`; F5 and F9 for `quick_save` and `quick_load`; Pause `pause`; the left and right mouse buttons for
-  /// `wpn_fire` and `wpn_zoom`; R `wpn_reload`; Y `wpn_next`; 0 and 9 for `wpn_firemode_next` and `wpn_firemode_prev`;
-  /// 1 to 6 for `wpn_1` to `wpn_6`; F1 to F4 for `quick_use_1` to `quick_use_4`; I for `inventory`; and N for the
-  /// game's `noclip`.
+  /// Creates Call of Pripyat's controls, with N for the game's own `noclip`.
+  ///
+  /// - Movement: W, S, A, D for `forward`, `back`, `lstrafe`, `rstrafe`; Space `jump`; Left Ctrl `crouch`; Left Shift
+  ///   `accel`; X `sprint_toggle`; Q, E for `llookout`, `rlookout`.
+  /// - Weapons: left and right mouse buttons for `wpn_fire` and `wpn_zoom`; R `wpn_reload`; Y `wpn_next`; 0 and 9 for
+  ///   `wpn_firemode_next` and `wpn_firemode_prev`; 1 to 6 for `wpn_1` to `wpn_6`.
+  /// - Items: F `use`; G `drop`; I `inventory`; F1 to F4 for `quick_use_1` to `quick_use_4`.
+  /// - Game: F12 `screenshot`; F5 and F9 for `quick_save` and `quick_load`; Pause `pause`.
   fn default() -> Self {
     let key = |action: GameAction, scancode: PlatformScancode| (action, GameInputKey::Key(scancode));
 
@@ -69,10 +73,10 @@ impl Default for GameControls {
 }
 
 impl GameControls {
-  /// Controls file path under `configs`.
+  /// Path of the controls file under `configs`.
   pub(crate) const FILE: &'static str = "default_controls.ltx";
 
-  /// Default `noclip` key, since no X-Ray tree binds one.
+  /// Default key of `noclip`, which no X-Ray tree binds.
   const NOCLIP: PlatformScancode = PlatformScancode::N;
 
   /// Reads the tree's `default_controls.ltx` from `project`, or Call of Pripyat's when absent.
@@ -95,9 +99,11 @@ impl GameControls {
     Ok(Self::read(&String::from_utf8_lossy(&bytes), issues))
   }
 
-  /// Reads controls from `default_controls.ltx` `text` as X-Ray's console runs it: `bind` and `bind_sec` of bound
-  /// actions set keys, and other lines are ignored. Unreadable keys become issues in `issues`, leaving the action
-  /// unbound.
+  /// Reads controls from the `text` of `default_controls.ltx`, taking `bind` and `bind_sec` of known actions and
+  /// ignoring other lines.
+  ///
+  /// An unknown key is added to `issues` and leaves the action unbound. `noclip` gets its default key unless the text
+  /// binds it.
   pub(crate) fn read(text: &str, issues: &mut ConfigIssues) -> Self {
     let mut controls: Self = Self {
       primary: BTreeMap::new(),

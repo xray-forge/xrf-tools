@@ -10,11 +10,11 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
 impl GameState {
-  /// Makes every item use creatures are asked, in id order and each creature's in the order given, as
-  /// `CInventory::Eat` makes one: checked again, as the item may have gone since it was asked, and put to the
-  /// `inventory.use` guard by the inventory, then the item takes a use and the effects it names go on its user, their
-  /// instant changes to health, stamina and wounds into the attribute changes the systems keeping those take, and the
-  /// use and its sound are told.
+  /// Makes every requested item use, in id order and then in request order, as `CInventory::Eat` does.
+  ///
+  /// The inventory checks each use again, since the item may be gone, and asks the `inventory.use` guard. The item then
+  /// loses a use, its effects start on the user, and the use and its sound are reported. Instant changes to health,
+  /// stamina and wounds go to the systems that keep those attributes.
   pub(crate) fn step_uses(&mut self, phase: &ResolvePhase, tick: u64) {
     let uses: OrderedMap<ObjectId, Vec<ObjectId>> = self.world.stores.take_requests(tick, |row| {
       (!row.items.is_empty()).then(|| std::mem::take(&mut row.items))
@@ -33,7 +33,7 @@ impl GameState {
   ///
   /// # Errors
   ///
-  /// Returns why the inventory refuses it, the guard's refusal among them.
+  /// Returns the inventory's refusal, including the guard's.
   fn make_use(
     &mut self,
     phase: &ResolvePhase,

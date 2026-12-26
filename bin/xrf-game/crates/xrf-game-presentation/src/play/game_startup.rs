@@ -6,22 +6,23 @@ use xrf_logging::ProcessStart;
 use crate::play::game_cursor::GameCursor;
 use crate::render::game_view::GameView;
 
-/// First show of the game window, so nothing half built is seen. The window opens hidden and shows once a frame drawn
-/// after the first layer (the loading view) is presented, or when the wait runs out, so a renderer that never draws
-/// still leaves a window to close. Where the renderer draws nothing into a window not yet shown, as on macOS, it shows
-/// at once instead, empty until the first frame.
+/// First show of the game window, which opens hidden so that nothing half built is seen.
+///
+/// It shows once a frame drawn after the first layer (the loading view) is presented, or after `SHOW_WAIT`, so a
+/// renderer that never draws still leaves a window to close. Where the renderer cannot draw into a hidden window, as on
+/// macOS, it shows at once.
 pub struct GameStartup<'a> {
-  /// The window as the renderer draws into it, which skips it while its host says it is hidden.
+  /// Window as the renderer draws into it, which it skips while the host reports it hidden.
   host: &'a PlatformWindowHost,
-  /// Instant play began, from which the wait counts; the log counts from launch.
+  /// Start of the wait; the log counts from launch instead.
   started: Instant,
-  /// Drawn frame count when the first layer was sent, which the window waits past; `None` before it was sent.
+  /// Number of frames drawn when the first layer was sent; `None` before that.
   covered_from: Option<u64>,
   is_shown: bool,
 }
 
 impl<'a> GameStartup<'a> {
-  /// Maximum time the window stays hidden waiting for a covered frame.
+  /// Longest time the window stays hidden.
   const SHOW_WAIT: Duration = Duration::from_secs(30);
 
   /// Creates the startup of the window `host` draws, counting from now.
@@ -39,9 +40,10 @@ impl<'a> GameStartup<'a> {
     self.is_shown
   }
 
-  /// Shows `window` once a frame of `view` drawn after the first layer is presented, or the wait ran out, or at once
-  /// where its host has the renderer skip it until then. It then takes the cursor for the view unless a layer holds it
-  /// (`cursor`), which a hidden window cannot.
+  /// Shows `window` once a frame of `view` with the first layer was drawn, the wait ran out, or the renderer cannot
+  /// draw into it while hidden.
+  ///
+  /// It then applies `cursor`, which a hidden window cannot take.
   pub(crate) fn show_when_covered(&mut self, window: &mut PlatformWindow, view: &GameView, cursor: GameCursor) {
     if self.is_shown {
       return;

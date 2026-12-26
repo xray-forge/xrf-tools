@@ -1,5 +1,5 @@
-//! A stepper that checks a test's game as the test plays it: the same commands play the same game again, and one saved
-//! and loaded every tick.
+//! Stepper that checks a test's game while it plays: the same commands must give the same game again, and also when it
+//! is saved and loaded every tick.
 
 use std::fmt::Debug;
 use std::ops::Deref;
@@ -15,19 +15,19 @@ use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 
-/// How a [`SyncTestShadow`] plays beside the test's game.
+/// Way a [`SyncTestShadow`] plays beside the test's game.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum SyncTestMode {
-  /// As the test's game does, which finds what differs from run to run: a hash map's order, a clock, a seed.
+  /// The same as the test's game, which finds differences between runs: hash map order, a clock, a seed.
   Repeated,
-  /// Saved and loaded back in place into fresh caches before every tick, as a load in a new process is, which finds
-  /// state a save leaves out and state a cache keeps.
+  /// Saved and loaded in place with fresh caches before every tick, as in a new process. This finds state a save leaves
+  /// out or a cache keeps.
   Reloaded,
-  /// Taking each tick's commands in the opposite order, so every two of a tick meet both ways round.
+  /// With each tick's commands in the opposite order, so every pair is tried both ways.
   Reversed,
 }
 
-/// What one tick told and which of its commands the game refused.
+/// Events of one tick and the refusals of its commands.
 #[derive(Debug, PartialEq)]
 struct SyncTestTick {
   events: Vec<GameEvent>,
@@ -35,7 +35,7 @@ struct SyncTestTick {
 }
 
 impl SyncTestTick {
-  /// Steps `stepper` one tick taking `commands`.
+  /// Steps `stepper` one tick with `commands`.
   fn step(stepper: &mut LoopStepper<GameState>, commands: Vec<GameCommand>) -> Self {
     let mut refusals: Vec<GameError> = Vec::new();
     let events: Vec<GameEvent> = stepper
@@ -50,7 +50,7 @@ impl SyncTestTick {
   }
 }
 
-/// A second game stepped beside the test's, which must not part from it.
+/// Second game stepped beside the test's, which must stay equal to it.
 struct SyncTestShadow {
   mode: SyncTestMode,
   stepper: LoopStepper<GameState>,
@@ -81,8 +81,7 @@ impl SyncTestShadow {
       .expect("loaded");
   }
 
-  /// Checks that the shadow stands where `played` does, whose digest is `digest`, naming the tick and the fields it
-  /// parts in where it does not.
+  /// Asserts that the shadow has the `digest` of `played`; a failure names the tick and the fields that differ.
   fn assert_met(&self, played: &LoopStepper<GameState>, digest: GameStateDigest) {
     let tick: u64 = played.get_time().tick;
 
@@ -103,34 +102,36 @@ impl SyncTestShadow {
   }
 }
 
-/// Steps a test's game as [`LoopStepper`] does, with shadows of it stepped beside it by the same commands, after GGPO's
-/// sync test: each tick every shadow must reach the same digest and tell the same events. Reads go to the test's own
-/// game, which a test steps and changes through this type alone, so no shadow misses anything.
+/// Steps a test's game like [`LoopStepper`], with shadow games stepped by the same commands, after GGPO's sync test.
+///
+/// Every tick, each shadow must reach the same digest and give the same events. Reads go to the test's own game; tests
+/// step and change it only through this type, so no shadow misses anything.
 pub struct SyncTestStepper {
   played: LoopStepper<GameState>,
   shadows: Vec<SyncTestShadow>,
 }
 
 impl SyncTestStepper {
-  /// Creates the stepper of the game `create` makes, once for the test and once a shadow, each at tick 0, what
-  /// `create` did to objects handed on, as it is before any save.
+  /// Creates the stepper of the game `create` makes, once for the test and once per shadow, each at tick 0. Changes
+  /// `create` made to objects are passed on first, as before any save.
   pub fn new(create: impl Fn() -> GameState) -> Self {
     Self::new_with(|| (create(), ())).0
   }
 
-  /// Creates the stepper as [`Self::new`] does, with what `create` answers beside its game, the ids of what it made.
+  /// Creates the stepper as [`Self::new`] does and also returns what `create` returns beside its game, such as the ids
+  /// it made.
   pub fn new_with<T: Debug + PartialEq>(create: impl Fn() -> (GameState, T)) -> (Self, T) {
     Self::with_modes(create, &[SyncTestMode::Repeated, SyncTestMode::Reloaded])
   }
 
-  /// Creates the stepper of a game no save keeps whole, such as one with functions scripts set on its objects: its one
+  /// Creates the stepper of a game a save cannot keep whole, such as one with script functions on its objects. Its one
   /// shadow is never saved.
   pub fn new_unsaved<T: Debug + PartialEq>(create: impl Fn() -> (GameState, T)) -> (Self, T) {
     Self::with_modes(create, &[SyncTestMode::Repeated])
   }
 
-  /// Creates the stepper as [`Self::new_with`] does, also checking that the order of a tick's commands changes nothing,
-  /// as it must not where each is another creature's.
+  /// Creates the stepper as [`Self::new_with`] does and also checks that the order of a tick's commands changes
+  /// nothing. Use it when each command is for another creature.
   pub fn new_in_any_order<T: Debug + PartialEq>(create: impl Fn() -> (GameState, T)) -> (Self, T) {
     Self::with_modes(
       create,
@@ -170,12 +171,12 @@ impl SyncTestStepper {
     )
   }
 
-  /// Steps one tick taking `commands`, answering what the tick told.
+  /// Steps one tick with `commands` and returns its events.
   ///
   /// # Panics
   ///
-  /// Panics when the game refuses a command or faults, when a channel holds something after the tick, when a shadow
-  /// parts from the game, or on a level change, whose level is built for one game.
+  /// Panics when the game refuses a command or faults, when a channel is not empty after the tick, or when a shadow
+  /// differs. Also panics on a level change, because a level is built for one game.
   pub fn step(&mut self, commands: impl IntoIterator<Item = GameCommand>) -> Vec<GameEvent> {
     let tick: u64 = self.played.get_time().tick;
     let SyncTestTick { events, refusals } = self.step_all(commands.into_iter().collect());
@@ -185,7 +186,7 @@ impl SyncTestStepper {
     events
   }
 
-  /// Steps one tick taking `command`, which the game must refuse, answering why it did.
+  /// Steps one tick with `command`, which the game must refuse, and returns the reason.
   ///
   /// # Panics
   ///
@@ -232,7 +233,7 @@ impl SyncTestStepper {
       .collect()
   }
 
-  /// Steps `count` ticks taking `commands` at the first, answering everything they told.
+  /// Steps `count` ticks with `commands` at the first, and returns all their events.
   ///
   /// # Panics
   ///
@@ -245,8 +246,8 @@ impl SyncTestStepper {
       .collect()
   }
 
-  /// Changes the state between two ticks as nothing in play does, handing `change` each game and the tick it stands at,
-  /// what it does to objects handed on.
+  /// Changes the state between two ticks, which nothing in play does. `change` gets each game and its tick, and its
+  /// changes to objects are passed on.
   pub fn edit(&mut self, change: impl Fn(&mut GameState, u64)) {
     let tick: u64 = self.played.get_time().tick;
 
@@ -263,7 +264,7 @@ impl SyncTestStepper {
     save_body(self.played.get_state()).expect("a save")
   }
 
-  /// Puts the save `body`, made at `tick`, in place of every game's state, as a load between two ticks does.
+  /// Loads the save `body`, made at `tick`, into every game, as a load between two ticks does.
   ///
   /// # Panics
   ///

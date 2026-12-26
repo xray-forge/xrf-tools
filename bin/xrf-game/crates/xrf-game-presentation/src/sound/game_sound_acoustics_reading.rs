@@ -1,24 +1,23 @@
 use serde::Serialize;
 use xrf_world::WorldSoundAcousticsReport;
 
-/// How the host's acoustics shape a scene's sound as agents read it, every time named with its unit, as
-/// [`WorldSoundAcousticsReport`] keeps it.
+/// Acoustics of a scene for agents, from [`WorldSoundAcousticsReport`].
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameSoundAcousticsReading<'a> {
-  /// Why the scene plays dry, placed by distance and panning alone; null while the acoustics run.
+  /// Reason the scene plays dry, with only distance and panning; null while the acoustics run.
   pub(crate) failure: Option<&'a str>,
-  /// The triangles the acoustics trace; null while the level's walls are built or where there are none.
+  /// Number of traced triangles; null while the level's walls are built or when it has none.
   pub(crate) triangles: Option<u32>,
-  /// Why the walls shape nothing though the acoustics run.
+  /// Reason the walls have no effect while the acoustics run.
   pub(crate) geometry_failure: Option<&'a str>,
-  /// The listener's reverb, each band's decay time in seconds (below 800 Hz, to 8 kHz, above).
+  /// Decay times of the listener's reverb in seconds, by band: below 800 Hz, to 8 kHz, above.
   pub(crate) reverb_times_s: [f32; 3],
-  /// How long the walls took to read and build.
+  /// Milliseconds it took to read and build the walls.
   pub(crate) build_ms: f32,
-  /// How long the last simulation of the sounds' ways through the walls took.
+  /// Milliseconds of the last simulation of the direct sound paths through the walls.
   pub(crate) direct_ms: f32,
-  /// How long the last simulation of the reverb took.
+  /// Milliseconds of the last simulation of the reverb.
   pub(crate) reflections_ms: f32,
 }
 

@@ -3,7 +3,7 @@ use clap::Args;
 use crate::arguments::game_window_arguments::GameWindowArguments;
 use crate::arguments::verb::game_recording_arguments::GameRecordingArguments;
 
-/// What `replay <file>` takes: the recording and the window it plays in.
+/// Arguments of `replay <file>`: the recording and its window.
 #[derive(Clone, Debug, PartialEq, Eq, Args)]
 pub struct GameReplayArguments {
   /// The recording and what the replay does beside stepping it.

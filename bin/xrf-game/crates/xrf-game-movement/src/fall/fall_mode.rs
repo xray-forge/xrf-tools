@@ -7,23 +7,27 @@ use xrf_physics::{
 use crate::fall::fall_step::FallStep;
 use crate::mode::walk_mode::WalkMode;
 
-/// Falling through the physics world, as a launched creature does until ground holds it (Unreal `MOVE_Falling`), by the
-/// rules the walking actor falls by; nothing steers it. Its character is made on its feet for each step and leaves
-/// after it: one made anew moves on bit for bit as one kept would, so nothing of a fall lives in the physics world for
-/// a load, a level change or a creature gone offline to carry over.
+/// Fall of a launched creature through the physics world until ground holds it (Unreal `MOVE_Falling`). Nothing steers
+/// it.
+///
+/// Each step creates the character on its feet and removes it afterwards. A new character moves on bit for bit as a
+/// kept one would, so the physics world holds no state of a fall for a load, a level change or going offline to carry
+/// over.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct FallMode;
 
 impl FallMode {
-  /// Speed down in m/s under which a creature on ground too steep to stand on no longer slides: it is wedged there. A
-  /// tick of gravity asks for four times as much, so one hanging at the top of its rise is not taken for one held.
+  /// Downward speed in m/s below which a creature on ground too steep to stand on counts as wedged there.
+  ///
+  /// One tick of gravity gives four times as much, so a creature at the top of its rise does not count as held.
   const HELD_SPEED: f32 = 0.05;
 
-  /// Height in metres over the feet that ground is looked for from as a creature leaves it: the AI map it walked may
-  /// lie that far under the level's faces, which would let it fall between them.
+  /// Height in metres over the feet from which ground is searched as a creature leaves the AI map.
+  ///
+  /// The map may lie that far under the level's faces, and a creature starting there would fall between them.
   const GROUND_PROBE: f32 = 0.5;
 
-  /// Returns `feet` raised onto a level face just over them, where the fall starts.
+  /// Returns the start of a fall: `feet`, raised onto a level face just over them if there is one.
   ///
   /// # Errors
   ///
@@ -48,7 +52,7 @@ impl FallMode {
     seconds: f32,
   ) -> XrfResult<FallStep> {
     let mut velocity: Vec3 = (velocity + PhysicsWorld::GRAVITY * seconds).clamp_length_max(WalkMode::SPEED_LIMIT);
-    // The speed it meets the ground at, before the ground stops it.
+    // Speed before the ground stops the fall.
     let impact: f32 = (-velocity.y).max(0.0);
     let id: CharacterControllerId = physics.create_character(character, feet)?;
     let moved: XrfResult<CharacterControllerState> = physics.move_character(id, velocity, seconds);
@@ -63,13 +67,13 @@ impl FallMode {
       GroundState::InAir => false,
     };
 
-    // It rises and falls no faster than its feet did: a ceiling ends a rise, and ground gives a fall no speed.
+    // The vertical speed stays within what the feet did: a ceiling ends a rise, and ground gives a fall no speed.
     velocity.y = velocity.y.clamp(climb.min(0.0), climb.max(0.0));
 
     Ok(FallStep {
       velocity,
       impact,
-      // Leaving the ground, it may still touch it for a tick.
+      // A creature leaving the ground may still touch it for a tick.
       is_landed: is_held && impact > 0.0,
       after,
     })

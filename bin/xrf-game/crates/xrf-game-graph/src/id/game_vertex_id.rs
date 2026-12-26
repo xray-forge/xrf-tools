@@ -1,4 +1,4 @@
-/// Game graph vertex id (`GameGraph::_GRAPH_ID`), a 16-bit index.
+/// Id of a game graph vertex (`GameGraph::_GRAPH_ID`), a 16-bit index.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct GameVertexId(pub u16);
 

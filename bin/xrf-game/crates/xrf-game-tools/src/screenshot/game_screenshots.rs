@@ -15,30 +15,32 @@ use crate::screenshot::game_screenshot_job::GameScreenshotJob;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 
-/// The game's screenshot taker in every run (`GameScreenshotTaker`): it reads where the game stands, the tools' state
-/// included, into each shot's metadata on the main thread and hands the shot to the writer's thread. The writer stays
-/// apart from the tools' state, which only the main thread holds.
+/// Screenshot taker of every run (`GameScreenshotTaker`).
+///
+/// It reads the metadata on the main thread, which holds the tools' state, and sends the shot to the writer thread.
 pub(crate) struct GameScreenshots {
   writer: GameScreenshotWriter,
-  /// The tools' state, read into each shot's metadata.
+  /// Tools' state, for the metadata of each shot.
   tools: Rc<RefCell<GameToolsState>>,
 }
 
 impl GameScreenshots {
-  /// Creates the taker handing shots to `writer`, reading the tools' `tools` into their metadata.
+  /// Creates the taker over `writer`, reading the tools' state `tools` for metadata.
   pub(crate) fn new(writer: GameScreenshotWriter, tools: Rc<RefCell<GameToolsState>>) -> Self {
     Self { writer, tools }
   }
 }
 
 impl GameScreenshotTaker for GameScreenshots {
-  /// Takes the shot of the current view: where the game stands read into the metadata now, the frame provided by the
-  /// renderer (`GameView::screenshot` for clean, the presented frame with tools) and saved by the writer's thread, or
-  /// refused at once when the writer has no room.
+  /// Takes a shot of the current view, reading its metadata now and leaving the frame and the file to the renderer and
+  /// the writer.
+  ///
+  /// A clean shot renders the world alone (`GameView::screenshot`), a tools shot copies the presented frame. The shot
+  /// is refused at once when the writer has no room.
   fn take(&self, ask: GameScreenshotAsk, context: &GameLayerContext<'_>) {
     let GameScreenshotAsk { kind, place, reply } = ask;
 
-    // Refused before the renderer is asked, so a burst past the writer's room draws nothing more.
+    // Refused before the renderer is asked for a frame.
     if let Some(reason) = self.writer.check_room() {
       return GameScreenshotAsk::refuse(&reply, reason);
     }

@@ -1,4 +1,4 @@
-//! The item catalog: which sections it lists, on which shelf, by what name and with which icon.
+//! Item catalog: the listed sections with their shelves, names and icons.
 
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_settings::GameItemPictureSource;
@@ -14,7 +14,6 @@ use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::catalog::game_item_icons::GameItemIcons;
 
-/// What the items are, the look of one alone read from a config.
 const DEFINITIONS: &str = "\
 [item.food_base]
 class = S_FOOD
@@ -68,7 +67,6 @@ weight = 0
 cost = 0
 ";
 
-/// The catalog of `definitions`, their looks read from `system` and their texts from `strings`.
 fn catalog_of(definitions: &str, system: &str, strings: &TranslationTable) -> GameItemCatalog {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
     files: vec![DefinitionSource {

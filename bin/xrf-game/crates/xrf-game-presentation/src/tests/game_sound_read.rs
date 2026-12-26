@@ -10,7 +10,6 @@ use crate::sound::game_sound_heard::GameSoundHeard;
 use crate::sound::game_sound_read::GameSoundRead;
 use crate::sound::game_sound_view::GameSoundView;
 
-/// View double showing heard scene 3 and counting queries.
 #[derive(Default)]
 struct CountingView {
   asked: Cell<u32>,

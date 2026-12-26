@@ -9,14 +9,14 @@ use crate::panel::table::devtools_table_column::DevtoolsTableColumn;
 use crate::readout::devtools_process_memory::DevtoolsProcessMemory;
 use crate::readout::devtools_readout::DevtoolsReadout;
 
-/// Graphics panel tables from one frame report: frame time, drawing, counts and memory, plus process memory beside the
-/// GPU's and the GPU drawn on. Each `DevtoolsTable` is built on request, so only open sections build theirs.
+/// Tables of the graphics panel from one frame report, the process's memory and the GPU in use. Each table is built on
+/// request, so only open sections cost anything.
 #[derive(Clone, Copy, Debug)]
 pub struct DevtoolsGraphicsTables<'a> {
   report: &'a RenderFrameReport,
   process: DevtoolsProcessMemory,
   device: Option<&'a RenderDeviceReport>,
-  /// The renderer's GPU memory walked by section, shown in place of the report's totals; none before it is read.
+  /// Renderer's GPU memory by section, shown instead of the report's totals; `None` before it is read.
   memory: Option<&'a RenderMemoryReport>,
 }
 
@@ -24,7 +24,7 @@ impl<'a> DevtoolsGraphicsTables<'a> {
   /// Bytes per mebibyte.
   const MEBIBYTE: f64 = 1024.0 * 1024.0;
 
-  /// State of a device feature while no GPU is started.
+  /// State shown for a device feature before a GPU starts.
   const NO_DEVICE: &'static str = "no GPU started";
 
   /// Creates the tables of `report` without process memory or device.
@@ -37,7 +37,7 @@ impl<'a> DevtoolsGraphicsTables<'a> {
     }
   }
 
-  /// Adds `memory`, the renderer's GPU memory walked by section, shown in place of the report's totals where read.
+  /// Adds the renderer's GPU `memory` by section, shown instead of the report's totals.
   pub fn with_memory(self, memory: Option<&'a RenderMemoryReport>) -> Self {
     Self { memory, ..self }
   }
@@ -47,13 +47,13 @@ impl<'a> DevtoolsGraphicsTables<'a> {
     Self { process, ..self }
   }
 
-  /// Adds the GPU drawn on, `None` while no GPU is started.
+  /// Adds the GPU in use; `None` before it starts.
   pub fn with_device(self, device: Option<&'a RenderDeviceReport>) -> Self {
     Self { device, ..self }
   }
 
-  /// Returns render thread time per frame by phase, then its own and GPU work and the render latency, in mean
-  /// milliseconds.
+  /// Returns the mean milliseconds per frame of each render thread phase, then of its whole work, of the GPU's and of
+  /// the render latency.
   pub fn get_phases(&self) -> DevtoolsTable {
     let mut table: DevtoolsTable = Self::create("phase", &["ms"]);
     let phases: &RenderFramePhases = &self.report.phases;
@@ -140,8 +140,8 @@ impl<'a> DevtoolsGraphicsTables<'a> {
     table
   }
 
-  /// Returns antialiasing and upscaling, whether NVIDIA Reflex paces the frames, then the device's DLSS and ray
-  /// reconstruction availability, ray queries, backend and adapter, each stating that no GPU is started while none is.
+  /// Returns antialiasing, upscaling and NVIDIA Reflex, then the device's DLSS, ray reconstruction, ray queries,
+  /// backend and adapter. The device's rows say so when no GPU is started.
   pub fn get_features(&self) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
       DevtoolsTableColumn::text("feature"),
@@ -177,7 +177,7 @@ impl<'a> DevtoolsGraphicsTables<'a> {
     table
   }
 
-  /// Returns light, particle, static draw and other drawable counts, against their capacities where bounded.
+  /// Returns the counts of lights, particles, static draws and other drawables, against their capacity when bounded.
   pub fn get_counts(&self) -> DevtoolsTable {
     let mut table: DevtoolsTable = Self::create("count", &["used", "capacity"]);
     let lights: &RenderLightsReport = &self.report.lights;
@@ -231,8 +231,8 @@ impl<'a> DevtoolsGraphicsTables<'a> {
     table
   }
 
-  /// Returns memory in mebibytes: process committed and resident, as the readout shows, GPU usage against budget, and
-  /// the renderer's own, its reserve only once walked. A dash marks unread or unreported figures.
+  /// Returns memory in mebibytes: process committed and resident, GPU usage against budget, and the renderer's own,
+  /// with its reserve once read by section. A dash marks a figure not read.
   pub fn get_memory(&self) -> DevtoolsTable {
     let mut table: DevtoolsTable = Self::create("memory", &["MiB"]);
     let memory: &RenderMemoryReport = self.get_gpu_memory();
@@ -256,8 +256,8 @@ impl<'a> DevtoolsGraphicsTables<'a> {
     table
   }
 
-  /// Returns the streaming pools of the levels' textures and sectors: each one's size, all it holds, and what it keeps
-  /// that no level uses; empty before the renderer first sized them.
+  /// Returns the streaming pools of level textures and sectors: size, memory held, and the part that no level uses.
+  /// Empty before the renderer first sizes them.
   pub fn get_streaming_pools(&self) -> DevtoolsTable {
     let mut table: DevtoolsTable = Self::create("streaming pool", &["size MiB", "held MiB", "released MiB"]);
     let memory: &RenderMemoryReport = self.get_gpu_memory();
@@ -276,7 +276,7 @@ impl<'a> DevtoolsGraphicsTables<'a> {
     table
   }
 
-  /// Returns renderer allocator memory by resource name, largest first; empty until the memory is walked.
+  /// Returns the renderer's memory by resource name, largest first; empty until it is read by section.
   pub fn get_memory_sections(&self) -> DevtoolsTable {
     let mut table: DevtoolsTable = Self::create("section", &["MiB", "count"]);
 
@@ -342,7 +342,7 @@ impl<'a> DevtoolsGraphicsTables<'a> {
     format!("{time:.2}")
   }
 
-  /// The GPU memory shown: the walked memory once read, the report's totals before.
+  /// Returns the GPU memory by section once read, else the report's totals.
   fn get_gpu_memory(&self) -> &'a RenderMemoryReport {
     self.memory.unwrap_or(&self.report.memory)
   }

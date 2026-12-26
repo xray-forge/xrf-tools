@@ -6,8 +6,7 @@ use crate::console::commands::alife::game_alife_status_command::GameAlifeStatusC
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// `alife`, the A-Life group's own command: shows where A-Life stands, as `alife status` does, a group's name alone
-/// showing its state. A read, so a development run's.
+/// `alife`: shows the state of A-Life, as `alife status` does. Development runs only.
 pub(crate) struct GameAlifeCommand;
 
 impl CommandDeclaration for GameAlifeCommand {

@@ -1,4 +1,4 @@
-/// Where a recording of a replay ends: at `tick` after `loads` loads, where its recording ended.
+/// End of a replay's recording: `tick`, after `loads` loads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameRecorderEnd {
   pub(crate) tick: u64,

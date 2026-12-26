@@ -3,22 +3,23 @@ use std::io::{Read, Write};
 use xrf_error::{XrfError, XrfResult};
 use zstd::stream::{Decoder, Encoder};
 
-/// How hard a save's body is compressed: a zstd level. A higher level makes a smaller file and takes longer, on the
-/// save thread, never the loop's; decompressing takes about as long at any level.
+/// Compression of a save's body, as a zstd level.
+///
+/// A higher level makes a smaller file and takes longer to write. Reading takes about as long at any level.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SaveCompression {
   pub level: i32,
 }
 
 impl SaveCompression {
-  /// zstd's own default, until measured saves choose another.
+  /// Default level of zstd.
   pub const DEFAULT: Self = Self { level: 3 };
 
-  /// Compresses `raw` as one zstd frame carrying its size and checksum.
+  /// Compresses `raw` into one zstd frame with its size and checksum.
   ///
   /// # Errors
   ///
-  /// When zstd refuses the level or the frame does not write.
+  /// Returns an error when zstd refuses the level or the frame cannot be written.
   pub fn compress(self, raw: &[u8]) -> XrfResult<Vec<u8>> {
     let mut encoder: Encoder<'static, Vec<u8>> = Encoder::new(Vec::new(), self.level)?;
 
@@ -30,11 +31,11 @@ impl SaveCompression {
     Ok(encoder.finish()?)
   }
 
-  /// Decompresses a body of `raw_length` bytes, growing as it reads rather than sized by the length a file declares.
+  /// Decompresses a body of `raw_length` bytes. The buffer grows while reading, so a false length allocates nothing.
   ///
   /// # Errors
   ///
-  /// When the frame is damaged, its checksum fails, or it holds another length than `raw_length`.
+  /// Returns an error when the frame is damaged, its checksum fails, or its length is not `raw_length`.
   pub fn decompress(compressed: &[u8], raw_length: u64) -> XrfResult<Vec<u8>> {
     let decoder: Decoder<'_, &[u8]> = Decoder::with_buffer(compressed)?;
     let mut raw: Vec<u8> = Vec::new();

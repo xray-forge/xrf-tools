@@ -9,22 +9,23 @@ use crate::flight::bullet::Bullet;
 use crate::hit::bullet_hit::BulletHit;
 use crate::target::bullet_targets::BulletTargets;
 
-/// What a ballistics step reads and writes, and where its hits go.
+/// Inputs of a ballistics step, the bullets it flies and the hits it writes.
 pub struct BallisticsContext<'a> {
-  /// The flight's numbers and the level's materials as bullets meet them.
+  /// Flight settings.
   pub config: &'a BallisticsConfig,
+  /// Materials of the level as bullets meet them.
   pub materials: &'a BulletMaterials,
-  /// The bullets in flight, the world's.
+  /// Bullets in flight, owned by the world.
   pub bullets: &'a mut Vec<Bullet>,
-  /// The game's random streams: each shot's dispersion and each bullet's meetings with surfaces draw their own.
+  /// Random streams of the game; each shot's dispersion and each bullet's impacts draw from their own.
   pub random: &'a mut RandomStreams,
   /// Rounds fired this tick, which fly from this step on.
   pub shots: &'a [Shot],
-  /// The level the bullets fly through.
+  /// Level the bullets fly through.
   pub physics: &'a PhysicsWorld,
-  /// The bodies they meet in it.
+  /// Bodies the bullets may hit.
   pub targets: &'a dyn BulletTargets,
-  /// The living player among them, whom another's bullet may miss by its chance; `None` while no one living plays.
+  /// Living player, whom another creature's bullet may miss by chance; `None` when no living player is there.
   pub player: Option<ObjectId>,
   pub hits: &'a mut Vec<BulletHit>,
 }

@@ -1,20 +1,22 @@
 use xrf_level_source::LevelEnvironment;
 
-/// Weather names taken once from the loaded level environment: the offered cycles the game has, once each in `weathers`
-/// order (Atmosfear presets or graph states as `xrf-environment` resolves them), the cycle the level starts in, and
-/// every game cycle and effect.
+/// Weather names of a loaded level: the cycles it offers, its start cycle, and every cycle and effect of the game.
+///
+/// The offered cycles are listed once each, in the order of `weathers` as `xrf-environment` resolves it from Atmosfear
+/// presets or graph states.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct GameWeatherNames {
   pub offered: Vec<String>,
-  /// The first offered, or the game's own where the level offers none (`LevelEnvironment::get_start_cycle`); `None`
-  /// only where the game has no cycle.
+  /// First offered cycle, or the game's own when the level offers none (`LevelEnvironment::get_start_cycle`).
+  ///
+  /// `None` only when the game has no cycle.
   pub start: Option<String>,
   pub cycles: Vec<String>,
   pub effects: Vec<String>,
 }
 
 impl GameWeatherNames {
-  /// Reads the names `environment` holds.
+  /// Reads the names of `environment`.
   pub(crate) fn read(environment: &LevelEnvironment) -> Self {
     Self {
       offered: environment

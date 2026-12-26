@@ -1,6 +1,6 @@
 use xrf_spawn::{AlifeClass, ClsId};
 
-/// A file items are written to, one for each sort of class.
+/// File of items, one for each sort of class.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum ItemFile {
   Ammo,
@@ -12,7 +12,7 @@ pub(crate) enum ItemFile {
 }
 
 impl ItemFile {
-  /// Returns the file an item of `class` is written to.
+  /// Returns the file for items of `class`.
   pub(crate) fn of_class(class: &ClsId) -> Self {
     let alife_class: AlifeClass = AlifeClass::from_cls_id(class);
 
@@ -27,7 +27,7 @@ impl ItemFile {
     }
   }
 
-  /// Returns its path under a tree's `definitions`.
+  /// Returns the file's path under a tree's `definitions`.
   pub(crate) const fn get_path(self) -> &'static str {
     match self {
       Self::Ammo => "items/ammo.ltx",

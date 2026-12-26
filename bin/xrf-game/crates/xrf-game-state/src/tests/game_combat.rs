@@ -1,8 +1,4 @@
-//! Holds that a creature told to attack fires the firearm in its hands at the player and its bullets take the player's
-//! health through the tick's phases, holders firing in one tick the same whatever order they step in, that a firearm's
-//! rounds load from and unload into the boxes the inventory places, and that a recoil's kick turns the player's aim as
-//! game state, the same on every run of the same commands with no presentation running, and that the tick's channels
-//! are handed out in the order its phases step.
+//! Combat through the whole tick: attacks, damage, ammo boxes, recoil and the order of events.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -68,7 +64,7 @@ fn a_stalker_told_to_attack_shoots_the_player_and_takes_its_health() {
     .expect("the player's health")
     .health;
 
-  // Each hit takes 0.6 of the player's health, so the second kills it and the stalker stops pulling.
+  // Each hit takes 0.6 of the player's health, so the second kills it and the stalker stops.
   assert_eq!(shots, 2, "a shot each pull until the player dies");
   assert_eq!(damages.len(), 2, "each bullet meets the player's body");
   assert!(health <= 0.0, "the player's health is gone: {health}");
@@ -150,7 +146,7 @@ fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_box_the_inventory_carries
 
   stepper.run([], 60);
 
-  // The 30 rounds loaded go to a new box, the full one carried having no room, and the armour-piercing box loads.
+  // The full carried box has no room, so the 30 unloaded rounds go to a new box.
   let piercing: GameWeaponModel = switch(&mut stepper);
 
   assert_eq!(
@@ -158,7 +154,7 @@ fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_box_the_inventory_carries
     (Some("ammo_5.45x39_ap"), 30, 0)
   );
 
-  // Switched back, the first box carried loads, and the box the unload made is what is left.
+  // The first carried box loads again, and the box made by the unload is left.
   let back: GameWeaponModel = switch(&mut stepper);
 
   assert_eq!(
@@ -168,8 +164,7 @@ fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_box_the_inventory_carries
   );
 }
 
-/// The creatures hit by another's bullet of no chance to hit the player from afar, fired at its chest from 20 m, the
-/// player at `health`.
+/// Fired from 20 m with no chance to hit the player, who is at `health`; returns the creatures hit.
 fn fire_without_chance(health: f32) -> Vec<ObjectId> {
   // The fixture's spine box, 1 m up and 1 m ahead of the player's feet.
   let chest: Vec3 = Vec3::new(0.0, 1.0, 1.0);
@@ -215,12 +210,11 @@ fn anothers_bullet_of_no_chance_misses_the_living_player_and_hits_it_dead() {
   assert_eq!(fire_without_chance(0.0).first(), Some(&player_id()));
 }
 
-/// A stalker's first pull: its shot, its bullet's hit, and the damage it did with the health lost and the wound.
+/// Shot, bullet hit, and damage with the health lost and the wound.
 type FirstPull = (Option<Shot>, Option<BulletHit>, Option<(Hit, f32, f32)>);
 
-/// Two armed stalkers beside each other, the first made first, with the attackers ordered in `attackers`' order (0 the
-/// first, 1 the second) in one tick; answers the shot, bullet and damage of each stalker's first pull, by stalker, a
-/// damage without the health its target stands at, which the other's hit also takes.
+/// Orders the stalkers in the order of `attackers`, in one tick. The damage omits the target's remaining health, which
+/// the other's hit also changes.
 fn fire_together(attackers: &[usize]) -> [FirstPull; 2] {
   let (mut stepper, stalkers): (SyncTestStepper, [ObjectId; 2]) = SyncTestStepper::new_in_any_order(|| {
     let mut game: GameState = armed_state();
@@ -275,8 +269,7 @@ fn two_holders_firing_in_one_tick_shoot_hit_and_damage_the_same_in_any_order() {
     );
   }
 
-  // A wound's size draws from its target's stream by the target's count of hits in the tick, so a second hit on the
-  // player in the same tick draws its next; the rest is each holder's own.
+  // A wound's size draws by the target's count of hits in the tick, so a second hit gets the next draw.
   let without_wound = |(shot, bullet, damage): &FirstPull| {
     (
       shot.clone(),
@@ -297,7 +290,6 @@ fn two_holders_firing_in_one_tick_shoot_hit_and_damage_the_same_in_any_order() {
   );
 }
 
-/// Fires the player's rifle twice, a second apart, from the same new game, answering the shots and the view after.
 fn fire_twice() -> (Vec<Shot>, ViewState) {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
     let mut game: GameState = armed_state();
@@ -358,8 +350,7 @@ fn a_kick_turns_the_players_aim_with_no_presentation_and_the_same_on_every_run()
   );
 }
 
-/// Each hit costs the player stamina in the tick it lands, its power by the condition's `stamina_share`, as
-/// `CActorCondition::ConditionHit` takes power after the hit's armour.
+/// Taken by `stamina_share` after the hit's armour, as in `CActorCondition::ConditionHit`.
 #[test]
 fn takes_stamina_from_the_player_in_the_tick_a_hit_lands() {
   let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
@@ -403,7 +394,7 @@ fn takes_stamina_from_the_player_in_the_tick_a_hit_lands() {
   assert!(stamina < 1.0, "a hit took no stamina: {stamina}");
 }
 
-/// The player shoots as it jumps, in the tick A-Life brings a creature near it online.
+/// A-Life also brings a creature online in this tick.
 #[test]
 fn a_tick_tells_its_shot_before_the_sound_of_a_jump_and_what_alife_switched() {
   let (mut stepper, nearby): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {

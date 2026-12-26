@@ -1,4 +1,4 @@
-//! The server's console commands, one registrar per system, registered as the server's registry is created.
+//! Console commands of the server, one registrar per system.
 
 pub(crate) mod alife;
 pub(crate) mod inventory;

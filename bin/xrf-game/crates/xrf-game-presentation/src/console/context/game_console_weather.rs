@@ -6,7 +6,7 @@ use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_report_text::GameWeatherReportText;
 use crate::weather::game_weather_view::GameWeatherView;
 
-/// Running game weather lent to a console line, with its view. It belongs to presentation: nothing reaches the loop, is
+/// Weather of the running game lent to a console line. It belongs to presentation: nothing is sent to the loop,
 /// recorded or saved.
 pub(crate) struct GameConsoleWeather<'a> {
   pub(crate) weather: &'a mut GameWeather,
@@ -14,7 +14,7 @@ pub(crate) struct GameConsoleWeather<'a> {
 }
 
 impl GameConsoleWeather<'_> {
-  /// Runs `weather`: the requested cycle and the world's last report, at most about 100 ms old.
+  /// Runs `weather`: shows the requested cycle and the world's last report, at most about 100 ms old.
   pub(crate) fn show(&self) -> ConsoleAnswer {
     let Some(cycle) = self.weather.get_cycle() else {
       return ConsoleAnswer::succeed(vec![String::from(
@@ -29,7 +29,7 @@ impl GameConsoleWeather<'_> {
       None => lines.push(String::from("Not reported yet: the world is still reading the cycle")),
     }
 
-    // An effect asked and not yet reported playing, or one the world did not play.
+    // The effect was requested, but the world does not report it playing.
     if let Some(effect) = self.weather.get_effect()
       && report.as_ref().is_none_or(|report| report.effect.is_none())
     {
@@ -39,8 +39,9 @@ impl GameConsoleWeather<'_> {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// Runs `weather list [all]`: the level's cycles, the starting one first, and how many more exist; `is_all` lists
-  /// every cycle.
+  /// Runs `weather list [all]`: lists the level's cycles, the starting one first, with the number of others.
+  ///
+  /// `is_all` lists every cycle instead.
   pub(crate) fn list(&self, is_all: bool) -> ConsoleAnswer {
     let names: &GameWeatherNames = self.weather.get_names();
 
@@ -75,7 +76,7 @@ impl GameConsoleWeather<'_> {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// Runs `weather set <cycle> [cut]`: plays any cycle `name`, as X-Ray's `level.set_weather` does, by `transition`.
+  /// Runs `weather set <cycle> [cut]`: plays any cycle `name` by `transition`, as X-Ray's `level.set_weather` does.
   pub(crate) fn set(&mut self, name: &str, transition: WorldWeatherTransition) -> ConsoleAnswer {
     if !self.weather.has_cycle(name) {
       return ConsoleAnswer::fail(format!(
@@ -92,8 +93,8 @@ impl GameConsoleWeather<'_> {
     }])
   }
 
-  /// Runs `weather fx [effect]`: plays effect `name`, as X-Ray's `level.set_weather_fx` does, or stops the current
-  /// one for `None`.
+  /// Runs `weather fx [effect]`: plays effect `name`, as X-Ray's `level.set_weather_fx` does, or stops the current one
+  /// for `None`.
   pub(crate) fn set_effect(&mut self, name: Option<&str>) -> ConsoleAnswer {
     let Some(name) = name else {
       self.weather.play_effect(self.view, None);

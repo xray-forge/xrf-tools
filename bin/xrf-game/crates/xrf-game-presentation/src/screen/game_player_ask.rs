@@ -1,11 +1,10 @@
 use xrf_game_state::GameControl;
 
-/// What a click in one of the player's windows asks of the game, whole as the window is read: nothing more is looked up
-/// to carry it out.
+/// Request of a click in one of the player's windows, complete without further lookups.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GamePlayerAsk {
-  /// Tell the player's creature `control`.
+  /// Command to the player's creature.
   Control(GameControl),
-  /// Close the window's screen, by its close button.
+  /// Close the window's screen.
   Close,
 }

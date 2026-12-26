@@ -1,15 +1,16 @@
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::TeleportKind;
 
-/// The view's camera as one frame draws it, with the strongest jump since the frame drawn before: a pose, a level
-/// entered, a load, or a free camera stood elsewhere or left. `None` when the view moved on, so what smooths across
-/// frames may go on; the first frame a level is drawn in is a cut.
+/// View's camera for one drawn frame, with its strongest jump since the previous one, or `None` for continuous
+/// movement.
+///
+/// Smoothing across frames may continue only without a jump. The first frame of a level is a cut.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameDrawnCamera {
   pub(crate) camera: MovementCamera,
   pub(crate) teleport: Option<TeleportKind>,
-  /// The number of the latest cut the view declared, this frame's where it is one (`WorldHostView::cut`).
+  /// Number of the latest cut the view declared, by this frame or an earlier one (`WorldHostView::cut`).
   pub(crate) cut: u64,
-  /// How far the frame fades to black as a cover over a jump stands (`WorldHostView::fade`).
+  /// Share the frame fades to black, from 0 to 1 (`WorldHostView::fade`).
   pub(crate) fade: f32,
 }

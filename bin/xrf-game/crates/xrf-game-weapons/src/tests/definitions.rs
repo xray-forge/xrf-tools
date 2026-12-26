@@ -1,10 +1,9 @@
-//! What is wrong in a weapon's definition, told at its line.
+//! Issues in weapon definitions, reported at their lines.
 
 use xrf_game_config::ConfigFile;
 
 use crate::tests::fixtures::{DEFINITIONS, SYSTEM, read_definitions};
 
-/// The issues of the fixtures' definitions with `from` written as `to`.
 fn change(from: &str, to: &str) -> Vec<String> {
   let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
 

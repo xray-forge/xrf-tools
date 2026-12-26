@@ -1,5 +1,4 @@
-//! Console lines in flight: shown in the order entered, answered at their deadline, logged once, toasted, and followed
-//! while paused to a late refusal.
+//! Console lines waiting for answers: their order, deadline, logging, toasts and late refusals.
 
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError, mpsc};
@@ -22,7 +21,7 @@ use crate::tests::fixtures::Played;
 #[test]
 fn answers_a_line_the_game_never_answers_at_its_deadline_and_shows_the_lines_after_it() {
   let mut flights: GameConsoleFlights = GameConsoleFlights::default();
-  // Kept, so the line's reply can still come: a live loop that hangs.
+  // Kept alive so the reply stays pending, as with a hanging loop.
   let (_stuck, stuck_reply) = mpsc::channel::<u32>();
   let now: Instant = Instant::now();
 
@@ -64,7 +63,6 @@ fn answers_a_line_the_game_never_answers_at_its_deadline_and_shows_the_lines_aft
       },
     ]
   );
-  // An agent hears the same, short of the bridge's own wait.
   assert_eq!(flights.take_answer(GameConsoleRequestId(0)), Some(late));
 }
 
@@ -168,7 +166,7 @@ fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() 
     now,
   );
 
-  // The quick line waits behind the slow one in the drawer, but its agent has its answer already, once.
+  // The quick line waits behind the slow one in the drawer, but its agent gets the answer at once.
   assert!(flights.take_shown().is_empty());
   assert_eq!(
     flights.take_answer(quick),
@@ -185,7 +183,7 @@ fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() 
   );
   assert!(flights.take_shown().is_empty());
 
-  // A reply that can never come answers so, and lets every line behind it show.
+  // A reply that can never come counts as an answer and lets the lines behind it show.
   drop(slow);
   flights.settle(now);
 
@@ -217,20 +215,17 @@ fn shows_lines_in_the_order_entered_and_hands_an_agent_its_answer_as_it_comes() 
   );
 }
 
-/// Logger keeping records as `target: message` for tests, installed once per process.
 struct KeptLog(Mutex<Vec<String>>);
 
 impl KeptLog {
-  /// Installs the logger when none is installed, letting debug records through, and returns it.
   fn install() -> &'static Self {
-    // Another test may have installed it first; either way it is this one.
+    // Another test may have installed it first, which is the same logger.
     let _ = log::set_logger(&KEPT_LOG);
     log::set_max_level(LevelFilter::Debug);
 
     &KEPT_LOG
   }
 
-  /// Returns the kept records containing `part`.
   fn find(&self, part: &str) -> Vec<String> {
     self
       .0
@@ -290,7 +285,7 @@ fn logs_each_line_run_once_with_who_ran_it_and_not_its_answer() {
   );
   assert!(log.find("an answer kept unlogged").is_empty());
 
-  // A long line is logged cut to its first thousand characters, its tail and the mark beyond them dropped.
+  // A logged line is cut to its first thousand characters.
   assert_eq!(logged.len(), 3);
   assert_eq!(
     log
@@ -301,7 +296,6 @@ fn logs_each_line_run_once_with_who_ran_it_and_not_its_answer() {
   );
 }
 
-/// Creates a console over a running game, paused and still.
 fn paused() -> Played {
   let mut played: Played = Played::running(LoopSession::default());
 
@@ -312,7 +306,6 @@ fn paused() -> Played {
   played
 }
 
-/// Runs `line` from `source` as play does, following what it asks to follow, and takes it as shown, answered as sent.
 fn enter(played: &mut Played, flights: &mut GameConsoleFlights, line: &str, source: GameConsoleSource) {
   let reply: ConsoleReply = played.ask(line);
 
@@ -335,7 +328,6 @@ fn enter(played: &mut Played, flights: &mut GameConsoleFlights, line: &str, sour
   );
 }
 
-/// Settles `flights` until no line is followed, returning what they show.
 fn settle_followed(flights: &mut GameConsoleFlights) -> Vec<GameConsoleShown> {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -356,7 +348,6 @@ fn shows_a_line_again_with_why_the_game_refused_it_once_a_pause_steps() {
   let line: &str = "inventory give no_item_7a2e";
 
   enter(&mut played, &mut flights, line, GameConsoleSource::Tools);
-  // However long the pause, nothing more is told and no line after it waits.
   flights.settle(Instant::now() + GameConsoleFlights::ANSWER_DEADLINE * 2);
   assert!(flights.take_shown().is_empty());
   enter(&mut played, &mut flights, "noclip", GameConsoleSource::Drawer);

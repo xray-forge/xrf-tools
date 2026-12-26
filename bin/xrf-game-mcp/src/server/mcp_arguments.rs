@@ -2,12 +2,11 @@ use serde_json::{Map, Value};
 
 use crate::bridge::game_failure::GameFailure;
 
-/// The arguments a tool call carries, held to the names its schema lists before anything reads their values.
+/// Check of a tool call's argument names against its schema, before their values are read.
 pub(crate) struct McpArguments;
 
 impl McpArguments {
-  /// Refuses non-object `arguments` or names not in tool `name`'s `schema`, listing the valid ones, so misspelt
-  /// arguments never silently take defaults.
+  /// Refuses non-object `arguments` and names missing from the `schema` of tool `name`, listing the valid ones.
   pub(crate) fn check_names(name: &str, schema: &Value, arguments: &Value) -> Result<(), GameFailure> {
     let known: Vec<&str> = schema["properties"]
       .as_object()

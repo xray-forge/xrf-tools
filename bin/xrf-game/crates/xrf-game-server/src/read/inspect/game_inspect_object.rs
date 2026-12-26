@@ -14,9 +14,7 @@ use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
 
-/// Object copied from the registry by the inspect read between two ticks: record, level, online tick, relations, and
-/// schedule and concern rows, what weighs a creature's hits and what it remembers. It formats the lines both the
-/// inspector and the console show, so the two cannot drift.
+/// Object copied by the inspect read. The inspector and the console both show its lines.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameInspectObject {
   pub id: ObjectId,
@@ -28,30 +26,30 @@ pub struct GameInspectObject {
   pub(crate) children: GameInspectRelatives,
   /// Squad the object belongs to; `None` when in none.
   pub(crate) squad: Option<GameInspectRelative>,
-  /// Squad members; `None` when the object is no squad.
+  /// Members of the squad; `None` when the object is no squad.
   pub(crate) members: Option<GameInspectRelatives>,
-  /// Smart terrain assigned to the object as a squad or to its squad.
+  /// Smart terrain assigned to the object or to its squad.
   pub(crate) smart: Option<GameInspectRelative>,
   pub(crate) schedule: Option<ObjectSchedule>,
   pub(crate) creature: Option<ObjectCreature>,
-  /// What weighs the creature's hits; `None` for an object hits do not harm.
+  /// Damage model of a creature; `None` for an object without one.
   pub(crate) damage_model: Option<GameInspectDamageModel>,
-  /// What the creature remembers, the newest first; `None` for an object with no memory.
+  /// Memory of a creature, newest first; `None` for an object without one.
   pub(crate) memory: Option<Vec<GameInspectStimulus>>,
-  /// The cycle the creature plays; `None` for an object that does not walk.
+  /// Cycle the creature plays; `None` for an object that does not walk.
   pub(crate) motion: Option<CreatureMotion>,
   pub(crate) trader: Option<ObjectTrader>,
   pub(crate) ammo: Option<ObjectAmmo>,
-  /// A firearm's magazine; `None` for an object that keeps none.
+  /// Magazine of a firearm; `None` for other objects.
   pub(crate) weapon: Option<ObjectWeapon>,
-  /// Where the object lies in its holder's inventory; `None` for one no owner holds.
+  /// Place in the holder's inventory; `None` when no owner holds it.
   pub(crate) place: Option<ItemPlace>,
-  /// The object's own inventory; `None` for one that keeps none.
+  /// Inventory of the object; `None` when it keeps none.
   pub(crate) inventory: Option<GameInspectInventory>,
 }
 
 impl GameInspectObject {
-  /// Returns the one-line summary: id, name, section and class.
+  /// Describes the object on one line: id, name, section and class.
   pub(crate) fn describe_summary(&self) -> String {
     format!(
       "{} {}: {}, class {}",
@@ -62,7 +60,7 @@ impl GameInspectObject {
     )
   }
 
-  /// Returns the identity lines: summary, id slot and generation, story and spawn ids, switching and online state.
+  /// Describes the identity: summary, id slot and generation, story and spawn ids, switching and online state.
   pub fn describe_object(&self) -> Vec<String> {
     let spawn: String = if self.record.spawn_id == ObjectRecord::NO_SPAWN_ID {
       String::from("none, made during play")
@@ -91,7 +89,7 @@ impl GameInspectObject {
     ]
   }
 
-  /// Returns the place lines: position and angles in engine axes, level and graph vertices.
+  /// Describes the place: position and angles in engine axes, level and graph vertices.
   pub fn describe_place(&self) -> Vec<String> {
     let position: Vec3 = self.record.position;
     let angles: Vec3 = self.record.direction;
@@ -113,7 +111,7 @@ impl GameInspectObject {
     ]
   }
 
-  /// Returns the relation lines: parent, children, squad or members, and assigned smart terrain.
+  /// Describes the relations: parent, children, squad or members, and assigned smart terrain.
   pub fn describe_relations(&self) -> Vec<String> {
     let mut lines: Vec<String> = vec![match (&self.parent, self.place) {
       (None, _) => String::from("held by nothing"),
@@ -145,7 +143,7 @@ impl GameInspectObject {
     lines
   }
 
-  /// Returns the schedule lines: offline update kind, controller and last update tick.
+  /// Describes the schedule: the kind of offline update, the controller and the last update's tick.
   pub fn describe_schedule(&self) -> Vec<String> {
     let Some(schedule) = &self.schedule else {
       return vec![String::from("A-Life never updates it offline: it has no schedule row")];
@@ -170,8 +168,7 @@ impl GameInspectObject {
     ]
   }
 
-  /// Returns the concern table lines: creature health, trader profile, character, rank, reputation and infinite ammo,
-  /// ammo rounds, or a firearm's magazine.
+  /// Describes a creature's health, a trader's profile, an ammo box's rounds or a firearm's magazine.
   pub fn describe_concerns(&self) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
 
@@ -222,7 +219,7 @@ impl GameInspectObject {
     lines
   }
 
-  /// Returns the health lines of a creature: what weighs its hits, or that they are dropped; none for a non-creature.
+  /// Describes the damage model of a creature, or that its hits are dropped; empty for other objects.
   pub fn describe_health(&self) -> Vec<String> {
     match (&self.creature, &self.damage_model) {
       (None, _) => Vec::new(),
@@ -231,7 +228,7 @@ impl GameInspectObject {
     }
   }
 
-  /// Returns the memory lines, two a stimulus, the newest first; none for an object with no memory.
+  /// Describes the memory in two lines per stimulus, newest first; empty for an object without one.
   pub fn describe_memory(&self) -> Vec<String> {
     self
       .memory
@@ -241,7 +238,7 @@ impl GameInspectObject {
       .collect()
   }
 
-  /// Returns the motion line: the cycle and its rate, or the death motion, and the tick it began on.
+  /// Describes the cycle and its rate, or the death motion, and the tick it began at.
   fn describe_motion(motion: &CreatureMotion) -> String {
     match &motion.cycle {
       CreatureCycle::Death(name) => format!("death {name} since tick {}", motion.started),
@@ -254,7 +251,7 @@ impl GameInspectObject {
     }
   }
 
-  /// Formats `value` for a line, or `none`.
+  /// Formats `value`, or `none`.
   fn describe_option(value: Option<impl Display>) -> String {
     value.map_or_else(|| String::from("none"), |value| value.to_string())
   }

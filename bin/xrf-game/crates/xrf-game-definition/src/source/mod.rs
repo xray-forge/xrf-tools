@@ -1,4 +1,4 @@
-//! The files definitions are written in, and what one says before any other is looked at.
+//! Definition files, each parsed without looking at any other.
 
 pub(crate) mod definition_file;
 pub(crate) mod definition_file_part;

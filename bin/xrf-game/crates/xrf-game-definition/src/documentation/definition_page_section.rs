@@ -3,18 +3,18 @@ use std::ptr;
 use crate::schema::definition_schema::DefinitionSchema;
 use crate::schema::definition_shape::DefinitionShape;
 
-/// A part of a kind that a page describes once, however many fields hold it.
+/// Part of a kind that a page describes once, even when several fields hold it.
 #[derive(Clone, Debug)]
 pub(crate) struct DefinitionPageSection {
   pub(crate) schema: &'static DefinitionSchema,
-  /// Every path found to hold it, the first the one its header is shown by; empty at the definition itself.
+  /// Paths of the fields holding the part, the first used as its heading; empty for the definition itself.
   pub(crate) paths: Vec<String>,
-  /// Whether it is a list's record.
+  /// Whether the part is a list's record.
   pub(crate) is_record: bool,
 }
 
 impl DefinitionPageSection {
-  /// Lists the sections of `schema` in the order its fields name them, each before the parts it holds.
+  /// Lists the sections of `schema` in field order, each before the parts it holds.
   pub(crate) fn list(schema: &'static DefinitionSchema) -> Vec<Self> {
     let mut sections: Vec<Self> = Vec::new();
 
@@ -28,7 +28,7 @@ impl DefinitionPageSection {
     sections.iter().find(|section| ptr::eq(section.schema, schema))
   }
 
-  /// Returns the path its header is shown by.
+  /// Returns the path used as the section's heading.
   pub(crate) fn get_path(&self) -> &str {
     self.paths.first().map_or("", String::as_str)
   }

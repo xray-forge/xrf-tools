@@ -2,7 +2,6 @@ use crate::game_preset::GamePreset;
 use crate::game_setting_entry::GameSettingEntry;
 use crate::game_settings::GameSettings;
 
-/// Finds the entry `settings` list for `path`.
 fn find_entry(settings: &GameSettings, path: &str) -> GameSettingEntry {
   settings
     .get_entries()

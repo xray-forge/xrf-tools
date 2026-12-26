@@ -2,12 +2,12 @@ use std::fmt;
 
 use xrf_math::glam::Vec3;
 
-/// Reason a blast is refused, changing nothing.
+/// Reason a blast is refused. A refused blast changes nothing.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GameBlastError {
-  /// No section of that name says how it explodes.
+  /// No section of that name explodes.
   NoBlast { section: String },
-  /// The place lies outside the physics world's frame.
+  /// Position outside the physics world's frame.
   OutsidePhysics { position: Vec3 },
 }
 

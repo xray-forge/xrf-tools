@@ -6,20 +6,21 @@ use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::input::game_window_input::GameWindowInput;
 
-/// What `window_input` takes: whether the window's keyboard and mouse play, shown with none.
+/// Arguments of `window_input`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameWindowInputArguments {
   /// The window's keyboard and mouse play on, or only an agent's input off; shown with none
   pub switch: Option<bool>,
 }
 
-/// `window_input [on|off]`: shows whether the window's keyboard and mouse play, or sets it. The General menu and the
-/// bridge run it as lines, and the takeover chord runs it on (`GameWindowTakeover`). Every run holds it, so the person
-/// at the machine can always take the keyboard and mouse back.
+/// `window_input [on|off]`: shows or sets whether the window's keyboard and mouse play.
+///
+/// The General menu, the bridge and the takeover chord (`GameWindowTakeover`) run it as lines. Every run has it, so the
+/// person at the machine can always turn input back on.
 pub struct GameWindowInputCommand;
 
 impl GameWindowInputCommand {
-  /// Sets `window_input` to `switch`, answering the state it stands at; with none, shows it.
+  /// Sets `window_input` to `switch`, or only shows its state for `None`.
   pub(crate) fn switch(window_input: &mut GameWindowInput, switch: Option<bool>) -> ConsoleAnswer {
     let Some(is_playing) = switch else {
       return ConsoleAnswer::succeed(Self::describe(window_input.is_playing()));
@@ -43,7 +44,7 @@ impl GameWindowInputCommand {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// Describes the state: the line that sets it, then its meaning.
+  /// Describes the state by the line that sets it and its meaning.
   fn describe(is_playing: bool) -> Vec<String> {
     let line: String = Self::create_line(&GameWindowInputArguments {
       switch: Some(is_playing),

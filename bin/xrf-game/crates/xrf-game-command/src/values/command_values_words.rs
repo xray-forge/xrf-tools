@@ -6,17 +6,17 @@ use crate::command_signature::CommandSignature;
 use crate::values::command_refusal::CommandRefusal;
 use crate::values::command_values::CommandValues;
 
-/// Values read from a console line's words and written back to them.
+/// Values read from a console line's words and written back.
 impl CommandValues {
-  /// Values read from `line`, the words after a command's name, against `signature`: each argument in order takes the
-  /// words its kind reads, a point three and the rest of the line all that are left. An optional or repeated argument
-  /// a word does not fit is passed over where a later argument takes that word (`draw on` passes over its kind), so a
-  /// word no argument takes is refused by the first that could have taken it.
+  /// Reads the values from `line`, the words after the command's name, giving each argument in order the words its kind
+  /// takes.
+  ///
+  /// An optional or repeated argument that does not fit a word is skipped when a later argument takes that word, as
+  /// `draw on` skips the kind. A word no argument takes is refused by the first that could have taken it.
   ///
   /// # Errors
   ///
-  /// Refuses a word an argument does not take, a required argument the line stops before, and a word past the last
-  /// argument.
+  /// Refuses a word an argument does not take, a missing required argument, and a word past the last argument.
   pub fn read_words(signature: &CommandSignature, line: &str) -> Result<Self, CommandRefusal> {
     let command: String = signature.format_name();
     let words: Vec<&str> = line.split_whitespace().collect();
@@ -77,7 +77,7 @@ impl CommandValues {
     Ok(Self { values })
   }
 
-  /// The words a line gives these values after the command's name, each argument's in `signature`'s order.
+  /// Returns the words of the values after the command's name, in `signature`'s argument order.
   pub fn write_words(&self, signature: &CommandSignature) -> Vec<String> {
     let mut words: Vec<String> = Vec::new();
 
@@ -96,7 +96,7 @@ impl CommandValues {
     words
   }
 
-  /// The whole line these values are written as: the command's name, then their words (`weather set rain cut`).
+  /// Returns the whole line of the values: the command's name, then their words (`weather set rain cut`).
   pub fn create_line(&self, signature: &CommandSignature) -> String {
     let mut words: Vec<String> = vec![signature.format_name()];
 

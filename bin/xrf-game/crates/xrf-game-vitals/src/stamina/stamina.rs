@@ -4,24 +4,25 @@ use xrf_game_contract::{MovementCapabilities, StaminaActivity};
 use crate::stamina::stamina_config::StaminaConfig;
 use crate::stamina::stamina_load::StaminaLoad;
 
-/// A creature's stamina (xray16: power) from 0 to 1 with its latches and load, as `CActorCondition` keeps it, a row of
-/// the world; its settings are the game's `StaminaConfig`. Each latch switches on below its threshold and off only
-/// above a higher one, so the creature cannot flicker at a boundary.
+/// Stamina of a creature (xray16: power), from 0 to 1, with its latches and load, as X-Ray's `CActorCondition` keeps
+/// it.
+///
+/// Each latch switches on below its threshold and off only above a higher one, so it never flickers at a boundary.
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct Stamina {
   value: f32,
-  /// Unable to sprint or jump (`m_bCantSprint`).
+  /// Whether the creature cannot sprint or jump (`m_bCantSprint`).
   is_winded: bool,
-  /// Unable to move (`m_bCantWalk`).
+  /// Whether the creature cannot move (`m_bCantWalk`).
   is_exhausted: bool,
-  /// Carrying more than it can walk with (`IsCantWalkWeight`).
+  /// Whether the creature carries more than it can walk with (`IsCantWalkWeight`).
   is_overloaded: bool,
-  /// What the creature carries and wears, which weighs on its costs and may stop it.
+  /// Weight and equipment of the creature, which raise its costs and may stop it.
   load: StaminaLoad,
 }
 
 impl Default for Stamina {
-  /// Full stamina carrying nothing.
+  /// Creates full stamina without a load.
   fn default() -> Self {
     Self {
       value: 1.0,
@@ -34,12 +35,12 @@ impl Default for Stamina {
 }
 
 impl Stamina {
-  /// Returns stamina from 0 to 1.
+  /// Returns the stamina from 0 to 1.
   pub fn get_value(&self) -> f32 {
     self.value
   }
 
-  /// Sets stamina to `value`, held to 0 to 1, latched by `config`'s thresholds, as a console or a script would.
+  /// Sets the stamina to `value`, limited to 0 to 1, and updates the latches by the thresholds of `config`.
   pub fn set_value(&mut self, value: f32, config: &StaminaConfig) {
     self.value = value.clamp(0.0, 1.0);
     self.latch(config);
@@ -50,19 +51,18 @@ impl Stamina {
     !self.is_winded
   }
 
-  /// Returns whether the creature may jump, which the engine ties to sprinting (`CanJump`).
+  /// Returns whether the creature may jump. X-Ray ties it to sprinting (`CanJump`).
   pub fn can_jump(&self) -> bool {
     !self.is_winded
   }
 
-  /// Returns whether the creature may move at all: neither exhausted (`IsCantWalk`) nor overloaded
-  /// (`IsCantWalkWeight`).
+  /// Returns whether the creature may move: it is neither exhausted (`IsCantWalk`) nor overloaded (`IsCantWalkWeight`).
   pub fn can_walk(&self) -> bool {
     !self.is_exhausted && !self.is_overloaded
   }
 
-  /// Returns whether the creature carries more than it can walk with: past `max_walk_weight` and what its outfit,
-  /// backpack and belt add (`CActor::MaxWalkWeight`), as the last load set it.
+  /// Returns whether the creature carries more than it can walk with, as of the last load (`CActor::MaxWalkWeight`).
+  /// The limit is `max_walk_weight` plus the weight its outfit, backpack and belt add.
   pub fn is_overloaded(&self) -> bool {
     self.is_overloaded
   }
@@ -71,16 +71,15 @@ impl Stamina {
     &self.load
   }
 
-  /// Sets what the creature carries and wears, as its inventory tells it before it moves, weighed against `config`'s
-  /// walk weight.
+  /// Sets the load of the creature and checks it against the walk weight of `config`. It must run before the creature
+  /// moves.
   pub fn set_load(&mut self, load: StaminaLoad, config: &StaminaConfig) {
     self.is_overloaded = load.carried > config.max_walk_weight + load.extra;
     self.load = load;
   }
 
-  /// Spends stamina over `game_seconds` of `activity` (`ConditionWalk`, `ConditionStand`) and restores `restore` a
-  /// game second, what satiety gives (`UpdateSatiety`), walking's cost through what the creature wears
-  /// (`HitPowerEffect`).
+  /// Spends the stamina of `activity` over `game_seconds` (`ConditionWalk`, `ConditionStand`), and restores `restore`
+  /// in a game second (`UpdateSatiety`). Worn items scale the cost of walking (`HitPowerEffect`).
   pub fn spend(&mut self, config: &StaminaConfig, activity: StaminaActivity, game_seconds: f32, restore: f32) {
     let factor: f32 = match activity {
       StaminaActivity::Standing => 0.0,
@@ -88,7 +87,7 @@ impl Stamina {
       StaminaActivity::Running => config.run_factor,
       StaminaActivity::Sprinting => config.sprint_factor,
     };
-    // Standing's power is not passed through the loss factor, walking's is, its load's cost with it.
+    // Worn items scale the cost of walking and of its load, but not the cost of standing.
     let spent: f32 = if activity == StaminaActivity::Standing {
       config.stand_power * game_seconds
     } else {
@@ -99,7 +98,7 @@ impl Stamina {
     self.set_value(self.value - spent + restore * game_seconds, config);
   }
 
-  /// Spends a jump's stamina, more with a heavier load, through what the creature wears (`ConditionJump`).
+  /// Spends the stamina of a jump, scaled by the worn items (`ConditionJump`). A heavier load costs more.
   pub fn jump(&mut self, config: &StaminaConfig) {
     let carrying: f32 = self.get_load_cost(config.jump_weight_power, config.overweight_jump_factor);
 
@@ -109,25 +108,25 @@ impl Stamina {
     );
   }
 
-  /// Takes `amount` a hit cost (`m_fDeltaPower`), which no worn item lessens.
+  /// Subtracts `amount`, the cost of a hit (`m_fDeltaPower`). Worn items do not reduce it.
   pub fn lose(&mut self, config: &StaminaConfig, amount: f32) {
     self.set_value(self.value - amount, config);
   }
 
-  /// Adds `amount` an item's effects gave, or below 0 took (`ChangePower`).
+  /// Adds `amount` from the effects of an item, which may be negative (`ChangePower`).
   pub fn change(&mut self, config: &StaminaConfig, amount: f32) {
     self.set_value(self.value + amount, config);
   }
 
-  /// Returns the load's added cost: `power` in proportion to the carried share of the carry limit, times `overweight`
-  /// past it.
+  /// Returns the added cost of the load: `power` times the carried share of the carry limit, and times `overweight`
+  /// past the limit.
   fn get_load_cost(&self, power: f32, overweight: f32) -> f32 {
     let share: f32 = self.load.get_share();
 
     power * share * if share > 1.0 { overweight } else { 1.0 }
   }
 
-  /// Moves each latch by `config`'s thresholds.
+  /// Updates each latch by the thresholds of `config`.
   fn latch(&mut self, config: &StaminaConfig) {
     let StaminaConfig {
       sprint_begin,
@@ -141,7 +140,7 @@ impl Stamina {
     self.is_exhausted = Self::get_latched(self.is_exhausted, self.value, walk_begin, walk_end);
   }
 
-  /// Returns a latch that switches on below `begin` and off over `end`, else keeps `is_on`.
+  /// Returns the new state of a latch: on below `begin`, off above `end`, and otherwise `is_on`.
   fn get_latched(is_on: bool, value: f32, begin: f32, end: f32) -> bool {
     if value < begin {
       true
@@ -154,8 +153,8 @@ impl Stamina {
 }
 
 impl From<&Stamina> for MovementCapabilities {
-  /// What `stamina`'s latches and load let its creature do: move unless exhausted or overloaded, sprint and jump unless
-  /// winded. A limp, which stops a run, is of its health too and none of the stamina's to tell.
+  /// Creates the movement abilities of a creature from its stamina. An exhausted or overloaded creature cannot move,
+  /// and a winded one cannot sprint or jump. A limp also depends on health, so it is not decided here.
   fn from(stamina: &Stamina) -> Self {
     Self {
       can_walk: stamina.can_walk(),

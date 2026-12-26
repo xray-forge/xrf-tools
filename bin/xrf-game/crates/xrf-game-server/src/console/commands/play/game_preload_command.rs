@@ -7,7 +7,7 @@ use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `preload` takes: the level of the game graph to keep loaded.
+/// Arguments of `preload`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GamePreloadArguments {
   /// A level of the game graph of the game played, by its name in any case
@@ -15,8 +15,8 @@ pub(crate) struct GamePreloadArguments {
   pub(crate) level: String,
 }
 
-/// `preload <level>`: asks play to read a level of the game graph while the game plays on and keep it loaded beside the
-/// level played, in place of any level preloaded before. Refused with no game played.
+/// `preload <level>`: reads a level of the game graph while the game plays on, and keeps it loaded beside the played
+/// level in place of any level preloaded before. Refused with no game running.
 pub(crate) struct GamePreloadCommand;
 
 impl CommandDeclaration for GamePreloadCommand {

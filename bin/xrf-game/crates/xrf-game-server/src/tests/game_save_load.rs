@@ -1,5 +1,4 @@
-//! A save's body loaded in place of the game's state through the proof of its digest, or refused with the game as it
-//! was.
+//! Loads of a save's body into the game's state, proven or refused.
 
 use xrf_error::XrfError;
 use xrf_game_loop::LoopStepper;
@@ -13,9 +12,7 @@ use crate::save::file::game_save_load::GameSaveLoad;
 use crate::save::file::game_save_proof::GameSaveProof;
 use crate::save::file::game_save_snapshot::GameSaveSnapshot;
 
-/// A save's body loads through the proof a load runs: read with the game's key tables and body models, compared with
-/// the game's origin and digested, then put in place. The digest reads back as recorded, proven or, from a build with
-/// uncommitted changes, kept; a body the header does not digest to parts.
+/// A build with uncommitted changes can only keep the save, not prove it.
 #[test]
 fn loads_a_body_through_its_proof_back_to_the_digest_its_header_recorded() {
   let mut game: GameState = squad_state();
@@ -58,9 +55,6 @@ fn loads_a_body_through_its_proof_back_to_the_digest_its_header_recorded() {
   }
 }
 
-/// A body that does not read, one that reads back to another digest than its game would prove, and one of another level
-/// of the game graph are each refused with the running game as it was: its state, what its caches hold, and where it
-/// steps on to.
 #[test]
 fn refuses_a_body_leaving_the_running_game_and_its_caches_as_they_were() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, squad_state());

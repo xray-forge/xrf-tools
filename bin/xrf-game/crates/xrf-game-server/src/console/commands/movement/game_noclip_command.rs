@@ -5,8 +5,8 @@ use xrf_game_state::{GameCommand, GameWorldCommand};
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// `noclip`: switches the player between walking and flying through everything, as its key does, through the loop,
-/// recorded and refused during replays.
+/// `noclip`: switches the player between walking and flying through everything. Goes through the loop, so it is
+/// recorded, and refused during replays.
 pub struct GameNoclipCommand;
 
 impl CommandDeclaration for GameNoclipCommand {

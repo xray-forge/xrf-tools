@@ -17,7 +17,6 @@ use crate::patrol::patrol_route::PatrolRoute;
 use crate::patrol::patrol_route_type::PatrolRouteType;
 use crate::tests::fixtures::{LEVEL, World, create, create_field, create_squad, ground_vertex};
 
-/// Creates an online living stalker at `x` metres along `+x` on the test level.
 fn stalker(world: &mut World, x: f32) -> ObjectId {
   create(
     &mut world.objects,
@@ -28,27 +27,22 @@ fn stalker(world: &mut World, x: f32) -> ObjectId {
   )
 }
 
-/// Applies a follow of `object`, a creature or squad, along `patrol`.
 fn follow(world: &mut World, object: ObjectId, patrol: &str) -> Result<(), PatrolError> {
   world.follow(object, patrol, PatrolRouteType::Continue)
 }
 
-/// Lists the followers with a slot and their slot indices, in id order.
 fn list_slots(slots: &Store<FormationSlot, Online>) -> Vec<(ObjectId, u8)> {
   slots.iter().map(|(id, slot)| (id, slot.index)).collect()
 }
 
-/// Returns where `id` is sent; `None` for one no source sends.
 fn get_goal(world: &World, id: ObjectId) -> Option<Vec3> {
   world.find_goal(id).map(|goal| goal.position)
 }
 
-/// Returns the speed `id` is sent at; `None` for one no source sends.
 fn get_speed(world: &World, id: ObjectId) -> Option<f32> {
   world.find_goal(id).map(|goal| goal.speed)
 }
 
-/// Creates a route walking to `position` at a stalker's walk.
 fn walk_to(position: Vec3) -> PatrolRoute {
   PatrolRoute {
     patrol: Arc::from("by hand"),
@@ -65,7 +59,6 @@ fn walk_to(position: Vec3) -> PatrolRoute {
   }
 }
 
-/// Places `id` at `position` facing along `travel`.
 fn place(world: &mut World, id: ObjectId, position: Vec3, travel: Vec3) {
   let standing: ObjectPlace = world.objects.get_place(id).expect("a place");
 
@@ -127,7 +120,7 @@ fn turns_a_slot_with_the_commanders_heading_as_get_facing_reads_it() {
     })
   };
 
-  // Facing `+z` the frame is the engine's; facing `+x`, straight behind is `-x` and the side is `-z`.
+  // Facing `+z` the frame is the engine's. Facing `+x`, straight behind is `-x` and the side is `-z`.
   assert!(at(Vec3::Z).abs_diff_eq(commander + Vec3::new(side, 0.0, ahead), 1e-5));
   assert!(at(Vec3::X).abs_diff_eq(commander + Vec3::new(ahead, 0.0, -side), 1e-5));
 
@@ -153,7 +146,6 @@ fn runs_to_catch_up_only_past_the_slots_distance_and_two_metres() {
   assert!(!offset.is_far_behind(3.2));
   assert!(offset.is_far_behind(3.21));
 
-  // A follower 2 m from its walking commander walks, one 30 m off runs, and walks again once caught up.
   let mut world: World = World::new();
   let commander: ObjectId = stalker(&mut world, 0.5);
   let near: ObjectId = stalker(&mut world, 2.5);
@@ -183,7 +175,6 @@ fn sends_a_follower_at_once_then_once_a_second() {
   let commander: ObjectId = stalker(&mut world, 0.0);
   let follower: ObjectId = stalker(&mut world, -3.0);
 
-  // A commander walking by hand: a route and a place written here, and only the formation stepped.
   place(&mut world, commander, Vec3::ZERO, Vec3::Z);
   world
     .stores
@@ -237,10 +228,9 @@ fn sends_a_follower_at_once_then_once_a_second() {
   );
 }
 
-/// A slot a wall or a ledge parts from the commander is this side of it, on the commander's own ground.
 #[test]
 fn keeps_a_slot_on_the_ground_that_leads_to_it_from_the_commander() {
-  // A wall along z two metres behind a commander facing `+z`, whose last slots lie past it.
+  // A wall along z two metres behind a commander facing `+z`, with the last slots past it.
   let mut world: World = World::on(create_field(Vec3::new(-5.0, 0.0, -5.0), 11, 11, |_, row| {
     (row != 3).then_some(0)
   }));
@@ -300,7 +290,6 @@ fn gives_a_squads_commander_the_route_and_each_member_that_can_follow_a_slot_in_
   );
   let squad: ObjectId = create_squad(&mut world.objects, &[commander, dog, dead, held, offline, ghost, first]);
 
-  // The first follower walked a route of its own before the squad's follow.
   assert_eq!(follow(&mut world, first, "loop"), Ok(()));
   world.objects.set_creature(dead, ObjectCreature { health: 0.0 });
   assert!(world.objects.transfer(held, Some(commander), 0));
@@ -336,7 +325,6 @@ fn gives_a_squads_commander_the_route_and_each_member_that_can_follow_a_slot_in_
     assert_eq!(world.find_goal(id), None, "{id} stands");
   }
 
-  // A follow given again starts the same slots afresh.
   assert_eq!(follow(&mut world, squad, "loop"), Ok(()));
   assert_eq!(list_slots(&world.stores.slots), [(first, 1), (dog, 0)]);
 }
@@ -355,7 +343,6 @@ fn stops_a_squad_ending_its_commanders_walk_and_releasing_every_slot() {
     world.step();
   }
 
-  // A follower stopped alone leaves its slot; the squad's stop ends the rest.
   assert_eq!(
     world.apply(PatrolCommand::Stop {
       object: second.get_raw()
@@ -378,7 +365,6 @@ fn stops_a_squad_ending_its_commanders_walk_and_releasing_every_slot() {
   assert!(world.stores.paths.is_empty());
 }
 
-/// A way a commander stops leading, by name.
 struct CommanderEnd {
   name: &'static str,
   end: fn(&mut World, ObjectId),
@@ -402,7 +388,6 @@ fn drops_the_followers_of_a_commander_gone_offline_released_or_done_walking() {
     CommanderEnd {
       name: "done walking",
       end: |world, commander| {
-        // Patrol `lone` ends the walk at its only point.
         assert_eq!(follow(world, commander, "lone"), Ok(()));
 
         for _ in 0..1_000 {
@@ -473,7 +458,6 @@ fn moves_the_squads_record_with_its_commander_and_its_followers_behind() {
     assert_eq!(world.get_position(squad), world.get_position(commander));
   }
 
-  // Five seconds along `+x` from the line's start, the follower walks behind its commander.
   let commander_at: Vec3 = world.get_position(commander);
   let follower_at: Vec3 = world.get_position(follower);
 

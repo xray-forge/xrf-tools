@@ -1,5 +1,4 @@
-//! `panel` opening and shutting the developer panels, `tools` switching tools mode and `inspect` showing an object in
-//! the inspector, declared, and their registrar.
+//! `panel`, `tools` and `inspect` commands with their registrar.
 
 pub(crate) mod game_inspect_command;
 pub(crate) mod game_panel_command;

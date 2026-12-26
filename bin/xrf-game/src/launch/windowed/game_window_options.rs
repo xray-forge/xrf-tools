@@ -6,30 +6,28 @@ use crate::arguments::game_window_arguments::GameWindowArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 use crate::launch::windowed::game_launch_endpoint::GameLaunchEndpoint;
 
-/// What a windowed run takes from the command line for its window, its control endpoint, its settings and its level,
-/// none of which a headless run has.
+/// Options of a windowed run for its window, control endpoint, settings and level. A headless run has none of them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameWindowOptions {
-  /// The control endpoint served; `None` serves no bridge.
+  /// Control endpoint served, if any.
   pub endpoint: Option<GameLaunchEndpoint>,
   /// Whether window keyboard, mouse and gamepads play from the start.
   pub window_input: GameWindowInputArgument,
-  /// Whether the window's frames are drawn while it is hidden (`--draw-hidden`).
+  /// Whether a hidden window's frames are drawn (`--draw-hidden`).
   pub is_drawn_hidden: bool,
-  /// Where the window is: on the desktop, or on no screen (`--offscreen`).
+  /// Window's place: the desktop, or no screen (`--offscreen`).
   pub display: PlatformDisplay,
-  /// Preset used in place of the settings file's.
+  /// Preset that replaces the settings file's.
   pub preset: Option<GamePreset>,
   /// Per-run settings as `path=value`, applied in order and never saved.
   pub sets: Vec<String>,
-  /// Whether the run is a development one, running the development commands and taking the development options
+  /// Whether the run is a development one, which takes development commands and options
   /// (`GameDevelopmentArguments::is_development`).
   pub is_development: bool,
 }
 
 impl Default for GameWindowOptions {
-  /// The options of a command line naming none: no endpoint, window input on, a desktop window not drawn hidden, the
-  /// settings file's preset and no per-run setting, at this build's level.
+  /// Returns the options of a command line that names none: window input on, and this build's level.
   fn default() -> Self {
     Self {
       endpoint: None,
@@ -44,9 +42,8 @@ impl Default for GameWindowOptions {
 }
 
 impl From<GameWindowArguments> for GameWindowOptions {
-  /// The window options `arguments` name, window input on unless named, or off for an offscreen window, which no
-  /// keyboard or mouse reaches; `--mcp` wins beside `--listen`, and the level is the one of `--development` and
-  /// `--no-development` clap kept, the last named, else this build's.
+  /// Reads the options that `arguments` name. Window input is on by default, or off for an offscreen window, which no
+  /// keyboard or mouse reaches. `--mcp` wins over `--listen`.
   fn from(arguments: GameWindowArguments) -> Self {
     let GameWindowArguments {
       mcp,

@@ -6,7 +6,6 @@ use crate::tests::game_crate_tiers::tiers::crate_node::CrateNode;
 use crate::tests::game_crate_tiers::tiers::edge_rule::EdgeRule;
 use crate::tests::game_crate_tiers::tiers::tier::Tier;
 
-/// A dependency on a crate of a family the crate's tier may not name.
 pub(super) struct FamilyEdge<'a> {
   pub(super) from: &'a CrateNode,
   pub(super) tier: &'static Tier,

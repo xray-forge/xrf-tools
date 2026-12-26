@@ -9,9 +9,8 @@ use crate::attribute::attribute_definition::AttributeDefinition;
 use crate::attribute::attribute_id::AttributeId;
 use crate::attribute::attribute_range::AttributeRange;
 
-/// Every attribute a game knows, Unreal's attribute sets flattened into one open list: the built-in ones at their
-/// `AttributeId` constants, then any declared after them, each found by name. Read once at a game's start and kept with
-/// its static data, never saved or digested.
+/// Attributes of a game, found by id and by name: the built-in ones at their `AttributeId` constants, then the declared
+/// ones. It is read once at a game's start and never saved or digested.
 #[derive(Clone, Debug)]
 pub struct AttributeRegistry {
   definitions: Vec<AttributeDefinition>,
@@ -19,7 +18,7 @@ pub struct AttributeRegistry {
 }
 
 impl Default for AttributeRegistry {
-  /// The built-in attributes alone.
+  /// Creates a registry of the built-in attributes.
   fn default() -> Self {
     let definitions: Vec<AttributeDefinition> = Vec::from(Self::BUILT_IN);
     let by_name: HashMap<Cow<'static, str>, AttributeId> = definitions
@@ -33,8 +32,10 @@ impl Default for AttributeRegistry {
 }
 
 impl AttributeRegistry {
-  /// The built-in attributes, each at its `AttributeId` constant's index. Immunities never fall below 0, so a boost
-  /// past an immunity leaves a hit harmless rather than healing as X-Ray's unclamped `GetHitImmunity() - boost` would.
+  /// Built-in attributes, each at the index of its `AttributeId` constant.
+  ///
+  /// Immunities never fall below 0, so a boost past an immunity makes a hit harmless. X-Ray's
+  /// `GetHitImmunity() - boost` has no limit and would heal.
   const BUILT_IN: [AttributeDefinition; 23] = [
     AttributeDefinition::stored("satiety", "How fed a creature is, 0 to 1", 1.0, AttributeRange::SHARE),
     AttributeDefinition::stored(
@@ -126,7 +127,7 @@ impl AttributeRegistry {
     ),
   ];
 
-  /// Returns the built-in attributes as the words a definition file names them by.
+  /// Returns the built-in attributes as the words for them in a definition file.
   pub(crate) fn list_choices() -> &'static [DefinitionChoiceValue] {
     static CHOICES: LazyLock<Vec<DefinitionChoiceValue>> = LazyLock::new(|| {
       AttributeRegistry::BUILT_IN
@@ -144,7 +145,7 @@ impl AttributeRegistry {
     &CHOICES
   }
 
-  /// Declares `definition` after those known and returns its id; `None` where its name is taken or no index is left.
+  /// Adds `definition` after the known ones and returns its id, or `None` if its name is taken or no index is left.
   pub fn declare(&mut self, definition: AttributeDefinition) -> Option<AttributeId> {
     let index: u16 = u16::try_from(self.definitions.len()).ok()?;
 
@@ -165,7 +166,7 @@ impl AttributeRegistry {
     self.by_name.get(name).copied()
   }
 
-  /// Returns what `attribute` is; `None` for an id of another registry.
+  /// Returns the definition of `attribute`, or `None` for an id of another registry.
   pub fn get(&self, attribute: AttributeId) -> Option<&AttributeDefinition> {
     self.definitions.get(attribute.get_index())
   }
@@ -178,7 +179,7 @@ impl AttributeRegistry {
     self.definitions.is_empty()
   }
 
-  /// Returns the id of the built-in attribute at `index`, which fits: the built-in table is far shorter than `u16`.
+  /// Returns the id of the built-in attribute at `index`. The built-in table is far shorter than `u16`.
   fn get_id(index: usize) -> AttributeId {
     AttributeId::new(u16::try_from(index).unwrap_or(u16::MAX))
   }
@@ -202,7 +203,7 @@ impl StateKeySpace for AttributeRegistry {
   }
 
   fn get_count(&self) -> u32 {
-    // Ids are `u16`, so the registry holds no more entries than that.
+    // Ids are `u16`, so the registry never holds more entries.
     u32::try_from(self.len()).unwrap_or(u32::MAX)
   }
 }

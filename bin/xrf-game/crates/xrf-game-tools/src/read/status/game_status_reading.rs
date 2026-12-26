@@ -15,18 +15,18 @@ use crate::read::status::game_status_shown::GameStatusShown;
 use crate::timing::game_main_times_reading::GameMainTimesReading;
 use crate::timing::game_tick_times_reading::GameTickTimesReading;
 
-/// Game state from one status read, which console `status` prints as lines. It combines the loop status (tick, day,
-/// actor camera, A-Life) with what presentation shows (`GameStatusShown`), as the readout and capture metadata render
-/// it.
+/// Game state of one status read, which the console's `status` prints as lines.
+///
+/// It combines the loop's status (tick, day, actor camera, A-Life) with what presentation shows (`GameStatusShown`).
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameStatusReading<'a> {
-  /// Flow stage, the menu and window input, all a status with no game holds.
+  /// Flow stage, menu and window input, the only part in a status without a game.
   #[serde(flatten)]
   pub(crate) flow: GameStatusFlowReading,
   /// Level shown.
   pub(crate) level: &'a str,
-  /// Levels the view holds: the one shown, then any kept loaded beside it, each with how far it has streamed.
+  /// Levels the view holds with their streaming states: the shown one, then any kept loaded beside it.
   pub(crate) levels: Vec<GameLevelReading<'a>>,
   /// Loop tick at the read.
   pub(crate) tick: u64,
@@ -36,29 +36,29 @@ pub(crate) struct GameStatusReading<'a> {
   pub(crate) time_of_day_s: f32,
   /// Game seconds per real second.
   pub(crate) time_factor: f32,
-  /// Actor camera as the loop state holds it, whatever the view follows.
+  /// Actor camera from the loop state, also while the view follows something else.
   pub(crate) camera: GameCameraReading,
   /// View target: `actor` or `free`.
   pub(crate) view: &'static str,
-  /// Free camera at the read; null while none flies.
+  /// Free camera at the read; null when there is none.
   pub(crate) free_camera: Option<GameFreeCameraReading>,
   /// A-Life state.
   pub(crate) alife: GameAlifeStatusReading,
-  /// Whether a recorded session replays, dropping live commands.
+  /// Whether a recorded session is replaying, which drops live commands.
   pub(crate) is_replaying: bool,
-  /// Overlays drawn into the view, by `draw` names, so a capture's overlays are known; empty when none.
+  /// Overlays drawn into the view, by `draw` names; empty when none.
   pub(crate) drawn: Vec<&'static str>,
-  /// HUD parts hidden, by `hud` names, so a capture's missing hands or crosshair are known; empty when all show.
+  /// Hidden HUD parts, by `hud` names; empty when all show.
   pub(crate) hud_hidden: Vec<&'static str>,
-  /// Debug view shown, by `debug_view` name, or `off` for the normal picture.
+  /// Debug view shown, by its `view debug` name, or `off` for the normal picture.
   pub(crate) debug_view: &'static str,
-  /// Loop motion as presentation last read it: `running`, `paused` with reasons, or `stepping` to a tick.
+  /// Simulation state as presentation last read it.
   pub(crate) sim_state: GameSimStateReading,
   /// Seed the game was created with.
   pub(crate) seed: u64,
-  /// Weather cycle last asked to play; null where the game has no cycle.
+  /// Weather cycle last requested; null when the game has no cycle.
   pub(crate) weather_cycle: Option<&'a str>,
-  /// Game milliseconds since the game began, as of the latest loop frame, which may lag `tick` by one; null before the
+  /// Game milliseconds since the game began, at the latest loop frame, which may lag `tick` by one; null before the
   /// first frame.
   pub(crate) game_elapsed_ms: Option<u64>,
   /// Developer tools: tools mode, open panels, inspected object and console drawer.
@@ -71,11 +71,10 @@ pub(crate) struct GameStatusReading<'a> {
   pub(crate) movement_absent: Option<&'static str>,
   /// Process and GPU memory in bytes at the read.
   pub(crate) memory: GameMemoryReading,
-  /// Loop tick cost by span and start lateness, in microseconds, at the read.
+  /// Loop tick cost by span and start lateness, in microseconds.
   #[serde(rename = "loop")]
   pub(crate) tick_times: GameTickTimesReading,
-  /// Main thread iteration and overlay build costs by span in microseconds, with their rates per second, at the
-  /// read.
+  /// Main thread iteration and overlay build cost by span, in microseconds, with their rates per second.
   pub(crate) main: GameMainTimesReading,
 }
 
@@ -83,7 +82,7 @@ impl<'a> GameStatusReading<'a> {
   /// Reason `movement` is null before the first loop frame.
   pub(crate) const NO_FRAME: &'static str = "the loop published no frame yet";
 
-  /// Creates the reading of `status` with `shown`; `None` when `shown` belongs to no running game.
+  /// Creates the reading of `status` with `shown`, or `None` when `shown` has no running game.
   pub(crate) fn of(status: &GameStatus, shown: &'a GameStatusShown) -> Option<Self> {
     let presentation: &GamePresentationStatus = &shown.presentation_status;
     let game: &GamePresentationStatusGame = presentation.game.as_ref()?;

@@ -4,8 +4,8 @@ use xrf_renderer_contract::RenderDebugView;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 
-/// Every renderer debug view as its type lists them. `game_view` matches each without a wildcard, so a new renderer
-/// view fails this build until it is listed and mapped.
+/// `game_view` matches each view without a wildcard, so a new renderer view fails this build until it is listed and
+/// mapped.
 const RENDER_VIEWS: [RenderDebugView; 37] = [
   RenderDebugView::Final,
   RenderDebugView::Albedo,
@@ -46,7 +46,6 @@ const RENDER_VIEWS: [RenderDebugView; 37] = [
   RenderDebugView::FsrFrameShare,
 ];
 
-/// Returns the game view of renderer `view`; `None` for upscaler views the game does not offer.
 fn game_view(view: RenderDebugView) -> Option<GameDebugView> {
   Some(match view {
     RenderDebugView::Final => GameDebugView::Final,
@@ -123,7 +122,7 @@ fn lists_every_view_the_renderer_draws_but_the_upscalers_each_by_a_name_of_its_o
 
 #[test]
 fn lists_every_kind_drawn_each_by_a_name_of_its_own() {
-  // Matched with no wildcard, so a kind added fails this test's build until it is listed here.
+  // Matched without a wildcard, so a new kind fails this build until it is listed.
   let every = |kind: GameDrawKind| match kind {
     GameDrawKind::Squads
     | GameDrawKind::Smarts

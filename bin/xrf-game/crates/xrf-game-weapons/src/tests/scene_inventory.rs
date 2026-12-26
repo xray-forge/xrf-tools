@@ -4,21 +4,16 @@ use xrf_spawn::ClsId;
 
 use crate::inventory::holder_inventory::HolderInventory;
 
-/// The scene's holders' inventories as far as the weapons reach them: a hand per holder that the test fills, each
-/// holder's children as what it carries, and box sizes by section, a box given full as the game's inventory makes one.
-/// It places nothing, so an item is in hand only once the test puts it there.
+/// Inventories of the scene's holders, as far as the weapons use them. An item is in hand only once a test puts it
+/// there.
 #[derive(Debug, Default)]
 pub(crate) struct SceneInventory {
-  /// Each holder's item in hand, empty once the holder no longer holds it.
   hands: HashMap<ObjectId, ObjectId>,
-  /// Rounds a box of each ammo section holds.
   box_sizes: HashMap<String, u16>,
-  /// The tick a given box is handed to its holder at.
   pub(crate) tick: u64,
 }
 
 impl SceneInventory {
-  /// Empty hands, boxing each ammo section by `box_sizes`.
   pub(crate) fn new(box_sizes: HashMap<String, u16>) -> Self {
     Self {
       box_sizes,
@@ -26,7 +21,6 @@ impl SceneInventory {
     }
   }
 
-  /// Puts `item` in `holder`'s hand.
   pub(crate) fn activate(&mut self, holder: ObjectId, item: ObjectId) {
     self.hands.insert(holder, item);
   }

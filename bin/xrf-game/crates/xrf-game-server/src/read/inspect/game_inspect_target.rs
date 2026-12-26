@@ -1,7 +1,6 @@
 use xrf_game_objects::ObjectId;
 
-/// Inspector target: an object by id, or whichever object is in a registry slot now, as view picks name objects by the
-/// slot the object provider drew them under.
+/// Object to inspect: by id, or by registry slot at any generation, as a pick in the view names it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum GameInspectTarget {
   Id(ObjectId),

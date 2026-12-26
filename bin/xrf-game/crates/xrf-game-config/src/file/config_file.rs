@@ -8,11 +8,11 @@ use crate::issue::config_issue::ConfigIssue;
 use crate::issue::config_issues::ConfigIssues;
 use crate::read::config_reader::ConfigReader;
 
-/// Game config, resolved in its tree's dialect (includes, inheritance, mod overrides) or parsed as plain text such as
-/// custom data. Shared, never copied.
+/// Config of the game, resolved in its tree's dialect (includes, inheritance, mod overrides), or plain text such as
+/// custom data. Clones share the content.
 #[derive(Clone, Debug)]
 pub struct ConfigFile {
-  /// Path under `configs`, or the text's origin, as issues name it.
+  /// Path under `configs`, or the origin of the text, as issues name it.
   path: String,
   resolution: Arc<LtxResolution>,
 }
@@ -51,14 +51,14 @@ impl ConfigFile {
     self.get_ltx().iter().map(|(name, _)| name)
   }
 
-  /// Reads section `name`, collecting issues; `None` when missing, which is not an issue.
+  /// Returns a reader of section `name` that adds to `issues`, or `None` when it is missing, which is not an issue.
   pub fn read_section<'f, 'i>(&'f self, name: &'f str, issues: &'i mut ConfigIssues) -> Option<ConfigReader<'f, 'i>> {
     let section: &Section = self.get_ltx().section(name)?;
 
     Some(ConfigReader::new(&self.path, name, section, issues))
   }
 
-  /// Reads a required section; a missing one is an issue and returns `None`.
+  /// Returns a reader of a required section, or `None` with an issue when it is missing.
   pub fn require_section<'f, 'i>(
     &'f self,
     name: &'f str,
@@ -79,7 +79,7 @@ impl ConfigFile {
     self.read_section(name, issues)
   }
 
-  /// Returns the resolved `Ltx`, for shared readers that take one.
+  /// Returns the resolved `Ltx`, for readers that take one.
   pub fn get_ltx(&self) -> &Ltx {
     &self.resolution.ltx
   }

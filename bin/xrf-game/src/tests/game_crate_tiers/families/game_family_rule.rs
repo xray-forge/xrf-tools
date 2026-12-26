@@ -5,7 +5,7 @@ use crate::tests::game_crate_tiers::metadata::cargo_metadata::CargoMetadata;
 use crate::tests::game_crate_tiers::tiers::crate_graph::CrateGraph;
 use crate::tests::game_crate_tiers::tiers::tier::TIERS;
 
-/// Each family's crate ruled allowed from a tier, written out apart from the table so that a changed row shows here.
+/// Written apart from the table, so that a changed row fails here.
 const ALLOWED: &[&str] = &[
   "tools -> xrf-game-wire (transport)",
   "root -> xrf-game-wire (transport)",
@@ -27,14 +27,12 @@ const ALLOWED: &[&str] = &[
   "root -> xrf-session (tree)",
 ];
 
-/// Every crate of every family, with its family.
 fn list_family_crates() -> impl Iterator<Item = (&'static CrateFamily, &'static str)> {
   FAMILIES
     .iter()
     .flat_map(|family| family.crates.iter().map(move |name| (family, *name)))
 }
 
-/// The messages of one crate of `tier` naming `named` as `kind` (`null`, `"dev"` or `"build"`) for `target`.
 fn list_edges(tier: &str, named: &str, kind: &str, target: &str) -> Vec<String> {
   let metadata: CargoMetadata = serde_json::from_str(&format!(
     r#"{{"packages": [

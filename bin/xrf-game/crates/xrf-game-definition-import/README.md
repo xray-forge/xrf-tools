@@ -1,47 +1,47 @@
 # xrf-game-definition-import
 
-Writes the native game's definition files from a tree's X-Ray configs. The game reads definitions alone, so a tree made
-for X-Ray is imported once, and from then on the files written are what is edited.
+Writes the native game's definition files from a tree's X-Ray configs. The game reads only definitions, so a tree made
+for X-Ray is imported once, and the written files are edited from then on.
 
-`DefinitionImport::read` takes the resolved `system.ltx` and gives the files as text, with a note for each thing it did
-not carry over. `DefinitionImport::write` puts them in a directory, refusing to replace any already there unless forced.
+`DefinitionImport::read` takes the resolved `system.ltx` and returns the files as text, with a note for everything it did
+not import. `DefinitionImport::write` writes them to a directory, and refuses to replace existing files unless forced.
 `xrf-game import-definitions` runs both.
 
-Each definition is written by the type the game reads it into, with
-[xrf-game-definition](../xrf-game-definition/README.md)'s `DefinitionWriter`:
+Each definition is written with the type the game reads it into, by the `DefinitionWriter` of
+[xrf-game-definition](../xrf-game-definition/README.md):
 
 - An import writes every field the configs decide, at X-Ray's own default where a key is missing. The writer leaves out
-  what stands at the game's default, so no import knows one, and a default changed in the game changes no imported value.
-- A field the game does not read, or a value it does not take, stops the import, telling every such value of every
-  file, with nothing written.
-- A field that means the same as another where it is left out, such as a running speed equal to the walking one, is left
-  out by the import.
+  values equal to the game's default, so the import code contains no game defaults.
+- A field the game does not read, or a value it does not accept, stops the import. It reports every such value of every
+  file and writes nothing.
+- The import leaves out a field that defaults to another field with the same value, such as a running speed equal to the
+  walking one.
 
 ## Items
 
 Every section whose class makes an inventory item gives an `[item.<section>]`, templates included, in the file of its
-sort: `items/ammo.ltx`, `artefacts.ltx`, `consumables.ltx`, `outfits.ltx`, `weapons.ltx` or `miscellaneous.ltx`. Its
+group: `items/ammo.ltx`, `artefacts.ltx`, `consumables.ltx`, `outfits.ltx`, `weapons.ltx` or `miscellaneous.ltx`. Its
 class, weight and cost are always written:
 
 - its slot is numbered from 1, where a section numbers from 0;
-- what worn gear and artefacts give is read by the keys the item's class or slot reads in X-Ray, so a key the engine
-  passes over is not written;
-- `is_listed = false` marks a section the SDK's spawn list does not offer (no `$spawn`) and a weapon or ammo varying
-  another section (`parent_section`);
+- the effects of worn gear and artefacts come from the keys X-Ray reads for the item's class or slot, so a key the
+  engine ignores is not written;
+- `is_listed = false` marks a section missing from the SDK's spawn list (no `$spawn`) and a weapon or ammo that is a
+  variant of another section (`parent_section`);
 - the picture is its own texture (`inv_icon`) and its cells on the sheet, unless `$inventory_icon` is off, with the
-  light its model gives off (`trail_light_color`).
+  light of its model (`trail_light_color`).
 
 ## Outfits and helmets
 
 Every section of class `E_STLK` or `E_HLMET` gives an `[armor.<section>]` in `equipment/armor.ltx`:
 
 - the bones of its `bones_koeff_protection` become a plate for each armour they share. A bone at the section's
-  `default` is left out, and armour below 0 is none;
+  `default` is left out, and armour below 0 counts as none;
 - `fire_wound_param_1` and `_2` become `piercing_bands`, written when both are given;
 - its `*_protection` keys and the `*_immunity` keys of its `immunities_sect` lose their endings. A helmet
   with `use_condition` off gets no wear.
 
-Noted: a key X-Ray requires and the section lacks, written as nothing, or as whole for a hit fraction or an immunity.
+Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit fraction or an immunity.
 
 ## Firearms and ammo
 
@@ -50,23 +50,27 @@ Noted: a key X-Ray requires and the section lacks, written as nothing, or as who
   - `fire_modes` become `single`, `automatic` (-1) or the shots of a burst.
   - `hit_power` lists the hardest difficulty first; an easier one is written only where it differs.
   - Down the sights (`zoom_cam_*`), only what differs from the hip is written.
-  - Its addons are read as [xrf-weapon](../../../../crates/xrf-weapon/README.md) reads them: a status of 1 is written `is_built_in`, and
-    one of 2 the items that fit, a scope for each section `scopes_sect` lists. Offsets become inventory cells.
+  - Its addons are read as [xrf-weapon](../../../../crates/xrf-weapon/README.md) reads them: a status of 1 is written as
+    `is_built_in`, and a status of 2 as the items that fit, with a scope for each section in `scopes_sect`. Offsets
+    become inventory cells.
   - Its sounds (`snd_*`) become layers, a section it names giving each `snd_<n>_layer`; lines ending in `_actor` go
-    under `player`. A layer has one volume, so one whose sounds differ takes the first's, noted.
+    under `player`. A layer has one volume, so a layer whose sounds differ takes the first one's, with a note.
   - `hud_fov` and its modifier become degrees; `light_disabled` leaves the flash out.
 - `[weapon_hud.<section>]` in `weapons/huds.ltx`: each section a firearm's `hud` names, once. Widescreen lines (`_16x9`)
-  win. Only the `anm_*` motions the game plays are written, a weapon's motion of the hands' name left out.
-- `[ammo.<section>]` in `weapons/ammo.ltx`: what each ammo section's round does to a shot.
+  win. Only the `anm_*` motions the game plays are written, without a weapon's motion named like the hands' one.
+- `[ammo.<section>]` in `weapons/ammo.ltx`: the effect of each ammo section's round on a shot.
 
-Noted: a key X-Ray requires and the section lacks, written as nothing; ammo with no section, an addon that is no item
-and a motion with no name, left out; a weapon with no hud section, which the game refuses until it is written; a weapon
-of another class with ammo, such as a grenade launcher, which the game does not fire yet.
+Noted:
+
+- a missing key that X-Ray requires, written as nothing;
+- ammo without a section, an addon that is not an item and a motion without a name, all left out;
+- a weapon without a hud section, which the game refuses until one is written;
+- a weapon of another class with ammo, such as a grenade launcher, which the game does not fire yet.
 
 ## Creatures
 
-Every section whose class makes a creature gives a `[creature.<section>]` in `creatures/creatures.ltx`, naming what it
-is made of:
+Every section whose class makes a creature gives a `[creature.<section>]` in `creatures/creatures.ltx`, which refers to
+its parts:
 
 - `[creature_health.<name>]` in `creatures/health.ltx`, for one that names an `immunities_sect` and whose condition
   section (`condition_sect`, else the section itself) holds `health_hit_part`: its condition, the bones of its `damage`
@@ -75,41 +79,41 @@ is made of:
   visuals name stay in the configs, where the game still reads them.
 - `[creature_body.<name>]` in `creatures/bodies.ltx`: the capsule of its first box (`ph_box0_center`, `ph_box0_size`),
   as wide as the box is narrow, and its mass.
-- `[creature_perception.<name>]` in `creatures/perception.ltx`, for all but the actor: how it hears, as a monster where
-  it holds `SoundThreshold` and as a stalker otherwise, and how much it remembers.
+- `[creature_perception.<name>]` in `creatures/perception.ltx`, for all but the actor: its hearing, a
+  monster's when it has `SoundThreshold` and a stalker's otherwise, and its memory limits.
 - `[creature_stagger.<name>]` in `creatures/staggers.ltx`, for one whose `critical_wound_threshold` is not below zero:
   the bones and motions of its `body_parts_section_id`, or a monster's of its `critical_wound_*` keys.
 - `[creature_attack.<name>]` in `creatures/attacks.ltx`: the `stand_*` rows of its `attack_params` section, in the order
-  of their names, and its leap where it has a `jump_delay`. When in its motion a strike lands is not carried over.
+  of their names, and its leap when it has a `jump_delay`. The moment in a motion at which a strike lands is not imported.
 - `[creature_locomotion.<name>]` in `creatures/locomotion.ltx`: a stalker's `movement_speeds` section, or a monster's
   `Velocity_WalkFwdNormal`, `Velocity_RunFwdNormal` and `Accel_Calm`.
 
-Creatures alike in all of a part share its definition. It is named after the `damage` section most of them have
-(`m_boar_damage` gives `boar`). Where several would take that name, the one most creatures have gets it, and the others
-are named after their first creature.
+Creatures with an equal part share its definition, named after the `damage` section most of them have (`m_boar_damage`
+gives `boar`). When several would take one name, the one with the most creatures gets it, and the others are named after
+their first creature.
 
-Milliseconds become seconds. Noted: a key X-Ray requires and the
-section lacks, a section named but missing, and a box of no size.
+Milliseconds become seconds. Noted: a missing key that X-Ray requires, a missing section that is referred to,
+and a box of no size.
 
 ## Food and medicine
 
 Every section of class `S_FOOD` also gives, after its item:
 
-- `[item.<section>.usage]`: its uses (`max_uses`, else `eat_portions_num`), whether it goes once spent
-  (`remove_after_use`), its sound (`use_sound`) and the effects a use puts on, in order. 255 uses, which X-Ray never
-  takes from, become `uses = unlimited`.
+- `[item.<section>.usage]`: its uses (`max_uses`, else `eat_portions_num`), whether it is removed when used up
+  (`remove_after_use`), its sound (`use_sound`) and the effects of a use, in order. 255 uses, which X-Ray never counts
+  down, become `uses = unlimited`.
 - `[effect.<section>]`: an instant effect of its `eat_*` changes and `wounds_heal_perc`.
 - `[effect.<section>_<booster>]`: a lasting effect for each `boost_*` above 0, for `boost_time` seconds. Boosters of one
-  kind share a stack group, so a new one replaces the last whatever item it came from. An immunity's booster lowers the
-  factor hits are taken by; every other one raises its rate, weight or protection.
+  kind share a stack group, so a new one replaces the last, even from another item. A booster of an immunity lowers
+  the factor on hits; every other one raises its rate, weight or protection.
 
-A dot in a section's name is written as an underscore, as a definition's name holds none.
+A dot in a section's name is written as an underscore, since a definition's name cannot contain one.
 
 Noted and not written: a slot below 0 other than -1; `eat_max_power` and `apply_time_sec`, which the game does not
-model; a booster with no time to last; the use of a section that can never be used, or whose use would do nothing, such
-as a template others inherit.
+model; a booster without a duration; the use of a section that can never be used or has no effect, such as a template
+that others inherit.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game-definition-import` from the repository root. Its tests compare what is written, and
-load it as the game does.
+Run `cargo test --locked -p xrf-game-definition-import` from the repository root. The tests compare the written
+files and load them as the game does.

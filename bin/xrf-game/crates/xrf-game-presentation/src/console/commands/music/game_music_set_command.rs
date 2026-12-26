@@ -7,7 +7,7 @@ use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// What `music set` takes: the track to repeat, or `auto` for the level's schedule.
+/// Arguments of `music set`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameMusicSetArguments {
   /// The level's track to repeat, by its name in any case; auto hands the music back to the level's schedule
@@ -15,16 +15,17 @@ pub struct GameMusicSetArguments {
   pub(crate) track: String,
 }
 
-/// `music set <track>|auto`, a verb of the music group: repeats one of the level's tracks from its start, or hands the
-/// music back to the level's schedule. The audio panel runs it.
+/// `music set <track>|auto`: repeats one of the level's tracks from its start, or returns to the level's schedule.
+///
+/// The audio panel runs it.
 pub struct GameMusicSetCommand;
 
 impl GameMusicSetCommand {
-  /// Creates the line that repeats `track`, or hands the music back to the schedule for `None`.
+  /// Creates the line that repeats `track`, or returns to the schedule for `None`.
   ///
   /// # Errors
   ///
-  /// Refuses a track name no word holds.
+  /// Returns a refusal when the track's name does not fit one console word.
   pub fn create_track_line(track: Option<&str>) -> Result<String, CommandRefusal> {
     Self::create_line(&GameMusicSetArguments {
       track: String::from(track.unwrap_or(GameConsoleMusic::AUTO)),

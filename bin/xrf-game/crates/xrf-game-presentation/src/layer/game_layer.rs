@@ -5,15 +5,15 @@ use xrf_game_platform::PlatformEvent;
 
 use crate::layer::game_input_reply::GameInputReply;
 
-/// Presentation layer over a shared context `C` (`GameLayerContext` for the game): agent control, developer tools, HUD,
-/// menus or player input. `GameLayers` holds them topmost first and runs each frame stage through them; a layer joins
-/// the stages it implements.
+/// Presentation layer over a shared context `C`, which is `GameLayerContext` in the game.
+///
+/// `GameLayers` runs each stage of a frame through its layers; a layer implements the stages it needs.
 pub trait GameLayer<C> {
-  /// Appends input the layer plays itself to `events`, stamped `at` on the platform clock, offered to every layer as
-  /// window input.
+  /// Appends the layer's own input to `events`, stamped `at` on the platform clock. Every layer is offered it as window
+  /// input.
   fn feed(&mut self, _at: Duration, _events: &mut Vec<PlatformEvent>) {}
 
-  /// Takes an event passed by the layers above, returning its reply.
+  /// Handles an event the layers above passed on.
   fn take_event(&mut self, _event: &PlatformEvent, _context: &mut C) -> GameInputReply {
     GameInputReply::Unhandled
   }
@@ -21,8 +21,9 @@ pub trait GameLayer<C> {
   /// Releases held input at `at`, after a layer above seized keyboard and mouse.
   fn release_input(&mut self, _at: Duration, _context: &mut C) {}
 
-  /// Returns whether it took or returned keyboard and mouse without an event, as a console line switching a mode does;
-  /// `Unhandled` when unchanged. Asked once per frame after updates.
+  /// Returns whether the layer seized or returned keyboard and mouse without an event, as a console line can cause.
+  ///
+  /// It is called once per frame after the updates, and returns `Unhandled` when nothing changed.
   fn settle_input(&mut self, _context: &mut C) -> GameInputReply {
     GameInputReply::Unhandled
   }
@@ -36,10 +37,10 @@ pub trait GameLayer<C> {
     Ok(())
   }
 
-  /// Draws the layer after all updates, over the layers below.
+  /// Draws the layer over the layers below, after all updates.
   fn draw(&mut self, _context: &mut C) {}
 
-  /// Returns when the layer next has eventless work, ending the main thread's wait; `None` when it only answers events.
+  /// Returns the time of the layer's next work without an event, which ends the main thread's wait, or `None` for none.
   fn get_due(&self) -> Option<Instant> {
     None
   }

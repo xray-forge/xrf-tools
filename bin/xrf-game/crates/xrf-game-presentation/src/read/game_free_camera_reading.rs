@@ -5,7 +5,7 @@ use serde::Serialize;
 use crate::read::game_camera_reading::GameCameraReading;
 use crate::view::game_free_flight::GameFreeFlight;
 
-/// Free camera as agents read it: camera as the readout shows it and flight speed without boost.
+/// Free camera for agents.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameFreeCameraReading {

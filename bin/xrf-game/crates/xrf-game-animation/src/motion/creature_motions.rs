@@ -13,28 +13,30 @@ use crate::motion::creature_motions_context::CreatureMotionsContext;
 use crate::motion::motion_lead::MotionLead;
 use crate::state::animation_stores::AnimationStores;
 
-/// Creature motions, a game loop system over the world's `AnimationStores`: chooses the cycle each online stalker and
-/// monster whose section walks plays, by how fast it moved over the step or the death motion it fell by, and keeps
-/// when it began and how fast it plays, so presentation and hits sample the same motion on every run. Stepped after
-/// every system that moves creatures.
+/// Loop system that chooses the cycle of each online stalker and monster whose section walks, and keeps its start and
+/// rate.
+///
+/// The cycle follows from the speed over the step or from the death motion, so presentation and hits sample the same
+/// motion on every run. It must run after every system that moves creatures.
 #[derive(Debug)]
 pub struct CreatureMotions;
 
 impl CreatureMotions {
-  /// Speed below which a creature stands, in metres a second. X-Ray's stalker stands below `EPS_L`; a creature
-  /// settling on the ground creeps faster than that between two ticks, so this is wider.
+  /// Speed below which a creature stands, in metres a second. X-Ray's stalker stands below `EPS_L`. This limit is
+  /// wider, because a creature that settles on the ground moves faster than that between two ticks.
   pub const STANDING_SPEED: f32 = 0.1;
 
-  /// Rate below which a monster's cycle plays half again as fast, `CControlAnimationBase::update_anim_speed`.
+  /// Rate below which a monster's cycle plays faster by this same amount (`CControlAnimationBase::update_anim_speed`).
   pub const SLOW_MONSTER_RATE: f32 = 0.5;
 
-  /// Draw domain of a death motion, keyed by the creature and the tick it died on.
+  /// Random domain of the death motions. The creature and the tick of its death address each draw.
   pub const DEATH_DOMAIN: u64 = RandomAddress::domain("animation.death");
 
-  /// Reads how fast each walking creature went over the step, and begins its cycle again where that changes it or keeps
-  /// it at the new rate. A dead creature begins a death motion at rate 1 on the tick it is first seen dead and keeps
-  /// it, the motion holding its last frame, offline too. One another system leads plays what that asks instead, dead
-  /// or not.
+  /// Updates the cycle of each walking creature from its speed over the step. A new cycle starts from its beginning,
+  /// and the same cycle keeps playing at the new rate.
+  ///
+  /// A creature first seen dead starts a death motion at rate 1 and keeps its last frame, even offline. A creature led
+  /// by another system plays the motion of its lead, dead or alive.
   pub fn step(
     time: &LoopTime,
     CreatureMotionsContext {
@@ -122,8 +124,8 @@ impl CreatureMotions {
     }
   }
 
-  /// Returns the death motion creature `id` of `kind` and section `section` falls by on `tick`: one of its section's
-  /// drawn evenly (`rnd_motion::motion`'s `Random.randI(0, size)`), else its kind's own.
+  /// Returns the death motion of creature `id` that dies at `tick`: one of its section's, drawn evenly
+  /// (`rnd_motion::motion`, `Random.randI(0, size)`), else the one of its kind.
   fn choose_death(
     config: &AnimationConfig,
     kind: CreatureKind,
@@ -154,10 +156,11 @@ impl CreatureMotions {
       .map_or_else(|| Arc::from(kind.get_death_motion()), Arc::clone)
   }
 
-  /// Returns the cycle a creature of `kind` and `gait` plays moving at `speed` metres a second, and its rate: standing
-  /// below [`Self::STANDING_SPEED`], else walking up to halfway between its walking and running speeds, else running.
-  /// A stalker plays at rate 1; a monster at its speed over its section's, half again as fast below
-  /// [`Self::SLOW_MONSTER_RATE`], as `CControlAnimationBase` scales it.
+  /// Returns the cycle and rate of a creature of `kind` and `gait` that moves at `speed` metres a second.
+  ///
+  /// It stands below [`Self::STANDING_SPEED`], walks up to the middle of its walking and running speeds, and runs above
+  /// it. A stalker plays at rate 1. A monster plays at its speed divided by the section's, plus
+  /// [`Self::SLOW_MONSTER_RATE`] where that is below [`Self::SLOW_MONSTER_RATE`] (`CControlAnimationBase`).
   pub fn choose_cycle(kind: CreatureKind, gait: &CreatureGait, speed: f32) -> (CreatureCycle, f32) {
     let cycle: CreatureCycle = if speed < Self::STANDING_SPEED {
       CreatureCycle::Idle

@@ -1,12 +1,12 @@
-/// Where an attribute's base value comes from, so a creature's row keeps only what nothing else keeps.
+/// Source of an attribute's base value. The creature's row keeps only values that nothing else keeps.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum AttributeBase {
-  /// The creature's row keeps the value, starting at `default`: satiety, radiation, alcohol.
+  /// Value kept in the creature's row, starting at `default`, such as satiety, radiation and alcohol.
   Stored { default: f32 },
-  /// The system reading it gives the base from its own config (a rate, an immunity), so the row holds only the
-  /// modifiers on it.
+  /// Value from the config of the system that reads it, such as a rate or an immunity. The row holds only its
+  /// modifiers.
   Configured,
-  /// Another system keeps the value (health, stamina, wounds); effects change it only by instant changes
-  /// (`CreatureAttributeChange`) that system takes.
+  /// Value kept by another system: health, stamina and wounds. Effects change it only through instant changes
+  /// (`CreatureAttributeChange`).
   Owned,
 }

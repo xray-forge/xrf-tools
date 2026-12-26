@@ -1,8 +1,7 @@
 use xrf_game_devtools::{DevtoolsBuild, DevtoolsReadouts};
 use xrf_game_overlay::{OverlayContent, OverlayCorners};
 
-/// What the tools lend one build of the game's overlay, in the host's stages: the menu bar and the drawer across the
-/// top, the readouts in the corners and the panels in the room between.
+/// Tools' content of one overlay build: menu bar and drawer across the top, readouts in the corners, panels between.
 pub(crate) struct GameToolsContent<'a> {
   pub(crate) devtools: DevtoolsBuild<'a>,
 }

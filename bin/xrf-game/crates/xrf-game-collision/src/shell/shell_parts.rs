@@ -3,13 +3,14 @@ use xrf_math::glam::{Mat4, Quat, Vec3};
 use xrf_physics::ObstaclePart;
 use xrf_visual::{AnimatedSkeleton, VisualTransform};
 
-/// A visual's shell as X-Ray builds it for a physics object: the shapes of a kinematic visual's bones stood in its
-/// bind pose (`CPhysicsShell::build_FromKinematics`), or a box around a rigid one (`P_build_SimpleShell`).
+/// Shell of a visual as X-Ray builds it for a physics object: bone shapes in the bind pose
+/// (`CPhysicsShell::build_FromKinematics`), or a box around a rigid visual (`P_build_SimpleShell`).
 pub struct ShellParts;
 
 impl ShellParts {
-  /// The parts of `skeleton`'s bones in its bind pose, in engine-space model terms: each bone with a box, sphere or
-  /// cylinder not marked `sfNoPhysics`. A part of no size, or a box whose bone turns it out of shape, is left out.
+  /// Returns the box, sphere and cylinder shapes of `skeleton`'s bones in its bind pose, in engine-space model terms.
+  ///
+  /// Leaves out bones marked `sfNoPhysics`, parts without size, and boxes whose bone turns them out of shape.
   pub fn of_skeleton(skeleton: &AnimatedSkeleton) -> Vec<ObstaclePart> {
     let binds: Vec<Mat4> = Self::find_binds(skeleton);
 
@@ -21,7 +22,7 @@ impl ShellParts {
       .collect()
   }
 
-  /// The box `bounds` spans, as a rigid visual's shell is, each half at least [`ObstaclePart::LEAST_HALF`].
+  /// Returns the box of `bounds` for a rigid visual, each half extent at least [`ObstaclePart::LEAST_HALF`].
   pub fn of_bounds(bounds: &Aabb) -> ObstaclePart {
     let min: Vec3 = Vec3::from(bounds.min);
     let max: Vec3 = Vec3::from(bounds.max);
@@ -33,7 +34,7 @@ impl ShellParts {
     }
   }
 
-  /// Every bone's bind in engine-space model terms: the skeleton posed by no clip.
+  /// Returns the bind transform of every bone in engine-space model terms, from the skeleton posed by no clip.
   fn find_binds(skeleton: &AnimatedSkeleton) -> Vec<Mat4> {
     skeleton
       .pose_partitions(|_| None)

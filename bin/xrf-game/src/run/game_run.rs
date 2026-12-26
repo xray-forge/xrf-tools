@@ -16,12 +16,11 @@ use crate::run::headless::game_run_validate_configs::GameRunValidateConfigs;
 use crate::run::headless::game_run_verify::GameRunVerify;
 use crate::run::windowed::game_run_windowed::GameRunWindowed;
 
-/// The game's runs on a tree, each a type of its own, and what the game's description reads of what they are assembled
-/// with.
+/// Entry of every run on a tree, and of the console and reads that the game's description needs.
 pub(crate) struct GameRun;
 
 impl GameRun {
-  /// Runs what `run` asks until it ends, writing where `directories` say and logging through `log`.
+  /// Runs `run` until it ends, with its files in `directories` and its logging through `log`.
   ///
   /// # Errors
   ///
@@ -40,14 +39,13 @@ impl GameRun {
     }
   }
 
-  /// Creates the console a windowed run is assembled with (`GameTools::create_console`), over tools state of its own:
-  /// every system's commands and the tools', `log level` setting `log_levels`. It needs no game, window or data, so the
-  /// game describes its console from it before anything starts.
+  /// Creates the console of a windowed run (`GameTools::create_console`) with every system's commands and the tools',
+  /// where `log level` sets `log_levels`. It needs no game, window or data.
   pub(crate) fn create_console(log_levels: Arc<LogLevels>) -> GameConsole {
     GameTools::default().create_console(log_levels)
   }
 
-  /// The signatures of the reads a run's control endpoint answers (`GameTools::list_reads`), alike in every run.
+  /// Returns the signatures of the control endpoint's reads (`GameTools::list_reads`), the same in every run.
   pub(crate) fn list_reads() -> Vec<CommandSignature> {
     GameTools::list_reads()
   }

@@ -8,9 +8,11 @@ use xrf_spawn::ClsId;
 
 use crate::loot::death_loot_config::DeathLootConfig;
 
-/// A `drop_manager.ltx` in xrf-engine's shape, cut down: a kept PDA and rifle, two ammo sections each depending on a
-/// weapon, a stalker community inheriting nothing and a bandit one inheriting it, Shore's multipliers and the
-/// default's, and the novice's and stalker's counts.
+/// Short `drop_manager.ltx` in xrf-engine's shape.
+///
+/// It has a kept PDA and rifle, two ammo sections that each depend on a weapon, and a stalker community whose drops the
+/// bandit one inherits. It also has multipliers for Shore and the default level, and counts for the novice and stalker
+/// difficulties.
 pub(crate) const DROP_MANAGER: &str = "\
 [item_dependence]
 ammo_5.45x39_fmj = wpn_ak74
@@ -51,8 +53,8 @@ bandage = 0
 bandage = 0.5
 ";
 
-/// The config `DROP_MANAGER` reads to with its sections' parents resolved, as the tree's configs are, refusing any
-/// issue.
+/// Returns the config of `DROP_MANAGER` with the parents of its sections resolved, as in the tree's configs. Panics on
+/// any issue.
 pub(crate) fn config() -> DeathLootConfig {
   let ltx: Ltx = Ltx::read_from_str(DROP_MANAGER)
     .and_then(Ltx::into_inherited)
@@ -66,7 +68,7 @@ pub(crate) fn config() -> DeathLootConfig {
   config
 }
 
-/// Creates an object of `section` and `class` at the origin, held by `holder` when given.
+/// Creates an object of `section` and `class` at the origin, held by `holder` if given.
 pub(crate) fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, holder: Option<ObjectId>) -> ObjectId {
   let id: ObjectId = objects
     .create(

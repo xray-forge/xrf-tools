@@ -21,38 +21,40 @@ use crate::visual::game_hud_offset::GameHudOffset;
 use crate::visual::game_muzzle::GameMuzzle;
 use crate::visual::game_shot_light::GameShotLight;
 
-/// The player's first-person hands and the firearm drawn in them, as X-Ray's `player_hud` draws them: the hands stand
-/// before the eye where the weapon's hud places them, moved by aiming as `CWeapon::UpdateHudAdditional` eases
-/// them, the weapon hangs from the hands' anchor bone by its root, showing only the addons it carries
-/// (`CWeapon::UpdateHUDAddonsVisibility`), and both play the hud motion the weapon state plays;
-/// each shot flashes, flames and smokes at the weapon's fire point. Presentation only: the easing and the muzzle are
-/// kept here, and nothing reaches game state.
+/// First-person hands and their firearm, as X-Ray's `player_hud` draws them.
+///
+/// The hands stand before the eye at the weapon's HUD placement, moved while aiming (`CWeapon::UpdateHudAdditional`).
+/// The weapon hangs from an anchor bone of the hands and shows only its attached addons
+/// (`CWeapon::UpdateHUDAddonsVisibility`). Both play the motion of the weapon's state, and each shot adds a flash,
+/// flame and smoke at the fire point.
+///
+/// The offset and the muzzle's effects are kept here and never reach game state.
 pub(crate) struct GamePlayerHud {
   weapons: Arc<WeaponConfigs>,
   hands: GameHands,
-  /// Where aiming or a fall has moved the hands, and when it was last eased; `None` before the first.
+  /// Offset of the hands by aiming or a fall, and the time it was last eased.
   offset: Mutex<(GameHudOffset, Option<Instant>)>,
-  /// What the shots leave at the muzzle.
+  /// Effects of the shots at the muzzle.
   muzzle: Mutex<GameMuzzle>,
 }
 
 impl GamePlayerHud {
-  /// The hands' and the weapon's keys and pick names, past any object's.
+  /// Keys and pick names of the hands and the weapon, past those of any object.
   const HANDS_KEY: u64 = u64::MAX - 1;
   const ITEM_KEY: u64 = u64::MAX;
   const HANDS_PICK: u32 = u32::MAX - 1;
   const ITEM_PICK: u32 = u32::MAX;
 
-  /// The key of the shot's flash, the hud's only light.
+  /// Key of the shot's flash, the HUD's only light.
   const SHOT_LIGHT_KEY: u64 = 0;
 
-  /// Motion a weapon lacking its state's own plays, as `attachable_hud_item::anim_play` falls back to it.
+  /// Motion played when a weapon lacks the one of its state, as in `attachable_hud_item::anim_play`.
   const ITEM_FALLBACK_MOTION: &'static str = "idle";
 
-  /// Metres ahead of where a shot is fired its push on the grass stands (`ShotPos` in `CWeapon::FireTrace`).
+  /// Distance ahead of the eye at which a shot pushes the grass, in metres (`ShotPos` in `CWeapon::FireTrace`).
   const GRASS_SHOT_AHEAD: f32 = 1.5;
 
-  /// Visual extension huds may include, absent from model names.
+  /// Extension a HUD section's visual may include, which model names omit.
   const VISUAL_EXTENSION: &'static str = ".ogf";
 
   pub(crate) fn new(weapons: Arc<WeaponConfigs>, hands: GameHands) -> Self {
@@ -64,10 +66,11 @@ impl GamePlayerHud {
     }
   }
 
-  /// Plays a shot of the weapon `section` names, at `key`, fired at the loop's time `at`, as `OnShot` and `FireTrace`
-  /// do at its first-person fire point: its flame, following the muzzle, its smoke, left where it starts, and its
-  /// flash, its colour and range varied by their spreads; and the push it gives the grass ahead. A weapon whose hud
-  /// has no fire point leaves only the push.
+  /// Adds the muzzle effects of a shot by the weapon `key` of `section`, fired at the loop's time `at` (`OnShot`,
+  /// `FireTrace`).
+  ///
+  /// The flame follows the muzzle and the smoke stays where it started. The flash's colour and range vary by their
+  /// spreads. A weapon whose HUD has no fire point only pushes the grass.
   pub(crate) fn shoot(&self, section: &str, key: u64, at: Duration) {
     self
       .muzzle
@@ -116,8 +119,7 @@ impl GamePlayerHud {
     }
   }
 
-  /// Forgets what the shots left at the muzzle and no level took, as a level shown anew starts with none: a world
-  /// taking them later would play them at the wrong place.
+  /// Forgets the effects of shots no level took, before a new level shows them at the wrong place.
   pub(crate) fn forget_shots(&self) {
     let mut muzzle: MutexGuard<'_, GameMuzzle> = self.muzzle.lock().unwrap_or_else(PoisonError::into_inner);
 
@@ -126,13 +128,12 @@ impl GamePlayerHud {
     muzzle.light = None;
   }
 
-  /// Moves the muzzle effects shots started since the last take into `effects`.
+  /// Moves the muzzle effects started since the last call into `effects`.
   pub(crate) fn take_effects(&self, effects: &mut Vec<WorldHostEffect>) {
     effects.append(&mut self.muzzle.lock().unwrap_or_else(PoisonError::into_inner).started);
   }
 
-  /// Moves the shots fired since the last take into `shots`, each a metre and a half ahead of the eye `frame` stands it
-  /// at, along its line of sight, as `CWeapon::FireTrace` pushes the grass and as the ballistics fire from the eye.
+  /// Moves the grass pushes of the shots since the last call into `shots`, ahead of the eye of `frame` along its view.
   pub(crate) fn take_grass_shots(&self, frame: &GameFrame, shots: &mut Vec<WorldHostGrassShot>) {
     let direction: Vec3 = frame.camera.get_forward().normalize_or(Vec3::Z);
     let position: Vec3 = frame.camera.position + direction * Self::GRASS_SHOT_AHEAD;
@@ -145,8 +146,7 @@ impl GamePlayerHud {
     }));
   }
 
-  /// Appends the last shot's flash at the fire point of the weapon `frame` draws while it has not faded at the loop's
-  /// time `now`.
+  /// Appends the last shot's flash at the fire point of `frame`'s weapon, unless it has faded by the loop's time `now`.
   pub(crate) fn append_lights(&self, frame: &GameFrame, now: Duration, lights: &mut Vec<WorldHostLight>) {
     let Some(fire_point) = self.find_drawn(frame).and_then(|(_, _, hud)| hud.fire_point.as_ref()) else {
       return;
@@ -169,7 +169,7 @@ impl GamePlayerHud {
     });
   }
 
-  /// The weapon's fire point as a socket of its first-person model, mirrored into renderer space.
+  /// Returns the fire point as a socket of the weapon's first-person model, in renderer space.
   fn get_socket(fire_point: &WeaponFirePoint) -> WorldHostSocket {
     WorldHostSocket {
       object: WorldObjectKey::new(Self::ITEM_KEY),
@@ -178,7 +178,7 @@ impl GamePlayerHud {
     }
   }
 
-  /// The firearm `frame` draws, with its config and hud; `None` with no weapon or hands to draw it in.
+  /// Returns the firearm `frame` draws with its config and HUD, or `None` without a weapon or hands.
   pub(crate) fn find_drawn<'a>(
     &'a self,
     frame: &'a GameFrame,
@@ -191,14 +191,15 @@ impl GamePlayerHud {
     Some((hand, config, self.weapons.get_hud(&config.hud)?))
   }
 
-  /// The first-person lens's vertical field of view in degrees while `frame` draws a firearm.
+  /// Returns the vertical field of view of the first-person lens in degrees, while `frame` draws a firearm.
   pub(crate) fn get_field_of_view(&self, frame: &GameFrame) -> Option<f32> {
     self.find_drawn(frame).map(|(_, config, _)| config.hud_field_of_view)
   }
 
-  /// Appends the hands and the weapon `frame` draws: the hands first person before the eye, the weapon hanging from
-  /// their anchor bone with the bones of addons it does not carry hidden; the weapon is left out without such a
-  /// bone.
+  /// Appends the hands and the weapon `frame` draws.
+  ///
+  /// The weapon hangs from an anchor bone of the hands, with the bones of missing addons hidden. It is left out when
+  /// the hands have no such bone.
   pub(crate) fn append_objects(&self, frame: &GameFrame, objects: &mut Vec<WorldHostObject>) {
     let (Some(hands), Some((_, config, hud))) = (self.hands.visual.as_ref(), self.find_drawn(frame)) else {
       return;
@@ -252,8 +253,9 @@ impl GamePlayerHud {
     });
   }
 
-  /// Appends where the hands stand at `now`, their offset eased on toward the weapon's rest or sights, or out of view
-  /// while the player is off their feet; held still while `is_paused`.
+  /// Appends the transform of the hands at `now`, easing their offset toward the weapon's rest or sights.
+  ///
+  /// The offset lowers the hands out of view while the player is off their feet, and holds while `is_paused`.
   pub(crate) fn append_transforms(
     &self,
     frame: &GameFrame,
@@ -291,8 +293,8 @@ impl GamePlayerHud {
     });
   }
 
-  /// Appends the hud motion `frame`'s weapon plays, on the hands and on the weapon, from its start each time it starts;
-  /// every rate is nothing while `is_paused`.
+  /// Appends the motion of `frame`'s weapon for the hands and the weapon, restarted at each start. Rates are zero while
+  /// `is_paused`.
   pub(crate) fn append_cycles(&self, frame: &GameFrame, is_paused: bool, cycles: &mut Vec<WorldHostCycle>) {
     let Some((hand, _, hud)) = self.find_drawn(frame) else {
       return;
@@ -330,8 +332,9 @@ impl GamePlayerHud {
     self.offset.lock().unwrap_or_else(PoisonError::into_inner).0
   }
 
-  /// The hands from the eye in renderer space: aiming's offset over the section's placement, `player_hud::update`'s
-  /// `trans * attach_offset` with the eye's own transform left to the view.
+  /// Returns the hands' transform from the eye in renderer space: `offset` over the placement.
+  ///
+  /// It is `trans * attach_offset` of `player_hud::update` without the eye's own transform, which the view applies.
   fn get_hands_transform(placement: &WeaponHudPlacement, offset: &GameHudOffset) -> Mat4 {
     let turned: Affine3d = Affine3d::from_heading_pitch_bank(0.0, 0.0, offset.rotation.z).compose(
       &Affine3d::from_heading_pitch_bank(offset.rotation.y, 0.0, 0.0).compose(&Affine3d::from_heading_pitch_bank(
@@ -345,7 +348,7 @@ impl GamePlayerHud {
     Self::mirror(&aimed.compose(&Self::place(&placement.hands)))
   }
 
-  /// Where a hud stands something, its heading, pitch and bank in degrees.
+  /// Returns the placement of `transform`, whose heading, pitch and bank are in degrees.
   fn place(transform: &WeaponHudTransform) -> Affine3d {
     let radians: Vec3 = transform.orientation * (std::f32::consts::PI / 180.0);
 
@@ -353,7 +356,7 @@ impl GamePlayerHud {
       .with_translation(Vector3d::from(transform.position))
   }
 
-  /// An engine-space transform mirrored through `z` into renderer space, the eye's `+z` ahead becoming the view's `-z`.
+  /// Returns the engine-space `affine` mirrored through `z` into renderer space, where ahead is `-z`.
   fn mirror(affine: &Affine3d) -> Mat4 {
     let column = |axis: Vector3d, w: f32| -> Vec4 { Vec3::from(axis).extend(w) };
     let mirror: Mat4 = Mat4::from_scale(Vec3::new(1.0, 1.0, -1.0));

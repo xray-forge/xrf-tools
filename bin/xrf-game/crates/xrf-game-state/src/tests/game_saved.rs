@@ -1,4 +1,4 @@
-//! Saves the parts of a running game a save keeps and loads them back in place, between ticks.
+//! Saves of a running game load back in place between ticks.
 
 use std::time::Duration;
 
@@ -17,7 +17,6 @@ use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// Holds or lets go `action` from the next tick.
 fn hold(action: MovementAction, is_pressed: bool) -> GameCommand {
   player_control(GameControl::Input(MovementInput {
     at: Duration::ZERO,
@@ -25,14 +24,12 @@ fn hold(action: MovementAction, is_pressed: bool) -> GameCommand {
   }))
 }
 
-/// Steps `stepper` `ticks` times with nothing sent.
 fn run(stepper: &mut LoopStepper<GameState>, ticks: usize) {
   for _ in 0..ticks {
     stepper.step([]).expect("a step");
   }
 }
 
-/// The copy a save takes writes the save the state writes, and digests as the state does.
 #[test]
 fn writes_the_parts_it_copies_as_the_state_writes_them() {
   for game in [squad_state(), patrol_state(), walking_state()] {
@@ -48,9 +45,7 @@ fn writes_the_parts_it_copies_as_the_state_writes_them() {
   }
 }
 
-/// A walker saved crouching on the move, then walked on, loads back in place at the tick it was saved at: the state
-/// digests as saved, the walk holds a controller in the level's physics again in its crouch, and the game steps on to
-/// the state the walk reached before the load, bit for bit.
+/// Saved crouching on the move; after the load, the game reaches the same state as before it, bit for bit.
 #[test]
 fn loads_a_save_in_place_back_to_the_digest_it_was_saved_at() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), walking_state());
@@ -110,7 +105,6 @@ fn loads_a_save_in_place_back_to_the_digest_it_was_saved_at() {
   );
 }
 
-/// The rules a game was saved with come back with its load into a game played by others, digesting as saved.
 #[test]
 fn loads_the_rules_a_game_was_saved_with() {
   let mut game: GameState = squad_state();
@@ -130,8 +124,6 @@ fn loads_the_rules_a_game_was_saved_with() {
   assert_eq!(GameStateDigest::of(0, &loading), GameStateDigest::of(0, &game));
 }
 
-/// A difficulty its world command sets in play moves the digest in the rules' field alone, and a save keeps it: the
-/// game loaded from the save plays at that difficulty, digesting as saved.
 #[test]
 fn keeps_through_a_save_the_difficulty_a_world_command_sets_moving_only_its_field() {
   let base: GameStateDigests = GameStateDigests::of(0, &squad_state());
@@ -161,8 +153,7 @@ fn keeps_through_a_save_the_difficulty_a_world_command_sets_moving_only_its_fiel
   assert_eq!(GameStateDigests::of(0, &loading).whole, moved.whole);
 }
 
-/// A save written before the game kept its rules, holding every other part, reads tolerantly as a game played by the
-/// default rules, at the stalker's difficulty, with a note that says so.
+/// Such a save was written before the game kept its rules.
 #[test]
 fn reads_a_save_without_rules_at_the_stalkers_difficulty_noting_the_default() {
   let mut game: GameState = squad_state();
@@ -200,7 +191,6 @@ fn reads_a_save_without_rules_at_the_stalkers_difficulty_noting_the_default() {
   );
 }
 
-/// A save standing on another level of the game graph is refused in place, the state left as it was.
 #[test]
 fn refuses_in_place_a_save_of_another_level() {
   let mut game: GameState = walking_state();

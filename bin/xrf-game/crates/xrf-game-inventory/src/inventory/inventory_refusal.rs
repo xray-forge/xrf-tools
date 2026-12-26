@@ -1,57 +1,57 @@
 use std::fmt::{Display, Formatter, Result};
 
-/// Why an inventory refused a change, as the engine's checks refuse it.
+/// Reason why the inventory refused a change.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InventoryRefusal {
-  /// The object is gone, or its section makes no inventory item.
+  /// Object is gone, or its section makes no inventory item.
   NoItem,
-  /// The holder keeps no inventory.
+  /// Owner keeps no inventory.
   NoOwner,
-  /// The item is held by another than the one acting on it.
+  /// Item is held by another object.
   HeldElsewhere,
-  /// The item is not held by the one acting on it.
+  /// Item is not held by the owner.
   NotHeld,
-  /// Its section forbids taking it (`can_take`).
+  /// Section of the item forbids taking it (`can_take`).
   CannotTake,
-  /// The player would take it from beyond pickup reach.
+  /// Item is beyond pickup reach, or the searched holder beyond search reach, of an owner with an eye.
   OutOfReach,
-  /// A stalker would carry more than it may.
+  /// Stalker would carry more than it may.
   TooHeavy,
-  /// The slot does not exist, is taken, is not the item's, or the owner or its outfit forbids it.
+  /// Slot does not exist, is taken or is not the item's, or the owner or its outfit forbids it.
   SlotRefused,
-  /// The belt is not the owner's, the item does not hang there, or the belt is full.
+  /// Owner has no belt, the item does not fit a belt, or the belt is full.
   BeltRefused,
-  /// The item already stands there.
+  /// Item is already at that place.
   AlreadyThere,
-  /// The slot is empty, or its item cannot be taken in hand.
+  /// Slot is empty, or its item cannot be taken in hand.
   CannotActivate,
-  /// The item is not eatable, none of it is left, or its owner is dead.
+  /// Item is not eatable or has no use left, or its owner is dead.
   CannotUse,
-  /// The `inventory.use` guard refused the use.
+  /// Use refused by the `inventory.use` guard.
   UseRefused,
-  /// The one searching is dead.
+  /// Searching owner is dead.
   OwnerDead,
-  /// What would be searched is neither an inventory box nor a dead stalker or trader.
+  /// Holder is neither an inventory box nor a dead stalker or trader.
   NotSearchable,
-  /// The inventory box is closed.
+  /// Inventory box is closed.
   Closed,
-  /// The box takes nothing in.
+  /// Box accepts no items.
   CannotPut,
-  /// The item is a quest item, which its owner neither drops nor puts away.
+  /// Quest item, which its owner may neither drop nor put away.
   QuestItem,
-  /// The item in hand stands in a slot that a drop never empties (`slot_persistent_N`).
+  /// Item in hand comes from a slot that a drop never empties (`slot_persistent_N`).
   SlotPersistent,
-  /// The `inventory.drop` guard refused a drop the game's rule allows.
+  /// Drop refused by the `inventory.drop` guard, though the game's rule allows it.
   DropRefused,
-  /// The `inventory.search` guard refused the search.
+  /// Search refused by the `inventory.search` guard.
   SearchRefused,
-  /// The owner holds nothing in hand.
+  /// Owner has nothing in hand.
   HandEmpty,
-  /// No quick slot has that number: they run from 1 to 4.
+  /// No quick slot has that number. Quick slots run from 1 to 4.
   NoQuickSlot,
-  /// The quick slot names no section.
+  /// Quick slot is empty.
   QuickSlotEmpty,
-  /// None of the quick slot's section is carried on the belt or in the ruck with a use left.
+  /// No item of the quick slot's section with a use left is on the belt or in the ruck.
   NoneCarried,
 }
 

@@ -12,43 +12,43 @@ use crate::state::level::game_level_state::GameLevelState;
 use crate::state::level::game_saved_level::GameSavedLevel;
 
 impl GameState {
-  /// Writes the parts of the game's state a save keeps and the digest covers, in order: the world, the game's progress,
-  /// its rules, then the level's place on the game graph and its entry count. Every other part is named here with why
-  /// a save leaves it out, so a new field does not build until it is placed. A load replaces these parts between ticks
-  /// and makes the rest again.
+  /// Writes the parts a save keeps and the digest covers, in order: the world, the progress, the rules, then the
+  /// level's graph place and entry count.
+  ///
+  /// Every other field is named here with the reason it is left out, so a new field does not build until it is handled.
+  /// A load replaces the written parts between ticks and rebuilds the rest.
   pub fn write_saved<W: StateWriter>(&self, writer: &mut W) {
     let Self {
       world,
       progress,
       rules,
-      // Read from the tree at the game's start and never written in play: a load reads it again.
+      // Read from the tree at the game's start and never written in play; a load reads it again.
       static_data: _,
-      // Read from the tree as play first asks, each entry the same whenever it is read, so a load keeps what was read.
+      // Read from the tree on demand, always with the same result, so a load keeps the entries.
       caches: _,
       level:
         GameLevelState {
-          // Named by the tree, fixed for the level: compared through its place on the game graph.
+          // Fixed for the level, which its graph place identifies.
           name: _,
-          // Compared through the player it moves, as no engine digests a physics world whole; a load rebuilds it from
-          // the registry's places.
+          // Compared through the player it moves; a load rebuilds it from the registry's places.
           physics: _,
-          // Made from the registry each step before anything moves, in the physics world a load rebuilds.
+          // Rebuilt from the registry each step before anything moves.
           obstacles: _,
           graph_level,
-          // Read from the level's files at its open and never written: compared through the creatures it stands.
+          // Read from the level's files at its opening and never written; compared through the creatures standing on
+          // it.
           navigation_grid: _,
           crowd: _,
           identity: _,
-          // The spawn's, fixed for the level: compared through the player climbing them.
+          // Fixed by the spawn; compared through the player climbing them.
           ladders: _,
           entered,
         },
-      // What one tick's phases hand later phases, cleared at each tick's start and empty between ticks.
+      // Emptied at the end of each tick, so empty between ticks.
       channels: _,
-      // Functions resolved at the game's start, which no step writes; what scripts keep lives in the world's stores.
+      // Functions resolved at the game's start, which no step writes; script data is in the world's stores.
       hooks: _,
-      // Callback functions scripts set on objects, which a load clears: the world's script stores save only the kinds
-      // set.
+      // Functions set by scripts, cleared by a load; the world's script stores save only their kinds.
       script_callbacks: _,
       // The run's threads, which change no result.
       pool: _,
@@ -71,7 +71,7 @@ impl GameState {
     writer.end_struct();
   }
 
-  /// Copies the parts a save keeps, as the loop does between ticks for a save written off its thread.
+  /// Copies the parts a save keeps, between ticks, so the save can be written off the loop's thread.
   pub fn take_saved(&self) -> GameSaved {
     GameSaved {
       world: self.world.clone(),
@@ -84,31 +84,34 @@ impl GameState {
     }
   }
 
-  /// Reads a save's body ([`GameSaved::encode`]) tolerantly, its game data found again by this game's key tables and
-  /// its creatures' body models through the caches, with what the reading passed over: fields added or removed since,
-  /// and entries naming data gone. Only [`Self::load_saved`] puts what was read in place: here, read or refused, the
-  /// body changes nothing but the caches, which keep a body model read for it as they keep one read for a step.
+  /// Reads a save's body ([`GameSaved::encode`]) tolerantly with this game's keys, without putting it in place
+  /// ([`Self::load_saved`] does).
+  ///
+  /// The notes list what was skipped: fields added or removed since, and entries that name missing data. Only the
+  /// caches change, which keep the body models read for it.
   ///
   /// # Errors
   ///
-  /// When the body is damaged or lacks a part no default stands for.
+  /// Returns an error when the body is damaged or lacks a required part.
   pub fn read_saved(&mut self, body: &[u8]) -> XrfResult<(GameSaved, Vec<StateReadNote>)> {
     let keys: StateKeys<'_> = self.static_data.get_state_keys();
 
     GameSaved::decode(body, &keys, self.caches.body_models_mut())
   }
 
-  /// Puts `saved` in place of the parts a save keeps, between ticks, on the level the game plays: the saved walkers
-  /// stand in the level's physics again where and as they stood, the walking actors and obstacles of the state replaced
-  /// leave it, and the next sync stands the obstacles anew. What one tick hands the next starts empty; the view keeps
-  /// the recoil it was saved with, as everything saved is put back as it was. Saved binders update by their classes,
-  /// one no script defines warned of; the callback functions scripts set on objects are cleared, as a save keeps only
-  /// their kinds.
+  /// Replaces the saved parts of the state with `saved`, between ticks, on the played level.
+  ///
+  /// Saved walkers are placed in the level's physics where and as they stood, and the replaced state's actors and
+  /// obstacles leave it; the next step adds the new obstacles. Channels start empty, and the view keeps its saved
+  /// recoil.
+  ///
+  /// Saved binders update by their classes, with a warning for a class no script defines. Callback functions set by
+  /// scripts are cleared, because a save keeps only their kinds.
   ///
   /// # Errors
   ///
-  /// Returns an error, with the state and the physics world as they were, when the save stands on another level of the
-  /// game graph or the physics world refuses a saved walker.
+  /// Returns an error, with the state and the physics world unchanged, when the save is of another graph level or the
+  /// physics world refuses a saved walker.
   pub fn load_saved(&mut self, saved: GameSaved) -> XrfResult<()> {
     if saved.level.graph_level != self.level.graph_level {
       return Err(XrfError::invalid(format!(
@@ -127,7 +130,7 @@ impl GameState {
       },
     } = saved;
 
-    // The saved walkers stand first, so a refused one leaves the replaced state whole.
+    // Saved walkers are placed first, so a refused one leaves the old state intact.
     if let Err(error) = Movement::rebind(
       &mut self.level.physics,
       &mut world.stores.character_bodies,
@@ -149,8 +152,7 @@ impl GameState {
     self.script_callbacks = ScriptCallbacks::default();
     self.warn_unknown_binders();
 
-    // The state is the save's from here: a walker of the replaced one the physics world no longer holds is a fault,
-    // logged, that refuses nothing.
+    // The state is already the save's, so an old walker missing from the physics world is only logged.
     if let Err(error) = Movement::release(&mut self.level.physics, &mut replaced.stores.character_bodies) {
       log::error!("A walking actor of the state a load replaced did not leave the physics world: {error}");
     }

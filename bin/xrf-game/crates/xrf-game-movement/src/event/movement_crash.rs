@@ -1,10 +1,10 @@
-/// A landing fast enough to hurt the actor, as `CPHMovementControl::UpdateCollisionDamage` measures it.
+/// Landing fast enough to hurt the actor (`CPHMovementControl::UpdateCollisionDamage`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MovementCrash {
-  /// The hit's power, the share of the way from the least crash speed to the most (`gcontact_HealthLost`).
+  /// Hit power, growing linearly from 0 at the least crash speed to 1 at the most (`gcontact_HealthLost`).
   pub power: f32,
-  /// Speed in m/s the contact counted at, by its material's factors.
+  /// Contact speed in m/s, with the material's factors applied.
   pub speed: f32,
-  /// Whether the material it crashed on burns, making the hit radiation, not a strike (`DefineCollisionHitType`).
+  /// Whether the material burns, which makes the hit radiation rather than a strike (`DefineCollisionHitType`).
   pub is_injurious: bool,
 }

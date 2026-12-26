@@ -14,9 +14,9 @@ use crate::state::game_state::GameState;
 impl GameState {
   const DEATH_LOOT_DOMAIN: u64 = RandomAddress::domain("death.loot");
 
-  /// Steps what each stalker the tick killed leaves, as xrf-engine's managers take `STALKER_DEATH` in turn: its loot
-  /// ([`Self::leave_body_loot`]), then its body registered as a corpse and the farthest over the cap released
-  /// ([`Self::register_corpse`]). The player and other creatures are left as they died.
+  /// Handles each stalker killed this tick, as xrf-engine's managers handle `STALKER_DEATH`: leaves its loot
+  /// ([`Self::leave_body_loot`]), then registers its corpse ([`Self::register_corpse`]). The player and other creatures
+  /// are skipped.
   pub(crate) fn step_deaths(&mut self, time: &LoopTime) {
     let bodies: Vec<ObjectId> = self
       .channels
@@ -41,9 +41,8 @@ impl GameState {
     }
   }
 
-  /// Leaves dead stalker `body` its loot, as xrf-engine's `DropManager` does on a stalker's death: the rules plan it,
-  /// the `death.loot` hook may change it, and the body's inventory takes it. Draws come from the game seed at the body
-  /// and `tick`.
+  /// Gives the dead stalker `body` its loot, as xrf-engine's `DropManager` does: the rules plan it, the `death.loot`
+  /// hook may change it, and the inventory applies it. Draws are keyed by the game seed, the body and `tick`.
   pub(crate) fn leave_body_loot(&mut self, body: ObjectId, tick: u64) {
     let plan: DeathLootPlan = self.plan_death_loot(body, tick);
     let plan: DeathLootPlan = (self.hooks.death.loot.get())(&self.world.objects, body, plan);
@@ -51,7 +50,7 @@ impl GameState {
     self.apply_death_loot(body, &plan, tick);
   }
 
-  /// Plans `body`'s loot from its community, level and custom data, at the game's difficulty.
+  /// Plans the loot of `body` from its community, level and custom data, at the game's difficulty.
   fn plan_death_loot(&mut self, body: ObjectId, tick: u64) -> DeathLootPlan {
     let objects: &ObjectRegistry = &self.world.objects;
     let Some(record) = objects.get_records().get(body) else {
@@ -91,8 +90,8 @@ impl GameState {
     )
   }
 
-  /// Applies `plan` to `body`'s inventory: releases and wears only what the body still holds, and makes the items, ammo
-  /// boxed by its section; whatever does not apply is said at debug level.
+  /// Applies `plan` to the inventory of `body`: releases and wears only items it still holds, and creates items and
+  /// ammo boxes. What does not apply is logged at debug level.
   fn apply_death_loot(&mut self, body: ObjectId, plan: &DeathLootPlan, tick: u64) {
     if plan.is_empty() {
       return;

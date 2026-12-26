@@ -15,7 +15,7 @@ use crate::render::game_pick_view::GamePickView;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::weather::game_weather_view::GameWeatherView;
 
-/// View double that plays and reports no weather, picks nothing, reads no memory and shows no level to hear.
+/// View double that reports no weather, picks, memory, or level to hear.
 pub struct StubView;
 
 impl GameWeatherView for StubView {
@@ -32,7 +32,7 @@ impl GamePickView for StubView {
   fn pick(&self, _: OverlayViewClick) -> Receiver<XrfResult<RenderPick>> {
     let (reply, answer) = mpsc::channel();
 
-    // The receiver holds the answer whatever becomes of the sender.
+    // A dropped receiver needs no answer.
     let _ = reply.send(Ok(RenderPick { frame: 0, hit: None }));
 
     answer
@@ -43,7 +43,7 @@ impl GameMemoryView for StubView {
   fn describe_memory(&self) -> Receiver<Option<RenderMemoryReport>> {
     let (reply, answer) = mpsc::channel();
 
-    // The receiver holds the answer whatever becomes of the sender.
+    // A dropped receiver needs no answer.
     let _ = reply.send(None);
 
     answer
@@ -60,15 +60,14 @@ impl GameSoundView for StubView {
   }
 }
 
-/// Creates an audio server playing to no device, its control thread answering as in the game.
+/// Creates an audio server without a device, whose control thread answers as in the game.
 pub fn silent_audio() -> AudioServer {
   let AudioEngineParts { engine, .. } = AudioEngineParts::new(AudioEngineSettings::default());
 
   AudioServer::start_on(engine, None, |_: AudioEvent| {}).expect("the audio control starts")
 }
 
-/// Returns the directory of test `name` among this run's generated resources; nothing is made, so it is not there
-/// until the test writes into it.
+/// Returns the directory of test `name` among this run's generated resources, without creating it.
 pub fn temporary_directory(name: &str) -> PathBuf {
   GeneratedResources::path(&format!("game/{name}"))
 }
@@ -91,7 +90,7 @@ pub fn names(list: &[&str]) -> Vec<String> {
   list.iter().map(|name| String::from(*name)).collect()
 }
 
-/// Creates a `width` by `height` frame readback with red as column and green as row, as the renderer answers it.
+/// Creates a `width` by `height` frame readback with the column in red and the row in green.
 pub fn screenshot_frame(width: u32, height: u32) -> RenderCapture {
   RenderCapture {
     width,

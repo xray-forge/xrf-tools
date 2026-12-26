@@ -18,17 +18,19 @@ use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::layer::game_player_taken::GamePlayerTaken;
 use crate::view::game_camera_manager::GameCameraManager;
 
-/// Game itself as the bottom layer, taking what no layer above kept through `GamePlayerInput`. Each frame it checks the
-/// loop still steps and plays step events such as footsteps. A load holds the player as a pause does, and the control
-/// rotation follows a replay.
+/// Bottom layer, which plays the game with the input no layer above kept (`GamePlayerInput`).
+///
+/// Each frame it checks that the loop still steps and plays the loop's events. A load holds the player as a pause does,
+/// and the control rotation follows a replay.
 #[derive(Debug, Default)]
 pub struct GamePlayerLayer {
   input: GamePlayerInput,
 }
 
 impl GamePlayerLayer {
-  /// Runs `body` on the input with its current `context` situation, then applies its effects, noting each taken command
-  /// with the latest frame's tick.
+  /// Runs `body` on the input in the current situation of `context`, then applies its effects.
+  ///
+  /// Each command sent is noted with the latest frame's tick.
   fn with_situation<T>(
     &mut self,
     context: &mut GameLayerContext<'_>,
@@ -60,7 +62,7 @@ impl GamePlayerLayer {
 
     for act in acts {
       match act {
-        // Refused only as every player command is, or by the state, which the loop logs.
+        // The loop logs a refusal by the state.
         GamePlayerAct::Control(control) => {
           if let Some(tick) = context.send_player(control.clone()) {
             self.input.note_sent(&control, tick);
@@ -69,7 +71,7 @@ impl GamePlayerLayer {
         GamePlayerAct::RunConsole(line) => {
           context.run_console(&line, GameConsoleSource::Key);
         }
-        // Only over a game played; while it is open the overlay holds input and closes it.
+        // The inventory opens only over a game being played. The overlay then holds the input and closes it.
         GamePlayerAct::OpenInventory => {
           if context.server.get_stage() == GameFlowStage::Playing
             && let Some(running) = context.flow.get_running_mut()
@@ -86,7 +88,7 @@ impl GamePlayerLayer {
 
 impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
   fn take_event(&mut self, event: &PlatformEvent, context: &mut GameLayerContext<'_>) -> GameInputReply {
-    // The screenshot key is the overlay's, which takes it before this layer whatever holds the input.
+    // The overlay takes the screenshot key before this layer.
     let press: Option<GameBindingPress> = context.flow.get_running().and_then(|running| running.read_input(event));
 
     self.with_situation(context, |input, situation, acts| {

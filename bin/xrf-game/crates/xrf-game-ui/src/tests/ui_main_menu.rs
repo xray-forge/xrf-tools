@@ -4,7 +4,6 @@ use crate::main_menu::ui_main_menu_item::UiMainMenuItem;
 use crate::main_menu::ui_main_menu_view::UiMainMenuView;
 use crate::tests::fixtures;
 
-/// Creates the menu with a Start, a difficulty, a Saves and a Quit button, over a game when `is_over_game`.
 fn create_menu(is_over_game: bool) -> UiMainMenu {
   let mut menu: UiMainMenu = UiMainMenu::default();
 
@@ -21,7 +20,6 @@ fn create_menu(is_over_game: bool) -> UiMainMenu {
   menu
 }
 
-/// Counts the vertices the dim and the buttons of `menu` paint, as a host shows them.
 fn count_vertices(mut menu: UiMainMenu) -> usize {
   fixtures::paint_with(|ui| {
     UiMainMenuView::dim(ui, &menu);
@@ -43,7 +41,6 @@ fn shows_the_buttons_and_dims_a_game_under_them() {
   );
 }
 
-/// A button asks its line, hinted beside its label, the saves window or the next difficulty, hinting none.
 #[test]
 fn asks_what_a_button_clicked_asks() {
   let menu: std::cell::RefCell<UiMainMenu> = std::cell::RefCell::new(create_menu(false));
@@ -58,7 +55,7 @@ fn asks_what_a_button_clicked_asks() {
 
   buttons.sort();
 
-  // Each label followed by the line it hints.
+  // Each label is followed by its hinted line.
   assert_eq!(
     buttons,
     ["Difficulty: stalker", "Quit quit", "Saves", "Start start all"]

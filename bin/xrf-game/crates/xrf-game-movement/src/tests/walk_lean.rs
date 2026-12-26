@@ -24,13 +24,11 @@ use crate::tests::fixtures::{TestCommand, TestMover, TestWorld, objects};
 const SOLID: u16 = 0;
 const BUSH: u16 = 7;
 
-/// Ticks a lean eases in or out over, to within a hundredth of a radian.
+/// Ticks in which a lean eases to within a hundredth of a radian.
 const EASED: usize = 120;
 
-/// A flat four-cornered face of a material, its corners in order around it.
 type Quad = ([Vec3; 4], u16);
 
-/// A wall 3 m high across the actor's right at `x`, looking at it.
 fn side_wall(x: f32, material: u16) -> Quad {
   (
     [
@@ -43,7 +41,6 @@ fn side_wall(x: f32, material: u16) -> Quad {
   )
 }
 
-/// A floor 40 m across at `y = 0` with `quads` standing on it.
 fn build(quads: &[Quad]) -> PhysicsWorld {
   let floor: Quad = (
     [
@@ -82,7 +79,6 @@ fn build(quads: &[Quad]) -> PhysicsWorld {
   PhysicsWorld::with_level(&PhysicsLevel::of_cform(&geometry, &materials).expect("the level")).expect("a world")
 }
 
-/// Walking from the origin, looking along `+z`, its right `+x`.
 fn walking() -> TestMover {
   let eye: Vec3 = Vec3::Y * WalkMode::default().get_eye_height(WalkStance::Standing);
 
@@ -121,7 +117,6 @@ fn step(movement: &mut TestMover, physics: &mut PhysicsWorld, ticks: usize) {
   }
 }
 
-/// The lean of `movement` from where it stands.
 fn lean_of(movement: &TestMover) -> WalkLean {
   WalkLean {
     camera: *movement.get_camera(),
@@ -130,12 +125,10 @@ fn lean_of(movement: &TestMover) -> WalkLean {
   }
 }
 
-/// Whether the view of `movement` leaned by `roll` is clear of the level.
 fn is_clear(movement: &TestMover, physics: &PhysicsWorld, roll: f32) -> bool {
   lean_of(movement).is_clear(roll, physics).expect("a view in range")
 }
 
-/// Holds `action` at the origin of the level of `quads` until the lean has eased, and returns the roll.
 fn lean_in(quads: &[Quad], action: MovementAction) -> f32 {
   let mut physics: PhysicsWorld = build(quads);
   let mut movement: TestMover = walking();
@@ -172,7 +165,7 @@ fn leans_into_a_side_wall_as_far_as_its_view_stays_clear() {
   assert_whole(lean_in(&[side_wall(0.5, SOLID)], MovementAction::LeanLeft), -1.0);
 }
 
-// Turned partly to a wall it touches, its upright view already reaches into it, and every small lean off it does too.
+// The upright view already reaches into the wall, and so does every small lean away from it.
 #[test]
 fn leans_wholly_away_from_a_wall_it_stands_against_and_not_at_all_into_it() {
   let lean = |action: MovementAction| -> f32 {
@@ -209,7 +202,7 @@ fn leans_wholly_round_a_corner_with_its_nose_to_the_wall() {
   assert_whole(lean_in(&[wall], MovementAction::LeanRight), 1.0);
 }
 
-// The eye sinks as it swings, by more than the view's outer corner rises as it rolls: 4 to 6 cm stay free all the way.
+// The eye sinks by more than the view's outer corner rises, so 4 to 6 cm stay free all the way.
 #[test]
 fn leans_wholly_under_a_low_ceiling_looking_level() {
   let ceiling: Quad = (

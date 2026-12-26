@@ -1,16 +1,16 @@
 use serde::Serialize;
 use xrf_renderer_contract::RenderGroupCost;
 
-/// One frame graph encode group's cost as agents read it: mean milliseconds a frame over the report's span, named with
-/// their unit, as [`RenderGroupCost`] keeps them.
+/// Cost of a frame graph encode group for agents, from [`RenderGroupCost`], in mean milliseconds a frame over the
+/// report's span.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameGroupCostReading<'a> {
-  /// The group, as the frame graph names it.
+  /// Name of the group in the frame graph.
   pub(crate) name: &'a str,
-  /// Recording its passes.
+  /// Recording of its passes.
   pub(crate) record_ms: f32,
-  /// wgpu's encoding of what was recorded.
+  /// Encoding of the recorded passes by wgpu.
   pub(crate) finish_ms: f32,
 }
 

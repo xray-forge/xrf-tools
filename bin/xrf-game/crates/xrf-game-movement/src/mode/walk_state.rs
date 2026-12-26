@@ -9,51 +9,52 @@ use crate::ladder::walk_ladder::WalkLadder;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::walk_stance::WalkStance;
 
-/// Walking state between steps: the character controller (`None` before walking or after it stops), stance and motion,
-/// the jump, fall and landing timers, the lean, the ladder it holds, and the last footing.
+/// Walking state between steps.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct WalkState {
-  /// Saved and digested as held or not, never its engine number: a world never repeats a number, so a controller made
-  /// again in a world rebuilt at a load holds another one though the walk is the same.
+  /// Physics character; `None` before walking and after it stops.
+  ///
+  /// Saves and digests record only whether it is held, never its engine number: a world never repeats a number, so a
+  /// character created again by a load has another one for the same walk.
   pub character: StateHandle<CharacterControllerId>,
   pub stance: WalkStance,
   /// Vertical speed in m/s along `+y`: up after a jump, down while falling, zero standing.
   pub fall: f32,
-  /// Seconds off the ground since it last stood; zero standing.
+  /// Seconds off the ground; zero standing.
   pub air_time: f32,
-  /// Whether it has been off the ground long enough to count as falling (`mcFall`), which makes its next touch of
-  /// ground a landing.
+  /// Whether the actor has been off the ground long enough to count as falling (`mcFall`), so its next touch of ground
+  /// is a landing.
   pub is_falling: bool,
-  /// Seconds left of a landing (`mcLanding`), set by a landing faster than X-Ray's landing speed.
+  /// Seconds left of a landing (`mcLanding`), set by one faster than X-Ray's landing speed.
   pub landing: f32,
-  /// Seconds standing before another jump is allowed (`m_fJumpTime`).
+  /// Seconds of standing left before another jump is allowed (`m_fJumpTime`).
   pub jump_wait: f32,
-  /// Whether the jump key has been held since the last jump or landing, so holding it never jumps again
+  /// Whether the jump key has been held since the last jump or landing, which blocks another jump
   /// (`m_bJumpKeyPressed`).
   pub is_jump_latched: bool,
-  /// Side the actor leans to (`mstate_real & mcLookout`): the asked side while on its feet, `None` otherwise.
+  /// Side the actor leans to (`mstate_real & mcLookout`); `None` upright or while airborne or landing.
   pub lean: Option<MovementLean>,
-  /// Torso roll of the lean in radians, right positive (`r_torso_tgt_roll`), easing to the lean's angle or as much of
-  /// it as the level leaves room for.
+  /// Torso roll of the lean in radians, right positive (`r_torso_tgt_roll`), easing toward the lean's angle or as much
+  /// of it as the level allows.
   pub lean_roll: f32,
-  /// Ladder the actor holds among the level's, climbing it or by it.
+  /// Ladder the actor holds among the level's.
   pub ladder: Option<WalkLadder>,
-  /// Control acceleration the keys pushed with at the last step in m/s² (`cam_eff_factor`); zero when no key moves the
-  /// actor.
+  /// Control acceleration of the keys at the last step in m/s² (`cam_eff_factor`); zero when no key moves the actor.
   pub control: f32,
-  /// Current eye height over the feet in metres, easing to the stance height.
+  /// Eye height over the feet in metres, easing toward the stance height.
   pub eye: f32,
   pub footing: Option<MovementFooting>,
-  /// Feet where the actor last stood with ground straight under them, `None` before it first stands so; a fall out of
-  /// the level stands it back there, or holds it where it fell to when `None`.
+  /// Feet at the last step with ground straight under them; `None` before the first.
+  ///
+  /// An actor that falls out of the level is placed back there, or held where it is when `None`.
   pub ground_feet: Option<Vec3>,
 }
 
 impl WalkState {
-  /// Seconds off the ground before it counts as falling (`s_fFallTime`).
+  /// Seconds off the ground before the actor counts as falling (`s_fFallTime`).
   const FALL_TIME: f32 = 0.2;
 
-  /// Contact speed in m/s over which touching ground is a landing (`g_cl_ValidateMState`).
+  /// Contact speed in m/s above which touching ground holds a landing (`g_cl_ValidateMState`).
   const LANDING_SPEED: f32 = 4.0;
 
   /// Seconds a landing lasts (`s_fLandingTime1`).
@@ -62,7 +63,7 @@ impl WalkState {
   /// Seconds after a jump or a landing before the next jump (`s_fJumpTime`).
   pub(crate) const JUMP_WAIT: f32 = 0.3;
 
-  /// Lets go of any ladder and leaves the ground at `rise` m/s more upwards, as a launch asks.
+  /// Drops any ladder and adds `rise` m/s to the upward speed.
   pub(crate) fn launch(&mut self, rise: f32) {
     self.ladder = None;
     self.fall += rise;
@@ -78,7 +79,7 @@ impl WalkState {
     self.air_time == 0.0 && self.fall <= 0.0
   }
 
-  /// Returns whether the actor jumps, falls or lands (`mcJump`, `mcFall`, `mcLanding`), when X-Ray refuses a lean.
+  /// Returns whether the actor jumps, falls or lands, when X-Ray refuses a lean (`mcJump`, `mcFall`, `mcLanding`).
   pub fn is_airborne_or_landing(&self) -> bool {
     self.fall > 0.0 || self.is_falling || self.landing > 0.0
   }
@@ -88,10 +89,11 @@ impl WalkState {
     self.lean = wanted.filter(|_| !self.is_airborne_or_landing());
   }
 
-  /// Eases the roll over `seconds` towards its lean, or upright, as far as `find_limit` says a side may roll from where
-  /// the actor now stands; a roll already past its side's limit is cut to it at once. The roll closes four times the
-  /// eye height's share of the gap a second (`angle_inertion_var` with `CurrentHeight * PI_MUL_2` over `PI_DIV_2`). An
-  /// upright actor that leans nowhere asks for no limit.
+  /// Eases the roll over `seconds` toward the lean, or upright, within the roll `find_limit` allows for a side.
+  ///
+  /// A roll past its side's limit is cut to it at once. The share of the gap closed per second is four times the eye
+  /// height in metres (`angle_inertion_var` with `CurrentHeight * PI_MUL_2` over `PI_DIV_2`). An upright actor without
+  /// a lean needs no limit.
   ///
   /// # Errors
   ///
@@ -110,7 +112,7 @@ impl WalkState {
 
     self.lean_roll += (target - self.lean_roll) * share;
 
-    // The side still rolled to, which is not the wanted one while the actor straightens or changes sides.
+    // The current side differs from the wanted one while the actor straightens or changes sides.
     let rolled: MovementLean = if self.lean_roll < 0.0 {
       MovementLean::Left
     } else {
@@ -127,15 +129,16 @@ impl WalkState {
     Ok(())
   }
 
-  /// Share of the lean's gap closed a second per metre of eye height.
+  /// Share of the lean's gap closed per second, per metre of eye height.
   const LEAN_RATE: f32 = 4.0;
 
-  /// Roll in radians an easing actor counts as upright under, its eye within half a millimetre of there.
+  /// Roll in radians under which an easing actor counts as upright, its eye within half a millimetre of it.
   const UPRIGHT_ROLL: f32 = 0.001;
 
-  /// Counts the time off the ground after a move ending `after`, met at `impact` m/s downwards, over `seconds`. Returns
-  /// the landing where a fall touches ground, which latches the jump key and starts the jump wait as X-Ray's touch
-  /// does; one faster than the landing speed also holds a landing.
+  /// Counts the time off the ground over `seconds` and returns the landing when a fall ends on the ground.
+  ///
+  /// `after` is the state after the move and `impact` its downward speed in m/s. A landing latches the jump key and
+  /// starts the jump wait, as in X-Ray, and one over the landing speed also holds a landing.
   pub(crate) fn track_air(
     &mut self,
     after: &CharacterControllerState,

@@ -6,7 +6,7 @@ use xrf_game_state::{GameCommand, GameWorldCommand};
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `knockdown` takes: the creature knocked down and how fast its body is thrown.
+/// Arguments of `knockdown`: the creature and the velocity its body is thrown at.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameKnockdownArguments {
   /// The online creature's id, as find shows it
@@ -19,8 +19,8 @@ pub(crate) struct GameKnockdownArguments {
   pub(crate) up: Option<f32>,
 }
 
-/// `knockdown <creature> [forward] [up]`: knocks a creature, the player included, down as a blast does, through the
-/// loop, recorded and refused during replays.
+/// `knockdown <creature> [forward] [up]`: knocks a creature or the player down, as a blast does. Goes through the loop,
+/// so it is recorded, and refused during replays.
 pub(crate) struct GameKnockdownCommand;
 
 impl CommandDeclaration for GameKnockdownCommand {

@@ -1,12 +1,12 @@
 use serde::Serialize;
 use xrf_game_definition::Definition;
 
-/// A part of a creature's body that staggers it by motions of its own.
+/// Part of a creature's body with its own stagger motions.
 #[derive(Clone, Debug, Definition, Eq, PartialEq, Serialize)]
 pub struct StaggerPart {
-  /// The bones of the creature's model it covers.
+  /// Bones of the creature's model in this part.
   pub bones: Vec<String>,
-  /// The motion it staggers by. Of the motions so named, and so named with a number from 0 to 3 after, each its model
-  /// has is as likely.
+  /// Name of the motion to play. The motion of that name and those with a number from 0 to 3 added to it are equally
+  /// likely, among those the model has.
   pub motion: String,
 }

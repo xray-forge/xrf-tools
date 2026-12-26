@@ -27,7 +27,6 @@ fn looks_at_its_target_level_without_roll() {
     let camera: MovementCamera = MovementCamera::looking_at(position, target);
 
     assert_near(camera.get_forward(), (target - position).normalize());
-    // Never rolled: its right stays level.
     assert!(camera.get_forward().cross(camera.get_up()).y.abs() < 1e-5);
   }
 

@@ -16,11 +16,11 @@ use crate::start::ring_formation::RingFormation;
 use crate::start::simulation_place::SimulationPlace;
 use crate::start::simulation_start_report::SimulationStartReport;
 
-/// Creates a new game's start squads (`sim_board:fill_start_position`): each at its smart terrain in config order, with
-/// drawn members at its spawn point, assigned to the smart. Ids follow X-Ray: squad, then its members, then the next
-/// squad. Draws use the game seed at the squad id, so starts are stable per seed. Unlike vanilla, a missing spawn
-/// patrol places the squad at its smart with a log instead of aborting; stalker members get characters from
-/// `characters`.
+/// Creates the start squads of a new game (`sim_board:fill_start_position`), in config order.
+///
+/// Each is assigned to its smart terrain, with its drawn members at its spawn point. Ids follow X-Ray: a squad, its
+/// members, then the next squad. Draws use the game seed and the squad's id, so a seed always gives the same start. A
+/// missing spawn patrol places the squad at its smart terrain with an issue, where vanilla aborts.
 pub struct SimulationStart<'a> {
   pub config: &'a SimulationConfig,
   pub graph: &'a GameGraph,
@@ -31,16 +31,17 @@ pub struct SimulationStart<'a> {
 }
 
 impl SimulationStart<'_> {
-  /// Draw domain of spawn points and random members.
+  /// Random domain of the spawn point; the next one is of the random members.
   const SPAWN_POINT_DOMAIN: u64 = RandomAddress::domain("simulation.squad.spawn_point");
   const MEMBERS_DOMAIN: u64 = RandomAddress::domain("simulation.squad.members");
 
-  /// Spawn point naming the smart terrain itself.
+  /// Spawn point that means the smart terrain itself.
   const SPAWN_POINT_SELF: &'static str = "self";
 
-  /// Creates every start squad in `objects`, returning a report. `made` runs on each member once the creation rule has
-  /// made it, before the next object takes an id, as `create_npc`'s `alife():create` calls `spawn_supplies` on it; the
-  /// game gives supplies there, and the issues it answers join the report.
+  /// Creates every start squad in `objects` and returns a report.
+  ///
+  /// `made` runs on each new member before the next object takes an id, as `create_npc`'s `alife():create` calls
+  /// `spawn_supplies`. The issues it returns are added to the report.
   pub fn create(
     &self,
     objects: &mut ObjectRegistry,
@@ -73,7 +74,7 @@ impl SimulationStart<'_> {
     report
   }
 
-  /// Creates squad `section` at `smart` with its members (`sim_board:create_squad`), each `made` as it is created.
+  /// Creates squad `section` at `smart` with its members (`sim_board:create_squad`), running `made` on each.
   fn create_squad(
     &self,
     objects: &mut ObjectRegistry,
@@ -95,7 +96,7 @@ impl SimulationStart<'_> {
     let id: ObjectId = self
       .create_object(objects, section, class, smart_place)
       .ok_or_else(|| String::from("found no free id"))?;
-    // A squad is a squad from its creation, assigned to the smart it is made at, whatever members it comes to have.
+    // A squad exists and is assigned to its smart terrain from its creation, even without members.
     objects.form_group(id, Some(smart));
 
     let place: SimulationPlace = match self.pick_spawn_point(squad, id) {
@@ -150,8 +151,8 @@ impl SimulationStart<'_> {
     if objects.get_group_members(id).is_empty() {
       report.issues.push(format!("Squad [{section}] created no member"));
     } else {
-      // The squad stands at the point its members ring (`register_member` puts it on its first member, every member
-      // created on that one point), put there with no way between, facing as it was created.
+      // The squad is moved to the point its members ring, keeping its direction. X-Ray's `register_member` puts it on
+      // its first member, where every member is created on that one point.
       let direction: Vec3 = objects
         .get_records()
         .get(id)
@@ -165,7 +166,7 @@ impl SimulationStart<'_> {
     Ok(())
   }
 
-  /// Creates an object of `section` and `class` at `place`, scheduled by its class as X-Ray schedules one it creates.
+  /// Creates an object of `section` and `class` at `place`, scheduled by its class as X-Ray does.
   fn create_object(
     &self,
     objects: &mut ObjectRegistry,
@@ -189,15 +190,15 @@ impl SimulationStart<'_> {
     Some(id)
   }
 
-  /// Picks squad `id`'s spawn point (`create_npc`'s `spawn_point`).
+  /// Chooses the spawn point of squad `id` (`create_npc`'s `spawn_point`).
   fn pick_spawn_point<'a>(&self, squad: &'a SquadDescription, id: ObjectId) -> Option<&'a str> {
     let mut random: RandomStream = RandomStream::new(self.seed, Self::address(Self::SPAWN_POINT_DOMAIN, id));
 
     SimulationInfoPortions::default().pick(&squad.spawn_point, self.functions, &mut random)
   }
 
-  /// Draws squad `id`'s members: each fixed member once, then `npc_in_squad` random members, repeats weighting draws
-  /// (`create_npc`'s `math.random`).
+  /// Draws the members of squad `id`: each fixed member once, then `npc_in_squad` random ones, with repeated names more
+  /// likely (`create_npc`'s `math.random`).
   fn draw_members<'a>(&self, squad: &'a SquadDescription, id: ObjectId) -> Vec<&'a str> {
     let mut members: Vec<&str> = squad.members.iter().map(String::as_str).collect();
 
@@ -217,7 +218,7 @@ impl SimulationStart<'_> {
     members
   }
 
-  /// Returns object `id`'s placement; `None` without a game vertex.
+  /// Returns the place of object `id`, or `None` without a game vertex.
   fn find_place(objects: &ObjectRegistry, id: ObjectId) -> Option<SimulationPlace> {
     let record: &ObjectRecord = objects.get_records().get(id)?;
 
@@ -228,7 +229,7 @@ impl SimulationStart<'_> {
     })
   }
 
-  /// Returns patrol `name`'s first point (`patrol(name):point(0)`).
+  /// Returns the first point of patrol `name` (`patrol(name):point(0)`).
   fn find_patrol_point(&self, name: &str) -> Option<SimulationPlace> {
     let point = self.patrols.get(name)?.points.first()?;
 
@@ -239,7 +240,7 @@ impl SimulationStart<'_> {
     })
   }
 
-  /// Returns `place`'s graph level from its game vertex.
+  /// Returns the graph level of `place`, from its game vertex.
   fn find_level(&self, place: SimulationPlace) -> Option<u8> {
     self.graph.get_vertex(place.game_vertex).map(|vertex| vertex.level)
   }
@@ -255,7 +256,7 @@ impl SimulationStart<'_> {
     }
   }
 
-  /// Returns the draw address for squad `id` in `domain` at a new game's first step.
+  /// Returns the draw address of squad `id` in `domain` at the first step of a new game.
   fn address(domain: u64, id: ObjectId) -> RandomAddress {
     RandomAddress {
       domain,

@@ -1,6 +1,6 @@
 use xrf_spawn::{AlifeObjectInherited, SpawnPlacedObjects};
 
-/// Spawn-placed smart terrain: name and custom data, whose `[smart_terrain]` configures it.
+/// Smart terrain placed by the spawn, with its name and the custom data that configures it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SmartSpawn {
   pub name: String,

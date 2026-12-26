@@ -7,16 +7,16 @@ use crate::material::last_step_sound::LastStepSound;
 use crate::material::material_sound_table::MaterialSoundTable;
 use crate::material::material_sounds_config::MaterialSoundsConfig;
 
-/// What a material sounds step reads and where its cues go.
+/// Input and output of a material sounds step.
 pub struct MaterialSoundsContext<'a> {
-  /// The sounds of each material pair, read from the tree at the game's start.
+  /// Sounds of each material pair, read from the tree at the start of the game.
   pub table: &'a MaterialSoundTable,
   pub config: &'a MaterialSoundsConfig,
-  /// The world's rows of the step sound each object played last.
+  /// Last step sound of each object.
   pub last_steps: &'a mut Store<LastStepSound, Persistent>,
-  /// The game's random streams: each contact draws from its object's own.
+  /// Random streams of the game; each contact draws from its object's.
   pub random: &'a mut RandomStreams,
-  /// Contacts this tick, in the order they happened.
+  /// Contacts of this tick, in the order they happened.
   pub contacts: &'a [MaterialContact],
   pub hooks: &'a SoundHooks,
   pub cues: &'a mut Vec<SoundCue>,

@@ -1,8 +1,8 @@
-/// One definition file as its layer holds it.
+/// Definition file of a layer, not yet parsed.
 #[derive(Clone, Debug)]
 pub struct DefinitionSource {
-  /// The path issues name it by, which tells it from another layer's file.
+  /// Path shown in issues, unique across all layers.
   pub path: String,
-  /// Its text, UTF-8.
+  /// UTF-8 text of the file.
   pub bytes: Vec<u8>,
 }

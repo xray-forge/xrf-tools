@@ -8,7 +8,7 @@ use crate::definition::creature_health_definition::CreatureHealthDefinition;
 use crate::definition::defined_creature::DefinedCreature;
 use crate::definition::hit_immunities::HitImmunities;
 
-/// Every creature health and every hit immunities a game knows by name, for the creatures naming them.
+/// Creature health and hit immunity definitions of a game, by name.
 #[derive(Clone, Debug, Default)]
 pub struct CreatureHealthDefinitions {
   healths: BTreeMap<String, Arc<CreatureHealthDefinition>>,
@@ -16,9 +16,9 @@ pub struct CreatureHealthDefinitions {
 }
 
 impl CreatureHealthDefinitions {
-  /// Reads both kinds of `loader`.
+  /// Reads both kinds of definition from `loader`.
   ///
-  /// A zone over no bone is a failure, as is a bone in two zones.
+  /// Reports a failure for a zone over no bone, and for a bone in two zones.
   pub fn read(loader: &mut DefinitionLoader) -> Self {
     let healths: BTreeMap<String, Arc<CreatureHealthDefinition>> = loader.read_shared();
 
@@ -36,8 +36,8 @@ impl CreatureHealthDefinitions {
     }
   }
 
-  /// Returns the creature of `health` and `immunities`, one of no immunities taking every kind of hit whole; `None`
-  /// where nothing declares either, which its loader fails.
+  /// Returns the creature with `health` and `immunities`, or `None` if either is not defined, which its loader reports.
+  /// Without immunities it takes every kind of hit in full.
   pub fn find(&self, health: &str, immunities: Option<&str>) -> Option<DefinedCreature> {
     Some(DefinedCreature {
       health: Arc::clone(self.healths.get(health)?),

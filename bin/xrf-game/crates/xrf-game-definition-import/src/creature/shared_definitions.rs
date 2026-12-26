@@ -6,15 +6,16 @@ use xrf_game_definition::WrittenDefinition;
 use crate::creature::shared_group::SharedGroup;
 use crate::import::definition_text::DefinitionText;
 
-/// The definitions of one kind that creatures share, each kept once.
+/// Definitions of one kind that creatures share, each kept once.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct SharedDefinitions {
   groups: Vec<SharedGroup>,
 }
 
 impl SharedDefinitions {
-  /// Gives creature `creature` its `definition`, which it would have take the name `name`. Returns its place, which
-  /// [`write`](Self::write) returns the name of.
+  /// Adds the `definition` of creature `creature`, with `name` as the name it prefers.
+  ///
+  /// Returns its index among the names [`write`](Self::write) returns.
   pub(crate) fn add(&mut self, creature: &str, definition: WrittenDefinition, name: Option<&str>) -> usize {
     let index: usize = self
       .groups
@@ -43,7 +44,8 @@ impl SharedDefinitions {
 
   /// Writes every definition to `text` and returns their names in order.
   ///
-  /// The one of the most creatures takes a name first. One whose name is taken goes by its first creature.
+  /// The definition with the most creatures takes its name first. One whose name is taken is named after its first
+  /// creature.
   pub(crate) fn write(&self, text: &mut DefinitionText) -> Vec<String> {
     let mut order: Vec<usize> = (0..self.groups.len()).collect();
     let mut names: Vec<String> = vec![String::new(); self.groups.len()];

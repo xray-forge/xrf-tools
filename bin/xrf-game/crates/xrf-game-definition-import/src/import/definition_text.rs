@@ -4,14 +4,14 @@ use xrf_ltx::Ltx;
 
 use crate::import::definition_import_file::DefinitionImportFile;
 
-/// A definition file being written, a definition at a time.
+/// Definition file under construction.
 #[derive(Clone, Debug)]
 pub(crate) struct DefinitionText {
-  /// Where it goes, under a tree's `definitions`.
+  /// Path under a tree's `definitions`.
   path: &'static str,
   text: String,
   definitions: usize,
-  /// What the game would not take of the definitions, each a line naming the file.
+  /// Values the game would refuse, each a line naming the file.
   issues: Vec<String>,
 }
 
@@ -29,7 +29,7 @@ impl DefinitionText {
     self.definitions == 0
   }
 
-  /// Adds `definition` as `name`.
+  /// Adds `definition` under `name`.
   pub(crate) fn push(&mut self, name: &str, definition: &WrittenDefinition) {
     self.definitions += 1;
     definition.write(name, &mut self.text);
@@ -41,16 +41,16 @@ impl DefinitionText {
     );
   }
 
-  /// Returns what the game would not take of what was added.
+  /// Returns the values the game would refuse among the added definitions.
   pub(crate) fn get_issues(&self) -> &[String] {
     &self.issues
   }
 
-  /// Returns the file, its text as the LTX formatter writes it.
+  /// Returns the file, with its text in the LTX formatter's layout.
   ///
   /// # Errors
   ///
-  /// Returns an error when a value would not read back as it is.
+  /// Returns an error when the formatter refuses the text.
   pub(crate) fn into_file(self) -> XrfResult<DefinitionImportFile> {
     Ok(DefinitionImportFile {
       path: String::from(self.path),

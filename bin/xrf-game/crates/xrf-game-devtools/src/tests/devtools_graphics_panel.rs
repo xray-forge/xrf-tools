@@ -15,7 +15,6 @@ use crate::panel::settings::devtools_setting_reference::DevtoolsSettingReference
 /// Screen tall enough for every open section, since egui paints only visible content.
 const SCREEN: egui::Vec2 = egui::vec2(1600.0, 4000.0);
 
-/// Sections initially closed, by header name.
 const SHUT_SECTIONS: [&str; 8] = [
   "Main thread",
   "Encode groups",
@@ -27,22 +26,16 @@ const SHUT_SECTIONS: [&str; 8] = [
   "Settings",
 ];
 
-/// Panel drawn frame by frame in its own context, as the layer draws it in a window.
 struct Drawn {
   context: egui::Context,
   panel: DevtoolsGraphicsPanel,
-  /// Texts the last frame painted, with positions.
   texts: Vec<(String, egui::Pos2)>,
-  /// Texts the last frame painted beyond their clip.
   cut: Vec<String>,
-  /// Where the resets the last frame painted stand, by the centre of each.
   resets: Vec<egui::Pos2>,
-  /// Panel windows when drawn as the layer draws it; `None` draws directly on screen.
   windows: Option<DevtoolsPanels>,
 }
 
 impl Drawn {
-  /// Creates the panel over a memory report, untimed passes and two settings, drawn once.
   fn new() -> Self {
     let mut panel: DevtoolsGraphicsPanel = DevtoolsGraphicsPanel::default();
     let graphics = panel.get_graphics_mut();
@@ -85,7 +78,6 @@ impl Drawn {
     drawn
   }
 
-  /// Draws one frame with `events`, keeping the painted texts.
   fn run(&mut self, events: Vec<egui::Event>) {
     let input: egui::RawInput = egui::RawInput {
       screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)),
@@ -127,21 +119,17 @@ impl Drawn {
     }
   }
 
-  /// Returns whether the last frame painted `text`.
   fn has_text(&self, text: &str) -> bool {
     self.texts.iter().any(|(painted, _)| painted == text)
   }
 
-  /// Clicks the one reset painted.
   fn click_reset(&mut self) {
     assert_eq!(self.resets.len(), 1, "resets painted: {:?}", self.texts);
 
-    // `click_at` takes where a text starts.
+    // `click_at` takes the start of a text.
     self.click_at(self.resets[0] - egui::vec2(4.0, 6.0));
   }
 
-  /// Clicks painted `text`, the first painted where it is painted more than once, pressing in one frame and releasing
-  /// in the next.
   fn click(&mut self, text: &str) {
     let at: Option<egui::Pos2> = self
       .texts
@@ -152,13 +140,11 @@ impl Drawn {
     self.click_at(at.unwrap_or_else(|| panic!("'{text}' is not painted")));
   }
 
-  /// Double-clicks `at`, a press or a release in each frame.
   fn double_click_at(&mut self, at: egui::Pos2) {
     self.click_at(at);
     self.click_at(at);
   }
 
-  /// Returns where painted `text` stands.
   fn find_text(&self, text: &str) -> egui::Pos2 {
     self
       .texts
@@ -167,8 +153,7 @@ impl Drawn {
       .map_or_else(|| panic!("'{text}' is not painted: {:?}", self.texts), |(_, at)| *at)
   }
 
-  /// Clicks painted `text`, the last painted, on top, where it is painted more than once: an open list's entry over
-  /// the button naming it.
+  /// Clicks the last painted `text`, which is an open list's entry above its button.
   fn click_top(&mut self, text: &str) {
     let at: Option<egui::Pos2> = self
       .texts
@@ -180,7 +165,6 @@ impl Drawn {
     self.click_at(at.unwrap_or_else(|| panic!("'{text}' is not painted")));
   }
 
-  /// Clicks the text painted at `painted`, pressing in one frame and releasing in the next.
   fn click_at(&mut self, painted: egui::Pos2) {
     let at: egui::Pos2 = painted + egui::vec2(4.0, 6.0);
     let button = |pressed: bool| egui::Event::PointerButton {
@@ -237,7 +221,7 @@ fn asks_for_the_passes_timed_as_its_switch_is_clicked() {
     [DevtoolsGraphicsRequest::GpuTimed { is_timed: true }]
   );
 
-  // The switch shows what the game's settings hold, and the passes once a report times them.
+  // The switch shows the game's setting, and the passes show once a report times them.
   let graphics = drawn.panel.get_graphics_mut();
 
   graphics.set_gpu_timed(true);
@@ -267,7 +251,7 @@ fn shows_the_longest_setting_whole_in_its_control() {
   let long: &str = "anisotropic, 16 samples at most";
   let mut drawn: Drawn = Drawn::new();
 
-  // In its window, which offers no more width than its other content took.
+  // Its window offers no more width than the other content took.
   drawn.windows = Some(DevtoolsPanels::default());
   drawn.panel.get_graphics_mut().set_settings(vec![
     create_setting("render.texture_lod", SettingValue::Whole(0), create_whole(0.0, 4.0)),
@@ -307,13 +291,10 @@ fn shows_a_value_of_another_kind_than_its_schema_s_as_it_stands_and_asks_nothing
   assert!(drawn.panel.get_graphics_mut().take_asked().is_empty());
 }
 
-/// Creates a setting at `path` holding `value`, which takes a value of `kind`.
 fn create_setting(path: &str, value: SettingValue, kind: SettingKind) -> DevtoolsSetting {
   create_any(path, Some(value), SettingField::from(kind))
 }
 
-/// Creates a setting at `path` holding `value`, or unset for `None`, which takes a value of `kind` or none, meaning
-/// `none`.
 fn create_optional(path: &str, value: Option<SettingValue>, kind: SettingKind, none: &str) -> DevtoolsSetting {
   create_any(
     path,
@@ -325,8 +306,6 @@ fn create_optional(path: &str, value: Option<SettingValue>, kind: SettingKind, n
   )
 }
 
-/// Creates a setting at `path` holding `value`, its reference's too, that takes what `field` says, a choice's words
-/// labelled as they are.
 fn create_any(path: &str, value: Option<SettingValue>, field: SettingField) -> DevtoolsSetting {
   let choices: Vec<DevtoolsSettingChoice> = match &field.kind {
     SettingKind::Choice { values } => values.iter().map(|word| create_choice(word, word)).collect(),
@@ -342,7 +321,6 @@ fn create_any(path: &str, value: Option<SettingValue>, field: SettingField) -> D
   }
 }
 
-/// Creates the high preset's `value`, as a setting resets to.
 fn create_reference(value: Option<SettingValue>) -> DevtoolsSettingReference {
   DevtoolsSettingReference {
     label: String::from("High preset"),
@@ -350,7 +328,6 @@ fn create_reference(value: Option<SettingValue>) -> DevtoolsSettingReference {
   }
 }
 
-/// Creates a choice of `word` shown as `label`.
 fn create_choice(word: &str, label: &str) -> DevtoolsSettingChoice {
   DevtoolsSettingChoice {
     word: word.to_owned(),
@@ -358,7 +335,6 @@ fn create_choice(word: &str, label: &str) -> DevtoolsSettingChoice {
   }
 }
 
-/// Returns the kind of a whole number between `min` and `max`.
 fn create_whole(min: f32, max: f32) -> SettingKind {
   SettingKind::Number(SettingNumber {
     min,
@@ -369,7 +345,6 @@ fn create_whole(min: f32, max: f32) -> SettingKind {
   })
 }
 
-/// Returns a setting request for `value` at `path`.
 fn ask_setting(path: &str, value: SettingValue) -> DevtoolsGraphicsRequest {
   DevtoolsGraphicsRequest::Setting {
     path: path.to_owned(),
@@ -377,7 +352,6 @@ fn ask_setting(path: &str, value: SettingValue) -> DevtoolsGraphicsRequest {
   }
 }
 
-/// Returns a request unsetting the setting at `path`.
 fn ask_unset(path: &str) -> DevtoolsGraphicsRequest {
   DevtoolsGraphicsRequest::Setting {
     path: path.to_owned(),
@@ -385,7 +359,6 @@ fn ask_unset(path: &str) -> DevtoolsGraphicsRequest {
   }
 }
 
-/// Returns a frame-rate limit's kind: a whole number of frames a second up to 360.
 fn create_limit() -> SettingKind {
   SettingKind::Number(SettingNumber {
     min: 0.0,
@@ -681,7 +654,7 @@ fn a_double_click_on_a_slider_s_rail_resets_it_and_one_on_its_value_types_it() {
 
   let value: egui::Pos2 = drawn.find_text("4096");
 
-  // Straight after the click that opened the section, which egui counts with these two.
+  // egui counts these clicks with the one just before, which opened the section.
   drawn.double_click_at(value - egui::vec2(24.0, 0.0));
 
   assert_eq!(
@@ -889,7 +862,7 @@ fn asks_for_a_number_once_its_slider_is_released_held_to_its_bounds() {
   )]);
   drawn.click("Settings");
 
-  // The slider's rail ends just before its value; dragged from there to far past its least end.
+  // The rail ends just before its value; the drag goes far past its low end.
   let value: egui::Pos2 = drawn
     .texts
     .iter()

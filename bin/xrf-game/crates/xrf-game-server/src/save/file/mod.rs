@@ -1,6 +1,4 @@
-//! A save file from the state's saved form and back: the snapshot a save copies between ticks, the origin its header
-//! names, the codec of a whole file, the load that puts a save in place and proves its digest, and the round trip that
-//! checks a replay's state survives one.
+//! Save files of the game's state: snapshot, context, codec, load and round-trip check.
 
 pub(crate) mod game_save_codec;
 pub(crate) mod game_save_context;

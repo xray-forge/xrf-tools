@@ -2,8 +2,6 @@ use xrf_game_command::CommandAvailability;
 
 use crate::tests::fixtures::console;
 
-/// Every command a line runs, each declared, by its whole name with the availability it states, the console's own
-/// `help`, the systems' and the tools' alike.
 const DECLARED: [(&str, CommandAvailability); 80] = [
   ("alife", CommandAvailability::Development),
   ("alife events", CommandAvailability::Development),
@@ -102,9 +100,7 @@ fn declares_every_registered_command_with_the_availability_it_states() {
   assert_eq!(registered, declared);
 }
 
-/// A command is exposed by its declaration alone, registered by its own system with the call it names: no list kept
-/// elsewhere, so the bridge lists a tool for each from the description. The tools expose none: the assembled console
-/// exposes only the camera group's `camera pose`, which presentation's own tests hold without the tools.
+/// The tools expose no command, so the assembled console exposes only `camera pose`.
 #[test]
 fn registers_each_exposed_command_with_the_call_its_declaration_names_by_its_own_system() {
   let exposed: Vec<String> = console()

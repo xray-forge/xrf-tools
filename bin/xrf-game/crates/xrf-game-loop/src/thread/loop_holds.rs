@@ -1,7 +1,8 @@
 use crate::thread::loop_pause_reason::LoopPauseReason;
 
-/// Named loop holds in the order taken, each at most once; the loop ticks only with none or while a step runs. A set
-/// rather than a count, so double releases do nothing and the pace can name holders.
+/// Named holds of the loop in the order taken, each at most once.
+///
+/// A set rather than a count, so releasing twice does nothing and the pace can name the holders.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct LoopHolds {
   /// Current holds in order.

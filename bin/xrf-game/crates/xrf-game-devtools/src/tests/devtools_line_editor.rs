@@ -2,13 +2,11 @@ use crate::console::line::devtools_line_editor::DevtoolsLineEditor;
 use crate::console::line::devtools_line_key::DevtoolsLineKey;
 use crate::console::line::devtools_suggestion::DevtoolsSuggestion;
 
-/// Enters `line`.
 fn enter(editor: &mut DevtoolsLineEditor, line: &str) {
   editor.type_text(line.to_owned());
   editor.press(DevtoolsLineKey::Submit);
 }
 
-/// Types `line`, reported and answered with a suggestion of each of `lines`.
 fn type_suggested(editor: &mut DevtoolsLineEditor, line: &str, lines: &[&str]) {
   editor.type_text(line.to_owned());
 

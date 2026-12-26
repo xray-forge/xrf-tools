@@ -18,7 +18,7 @@ fn docks_each_panel_opened_at_the_left_end_and_closes_up_behind_one_shut_or_floa
   assert_eq!(row.get_docked(), [Weather, Graphics]);
   assert!(row.is_floating(Alife));
 
-  // Shut, the floating one is let go; opened again, it docks at the left end, after one opened meanwhile.
+  // Closed, a floating panel is forgotten; opened again, it docks at the left end, after one opened meanwhile.
   row.follow(&[Graphics, Weather]);
   row.follow(&[Graphics, Weather, Inspector]);
   row.follow(&[Graphics, Alife, Weather, Inspector]);

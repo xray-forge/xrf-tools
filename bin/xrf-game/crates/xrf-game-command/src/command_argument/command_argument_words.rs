@@ -5,9 +5,9 @@ use crate::command_kind::CommandKind;
 use crate::command_real_bounds::CommandRealBounds;
 use crate::values::command_refusal::CommandRefusal;
 
-/// An argument's value read from a console line's words and written back to them, for lines others build.
+/// Values of an argument read from a console line's words and written back.
 impl CommandArgument {
-  /// How many of the `left` words its value takes: a point's three, the rest of the line's all, one otherwise.
+  /// Returns the count of words a value takes out of `left`: three for a point, all for the rest of the line, else one.
   pub(crate) fn count_words(&self, left: usize) -> usize {
     match self.kind {
       CommandKind::Point(_) => 3,
@@ -16,11 +16,11 @@ impl CommandArgument {
     }
   }
 
-  /// One value read from the first of `words`, which are not empty and were split from `line`, for `command`.
+  /// Reads one value of `command` from the start of `words`, a non-empty list of slices of `line`.
   ///
   /// # Errors
   ///
-  /// Refuses words of another kind or past its bounds; a keyword refuses any other word as past what `command` takes.
+  /// Refuses words of another kind or past the bounds. A keyword refuses any other word as past what `command` takes.
   pub(crate) fn read_words(&self, command: &str, words: &[&str], line: &str) -> Result<Value, CommandRefusal> {
     let word: &str = words.first().copied().unwrap_or_default();
 
@@ -46,7 +46,7 @@ impl CommandArgument {
       CommandKind::Real(bounds) => self.read_real(word, bounds),
       CommandKind::Text { most } | CommandKind::Supplied { most, .. } => self.check_text(word, *most, true),
       CommandKind::Rest { most } => {
-        // The words are slices of the line, so the first one's place in it is where the rest begins.
+        // `word` is a slice of `line`, so its address gives the offset where the rest begins.
         let start: usize = word.as_ptr().addr().saturating_sub(line.as_ptr().addr());
 
         self.check_text(line.get(start..).unwrap_or_default().trim_end(), *most, false)
@@ -58,7 +58,7 @@ impl CommandArgument {
     }
   }
 
-  /// Writes `value`, one it holds, as the words a line gives it: a keyword's name where true and nothing where false.
+  /// Writes `value` to `words` as a line gives it: a keyword's name when true and nothing when false.
   pub(crate) fn write_words(&self, value: &Value, words: &mut Vec<String>) {
     match (&self.kind, value) {
       (CommandKind::Switch, Value::Bool(is_on)) => words.push(String::from(if *is_on { "on" } else { "off" })),
@@ -79,7 +79,7 @@ impl CommandArgument {
     }
   }
 
-  /// Three axes read as a point, each within `bounds`.
+  /// Reads three axes as a point, each within `bounds`.
   fn read_point(&self, axes: &[&str], bounds: &CommandRealBounds) -> Result<Value, CommandRefusal> {
     axes
       .iter()
@@ -88,8 +88,10 @@ impl CommandArgument {
       .map(Value::Array)
   }
 
-  /// `word` read as a number within `bounds`, an `f32` read as one; a refusal names the word as written. A word past
-  /// what an `f32` holds is read as written, so it is refused as past its bounds rather than as no number.
+  /// Reads `word` as a number within `bounds`, in the bounds' precision.
+  ///
+  /// A word too large for an `f32` is checked as an `f64`, so it is refused as past its bounds rather than as no
+  /// number.
   fn read_real(&self, word: &str, bounds: &CommandRealBounds) -> Result<Value, CommandRefusal> {
     let written: f64 = word
       .parse()
@@ -102,7 +104,7 @@ impl CommandArgument {
     self.check_real(read, bounds, String::from(word))
   }
 
-  /// Whether `word` is written as a whole number, a sign then digits, however many.
+  /// Returns whether `word` is an optional sign and digits, of any length.
   fn is_whole_word(word: &str) -> bool {
     let digits: &str = word.strip_prefix(['-', '+']).unwrap_or(word);
 

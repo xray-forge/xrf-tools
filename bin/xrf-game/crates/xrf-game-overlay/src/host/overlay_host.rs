@@ -22,23 +22,23 @@ use crate::part::overlay_images::OverlayImages;
 use crate::part::overlay_part_view::OverlayPartView;
 use crate::part::overlay_toast::OverlayToast;
 
-/// The one egui interface over the game, built on the main thread from platform events and sent to the renderer's UI
-/// overlay pass as meshes, the one overlay the view takes. It owns the egui context, the input on its way in, the
-/// work area's layout, the images screens show by URI, the loading view, the notice, the paused banner and the toast;
-/// everything else is lent to each build (`OverlayContent`). It holds no state of what holds input: the game says it on
-/// each event and build (`OverlayHolds`), and Escape asks the hold in front closed for its owner to close.
+/// Host of the one egui interface over the game, built on the main thread and drawn as the renderer's UI overlay.
+///
+/// It owns the egui context, input, layout, images, the loading view, the notice, the paused banner and the toast.
+/// Everything else is passed to each build (`OverlayContent`), and so are the holds on input (`OverlayHolds`), which
+/// the host never stores.
 pub struct OverlayHost {
   context: egui::Context,
   input: OverlayInput,
-  /// Last toast given, shown briefly while the drawer is shut.
+  /// Last toast, shown briefly while the drawer is shut.
   toast: Option<OverlayToast>,
   /// Last build's layout.
   work_area: OverlayWorkArea,
   started: Instant,
   images: OverlayImages,
-  /// Loading view image, let go when loading ends.
+  /// Image of the loading view, released when loading ends.
   loading_picture: Option<OverlayImageLease>,
-  /// What the last build copied, not yet taken.
+  /// Copy made by the last build, not yet taken.
   copied: Option<OverlayCopy>,
   /// Last left click on the view, not yet taken.
   view_click: Option<OverlayViewClick>,
@@ -47,8 +47,7 @@ pub struct OverlayHost {
 }
 
 impl OverlayHost {
-  /// Creates the host by `setup`, with no animations: a tool's interface shows what changed at once, with no fades
-  /// or slides to wait through.
+  /// Creates the host from `setup` with egui's animations off, so tools show changes at once.
   pub fn new(setup: OverlaySetup) -> Self {
     let context: egui::Context = egui::Context::default();
 
@@ -69,19 +68,21 @@ impl OverlayHost {
     }
   }
 
-  /// Handles a platform event in `view` under `holds`, as `OverlayTaken` says: kept while anything holds, Escape asking
-  /// the hold in front closed, else passed to the game. Modifiers are tracked whatever holds.
+  /// Handles a platform event in `view` under `holds` and returns what happened to it.
+  ///
+  /// An event is kept while anything holds input, Escape requests the front hold to close, and otherwise the event
+  /// passes to the game. Modifiers are always tracked.
   pub fn take(&mut self, event: &PlatformEvent, view: OverlayView, holds: OverlayHolds) -> OverlayTaken {
     self.input.take(event, view, holds)
   }
 
-  /// Takes the keyboard from every field, dropping its typing, as a drawer closing returns it to its line.
+  /// Takes the keyboard from the focused field, as when the drawer closes.
   pub fn stop_text_input(&mut self) {
     self.context.memory_mut(egui::Memory::stop_text_input);
   }
 
-  /// Shows `toast` from the next build, replacing any current one; let go while the drawer is open, since its log shows
-  /// the answer.
+  /// Shows `toast` from the next build, replacing the current one; an open drawer dismisses it, since its log shows the
+  /// answer.
   pub fn toast(&mut self, toast: OverlayToast) {
     self.toast = Some(toast);
   }
@@ -96,18 +97,19 @@ impl OverlayHost {
     self.build_times
   }
 
-  /// Returns the images screens show by URI, for the game to lease what its screens show.
+  /// Returns the images that screens show by URI, for the game to lease from.
   pub fn get_images(&self) -> &OverlayImages {
     &self.images
   }
 
-  /// Shows `image` behind the loading view, none when its pixels do not fill its size; let go once a frame is built
-  /// without loading.
+  /// Shows `image` behind the loading view until a frame is built without loading.
+  ///
+  /// An image whose pixels do not match its size shows nothing.
   pub fn set_loading_picture(&mut self, image: &OverlayImage) {
     self.loading_picture = self.images.lease("loading_picture", image);
   }
 
-  /// Takes whether a paste was asked, for the game to read the clipboard, as SDL keeps it, and call `paste`.
+  /// Takes the flag of a requested paste; the game then reads the clipboard and calls `paste`.
   pub fn take_paste_asked(&mut self) -> bool {
     self.input.take_paste_asked()
   }
@@ -117,12 +119,12 @@ impl OverlayHost {
     self.input.paste(text);
   }
 
-  /// Takes what the last build copied, for the game to write to the clipboard.
+  /// Takes the copy of the last build, for the game to write to the clipboard.
   pub fn take_copied(&mut self) -> Option<OverlayCopy> {
     self.copied.take()
   }
 
-  /// Takes the last left click on the view, for the game to pick there; `None` when every click hit the overlay.
+  /// Takes the last left click on the view, for the game to pick there; `None` when no click reached the view.
   pub fn take_view_click(&mut self) -> Option<OverlayViewClick> {
     self.view_click.take()
   }
@@ -132,11 +134,10 @@ impl OverlayHost {
     self.input.get_modifiers()
   }
 
-  /// Builds one frame of `build` with `content` lent, laid out from the top (`OverlayWorkArea`): the content's strips,
-  /// then its corners, its screens, the notice beside the top left corner, the paused banner centred on the screen,
-  /// the panels' room between, the content's front, and a toast at the bottom while the drawer is shut. While loading,
-  /// the loading view covers everything but the strips and the notice. A left click on the free work area is kept for
-  /// `take_view_click` while a picking hold is on and no load shows.
+  /// Builds one frame with `content`, laid out from the top (`OverlayWorkArea`).
+  ///
+  /// While loading, the loading view covers everything but the strips and the notice. A left click on the free work
+  /// area is kept for `take_view_click` while a picking hold is on and no level loads.
   pub fn build(&mut self, build: OverlayBuild<'_>, content: &mut dyn OverlayContent) -> OverlayFrame {
     let began: Instant = Instant::now();
     let OverlayBuild {
@@ -170,41 +171,39 @@ impl OverlayHost {
       );
     }
 
-    // The image is the loading view's alone: let go with it, its texture freed.
+    // Only the loading view shows this image, so its texture is freed with it.
     if loading.is_none() {
       self.loading_picture = None;
     }
 
-    // Gone in its time, as the game builds on a clock, input or none; and gone once the drawer shows the answer.
+    // An open drawer already shows the answer in its log.
     if holds.is_drawer || self.toast.as_ref().is_some_and(|toast| !toast.is_shown(Instant::now())) {
       self.toast = None;
     }
 
-    // With nothing holding, no field keeps the keyboard it can no longer be typed into.
+    // Without a hold, a field could keep the keyboard but receive no typing.
     if !holds.is_any() {
       self.stop_text_input();
     }
 
     let is_picking: bool = holds.is_picking();
-    // A click that closes a menu or a list is the popup's, not the view's: egui closes a popup on the click outside it
-    // and hands the click on to what lies under it.
+    // egui closes a popup on a click outside it and also passes the click to what lies beneath, so that click is not
+    // for the view.
     let is_popup_open: bool = egui::Popup::is_any_open(&self.context);
     let image: Option<&str> = self.loading_picture.as_ref().map(OverlayImageLease::get_uri);
     let toast: Option<&OverlayToast> = self.toast.as_ref();
     let mut view_click: Option<egui::Pos2> = None;
     let mut work_area: OverlayWorkArea = OverlayWorkArea::default();
     let output: egui::FullOutput = self.context.run_ui(input, |ui| {
-      // Painted first, so the strips show over it.
       match loading {
         Some(loading) => OverlayPartView::show_loading(ui, loading, image),
         None => content.show_back(ui),
       }
 
       content.show_top(ui);
-      // What the strips leave, the one work area everything below them takes.
       work_area.free = ui.available_rect_before_wrap();
 
-      // Over the load's view too: whoever sits at the machine is told from the start.
+      // Shown over the loading view too, so a user at the machine sees it from the start.
       if loading.is_some() {
         work_area.notice = notice.map(|notice| OverlayPartView::show_notice(ui, work_area.free, None, notice));
 
@@ -218,13 +217,13 @@ impl OverlayHost {
       work_area.notice =
         notice.map(|notice| OverlayPartView::show_notice(ui, work_area.free, corners.top_left, notice));
       work_area.pause = is_paused.then(|| OverlayPartView::show_pause(ui));
-      // The panels start under the lower of the top left corner and the notice, so they cover neither.
+      // Panels start under the lower of the top left corner and the notice.
       let top: f32 = [corners.top_left, work_area.notice]
         .into_iter()
         .flatten()
         .map(|shown| shown.bottom())
         .fold(work_area.free.top(), f32::max);
-      // A window too short for both corners leaves the panels no height, never a work area turned upside down.
+      // In a window too short for both corners the panels' room is empty rather than inverted.
       let bottom: f32 = corners
         .bottom_right
         .map_or(work_area.free.bottom(), |corner| corner.top())
@@ -265,8 +264,9 @@ impl OverlayHost {
     frame
   }
 
-  /// Returns where a left click landed on `free`, the area the strips leave, using egui's hit test. The area is one
-  /// widget beneath every window, block and popup, so clicks on those never count.
+  /// Returns the position of a left click on `free` that hit no window, block or popup.
+  ///
+  /// The area is a single widget beneath all of them, so egui's hit test excludes their clicks.
   fn find_view_click(ui: &mut egui::Ui, free: egui::Rect) -> Option<egui::Pos2> {
     let response: egui::Response = ui.interact(free, egui::Id::unique("overlay_view"), egui::Sense::click());
 
@@ -276,8 +276,7 @@ impl OverlayHost {
       .flatten()
   }
 
-  /// Keeps what the build copied from egui `commands`: the last copied text, else `OverlayCopy::Unselected` when a
-  /// copy was asked.
+  /// Keeps the last text copied in `commands`, or [`OverlayCopy::Unselected`] when a copy found no selection.
   fn take_copy(&mut self, commands: &[egui::OutputCommand]) {
     let copied: Option<String> = commands.iter().rev().find_map(|command| match command {
       egui::OutputCommand::CopyText(text) => Some(text.clone()),

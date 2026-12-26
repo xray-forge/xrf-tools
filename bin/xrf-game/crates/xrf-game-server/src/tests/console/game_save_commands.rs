@@ -1,6 +1,4 @@
-//! The save commands over a run's saves in a generated directory: a save, its frame made only once it was accepted, a
-//! listing, newest first, a deletion and a load's read, which waits for the server; and their refusal in a run that
-//! keeps none.
+//! Save commands over a generated saves directory, and their refusals.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -23,12 +21,10 @@ use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
 use crate::tests::fixtures::ServerConsole;
 
-/// Returns the saves `played` keeps.
 fn saves(played: &ServerConsole) -> &GameServerSaves {
   played.server.saves.as_ref().expect("the run keeps saves")
 }
 
-/// Returns the directory of the saves `played` keeps.
 fn directory(played: &ServerConsole) -> PathBuf {
   saves(played).get_store().get_directory().to_path_buf()
 }
@@ -61,7 +57,7 @@ fn lists_the_saves_newest_first_and_deletes_one_by_its_name_whatever_the_case() 
     wait_line(&mut played.ask("saves delete first light")),
     ConsoleAnswer::fail("No save was deleted: there is no save named 'first light'")
   );
-  // Each deletion, done or not, tells a listing shown that it may be stale.
+  // Failed deletions count too, as a shown listing may be stale.
   assert_eq!(saves(&played).get_revision(), 2);
 }
 
@@ -91,7 +87,7 @@ fn reads_a_loads_save_for_the_server_and_answers_one_missing_at_once() {
   assert_eq!(read.read.file.header.origin.spawn, "all");
   assert!(played.take_effects().is_empty(), "a load asks play for nothing");
 
-  // Answered as the server does once the save is in place.
+  // The server answers this way once the save is restored.
   read
     .reply
     .send(Ok(GameLoadOutcome::Loaded(GameSaveLoadReport {
@@ -127,7 +123,6 @@ fn refuses_listing_deleting_and_loading_in_a_run_that_keeps_no_saves() {
   }
 }
 
-/// Runs `save` over `played`, the game played or not as `is_played` says, its thumbnail made by `frame`.
 fn save(played: &mut ServerConsole, is_played: bool, frame: GameSaveFrame) -> ConsoleReply {
   let ServerConsole {
     registry,
@@ -143,7 +138,6 @@ fn save(played: &mut ServerConsole, is_played: bool, frame: GameSaveFrame) -> Co
   registry.execute(&mut line, "save")
 }
 
-/// Returns a frame that marks `called` when made, answering no thumbnail.
 fn marking(called: &Arc<AtomicBool>) -> GameSaveFrame {
   let called: Arc<AtomicBool> = Arc::clone(called);
 
@@ -159,8 +153,7 @@ fn makes_the_frame_of_an_accepted_save_alone() {
   let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
   let called: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
 
-  // No save is written, nor its frame made, in a run that keeps no saves, while no game is played, or while another
-  // save is being written.
+  // Refused without a saves directory, without a game, and while another save is written; the frame is never made.
   assert_eq!(
     wait_line(&mut save(&mut played, true, marking(&called))),
     ConsoleAnswer::fail(format!("The game was not saved: {}", GameServerLine::NO_SAVES))
@@ -168,7 +161,7 @@ fn makes_the_frame_of_an_accepted_save_alone() {
 
   played.server = played.server.with_saves("server-save");
 
-  // The first save's frame is made, and holds the save as written until let go.
+  // The first save waits in its frame, so it still counts as being written.
   let (made, is_made): (Sender<()>, Receiver<()>) = mpsc::channel();
   let (release, is_released): (Sender<()>, Receiver<()>) = mpsc::channel();
   let mut first: ConsoleReply = save(

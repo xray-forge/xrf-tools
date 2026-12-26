@@ -16,7 +16,7 @@ use crate::weapon::ammo_import::AmmoImport;
 use crate::weapon::weapon_hud_import::WeaponHudImport;
 use crate::weapon::weapon_import::WeaponImport;
 
-/// The definition files a tree's X-Ray configs give, with what they do not carry over.
+/// Definition files made from a tree's X-Ray configs, with notes on the parts left out.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct DefinitionImport {
   pub files: Vec<DefinitionImportFile>,
@@ -24,12 +24,11 @@ pub struct DefinitionImport {
 }
 
 impl DefinitionImport {
-  /// Reads the definitions of `system`, the resolved `system.ltx`. A kind of thing it has none of gives no file.
+  /// Reads the definitions of `system`, the resolved `system.ltx`. A kind without definitions gives no file.
   ///
   /// # Errors
   ///
-  /// Returns an error when the game would not take a value, telling every such value, or when one would not read back
-  /// from its file as it is.
+  /// Returns an error listing every value the game would refuse, or when a file's text cannot be formatted.
   pub fn read(system: &Ltx) -> XrfResult<Self> {
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
     let items: ObjectSections<'_> = ObjectSections::read(system, AlifeClass::is_inventory_item, &mut notes);
@@ -68,8 +67,8 @@ impl DefinitionImport {
   ///
   /// # Errors
   ///
-  /// Returns an already-exists error, with nothing written, when a file is there and `is_forced` is not set; an IO
-  /// error when one cannot be written.
+  /// Returns an already-exists error, with nothing written, when a file exists and `is_forced` is not set, or an IO
+  /// error when a file cannot be written.
   pub fn write(&self, directory: &Path, is_forced: bool) -> XrfResult {
     WrittenFiles::new(directory)
       .with_files(self.files.iter().map(|file| file.path.as_str()))

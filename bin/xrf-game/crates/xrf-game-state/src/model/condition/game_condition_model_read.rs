@@ -9,8 +9,9 @@ use crate::model::game_model_key::GameModelKey;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
-/// Subscribed read of the player's condition for the HUD's bars; `None` while the player is no creature. Keyed by the
-/// creatures table and the player's stamina, attribute, wound and effect rows.
+/// Subscribed read of the player's condition; `None` while the player is not a creature.
+///
+/// Keyed by the creatures table and the player's stamina, attribute, wound and effect rows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct GameConditionModelRead;
 

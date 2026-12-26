@@ -4,29 +4,29 @@ use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
 use crate::panel::settings::devtools_setting_choice::DevtoolsSettingChoice;
 use crate::panel::settings::devtools_setting_reference::DevtoolsSettingReference;
 
-/// Game setting as the graphics and audio panels show and edit it: its dotted path as the console writes it
-/// (`view.shadows.resolution`), its typed value, and what its schema says it takes.
+/// Game setting that a panel shows and edits: its dotted path as the console writes it (`view.shadows.resolution`), its
+/// typed value, and its schema.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DevtoolsSetting {
   pub path: String,
-  /// Its value, or `None` while unset, which only one its schema says may be unset is.
+  /// Current value; `None` while unset, which only some schemas allow.
   pub value: Option<SettingValue>,
-  /// What it resets to.
+  /// Value a reset returns to.
   pub reference: DevtoolsSettingReference,
-  /// What its schema says it takes, drawn as a switch, slider, list or value per entry.
+  /// Schema of the accepted values, which selects the control.
   pub field: SettingField,
-  /// The words a choice or a supplied choice takes, each with its label, as the host lists them: empty for any other
-  /// kind, and for a supplied choice whose host lists none, which shows its value as text.
+  /// Words that a choice or a supplied choice accepts, with their labels. Empty for any other kind, and for a supplied
+  /// choice whose words the game has not listed, which shows as text.
   pub choices: Vec<DevtoolsSettingChoice>,
 }
 
 impl DevtoolsSetting {
-  /// Returns whether it holds another value than the one it resets to.
+  /// Returns whether the value differs from the one a reset returns to.
   pub(crate) fn is_changed(&self) -> bool {
     self.value != self.reference.value
   }
 
-  /// Returns the number it holds; `None` for one unset or of another kind.
+  /// Returns the number held; `None` when unset or of another kind.
   pub(crate) fn get_number(&self) -> Option<f32> {
     match self.value {
       Some(SettingValue::Whole(value)) => Some(value as f32),
@@ -35,12 +35,12 @@ impl DevtoolsSetting {
     }
   }
 
-  /// Returns the text it shows.
+  /// Formats the current value as shown.
   pub(crate) fn format_shown(&self) -> String {
     self.format_value(self.value.as_ref())
   }
 
-  /// Returns `value` as it shows one: a choice by its label, or its none word for `None`.
+  /// Formats `value` as this setting shows it: a choice by its label, and `None` by the none word.
   pub(crate) fn format_value(&self, value: Option<&SettingValue>) -> String {
     match value {
       None => self.field.none.clone().unwrap_or_default(),
@@ -56,7 +56,7 @@ impl DevtoolsSetting {
     }
   }
 
-  /// Creates the change setting it to `value`.
+  /// Creates the change to `value`.
   pub(crate) fn create_change(&self, value: SettingValue) -> DevtoolsSettingChange {
     DevtoolsSettingChange {
       path: self.path.clone(),
@@ -64,7 +64,7 @@ impl DevtoolsSetting {
     }
   }
 
-  /// Creates the change unsetting it, as only one its schema says may be unset takes.
+  /// Creates the change that unsets the setting, for a schema that allows it.
   pub(crate) fn create_unset(&self) -> DevtoolsSettingChange {
     DevtoolsSettingChange {
       path: self.path.clone(),
@@ -72,7 +72,7 @@ impl DevtoolsSetting {
     }
   }
 
-  /// Creates the change setting it back to its reference's value, which may be unset.
+  /// Creates the change back to the reference's value, which may be unset.
   pub(crate) fn create_reset(&self) -> DevtoolsSettingChange {
     DevtoolsSettingChange {
       path: self.path.clone(),

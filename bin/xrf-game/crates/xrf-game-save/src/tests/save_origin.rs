@@ -9,7 +9,6 @@ fn finds_no_difference_from_the_same_origin_and_proves_it() {
   assert!(origin.is_provable_by(&origin));
 }
 
-/// Each difference is listed, in the order a warning shows them, and none is provable.
 #[test]
 fn lists_every_difference_in_order() {
   let saved: SaveOrigin = sample::origin();
@@ -35,7 +34,6 @@ fn lists_every_difference_in_order() {
   assert!(!saved.is_provable_by(&current));
 }
 
-/// A key space the game no longer has loses every key; one the game added is no difference to the save.
 #[test]
 fn counts_a_key_space_the_game_lost_and_ignores_one_it_added() {
   let saved: SaveOrigin = sample::origin();
@@ -71,7 +69,6 @@ fn lists_a_few_missing_keys_and_counts_the_rest() {
   );
 }
 
-/// A dirty build loads with no difference listed but proves nothing, as two of one commit may differ.
 #[test]
 fn proves_nothing_from_a_dirty_build() {
   let saved: SaveOrigin = sample::origin();

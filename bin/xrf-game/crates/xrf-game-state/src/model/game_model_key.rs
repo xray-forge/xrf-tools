@@ -1,12 +1,11 @@
-/// What a subscribed model of the state is built from: the stamps of the registry tables it reads, the values it reads
-/// straight from a table or row that changes far more often than they do (an item in hand, a carry boost), as bits,
-/// and the change ticks of the store rows it reads, a row absent `None`, each in its read's order; and whether any of
-/// those rows changed at or after the game tick the key was found at.
+/// Key of a subscribed model: the table stamps, the direct values (as bits) and the store row ticks it is built from,
+/// each in read order.
 ///
-/// A row changed since the last build has a tick at or after that build's game tick, and the game tick moves within a
-/// step, so a write before game time steps and one after it in the step before can share a tick. Equal ticks alone
-/// would miss the second; with `is_fresh` they cannot: a row standing at the tick of one key stands before the next
-/// key's, which a step always moves on, so the flag turns, and any later write moves the tick itself.
+/// Values are read directly where their row changes far more often than they do. An absent row is `None`.
+///
+/// `is_fresh` tells whether a row changed at or after the tick of the key. Two writes around the game time step can
+/// share a tick, and equal ticks alone would miss the second. The flag turns off at the next key when nothing more is
+/// written, and a later write changes the tick, so the keys differ either way.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameModelKey {
   stamps: Vec<u64>,
@@ -16,8 +15,8 @@ pub struct GameModelKey {
 }
 
 impl GameModelKey {
-  /// The key of tables stamped `stamps` and rows changed at `rows`, found at game tick `tick`, with no value read
-  /// straight.
+  /// Creates the key of tables stamped `stamps` and rows changed at `rows`, found at game tick `tick`, without direct
+  /// values.
   pub(crate) fn new(stamps: Vec<u64>, rows: Vec<Option<u64>>, tick: u64) -> Self {
     let is_fresh: bool = rows.iter().flatten().any(|changed| *changed >= tick);
 
@@ -29,7 +28,7 @@ impl GameModelKey {
     }
   }
 
-  /// The key with `values` read straight.
+  /// Returns the key with the direct `values`.
   pub(crate) fn with_values(self, values: Vec<u64>) -> Self {
     Self { values, ..self }
   }

@@ -3,9 +3,9 @@ use xrf_game_presentation::GameMainTimes;
 
 use crate::timing::game_tick_span_reading::GameTickSpanReading;
 
-/// Main thread costs as agents read them in status `main`, from `GameMainTimes`: iteration (without the event wait) and
-/// parts, and overlay build and parts, in microseconds over the last second with rates per second. Unknown
-/// figures are null; spans are always listed.
+/// Main thread costs as agents read them in the status field `main`, in microseconds over the last second.
+///
+/// The iteration excludes the event wait. Unknown figures are null; spans are always listed.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameMainTimesReading {
@@ -20,7 +20,7 @@ pub(crate) struct GameMainTimesReading {
 }
 
 impl GameMainTimesReading {
-  /// Creates the reading of `times`, as the readouts show them.
+  /// Creates the reading of `times`.
   pub(crate) fn of(times: &GameMainTimes) -> Self {
     Self {
       wakeups_per_s: times.get_wakeups_per_second(),

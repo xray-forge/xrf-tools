@@ -31,10 +31,10 @@ impl GameState {
     )
   }
 
-  /// Puts each of the tick's `hits` to the before-hit guard of its target's class, in order, as the engine asks before
-  /// `ApplyScriptHit`: a guard may rewrite its hit and refuses it by returning false. The hits are listed before the
-  /// world opens, so a guard runs with `&mut` access and no copy of them; with every guard at its default the world
-  /// never opens. Returns the hits kept, as their guards left them.
+  /// Runs the before-hit guard of each hit's target class over `hits`, in order, and returns the hits kept, as the
+  /// guards left them.
+  ///
+  /// With every guard at its default the world never opens to scripts.
   pub(crate) fn guard_hits(&mut self, hits: Vec<Hit>, tick: u64) -> Vec<Hit> {
     if self.hooks.before_hit.is_default() {
       return hits;
@@ -67,9 +67,10 @@ impl GameState {
     kept
   }
 
-  /// Tells the movement listeners each jump and landing of the actor in the tick's movement events, in order, as
-  /// the engine calls `CActor_on_jump` and `CActor_on_land` from the actor's movement. The events are read from their
-  /// channel beside the open world, with no copy; with every listener at its default the world never opens.
+  /// Calls the movement listeners for each jump and landing of the actor this tick, in order (`CActor_on_jump`,
+  /// `CActor_on_land`).
+  ///
+  /// With every listener at its default the world never opens to scripts.
   pub(crate) fn tell_movement(&mut self, tick: u64) {
     if self.hooks.movement.is_default() {
       return;
@@ -104,8 +105,7 @@ impl GameState {
     api.close();
   }
 
-  /// Fires the hit callback on each creature the tick's damages struck and the death callback on each of its deaths,
-  /// in order, after health took the tick's hits.
+  /// Fires the hit callback for each of the tick's damages, then the death callback for each of its deaths.
   pub(crate) fn fire_health_callbacks(&mut self, tick: u64) {
     if !self.has_script_callbacks() {
       return;
@@ -131,8 +131,8 @@ impl GameState {
     self.fire_callbacks(events, tick);
   }
 
-  /// Fires the weapon fired callback on each holder whose weapon fired in the tick's weapon events, with the rounds
-  /// left after the step, and the weapon jammed callback after each shot that jammed, in order.
+  /// Fires the weapon fired callback for each shot of the tick, with the rounds left after the step, and the weapon
+  /// jammed callback after a shot that jammed.
   pub(crate) fn fire_weapon_callbacks(&mut self, tick: u64) {
     if !self.has_script_callbacks() {
       return;
@@ -168,8 +168,8 @@ impl GameState {
     self.fire_callbacks(fired, tick);
   }
 
-  /// Runs every bound online object's binder update over the tick's `step`, in id order, as the script update phase:
-  /// the update of the class its row names, none for a class no script defines. With no object bound it does nothing.
+  /// Runs the binder update of every bound online object over the tick's `step`, in id order; an object whose class no
+  /// script defines is skipped.
   pub(crate) fn step_script_update(&mut self, step: Duration, tick: u64) {
     let binders: &Store<ScriptBinder, Persistent> = &self.world.stores.scripts.binders;
 
@@ -177,7 +177,7 @@ impl GameState {
       return;
     }
 
-    // Listed before the world opens, so an object a binder binds updates from the next tick.
+    // Listed before the world opens, so an object bound by a binder updates from the next tick.
     let updates: Vec<(ObjectId, Arc<BinderUpdate>)> = binders
       .iter()
       .filter(|(object, _)| self.world.objects.is_online(*object))
@@ -193,8 +193,8 @@ impl GameState {
     api.close();
   }
 
-  /// Warns, in one line, of the binder classes bound objects name and no script defines, as a save from a game with
-  /// other scripts may: their objects keep their rows and are not updated.
+  /// Warns once of all binder classes that bound objects name and no script defines, as in a save from a game with
+  /// other scripts. Those objects keep their rows and are not updated.
   pub(crate) fn warn_unknown_binders(&self) {
     let unknown: BTreeSet<&str> = self
       .world
@@ -211,7 +211,7 @@ impl GameState {
     }
   }
 
-  /// Fires each of `events` on its object in order, the world open to scripts until the last returns.
+  /// Fires each of `events` on its object, in order, in one yield.
   fn fire_callbacks(&mut self, events: Vec<(ObjectId, ScriptEvent)>, tick: u64) {
     if events.is_empty() {
       return;
@@ -226,7 +226,7 @@ impl GameState {
     api.close();
   }
 
-  /// Returns whether any callback is set, on an object or for every object.
+  /// Returns whether any callback is set, on an object or globally.
   fn has_script_callbacks(&self) -> bool {
     !self.script_callbacks.is_empty() || self.hooks.has_callbacks()
   }

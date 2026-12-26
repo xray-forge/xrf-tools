@@ -1,29 +1,31 @@
 use crate::teleport::teleport_kind::TeleportKind;
 
-/// Why the registry places an object without a path (`ObjectRegistry::teleport_to`), which decides the teleport's kind.
-/// A load and a free camera's jump never pass through the registry and are cuts wherever they are told.
+/// Reason the registry places an object without a path, which decides the kind of the teleport.
+///
+/// A load and a free camera's jump do not pass through the registry; both are cuts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TeleportCause {
-  /// A creature's camera stood elsewhere by a command, as the console's `camera pose` does.
+  /// Creature placed by a command, such as the console's `camera pose`.
   Pose,
-  /// A walker fallen out of the level stood back where it last stood on ground.
+  /// Walker that fell out of the level, returned to its last ground.
   Recovery,
-  /// An object created at its place, as a squad is put on the point its members ring.
+  /// Object created at its place, such as a squad.
   Spawn,
-  /// An item let go by its holder at the holder's feet.
+  /// Item dropped at its holder's feet.
   Drop,
-  /// The player put on the level it plays: a new game's start or a level entered.
+  /// Player placed on the level by a new game or a level change.
   LevelStart,
 }
 
 impl TeleportCause {
-  /// Distance in metres under which a pose or a recovery is a snap: what is drawn around the object still holds where
-  /// it lands. It matches the renderer's own guess of a cut, a camera moved over 10 m in a frame.
+  /// Distance in metres within which a pose or a recovery is a snap. The renderer uses the same limit to guess a cut
+  /// from a camera's move in one frame.
   pub const SNAP_RANGE: f32 = 10.0;
 
-  /// Returns the kind of a teleport for this cause across `distance` metres: a pose or a recovery is a snap within
-  /// `SNAP_RANGE` and a cut past it, a spawn and a level start are always cuts, and a drop, which only lets an item go
-  /// at its holder's feet, is always a snap.
+  /// Returns the kind of a teleport for this cause across `distance` metres.
+  ///
+  /// A pose or a recovery is a snap under [`Self::SNAP_RANGE`] and a cut from it on. A spawn and a level start are
+  /// always cuts, and a drop is always a snap.
   pub fn get_kind(self, distance: f32) -> TeleportKind {
     match self {
       Self::Pose | Self::Recovery if distance < Self::SNAP_RANGE => TeleportKind::Snap,

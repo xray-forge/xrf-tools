@@ -2,22 +2,21 @@ use xrf_error::XrfResult;
 use xrf_math::glam::Vec3;
 use xrf_physics::{CharacterControllerSettings, PhysicsWorld};
 
-/// The path of a jump from one place to another, falling freely (Unreal `SuggestProjectileVelocity_CustomArc`).
-/// xray16: `CPHMovementControl::Jump`.
+/// Free-fall arc of a jump from one place to another (`CPHMovementControl::Jump`).
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct JumpArc {
   from: Vec3,
-  /// Velocity in m/s it leaves the ground at.
+  /// Velocity in m/s at the start.
   pub(crate) velocity: Vec3,
-  /// Seconds until it comes down.
+  /// Seconds until the arc comes down.
   pub(crate) seconds: f32,
 }
 
 impl JumpArc {
-  /// Most seconds of the jump between two places the body is tried at.
+  /// Longest time in seconds between two checked places of the arc.
   const CHECK_INTERVAL: f32 = 0.1;
 
-  /// Creates the arc from `from` that comes down on `to`, rising `rise` metres over the higher of the two.
+  /// Creates the arc from `from` down onto `to`, rising `rise` metres over the higher of the two.
   pub(crate) fn over(from: Vec3, to: Vec3, rise: f32) -> Self {
     let gravity: f32 = -PhysicsWorld::GRAVITY.y;
     let top: f32 = from.y.max(to.y) + rise;
@@ -31,7 +30,7 @@ impl JumpArc {
     }
   }
 
-  /// Creates the arc from `from` that comes to `to` in `seconds`.
+  /// Creates the arc from `from` that reaches `to` in `seconds`.
   pub(crate) fn within(from: Vec3, to: Vec3, seconds: f32) -> Self {
     Self {
       from,
@@ -40,13 +39,14 @@ impl JumpArc {
     }
   }
 
-  /// Returns the seconds the slowest jump that covers `way` takes (`CPHMovementControl::JumpMinVelTime`).
+  /// Returns the duration in seconds of the slowest jump that covers `way` (`CPHMovementControl::JumpMinVelTime`).
   pub(crate) fn find_slowest_seconds(way: Vec3) -> f32 {
     (2.0 * way.length() / -PhysicsWorld::GRAVITY.y).sqrt()
   }
 
-  /// Whether `character` meets nothing along the arc until its feet are where `is_arrived` holds, tried at places less
-  /// than its width apart.
+  /// Returns whether `character` hits nothing along the arc until `is_arrived` holds for its feet and time.
+  ///
+  /// Checked places are at most the character's width apart.
   ///
   /// # Errors
   ///
@@ -77,7 +77,7 @@ impl JumpArc {
     Ok(true)
   }
 
-  /// Returns where the feet are `seconds` after the jump.
+  /// Returns the feet `seconds` after the start.
   pub(crate) fn find_feet(&self, seconds: f32) -> Vec3 {
     self.from + (self.velocity + PhysicsWorld::GRAVITY * (seconds / 2.0)) * seconds
   }

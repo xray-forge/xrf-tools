@@ -6,7 +6,6 @@ use crate::state::weapon_state::WeaponState;
 use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE};
 use crate::tests::scene::Scene;
 
-/// A scene whose actor holds the rifle drawn with `rounds` of its first ammo.
 fn drawn_rifle(rounds: u16) -> (Scene, ObjectId) {
   let mut scene: Scene = Scene::new();
   let rifle: ObjectId = scene.give(RIFLE);
@@ -147,7 +146,6 @@ fn a_full_magazine_or_no_box_of_its_type_does_not_reload() {
   assert_eq!(other.get_rounds(rifle), 12);
 }
 
-/// Makes the actor a holder whose trader row loads from nothing, as a stalker's does, at `health`.
 fn make_unlimited(scene: &mut Scene, health: f32) {
   let player: ObjectId = scene.player;
 
@@ -176,7 +174,7 @@ fn an_unlimited_holder_reloads_full_from_nothing_and_its_box_takes_back_what_was
 
   assert_eq!(scene.get_hand().state, WeaponState::Idle);
   assert_eq!(scene.get_rounds(rifle), 30);
-  // The box fills with what was loaded, the rest gone rather than boxed, as `UnloadMagazine` spawns none.
+  // The box fills with the unloaded rounds. The rest is lost rather than boxed, as `UnloadMagazine` creates no box.
   assert_eq!(scene.list_boxes(FMJ), [30]);
 
   let (mut empty, rifle) = drawn_rifle(0);

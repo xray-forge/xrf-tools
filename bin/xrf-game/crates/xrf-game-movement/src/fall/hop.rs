@@ -6,26 +6,27 @@ use crate::fall::jump_arc::JumpArc;
 use crate::floor::nav_floor::NavFloor;
 use crate::floor::nav_floor_location::NavFloorLocation;
 
-/// The small jump a creature gets back to the AI map with from what the map does not cover: a crate, a railing, another
-/// creature.
+/// Small jump back to the AI map from something it does not cover: a crate, a railing or another creature.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Hop;
 
 impl Hop {
-  /// Most hops tried before a creature is put on the floor nearest it.
+  /// Most hops tried before a creature is put on the nearest floor.
   pub(crate) const MOST: u32 = 3;
 
-  /// Metres beside the creature within which the floor is looked for.
+  /// Metres beside the creature within which floor is searched.
   const REACH: f32 = 2.5;
 
-  /// Metres it rises over where it stands.
+  /// Metres the hop rises over the higher of its two ends.
   const RISE: f32 = 0.3;
 
-  /// Metres the ground may lie over or under the map's floor and still be it.
+  /// Most metres between the ground and the map's floor for them to count as the same.
   const FLOOR_TOLERANCE: f32 = 0.3;
 
-  /// Returns the velocity in m/s with which `character`, standing at `feet` on its hop number `attempt` from 0, jumps
-  /// to the nearest floor it gets to freely, passing over one for each attempt before; `None` where there is none.
+  /// Returns the launch velocity in m/s of `character`'s hop from `feet` to the nearest floor it can reach freely, or
+  /// `None` without one.
+  ///
+  /// `attempt` counts from 0 and skips that many of the nearest reachable floors.
   ///
   /// # Errors
   ///
@@ -42,7 +43,7 @@ impl Hop {
     for NavFloorLocation { position, .. } in floor.find_below(feet, Self::REACH) {
       let arc: JumpArc = JumpArc::over(feet, position, Self::RISE);
 
-      // It is about to land once it comes down close over the floor.
+      // The hop is about to land once it comes down close over the floor.
       let is_landing = |feet: Vec3, seconds: f32| {
         arc.velocity.y + PhysicsWorld::GRAVITY.y * seconds < 0.0 && feet.y < position.y + Self::FLOOR_TOLERANCE
       };
@@ -61,7 +62,8 @@ impl Hop {
     Ok(None)
   }
 
-  /// Whether the first ground under the height of `feet` over `to` is the map's floor there, not something on it.
+  /// Returns whether the first ground under the height of `feet` over `to` is the map's floor, not something standing
+  /// on it.
   fn is_floor_bare(physics: &PhysicsWorld, feet: Vec3, to: Vec3) -> XrfResult<bool> {
     let over: f32 = (feet.y - to.y).max(0.0) + Self::RISE;
     let ground: Option<f32> = physics.find_ground(to + Vec3::Y * over, over + Self::FLOOR_TOLERANCE)?;

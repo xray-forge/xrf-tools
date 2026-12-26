@@ -44,8 +44,7 @@ fn names_each_panel_as_the_console_opens_it() {
   assert_eq!(DevtoolsPanelKind::Falls.get_title(), "Creature falls");
 }
 
-/// Counts the vertices `layer` builds over the view with `graphics` open, or no panel, building twice because egui lays
-/// out new windows unseen at first.
+/// Builds twice, since egui lays out new windows unseen at first.
 fn count_vertices(layer: &mut DevtoolsLayer, graphics: Option<&mut DevtoolsGraphicsPanel>) -> usize {
   let panels: Vec<&mut dyn DevtoolsPanel> = graphics
     .map(|panel| panel as &mut dyn DevtoolsPanel)
@@ -90,8 +89,8 @@ fn draws_a_lent_panel_and_what_its_open_sections_show_and_nothing_once_no_longer
 
   let reported: usize = count_vertices(&mut layer, Some(&mut graphics));
 
-  // Its headers alone are still a window; the strip's bars and lines add to it, and the phases' rows in place of the
-  // line saying none came; no longer lent, it is gone.
+  // Headers alone still paint a window. The strip's bars and lines add to it, and so do the phases' rows. A panel no
+  // longer lent is gone.
   assert!(empty > shut, "{empty} over {shut}");
   assert!(stripped > empty, "{stripped} over {empty}");
   assert!(reported > stripped, "{reported} over {stripped}");
@@ -105,7 +104,6 @@ fn draws_a_lent_panel_and_what_its_open_sections_show_and_nothing_once_no_longer
 /// Panel area below a drawer.
 const FREE: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 200.0), egui::pos2(1600.0, 900.0));
 
-/// Panel sized exactly as told, for tests.
 struct SizedPanel {
   kind: DevtoolsPanelKind,
   width: f32,
@@ -124,7 +122,6 @@ impl DevtoolsPanel for SizedPanel {
   }
 }
 
-/// One 300-point panel per kind with the panel windows in their own context.
 struct Room {
   context: egui::Context,
   windows: DevtoolsPanels,
@@ -157,7 +154,6 @@ impl Room {
       .expect("a view of each kind")
   }
 
-  /// Builds one frame with `open` and `events`.
   fn build(&mut self, open: &[DevtoolsPanelKind], events: Vec<egui::Event>) {
     let Self {
       context,
@@ -180,8 +176,7 @@ impl Room {
     output.textures_delta.clear();
   }
 
-  /// Builds a few frames with `open`, letting egui lay out new windows and move neighbours of widened ones, and returns
-  /// each window's rect in `open` order.
+  /// Builds several times, since egui lays out new windows unseen and then moves the neighbours of widened ones.
   fn place(&mut self, open: &[DevtoolsPanelKind]) -> Vec<egui::Rect> {
     for _ in 0..4 {
       self.build(open, Vec::new());
@@ -197,7 +192,6 @@ impl Room {
       .expect("the window was laid out")
   }
 
-  /// Drags `kind`'s window title by `by` points, a frame per step, with `open` lent.
   fn drag(&mut self, open: &[DevtoolsPanelKind], kind: DevtoolsPanelKind, by: egui::Vec2) {
     let title: egui::Pos2 = self.find_rect(kind).left_top() + egui::vec2(40.0, 10.0);
     let button = |pos: egui::Pos2, pressed: bool| egui::Event::PointerButton {
@@ -214,8 +208,6 @@ impl Room {
   }
 }
 
-/// Asserts `rects`, in row order, run leftwards from the panel area's right edge with margins, share a top, stay inside
-/// the panel area and never overlap.
 fn assert_row(free: egui::Rect, rects: &[egui::Rect]) {
   assert!(
     (rects[0].right() - (free.right() - 8.0)).abs() < 1.0,
@@ -295,7 +287,7 @@ fn stands_panels_in_the_order_they_were_opened_the_first_rightmost() {
 
   assert_row(FREE, &room.place(&[Weather, Alife, Graphics]));
 
-  // Opened in one build, they join in their kinds' order.
+  // Panels opened in one build join in the order of their kinds.
   let mut room: Room = Room::new(FREE);
 
   assert_row(FREE, &room.place(&[Graphics, Alife, Weather]));
@@ -342,7 +334,7 @@ fn keeps_a_panel_as_wide_as_it_has_been_until_it_is_shut() {
   );
   assert_row(FREE, &narrowed);
 
-  // Shut and opened again, it is as wide as its content now.
+  // Closed and opened again, it takes the width of its content now.
   room.place(&[Alife]);
 
   let reopened: Vec<egui::Rect> = room.place(&[Alife, Graphics]);
@@ -365,7 +357,7 @@ fn rejoins_a_panel_shut_and_opened_again_at_the_rows_left_end_covering_none() {
   room.place(&[Graphics, Alife]);
   room.place(&[Graphics, Alife, Weather]);
 
-  // A-Life shut, the row closes up; opened again, it stands leftmost.
+  // The row closes up when A-Life closes; opened again, A-Life is leftmost.
   assert_row(FREE, &room.place(&[Graphics, Weather]));
   assert_row(FREE, &room.place(&[Graphics, Weather, Alife]));
 }
@@ -394,7 +386,7 @@ fn floats_a_dragged_panel_where_it_was_left_until_shut_the_row_closing_up() {
   assert_eq!(floating, dropped, "left where it was dropped, not put back in the row");
   assert_row(FREE, &[room.find_rect(Alife)]);
 
-  // Shut and opened again, it rejoins the row at its left end.
+  // Closed and opened again, it joins the row at its left end.
   room.place(&[Alife]);
   assert_row(FREE, &room.place(&[Alife, Graphics]));
 }
@@ -403,7 +395,7 @@ fn floats_a_dragged_panel_where_it_was_left_until_shut_the_row_closing_up() {
 fn holds_the_widest_panels_to_a_share_of_a_narrow_room_covering_none() {
   use DevtoolsPanelKind::Weather;
 
-  // Room for four windows as narrow as their titles, not for three 620 points wide beside a narrow one.
+  // Four windows as narrow as their titles fit, but not three 620 points wide beside a narrow one.
   let narrow: egui::Rect = egui::Rect::from_min_max(egui::pos2(0.0, 200.0), egui::pos2(1500.0, 900.0));
   let mut room: Room = Room::new(narrow);
 
@@ -423,7 +415,7 @@ fn holds_the_widest_panels_to_a_share_of_a_narrow_room_covering_none() {
   let rects: Vec<egui::Rect> = room.place(&open);
   let mut row: Vec<egui::Rect> = rects.clone();
 
-  // In the row's order: the kinds', as they opened in one build.
+  // Listed in row order, which is the order of kinds, since all opened in one build.
   row.sort_by(|left, right| right.right().total_cmp(&left.right()));
 
   assert_row(narrow, &row);

@@ -120,8 +120,7 @@ fn reads_the_availability_each_declaration_states() {
   );
 }
 
-/// A line every run holds is built only for a `Release` declaration: `create_release_line` is the line `create_line`
-/// writes, and a `Development` one (`Pose`) has none, which the compiler refuses.
+/// `Pose` is a `Development` command, so `create_release_line` does not compile for it.
 #[test]
 fn builds_a_release_line_as_its_line() {
   let arguments: EchoArguments = EchoArguments {

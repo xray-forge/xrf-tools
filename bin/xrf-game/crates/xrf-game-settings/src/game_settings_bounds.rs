@@ -3,9 +3,9 @@ use xrf_renderer_contract::{RenderFrameRate, RenderSettings, RenderViewOptions, 
 use crate::game_settings::GameSettings;
 
 impl GameSettings {
-  /// Returns the renderer settings the game draws with: these, a frame rate with no limit (none or zero) limited to
-  /// `RenderFrameRate::MOST` with or without vsync, so a light scene or the menu never spends the GPU on thousands of
-  /// frames a second. A limit set is held beneath it by the settings' bounds.
+  /// Returns the renderer settings the game draws with, limiting an unlimited frame rate to `RenderFrameRate::MOST`.
+  ///
+  /// The limit applies with or without vsync, so a light scene or the menu never draws thousands of frames a second.
   pub fn get_render_settings(&self) -> RenderSettings {
     let frame_rate: RenderFrameRate = self.render.frame_rate;
     let limit: u32 = frame_rate
@@ -22,7 +22,7 @@ impl GameSettings {
     }
   }
 
-  /// Returns the view options from these features and upscaling, with renderer defaults for the rest.
+  /// Returns the view options of these features and upscaling, with renderer defaults for the rest.
   pub fn get_view_options(&self) -> RenderViewOptions {
     RenderViewOptions {
       features: self.view.clone(),

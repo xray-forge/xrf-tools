@@ -1,10 +1,9 @@
-//! What a tick of the whole game costs with a crowd on it: walking about, packed together, in the air, and thrown to
-//! the ground limp, over a map made here as large as several shipped levels together.
+//! Times a tick of the whole game with a crowd walking, packed together, launched into the air and knocked down, on a
+//! generated map as large as several shipped levels.
 //!
-//! What each system took is told beside the tick. The creatures have no motions, since a tick poses only those shot at
-//! or down. Ticks run back to back, not a hundredth of a second apart as the game's do: beside a thread as busy as one
-//! that renders, a tick waited for costs about the same, while on a machine otherwise idle it costs several times as
-//! much, the processor having clocked down, which says nothing of a game that needs the time.
+//! Each system's time is printed beside the tick. The creatures have no motions, since a tick poses only those shot at
+//! or down. Ticks run back to back rather than at the game's rate: on an otherwise idle machine a tick waited for costs
+//! several times as much, because the processor clocks down.
 
 #![expect(
   clippy::print_stderr,
@@ -27,22 +26,22 @@ use crate::crowd_save::CrowdSave;
 use crate::crowd_scene::CrowdScene;
 use crate::tick_times::TickTimes;
 
-/// Creatures of the crowds: more than a shipped level keeps online, and what a far larger map would.
+/// Crowd sizes: more than a shipped level keeps online, and the size of a far larger map.
 const CROWDS: [u16; 2] = [300, 1_000];
 
-/// Creatures launched at once from standing still, as by one great blast.
+/// Creatures launched at once from standing, as by one great blast.
 const LAUNCHED: u16 = 100;
 
-/// Creatures falling limp at once, as many people as the game lets.
+/// Creatures knocked down at once, as many people as the game allows.
 const FALLING: u16 = 23;
 
-/// Ticks between two launches of a crowd: a second, half of it in the air.
+/// Ticks between two launches of a crowd: one second, half of it in the air.
 const LAUNCH_TICKS: u64 = 100;
 
-/// Ticks a throw is timed over: a second and a half, in which most come to rest.
+/// Ticks a throw is timed over: 1.5 seconds, in which most creatures come to rest.
 const THROW_TICKS: u32 = 150;
 
-/// Times a tick of `scene`, launching everybody again every `launched` ticks.
+/// Times a tick of `scene`, launching every creature again each `launched` ticks.
 fn bench_ticks(criterion: &mut Criterion, name: &str, scene: &mut CrowdScene, launched: Option<u64>) {
   let mut group = criterion.benchmark_group("tick");
   let mut times: TickTimes = TickTimes::new();
@@ -70,7 +69,7 @@ fn bench_ticks(criterion: &mut Criterion, name: &str, scene: &mut CrowdScene, la
   times.tell(&format!("tick/{name}"));
 }
 
-/// Times the tick some of `scene` are thrown at by the commands `throw` gives, and the mean tick after it.
+/// Times the tick that takes the commands of `throw`, and the mean tick after it.
 fn bench_throw(
   criterion: &mut Criterion,
   name: &str,

@@ -3,16 +3,16 @@ use xrf_game_archive::Archived;
 use crate::knockdown::state::knockdown_fall::KnockdownFall;
 use crate::knockdown::state::knockdown_rise::KnockdownRise;
 
-/// What a body knocked down does.
+/// Stage of a knocked down body.
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub enum KnockdownStage {
-  /// Falls limp through the physics world.
+  /// Limp fall through the physics world.
   #[archived(tag = 0)]
   Falling(KnockdownFall),
-  /// Lies where it came to rest at tick `since`: the dead for good, the living until they get up.
+  /// Rest since tick `since`: for good when dead, until the rise when living.
   #[archived(tag = 1)]
   Lying { since: u64 },
-  /// Gets up where its record stands it.
+  /// Rise at the place of its record.
   #[archived(tag = 2)]
   Rising(KnockdownRise),
 }

@@ -18,8 +18,6 @@ use crate::console_value::ConsoleValue;
 use crate::console_variable::ConsoleVariable;
 use crate::tests::fixtures::KeptLog;
 
-/// Context with two number variables, a `bump` run counter, the reply channel for `later`, and the shade kinds it lists
-/// beyond the three every counter shades with.
 #[derive(Default)]
 struct Counter {
   resolution: u32,
@@ -60,7 +58,6 @@ impl ConsoleContext for Counter {
     ConsoleAnswer::succeed(vec![format!("{name} = {number}")])
   }
 
-  /// Describes the resolution's bounds, and a group of variables by its count.
   fn describe_variable(&self, name: &str) -> Option<Vec<String>> {
     if name == "view.shadows.resolution" {
       return Some(vec![String::from("a whole number, held from 256 to 4096")]);
@@ -76,7 +73,6 @@ impl ConsoleContext for Counter {
     (count > 0).then(|| vec![format!("{group} holds {count} variables")])
   }
 
-  /// Lists the shade kinds: the three every counter shades with, then its own.
   fn list_supplied(&self, list: &str) -> Option<Vec<ConsoleValue>> {
     let shared: [ConsoleValue; 3] = [
       ConsoleValue::new("soft", "Soft edges"),
@@ -88,7 +84,6 @@ impl ConsoleContext for Counter {
   }
 }
 
-/// The counter owns its variables, so it is its own family.
 impl ConsoleFamily for Counter {
   type Context<'a> = Self;
 }
@@ -99,7 +94,6 @@ struct BumpArguments {
   times: Option<u32>,
 }
 
-/// `bump [times]`: counts up.
 struct Bump;
 
 impl CommandDeclaration for Bump {
@@ -118,7 +112,6 @@ impl ConsoleDeclaration<Counter> for Bump {
   }
 }
 
-/// `later`: answers once replied to.
 struct Later;
 
 impl CommandDeclaration for Later {
@@ -150,11 +143,9 @@ struct ShadeArguments {
   switch: Option<bool>,
 }
 
-/// `shade <kind> [on|off]`: a kind of the list the counter supplies, then a switch.
 struct Shade;
 
 impl Shade {
-  /// The supplied list of the kinds `shade` takes.
   const KINDS: &'static str = "kinds";
 }
 
@@ -172,7 +163,6 @@ impl ConsoleDeclaration<Counter> for Shade {
   }
 }
 
-/// `help`, declared over the console's own as a mod's would be.
 struct ModHelp;
 
 impl CommandDeclaration for ModHelp {
@@ -189,7 +179,6 @@ impl ConsoleDeclaration<Counter> for ModHelp {
   }
 }
 
-/// `twice`, registered first.
 struct TwiceFirst;
 
 impl CommandDeclaration for TwiceFirst {
@@ -206,7 +195,6 @@ impl ConsoleDeclaration<Counter> for TwiceFirst {
   }
 }
 
-/// `twice` again, registered over the first.
 struct TwiceSecond;
 
 impl CommandDeclaration for TwiceSecond {
@@ -230,7 +218,6 @@ fn create_registry() -> ConsoleRegistry<Counter> {
     .with(ConsoleCommand::of::<Shade>())
 }
 
-/// Runs `text`; every line except `later` answers at once.
 fn run(registry: &ConsoleRegistry<Counter>, counter: &mut Counter, text: &str) -> ConsoleAnswer {
   match registry.execute(counter, text) {
     ConsoleReply::Now(answer) => answer,
@@ -258,10 +245,9 @@ fn answers_a_command_later_once_replied_to_or_once_nothing_can_reply() {
     first.try_answer(now),
     Some(&ConsoleAnswer::succeed(vec![String::from("5 came")]))
   );
-  // Kept once taken, so polling again answers the same.
+  // Kept once taken, so polling again gives the same answer.
   assert_eq!(first.try_answer(now).map(|answer| answer.lines.len()), Some(1));
   assert_eq!(second.try_answer(now), Some(&ConsoleAnswer::fail(ConsoleReply::LOST)));
-  // Listed and completed as any command is.
   assert!(
     run(&registry, &mut counter, "help")
       .lines
@@ -509,7 +495,6 @@ fn completes_a_word_past_the_name_from_the_list_its_place_takes() {
   assert_eq!(complete("shade sharp o").line, "shade sharp o");
   assert_eq!(names(&complete("shade sharp o")), ["on", "off"]);
   assert_eq!(complete("shade  sharp  of").line, "shade  sharp  off ");
-  // Past its last listed word, or a word no value starts, the line stays as it is.
   assert_eq!(complete("shade sharp on ").choices, Vec::new());
   assert_eq!(
     complete("shade z"),

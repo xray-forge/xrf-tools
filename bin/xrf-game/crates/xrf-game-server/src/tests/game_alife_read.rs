@@ -13,13 +13,11 @@ use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::alife::game_alife_report::GameAlifeReport;
 use crate::read::game_read::GameRead;
 
-/// Places `record` on the test level and returns its id.
 fn create(objects: &mut ObjectRegistry, record: ObjectRecord) -> ObjectId {
   objects.create(record, Some(LEVEL)).expect("a free slot")
 }
 
-/// Creates the test field with stalkers every 20 m along `+z` and a squad assigned to a smart terrain, members 30 m and
-/// 50 m along `+x`, its own record far off. Stepped once, so A-Life brings nearby objects online.
+/// Stalkers stand every 20 m along `+z`. The squad's members stand 30 m and 50 m along `+x`, its own record far off.
 fn stepped_field() -> LoopStepper<GameState> {
   let mut field: GameState = state();
   let objects: &mut ObjectRegistry = &mut field.world.objects;
@@ -123,7 +121,7 @@ fn reads_no_lists_for_the_console() {
 fn reads_no_lists_where_the_registry_holds_no_record_of_the_player() {
   let mut field: GameState = state();
 
-  // The loop faults stepping a game without its player's record, so it is read before any step.
+  // The loop faults when it steps a game without its player, so the read comes first.
   field.world.player = ObjectId::of_index(9_999);
 
   let report: GameAlifeReport = GameAlifeRead::PANEL.read(&LoopStepper::new(Duration::from_millis(10), field));

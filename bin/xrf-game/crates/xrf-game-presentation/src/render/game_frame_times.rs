@@ -2,25 +2,24 @@ use std::time::Duration;
 
 use xrf_collections::VecDeque;
 
-/// Recent view frame times: milliseconds between presented frames, oldest first, over about the last `KEPT`, taken from
-/// each frame report.
+/// Times between presented frames in milliseconds, oldest first, over about the last `KEPT`.
 #[derive(Debug, Default)]
 pub struct GameFrameTimes {
   times: VecDeque<f32>,
-  /// Sum of the held milliseconds.
+  /// Sum of the kept times, in milliseconds.
   total: f32,
 }
 
 impl GameFrameTimes {
-  /// History length kept; the oldest frames are dropped first.
+  /// Length of the kept history.
   pub const KEPT: Duration = Duration::from_secs(10);
 
-  /// Returns the span of `seconds` to read; `None` when not above 0 or longer than `KEPT`.
+  /// Returns `seconds` as a span to read, or `None` when it is not above 0 or exceeds `KEPT`.
   pub fn check_span(seconds: f32) -> Option<Duration> {
     (seconds > 0.0 && seconds <= Self::KEPT.as_secs_f32()).then(|| Duration::from_secs_f32(seconds))
   }
 
-  /// Appends a report's `times`, dropping the oldest past `KEPT`.
+  /// Appends the `times` of a report and drops the oldest past `KEPT`.
   pub fn push(&mut self, times: &[f32]) {
     let kept: f32 = Self::KEPT.as_secs_f32() * 1000.0;
 
@@ -35,13 +34,13 @@ impl GameFrameTimes {
       self.total -= oldest;
     }
 
-    // A sum kept by adding and taking away drifts; nothing held is none.
+    // A running sum drifts, so it is reset once nothing is kept.
     if self.times.is_empty() {
       self.total = 0.0;
     }
   }
 
-  /// Returns a copy of the newest frames within `span`, oldest first, so the lock is released before sorting.
+  /// Returns the newest frames within `span`, oldest first, as a copy so the lock is released before sorting.
   pub fn read(&self, span: Duration) -> Vec<f32> {
     let span: f32 = span.as_secs_f32() * 1000.0;
     let mut sum: f32 = 0.0;

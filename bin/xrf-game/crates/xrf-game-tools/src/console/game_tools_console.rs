@@ -12,19 +12,18 @@ use crate::draw::commands::game_draw_commands::GameDrawCommands;
 use crate::game_tools_state::GameToolsState;
 use crate::timing::commands::game_timings_commands::GameTimingsCommands;
 
-/// The console the game is assembled with: the tools' state and the whole registry, presentation's commands, the
-/// server's inside them, wrapped into the tools' family beside the tools' own (panels and tools mode, drawing, the
-/// timings). Presentation runs every line through it (`GameConsoleTools`), each lent the open panels beside
-/// presentation's line; every run holds it, so a release run lists and refuses the tools' development commands as it
-/// does every other.
+/// Console of the assembled game: presentation's commands, the server's among them, with the tools' own beside them.
+///
+/// Presentation runs every line through it (`GameConsoleTools`). Every run holds the whole registry, so a release run
+/// lists the tools' development commands and refuses them.
 pub(crate) struct GameToolsConsole {
   registry: ConsoleRegistry<GameToolsFamily>,
-  /// The tools' state, shared with their other parts, borrowed for each line: no other part holds it while one runs.
+  /// Tools' state, borrowed for each line; no other part may hold it while a line runs.
   state: Rc<RefCell<GameToolsState>>,
 }
 
 impl GameToolsConsole {
-  /// Creates the console over presentation's commands, `presentation`, and the tools' `state`.
+  /// Creates the console from presentation's registry `presentation` and the tools' `state`.
   pub(crate) fn new(presentation: ConsoleRegistry<GameConsoleFamily>, state: Rc<RefCell<GameToolsState>>) -> Self {
     let mut registry: ConsoleRegistry<GameToolsFamily> = presentation.wrap();
 

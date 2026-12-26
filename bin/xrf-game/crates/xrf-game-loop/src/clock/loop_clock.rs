@@ -1,7 +1,8 @@
 use std::time::{Duration, Instant};
 
-/// Real-time schedule of ticks: tick `k` is due at `anchor + k × step`. Frames carry their tick's instant rather than
-/// the step time, so drawing between frames stays smooth even when a step runs late.
+/// Real-time schedule of ticks: tick `k` is due at `anchor + k × step`.
+///
+/// Frames carry the instant their tick was due rather than when it ran, so drawing stays smooth when a step runs late.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LoopClock {
   anchor: Instant,
@@ -9,8 +10,8 @@ pub struct LoopClock {
 }
 
 impl LoopClock {
-  /// Default ticks per second: X-Ray's physics step of 0.01 s (`xrPhysics/Physics.cpp`), so physics steps once per
-  /// tick.
+  /// Default ticks per second. It matches X-Ray's physics step of 0.01 s (`xrPhysics/Physics.cpp`), so physics steps
+  /// once per tick.
   pub const DEFAULT_TICK_RATE: u32 = 100;
 
   /// Creates a clock with tick 0 at `anchor` and `tick_rate` ticks per second, at least one.
@@ -40,7 +41,7 @@ impl LoopClock {
     u64::try_from(elapsed / self.step.as_nanos().max(1)).unwrap_or(u64::MAX)
   }
 
-  /// Moves the anchor so `tick` is due at `now`, dropping lost time instead of catching up all at once.
+  /// Moves the anchor so `tick` is due at `now`, dropping lost time instead of catching up.
   pub fn slip(&mut self, tick: u64, now: Instant) {
     let behind: Duration = self.get_instant(tick).saturating_duration_since(self.anchor);
 

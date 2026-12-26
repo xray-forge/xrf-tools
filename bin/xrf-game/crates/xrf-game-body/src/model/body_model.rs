@@ -11,23 +11,23 @@ use crate::hit_box::hit_box::HitBox;
 use crate::pose::pose_sampler::PoseSampler;
 use crate::ragdoll::body_ragdoll::BodyRagdoll;
 
-/// One visual's body, shared by every creature wearing it: the skeleton that poses it, the shapes on it a shot can
-/// strike (`CCF_Skeleton`) and the ragdoll it falls as (`CPhysicsShell`), all built from the visual's bone records.
+/// Body of one visual, shared by every creature wearing it: the skeleton that poses it, the shapes a shot can strike
+/// (`CCF_Skeleton`) and the ragdoll (`CPhysicsShell`). All are built from the bone records of the visual.
 pub struct BodyModel {
   skeleton: Arc<AnimatedSkeleton>,
   boxes: Vec<HitBox>,
-  /// The body it falls as, or why its bones make none.
+  /// Ragdoll of the body, or the reason why its bones make none.
   ragdoll: Result<BodyRagdoll, String>,
-  /// How far from the creature's place its shapes reach in the bind pose, in metres.
+  /// Greatest distance of the shapes from the creature's place in the bind pose, in metres.
   reach: f32,
 }
 
 impl BodyModel {
-  /// The resource kind a saved body finds its model again by, keyed by the visual.
+  /// Resource kind by which a saved body finds its model again. The key is the visual.
   pub const KIND: &'static str = "body_model";
 
-  /// The body of `skeleton`: the shapes its bone records give, by bone, one without a shape or marked not pickable
-  /// carrying none, as `CCF_Skeleton::BuildState` leaves it out, and its ragdoll.
+  /// Creates the body of `skeleton`: its shapes by bone, and its ragdoll. A bone without a shape or marked not pickable
+  /// has none, as X-Ray's `CCF_Skeleton::BuildState` leaves it out.
   pub fn new(skeleton: Arc<AnimatedSkeleton>) -> Self {
     let boxes: Vec<HitBox> = skeleton
       .get_records()
@@ -63,21 +63,21 @@ impl BodyModel {
     &self.boxes
   }
 
-  /// The body it falls as.
+  /// Returns the ragdoll of the body.
   ///
   /// # Errors
   ///
-  /// Returns why its bones make none.
+  /// Returns the reason why its bones make none.
   pub fn get_ragdoll(&self) -> Result<&BodyRagdoll, &str> {
     self.ragdoll.as_ref().map_err(String::as_str)
   }
 
-  /// The part of the ragdoll the bone of `name` is of; `None` for a bone it lacks or a skeleton making no ragdoll.
+  /// Returns the ragdoll part of the bone named `name`, or `None` for an unknown bone or a skeleton without a ragdoll.
   pub fn find_part(&self, name: &str) -> Option<usize> {
     Some(self.ragdoll.as_ref().ok()?.get_part(self.skeleton.find_bone(name)?))
   }
 
-  /// Seconds the motion of `name` plays for at rate 1; `None` for one it lacks.
+  /// Returns the length of the motion named `name` at rate 1, in seconds, or `None` for an unknown motion.
   pub fn find_motion_length(&self, name: &str) -> Option<f32> {
     self
       .skeleton
@@ -85,25 +85,25 @@ impl BodyModel {
       .map(|clip| clip.length / clip.speed.max(f32::EPSILON))
   }
 
-  /// The ini text the skeleton's visual carries (`LL_UserData`), which names a creature's immunities and bone
-  /// protection; `None` for a visual carrying none.
+  /// Returns the ini text of the skeleton's visual (`LL_UserData`), which names a creature's immunities and bone
+  /// protection, or `None` for a visual without one.
   pub fn get_user_data(&self) -> Option<&str> {
     self.skeleton.get_user_data()
   }
 
-  /// The name of skeleton bone `bone`, which a hit names the bone it struck by; `None` past its bones.
+  /// Returns the name of skeleton bone `bone`, by which a hit names it, or `None` past the last bone.
   pub fn get_bone_name(&self, bone: usize) -> Option<&str> {
     self.skeleton.get_bone_name(bone)
   }
 
-  /// How far from the creature's place its shapes reach in the bind pose, in metres: the broad test a ray passes before
-  /// the skeleton is posed, as `CCF_Skeleton` tests its bounding sphere first.
+  /// Returns the greatest distance of the shapes from the creature's place in the bind pose, in metres. A ray must pass
+  /// this test before the skeleton is posed, as X-Ray's `CCF_Skeleton` tests its bounding sphere first.
   pub fn get_reach(&self) -> f32 {
     self.reach
   }
 
-  /// Every bone in engine-space world terms, by bone index: the skeleton posed by `sampler` and stood where the
-  /// creature's place (engine-space `position` and spawn angles `direction`) puts it.
+  /// Returns the world transform of every bone in engine space, by bone index, for the pose of `sampler` at the
+  /// creature's `position` and spawn angles `direction`.
   pub fn pose(&self, sampler: &PoseSampler<'_>, position: Vec3, direction: Vec3) -> Vec<Mat4> {
     let place: Mat4 = PoseSampler::convert_to_engine(&VisualTransform::of_spawn(
       &Vector3d::from(position),
@@ -117,8 +117,8 @@ impl BodyModel {
       .collect()
   }
 
-  /// `CCF_Skeleton::_RayQuery` over the boxes stood on `bones` (as [`Self::pose`] gives them): each box `ray` meets
-  /// nearer than its range, by its index in [`Self::get_boxes`], with the distance along the ray, in box order.
+  /// Returns every box that `ray` meets within its range, in box order (`CCF_Skeleton::_RayQuery`). Each has its index
+  /// in [`Self::get_boxes`] and the distance along the ray. `bones` come from [`Self::pose`].
   pub fn cast_ray(&self, bones: &[Mat4], ray: BodyRay) -> Vec<(usize, f32)> {
     self
       .boxes
@@ -128,7 +128,7 @@ impl BodyModel {
       .collect()
   }
 
-  /// Whether a shot can strike `shape`: it has one, and is not marked `sfNoPickable`.
+  /// Returns whether a shot can strike `shape`: it has a type and is not marked `sfNoPickable`.
   fn is_pickable(shape: &SkeletonBoneShape) -> bool {
     shape.kind != SkeletonBoneShapeKind::None && shape.flags & SkeletonBoneShape::NO_PICKABLE_FLAG == 0
   }

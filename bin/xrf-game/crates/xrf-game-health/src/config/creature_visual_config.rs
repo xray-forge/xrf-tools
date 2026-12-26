@@ -5,13 +5,13 @@ use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 use crate::config::bone_protections::BoneProtections;
 use crate::definition::hit_immunities::HitImmunities;
 
-/// What a stalker's visual gives its hits through its user data, as `CAI_Stalker::reload` reads it: immunities in place
-/// of its section's, and its bones' armour against bullets.
+/// Immunities and bone armour that a stalker's visual gives through its user data, as X-Ray's `CAI_Stalker::reload`
+/// reads them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CreatureVisualConfig {
-  /// Its `[immunities]` `immunities_sect`'s; `None` keeps the section's.
+  /// Immunities from the `immunities_sect` of `[immunities]`. `None` keeps those of the creature's section.
   pub immunities: Option<Arc<HitImmunities>>,
-  /// Its `[bone_protection]` `bones_protection_sect`'s; `None` for no armour.
+  /// Bone armour from the `bones_protection_sect` of `[bone_protection]`. `None` gives no armour.
   pub protections: Option<Arc<BoneProtections>>,
 }
 
@@ -24,9 +24,10 @@ impl CreatureVisualConfig {
 
   const PROTECTION_KEY: &'static str = "bones_protection_sect";
 
-  /// Reads a visual's `user_data` as `CAI_Stalker::reload` does, the sections it names from `system`: an `[immunities]`
-  /// section requires its `immunities_sect`, a `bones_protection_sect` is read only when present. What is missing is
-  /// an issue in `issues`.
+  /// Reads the `user_data` of a visual, and the sections it names from `system` (`CAI_Stalker::reload`).
+  ///
+  /// An `[immunities]` section requires its `immunities_sect`. A `bones_protection_sect` is optional. Anything missing
+  /// adds an issue.
   pub fn read(system: &ConfigFile, user_data: &ConfigFile, issues: &mut ConfigIssues) -> Self {
     let immunity_section: Option<String> = user_data
       .read_section(Self::IMMUNITIES_SECTION, issues)
@@ -54,13 +55,13 @@ impl CreatureVisualConfig {
     }
   }
 
-  /// Returns whether it changes nothing a creature's section gives.
+  /// Returns whether the visual changes nothing for its creatures.
   pub fn is_empty(&self) -> bool {
     self.immunities.is_none() && self.protections.is_none()
   }
 
-  /// Reads an immunities section as `CHitImmunity::LoadImmunities` does, every key required, a missing one taking its
-  /// kind of hit whole.
+  /// Reads an immunities section as X-Ray's `CHitImmunity::LoadImmunities`. Every key is required, and a missing one
+  /// takes its kind of hit in full.
   fn read_immunities(section: &mut ConfigReader<'_, '_>) -> HitImmunities {
     HitImmunities {
       burn: section.require_or("burn_immunity", 1.0),
@@ -75,7 +76,7 @@ impl CreatureVisualConfig {
     }
   }
 
-  /// Returns the section name `key` of `section` gives, an issue when it is missing.
+  /// Returns the section name under `key` of `section`, and adds an issue when it is missing.
   fn require_name(section: &mut ConfigReader<'_, '_>, key: &str) -> Option<String> {
     let name: Option<String> = section.get_text(key).map(|name| String::from(name.trim()));
 

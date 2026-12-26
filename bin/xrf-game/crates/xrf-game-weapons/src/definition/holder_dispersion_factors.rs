@@ -1,25 +1,25 @@
 use serde::Serialize;
 use xrf_game_definition::Definition;
 
-/// How a firearm scales its holder's own dispersion, each a factor on the holder's. xray16: `CWeapon::m_pdm`.
+/// Factors of a firearm on its holder's own dispersion. xray16: `CWeapon::m_pdm`.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 pub struct HolderDispersionFactors {
-  /// Standing still.
+  /// Factor on the base dispersion of the holder.
   #[field(default = 1.0)]
   pub base: f32,
-  /// By how fast it moves.
+  /// Factor on the part that grows with speed.
   #[field(default = 1.0)]
   pub velocity: f32,
-  /// By moving fast.
+  /// Factor on the part added by moving fast.
   #[field(default = 1.0)]
   pub acceleration: f32,
-  /// By crouching.
+  /// Factor on the crouching part.
   #[field(default = 1.0)]
   pub crouch: f32,
-  /// By crouching without moving fast.
+  /// Factor on the part of crouching without moving fast.
   #[field(default = 1.0)]
   pub crouch_still: f32,
-  /// Firing rounds of several pellets.
+  /// Factor for rounds of several pellets.
   #[field(default = 1.0)]
   pub buckshot: f32,
 }

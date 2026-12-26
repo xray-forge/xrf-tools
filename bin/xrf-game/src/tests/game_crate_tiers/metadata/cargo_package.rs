@@ -10,6 +10,6 @@ pub(crate) struct CargoPackage {
   pub(crate) name: String,
   pub(crate) manifest_path: PathBuf,
   pub(crate) dependencies: Vec<CargoDependency>,
-  /// The manifest's `[package.metadata]`, `null` without one.
+  /// `[package.metadata]` of the manifest, `null` without one.
   pub(crate) metadata: Value,
 }

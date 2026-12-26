@@ -3,17 +3,18 @@ use std::task::Waker;
 
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
-/// A load run on the shared workers and the messages `M` it sends its runner, in order, each waking the runner, which
-/// goes on meanwhile. It queues with every other load, by its workers' handle and its class, so a level the game reads
-/// shares the pool's one bound with the view's loads. Dropped early, its load finishes alone and its messages are
-/// discarded; one whose handle is released before it starts never runs.
+/// Load on the shared workers, with the messages `M` it sends its runner in order. It queues with the view's loads, so
+/// both share one bound on the pool.
+///
+/// Dropped early, the load finishes and its messages are discarded. A load whose worker handle is released before it
+/// starts never runs.
 pub(crate) struct GameLoadTask<M> {
   messages: Receiver<M>,
 }
 
 impl<M: Send + 'static> GameLoadTask<M> {
-  /// Submits `load` to `workers` at `priority`, which tells its runner each message through the function it is lent,
-  /// waking the runner through `waker`. Its parallel work runs on the workers' pool, on whose thread it runs.
+  /// Submits `load` to `workers` at `priority`. The load sends each message through the function it receives, which
+  /// also wakes the runner through `waker`. It runs on a thread of the workers' pool, as does its parallel work.
   pub(crate) fn submit(
     workers: &LoadWorkers,
     priority: LoadPriority,
@@ -24,7 +25,7 @@ impl<M: Send + 'static> GameLoadTask<M> {
 
     workers.submit(priority, move || {
       let tell = |message: M| {
-        // A runner that stopped waiting has let the load go.
+        // A closed channel means the runner dropped the load.
         if sender.send(message).is_ok() {
           waker.wake_by_ref();
         }
@@ -36,8 +37,8 @@ impl<M: Send + 'static> GameLoadTask<M> {
     Self { messages }
   }
 
-  /// Takes the messages since the last take, in order. A load that ended, or was dropped unrun, with no message
-  /// `is_answer` failed, its answer being `failed`, added last.
+  /// Takes the messages since the last take, in order. When the load ended with no message `is_answer` among them, adds
+  /// `failed` last.
   pub(crate) fn take(&self, is_answer: impl Fn(&M) -> bool, failed: impl FnOnce() -> M) -> Vec<M> {
     let mut messages: Vec<M> = Vec::new();
 

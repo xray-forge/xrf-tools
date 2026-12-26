@@ -3,19 +3,20 @@ use xrf_game_objects::{IdMap, ObjectId, ObjectRegistry, ObjectSchedule};
 
 use crate::schedule::alife_schedule_report::AlifeScheduleReport;
 
-/// Offline update order, following X-Ray's schedule registry (`CALifeScheduleRegistry`). Each update walks objects
-/// needing updates ([`ObjectRegistry::needs_update`]) in id order across levels, takes up to `objects_per_update`,
-/// never one twice, and resumes after the last taken. Unlike X-Ray, which keeps a separate list on another thread, it
-/// reads the registry during the walk on the loop thread.
+/// Order in which offline objects update, after X-Ray's `CALifeScheduleRegistry`.
+///
+/// Each update walks the objects that need one ([`ObjectRegistry::needs_update`]) in id order over all levels. It takes
+/// up to `objects_per_update`, never one twice, and continues after the last one taken. X-Ray keeps a separate list on
+/// another thread; here the walk reads the registry on the loop thread.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
 pub struct AlifeSchedule {
-  /// Id the next walk starts at.
+  /// Id at which the next walk starts.
   #[archived(required)]
   next: ObjectId,
 }
 
 impl Default for AlifeSchedule {
-  /// New game schedule, starting at the first id.
+  /// Creates the schedule of a new game, which starts at the first id.
   fn default() -> Self {
     Self {
       next: ObjectId::of_index(0),
@@ -24,18 +25,18 @@ impl Default for AlifeSchedule {
 }
 
 impl AlifeSchedule {
-  /// Returns the id the next walk starts at.
+  /// Returns the id at which the next walk starts.
   pub fn get_next(&self) -> ObjectId {
     self.next
   }
 
-  /// Runs one update at `tick`, updating up to `count` due offline objects.
+  /// Updates up to `count` offline objects that need it at `tick`.
   pub fn update(&mut self, objects: &mut ObjectRegistry, count: usize, tick: u64) -> AlifeScheduleReport {
     let due: Vec<ObjectId> = self.take_due(objects, count);
     let schedules: &mut IdMap<ObjectSchedule> = objects.get_schedules_mut();
 
-    // What an object does offline (its graph movement, a squad's or a smart terrain's choices) runs before its stamp,
-    // so it reads how long it has waited; nothing does yet.
+    // Nothing happens to an object here yet. Its offline work must run before its tick is set, so it can read how long
+    // it waited.
     for id in &due {
       if let Some(schedule) = schedules.get_mut(*id) {
         schedule.updated = Some(tick);
@@ -48,7 +49,7 @@ impl AlifeSchedule {
     }
   }
 
-  /// Takes up to `count` due objects in id order from the last stop, wrapping at most once, in the order taken.
+  /// Takes up to `count` objects that need an update, in id order from the last stop, wrapping at most once.
   pub fn take_due(&mut self, objects: &ObjectRegistry, count: usize) -> Vec<ObjectId> {
     let schedules: &IdMap<ObjectSchedule> = objects.get_schedules();
     let next: ObjectId = self.next;
@@ -60,7 +61,7 @@ impl AlifeSchedule {
       .take(count)
       .collect();
 
-    // Past the last slot the walk starts again at the first, as it wraps round anyway.
+    // An id past the last slot is fine, as the walk then starts at the first.
     if let Some(last) = due.last() {
       self.next = ObjectId::of_index(last.get_index().wrapping_add(1));
     }

@@ -6,7 +6,7 @@ use crate::panel::devtools_slider_change::DevtoolsSliderChange;
 use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
 
-/// A setting's number as a slider between its bounds, whose rail resets the setting when double-clicked.
+/// Slider of a number setting between its bounds. A double click on the rail resets it.
 pub(crate) struct DevtoolsNumberControl<'a> {
   pub setting: &'a DevtoolsSetting,
   pub number: &'a SettingNumber,
@@ -16,8 +16,7 @@ pub(crate) struct DevtoolsNumberControl<'a> {
 }
 
 impl DevtoolsNumberControl<'_> {
-  /// Draws it into `ui`, keeping in `held` the value it is held at. Returns the setting set to the value released, or
-  /// reset.
+  /// Draws the slider into `ui`, keeping its value in `held` while in use. Returns the change on release or reset.
   pub(crate) fn show(self, ui: &mut egui::Ui, held: &mut DevtoolsHeldInput<f32>) -> Option<DevtoolsSettingChange> {
     let slider: DevtoolsSlider<'_> = DevtoolsSlider {
       key: &self.setting.path,
@@ -33,7 +32,7 @@ impl DevtoolsNumberControl<'_> {
     })
   }
 
-  /// Returns `value` as `number` takes it: whole for a whole number.
+  /// Returns `value` as `number` takes it, rounded for a whole number.
   pub(super) fn create_value(number: &SettingNumber, value: f32) -> SettingValue {
     if number.is_integer {
       SettingValue::Whole(value.round() as i64)

@@ -6,7 +6,7 @@ use crate::control::read::game_read_declaration::GameReadDeclaration;
 use crate::control::read::game_read_line::GameReadLine;
 use crate::control::read::game_read_reply::GameReadReply;
 
-/// What `events` takes: the tick they are read after and how many to list.
+/// Arguments of `events`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlEventsArguments {
   /// Only those told at a later tick, as a `newestTick` gave it, every one kept unless given
@@ -16,7 +16,7 @@ pub(crate) struct GameControlEventsArguments {
   pub(crate) rows: Option<usize>,
 }
 
-/// `events`: the A-Life history presentation keeps, as the A-Life panel shows it.
+/// `events`: the A-Life history that presentation keeps, as the A-Life panel shows it.
 pub(crate) struct GameControlEventsRead;
 
 impl CommandDeclaration for GameControlEventsRead {

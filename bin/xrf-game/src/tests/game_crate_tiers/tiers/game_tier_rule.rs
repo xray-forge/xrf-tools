@@ -2,7 +2,7 @@ use crate::tests::game_crate_tiers::tiers::crate_graph::CrateGraph;
 use crate::tests::game_crate_tiers::tiers::crate_node::CrateNode;
 use crate::tests::game_crate_tiers::tiers::tier::TIERS;
 
-/// The edges ruled allowed, written out apart from the table so that a changed row shows here.
+/// Written apart from the table, so that a changed row fails here.
 const ALLOWED: &[&str] = &[
   "foundation -> foundation",
   "vocabulary -> foundation",
@@ -47,7 +47,6 @@ const ALLOWED: &[&str] = &[
   "root -> root",
 ];
 
-/// Every edge between two tiers as `ALLOWED` writes it, the allowed ones or the refused ones.
 fn list_edges(allowed: bool) -> Vec<String> {
   TIERS
     .iter()

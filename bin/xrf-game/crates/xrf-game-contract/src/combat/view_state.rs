@@ -1,9 +1,10 @@
 use xrf_game_archive::Archived;
 
-/// A creature's look as game state beyond where its controller faces it: the turn its weapon's recoil gave the eye, as
-/// `CActor::update_camera` turns the active camera with each shot. The eye faces the controller's heading turned by
-/// it, so a kick changes aim with no presentation running; presentation only smooths it between ticks. Radians of
-/// pitch, positive lowering the view, and of yaw, positive turning from `+z` toward `+x`.
+/// Turn that weapon recoil gives a creature's view, beyond its controller's heading, as `CActor::update_camera` turns
+/// the active camera with each shot.
+///
+/// It is game state, so a kick changes the aim without presentation, which only smooths it between ticks. The angles
+/// are in radians: positive pitch lowers the view, and positive yaw turns it from `+z` toward `+x`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct ViewState {
   pub pitch: f32,
@@ -11,13 +12,13 @@ pub struct ViewState {
 }
 
 impl ViewState {
-  /// Turns the look by a kick of `pitch` and `yaw` radians.
+  /// Turns the view by a kick of `pitch` and `yaw` radians.
   pub fn kick(&mut self, pitch: f32, yaw: f32) {
     self.pitch += pitch;
     self.yaw += yaw;
   }
 
-  /// The look `alpha` of the way from `self` to `next`, as presentation draws it between two ticks.
+  /// Returns the view at `alpha` of the way from `self` to `next`, for drawing between two ticks.
   #[must_use]
   pub fn lerp(self, next: Self, alpha: f32) -> Self {
     Self {

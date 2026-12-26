@@ -3,16 +3,16 @@ use serde::{Deserialize, Serialize};
 use crate::intent::movement_action::MovementAction;
 use crate::intent::movement_lean::MovementLean;
 
-/// Player input already mapped through bindings, so movement never sees keys or devices. Look direction is no input
-/// kind: it comes as a `MovementHeading`, never mouse counts.
+/// Change of the movement input, already mapped through the bindings. The look direction is a `MovementHeading`
+/// instead.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum MovementInputKind {
-  /// Action key or button pressed or released.
+  /// Press or release of an action's key or button.
   Action { action: MovementAction, is_pressed: bool },
-  /// Lean key pressed where the player's `lookout_toggle` setting toggles leaning (`g_lookout_toggle`): it leans to
-  /// that side until pressed again or the other side's key is pressed.
+  /// Press of a lean key under the `lookout_toggle` setting (`g_lookout_toggle`), which leans to that side until the
+  /// same key or the other side's is pressed.
   ToggleLean(MovementLean),
-  /// Every action released, as when the window loses focus and releases never arrive.
+  /// Release of every action, as when the window loses focus and the releases never arrive.
   ReleaseAll,
 }

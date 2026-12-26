@@ -8,7 +8,7 @@ use xrf_spawn::AlifeClass;
 use crate::read::game_read::GameRead;
 use crate::read::inventory::game_inventory_report::GameInventoryReport;
 
-/// `inventory` read: what `owner` holds, the player when `None`, with its weights. It walks the owner's children once.
+/// Read of `inventory`: the items and weights of `owner`, the player when `None`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameInventoryRead {
   pub(crate) owner: Option<u64>,

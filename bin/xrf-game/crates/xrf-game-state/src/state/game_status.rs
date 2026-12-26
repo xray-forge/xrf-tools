@@ -5,8 +5,8 @@ use xrf_game_movement::MovementCamera;
 use crate::state::game_state::GameState;
 use crate::time::game_clock::GameClock;
 
-/// Game status read from the state between two ticks instead of published every tick: tick, day, player camera and
-/// A-Life counts, copied without walking, so the read is nearly free for the loop thread.
+/// Game status read from the state on demand between two ticks: tick, day, player camera and A-Life counts. The read
+/// walks nothing, so it costs the loop thread almost nothing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GameStatus {
   pub tick: u64,
@@ -19,7 +19,7 @@ pub struct GameStatus {
 }
 
 impl GameStatus {
-  /// Reads the status of the state `stepper` holds.
+  /// Reads the status of the state in `stepper`.
   pub fn read(stepper: &LoopStepper<GameState>) -> Self {
     let state: &GameState = stepper.get_state();
 

@@ -26,7 +26,7 @@ fn refuses_a_factor_that_is_no_number_above_zero_leaving_the_day_running() {
   let mut time: GameTime = GameTime::new(GameClock::default());
 
   for factor in [0.0, -6.0, f32::NAN, f32::INFINITY] {
-    // Compared by its bits, as a refused NaN is no number equal to itself.
+    // Compared by its bits, because NaN does not equal itself.
     assert!(
       matches!(
         time.apply(GameTimeCommand::SetFactor { factor }, ()),
@@ -61,7 +61,7 @@ fn moves_forward_to_the_next_time_of_day_asked_and_never_back() {
   assert_eq!(time.get_elapsed(), u64::from(time_of_day_ms(13, 0)));
   assert_eq!(GameClock::format_time_of_day(time.get_time_of_day()), "22:00");
 
-  // 22:00 to 06:30 is the next morning, past midnight, not back the same day.
+  // 22:00 to 06:30 is the next morning, not back the same day.
   time.apply(
     GameTimeCommand::AdvanceTo {
       time_of_day: time_of_day_ms(6, 30),

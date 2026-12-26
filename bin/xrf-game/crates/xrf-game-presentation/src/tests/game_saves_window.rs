@@ -1,5 +1,4 @@
-//! The saves window's game side: it lists the saves as it opens and again once a save was written or deleted, carries
-//! each thumbnail through, and turns its clicks into console lines.
+//! Saves window: its listing, thumbnails and console lines.
 
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -20,8 +19,6 @@ use crate::fixtures::fixture_presentation::{screenshot_frame, temporary_director
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
 use crate::screen::game_saves_window::GameSavesWindow;
 
-/// Writes the save named `name` of an empty body into `store`, in the slot the store gives it, with the thumbnail of a
-/// 640 x 400 frame.
 fn write_save(store: &SaveStore, name: &str) {
   let game: GameState = squad_state();
   let context: GameSaveContext = save_context(&game.static_data);
@@ -58,7 +55,6 @@ fn write_save(store: &SaveStore, name: &str) {
     .expect("written");
 }
 
-/// Fills `window` over `saves` until its listing came, as the menu's builds do, leasing from `images`.
 fn fill_until_listed(window: &mut GameSavesWindow, saves: &GameServerSaves, images: &OverlayImages) -> Vec<UiSavesRow> {
   let until: Instant = Instant::now() + Duration::from_secs(10);
 
@@ -116,7 +112,7 @@ fn lists_as_it_opens_with_each_thumbnail_leased_and_again_once_a_save_is_deleted
     rows.iter().map(|row| row.name.as_str()).collect::<Vec<&str>>(),
     vec!["quicksave_1"]
   );
-  // The last listing's thumbnails are let go, the window holding its one row's; closed, it holds none.
+  // The old listing's thumbnails are released.
   assert_eq!(images.count(), 1);
 
   drop(window);

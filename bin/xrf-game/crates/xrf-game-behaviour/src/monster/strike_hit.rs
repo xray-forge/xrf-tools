@@ -4,21 +4,21 @@ use xrf_game_definition::Definition;
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
-/// What a monster's body does to the target it strikes.
+/// Hit of a monster's body on its target.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 pub struct StrikeHit {
-  /// How hard it wounds, 1 being all of a creature's health before what protects it.
+  /// Power of the wound before the target's protection; 1 is a creature's full health.
   #[field(min = 0)]
   pub power: f32,
-  /// How hard it pushes, in newton-seconds.
+  /// Impulse of the push, in newton-seconds.
   #[field(min = 0)]
   pub impulse: f32,
-  /// Which way it pushes, as the monster sees it: right, up and ahead. Its length does not count.
+  /// Direction of the push from the monster's view: right, up and ahead. Its length has no effect.
   pub direction: Vec3,
 }
 
 impl StrikeHit {
-  /// Returns the hit `attacker`, facing `heading`, lands on `target` (`CBaseMonster::HitEntity`).
+  /// Creates the hit of `attacker`, facing `heading`, on `target` (`CBaseMonster::HitEntity`).
   pub(crate) fn create(&self, attacker: ObjectId, heading: MovementHeading, target: ObjectId) -> Hit {
     Hit {
       target,

@@ -18,8 +18,7 @@ use crate::read::inspect::game_inspect_report::GameInspectReport;
 use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
 
-/// Inspect read of one registry object by id or slot, with relations, schedule and concern rows, and bounded children
-/// and squad members. Asked by the inspector and by console `inspect`.
+/// Read of one object by id or slot, for the inspector and the console's `inspect`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct GameInspectRead {
   pub target: GameInspectTarget,
@@ -29,7 +28,7 @@ impl GameInspectRead {
   /// Maximum children or squad members listed per read.
   const LISTED: usize = 50;
 
-  /// Returns the id of the object in `slot` now, whatever its generation; `None` for an empty slot.
+  /// Finds the object now in `slot`, at any generation; `None` for an empty slot.
   fn find_in_slot(objects: &ObjectRegistry, slot: u32) -> Option<ObjectId> {
     objects
       .get_records()
@@ -39,8 +38,7 @@ impl GameInspectRead {
       .filter(|id| id.get_index() == slot)
   }
 
-  /// Copies object `id` from the registry of `stepper`'s state, with its place in a holder's inventory and its own, its
-  /// carry limit as stamina weighs it, and its memory aged by the loop's tick; `None` when there is no such object.
+  /// Copies object `id` from the state of `stepper`; `None` when there is none.
   fn copy(stepper: &LoopStepper<GameState>, id: ObjectId) -> Option<GameInspectObject> {
     let state: &GameState = stepper.get_state();
     let objects: &ObjectRegistry = &state.world.objects;
@@ -109,7 +107,7 @@ impl GameRead for GameInspectRead {
     }
   }
 
-  /// Returns the object summary line, or why there is none.
+  /// Describes the object on one line, or the reason there is none.
   fn describe(report: GameInspectReport) -> ConsoleAnswer {
     match &report.object {
       Some(object) => ConsoleAnswer::succeed(vec![object.describe_summary()]),

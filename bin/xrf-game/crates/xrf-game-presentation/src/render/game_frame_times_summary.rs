@@ -1,11 +1,11 @@
 use serde::Serialize;
 
-/// Frame time summary in milliseconds: frame count, span, median, 99th percentile and worst.
+/// Summary of frame times, in milliseconds.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct GameFrameTimesSummary {
-  /// Frame count.
+  /// Number of frames.
   pub(crate) frames: usize,
-  /// Total milliseconds covered.
+  /// Total time covered.
   #[serde(rename = "spanMs")]
   pub(crate) span: f32,
   /// Median frame time.
@@ -45,13 +45,13 @@ impl GameFrameTimesSummary {
     })
   }
 
-  /// Returns presented frames per second over the span.
+  /// Returns the frames presented per second over the span.
   pub(crate) fn get_frames_per_second(&self) -> f32 {
     self.frames as f32 * 1000.0 / self.span
   }
 
-  /// Formats the summary for the console, such as `312 frames over 5.0 s: median 15.9 ms, p99 31.2 ms, worst 44.0 ms
-  /// (63 fps)`.
+  /// Formats the summary for the console, as `312 frames over 5.0 s: median 15.9 ms, p99 31.2 ms, worst 44.0 ms (63
+  /// fps)`.
   pub fn describe(&self) -> String {
     format!(
       "{} frames over {:.1} s: median {:.1} ms, p99 {:.1} ms, worst {:.1} ms ({:.0} fps)",

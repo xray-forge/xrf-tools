@@ -2,20 +2,20 @@ use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 
 use crate::input::devtools_key::DevtoolsKey;
 
-/// The tools' keys by physical position (USB HID usage, as SDL scancodes), read before anything else takes input.
+/// Tools' keys by physical position (USB HID usage, as SDL scancodes), read before anything else takes input.
 pub struct DevtoolsKeys;
 
 impl DevtoolsKeys {
   /// Console toggle: the key left of `1`, as X-Ray's console key.
   pub const CONSOLE: PlatformScancode = PlatformScancode::GRAVE;
 
-  /// What the console key types, arriving as text with the key; it opens the console, never types into it.
+  /// Characters the console key types, which arrive as text beside the key and are never typed into the console.
   pub const CONSOLE_TEXT: &'static [char] = &['`', '~'];
 
   /// Tools mode toggle: F10.
   pub const TOOLS: PlatformScancode = PlatformScancode::F10;
 
-  /// Returns the tools' key `event` presses, or `None` for a repeat, a release or any other event.
+  /// Returns the tools' key that `event` presses; `None` for a repeat, a release or any other event.
   pub fn find_press(event: &PlatformEvent) -> Option<DevtoolsKey> {
     match event.kind {
       PlatformEventKind::Key {
@@ -27,8 +27,7 @@ impl DevtoolsKeys {
     }
   }
 
-  /// Returns whether `event` is one of the tools' keys, pressed, repeated or let go: always the tools', never the
-  /// game's.
+  /// Returns whether `event` presses, repeats or releases one of the tools' keys, which the game never receives.
   pub fn is_own(event: &PlatformEvent) -> bool {
     matches!(event.kind, PlatformEventKind::Key { scancode, .. } if Self::find(scancode).is_some())
   }

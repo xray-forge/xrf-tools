@@ -1,4 +1,4 @@
-//! One argument of a command: its declaration, its bounds, its JSON and its words.
+//! Command arguments: declaration, bounds, JSON and words.
 
 pub(crate) mod command_argument;
 pub(crate) mod command_argument_checks;

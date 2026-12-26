@@ -16,16 +16,13 @@ use crate::console_reply::ConsoleReply;
 use crate::console_values_run::ConsoleValuesRun;
 use crate::console_wraps::ConsoleWraps;
 
-/// Handler of a command run against the family context `F::Context` with the words after its name, read against its
-/// signature before its declaration runs. Answers now or later (`ConsoleReply`).
+/// Handler of a command, run with the family's context and the words after the command's name.
 pub type ConsoleRun<F> =
   Box<dyn for<'a> Fn(&mut <F as ConsoleFamily>::Context<'a>, Option<&str>) -> ConsoleReply + Send>;
 
-/// Console command, made from its declaration: name, usage and help for `help` and suggestions, listed arguments,
-/// availability, the remote call agents reach it by where it is exposed, the handlers running it from a line's words
-/// and from values, and its account as declared (`create_info`). `wrap` runs it in a context wrapping its family's.
+/// Console command made from a declaration, with the handlers that run it from a line's words and from values.
 pub struct ConsoleCommand<F: ConsoleFamily> {
-  /// Whole name a line starts with: a group's verb in two words after its group (`time factor`), else one.
+  /// Whole name that starts a line, with the group before a verb (`time factor`).
   pub name: String,
   /// Usage after the name, such as `<x> <y> <z>`; empty when it takes nothing.
   pub usage: String,
@@ -33,34 +30,32 @@ pub struct ConsoleCommand<F: ConsoleFamily> {
   pub help: String,
   /// Listed arguments by position after the name; free-form words such as numbers, ids and names have none.
   pub arguments: Vec<ConsoleArgument>,
-  /// Which builds hold it, as its declaration states.
+  /// Runs that hold the command.
   pub availability: CommandAvailability,
-  /// The remote call agents reach it by with values, as its declaration names it; none for a command not exposed.
+  /// Remote call for agents; `None` for a command reached only by console lines.
   pub exposure: Option<CommandExposure>,
   /// Handler run from a line's words.
   pub run: ConsoleRun<F>,
-  /// Handler run from values, no line between (`ConsoleRegistry::execute_values`).
+  /// Handler run from values instead of a line (`ConsoleRegistry::execute_values`).
   pub run_values: ConsoleValuesRun<F>,
-  /// Its declaration's signature, which everything above is read from, for its account (`create_info`).
+  /// Declared signature.
   signature: CommandSignature,
-  /// Its typed answer's schema (`CommandAnswer::create_schema`); none for a command answering lines alone.
+  /// Creates the typed answer's schema (`CommandAnswer::create_schema`); `None` for a command that answers only lines.
   answer: Option<fn() -> Value>,
 }
 
 impl<F: ConsoleFamily> ConsoleCommand<F> {
-  /// Answers that command `name` is a development command the run does not hold, as a line or a call of it is answered
-  /// in a run that is not a development one, and `help <command>` says of it there.
+  /// Formats the refusal of development command `name` outside a development run, which `help <command>` also shows
+  /// there.
   pub(crate) fn describe_development(name: &str) -> String {
     format!("'{name}' is a development command; this run started without --development")
   }
 
-  /// Creates the command `C` declares: its name, usage, help, availability and exposure from its signature, and every
-  /// argument at its position with its listed values, none for one unlisted or listing none, for `help <command>` and
-  /// completion. A `Development` command is refused in a run that is not a development one
-  /// (`ConsoleContext::is_development`) before any word is read, so every caller, a line, a key, a menu or a remote
-  /// call, is held alike. A line's words are read against its signature into its arguments before it runs, a word of a
-  /// supplied list held to the values the context lists (`ConsoleContext::list_supplied`) in any case, and a refusal
-  /// answered in the model's words; values run it the same way with no line, a supplied word held exactly.
+  /// Creates the command `C` declares, with its name, usage, help and listed arguments from its signature.
+  ///
+  /// A `Development` command is refused outside a development run (`ConsoleContext::is_development`) before its words
+  /// or values are read. Supplied words must be in the context's list (`ConsoleContext::list_supplied`), in any case
+  /// when typed and exactly when given as values. Refusals use the command model's text.
   pub fn of<C: ConsoleDeclaration<F> + 'static>() -> Self {
     let signature: CommandSignature = C::signature();
     let arguments: Vec<ConsoleArgument> = signature.arguments.iter().map(ConsoleArgument::from).collect();
@@ -108,8 +103,8 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     }
   }
 
-  /// Creates the command `C` declares, as [`Self::of`] does, answering its typed answer (`CommandAnswering::Answer`)
-  /// beside its lines, whose schema its account gives (`create_info`).
+  /// Creates the command `C` declares, as [`Self::of`] does, with the schema of its typed answer in
+  /// [`Self::create_info`].
   pub fn answering<C: ConsoleDeclaration<F> + CommandAnswering + 'static>() -> Self {
     Self {
       answer: Some(<C::Answer as CommandAnswer>::create_schema),
@@ -117,8 +112,9 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     }
   }
 
-  /// Wraps it for family `G`, whose context wraps this family's (`ConsoleWraps`): it runs in the inner context, its
-  /// gate and supplied lists read from there, and keeps everything else.
+  /// Wraps the command for family `G`, whose context wraps this family's.
+  ///
+  /// It runs in the inner context, which also supplies its development gate and supplied lists.
   pub fn wrap<G: ConsoleWraps<F>>(self) -> ConsoleCommand<G> {
     let Self {
       name,
@@ -149,12 +145,12 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     }
   }
 
-  /// Its declaration's signature, which a call's values are read against (`CommandValues::read_json`).
+  /// Returns the declared signature, against which a call's values are read (`CommandValues::read_json`).
   pub fn get_signature(&self) -> &CommandSignature {
     &self.signature
   }
 
-  /// Its account as declared: its signature and its typed answer's schema, where it declares one.
+  /// Creates the command's description: its signature and the schema of its typed answer, if any.
   pub fn create_info(&self) -> ConsoleCommandInfo {
     ConsoleCommandInfo {
       signature: self.signature.clone(),
@@ -162,18 +158,17 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     }
   }
 
-  /// The group it is a verb of, its name's first word (`time` of `time factor`); none for a lone command.
+  /// Returns the group, the first word of the name (`time` of `time factor`), or `None` for a lone command.
   pub fn get_group(&self) -> Option<&str> {
     self.name.split_once(' ').map(|(group, _)| group)
   }
 
-  /// Its name within its group (`factor` of `time factor`), or its whole name where it is a lone command.
+  /// Returns the name within the group (`factor` of `time factor`), or the whole name of a lone command.
   pub fn get_verb(&self) -> &str {
     self.name.split_once(' ').map_or(self.name.as_str(), |(_, verb)| verb)
   }
 
-  /// Adds `argument` for `help <command>` and completion: at the position of the declared argument of its name, whose
-  /// values it gives with their hints (`draw`'s kinds with their titles), else at the next position.
+  /// Replaces the listed argument of the same name with `argument`, or appends it at the next position.
   #[must_use]
   pub fn with_argument(mut self, argument: ConsoleArgument) -> Self {
     match self.arguments.iter_mut().find(|held| held.name == argument.name) {
@@ -184,13 +179,13 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     self
   }
 
-  /// Whether the run `context` serves holds it: every run a `Release` command, a development one alone a `Development`
-  /// command.
+  /// Returns whether the run of `context` holds the command: always for a `Release` command, else only in a development
+  /// run.
   pub(crate) fn is_held(&self, context: &F::Context<'_>) -> bool {
     Self::is_held_by(context, &self.signature)
   }
 
-  /// Whether the run `context` serves holds the command `signature` declares.
+  /// Returns whether the run of `context` holds the command of `signature`.
   fn is_held_by(context: &F::Context<'_>, signature: &CommandSignature) -> bool {
     match signature.availability {
       CommandAvailability::Release => true,
@@ -198,7 +193,7 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     }
   }
 
-  /// Refuses the command `signature` declares where the run `context` serves does not hold it; none where it does.
+  /// Returns a refusal when the run of `context` does not hold the command of `signature`.
   fn refuse_unheld(context: &F::Context<'_>, signature: &CommandSignature) -> Option<ConsoleReply> {
     (!Self::is_held_by(context, signature)).then(|| {
       ConsoleReply::Now(ConsoleAnswer::fail(Self::describe_development(
@@ -207,15 +202,14 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     })
   }
 
-  /// The names of the values `context` lists for supplied list `list` now; none where it lists none.
+  /// Lists the value names of supplied list `list`, or `None` when `context` lists none now.
   fn list_supplied(context: &F::Context<'_>, list: &str) -> Option<Vec<String>> {
     context
       .list_supplied(list)
       .map(|values| values.into_iter().map(|value| value.name).collect())
   }
 
-  /// Runs `C` with `values` read into its arguments; values its arguments' type does not read are refused in the
-  /// model's words.
+  /// Runs `C` with arguments read from `values`, or refuses values that its arguments type does not read.
   fn run_declared<C: ConsoleDeclaration<F>>(context: &mut F::Context<'_>, values: &CommandValues) -> ConsoleReply {
     match C::read_arguments(values) {
       Ok(arguments) => C::run(context, arguments),

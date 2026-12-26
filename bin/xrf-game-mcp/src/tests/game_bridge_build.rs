@@ -4,14 +4,11 @@ use std::time::{Duration, SystemTime};
 
 use crate::bridge::game_bridge_build::GameBridgeBuild;
 
-/// Test directory holding a running copy and the built bridge, each with a given modified time.
 struct BuildDirectory {
-  /// Directory, removed when the test ends.
   directory: PathBuf,
 }
 
 impl BuildDirectory {
-  /// Creates an empty directory named for `test`.
   fn new(test: &str) -> Self {
     let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-mcp-build-{test}-{}", std::process::id()));
 
@@ -21,7 +18,6 @@ impl BuildDirectory {
     Self { directory }
   }
 
-  /// Writes file `name` with modified time `modified`.
   fn write(&self, name: &str, modified: SystemTime) -> PathBuf {
     let path: PathBuf = self.directory.join(name);
 

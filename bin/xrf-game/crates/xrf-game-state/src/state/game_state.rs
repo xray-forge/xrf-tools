@@ -42,51 +42,53 @@ use crate::state::level::game_level_entry::GameLevelEntry;
 use crate::state::level::game_level_error::GameLevelError;
 use crate::state::level::game_level_state::GameLevelState;
 
-/// Composition root of the game systems that the loop steps: each command goes to its system, systems step in fixed
-/// phases, and each gets its context from here rather than looking it up. Data lives for the game (`world`,
-/// `progress`, `rules`, `static_data`, `caches`, the movement layers, `hooks`, `script_callbacks`), for the played
-/// level (`level`, replaced whole on a level change) or for one tick (`channels`). A new system adds its
-/// stores to `GameStores` with their line in its `forget`, a command route in `apply`, its hooks' field in
-/// `ResolvedHooks`, a variant of its phase's system with its arm in that phase's step, its place in `SYSTEMS`, and its
-/// name in `GameSystem::get_span`, its readout and its profiler zone; state outside the stores is also placed in
-/// `apply_deferred` and `write_saved`, which name every field.
+/// Root of the game systems the loop steps. It routes each command to its system, steps the systems in fixed phases,
+/// and builds each system's context from its fields.
+///
+/// Data lives for the game (`world`, `progress`, `rules`, `static_data`, `caches`, the movement layers, `hooks`,
+/// `script_callbacks`), for the played level (`level`) or for one tick (`channels`).
+///
+/// A new system adds its stores to `GameStores` and to its `forget`, a command route in `apply` and its hooks to
+/// `ResolvedHooks`. It also adds a variant and a step arm to its phase, its place in `SYSTEMS` and its name in
+/// `GameSystem::get_span`. State outside the stores is also listed in `apply_deferred` and `write_saved`, which name
+/// every field.
 #[derive(Debug)]
 pub struct GameState {
-  /// The registry, the player, the random streams and the per-object stores, lent to systems by part.
+  /// Registry, player, random streams and per-object stores.
   pub world: GameWorld<GameStores>,
   pub progress: GameProgress,
-  /// The rules the game is played by, which systems read and no step writes: a world command or a load changes them.
+  /// Rules of the game. Only a world command or a load changes them, never a step.
   pub rules: GameRules,
-  /// The configs read at the start, shared with the session's save context, which no step writes.
+  /// Configs read at the start, shared with the session's save context; no step writes them.
   pub static_data: Arc<GameStaticData>,
-  /// What play reads from the tree as it first asks: a cold and a warm cache step alike.
+  /// Data read from the tree on demand; cold and warm caches step alike.
   pub caches: GameCaches,
   pub level: GameLevelState,
-  /// What the tick's phases hand later phases.
+  /// Results the tick's phases pass to later phases.
   pub(crate) channels: GameChannels,
   pub hooks: ResolvedHooks,
-  /// The functions scripts set on objects, beside what the world's script stores save of them.
+  /// Functions scripts set on objects; the world's script stores save only their kinds.
   pub(crate) script_callbacks: ScriptCallbacks,
-  /// The threads falls step side by side on; `None` to step them on the loop's own, to the same end.
+  /// Threads that step falls in parallel; `None` steps them on the loop's thread, with the same result.
   pub(crate) pool: Option<Arc<ThreadPool>>,
 }
 
 impl GameState {
-  /// Where the player faces on entering a level: angles zero, as xray16's `jump_to_level` arrives. A run showing the
-  /// game turns its control rotation here as it shows the level, since no mouse turn tells it.
+  /// Heading of the player on entering a level: zero angles, as in X-Ray's `jump_to_level`. A presented game turns its
+  /// control rotation to it, because no mouse input does.
   pub const ARRIVAL_HEADING: MovementHeading = MovementHeading { yaw: 0.0, pitch: 0.0 };
 
-  /// How the player moves; `None` for a game whose player has no mover.
+  /// Returns the player's mover, if it has one.
   pub fn get_player_mover(&self) -> Option<&Mover> {
     self.world.stores.movers.get(self.world.player)
   }
 
-  /// The player's body and its eye; `None` for a game whose player has none.
+  /// Returns the player's body and eye, if it has one.
   pub fn get_player_body(&self) -> Option<&CharacterBody> {
     self.world.stores.character_bodies.get(self.world.player)
   }
 
-  /// Where the player's controller faces it; ahead for a player without an intent.
+  /// Returns the heading of the player's intent, or the default without an intent.
   pub fn get_player_heading(&self) -> MovementHeading {
     self
       .world
@@ -96,10 +98,11 @@ impl GameState {
       .map_or_else(MovementHeading::default, |intent| intent.heading)
   }
 
-  /// Teleports the player record to its body's feet on the played graph level (`None` when the graph lacks it), so
-  /// the registry level index and every actor position reader agree with the played level: on the level's game vertex
-  /// nearest the feet and the AI map node under them, each `None` where the level has none. Returns `false`,
-  /// teleporting nothing, when the game has no player record or body.
+  /// Teleports the player's record to its body's feet on the played graph level, so the registry's level index and
+  /// every reader of the actor's position agree.
+  ///
+  /// The record gets the level's game vertex nearest the feet and the AI map node under them; each of the three is
+  /// `None` when the level has none. Returns `false` and changes nothing without a player record or body.
   pub(crate) fn teleport_player(&mut self) -> bool {
     let (Some(standing), Some(body)) = (self.world.objects.get_place(self.world.player), self.get_player_body()) else {
       return false;
@@ -127,8 +130,8 @@ impl GameState {
     )
   }
 
-  /// Returns the game vertex a jump to another level departs from: the player's own, else the nearest on its level;
-  /// `None` while the player stands off the graph.
+  /// Returns the game vertex a jump to another level departs from: the player's own, or else the nearest on its level.
+  /// `None` while the player is off the graph.
   pub(crate) fn find_departure(&self) -> Option<GameVertexId> {
     let place: ObjectPlace = self.world.objects.get_place(self.world.player)?;
 
@@ -140,11 +143,15 @@ impl GameState {
     })
   }
 
-  /// Enters `entry`'s level where xray16's `jump_to_level` arrives: on the vertex the game graph finds from the one the
-  /// player stands on (`GameGraph::find_level_arrival`), standing at its level point, facing `ARRIVAL_HEADING`, on its
-  /// game and level vertices, the caches reading through its visuals, with nothing online but the player and what it
-  /// holds until A-Life's sweep of the same step. Refuses, keeping the played level, when the entered level or the
-  /// player's has no graph level or the graph finds no arrival.
+  /// Enters the level of `entry` and places the player where X-Ray's `jump_to_level` does.
+  ///
+  /// The player stands at the level point of the vertex `GameGraph::find_level_arrival` finds from its present one, on
+  /// that vertex's game and level nodes, facing `ARRIVAL_HEADING`. The caches switch to the entry's visuals. Only the
+  /// player and what it holds stay online until A-Life's sweep in the same step.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error and keeps the played level when either level is not on the graph or the graph finds no arrival.
   fn enter_level(&mut self, entry: GameLevelEntry) -> Result<(), GameLevelError> {
     let GameLevelEntry { mut level, visuals } = entry;
     let name: String = level.name.clone();
@@ -173,7 +180,7 @@ impl GameState {
     level.entered = self.level.entered + 1;
     self.level = level;
     self.caches.enter_level(visuals);
-    // Nothing of the level left stays online: the sweep weighs the entered level alone and would never take it offline.
+    // All other objects go offline here, because the sweep checks only the entered level.
     self.world.objects.take_offline_except(self.world.player);
     self.world.stores.enter_level();
     self.reset_view();
@@ -200,7 +207,7 @@ impl GameState {
       intent.heading = Self::ARRIVAL_HEADING;
     }
 
-    // A game holding no record of its player faults at its next step, whose write needs it.
+    // A game without a record of its player faults at its next step, which must write it.
     self
       .world
       .objects
@@ -209,12 +216,12 @@ impl GameState {
     Ok(())
   }
 
-  /// Poses the player at `camera`: its body stands there, the view turns back to the presented heading and its intent
-  /// faces where the camera faces.
+  /// Places the player's body at `camera`, resets the recoil turn of its view and sets its intent to the camera's
+  /// heading.
   ///
   /// # Errors
   ///
-  /// Refuses, changing nothing, a pose the body refuses: one standing a walker outside the physics world.
+  /// Returns an error and changes nothing when the body refuses the pose, such as a walker outside the physics world.
   fn apply_pose(&mut self, camera: MovementCamera) -> Result<(), MovementError> {
     let tick: u64 = self.progress.time.get_tick();
     let player: ObjectId = self.world.player;
@@ -249,7 +256,7 @@ impl GameState {
   ///
   /// # Errors
   ///
-  /// Refuses, changing nothing, a walk the mover refuses: one outside the physics world.
+  /// Returns an error and changes nothing when the mover refuses to walk, as outside the physics world.
   fn apply_noclip(&mut self) -> Result<(), MovementError> {
     let tick: u64 = self.progress.time.get_tick();
 
@@ -337,7 +344,7 @@ impl GameState {
     }
   }
 
-  /// Turns the player's view back to the presented heading, as a pose or a level entered faces it anew.
+  /// Resets the player's view to the presented heading, for a pose or a level change.
   pub(crate) fn reset_view(&mut self) {
     let tick: u64 = self.progress.time.get_tick();
 
@@ -348,7 +355,7 @@ impl GameState {
     }
   }
 
-  /// Returns the material contact `mover`'s movement `event` makes, where its sound is chosen.
+  /// Returns the material contact of the movement `event` of `mover`, which chooses its sound.
   pub(crate) fn get_contact(mover: ObjectId, event: &MovementEvent) -> MaterialContact {
     let (kind, feet, material): (MaterialContactKind, Vec3, Option<u16>) = match *event {
       MovementEvent::Step(step) => (
@@ -374,8 +381,8 @@ impl GameState {
     }
   }
 
-  /// The hit `hit` strikes the body it met with, a bullet's always a fire wound (`CBulletManager::DynamicObjectHit`),
-  /// naming the bone by the creature's skeleton; `None` for a level face.
+  /// Returns the hit of a bullet on a body, always a fire wound (`CBulletManager::DynamicObjectHit`), with the bone
+  /// named by the creature's skeleton; `None` for a level face.
   pub(crate) fn get_creature_hit(&self, hit: &BulletHit) -> Option<Hit> {
     let target: BulletTarget = hit.target?;
 
@@ -398,8 +405,8 @@ impl GameState {
     })
   }
 
-  /// The hit `mover`'s crash strikes it with, `CActor::UpdateCL`'s collision `SHit`: on no bone and no weapon,
-  /// piercing nothing, a strike or on a burning material radiation.
+  /// Returns the hit of a crash on `mover` itself, as the collision `SHit` in `CActor::UpdateCL`: a strike, or
+  /// radiation on a burning material, without bone, weapon or armour piercing.
   pub(crate) fn get_crash_hit(mover: ObjectId, crash: MovementCrash) -> Hit {
     Hit {
       target: mover,
@@ -418,8 +425,8 @@ impl GameState {
     }
   }
 
-  /// The player's drawn firearm as a frame shows it, with the weapons system's clock and the player's dispersion;
-  /// `None` with no firearm drawn.
+  /// Returns the player's drawn firearm for a frame, with the weapons system's clock and the player's dispersion;
+  /// `None` without one.
   pub fn get_hand_frame(&self) -> Option<GameHandFrame> {
     let holder: &WeaponHolder = self.world.stores.weapons.holders.get(self.world.player)?;
 
@@ -439,16 +446,13 @@ impl LoopState for GameState {
 
   type System = GameSystem;
 
-  /// The channels emptied, then creatures' controllers decide, patrols and formations first, then the ways they go by,
-  /// one intent a creature last; creatures' use keys act on what they look at, online props and creatures stand as
-  /// obstacles where the registry puts them, everyone moves, the player in the level physics and the rest on its AI
-  /// map, and every holder's firearm acts; the bullets fired and those before fly and blasts go off, the health their
-  /// hits took is resolved and the living thrown by them, the dead stalkers leave their loot, and stamina pays for the
-  /// moves and hits; then the sounds of movement, physics bodies, game time and A-Life, which sees the player and
-  /// creatures after this tick's moves, the visuals of objects near the player read ahead, the creatures' motions, by
-  /// every move of the tick and with those A-Life brought online, and the bodies of creatures come online; then
-  /// scripts' binders update, the last that may kill a creature, and those living remember who struck them and whom
-  /// they heard; last the channels handed out as events. Their names are [`GameSystem::get_span`]'s.
+  /// Systems in step order; `GameSystem` describes the phases and `GameSystem::get_span` names each system.
+  ///
+  /// Creatures decide first, then act: use keys before movement, movement before firing. Hits are resolved before the
+  /// dead leave loot and before stamina pays for the tick's moves and hits.
+  ///
+  /// A-Life sees creatures after the tick's moves, and motions and bodies include the creatures it brought online.
+  /// Script binders update last of the systems that can kill, just before the survivors' memories.
   const SYSTEMS: &'static [GameSystem] = &[
     GameSystem::Intake,
     GameSystem::Think(ThinkSystem::Patrol),
@@ -487,7 +491,7 @@ impl LoopState for GameState {
     system.get_span()
   }
 
-  /// Routes `command` to its creature's controller or its world system.
+  /// Routes `command` to its creature's controller or to its world system.
   fn apply(&mut self, command: GameCommand) -> LoopOutcome<GameError> {
     match command {
       GameCommand::Control(command) => match self.apply_control(command) {
@@ -498,7 +502,7 @@ impl LoopState for GameState {
     }
   }
 
-  /// Steps `system` in its phase, whose step builds each system's context from the state's fields.
+  /// Steps `system` in its phase, which builds the system's context from the state's fields.
   fn step_system(&mut self, system: GameSystem, time: &LoopTime, events: &mut Vec<GameEvent>) -> XrfResult<()> {
     match system {
       GameSystem::Intake => self.step_intake(),
@@ -514,8 +518,8 @@ impl LoopState for GameState {
     Ok(())
   }
 
-  /// Takes what the registry's methods did to objects since the last hand-off and hands it to every system. Every field
-  /// is named, so a new field does not build until it takes the lifecycle or is skipped with a reason.
+  /// Takes the registry's changes to objects since the last call and passes them to every system. Every field is named
+  /// here, so a new field does not build until it is handled or skipped with a reason.
   fn apply_deferred(&mut self) {
     let lifecycle: ObjectLifecycle = self.world.objects.take_lifecycle();
 
@@ -526,23 +530,23 @@ impl LoopState for GameState {
     let Self {
       world:
         GameWorld {
-          // Wrote the lifecycle and keeps its own tables with it; the inventory reads it below.
+          // It wrote the lifecycle and has updated its tables; the inventory reads it below.
           objects,
-          // The player's id, which the registry never releases while the game runs.
+          // The registry never releases the player's id while the game runs.
           player: _,
-          // Draws keyed by objects' ids, which keep no rows.
+          // Draws are keyed by object ids and keep no rows.
           random: _,
           stores,
         },
       progress: GameProgress { time },
-      // Game-wide, keyed by no object.
+      // Game-wide, not keyed by objects.
       rules: _,
-      // Read from the tree, keyed by no object; the inventory places by its configs below.
+      // Read from the tree, not keyed by objects; the inventory below places items by its configs.
       static_data,
-      // Read from the tree by visual, section or spawn id, keyed by no object.
+      // Read from the tree by visual, section or spawn id, not keyed by objects.
       caches: _,
-      // The physics world holds bodies' actors, which movement takes out below; obstacles follow the registry at the
-      // next step; the graph level is a number and the navigation grid is the level's ground, keyed by no object.
+      // Movement removes the bodies' actors from the physics world below, and obstacles follow the registry at the next
+      // step. The rest is not keyed by objects.
       level:
         GameLevelState {
           name: _,
@@ -555,10 +559,9 @@ impl LoopState for GameState {
           ladders: _,
           entered: _,
         },
-      // Filled by the tick's commands and taken by its interact: the ids are resolved as they stand then.
-      // Filled and handed out within a tick: the ids they carry are told as they were when written.
+      // Filled and emptied within a tick; events keep the ids as they were when written.
       channels: _,
-      // Functions resolved at the start, keyed by no object.
+      // Functions resolved at the start, not keyed by objects.
       hooks: _,
       script_callbacks,
       // The run's threads.
@@ -576,8 +579,8 @@ impl LoopState for GameState {
       log::error!("Bodies gone left their actors in the physics world: {error}");
     }
 
-    // Places of items gone or offline go with the stores' rows first, then owners brought online place what they hold,
-    // as they take their children on spawning.
+    // Places of items released or offline are removed with the stores' rows first; then owners brought online place
+    // what they hold, as they take their children on spawning.
     stores.forget(&lifecycle, time.get_tick());
     stores.place_movers(objects, &lifecycle, time.get_tick());
     InventoryMut {
@@ -591,8 +594,8 @@ impl LoopState for GameState {
     time.apply_deferred(&lifecycle);
   }
 
-  /// Returns whether A-Life has updated the played level, which puts what stands near the arrival online; a new game
-  /// has not before its first step. A travel enters its level by a command, which A-Life follows in the same tick.
+  /// Returns whether A-Life has updated the played level and so brought the objects near the arrival online. This is
+  /// false for a new game before its first step; after a level change A-Life updates in the same tick.
   fn has_begun(&self) -> bool {
     !self.world.stores.alife.is_update_due()
   }
@@ -633,7 +636,7 @@ impl LoopState for GameState {
       },
       gait: walk.footing.map(|footing| footing.pace),
       is_limping: self.world.stores.health.limping.contains(self.world.player),
-      // Read, never stepped: a frame is presentation's copy and changes nothing it reads.
+      // Reads only: a frame is presentation's copy and must change nothing.
       ground: walk
         .character
         .get()

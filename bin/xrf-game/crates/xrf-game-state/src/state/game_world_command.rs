@@ -11,13 +11,13 @@ use crate::state::game_spawn_command::GameSpawnCommand;
 use crate::state::level::game_level_entry::GameLevelEntry;
 use crate::time::game_time_command::GameTimeCommand;
 
-/// Change of the world past any creature's controller, as a developer, a script or the game's flow makes it. `L` is
-/// what a level replacement carries, as [`crate::GameCommand`] says.
+/// Change of the world outside any creature's controller, made by a developer, a script or the game's flow. `L` is the
+/// payload of a level replacement, as in [`crate::GameCommand`].
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
-  /// Places the player's camera, as the control endpoint's pose does; a walking actor moves there with its feet below
-  /// the standing eye height and falls as physics allows, facing where the camera faces.
+  /// Places the player's camera. A walking actor moves there with its feet below the standing eye height, faces as the
+  /// camera does and then falls as physics allows.
   Pose(MovementCamera),
   /// Toggles the player between walking and flying, like noclip.
   Noclip,
@@ -25,29 +25,28 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   Time(GameTimeCommand),
   /// Starts or ends a creature's patrol walk.
   Patrol(PatrolCommand),
-  /// Replaces the played level from the next tick, placing the player at its start and keeping game progress.
+  /// Replaces the played level from the next tick, with the player at its arrival and game progress kept.
   ReplaceLevel(L),
   /// Creates a monster or stalker online ahead of the player.
   Spawn(GameSpawnCommand),
-  /// Tells a creature to attack another, with its firearm or as a monster with its body, or to stop.
+  /// Orders a creature to attack another, with its firearm or a monster's body, or to stop.
   Attack(GameAttackCommand),
-  /// Throws a creature off its feet at a velocity.
+  /// Throws a creature off its feet with a velocity.
   Launch(GameLaunchCommand),
-  /// Knocks a creature down, its body thrown limp at a velocity.
+  /// Knocks a creature down, its limp body thrown with a velocity.
   Knockdown(GameKnockdownCommand),
-  /// Has a creature, by raw id, stagger as from hits that wore it down.
+  /// Staggers a creature, by raw id, as hits that wore it down do.
   Stagger(u64),
-  /// Sets off a blast at a place.
+  /// Sets off a blast at a position.
   Blast(GameBlastCommand),
-  /// A new item of `section` is made in `owner`'s hands, as a script's `alife():create` with a parent.
+  /// Creates a new item of `section` held by `owner`, as a script's `alife():create` with a parent.
   Give { owner: u64, section: String },
-  /// Changes the game's difficulty, as X-Ray's options menu does in play: the ticks after it play by it, and its saves
-  /// keep it.
+  /// Changes the game's difficulty from the next ticks on, as X-Ray's options menu does in play; saves keep it.
   SetDifficulty(Difficulty),
 }
 
 impl<L> GameWorldCommand<L> {
-  /// Returns the command with its level replacement's level borrowed, every other command copied.
+  /// Returns the command with its level payload borrowed and everything else copied.
   pub(crate) fn borrow_level(&self) -> GameWorldCommand<&L> {
     match self {
       Self::Pose(camera) => GameWorldCommand::Pose(*camera),
@@ -69,11 +68,11 @@ impl<L> GameWorldCommand<L> {
     }
   }
 
-  /// Returns the command with its level replacement's level turned by `turn`, every other command as it is.
+  /// Returns the command with its level payload converted by `turn` and everything else unchanged.
   ///
   /// # Errors
   ///
-  /// Returns `turn`'s error.
+  /// Returns the error of `turn`.
   pub(crate) fn try_map_level<M, E>(self, turn: impl FnOnce(L) -> Result<M, E>) -> Result<GameWorldCommand<M>, E> {
     Ok(match self {
       Self::Pose(camera) => GameWorldCommand::Pose(camera),

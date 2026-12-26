@@ -6,13 +6,13 @@ use crate::devtools::commands::game_inspect_command::GameInspectCommand;
 use crate::devtools::commands::game_panel_command::GamePanelCommand;
 use crate::devtools::commands::game_tools_command::GameToolsCommand;
 
-/// Console commands for developer panels, tools mode and the inspected object, run on the tools' open panels
-/// (`GamePanels`). `panel` and `tools` belong to presentation and work without a game and during
-/// replays; `inspect` reads the running game.
+/// Console commands of the developer panels, tools mode and the inspected object, over the tools' `GamePanels`.
+///
+/// `panel` and `tools` work without a game and during replays; `inspect` reads the running game.
 pub(crate) struct GamePanelCommands;
 
 impl GamePanelCommands {
-  /// Registers panel commands, completion offering each panel by name with its title.
+  /// Registers the panel commands, with each panel's title as its completion hint.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameToolsFamily>) {
     registry.register(
       ConsoleCommand::of::<GamePanelCommand>().with_argument(ConsoleArgument::new(

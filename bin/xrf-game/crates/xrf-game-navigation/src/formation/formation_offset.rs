@@ -1,22 +1,23 @@
 use xrf_game_objects::ObjectPlace;
 use xrf_math::glam::Vec3;
 
-/// Where a formation slot stands from its commander: a direction in the commander's frame, `+z` ahead and `+x` the side
-/// that is engine `+x` while it faces `+z`, and a distance along it. xray16: `xr_patrol` formation `dir` and `dist`.
+/// Place of a formation slot relative to its commander, as X-Ray's `xr_patrol` gives it by `dir` and `dist`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FormationOffset {
-  /// Direction from the commander in its own frame; its length is not used.
+  /// Direction from the commander in its own frame: `+z` ahead, and `+x` the engine's `+x` while it faces `+z`. Its
+  /// length is ignored.
   pub direction: Vec3,
   /// Distance from the commander along the direction, in metres.
   pub distance: f32,
 }
 
 impl FormationOffset {
-  /// Distance past the slot's own beyond which a follower runs to catch up, in metres (`xr_patrol`).
+  /// Metres past the slot's own distance beyond which a follower runs to catch up (`xr_patrol`).
   pub const CATCH_UP_DISTANCE: f32 = 2.0;
 
-  /// Returns where the slot stands for a commander at `commander`: the direction turned by its heading and set the
-  /// distance off its position, level with it. Turned with `libm`, so it is the same on every platform.
+  /// Returns the position of the slot for a commander at `commander`, level with it.
+  ///
+  /// It is turned with `libm`, so it is the same on every platform.
   pub fn get_position(&self, commander: &ObjectPlace) -> Vec3 {
     let length: f32 = (self.direction.x * self.direction.x + self.direction.z * self.direction.z).sqrt();
 

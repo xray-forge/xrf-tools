@@ -3,15 +3,15 @@ use xrf_game_effects::EffectDefinition;
 
 use crate::consumable::attribute_key::AttributeKey;
 
-/// An effect a use puts on.
+/// Effect of using a consumable.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum ConsumableEffect {
-  /// Its changes, each an attribute and what is added to it, made once.
+  /// Immediate changes, each an attribute and the amount added to it.
   Instant {
     name: String,
     changes: Vec<(&'static str, f32)>,
   },
-  /// One attribute changed by `magnitude` for `seconds`, in place of any other of `group`.
+  /// One attribute changed by `magnitude` for `seconds`, replacing any other effect of `group`.
   Lasting {
     name: String,
     group: &'static str,
@@ -22,7 +22,7 @@ pub(crate) enum ConsumableEffect {
 }
 
 impl ConsumableEffect {
-  /// The effect of `booster` at `value` on whoever uses the item `item`.
+  /// Creates the effect of `booster` at `value` for the item `item`.
   pub(crate) fn of_booster(item: &str, booster: &AttributeKey, value: f32, seconds: f32) -> Self {
     Self::Lasting {
       name: format!("{item}_{}", booster.key),

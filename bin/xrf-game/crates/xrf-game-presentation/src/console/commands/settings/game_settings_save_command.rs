@@ -5,8 +5,9 @@ use crate::console::commands::settings::game_settings_commands::GameSettingsComm
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// `settings save`, X-Ray's `cfg_save`: saves the settings changed since the last save to the settings file. Release,
-/// as the tools' menu bar runs it.
+/// `settings save`, X-Ray's `cfg_save`: writes the settings changed since the last save to the settings file.
+///
+/// Release runs have it too, since the tools' menu bar runs it.
 pub struct GameSettingsSaveCommand;
 
 impl CommandDeclaration for GameSettingsSaveCommand {

@@ -3,8 +3,7 @@ use xrf_game_objects::ObjectId;
 
 use crate::read::game_id_number::GameIdNumber;
 
-/// Squad with online members near the player: identity, online and total members, assigned smart terrain name, and
-/// nearest online member distance in metres.
+/// Squad with online members near the player. Its distance is that of its nearest online member.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameAlifeNearSquad {

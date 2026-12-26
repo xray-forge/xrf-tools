@@ -4,9 +4,10 @@ use std::thread;
 use xrf_cache::{AppCache, AppCachePolicy};
 use xrf_directories::{DataCache, DataDirectories};
 
-/// Game write locations: its files in `appdata` beside the executable when writable, else local data, as X-Ray keeps
-/// its own there, crash reports among them. It shares `appdata` with the desktop app: the logs in `appdata/logs/` are
-/// both apps', and its caches are in `cache/game/`, apart from the app's, since each prunes its own.
+/// Directories the game writes to: `appdata` beside the executable when writable, as X-Ray does, else local data.
+///
+/// The desktop app shares `appdata`. Both write logs to `appdata/logs/`, but the game's caches are apart in
+/// `cache/game/`, since each app prunes its own.
 pub struct GameDirectories {
   data: DataDirectories,
 }
@@ -18,14 +19,14 @@ impl GameDirectories {
   /// Settings file name.
   pub const SETTINGS_FILE: &'static str = "settings.ltx";
 
-  /// Bridge capture directory.
+  /// Directory of the bridge's captures.
   pub const CAPTURES_DIRECTORY: &'static str = "captures";
 
-  /// Player screenshot directory, apart from captures.
+  /// Directory of the player's screenshots, apart from captures.
   pub const SCREENSHOTS_DIRECTORY: &'static str = "screenshots";
   pub const SAVES_DIRECTORY: &'static str = "saves";
 
-  /// Crash report directory, one directory of its own per crash.
+  /// Directory of crash reports, with one directory per crash.
   pub const CRASHES_DIRECTORY: &'static str = "crashes";
 
   /// Creates the game's directories, using the system local data directory for its identifier.
@@ -61,14 +62,14 @@ impl GameDirectories {
       .map(|directory| directory.join(DataCache::Game.get_path()))
   }
 
-  /// Returns caches over [`Self::get_cache_root`] only, since pruning removes files there; `None` without an own
+  /// Returns caches over [`Self::get_cache_root`] only, since pruning removes files there; `None` without that
   /// directory.
   pub fn get_cache(&self) -> Option<AppCache> {
     self.get_cache_root().map(AppCache::new)
   }
 
-  /// Returns the caches a run reads and keeps derived data in ([`Self::get_cache`]), when `is_caching`; with none,
-  /// every load derives its data again.
+  /// Returns the caches of the run's derived data ([`Self::get_cache`]) when `is_caching`. With `None`, every load
+  /// derives its data again.
   pub fn open_cache(&self, is_caching: bool) -> Option<AppCache> {
     if !is_caching {
       log::info!("Caching is off: every load derives its data from the tree again");
@@ -79,8 +80,8 @@ impl GameDirectories {
     self.get_cache()
   }
 
-  /// Removes what went unused from the game's caches, once a day, on a thread of its own: every entry is listed, which
-  /// grows with them.
+  /// Removes unused entries from the game's caches, once a day. It runs on a separate thread, since listing every entry
+  /// takes longer as the caches grow.
   pub fn prune_cache(&self) {
     let Some(cache) = self.get_cache() else {
       return;
@@ -112,10 +113,10 @@ impl GameDirectories {
       .map(|directory| directory.join(Self::SCREENSHOTS_DIRECTORY))
   }
 
-  // todo: Keep saves where each system keeps them, Windows' Saved Games directory and macOS's Application Support, one
-  //  directory per profile, keeping `appdata` for development runs.
   /// Returns the saves directory in the best own directory, if any.
   pub fn get_saves_directory(&self) -> Option<PathBuf> {
+    // todo: Keep saves where each system keeps them, Windows' Saved Games directory and macOS's Application Support,
+    //  one directory per profile, keeping `appdata` for development runs.
     self
       .get_own_directories()
       .into_iter()
@@ -132,7 +133,7 @@ impl GameDirectories {
       .map(|directory| directory.join(Self::CRASHES_DIRECTORY))
   }
 
-  /// Returns the directory for the attach file, the best own directory, if any.
+  /// Returns the directory of the attach file, which is the best own directory, if any.
   pub fn get_attach_directory(&self) -> Option<PathBuf> {
     self.get_own_directories().into_iter().next()
   }

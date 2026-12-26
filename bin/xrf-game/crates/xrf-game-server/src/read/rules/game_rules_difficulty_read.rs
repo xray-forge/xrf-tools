@@ -6,7 +6,7 @@ use xrf_game_state::GameState;
 use crate::console::commands::rules::game_rules_difficulty_command::GameRulesDifficultyCommand;
 use crate::read::game_read::GameRead;
 
-/// `rules difficulty` read without a value: the difficulty the running game plays at.
+/// Read of `rules difficulty` without a value: the running game's difficulty.
 pub(crate) struct GameRulesDifficultyRead;
 
 impl GameRead for GameRulesDifficultyRead {

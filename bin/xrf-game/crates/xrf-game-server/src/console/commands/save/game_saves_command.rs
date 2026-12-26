@@ -11,7 +11,7 @@ use crate::save::game_save_listing::GameSaveListing;
 use crate::save::game_saves_listed::GameSavesListed;
 use crate::save::game_server_saves::GameServerSaves;
 
-/// `saves`, the saves group's own command: lists the run's saves, newest first, answering a line each.
+/// `saves`: lists the run's saves, newest first, one per line.
 pub(crate) struct GameSavesCommand;
 
 impl CommandDeclaration for GameSavesCommand {

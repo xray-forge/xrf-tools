@@ -1,7 +1,4 @@
-//! The player's first-person hands and firearm: the hands before the eye where the weapon's hud stands them, eased
-//! toward the sights while aiming, the weapon hanging from their anchor bone by its root, both playing the weapon
-//! state's motion from its start, the first-person lens the weapon gives, what each shot leaves at the
-//! muzzle, and its push on the grass.
+//! First-person hands and weapon: placement, aiming, motions, lens, and the effects of shots.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -27,7 +24,6 @@ use crate::view::game_view_provider::GameViewProvider;
 use crate::visual::game_hands::GameHands;
 use crate::visual::game_player_hud::GamePlayerHud;
 
-/// How the rifle aims, and what its shots leave at the muzzle, of its definition begun by [`RIFLE_DEFINITIONS`].
 const RIFLE: &str = "hud = wpn_ak74_hud
 hud_field_of_view = 41.5
 aim.hands_time = 0.4
@@ -79,7 +75,6 @@ fn player_hud() -> GamePlayerHud {
   )
 }
 
-/// A frame drawing the rifle idling since microsecond `started`, aimed when `is_zoomed`.
 fn drawn(started: u64, is_zoomed: bool) -> GameFrame {
   let mut weapon: GameHandFrame = fixture_states::drawn_rifle();
 
@@ -99,8 +94,6 @@ fn drawn(started: u64, is_zoomed: bool) -> GameFrame {
   }
 }
 
-/// The player's hands hidden leave the view with no first-person lens, as a free camera does, and the rest of the HUD
-/// hidden leaves them be.
 #[test]
 fn the_view_has_no_first_person_lens_while_the_weapon_is_hidden() {
   let at: Instant = Instant::now();
@@ -163,9 +156,7 @@ fn assert_near(actual: Mat4, expected: Mat4) {
   assert!(actual.abs_diff_eq(expected, 1e-5), "{actual:?} is not {expected:?}");
 }
 
-// The hands stand in first person where the section places them, mirrored into the view's space: a heading of a right
-// angle turns the eye's `x` ahead, the view's `-z`, and its `z` to its right. The weapon hangs by its root from the
-// anchor its index names, its `.ogf` left off.
+// A heading of a right angle turns the eye's `x` ahead, the view's `-z`, and its `z` to the right.
 #[test]
 fn stands_the_hands_before_the_eye_and_hangs_the_weapon_from_their_anchor() {
   let mut objects: Vec<WorldHostObject> = Vec::new();
@@ -201,7 +192,7 @@ fn stands_the_hands_before_the_eye_and_hangs_the_weapon_from_their_anchor() {
   assert!(objects.is_empty(), "empty hands draw nothing");
 }
 
-// Aiming eases the hands toward the sights: nothing the first frame, then two fifths of `aim.hands_time` lands them.
+// The first frame moves nothing, and two fifths of `aim.hands_time` completes the move.
 #[test]
 fn eases_the_hands_toward_the_sights_while_aiming() {
   let hud: GamePlayerHud = player_hud();
@@ -223,8 +214,6 @@ fn eases_the_hands_toward_the_sights_while_aiming() {
   assert!((lifts[3] - 0.1).abs() < 1e-5, "at the sights: {lifts:?}");
 }
 
-// Both play the state's motion at its alias's speed from the start it began at, the weapon its `idle` where it lacks
-// its own, still while paused; the lens sees what the weapon gives.
 #[test]
 fn plays_the_weapon_state_s_motion_on_the_hands_and_the_weapon() {
   let hud: GamePlayerHud = player_hud();
@@ -251,9 +240,6 @@ fn plays_the_weapon_state_s_motion_on_the_hands_and_the_weapon() {
   assert_eq!(hud.get_field_of_view(&fixture_states::latest_frame(1).state), None);
 }
 
-// A shot starts the flame, following the muzzle, and the smoke, left behind, at the hud's fire point mirrored
-// into renderer space, each taken once; its flash stands there while the weapon is drawn, its colour and range strayed
-// no further than their spreads, and fades out over `light_time`.
 #[test]
 fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
   let hud: GamePlayerHud = player_hud();
@@ -312,8 +298,6 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
   assert!((lights[1].range - lights[0].range * 0.5).abs() < 1e-4, "{lights:?}");
 }
 
-// Each shot pushes the grass a metre and a half ahead of the eye along its line of sight, mirrored into renderer space,
-// keyed by its weapon and taken once, whether or not its weapon names a fire point.
 #[test]
 fn pushes_the_grass_ahead_of_the_eye_once_a_shot() {
   let hud: GamePlayerHud = player_hud();
@@ -336,7 +320,6 @@ fn pushes_the_grass_ahead_of_the_eye_once_a_shot() {
   );
 }
 
-// Shots no level took, fired before a level is shown anew, leave nothing for the new level's world to take.
 #[test]
 fn forgets_the_shots_no_level_took() {
   let hud: GamePlayerHud = player_hud();

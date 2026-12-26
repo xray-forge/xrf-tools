@@ -1,6 +1,7 @@
-/// Source of a console line, deciding where its answer shows. Drawer lines show in the drawer; tool lines also toast
-/// while it is shut; key lines (F10, Escape, Pause) and main menu lines toast only on failure; screenshot and takeover
-/// lines always toast; agent lines are also handed their answer at once.
+/// Source of a console line, which decides where its answer shows.
+///
+/// Every line shows in the drawer, and some sources also toast while it is shut (`GameConsoleShown::create_toast`).
+/// Agent lines also get their answer at once.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum GameConsoleSource {
   Drawer,
@@ -14,7 +15,7 @@ pub enum GameConsoleSource {
 }
 
 impl GameConsoleSource {
-  /// Returns the name the log uses.
+  /// Returns the name used in the log.
   pub(crate) fn get_name(self) -> &'static str {
     match self {
       Self::Drawer => "the drawer",
@@ -28,7 +29,7 @@ impl GameConsoleSource {
     }
   }
 
-  /// Returns the word the drawer puts before a line this source ran (`bridge> pause on`); `None` for the drawer's own.
+  /// Returns the word the drawer puts before the line (`bridge> pause on`), or `None` for the drawer's own lines.
   pub fn get_tag(self) -> Option<&'static str> {
     match self {
       Self::Drawer => None,

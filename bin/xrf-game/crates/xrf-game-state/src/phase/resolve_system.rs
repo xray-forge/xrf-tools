@@ -1,20 +1,21 @@
 /// System of the resolve phase, in step order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ResolveSystem {
-  /// Bullets in flight through the level, those fired this tick included, and the blasts set off.
+  /// Bullets in flight, including those fired this tick, and the blasts set off.
   Ballistics,
-  /// The effects on creatures, counted down and summed into their attribute modifiers before anything reads them.
+  /// Effects, counted down and summed into attribute modifiers before anything reads them, as `UpdateBoosters` runs
+  /// before the condition updates.
   Effects,
-  /// The items creatures use this tick, whose effects go on after those running counted down.
+  /// Items used this tick; their effects start after the running ones were counted down.
   Uses,
-  /// Creatures' health, taken by the hits of the tick and changed by its instant changes.
+  /// Health, taken by the tick's hits and changed by its instant changes.
   Health,
-  /// How the hits of the tick stop, shove and knock down those they left alive, and drop those they killed.
+  /// Shoves and knockdowns by the tick's hits of creatures left alive, and falls of the dead.
   Knockback,
-  /// Which of those still on their feet the hits wore down stagger.
+  /// Staggers of creatures still standing that the hits wore down.
   Stagger,
-  /// What the tick's dead stalkers leave: the loot in their bodies, and their corpses kept under a cap.
+  /// Loot in the tick's dead stalkers, and the cap on corpses.
   Death,
-  /// Creatures' stamina, spent by their moves and the hits of the tick.
+  /// Satiety, alcohol and stamina; stamina is spent by moves and hits after the hits apply, as in `CActorCondition`.
   Vitals,
 }

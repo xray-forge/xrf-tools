@@ -7,7 +7,7 @@ use crate::console::commands::weather::game_weather_commands::GameWeatherCommand
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// What `weather set` takes: the cycle to play, and whether to cut to it rather than fade.
+/// Arguments of `weather set`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameWeatherSetArguments {
   /// The weather cycle to play, by its X-Ray name; `weather list` names them
@@ -17,8 +17,9 @@ pub struct GameWeatherSetArguments {
   pub cut: bool,
 }
 
-/// `weather set <cycle> [cut]`, a verb of the weather group and X-Ray's `level.set_weather`: plays any cycle the game
-/// has, fading over unless cut. The weather panel runs it.
+/// `weather set <cycle> [cut]`, X-Ray's `level.set_weather`: plays any cycle of the game, fading to it unless cut.
+///
+/// The weather panel runs it.
 pub struct GameWeatherSetCommand;
 
 impl CommandDeclaration for GameWeatherSetCommand {

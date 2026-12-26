@@ -2,8 +2,7 @@ use proc_macro2::Span;
 use quote::ToTokens;
 use syn::{Attribute, Error, Expr, ExprLit, Lit, LitStr, Meta};
 
-/// Reads the doc comment among `attrs` as one line of help, its lines joined by spaces; refused, at `item`, where there
-/// is none.
+/// Returns the doc comment among `attrs` as one line, or an error at `item` when there is none.
 pub(crate) fn read_help(attrs: &[Attribute], item: impl ToTokens) -> syn::Result<LitStr> {
   let lines: Vec<String> = attrs
     .iter()

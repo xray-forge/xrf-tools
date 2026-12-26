@@ -6,23 +6,23 @@ use crate::input::overlay_keys::OverlayKeys;
 use crate::input::overlay_taken::OverlayTaken;
 use crate::input::overlay_view::OverlayView;
 
-/// Platform input on its way into egui: the events not yet built, the modifiers held, and the clipboard keys pressed.
+/// Platform input converted for egui and kept until the next build.
 #[derive(Debug, Default)]
 pub(crate) struct OverlayInput {
   /// Input not yet passed to egui, in order.
   events: Vec<egui::Event>,
   /// Held modifier keys.
   held: BTreeSet<PlatformScancode>,
-  /// Characters never typed, such as the console key's own, which arrives as text with the key.
+  /// Characters dropped from typed text, such as the one produced by the console's key.
   ignored_text: &'static [char],
-  /// Whether a copy was asked since the last build.
+  /// Whether a copy was requested since the last build.
   is_copy_asked: bool,
-  /// Whether a paste was asked since the last take.
+  /// Whether a paste was requested since the last take.
   is_paste_asked: bool,
 }
 
 impl OverlayInput {
-  /// Creates input dropping `ignored_text` from what is typed.
+  /// Creates input that drops `ignored_text` from typed text.
   pub(crate) fn new(ignored_text: &'static [char]) -> Self {
     Self {
       ignored_text,
@@ -30,8 +30,7 @@ impl OverlayInput {
     }
   }
 
-  /// Handles `event` in `view` under `holds`, returning what became of it: kept while anything holds, Escape asking
-  /// the hold in front closed, else passed to the game. Modifiers are tracked whatever holds.
+  /// Handles `event` in `view` under `holds` and returns what happened to it, by the rules of `OverlayHost::take`.
   pub(crate) fn take(&mut self, event: &PlatformEvent, view: OverlayView, holds: OverlayHolds) -> OverlayTaken {
     self.follow_modifiers(&event.kind);
 
@@ -81,7 +80,7 @@ impl OverlayInput {
         OverlayTaken::Kept
       }
       PlatformEventKind::MouseMoved { position, .. } => {
-        // Motion that names no place leaves egui's pointer where it was.
+        // Motion without a position leaves egui's pointer where it was.
         if let Some(pointer) = position {
           self
             .events
@@ -128,12 +127,12 @@ impl OverlayInput {
     std::mem::take(&mut self.events)
   }
 
-  /// Takes whether a copy was asked since the last build.
+  /// Takes the flag of a copy requested since the last build.
   pub(crate) fn take_copy_asked(&mut self) -> bool {
     std::mem::take(&mut self.is_copy_asked)
   }
 
-  /// Takes whether a paste was asked, for the game to read the clipboard and call `paste`.
+  /// Takes the flag of a requested paste; the game then reads the clipboard and calls `paste`.
   pub(crate) fn take_paste_asked(&mut self) -> bool {
     std::mem::take(&mut self.is_paste_asked)
   }
@@ -152,9 +151,10 @@ impl OverlayInput {
       .fold(egui::Modifiers::NONE, |modifiers, modifier| modifiers | modifier)
   }
 
-  /// Maps Control with C, X or V to egui clipboard actions: copy and cut become egui events; paste is asked of the
-  /// game, which reads the clipboard only then (`paste`). Copies are noted too, so a copy with nothing selected is
-  /// answered (`OverlayCopy::Unselected`).
+  /// Handles Control with C, X or V.
+  ///
+  /// Copy and cut become egui events and are noted, so a copy with nothing selected can be answered. A paste is only
+  /// noted, since the game reads the clipboard.
   fn take_clipboard_key(&mut self, key: egui::Key) {
     match key {
       egui::Key::C => {
@@ -167,7 +167,7 @@ impl OverlayInput {
     }
   }
 
-  /// Tracks held modifiers; focus loss releases all, since their releases never arrive.
+  /// Tracks held modifiers and releases all on focus loss, since their key releases never arrive.
   fn follow_modifiers(&mut self, kind: &PlatformEventKind) {
     match kind {
       PlatformEventKind::Key { scancode, is_down, .. } if OverlayKeys::get_modifier(*scancode).is_some() => {

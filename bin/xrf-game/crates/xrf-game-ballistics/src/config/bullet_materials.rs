@@ -4,7 +4,7 @@ use xrf_gamemtl::GameMtlFile;
 
 use crate::config::bullet_material::BulletMaterial;
 
-/// What each game material does to bullets, by the material id the level's faces name.
+/// Effect of each game material on bullets, by the material id of the level's faces.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(transparent)]
 pub struct BulletMaterials {
@@ -23,12 +23,12 @@ impl BulletMaterials {
     }
   }
 
-  /// Creates the table of `materials` by id, for tests and tools.
+  /// Creates a table of `materials` by id, for tests and tools.
   pub fn new(materials: BTreeMap<u16, BulletMaterial>) -> Self {
     Self { materials }
   }
 
-  /// Returns material `id`'s, [`BulletMaterial::UNKNOWN`] for one the library lacks.
+  /// Returns material `id`, or [`BulletMaterial::UNKNOWN`] for one missing from the library.
   pub fn get(&self, id: u16) -> BulletMaterial {
     self.materials.get(&id).copied().unwrap_or(BulletMaterial::UNKNOWN)
   }

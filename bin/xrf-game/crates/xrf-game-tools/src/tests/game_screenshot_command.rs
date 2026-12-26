@@ -1,4 +1,4 @@
-//! `screenshot` answered as the tools' writer saves it, sending the loop nothing.
+//! `screenshot` command: its answer and that it sends the loop nothing.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

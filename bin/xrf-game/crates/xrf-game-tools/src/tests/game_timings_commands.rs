@@ -1,4 +1,4 @@
-//! The `timings` commands: the view's frame times, the loop's tick times and the main thread's times.
+//! `timings` commands.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, MutexGuard};
@@ -22,7 +22,7 @@ fn reads_the_views_recent_frame_times_at_once_over_the_span_asked() {
     ConsoleAnswer::fail("No frame was reported over the last 5.0 s")
   );
 
-  // Eight seconds at 20 ms a frame, the last a 50 ms hitch.
+  // Eight seconds of 20 ms frames, ending with a 50 ms hitch.
   {
     let mut frame_times: MutexGuard<'_, GameFrameTimes> = played.frame_times.lock().expect("the times");
 
@@ -42,7 +42,7 @@ fn reads_the_views_recent_frame_times_at_once_over_the_span_asked() {
   assert!(played.run("timings frame 11").is_failed);
   assert!(played.run("timings frame fast").is_failed);
 
-  // While the tools draw anything, the reading says what, so a measured run cannot hide a forgotten overlay.
+  // The answer names what the tools draw, so a measurement cannot hide it.
   played.run("draw switch on");
   played.run("draw squads on");
   assert_eq!(
@@ -53,7 +53,6 @@ fn reads_the_views_recent_frame_times_at_once_over_the_span_asked() {
     ]
   );
 
-  // A debug view in place of the normal picture is said too, and goes as the normal picture comes back.
   played.run("view debug ai_links");
   assert_eq!(
     played.run("timings frame 1").lines[1..],
@@ -72,7 +71,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
     ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
 
-  // Held from its start, after the tick its game began at: every span named with that tick's figure, no mean or worst.
+  // Paused after its first tick: every span has a latest figure, but no mean or worst.
   let mut held: Played = Played::running(LoopSession {
     paused_by: Some(GamePauseReason::DEVELOPER),
     ..LoopSession::default()
@@ -137,7 +136,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
     "No second of ticks has run yet: means, worsts and late ticks come once one has"
   );
 
-  // Running, once a second of ticks ran: a figure in every cell, and what the window covered.
+  // After a second of ticks every cell has a figure.
   let mut played: Played = Played::running(LoopSession::default());
   let deadline: Instant = Instant::now() + WAIT;
   let game: &GameLoop<GameState> = played.server.get_loop();
@@ -182,7 +181,7 @@ fn answers_the_main_threads_times_at_once_with_no_game_and_with_one() {
   ];
   let mut idle: Played = Played::new(GameSettings::default(), Vec::new());
 
-  // The main thread runs while the level opens, so its times answer with no game.
+  // The main thread runs while a level opens, so its times need no game.
   assert_eq!(idle.run("timings main").lines, untimed);
 
   let mut running: Played = Played::running(LoopSession::default());
@@ -193,7 +192,7 @@ fn answers_the_main_threads_times_at_once_with_no_game_and_with_one() {
     "a game adds nothing to them"
   );
 
-  // One iteration timed: its latest stands at once, its mean and rate once a second ran.
+  // One iteration gives a latest time; the mean and rate need a second.
   let mut lap: GameMainLap = GameMainLap::begin(Instant::now());
 
   lap.end_wait();
@@ -208,7 +207,6 @@ fn answers_the_main_threads_times_at_once_with_no_game_and_with_one() {
   assert_eq!(cells[2..], ["-", "-", "-"]);
 }
 
-/// Thread time reads belong to presentation, so a recorded session takes no command from them.
 #[test]
 fn reads_the_threads_times_sending_a_recorded_session_nothing() {
   let seen: Arc<AtomicUsize> = Arc::default();
@@ -225,7 +223,7 @@ fn reads_the_threads_times_sending_a_recorded_session_nothing() {
 
   let deadline: Instant = Instant::now() + WAIT;
 
-  // Some ticks pass, each seen by the observer a recording writes through.
+  // Run some ticks, each seen by the observer a recording writes through.
   while played.server.read_tick() < tick + 5 {
     assert!(Instant::now() < deadline, "the loop never stepped");
     std::thread::sleep(Duration::from_millis(5));
@@ -234,7 +232,6 @@ fn reads_the_threads_times_sending_a_recorded_session_nothing() {
   assert_eq!(seen.load(Ordering::Relaxed), 0, "no command reached the loop");
 }
 
-/// Reading loop tick times, by the console or the status, moves no tick and changes nothing the state digest covers.
 #[test]
 fn reads_the_tick_times_without_moving_the_state() {
   let mut played: Played = Played::running(LoopSession {

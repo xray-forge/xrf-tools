@@ -5,14 +5,14 @@ use xrf_ltx::Section;
 use crate::creature::creature_sections::CreatureSections;
 use crate::import::config_vector::ConfigVector;
 
-/// The body a creature section stands in, as `CPHSimpleCharacter::Create` makes a capsule of its first box.
+/// Import of a creature's body, a capsule made from its first box as in `CPHSimpleCharacter::Create`.
 pub(crate) struct CreatureBodyImport;
 
 impl CreatureBodyImport {
-  /// The mass of one naming none, the actor's.
+  /// Mass used when a section gives none, the actor's, in kilograms.
   const DEFAULT_MASS: f32 = 94.0;
 
-  /// Reads the body of creature section `name`; `None` for one whose first box is missing or of no size.
+  /// Reads the body of creature section `name`, or returns `None` when its first box is missing or has no size.
   pub(crate) fn read(sections: &mut CreatureSections<'_>, name: &str, section: &Section) -> Option<WrittenDefinition> {
     let [x, center_height, z] = ConfigVector::read(section, "ph_box0_center")?.get();
     let [half_width, half_height, half_depth] = ConfigVector::read(section, "ph_box0_size")?.get();
@@ -45,7 +45,7 @@ impl CreatureBodyImport {
     body.write("height", height);
     body.write("radius", radius);
 
-    // One standing on its feet says no more.
+    // A capsule standing on its feet is the default.
     if center_height != height / 2.0 {
       body.write("center_height", center_height);
     }

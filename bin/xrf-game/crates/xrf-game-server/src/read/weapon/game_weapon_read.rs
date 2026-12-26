@@ -6,8 +6,7 @@ use xrf_game_weapons::WeaponHolder;
 use crate::read::game_read::GameRead;
 use crate::read::weapon::game_weapon_report::GameWeaponReport;
 
-/// `weapon` read: the player's drawn firearm as the frame and the HUD's model show it, with the recoil playing; `None`
-/// with no firearm drawn. It reads the player's own rows and boxes alone.
+/// Read of `weapon`: the player's drawn firearm with its recoil; `None` with no firearm drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameWeaponRead;
 

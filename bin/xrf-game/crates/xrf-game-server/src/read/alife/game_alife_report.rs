@@ -2,7 +2,7 @@ use xrf_game_alife::AlifeStatus;
 
 use crate::read::alife::game_alife_lists::GameAlifeLists;
 
-/// A-Life read result: status and nearest lists; lists are `None` without a player record.
+/// A-Life status and nearest lists; the lists are `None` without a player record.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameAlifeReport {
   pub status: AlifeStatus,

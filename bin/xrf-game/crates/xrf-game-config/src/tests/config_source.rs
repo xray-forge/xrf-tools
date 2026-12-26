@@ -4,14 +4,12 @@ use xrf_error::{XrfError, XrfResult};
 use crate::file::config_file::ConfigFile;
 use crate::file::config_source::ConfigSource;
 
-/// A source of configs given as text by path, missing ones not found.
 struct Files {
   system: ConfigFile,
   files: BTreeMap<&'static str, &'static str>,
 }
 
 impl Files {
-  /// Creates a source holding `files`, each a path and its text.
   fn new(files: &[(&'static str, &'static str)]) -> Self {
     Self {
       system: ConfigFile::parse("system.ltx", "").expect("reads"),
@@ -34,7 +32,6 @@ impl ConfigSource for Files {
     ConfigFile::parse(path, text)
   }
 
-  /// Parses `text`, refusing one with an include, which this source does not resolve.
   fn read_text(&self, name: &str, text: &str) -> XrfResult<ConfigFile> {
     let file: ConfigFile = ConfigFile::parse(name, text)?;
 

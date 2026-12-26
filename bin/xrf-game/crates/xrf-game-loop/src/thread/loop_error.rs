@@ -1,7 +1,6 @@
 use std::fmt;
 
-/// Reason the loop refuses a sent command: it is replaying a session whose end it has not reached, or its thread
-/// stopped.
+/// Reason the loop refuses a sent command: a replay is running, or the thread stopped.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LoopError {
   Replaying { end: u64 },

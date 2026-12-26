@@ -1,10 +1,9 @@
 use crate::bridge::log::game_log_file::GameLogFile;
 
-/// Opened log and its description for the answer's first line: the driven game's, the one a mark names, or the newest
-/// when none is driven.
+/// Opened log with the words for the answer's first line that say which log it is.
 pub(crate) struct GameLogOpened {
   /// Open log.
   pub(crate) file: GameLogFile,
-  /// Which log it is, in words.
+  /// Description of the log, such as the driven game's or the newest.
   pub(crate) source: String,
 }

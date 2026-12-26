@@ -1,12 +1,12 @@
 use serde::Serialize;
 use xrf_game_definition::Definition;
 
-/// The bones one thickness of armour covers.
+/// Bones covered by armour of one strength.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 pub struct ArmorPlate {
-  /// The bones of the wearer's model it covers.
+  /// Bones of the wearer's model under the plate.
   pub bones: Vec<String>,
-  /// How much piercing it takes to pass it, before its item's condition weakens it.
+  /// Piercing needed to pass the plate, before the item's condition weakens it.
   #[field(min = 0)]
   pub armor: f32,
 }

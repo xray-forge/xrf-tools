@@ -20,14 +20,14 @@ fn reads_the_newest_frames_that_fit_in_the_span_oldest_first() {
 fn lets_the_oldest_frames_go_past_ten_seconds() {
   let mut frame_times: GameFrameTimes = GameFrameTimes::default();
 
-  // Twelve seconds at 100 ms a frame, in reports of a quarter second.
+  // Twelve seconds at 100 ms a frame, in quarter-second reports.
   for _ in 0..48 {
     frame_times.push(&[100.0; 3]);
   }
 
   assert_eq!(frame_times.read(GameFrameTimes::KEPT * 2).len(), 100);
 
-  // A frame longer than all that is kept goes at once.
+  // A frame longer than the whole history is dropped at once.
   frame_times.push(&[20_000.0]);
 
   assert!(frame_times.read(GameFrameTimes::KEPT * 3).is_empty());
@@ -35,7 +35,7 @@ fn lets_the_oldest_frames_go_past_ten_seconds() {
 
 #[test]
 fn sums_a_run_of_frames_up_by_its_median_p99_and_worst() {
-  // A hundred frames: 1 to 100 ms, given out of order.
+  // Frames of 1 to 100 ms, out of order.
   let times: Vec<f32> = (1..=100).rev().map(|time| time as f32).collect();
   let summary: GameFrameTimesSummary = GameFrameTimesSummary::of(times).expect("a summary");
 
@@ -50,7 +50,7 @@ fn sums_a_run_of_frames_up_by_its_median_p99_and_worst() {
     }
   );
 
-  // An odd count's median is its middle frame; one frame is its own every figure.
+  // The median of an odd count is its middle frame.
   assert_eq!(
     GameFrameTimesSummary::of(vec![3.0, 1.0, 2.0]).map(|summary| summary.median),
     Some(2.0)

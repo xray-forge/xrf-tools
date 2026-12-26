@@ -3,18 +3,18 @@ use xrf_math::glam::Vec3;
 use crate::schema::definition_value_type::DefinitionValueType;
 use crate::tree::definition_key::DefinitionKey;
 
-/// A type one text of a definition reads into. A text reads in one way alone: a file has no second spelling of a value.
+/// Type read from one text of a definition.
 pub trait DefinitionValue: Sized {
   fn describe() -> DefinitionValueType;
 
-  /// Reads `text`, trimmed.
+  /// Reads `text`, which is already trimmed.
   ///
   /// # Errors
   ///
-  /// Returns why the text is no such value, said of the field.
+  /// Returns the reason the text is no such value, phrased with the field as its subject.
   fn parse(text: &str) -> Result<Self, String>;
 
-  /// Returns the definition this value refers to, for one that does.
+  /// Returns the definition this value refers to, if any.
   fn get_reference(&self) -> Option<DefinitionKey> {
     None
   }
@@ -29,13 +29,13 @@ impl DefinitionValue for f32 {
     text
       .parse::<Self>()
       .ok()
-      // Rust reads `inf` and `nan` as numbers, and a number past the type's range as infinite.
+      // Rust parses `inf` and `nan` as numbers, and a number past the type's range as infinite.
       .filter(|number: &Self| number.is_finite())
       .ok_or_else(|| format!("'{text}' is no number"))
   }
 }
 
-/// Reads each of these types from a whole number it holds.
+/// Implements [`DefinitionValue`] for unsigned whole number types.
 macro_rules! impl_whole_value {
   ($($whole:ty),+) => {
     $(impl DefinitionValue for $whole {
@@ -54,7 +54,7 @@ macro_rules! impl_whole_value {
 
 impl_whole_value!(u8, u16, u32);
 
-/// Its commas part its own numbers, so a list of vectors is a list of parts that each hold one.
+/// Commas split the vector's own numbers, so a list of vectors is written as records that each hold one.
 impl DefinitionValue for Vec3 {
   fn describe() -> DefinitionValueType {
     DefinitionValueType::Vector
@@ -91,8 +91,9 @@ impl DefinitionValue for String {
     DefinitionValueType::Text
   }
 
-  /// Takes one pair of quotes around the whole text off, which keep a `;` or `//` from starting a comment. Any other
-  /// quote is refused: in a list, it is most often half of a text a comma split.
+  /// Removes one pair of quotes around the whole text, which keep a `;` or `//` from starting a comment.
+  ///
+  /// Any other quote is refused: in a list it is usually half of a text split at a comma.
   fn parse(text: &str) -> Result<Self, String> {
     let text: &str = text
       .strip_prefix('"')

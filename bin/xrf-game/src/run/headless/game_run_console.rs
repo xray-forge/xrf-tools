@@ -19,43 +19,44 @@ use crate::run::game_exit::GameExit;
 use crate::run::game_run::GameRun;
 use crate::run::headless::game_headless_server::GameHeadlessServer;
 
-/// Console lines run against games with no window, renderer, audio, settings or endpoint (`console`): the server's
-/// commands over `GameServer<()>`, each line once the game settled. A line prints after `> ` with its answer's lines on
-/// the output, which carries answers alone, the log going where it always does. A line fails when its answer does, or
-/// when a load it started or moved fails or does not settle, which ends the run; `quit` ends it too, and so does the
-/// input's end, the game stopped in each case. A command only the windowed game's console runs answers that this run
-/// has none. With the server's saves (`--saves`), `save`, `saves`, `saves delete` and `load` run on them, a save with
-/// no thumbnail; with none they answer that the run keeps none.
+/// Run of console lines against games with no window, renderer, audio, settings or endpoint (`console`).
+///
+/// It runs the commands of `GameServer<()>`, each line once the game has settled. The output holds only each line after
+/// `> ` with its answer; the log goes elsewhere.
+///
+/// The run ends at `quit`, at the end of input, or at the first line that fails: by its answer, or by a load it started
+/// that fails or does not settle. A command that needs a window answers so. `save`, `saves`, `saves delete` and `load`
+/// use the server's saves (`--saves`), with no thumbnail, and without them answer that the run keeps none.
 pub(crate) struct GameRunConsole {
-  /// The game's flow, with no view, so its loads settle as soon as they end.
+  /// Server of the games. It has no view, so a load settles as soon as it ends.
   server: GameServer<()>,
-  /// The server's commands, which `help` lists.
+  /// Commands of the server, which `help` lists.
   registry: ConsoleRegistry<GameServerFamily>,
-  /// Whole names of the commands the windowed game's console runs and this one does not, with each group none of whose
-  /// commands this one runs (`camera`), in name order.
+  /// Whole names of the commands that only the windowed game runs, with each group that has no command here (`camera`),
+  /// in name order.
   windowed: Vec<String>,
-  /// The process logger's levels, which `log level` shows and sets.
+  /// Levels of the process logger, which `log level` shows and sets.
   log_levels: Arc<LogLevels>,
-  /// Whether the run is a development one, running the development commands.
+  /// Whether the run is a development one, which takes development commands.
   is_development: bool,
-  /// Lines answered while the game was paused whose command the loop has yet to take; a refusal goes to the log alone.
+  /// Lines answered while the game was paused, whose command the loop has not taken yet; a refusal is only logged.
   followed: Vec<GameFollowedLine>,
 }
 
 impl GameRunConsole {
-  /// Wait for a load a line started or moved to settle, apart from the answer's: an opening reads the whole tree, so
-  /// it is given long past the few seconds one takes, and one past it fails its line rather than hang the run.
+  /// Longest wait for a load to settle; a longer one fails its line. An opening reads the whole tree, which takes a few
+  /// seconds.
   const SETTLE_DEADLINE: Duration = Duration::from_secs(120);
 
-  /// Longest wait between two looks at a line's answer: a reply from the loop wakes no one, and a paused loop
-  /// publishes no frame.
+  /// Longest wait between two checks for an answer: a reply from the loop wakes no one, and a paused loop publishes no
+  /// frame.
   const POLL: Duration = Duration::from_millis(10);
 
-  /// Runs the lines `plan` names, `log level` setting `log_levels`, as [`Self::run`] does.
+  /// Runs the lines that `plan` names, where `log level` sets `log_levels`, as [`Self::run`] does.
   ///
   /// # Errors
   ///
-  /// Returns an error when no tree is found or the file of the lines cannot be opened, and as [`Self::run`] does.
+  /// Returns an error when no tree is found or the file of lines cannot be opened, and as [`Self::run`] does.
   pub(crate) fn run_plan(
     plan: &GameConsolePlan,
     directories: &GameDirectories,
@@ -70,8 +71,8 @@ impl GameRunConsole {
     Self::new(server, log_levels, plan.is_development).run_input(plan.file.as_deref())
   }
 
-  /// Creates the run of lines against `server`'s games, `log level` setting `log_levels`, development commands run when
-  /// `is_development`.
+  /// Creates the run over `server`'s games. `log level` sets `log_levels`, and `is_development` allows development
+  /// commands.
   pub(crate) fn new(server: GameServer<()>, log_levels: Arc<LogLevels>, is_development: bool) -> Self {
     let registry: ConsoleRegistry<GameServerFamily> = GameServerCommands::create();
     let windowed: Vec<String> = Self::list_windowed(&registry, &log_levels);
@@ -86,7 +87,7 @@ impl GameRunConsole {
     }
   }
 
-  /// Runs the lines of `file`, else of standard input, answering on standard output, as [`Self::run`] does.
+  /// Runs the lines of `file`, or of standard input, answering on standard output, as [`Self::run`] does.
   ///
   /// # Errors
   ///
@@ -109,13 +110,13 @@ impl GameRunConsole {
     }
   }
 
-  /// Runs every line of `input` but blank ones, writing each with its answer to `output`, until `quit`, a line that
-  /// fails or the input's end, then stops the game, joining its loop.
+  /// Runs every line of `input` except blank ones and writes each with its answer to `output`, until `quit`, a line
+  /// that fails or the end of input. It then stops the game and joins its loop.
   ///
   /// # Errors
   ///
-  /// Returns an error when the input cannot be read or the output written, or the server's (`GameServer::pump`): a
-  /// loop that did not start or stopped stepping.
+  /// Returns an error when the input cannot be read, the output cannot be written, or the game's loop did not start or
+  /// stopped stepping (`GameServer::pump`).
   pub(crate) fn run(mut self, input: impl BufRead, output: &mut impl Write) -> XrfResult<GameExit> {
     let ended: XrfResult<GameExit> = self.run_lines(input, output);
 
@@ -125,7 +126,7 @@ impl GameRunConsole {
     ended
   }
 
-  /// Runs the lines of `input` as [`Self::run`] says, short of stopping the game.
+  /// Runs the lines of `input` as [`Self::run`] does, without stopping the game.
   fn run_lines(&mut self, input: impl BufRead, output: &mut impl Write) -> XrfResult<GameExit> {
     for line in input.lines() {
       let line: String = line?;
@@ -143,9 +144,9 @@ impl GameRunConsole {
     Ok(GameExit::new(GameExit::SUCCESS_CODE, "the console's input ended"))
   }
 
-  /// Runs line `text` with the game settled, as the line before it left it: applies the effects it asks, waits for its
-  /// answer and writes both, then waits until the game settles again, writing why a load failed. Returns the run's end
-  /// at `quit` or a failed line; `None` to go on.
+  /// Runs line `text` on the settled game: applies its effects, writes the line and its answer, then waits until the
+  /// game settles again and writes the reason of each failed load. Returns the run's end at `quit` or a failed line,
+  /// else `None`.
   fn run_line(&mut self, text: &str, output: &mut impl Write) -> XrfResult<Option<GameExit>> {
     let mut effects: Vec<GameServerEffect> = Vec::new();
     let reply: ConsoleReply = match self.find_windowed(text) {
@@ -177,7 +178,7 @@ impl GameRunConsole {
       match self.server.apply(effect) {
         Some(GameServerEffect::Quit) => is_quit = true,
         Some(GameServerEffect::Follow { outcome }) => self.followed.push(GameFollowedLine::new(text, outcome)),
-        // The server's own, applied by it.
+        // The server applied these itself.
         Some(
           GameServerEffect::Start { .. }
           | GameServerEffect::Stop
@@ -223,15 +224,15 @@ impl GameRunConsole {
     })
   }
 
-  /// Polls the lines followed, which log a refusal, forgetting those whose command was taken, refused or lost.
+  /// Polls the followed lines, which log a refusal, and drops those whose command was taken, refused or lost.
   fn settle_followed(&mut self) {
     let now: Instant = Instant::now();
 
     self.followed.retain_mut(|line| line.poll(now).is_pending());
   }
 
-  /// Waits for `reply`, given up at the console's answer deadline, pumping the server meanwhile and keeping each load's
-  /// failure in `failures`.
+  /// Waits for `reply` until the console's answer deadline, pumping the server and adding each load's failure to
+  /// `failures`.
   ///
   /// # Errors
   ///
@@ -248,7 +249,7 @@ impl GameRunConsole {
     }
   }
 
-  /// Pumps the server until no load runs, keeping each load's failure in `failures`, and one that has not settled by
+  /// Pumps the server until no load runs. `failures` receives each load's failure, and a load not settled within
   /// [`Self::SETTLE_DEADLINE`].
   ///
   /// # Errors
@@ -273,8 +274,8 @@ impl GameRunConsole {
     Ok(())
   }
 
-  /// Waits for the server's news a moment at most, then pumps it, keeping in `failures` why each load failed but a save
-  /// put in place, whose line's answer says it.
+  /// Waits up to [`Self::POLL`] for the server's news, then pumps the server. `failures` receives the reason of each
+  /// failed load, except of a save loaded in place, whose line answers it.
   ///
   /// # Errors
   ///
@@ -297,8 +298,8 @@ impl GameRunConsole {
     Ok(())
   }
 
-  /// Returns the whole name of the command needing a window that line `text` names, or of its group: one the
-  /// windowed game's console runs and this one does not; `None` for any line this console runs or does not know.
+  /// Returns the whole name of the window-only command, or group of them, that line `text` names; `None` for any other
+  /// line.
   fn find_windowed(&self, text: &str) -> Option<&str> {
     if self.registry.find_availability(text).is_some() {
       return None;
@@ -317,8 +318,8 @@ impl GameRunConsole {
       .map(String::as_str)
   }
 
-  /// Lists the whole names of the commands the windowed game's console runs (`GameRun::create_console`) and
-  /// `registry` does not, with each group of theirs none of whose commands `registry` runs, in name order.
+  /// Lists the whole names of the windowed game's commands (`GameRun::create_console`) that `registry` lacks, with each
+  /// group that has no command in `registry`, in name order.
   fn list_windowed(registry: &ConsoleRegistry<GameServerFamily>, log_levels: &Arc<LogLevels>) -> Vec<String> {
     let served: Vec<String> = registry
       .list_infos()

@@ -2,16 +2,15 @@ use crate::panel::alife::devtools_alife_request::DevtoolsAlifeRequest;
 use crate::panel::devtools_answer_age::DevtoolsAnswerAge;
 use crate::panel::table::devtools_table::DevtoolsTable;
 
-/// A-Life panel data as the game fills it from its last read: freshness, status, last update, online objects and
-/// nearest squads, the newest-first event history, and row inspection requests. Plain data without egui types.
+/// Data of the A-Life panel, which the game fills from its last read, and the inspection requests of clicked rows.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DevtoolsAlife {
   pub answer: DevtoolsAnswerAge,
   /// A-Life status lines: counts and distances.
   pub status: Vec<String>,
-  /// Last update lines: switch sweep and schedule, with their ticks.
+  /// Lines of the last update: the switch sweep and the schedule, with their ticks.
   pub update: Vec<String>,
-  /// Reason the lists are empty when they could not be read.
+  /// Reason the lists could not be read, if so.
   pub unmeasured: Option<String>,
   pub objects: DevtoolsTable,
   pub squads: DevtoolsTable,

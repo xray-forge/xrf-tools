@@ -1,9 +1,9 @@
 # xrf-game-alife
 
-A-Life decides which objects are online near the actor and which offline objects get their turn to update. It follows
-what players see of X-Ray's A-Life rather than its code: rules that shape play are kept, stalls and faults are not.
+A-Life decides which objects are online near the actor and which offline objects get their turn to update. It keeps the
+rules of X-Ray's A-Life that affect play, but not its stalls and faults.
 
-`Alife::step` keeps no state of its own. Its `AlifeContext` lends it:
+`Alife::step` keeps no state. Its `AlifeContext` provides:
 
 - `AlifeSettings`: the `[alife]` settings, read once at game start and never written.
 - `AlifeState`: the time to the next update, the schedule's position and the last update's reports. The game world
@@ -54,8 +54,7 @@ Each update, `AlifeSchedule::update` updates a fixed number of offline objects a
 - The walk continues in id order from where the last one stopped, wraps at most once, and never takes an object twice
   in one update.
 
-With many objects, each waits its turn, so offline squads move at X-Ray's pace. The walk runs on the loop thread with
-no wall-time budget.
+With many objects, each waits its turn, as in X-Ray. The walk runs on the loop thread without a wall-time budget.
 
 Not implemented yet: any work during an update, such as graph movement or squad and smart terrain decisions.
 
@@ -66,8 +65,8 @@ switch sweeps the current level, then the schedule runs, in X-Ray's order. Off t
 schedule still runs.
 
 `AlifeState::get_status` copies counts, switch distances, the time to the next update and the last reports into an
-`AlifeStatus` for the console, panels and the bridge. It formats itself, so every reader shows the same text. The last
-reports are not saved, since no step reads them back.
+`AlifeStatus` for the console, panels and the bridge. Its `describe_*` methods give every reader the same text. The last
+reports are not saved, since no step reads them.
 
 ## Checks
 

@@ -10,8 +10,8 @@ use xrf_visual::AnimatedSkeleton;
 
 use crate::shell::shell_source::ShellSource;
 
-/// Shells by visual for a dependent crate's tests, counting every read: a rigid crate and plank and a boned barrel; a
-/// visual it lacks does not read.
+/// Shells by visual for tests, counting every read: a rigid crate and plank, and a boned barrel. Any other visual fails
+/// to read.
 #[derive(Default)]
 pub struct FixtureShells {
   pub skeletons: BTreeMap<String, Arc<AnimatedSkeleton>>,
@@ -20,19 +20,21 @@ pub struct FixtureShells {
 }
 
 impl FixtureShells {
-  /// A rigid visual: a crate a metre across standing on its origin.
+  /// Rigid visual of a crate a metre across, standing on its origin.
   pub const CRATE: &'static str = "physics\\box\\box_1m";
 
-  /// A rigid visual: a plank 2 m long along x, 0.2 m wide and 0.4 m tall, standing on its origin.
+  /// Rigid visual of a plank 2 m long along x, 0.2 m wide and 0.4 m tall, standing on its origin.
   pub const PLANK: &'static str = "physics\\plank\\plank_2m";
 
-  /// A boned visual: a barrel whose root holds an upright cylinder 0.6 m across and a metre tall standing on its
-  /// origin, and whose lid holds a sphere marked `sfNoPhysics`; its bounds, never read, are a tenth of a metre.
+  /// Boned visual of a barrel standing on its origin.
+  ///
+  /// The root holds an upright cylinder 0.6 m across and a metre tall, and the lid a sphere marked `sfNoPhysics`. Its
+  /// bounds, never read, are a tenth of a metre.
   pub const BARREL: &'static str = "physics\\barrel\\barrel_1";
 
   const ZERO: Vector3d = Vector3d { x: 0.0, y: 0.0, z: 0.0 };
 
-  /// Holds [`Self::CRATE`], [`Self::PLANK`] and [`Self::BARREL`].
+  /// Creates the source with [`Self::CRATE`], [`Self::PLANK`] and [`Self::BARREL`].
   pub fn of_fixture() -> Self {
     Self {
       skeletons: BTreeMap::from([(String::from(Self::BARREL), Self::barrel())]),
@@ -63,7 +65,7 @@ impl FixtureShells {
     }
   }
 
-  /// Returns how many shells were asked for, skeleton and bounds counted apart, read or not.
+  /// Returns the number of read attempts, failed ones included, counting skeletons and bounds apart.
   pub fn count_reads(&self) -> usize {
     self.reads.load(Ordering::Relaxed)
   }
@@ -127,7 +129,7 @@ impl FixtureShells {
     }
   }
 
-  /// A bone record bound at `position`, unturned, with `shape`.
+  /// Creates a bone record bound at `position`, unturned, with `shape`.
   fn record(position: Vector3d, shape: SkeletonBoneShape) -> OgfBoneIkData {
     OgfBoneIkData {
       version: 1,

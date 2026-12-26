@@ -6,18 +6,20 @@ use xrf_ltx::Section;
 
 use crate::creature::creature_sections::CreatureSections;
 
-/// How fast a creature section moves and turns: a stalker by the `movement_speeds` section it names
-/// (`stalker_velocity_collection`), a monster by its own velocities (`CControlMovementBase`).
+/// Import of a creature's movement and turning speeds.
+///
+/// A stalker's come from its `movement_speeds` section (`stalker_velocity_collection`), a monster's from its own
+/// velocities (`CControlMovementBase`).
 pub(crate) struct CreatureLocomotionImport;
 
 impl CreatureLocomotionImport {
-  /// Turning speed of a stalker, which no key gives: half a turn a second.
+  /// Turning speed of a stalker, half a turn a second, in radians a second. No key gives it.
   const STALKER_TURN_RATE: f32 = PI;
 
-  /// Acceleration of a stalker, which no key gives, and of a monster naming none.
+  /// Acceleration of a stalker, which no key gives, and of a monster without one, in metres a second squared.
   const DEFAULT_ACCELERATION: f32 = 4.0;
 
-  /// Reads the locomotion of creature section `name`; `None` for one that gives no walking speed.
+  /// Reads the locomotion of creature section `name`, or returns `None` when it gives no walking speed.
   pub(crate) fn read(sections: &mut CreatureSections<'_>, name: &str, section: &Section) -> Option<WrittenDefinition> {
     if section.contains_key("movement_speeds") {
       let speeds_name: &str = section.get("movement_speeds")?.trim();
@@ -51,7 +53,7 @@ impl CreatureLocomotionImport {
 
     locomotion.write("walk_speed", walk);
 
-    // One that never moves faster says no more.
+    // A running speed equal to walking is the default.
     if let Some(run) = run.filter(|run| *run != walk) {
       locomotion.write("run_speed", run);
     }
@@ -62,8 +64,7 @@ impl CreatureLocomotionImport {
     locomotion.finish()
   }
 
-  /// Returns number `index` of the list `key` of `section`, named `name`; `None`, noted, for one that is no speed
-  /// above 0.
+  /// Returns number `index` of the list `key` in `section`, named `name`, or `None` with a note when it is not above 0.
   fn read_speed(
     sections: &mut CreatureSections<'_>,
     name: &str,

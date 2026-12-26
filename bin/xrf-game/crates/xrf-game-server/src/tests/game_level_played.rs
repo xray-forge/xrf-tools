@@ -1,4 +1,4 @@
-//! The player's record on the level played, and the reads that find and show objects there.
+//! Record of the player on the current level, and the reads that find objects there.
 
 use std::time::Duration;
 
@@ -21,8 +21,7 @@ fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawn
   let started: GameState = state();
   let place: ObjectPlace = started.world.objects.get_place(player_id()).expect("a place");
 
-  // Where movement stands its feet, on the level played, teleported with no way between; on no vertex of a graph that
-  // holds none, nor a node of a level without an AI map.
+  // The graph has no vertex and the level no AI map, so the place names neither.
   assert_near(place.position, started.get_player_body().expect("a body").get_feet());
   assert_eq!(place.level, Some(LEVEL));
   assert_eq!((place.game_vertex, place.level_vertex), (None, None));
@@ -47,12 +46,10 @@ fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawn
 
   let objects: &ObjectRegistry = &stepper.get_state().world.objects;
 
-  // Kept on the level played as it flies, moved there, never teleported again.
   assert_eq!(objects.get_level(player_id()), Some(LEVEL));
   assert!(holds_player(objects, LEVEL));
   assert_eq!(objects.get_teleports(player_id()).count, 1);
 
-  // The actor's level is the level played: its own row and the field's stand on it, and `goto` shows an object there.
   let found: GameFindReport = GameFindRead {
     text: String::from("actor"),
     rows: GameFindRead::ROWS,

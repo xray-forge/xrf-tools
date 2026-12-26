@@ -15,7 +15,6 @@ use crate::read::presentation_status::game_presentation_status::GamePresentation
 use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 use crate::tests::fixtures::{presentation_status, presentation_status_game};
 
-/// Creates a status at tick 4210 at 9:00 with `sim_state`, `cycle` asked and `debug_view` shown.
 fn stand_at_4210(sim_state: LoopPace, cycle: Option<&str>, debug_view: GameDebugView) -> GamePresentationStatus {
   let mut status: GamePresentationStatus = presentation_status(Some(GamePresentationStatusGame {
     sim_state,

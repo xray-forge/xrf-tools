@@ -1,5 +1,4 @@
 use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
 
-/// Screenshot result from the writer, or immediate refusal: the written file, or the reason in words the console and
-/// bridge show as is.
+/// Result of a screenshot: the written file, or the reason there is none, which the console and the bridge show as is.
 pub type GameScreenshotAnswer = Result<GameScreenshotSaved, String>;

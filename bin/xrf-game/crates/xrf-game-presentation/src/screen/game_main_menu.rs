@@ -10,11 +10,11 @@ use xrf_game_ui::{UiMainMenu, UiMainMenuAsk, UiMainMenuItem, UiSaves};
 use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::screen::game_saves_window::GameSavesWindow;
 
-/// Game side of the main menu: fills its buttons for the flow, handing them over only when changed, keeps the saves
-/// window its Saves button opens in place of the buttons and the difficulty its Start or New game starts at, and
-/// returns clicks as console lines. With no game: Start, the difficulty, Load last save, Saves and Quit. Over a game:
-/// Resume, New game, the difficulty, Load last save, Saves, Stop game and Quit. The difficulty's button names the one
-/// chosen, the stalker's until clicked, and steps on to the next.
+/// Game side of the main menu: its buttons, the saves window opened in their place, and the difficulty of a new game.
+///
+/// Without a game it has Start, the difficulty, Load last save, Saves and Quit. Over a game it has Resume, New game,
+/// the difficulty, Load last save, Saves, Stop game and Quit. The difficulty button shows the current one, stalker at
+/// first, and a click selects the next.
 #[derive(Debug, Default)]
 pub(crate) struct GameMainMenu {
   main_menu: UiMainMenu,
@@ -23,8 +23,9 @@ pub(crate) struct GameMainMenu {
 }
 
 impl GameMainMenu {
-  /// Fills the menu over a game when `is_over_game`, else over none, and the saves window when open over `saves`, its
-  /// thumbnails leased from `images`.
+  /// Fills the menu for whether a game runs (`is_over_game`), and the saves window from `saves` when open.
+  ///
+  /// `images` leases the thumbnails.
   pub(crate) fn fill(&mut self, is_over_game: bool, saves: Option<&GameServerSaves>, images: &OverlayImages) {
     let items: Vec<UiMainMenuItem> = Self::create_items(is_over_game, self.difficulty);
 
@@ -37,18 +38,19 @@ impl GameMainMenu {
     }
   }
 
-  /// Closes the saves window, as the menu hides, so it opens on its buttons again.
+  /// Closes the saves window, so the menu opens on its buttons again.
   pub(crate) fn close_saves(&mut self) {
     self.saves = None;
   }
 
-  /// Lends the menu to the layer build, with the saves window when it shows in place of the buttons.
+  /// Returns the menu for the overlay build, with the saves window when it replaces the buttons.
   pub(crate) fn lend(&mut self) -> (&mut UiMainMenu, Option<&mut UiSaves>) {
     (&mut self.main_menu, self.saves.as_mut().map(GameSavesWindow::lend))
   }
 
-  /// Takes what the buttons and the saves window asked since the last take as console lines, in order, opening or
-  /// closing the saves window and stepping the difficulty on as asked; `is_over_game` as the menu was filled.
+  /// Takes the clicks since the last call as console lines, in order.
+  ///
+  /// It also opens or closes the saves window and changes the difficulty. `is_over_game` must be as at the last fill.
   pub(crate) fn take_asked(&mut self, is_over_game: bool) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
 
@@ -73,8 +75,9 @@ impl GameMainMenu {
     lines
   }
 
-  /// Creates the buttons over a game when `is_over_game`, else over none, each running the built line of a command
-  /// every run holds (`create_release_line`), Start or New game starting at `difficulty`.
+  /// Creates the buttons of the menu, over a game when `is_over_game`, each with a console line every run accepts.
+  ///
+  /// Start or New game starts at `difficulty`.
   pub(crate) fn create_items(is_over_game: bool, difficulty: Difficulty) -> Vec<UiMainMenuItem> {
     let start: Result<String, CommandRefusal> = GameStartCommand::create_release_line(&GameStartArguments {
       spawn: String::from(GameStartCommand::MENU_SPAWN),
@@ -116,8 +119,9 @@ impl GameMainMenu {
     items.into_iter().flatten().collect()
   }
 
-  /// Creates the button labelled `label` running `line`; none where its line is refused, which only a declaration
-  /// past its own bounds makes, logged as the error it is.
+  /// Creates the button `label` that runs `line`.
+  ///
+  /// A refused line is logged and returns `None`; only a wrong command declaration causes one.
   fn create_item(label: &str, line: Result<String, CommandRefusal>) -> Option<UiMainMenuItem> {
     match line {
       Ok(line) => Some(UiMainMenuItem::new(label, line)),

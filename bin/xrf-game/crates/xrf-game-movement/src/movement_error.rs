@@ -6,7 +6,7 @@ use xrf_physics::PhysicsWorld;
 /// Reason a movement command is refused.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum MovementError {
-  /// The command would stand a walker with its feet at `feet`, outside the physics world's frame.
+  /// A walker's feet would stand at `feet`, outside the physics world's frame.
   OutsidePhysics { feet: Vec3 },
 }
 

@@ -2,14 +2,14 @@ use std::sync::Arc;
 
 use xrf_math::glam::Vec3;
 
-/// A way a fallen body may get up.
+/// Way for a fallen body to get up.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GetUp {
-  /// The motion it plays; `None` to straighten up into its stand.
+  /// Motion to play; `None` to straighten up into the stand.
   pub motion: Option<Arc<str>>,
-  /// Where the creature stands for the motion's start to cover the body, beside the ground's height.
+  /// Place of the creature at which the motion's start covers the body, its height aside.
   pub position: Vec3,
-  /// The heading it so faces, in radians.
+  /// Yaw of the creature there, in radians.
   pub yaw: f32,
   pub seconds: f32,
 }

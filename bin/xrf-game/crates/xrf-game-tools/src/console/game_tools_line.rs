@@ -3,13 +3,14 @@ use xrf_game_presentation::GameConsoleState;
 
 use crate::devtools::game_panels::GamePanels;
 
-/// State one line of the tools' commands runs against: presentation's line, which every wrapped command runs in, and
-/// the open panels the tools' commands read and change. It answers the run's level, the variables and every supplied
-/// list as presentation's line does, so `help` and completion read the wrapped commands alike.
+/// State of one line of the tools' commands: presentation's line and the open panels.
+///
+/// The run's level, variables and supplied lists come from presentation's line, so `help` and completion match the
+/// wrapped commands.
 pub(crate) struct GameToolsLine<'a> {
-  /// Presentation's line, the server's inside it.
+  /// Presentation's line, with the server's inside it.
   pub(crate) console: GameConsoleState<'a>,
-  /// The open panels, tools mode, drawings and debug view among them.
+  /// Open panels, with tools mode, drawings and the debug view.
   pub(crate) panels: &'a mut GamePanels,
 }
 
@@ -30,7 +31,7 @@ impl ConsoleContext for GameToolsLine<'_> {
     self.console.describe_variable(name)
   }
 
-  /// Lists what presentation's line lists: the tools supply no list of their own.
+  /// Lists what presentation's line lists; the tools add no list.
   fn list_supplied(&self, list: &str) -> Option<Vec<ConsoleValue>> {
     self.console.list_supplied(list)
   }

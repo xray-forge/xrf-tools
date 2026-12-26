@@ -2,27 +2,28 @@ use xrf_game_objects::ObjectId;
 
 use crate::combat::shot_aim::ShotAim;
 
-/// A round leaving a barrel, as `CWeapon::FireTrace` hands it to `CShootingObject::FireBullet`: the weapon and the
-/// creature firing it, where from and toward, the dispersion each of its pellets draws from, the speed, power, impulse,
-/// range and piercing of each, the round's factors applied, and the chance one meeting the player far off hits it.
+/// Round leaving a barrel, as `CWeapon::FireTrace` passes it to `CShootingObject::FireBullet`.
+///
+/// The speed, power, impulse, range and piercing are those of each pellet, with the round's factors applied.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Shot {
   pub weapon: ObjectId,
-  /// The creature holding the weapon, whose hits its bullets' are.
+  /// Creature holding the weapon, the owner of the hits.
   pub shooter: ObjectId,
-  /// The round's ammo section.
+  /// Ammo section of the round.
   pub ammo: String,
   pub aim: ShotAim,
-  /// Radians.
+  /// Dispersion that each pellet draws from, in radians.
   pub dispersion: f32,
-  /// Metres a second.
+  /// Speed in metres a second.
   pub speed: f32,
   pub power: f32,
   pub impulse: f32,
-  /// Metres.
+  /// Range in metres.
   pub range: f32,
   pub armor_piercing: f32,
-  /// From 0 to 1, the weapon's: whoever fires, it bears on the player alone.
+  /// Weapon's chance from 0 to 1 that a pellet hits the player from far away. It applies to the player alone, whoever
+  /// fires.
   pub hit_probability: f32,
   pub pellets: u32,
   pub is_ricochet_allowed: bool,

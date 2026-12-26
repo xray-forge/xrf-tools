@@ -7,28 +7,28 @@ use xrf_game_inventory::{HolderSearch, ItemUse};
 use xrf_game_movement::MoverEvent;
 use xrf_game_weapons::WeaponEvent;
 
-/// One-off event the game state tells presentation, in the order its systems told it, routed by system.
+/// One-off event for presentation, in the order the systems reported it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GameEvent {
-  /// A holder a creature's use key met, for its searcher to search: the player's opens the search window.
+  /// Holder a creature's use key reached; for the player this opens the search window.
   Search(HolderSearch),
-  /// A mover's step, jump or landing.
+  /// Step, jump or landing of a mover.
   Movement(MoverEvent),
-  /// What a holder's firearm did: drawn, fired, jammed, reloaded, its mode switched.
+  /// Firearm event of a holder: drawn, fired, jammed, reloaded, mode switched.
   Weapon(WeaponEvent),
-  /// A round a holder's firearm fired, whose bullets ballistics flies along its aim.
+  /// Round fired by a holder's firearm; ballistics simulates its bullets.
   Shot(Shot),
-  /// A bullet meeting a level face or a body's bone.
+  /// Bullet hit on a level face or a body's bone.
   Bullet(BulletHit),
-  /// What became of an effect on a creature: put on, replaced, run out.
+  /// Effect put on, replaced or run out on a creature.
   Effect(EffectEvent),
-  /// An item a creature used, spent or not.
+  /// Item a creature used, whether or not it was spent.
   Use(ItemUse),
-  /// The health a hit took from a creature.
+  /// Health a hit took from a creature.
   Damage(CreatureDamage),
-  /// A creature the tick took from alive to dead.
+  /// Creature that died this tick.
   Death(CreatureDeath),
-  /// A sound the loop chose, which presentation only plays.
+  /// Sound chosen by the loop; presentation only plays it.
   Sound(SoundCue),
   Alife(AlifeEvent),
 }

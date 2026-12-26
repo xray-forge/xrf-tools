@@ -4,8 +4,8 @@ use crate::attribute::attribute_id::AttributeId;
 use crate::modifier::attribute_modifier::AttributeModifier;
 use crate::modifier::modifier_operation::ModifierOperation;
 
-/// Every active modifier on one attribute of a creature summed, Unreal's `FAggregator`: the additions to its base and
-/// the product of its factors.
+/// Sum of all modifiers on one attribute of a creature, like Unreal's `FAggregator`: the additions to its base, and the
+/// product of its factors.
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct AttributeAggregate {
   #[archived(required)]
@@ -15,7 +15,7 @@ pub struct AttributeAggregate {
 }
 
 impl AttributeAggregate {
-  /// No change to `attribute`.
+  /// Creates an aggregate that does not change `attribute`.
   pub fn new(attribute: AttributeId) -> Self {
     Self {
       attribute,
@@ -24,7 +24,7 @@ impl AttributeAggregate {
     }
   }
 
-  /// Folds `modifier`, `times` over, into the sums.
+  /// Adds `modifier` to the sums, `times` over.
   pub fn add_modifier(&mut self, modifier: &AttributeModifier, times: u16) {
     match modifier.operation {
       ModifierOperation::Add => self.add += modifier.magnitude * f32::from(times),
@@ -32,7 +32,7 @@ impl AttributeAggregate {
     }
   }
 
-  /// Returns `base` with the sums applied, before any range.
+  /// Returns `base` with the sums applied, before the range of the attribute.
   pub fn apply(&self, base: f32) -> f32 {
     (base + self.add) * self.multiply
   }

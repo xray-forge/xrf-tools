@@ -17,23 +17,23 @@ use crate::source::definition_layer::DefinitionLayer;
 use crate::tree::definition_key::DefinitionKey;
 use crate::tree::definition_tree::DefinitionTree;
 
-/// Loads a game's definitions: merges its layers, reads each kind it is asked for, then checks what definitions say of
-/// each other. A check of the files and a game's start load the same way, so what one passes the other takes.
+/// Loads a game's definitions: merges the layers, reads the requested kinds, then checks references between
+/// definitions.
 ///
-/// Every issue is collected. The definitions are the game's to use only where [`Self::finish`] returns no failure.
+/// Every issue is collected. Use the definitions only when [`Self::finish`] returns no failure.
 #[derive(Debug)]
 pub struct DefinitionLoader {
   tree: DefinitionTree,
   issues: DefinitionIssues,
   references: Vec<DefinitionReferenceUse>,
-  /// What each kind read so far holds.
+  /// Schema of each kind read so far, by the kind's name.
   kinds: BTreeMap<&'static str, &'static DefinitionSchema>,
-  /// Whether every file read. Where one did not, what seems missing may be in it.
+  /// Whether every file parsed. When one did not, a missing definition may be in it, so it is not reported.
   is_complete: bool,
 }
 
 impl DefinitionLoader {
-  /// Reads the files of `layers` and merges them in order, the first the base game's.
+  /// Parses the files of `layers` and merges them in order, starting with the base game's.
   pub fn new(layers: &[DefinitionLayer]) -> Self {
     let mut issues: DefinitionIssues = DefinitionIssues::default();
     let files: Vec<Vec<DefinitionFile>> = layers
@@ -57,7 +57,7 @@ impl DefinitionLoader {
     }
   }
 
-  /// Reads every definition of `T`'s kind, by name; one that does not read is left out, told as an issue.
+  /// Reads every definition of `T`'s kind, by name. One that does not read is left out and reported as an issue.
   pub fn read<T: DefinitionType>(&mut self) -> BTreeMap<String, T> {
     let kind: &'static str = <T::Kind as DefinitionKind>::NAME;
     let mut definitions: BTreeMap<String, T> = BTreeMap::new();
@@ -78,7 +78,7 @@ impl DefinitionLoader {
     definitions
   }
 
-  /// Reads every definition of `T`'s kind as [`read`](Self::read) does, for many others to share.
+  /// Reads every definition of `T`'s kind as [`read`](Self::read) does, each in an [`Arc`].
   pub fn read_shared<T: DefinitionType>(&mut self) -> BTreeMap<String, Arc<T>> {
     self
       .read()
@@ -96,8 +96,10 @@ impl DefinitionLoader {
       .collect()
   }
 
-  /// Fails definition `name` of `T`'s kind for what only the system reading it knows is wrong, such as two fields that
-  /// do not go together, at the line that writes the field at `path`, else at the definition's own.
+  /// Reports a failure of definition `name` that only the system reading it can find, such as two conflicting fields.
+  ///
+  /// The issue is at the line of the field at `path`, or at the definition's header when that field is not written. An
+  /// undeclared `name` is ignored.
   pub fn push_failure<T: DefinitionType>(&mut self, name: &str, path: &str, message: impl Into<String>) {
     let key: DefinitionKey = Self::create_key::<T>(name);
 
@@ -108,8 +110,10 @@ impl DefinitionLoader {
     }
   }
 
-  /// Warns of definition `name` of `T`'s kind as a whole, for what only the system reading it knows is odd, such as
-  /// one nothing in the game is made by.
+  /// Reports a warning of definition `name` as a whole that only the system reading it can find, such as an unused
+  /// definition.
+  ///
+  /// An undeclared `name` is ignored.
   pub fn push_warning<T: DefinitionType>(&mut self, name: &str, message: impl Into<String>) {
     let key: DefinitionKey = Self::create_key::<T>(name);
 
@@ -120,8 +124,9 @@ impl DefinitionLoader {
     }
   }
 
-  /// Checks what only the whole game shows, once every kind is read, and returns every issue in the order of the files:
-  /// a name nothing declares is a failure, a kind nothing read a warning.
+  /// Runs the checks that need every kind read, and returns all issues sorted by file and line.
+  ///
+  /// A reference to an undeclared definition is a failure. A kind nothing read is a warning.
   pub fn finish(mut self) -> DefinitionIssues {
     if self.is_complete {
       for DefinitionReferenceUse {
@@ -168,7 +173,7 @@ impl DefinitionLoader {
     self.issues
   }
 
-  /// The key of `T`'s definition `name`.
+  /// Returns the key of `T`'s definition `name`.
   fn create_key<T: DefinitionType>(name: &str) -> DefinitionKey {
     DefinitionKey {
       kind: String::from(<T::Kind as DefinitionKind>::NAME),

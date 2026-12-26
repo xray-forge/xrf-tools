@@ -4,25 +4,26 @@ use xrf_physics::{ObstacleId, ObstacleShape, StillBody};
 use crate::obstacle::obstacle_form::ObstacleForm;
 use crate::obstacle::obstacle_stand::ObstacleStand;
 
-/// An object standing as an obstacle: its form, where its record stood it when its body was last placed, and its body
-/// in the physics world; `None` for a visual whose shell gives none or a body the world refused, each said once and
-/// tried again only once the object's form or place changes.
+/// Object standing as an obstacle, with its form, its last place and its body in the physics world.
+///
+/// `obstacle` is `None` when the visual gives no shell or the world refused the body. That is logged once and tried
+/// again only when the object's form or place changes.
 #[derive(Clone, Debug)]
 pub struct ObstacleEntry {
   pub form: ObstacleForm,
-  /// The record's position.
+  /// Position from the object's record.
   pub position: Vec3,
-  /// A prop's spawn angles as its record holds them; zero for a creature.
+  /// Spawn angles of a prop's record; zero for a creature.
   pub direction: Vec3,
   pub obstacle: Option<ObstacleId>,
-  /// The shape its body has, for what falls against it outside the world it stands in.
+  /// Shape of the body, for ragdolls that fall against it outside the world it stands in.
   pub(crate) shape: Option<ObstacleShape>,
-  /// The sync that last found the object standing, so one no longer standing is swept.
+  /// Number of the last sync that found the object standing; an older entry is removed.
   pub(crate) swept: u64,
 }
 
 impl ObstacleEntry {
-  /// Returns the body it stands as; `None` for one with none in the world.
+  /// Returns the object's body, or `None` when it has none in the world.
   pub(crate) fn find_body(&self) -> Option<StillBody<'_>> {
     let shape: &ObstacleShape = self.shape.as_ref().filter(|_| self.obstacle.is_some())?;
     let stand: ObstacleStand<'_> = match &self.form {

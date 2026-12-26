@@ -1,5 +1,4 @@
-//! What a hit does to a creature that stays on its feet: it turns to who struck it, and staggers once hits wore it
-//! down.
+//! Reactions of a creature on its feet to hits: a turn to its attacker, and a stagger after enough of them.
 
 pub(crate) mod creature_stagger_definition;
 pub(crate) mod creature_stagger_kind;

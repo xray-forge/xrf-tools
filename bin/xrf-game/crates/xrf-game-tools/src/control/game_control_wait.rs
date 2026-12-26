@@ -6,15 +6,14 @@ use xrf_game_presentation::GameConsoleRequestId;
 
 use crate::control::game_wait::GameWait;
 
-/// Request awaiting its answer, polled each frame: a console line by request id, a loop read, a capture, or a goal
-/// wait. Each fails at its deadline, so a hung loop never holds it longer.
+/// Request awaiting its answer, polled each frame until its deadline.
 #[derive(Debug)]
 pub(crate) enum GameControlWait {
-  /// Agent console line, answered with its lines.
+  /// Agent's console line, answered with its lines.
   Console {
     /// Request id.
     id: String,
-    /// Line request id among the console flights.
+    /// Id of the line's pending console answer.
     request_id: GameConsoleRequestId,
     /// Deadline.
     deadline: Instant,
@@ -39,7 +38,7 @@ impl GameControlWait {
     }
   }
 
-  /// Returns the deadline, `None` when it waits as long as an answer can come.
+  /// Returns the deadline, or `None` when the wait has none.
   pub(crate) fn get_deadline(&self) -> Option<Instant> {
     match self {
       Self::Console { deadline, .. } => Some(*deadline),
@@ -48,7 +47,7 @@ impl GameControlWait {
     }
   }
 
-  /// Returns the request id of the console line still awaited, if any.
+  /// Returns the id of the console answer still awaited, if any.
   pub(crate) fn get_request_id(&self) -> Option<GameConsoleRequestId> {
     match self {
       Self::Console { request_id, .. } => Some(*request_id),

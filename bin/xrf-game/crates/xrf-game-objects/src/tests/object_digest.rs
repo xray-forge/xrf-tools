@@ -34,7 +34,6 @@ fn id(index: u32) -> ObjectId {
   ObjectId::of_index(index)
 }
 
-/// Creates a trader whose spawn names its character.
 fn trader() -> ObjectTrader {
   ObjectTrader {
     profile: String::from("sim_default_stalker"),
@@ -45,7 +44,6 @@ fn trader() -> ObjectTrader {
   }
 }
 
-/// Creates three stalkers on level 1, the first a trader with a named character.
 fn registry() -> ObjectRegistry {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 
@@ -60,7 +58,7 @@ fn registry() -> ObjectRegistry {
 
 #[test]
 fn moves_with_each_field_of_a_record() {
-  // Every field is named, so one added does not build until a change below covers it.
+  // Every field is named, so a new one does not compile until a change below covers it.
   let ObjectRecord {
     section: _,
     name: _,
@@ -264,13 +262,13 @@ fn digests_a_table_by_its_rows_whatever_order_they_came_in_or_slots_it_left_empt
   assert_eq!(StateHasher::hash_of(&forward), StateHasher::hash_of(&backward));
   assert_eq!(StateHasher::hash_of(&sparse), StateHasher::hash_of(&reversed));
 
-  // A slot emptied leaves the dense table longer than its rows: no read tells it apart, nor does the digest.
+  // An emptied slot leaves the dense table longer than its rows, which must not change the digest.
   backward.insert(id(9), 9);
   backward.remove(id(9));
 
   assert_eq!(StateHasher::hash_of(&forward), StateHasher::hash_of(&backward));
 
-  // A row at another generation of a slot is another row.
+  // A row at another generation of a slot is a different row.
   let mut later: IdMap<u32> = IdMap::default();
 
   later.insert(ObjectId::new(1, 1).expect("an id"), 1);
@@ -279,8 +277,6 @@ fn digests_a_table_by_its_rows_whatever_order_they_came_in_or_slots_it_left_empt
   assert_ne!(StateHasher::hash_of(&forward), StateHasher::hash_of(&later));
 }
 
-/// Each registry table changes through its writing method; tables written together, such as indexes or squad members,
-/// change together.
 #[test]
 fn moves_with_each_table_of_the_registry() {
   assert_each_change_digests_apart(
@@ -338,7 +334,7 @@ fn moves_with_each_table_of_the_registry() {
           },
         );
       }),
-      // The trader's own row already names the character with its rank and reputation, so only the used set changes.
+      // The trader's row already names the character with its rank and reputation, so only the used set changes.
       DigestChange::new("used characters", |registry| {
         registry.assign_character(
           ObjectId::of_index(0),
@@ -353,13 +349,13 @@ fn moves_with_each_table_of_the_registry() {
       DigestChange::new("online", |registry| {
         registry.bring_online(ObjectId::of_index(1), 5);
       }),
-      // Teleported where it stood, so only the count changes.
+      // Teleported in place, so only the count changes.
       DigestChange::new("teleports", |registry| {
         let place: ObjectPlace = registry.get_place(ObjectId::of_index(0)).expect("a place");
 
         registry.teleport_to(ObjectId::of_index(0), place, TeleportCause::Pose);
       }),
-      // A cut where it stood: its count and its cuts change.
+      // A cut in place changes the count and the cuts.
       DigestChange::new("cuts", |registry| {
         let place: ObjectPlace = registry.get_place(ObjectId::of_index(0)).expect("a place");
 
@@ -379,7 +375,7 @@ fn moves_with_each_table_of_the_registry() {
       DigestChange::new("parents and children", |registry| {
         registry.set_parent(ObjectId::of_index(1), Some(ObjectId::of_index(0)));
       }),
-      // An object created and released leaves every table as it was but the ids handed out.
+      // Creating and releasing an object changes only the allocator.
       DigestChange::new("ids", |registry| {
         let created: ObjectId = registry.create(record(), Some(1)).expect("an id");
         let _released = registry.release(created);

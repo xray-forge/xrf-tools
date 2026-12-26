@@ -5,13 +5,13 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::arguments::game_tree_arguments::GameTreeArguments;
 
-/// The game tree a run plays or checks, and whether what is derived from it is kept.
+/// Game tree of a run, and whether the data derived from it is cached.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameTreeOptions {
-  /// X-Ray game tree root (`--root`); `None` for the directory holding the executable.
+  /// X-Ray game tree root (`--root`); `None` for the executable's directory.
   pub root: Option<PathBuf>,
-  /// Whether the run reads and keeps derived data in the game's caches, off with `--no-cache`; a windowed run's
-  /// `cache.is_enabled` setting can turn it off too.
+  /// Whether the run keeps derived data in the game's caches: false with `--no-cache`. The `cache.is_enabled` setting
+  /// can turn caches off too, in a windowed run.
   pub is_caching: bool,
 }
 
@@ -27,7 +27,7 @@ impl From<GameTreeArguments> for GameTreeOptions {
 }
 
 impl GameTreeOptions {
-  /// Returns the tree's root: `--root`, or else the directory holding the executable.
+  /// Returns the tree's root: `--root`, else the executable's directory.
   ///
   /// # Errors
   ///
@@ -42,11 +42,11 @@ impl GameTreeOptions {
       .ok_or_else(|| XrfError::invalid("the executable's directory is unknown: name the game tree with --root <path>"))
   }
 
-  /// Returns the directory a shader export writes to: `directory` as named, else `gamedata\shaders\xrf` under the tree.
+  /// Returns the directory of a shader export: `directory` when named, else `gamedata\shaders\xrf` under the tree.
   ///
   /// # Errors
   ///
-  /// Returns an error when it names no directory and no tree is found ([`Self::read_root`]).
+  /// Returns an error when no directory is named and no tree is found ([`Self::read_root`]).
   pub fn read_shader_directory(&self, directory: Option<&Path>) -> XrfResult<PathBuf> {
     match directory {
       Some(directory) => Ok(directory.to_path_buf()),

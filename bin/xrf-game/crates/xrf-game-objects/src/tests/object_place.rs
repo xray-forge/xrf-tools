@@ -2,10 +2,10 @@ use xrf_math::glam::Vec3;
 
 use crate::record::object_place::ObjectPlace;
 
-/// Travel directions and the heading's bits each faces, pinned so a build or platform that computes another heading,
-/// which would part a replay from its recording, fails here first.
+/// Travel directions with the pinned bits of each heading: a platform that computes another one cannot replay a
+/// recording.
 const FACINGS: [(Vec3, u32); 6] = [
-  // Ahead along `+z`, the sign of the zero kept.
+  // Forward along `+z`, keeping the sign of the zero.
   (Vec3::new(0.0, 0.0, 1.0), 0x8000_0000),
   // A quarter, an eighth and a half turn: π/2, -π/4 and -π rounded to the nearest `f32`.
   (Vec3::new(-1.0, 0.0, 0.0), 0x3fc9_0fdb),

@@ -1,4 +1,4 @@
-//! A session opened from a tree a test writes, its recordings written, read back and replayed, and the level it plays.
+//! Sessions opened from a tree the test writes, and their recordings and replays.
 
 pub(crate) mod fixtures;
 mod game_level;

@@ -3,8 +3,9 @@ use std::sync::Arc;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 use xrf_game_weapons::HandsMotions;
 
-/// The first-person hands a weapon is drawn in, as `player_hud::load` reads their section: their model, and the bones a
-/// weapon hangs from by its `attach_place_idx`, in their `ancor_*` keys' order.
+/// First-person hands from their section, as `player_hud::load` reads it: the model, and the bones a weapon hangs from.
+///
+/// A weapon picks its bone by `attach_place_idx`, in the order of the `ancor_*` keys.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct GameHands {
   pub(crate) visual: Option<Arc<str>>,
@@ -12,11 +13,12 @@ pub(crate) struct GameHands {
 }
 
 impl GameHands {
-  /// The hands' keys naming a bone a weapon hangs from.
+  /// Prefix of the keys that name a bone a weapon hangs from.
   const ANCHOR_PREFIX: &'static str = "ancor_";
 
-  /// Reads the hands from `system`'s `[actor_hud_05]`, none where it is missing. Its issues are the weapons' to say,
-  /// which read the same section's model to time their motions (`GameWeaponConfigs`), so they are said once there.
+  /// Reads the hands from `system`'s `[actor_hud_05]`; without the section there are none.
+  ///
+  /// Issues are not reported here, since `GameWeaponConfigs` reads the same section and reports them.
   pub(crate) fn of_system(system: &ConfigFile) -> Self {
     let mut said_by_weapons: ConfigIssues = ConfigIssues::default();
 
@@ -26,9 +28,9 @@ impl GameHands {
       .unwrap_or_default()
   }
 
-  /// Reads the hands' model and their anchor bones in key order, as `player_hud::load` walks its section's lines.
+  /// Reads the hands' model and their anchor bones, in key order as `player_hud::load` does.
   fn read(section: &mut ConfigReader<'_, '_>) -> Self {
-    // The keys come sorted, as an ini section holds its lines.
+    // The keys come sorted, as X-Ray's ini sections keep their lines.
     Self {
       anchors: section
         .get_keys()

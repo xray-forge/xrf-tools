@@ -6,15 +6,16 @@ use crate::console::commands::camera::game_camera_commands::GameCameraCommands;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// What `camera goto` takes: the object to stand the free camera off.
+/// Arguments of `camera goto`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameCameraGotoArguments {
   /// The object's id, as find and the A-Life and inspector panels write it
   pub(crate) id: u64,
 }
 
-/// `camera goto <id>`, a verb of the camera group: stands the free camera a few metres off an object of the actor's
-/// level once the loop says where it is shown, the actor standing where it was.
+/// `camera goto <id>`: places the free camera a few metres off an object of the actor's level.
+///
+/// It answers once the loop reports where the object is shown. The actor stays where it was.
 pub(crate) struct GameCameraGotoCommand;
 
 impl CommandDeclaration for GameCameraGotoCommand {

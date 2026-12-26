@@ -1,8 +1,8 @@
-/// A key the tools read whatever holds input, as X-Ray's console key works over every screen.
+/// Key the tools read even while something else holds input, as X-Ray's console key works over every screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DevtoolsKey {
-  /// Opens or shuts the console drawer.
+  /// Opens or closes the console drawer.
   Console,
-  /// Asks tools mode switched.
+  /// Requests a switch of tools mode.
   Tools,
 }

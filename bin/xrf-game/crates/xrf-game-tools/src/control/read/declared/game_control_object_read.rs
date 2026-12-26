@@ -7,7 +7,7 @@ use crate::control::read::game_read_declaration::GameReadDeclaration;
 use crate::control::read::game_read_line::GameReadLine;
 use crate::control::read::game_read_reply::GameReadReply;
 
-/// What `object` takes: the object's id.
+/// Arguments of `object`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlObjectArguments {
   /// The object's id, as a `find` or `alife` row gives it and the console's `inspect` takes it

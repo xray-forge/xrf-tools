@@ -1,5 +1,4 @@
-//! Trader character picks: pinned, by class among unused, `team_default` fallback, per-engine rules, seed stability,
-//! and resulting rank and reputation.
+//! Choice of traders' characters, on both engines.
 
 use std::sync::Arc;
 
@@ -37,7 +36,6 @@ const PROFILES: &str = r#"<xml>
   <character id="ranked"><class>novice</class><rank>10</rank></character>
 </xml>"#;
 
-/// Reads the characters and profiles above as tree files.
 fn characters() -> Characters {
   let mut characters: Characters = Characters::default();
   let mut no_include = |path: &str| -> XrfResult<Vec<u8>> { Err(XrfError::not_found(path)) };
@@ -54,7 +52,6 @@ fn characters() -> Characters {
   characters
 }
 
-/// Creates a stalker with `profile`, with its spawn rank when `rank` is given.
 fn create_trader(objects: &mut ObjectRegistry, profile: &str, rank: Option<i32>) -> ObjectId {
   let id: ObjectId = objects
     .create(
@@ -88,13 +85,10 @@ fn create_trader(objects: &mut ObjectRegistry, profile: &str, rank: Option<i32>)
   id
 }
 
-/// Creates the hooks with the default pick.
 fn hooks() -> CharacterHooks {
   CharacterHooks::default()
 }
 
-/// Returns the picks of `count` traders of `profile` created in order under `engine` and `seed`; `None` for none
-/// picked.
 fn pick(profile: &str, count: usize, engine: XrayEngine, seed: u64) -> Vec<Option<String>> {
   let characters: Characters = characters();
   let hooks: CharacterHooks = hooks();
@@ -151,12 +145,12 @@ fn picks_by_class_among_the_unused_then_falls_back_to_a_team_default_one() {
   let picked: Vec<Option<String>> = pick("novice", 4, XrayEngine::Extended, 3);
   let first: BTreeSet<Option<String>> = picked[..3].iter().cloned().collect();
 
-  // `no_random` keeps `story` out, the class keeps `loner_a` out, and each pick passes over the ones given out.
+  // `no_random` excludes `story`, the class excludes `loner_a`, and each choice skips the ones already used.
   assert_eq!(
     first,
     BTreeSet::from([some("novice_a"), some("novice_b"), some("novice_default")])
   );
-  // With the class spent, the `team_default` one is given again.
+  // When the class has no unused character left, the `team_default` one is assigned again.
   assert_eq!(picked[3], some("novice_default"));
 }
 
@@ -170,20 +164,20 @@ fn picks_the_same_under_the_same_seed_and_otherwise_under_another() {
 
 #[test]
 fn spends_a_class_without_a_fallback_by_each_engines_rule() {
-  // Both engines draw from the matches while there are any; the extended engine says so where a class has no
-  // `team_default` character, vanilla by taking the matches first.
+  // Both engines draw from the matches while there are any: the extended engine because this class has no
+  // `team_default` character, and vanilla because it takes matches first.
   assert_eq!(pick("loner", 2, XrayEngine::Extended, 1), [some("loner_a"), None]);
   assert_eq!(pick("loner", 2, XrayEngine::Vanilla, 1), [some("loner_a"), None]);
 }
 
 #[test]
 fn matches_a_profiles_rank_only_on_vanilla() {
-  // The extended engine never sets the rank the comparison reads, so only the fallback is left.
+  // The extended engine never sets the rank that is compared, so only the fallback is left.
   for seed in 0..10 {
     assert_eq!(pick("ranked", 1, XrayEngine::Extended, seed), [some("novice_default")]);
   }
 
-  // Vanilla compares single ranks: `novice_a`'s range reads as none.
+  // Vanilla compares single ranks only: the range of `novice_a` counts as no rank.
   let picked: BTreeSet<Option<String>> = (0..20)
     .flat_map(|seed| pick("ranked", 1, XrayEngine::Vanilla, seed))
     .collect();
@@ -217,14 +211,14 @@ fn draws_the_rank_from_the_characters_range_unless_the_spawn_gives_one() {
     .filter_map(|id| objects.get_traders().get(*id).and_then(|trader| trader.rank))
     .collect();
 
-  // From 10 up to 20, never 20, as `CRandom::randI(min, max)` draws.
+  // From 10 to 19, as `CRandom::randI(min, max)` excludes the greatest.
   assert!(ranks.iter().all(|rank| (10..20).contains(rank)), "{ranks:?}");
   assert!(ranks.len() > 1, "{ranks:?}");
   assert_eq!(
     objects.get_traders().get(given).and_then(|trader| trader.rank),
     Some(42)
   );
-  // The replaced chooser is the one asked: every trader is `novice_a`.
+  // The replaced chooser gives every trader `novice_a`.
   assert_eq!(objects.get_used_characters().len(), 1);
 }
 

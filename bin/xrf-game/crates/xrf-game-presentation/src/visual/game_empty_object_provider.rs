@@ -2,12 +2,13 @@ use std::time::Instant;
 
 use xrf_world::{WorldObjectFrame, WorldObjectProvider, WorldObjectRead};
 
-/// The objects of a level preloaded and not entered: none, as the simulation places nothing on a level until its loop
-/// enters it. Answered at once, so the level's scene does not wait on its objects to stand loaded.
+/// Object provider of a preloaded level, which has no objects until the loop enters it.
+///
+/// It answers at once, so the level's scene does not wait for objects.
 pub(crate) struct GameEmptyObjectProvider;
 
 impl GameEmptyObjectProvider {
-  /// The one revision it answers.
+  /// Only revision it reports.
   const REVISION: u64 = 0;
 }
 

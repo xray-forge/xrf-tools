@@ -1,6 +1,4 @@
-//! A game opened from a tree the test writes, with no window, as the binary opens one: the recording opened, the
-//! spawn's start, the level's physics and AI map read, then the session over them; and the simulation's one opening,
-//! which reads the level beside them. The spawn's start is built in memory, so no spawn file is read.
+//! Games opened from a tree the test writes, without a window; the spawn's start is built in memory.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -43,7 +41,6 @@ fn opens_a_game_from_a_tree_recording_to_a_file_at_the_pinned_digest() {
   assert_eq!(session.recording, request.recording);
   assert!(session.loop_session.observer.is_some(), "the recorder watches the loop");
   assert!(session.loop_session.replay.is_none() && session.replay_verdict.is_none());
-  // The file is written as the game opens, its header naming the spawn and seed it opened from and the state's fields.
   assert_eq!(
     GameReplay::read_header(&file).expect("the recording's header reads"),
     GameRecordingHeader::of(&request, SEED, SPAWN_GUID).with_opened(
@@ -82,8 +79,6 @@ fn opens_a_replay_of_its_recording_at_the_same_digest() {
   assert_eq!(digest(&session), OPENED);
 }
 
-/// A new game started at a difficulty records it in its header, and its replay, started by the header's rules as a
-/// replay's start takes them, plays at it to the digest recorded, which the stalker's game does not reach.
 #[test]
 fn records_a_new_games_difficulty_in_its_header_and_replays_at_it() {
   let tree: OpeningTree = OpeningTree::write("difficulty-recorded");
@@ -131,8 +126,6 @@ fn records_a_new_games_difficulty_in_its_header_and_replays_at_it() {
   assert_eq!(digest(&replayed), recorded);
 }
 
-/// A game opened from a save of a veteran's game records the save's rules in its header and replays by them; a copy
-/// whose header names the stalker's over the same save is refused at its start, naming the line and both rules.
 #[test]
 fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from() {
   let tree: OpeningTree = OpeningTree::write("from-save-rules");
@@ -252,14 +245,11 @@ fn refuses_a_replay_of_a_recording_made_from_another_spawn_saying_why() {
     )),
     "{refusal}"
   );
-  // Refused before the start or the level is read.
+  // Refused before the start and the level are read.
   assert!(refused.stages.list(GameSessionReadStage::Start).is_empty());
   assert!(refused.stages.list(GameSessionReadStage::Physics).is_empty());
 }
 
-/// A live game, which no recording watches, opens the actor's level without an AI map with no grid and identity 0, the
-/// actor standing where the level starts the camera, on the spawn's graph level and the graph's vertex there, on no AI
-/// map node; and it is the game a recorded opening opens.
 #[test]
 fn opens_the_actors_level_without_an_ai_map_with_the_player_standing_at_the_start() {
   let tree: OpeningTree = OpeningTree::write("level");
@@ -307,8 +297,6 @@ fn tells_its_observer_each_stage_began_and_then_finished_once() {
   }
 }
 
-/// A level whose collision form is missing fails the physics' read, which still finishes its stage, as the start
-/// beside it does; the read's error names the file.
 #[test]
 fn finishes_each_stage_and_answers_the_reads_error_for_a_level_without_its_collision() {
   let tree: OpeningTree = OpeningTree::write_without_collision("no-collision");
@@ -329,8 +317,6 @@ fn finishes_each_stage_and_answers_the_reads_error_for_a_level_without_its_colli
   }
 }
 
-/// The opening reads the level beside the simulation's read and tells its stage; a tree holding no level files fails
-/// the level's read, its error naming the level, and the physics, read over the level, never starts.
 #[test]
 fn tells_the_level_stage_and_answers_the_levels_error_for_a_tree_without_the_level() {
   let tree: OpeningTree = OpeningTree::write_without_level("no-level");
@@ -356,8 +342,7 @@ fn tells_the_level_stage_and_answers_the_levels_error_for_a_tree_without_the_lev
   assert!(tree.stages.list(GameSessionReadStage::Physics).is_empty());
 }
 
-/// The simulation's read's error is the one told when the level fails beside it: a replay of another spawn, refused
-/// before the start is read, though the level's read ran and failed, so its physics never started.
+/// The level fails too, but the error of the session's read is reported first.
 #[test]
 fn answers_the_simulations_read_error_before_the_levels() {
   let tree: OpeningTree = OpeningTree::write("opening-other-spawn");
@@ -396,8 +381,7 @@ fn answers_the_simulations_read_error_before_the_levels() {
   );
 }
 
-/// A tree holding the level's drawn files opens through the simulation's one opening: the session on the level, the
-/// level starting the camera above the origin, as it names no start, and every stage told once.
+/// The level names no start, so the camera starts above the origin.
 #[test]
 fn opens_a_game_and_its_level_through_the_one_opening() {
   let tree: OpeningTree = OpeningTree::write("with-level");

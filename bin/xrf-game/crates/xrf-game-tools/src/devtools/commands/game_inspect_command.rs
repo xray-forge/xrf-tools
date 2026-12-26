@@ -7,23 +7,24 @@ use xrf_game_server::{GameInspectRead, GameInspectTarget, GameServerLine};
 use crate::console::game_tools_family::GameToolsFamily;
 use crate::console::game_tools_line::GameToolsLine;
 
-/// What `inspect` takes: the object to show.
+/// Arguments of `inspect`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInspectArguments {
   /// The object's id, as the A-Life and inspector panels write it
   pub(crate) id: u64,
 }
 
-/// `inspect <id>`: shows an object of the running game in the inspector panel, opening it, and reads who it is between
-/// two ticks; refused for an id no object can have or with no game. The A-Life and inspector panels run it as lines.
+/// `inspect <id>`: opens the inspector panel on an object of the running game.
+///
+/// The object is read between two ticks. An id no object can have, or a missing game, is refused.
 pub(crate) struct GameInspectCommand;
 
 impl GameInspectCommand {
-  /// The line inspecting object `id`.
+  /// Creates the line that inspects object `id`.
   ///
   /// # Errors
   ///
-  /// Refuses what its declaration refuses, which no object's id is.
+  /// Refuses an id outside the declared bounds, which no object has.
   pub(crate) fn create_object_line(id: ObjectId) -> Result<String, CommandRefusal> {
     Self::create_line(&GameInspectArguments { id: id.get_raw() })
   }

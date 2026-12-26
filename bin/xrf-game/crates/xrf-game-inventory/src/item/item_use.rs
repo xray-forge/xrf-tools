@@ -1,7 +1,7 @@
 use xrf_game_objects::ObjectId;
 
-/// An item an owner used: who, which, the section whose effects the use applies, the sound it makes, and whether it
-/// was spent, released where its definition says so.
+/// Use of an item that was made: the owner, the item, the section whose effects apply, the sound, and whether the item
+/// was spent.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ItemUse {
   pub owner: ObjectId,

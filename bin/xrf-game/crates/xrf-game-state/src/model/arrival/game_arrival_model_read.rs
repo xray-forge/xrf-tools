@@ -9,10 +9,10 @@ use crate::model::arrival::game_arrival_model::GameArrivalModel;
 use crate::model::arrival::game_arrival_object::GameArrivalObject;
 use crate::state::game_state::GameState;
 
-/// Subscribed read of the objects of level `level` that come online once the player jumps there, for the view to
-/// warm what draws them: those wearing a visual and held by none within A-Life's online distance of where the jump
-/// arrives from the vertex the player stands on, as `GameState`'s entry finds it. Keyed by that vertex, so it is built
-/// again only as the player moves to another; what the objects wear never changes while they stay offline.
+/// Subscribed read of the objects of `level` that come online once the player jumps there, so the view can warm them.
+///
+/// It lists unheld objects with a visual within A-Life's online distance of the arrival point. The key is the graph
+/// vertex the player stands on; the objects' visuals cannot change while they stay offline.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameArrivalModelRead {
   pub level: String,

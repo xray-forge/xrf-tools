@@ -19,36 +19,38 @@ use crate::game_endpoint_message::GameEndpointMessage;
 use crate::game_endpoint_output::GameEndpointOutput;
 use crate::game_endpoint_report::GameEndpointReport;
 
-/// Game side of the control endpoint: a thread reads request lines into a channel the game drains between frames, and
-/// answers go to the driver's stream a line each. Started by the bridge (`start`), it uses standard input and output,
-/// and input ending quits the game, so a dead bridge never leaves a game holding its executable. Started by hand
-/// (`listen`), it listens on a loopback port and writes `GameAttach` to the game directory, removed on exit; a
-/// connection's first line must be the run's token, one connection drives at a time, and leaving quits nothing. It
-/// keeps the description of the interfaces the game offers through it, made once at the run's start, with the run's
-/// level: its `ready` event and attach file carry the description's digest, so a bridge asks for the description only
-/// where the one it lists differs, and the level, so a bridge lists what the run offers.
+/// Game side of the control endpoint: a thread reads request lines into a channel that the game drains between frames,
+/// and answers go to the driver one per line.
+///
+/// - Started by the bridge (`start`), it uses standard input and output. The end of input quits the game, so a dead
+///   bridge never leaves a game holding its executable.
+/// - Started by hand (`listen`), it listens on a loopback port and writes `GameAttach` to the game directory, removed
+///   on exit. A connection's first line must be the run's token, one connection drives at a time, and its leaving quits
+///   nothing.
+///
+/// The `ready` event and the attach file carry the run's level and the digest of the description, so a bridge requests
+/// the description only when its copy differs.
 pub struct GameEndpoint {
   messages: Receiver<GameEndpointMessage>,
   output: GameEndpointOutput,
-  /// What the game offers through it and the run's level, answered to `describe`.
+  /// Description of the game's interfaces with the run's level, the answer to `describe`.
   described: GameDescribeResult,
-  /// The description's digest, told on `ready` and in the attach file.
+  /// Digest of the description, sent with `ready` and in the attach file.
   digest: GameDescriptionDigest,
   /// Attach file this endpoint wrote, removed on drop.
   attach_file: Option<PathBuf>,
-  /// The session as the log records it: every request taken and answer sent passes through it.
+  /// Log of the session, which records every request taken and answer sent.
   report: GameEndpointReport,
 }
 
 impl GameEndpoint {
-  /// Time a connection gets to send its whole token line, however slowly.
+  /// Time limit for a connection to send its whole token line.
   pub(crate) const TOKEN_WAIT: Duration = Duration::from_secs(5);
 
   /// Maximum token line length in bytes; tokens are 32 hex digits.
   const LONGEST_TOKEN: usize = 64;
 
-  /// Starts reading standard input for a game offering what `described` says at its level, waking the game through
-  /// `waker` for each request.
+  /// Starts reading standard input for a game that offers `described`, waking the game through `waker` on each request.
   ///
   /// # Errors
   ///
@@ -73,8 +75,8 @@ impl GameEndpoint {
     })
   }
 
-  /// Listens on a loopback port and writes `directory`'s `attach.json` for this game process, offering what
-  /// `described` says at its level, waking the game through `waker` for each request.
+  /// Listens on a loopback port for a game that offers `described`, waking the game through `waker` on each request.
+  /// Writes `attach.json` for this process to `directory`.
   ///
   /// # Errors
   ///
@@ -124,12 +126,12 @@ impl GameEndpoint {
     })
   }
 
-  /// What the game offers through it, as `describe` answers.
+  /// Returns the description of the game's interfaces.
   pub fn get_description(&self) -> &GameDescription {
     &self.described.description
   }
 
-  /// What the game offers through it with the run's level, the answer to `describe`.
+  /// Returns the description with the run's level, the answer to `describe`.
   pub fn get_described(&self) -> &GameDescribeResult {
     &self.described
   }
@@ -142,7 +144,7 @@ impl GameEndpoint {
       GameEndpointMessage::Request(GameRequest { id, kind }) => self.report.take(id, kind, Instant::now()),
       GameEndpointMessage::Unreadable(refusal) => self.report.take_unreadable(&refusal.id, Instant::now()),
       GameEndpointMessage::Left => self.report.leave(),
-      // Play ends, logging why as it quits.
+      // Play logs the reason as it quits.
       GameEndpointMessage::Ended => {}
     }
 
@@ -155,8 +157,8 @@ impl GameEndpoint {
     self.write_line(response);
   }
 
-  /// Tells the current driver the game stands ready, showing `level` (`None` with no game started), with its
-  /// description's digest and the run's level.
+  /// Sends the `ready` event to the current driver: the shown `level` (`None` with no game started), the description's
+  /// digest and the run's level.
   pub fn announce_ready(&self, level: Option<String>) {
     self.write_line(&GameEvent::Ready {
       level,
@@ -165,15 +167,15 @@ impl GameEndpoint {
     });
   }
 
-  /// Forwards the bridge `input`'s requests as [`Self::forward_requests`] does, then reports its end.
+  /// Forwards the requests of the bridge's `input` as [`Self::forward_requests`] does, then reports its end.
   pub(crate) fn read_requests(input: impl BufRead, inbox: &GameEndpointInbox) {
     if Self::forward_requests(input, inbox) {
       inbox.deliver(GameEndpointMessage::Ended);
     }
   }
 
-  /// Forwards each request line of `input` until it ends, and the refusal of a line with an id that is no request;
-  /// skips other lines. Returns whether the game still takes messages.
+  /// Forwards each request line of `input` until it ends, and the refusal of a line that has an id but is no request.
+  /// Other lines are skipped. Returns whether the game still takes messages.
   pub(crate) fn forward_requests(input: impl BufRead, inbox: &GameEndpointInbox) -> bool {
     for line in input.lines() {
       let line: String = match line {
@@ -208,9 +210,10 @@ impl GameEndpoint {
     true
   }
 
-  /// Reads `stream`'s token line within `wait`, byte by byte so nothing after it is consumed. Returns `None` when it is
-  /// late, longer than [`Self::LONGEST_TOKEN`] bytes or not text, so slow clients hold the listener no longer than
-  /// silent ones.
+  /// Reads `stream`'s token line within `wait`, byte by byte so that nothing after it is consumed.
+  ///
+  /// Returns `None` when the line is late, longer than [`Self::LONGEST_TOKEN`] bytes or not text. A slow client
+  /// therefore holds the listener no longer than a silent one.
   pub(crate) fn read_token(stream: &mut TcpStream, wait: Duration) -> Option<String> {
     let deadline: Instant = Instant::now() + wait;
     let mut token: Vec<u8> = Vec::new();
@@ -239,8 +242,8 @@ impl GameEndpoint {
     }
   }
 
-  /// Accepts one connection at a time while the game takes messages; a connection sending `token` drives the game until
-  /// it leaves, which the game is told.
+  /// Accepts one connection at a time while the game takes messages. A connection that sends `token` drives the game
+  /// until it leaves, which the game receives as a message.
   fn serve_attached(listener: &TcpListener, token: &str, inbox: &GameEndpointInbox, output: &GameEndpointOutput) {
     for stream in listener.incoming() {
       let mut stream: TcpStream = match stream {
@@ -271,7 +274,7 @@ impl GameEndpoint {
 
       let is_open: bool = Self::forward_requests(BufReader::new(stream), inbox);
 
-      // The leave is logged as the game takes it (`take_message`), with what it dropped.
+      // The game logs the leave, with the requests it dropped, when it takes the message (`take_message`).
       *output.lock().unwrap_or_else(PoisonError::into_inner) = None;
 
       if !is_open || !inbox.deliver(GameEndpointMessage::Left) {

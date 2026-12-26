@@ -1,6 +1,4 @@
-//! Creatures that walk as the world animates them: placed animated, playing the cycle the loop's motion names from the
-//! tick it began on and at its rate, a stalker's legs, torso and head apart, and every cycle held still while the game
-//! is paused.
+//! Cycles walking creatures play: their motions, rates and start times, and the hold while paused.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -22,13 +20,10 @@ use crate::visual::game_creature_cycles::GameCreatureCycles;
 use crate::visual::game_object_provider::GameObjectProvider;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
-/// Loop tick length, as the game runs it.
 const TICK: Duration = Duration::from_millis(10);
 
-/// The visual the dog in slot 0 wears.
 const CREATURE: Option<&str> = Some("creature");
 
-/// The frame of `tick` with a dog in slot 0 in `motion`, wearing `visual`.
 fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> LoopFrame<GameFrame> {
   LoopFrame {
     tick,
@@ -69,12 +64,10 @@ fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> Loo
   }
 }
 
-/// A motion of `kind` and `cycle` begun on tick 40 at `rate`.
 fn motion(kind: CreatureKind, cycle: CreatureCycle, rate: f32) -> Option<CreatureMotion> {
   Some(CreatureMotion::begin(kind, cycle, 40, rate))
 }
 
-/// The cycles a dog wearing `visual` plays for `motion`, as `frames` publishes it: each motion, rate and start.
 fn read_cycles(
   frames: &Arc<LoopSnapshots<GameFrame>>,
   visual: Option<&str>,
@@ -124,7 +117,6 @@ fn places_a_creature_that_walks_animated() {
   assert!(read.objects[0].model.is_animated);
 }
 
-// A creature read ahead where a jump arrives is named the model it stands as once online, so it finds that model read.
 #[test]
 fn names_a_creature_coming_online_the_model_it_walks_as() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::new(LoopSnapshots::default());

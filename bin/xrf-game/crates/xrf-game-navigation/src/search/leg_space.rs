@@ -5,22 +5,24 @@ use crate::search::leg_goal::LegGoal;
 use crate::search::search_link::SearchLink;
 use crate::search::search_space::SearchSpace;
 
-/// The nodes of a few regions on a route, as a search for the next leg of a path takes them: steps lead to the four
-/// linked neighbours and past the corners between them. What it keeps of a node has a place by its region on the route
-/// and its cell there, so it is as large as those regions, whatever the level.
+/// Nodes of a few regions on a route, searched for the next leg of a path. Steps lead to the four linked neighbours and
+/// past the corners between them.
+///
+/// A node's slot follows from its region's place on the route and its cell there, so the search is as large as those
+/// regions, not the level.
 pub(crate) struct LegSpace<'a> {
   grid: &'a NavigationGrid,
   filter: NavigationFilter<'a>,
   /// Regions the leg stays in, from its start on.
   corridor: &'a [u32],
   goal: LegGoal,
-  /// Cell the goal is measured to: the goal node's, or the middle of the region.
+  /// Cell the goal is measured to: the goal node's, or the middle of its region.
   target: NavigationCell,
 }
 
 impl<'a> LegSpace<'a> {
-  /// Creates the space of `grid`'s nodes in the regions of `corridor` for a leg to `goal`; `None` for a goal the level
-  /// has not.
+  /// Creates the space of `grid`'s nodes in the regions of `corridor` for a leg to `goal`, or `None` for a goal the
+  /// level lacks.
   pub(crate) fn new(
     grid: &'a NavigationGrid,
     filter: NavigationFilter<'a>,
@@ -41,7 +43,7 @@ impl<'a> LegSpace<'a> {
     })
   }
 
-  /// Returns the step into node `to` that costs `step` by itself; `None` outside the corridor.
+  /// Returns the step into node `to`, which costs `step` by itself, or `None` outside the corridor.
   fn step(&self, to: u32, step: u32) -> Option<SearchLink> {
     let region: u32 = self.grid.get_regions().find_region(to)?;
     let place: usize = self.corridor.iter().position(|held| *held == region)?;
@@ -82,7 +84,7 @@ impl SearchSpace for LegSpace<'_> {
 
       links.extend(self.step(to, NavigationCell::STRAIGHT_COST));
 
-      // Past a corner only where the links lead both ways round it to one node, as a straight walk crosses one.
+      // A corner is passed only when the links lead both ways round it to one node, as in a straight walk.
       if let Some(other) = beside[turned]
         && let Some(past) = self.grid.get_links(to)[turned]
         && self.grid.get_links(other)[side] == Some(past)

@@ -6,7 +6,7 @@ use crate::control::read::game_read_declaration::GameReadDeclaration;
 use crate::control::read::game_read_line::GameReadLine;
 use crate::control::read::game_read_reply::GameReadReply;
 
-/// What `falls` takes: how many creatures to list.
+/// Arguments of `falls`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlFallsArguments {
   /// Rows of creatures down or worn, 50 unless given
@@ -14,7 +14,7 @@ pub(crate) struct GameControlFallsArguments {
   pub(crate) rows: Option<usize>,
 }
 
-/// `falls`: creatures off their feet or worn down by hits as their panel shows them.
+/// `falls`: creatures off their feet or worn down by hits, as their panel shows them.
 pub(crate) struct GameControlFallsRead;
 
 impl CommandDeclaration for GameControlFallsRead {

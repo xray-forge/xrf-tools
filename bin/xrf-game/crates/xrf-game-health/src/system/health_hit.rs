@@ -17,9 +17,11 @@ use crate::hooks::health_hooks::HealthHitModifier;
 use crate::system::health::Health;
 
 impl<'a> Health<'a> {
-  /// Returns what weighs creature `id`'s hits now: rank and the visual its visual row names weigh stalker classes only,
-  /// as only `CAI_Stalker` reads them; the outfit and helmet its `equipment` names weigh any creature wearing one.
-  /// `None` for an object with no creature row or no creature definition, whose hits are dropped.
+  /// Returns the model that weighs the hits on creature `id` now, or `None` for an object without a creature row or
+  /// definition, whose hits are dropped.
+  ///
+  /// Rank and visual apply to stalker classes only, as in X-Ray's `CAI_Stalker`. The outfit and helmet from `equipment`
+  /// apply to any creature that wears one.
   pub fn get_damage_model(
     &self,
     id: ObjectId,
@@ -58,14 +60,15 @@ impl<'a> Health<'a> {
     })
   }
 
-  /// Returns what `hit` does to its target, as `CAI_Stalker::Hit`, `CBaseMonster::Hit` and
-  /// `CEntityCondition::ConditionHit` weaken it by its damage model: a stalker's rank and its visual's bone armour
-  /// against a bullet, a monster's hide against one, the outfit then the helmet worn (`HitOutfitEffect`), the immunity
-  /// in force as the creature's attribute modifiers change it, a radiation hit first less the radiation protection
-  /// they raise, and the `modify` hook give its power; a radiation hit brings its power as radiation and takes nothing
-  /// else; the health it takes is that by the condition's share and the struck bone's hit scale, the wound it opens
-  /// that by the bone's wound scale, none when the hide stopped the bullet.
-  /// `None` for a target without a damage model.
+  /// Returns the effect of `hit` on its target, or `None` for a target without a damage model (`CAI_Stalker::Hit`,
+  /// `CBaseMonster::Hit`, `CEntityCondition::ConditionHit`).
+  ///
+  /// The power is weakened in this order: rank, bone armour or hide against a bullet, outfit, helmet
+  /// (`HitOutfitEffect`), and immunity with the creature's modifiers. The `modify` hook then changes it.
+  ///
+  /// A radiation hit loses the radiation protection from modifiers before the immunity applies, and gives only
+  /// radiation. For any other hit the health lost is the power times the condition's share and the bone's hit scale.
+  /// The wound is the power times the bone's wound scale, and a bullet stopped by the hide opens none.
   pub(crate) fn take(
     &self,
     hit: &Hit,
@@ -79,7 +82,7 @@ impl<'a> Health<'a> {
     let kind: HitKind = hit.kind.get_taken();
     let mut power: f32 = hit.power;
     let mut wear: Vec<(ObjectId, f32)> = Vec::new();
-    // A bullet the hide stops opens no wound (`add_wound`).
+    // A bullet that the hide stops opens no wound (`add_wound`).
     let mut is_pierced: bool = true;
 
     if let Some(factor) = model.rank_factor {
@@ -108,7 +111,7 @@ impl<'a> Health<'a> {
       }
     }
 
-    // `ConditionHit`: the radiation protection boost is taken off first, then the immunity less its boost weighs.
+    // X-Ray's `ConditionHit` takes off the radiation protection boost first, then applies the immunity less its boost.
     if kind == HitKind::Radiation {
       power = (power - values.get_current(AttributeId::PROTECTION_RADIATION, 0.0)).max(0.0);
     }
@@ -126,7 +129,7 @@ impl<'a> Health<'a> {
         0.0
       },
       radiation: if kind == HitKind::Radiation { power } else { 0.0 },
-      // Radiation leaves before the power part, as it leaves health alone.
+      // Radiation takes no stamina, just as it takes no health.
       power_lost: if kind.is_harming() {
         power * health.condition.stamina_share
       } else {
@@ -141,7 +144,7 @@ impl<'a> Health<'a> {
     })
   }
 
-  /// Returns the attribute of `kind`'s immunity, whose modifiers change the configured one.
+  /// Returns the attribute whose modifiers change the configured immunity to `kind`.
   pub(crate) fn get_immunity(kind: HitKind) -> AttributeId {
     match kind {
       HitKind::Burn | HitKind::LightBurn => AttributeId::IMMUNITY_BURN,
@@ -156,8 +159,8 @@ impl<'a> Health<'a> {
     }
   }
 
-  /// Returns `item`, worn as the helmet where `is_helmet` and else as the outfit, with the armour it is defined as and
-  /// its condition; `None` for an item that is no armour, which protects from nothing.
+  /// Returns the worn armour of `item` with its condition, or `None` for an item that is no armour. `is_helmet` marks
+  /// the helmet slot.
   fn find_worn_armor(&self, item: ObjectId, is_helmet: bool, objects: &ObjectRegistry) -> Option<WornArmor<'a>> {
     let definition: &'a ArmorDefinition = self
       .get_configs()

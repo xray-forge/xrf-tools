@@ -2,7 +2,7 @@ use xrf_game_inventory::InventoryMut;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_weapons::HolderInventory;
 
-/// What firearms read and change of their holders' inventories, as the inventory places items and makes boxes.
+/// Firearms' access to the inventories of their holders.
 pub(crate) struct GameHolderInventory<'a> {
   pub(crate) inventory: InventoryMut<'a>,
 }

@@ -5,13 +5,13 @@ use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::item::item_usage::ItemUsage;
 
 impl<'a> Inventory<'a> {
-  /// Returns how `owner` may use `item`, as `CInventory::Eat` checks it: the owner keeps an inventory, is alive and
-  /// holds the item, and the item is eatable with a use left.
+  /// Returns the usage of `item` if `owner` may use it now (`CInventory::Eat`). The owner must be alive and hold the
+  /// item, which must be eatable with a use left.
   ///
   /// # Errors
   ///
-  /// Refuses a missing item or one of no item section, an owner keeping no inventory, an item another holds or none
-  /// does, and a dead owner, an item not eatable or one spent.
+  /// Refuses an item that is missing, has no item section, is not held by the owner, is not eatable or is spent, and an
+  /// owner that is dead or keeps no inventory.
   pub fn check_use(
     self,
     registry: &ObjectRegistry,
@@ -38,7 +38,7 @@ impl<'a> Inventory<'a> {
     }
   }
 
-  /// Returns the uses `item` has left by its condition; 0 for an item that is not eatable.
+  /// Returns the uses `item` has left by its condition, or 0 for an item that is not eatable.
   pub fn get_uses_left(self, registry: &ObjectRegistry, item: ObjectId) -> u8 {
     let condition: f32 = registry.get_items().get(item).map_or(1.0, |row| row.condition);
 

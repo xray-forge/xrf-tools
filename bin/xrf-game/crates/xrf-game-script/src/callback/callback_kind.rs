@@ -1,5 +1,7 @@
-/// A kind of event a script sets a callback for on an object (`GameObject::ECallbackType`), in the enum's order with
-/// every optional kind the engine's build enables, each known to scripts by its `callback` table name.
+/// Kind of an object event that scripts set a callback for (`GameObject::ECallbackType`).
+///
+/// Kinds are in the enum's order and include every optional one the engine's build enables. Scripts name them through
+/// the `callback` table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]
 pub enum CallbackKind {
@@ -126,17 +128,17 @@ impl CallbackKind {
     Self::NetSpawnAfter,
   ];
 
-  /// Returns the kind's place in `ECallbackType`'s order.
+  /// Returns the kind's index in `ECallbackType`'s order.
   pub fn get_index(self) -> u8 {
     self as u8
   }
 
-  /// Returns the kind scripts name `name` in the `callback` table; `None` for a name no kind has.
+  /// Returns the kind named `name` in the scripts' `callback` table; `None` for an unknown name.
   pub fn from_name(name: &str) -> Option<Self> {
     Self::ALL.into_iter().find(|kind| kind.get_name() == name)
   }
 
-  /// Returns the name scripts know the kind by in the `callback` table.
+  /// Returns the kind's name in the scripts' `callback` table.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::TradeStart => "trade_start",

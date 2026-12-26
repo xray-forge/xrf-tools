@@ -2,10 +2,10 @@ use serde::Serialize;
 use xrf_game_definition::Definition;
 use xrf_math::glam::Vec3;
 
-/// Where something of a weapon's hud stands, and how it is turned.
+/// Position and rotation of a part of a weapon's hud.
 #[derive(Clone, Copy, Debug, Default, Definition, PartialEq, Serialize)]
 pub struct WeaponHudTransform {
-  /// Right, up and ahead.
+  /// Position to the right, up and ahead.
   #[field(default = "0, 0, 0", unit = "metres")]
   pub position: Vec3,
   /// Heading, pitch and bank.

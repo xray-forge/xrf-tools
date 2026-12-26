@@ -1,11 +1,10 @@
 use xrf_math::glam::Vec3;
 
-/// Object place written by the registry (`ObjectRegistry::move_to`, `teleport_to`): engine-space position and facing,
-/// graph level, and game and level vertices. The registry indexes objects by level.
+/// Object place in engine space: position, facing, graph level, and game and level vertices.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ObjectPlace {
   pub position: Vec3,
-  /// Facing as the record holds it: the spawn's angles in radians (`o_Angle`), heading in `y`.
+  /// Facing as the spawn's angles in radians (`o_Angle`), heading in `y`.
   pub direction: Vec3,
   /// Graph level id; `None` off the graph.
   pub level: Option<u8>,
@@ -14,14 +13,17 @@ pub struct ObjectPlace {
 }
 
 impl ObjectPlace {
-  /// Returns the angles facing level along engine-space `travel`, whose forward axis `Fmatrix::setHPB` turns that way;
-  /// a vertical or zero `travel` faces `+z`. Computed in software (`libm`), so it is the same on every platform.
+  /// Returns the level facing along engine-space `travel`, using the forward axis of `Fmatrix::setHPB`.
+  ///
+  /// A vertical or zero `travel` faces `+z`. The angle is computed in software (`libm`), so every platform gets the
+  /// same bits.
   pub fn get_facing(travel: Vec3) -> Vec3 {
     Vec3::new(0.0, libm::atan2f(-travel.x, travel.z), 0.0)
   }
 
-  /// Returns whether `other` is this place to the bit, as a save and the digest take it, where `==` holds a signed zero
-  /// equal to the other and a NaN unequal to itself.
+  /// Returns whether `other` is bitwise the same place, as saves and the digest compare it.
+  ///
+  /// Unlike `==`, it tells signed zeros apart and holds a NaN equal to itself.
   pub fn is_same(&self, other: &Self) -> bool {
     let Self {
       position,

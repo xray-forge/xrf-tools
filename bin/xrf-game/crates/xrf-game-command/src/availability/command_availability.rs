@@ -1,16 +1,16 @@
 use serde::Serialize;
 
-/// Which runs may run a command, as engines mark a console command development-only: every run runs `Release`
-/// commands, and only a development run runs `Development` ones. A declaration states it by type, as its marker
-/// (`CommandAvailabilityMarker`), and its signature carries the marker's value, which help and the game's description
-/// read. Orthogonal to exposure. Written by its lowercase name (`release`), as the game's description names it.
+/// Runs that may run a command, serialized by lowercase name (`release`).
+///
+/// A declaration states it as a type, `CommandAvailabilityMarker`, and its signature carries this value. It is
+/// independent of exposure.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CommandAvailability {
-  /// In every run, the release build players get included: saving, loading, quitting, the menu, settings, help,
-  /// pausing, taking window input back.
+  /// Every run, release builds included: saving, loading, quitting, the menu, settings, help, pausing, taking window
+  /// input back.
   Release,
-  /// In development runs only: a cheat or debug act that changes the game, such as spawning, giving, noclip, moving
-  /// time or travelling, and a development tool, such as panels, drawing, timings, inspection and status reads.
+  /// Development runs only: cheats and debug acts that change the game, such as spawning, noclip or travelling, and
+  /// development tools, such as panels, drawing, timings and status reads.
   Development,
 }

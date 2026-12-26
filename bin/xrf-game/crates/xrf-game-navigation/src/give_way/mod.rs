@@ -1,4 +1,4 @@
-//! Give-way layer: creatures blocked on their way ask those in it to stand aside.
+//! Give-way layer: creatures blocked on their way make those in it stand aside.
 
 pub(crate) mod give_way;
 pub(crate) mod give_way_context;

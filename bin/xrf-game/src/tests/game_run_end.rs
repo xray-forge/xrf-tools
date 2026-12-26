@@ -1,5 +1,4 @@
-//! How a run's end reads on the exit line: a quit exits 0 saying why, from where a `quit` line came; a replay says it
-//! ended, exiting 0 when it passed and with the wire's parted code when it parted.
+//! Exit code and logged reason of a quit and of a replay.
 
 use xrf_game_presentation::{GameConsoleSource, GameQuitReason, GameRunEnd};
 use xrf_game_server::{GameReplayPartedField, GameReplayVerdict};

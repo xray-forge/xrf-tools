@@ -1,4 +1,6 @@
-/// A quick slot the window shows, numbered from 1: what it names with how many of it are held, or `None` when empty.
+/// Quick slot in the inventory window, numbered from 1.
+///
+/// Its text names the section and the number held; `None` when the slot is empty.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UiInventoryQuick {
   pub slot: u8,

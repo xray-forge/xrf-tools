@@ -2,8 +2,10 @@ use xrf_game_objects::ObjectId;
 
 use crate::movement::stamina_activity::StaminaActivity;
 
-/// What a creature's body did over a tick that costs stamina, as its movement tells vitals: the activity over the
-/// tick's game seconds (`ConditionWalk`, `ConditionStand`) and whether it jumped (`ConditionJump`).
+/// Exertion of a creature's body over a tick, from which vitals compute the stamina cost.
+///
+/// It is the activity over the tick's game seconds (`ConditionWalk`, `ConditionStand`) and whether the body jumped
+/// (`ConditionJump`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct StaminaExertion {
   pub creature: ObjectId,
@@ -13,7 +15,7 @@ pub struct StaminaExertion {
 }
 
 impl StaminaExertion {
-  /// A tick of `creature` standing for no game time, which costs nothing until its movement says what it did.
+  /// Returns the exertion of `creature` standing for no game time, which costs nothing.
   pub fn of_creature(creature: ObjectId) -> Self {
     Self {
       creature,

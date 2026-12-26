@@ -2,18 +2,18 @@ use std::fmt::{self, Display, Formatter};
 
 use xrf_report::Severity;
 
-/// Config value that did not read as the game reads it: location (file, section, key), message and severity.
+/// Config value that did not read as the game reads it, with its place, message and severity.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConfigIssue {
-  /// Path under `configs`, such as `misc\simulation.ltx`, the places a config was looked for joined by `or`, or the
-  /// text's origin.
+  /// Path under `configs`, such as `misc\simulation.ltx`, several candidate paths joined by `or`, or the origin of a
+  /// text.
   pub file: String,
-  /// Section; `None` for a file issue.
+  /// Section, or `None` for an issue of the whole file.
   pub section: Option<String>,
-  /// Key; `None` for a section issue.
+  /// Key, or `None` for an issue of the whole section.
   pub key: Option<String>,
   pub message: String,
-  /// Whether the value is wrong, or right and not served by the game yet.
+  /// Whether the value is wrong, or valid but not supported by the game yet.
   pub severity: Severity,
 }
 

@@ -1,12 +1,12 @@
 use xrf_game_definition::Definition;
 
-/// How a weapon is aimed down its sights.
+/// Aiming of a weapon down its sights.
 #[derive(Clone, Copy, Debug, Definition, PartialEq)]
 pub struct WeaponAim {
-  /// Whether it can be.
+  /// Whether the weapon can be aimed.
   #[field(default = true)]
   pub is_enabled: bool,
-  /// How long the hands take about two fifths of the way to the sights, and back.
+  /// Time the hands take to cover about 0.4 of the way to the sights or back.
   #[field(default = 0.25, min = 0, unit = "seconds")]
   pub hands_time: f32,
 }

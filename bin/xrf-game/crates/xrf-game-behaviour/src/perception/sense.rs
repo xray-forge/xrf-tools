@@ -3,19 +3,19 @@ use std::mem;
 use xrf_game_archive::Archived;
 use xrf_game_contract::SoundKind;
 
-/// The sense a creature met a stimulus by, each kind of sound apart, so a step never hides a shot.
+/// Sense a stimulus came by. Each kind of sound is separate, so a step never replaces a shot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
 pub enum Sense {
-  /// Struck by the subject (`CHitMemoryManager`).
+  /// Hit by the subject (`CHitMemoryManager`).
   #[archived(tag = 0)]
   Hit,
-  /// Heard the subject make a sound (`CSoundMemoryManager`).
+  /// Sound made by the subject (`CSoundMemoryManager`).
   #[archived(tag = 1)]
   Sound(SoundKind),
 }
 
 impl Sense {
-  /// Returns its printed name, which the developer tools show and agents match on.
+  /// Returns the name that developer tools print and the bridge returns.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::Hit => "hit",
@@ -30,7 +30,7 @@ impl Sense {
     }
   }
 
-  /// Returns whether both count toward one cap: two hits, or two sounds of any kind.
+  /// Returns whether both senses count toward one cap: two hits, or two sounds of any kind.
   pub(crate) fn shares_cap(self, other: Self) -> bool {
     mem::discriminant(&self) == mem::discriminant(&other)
   }

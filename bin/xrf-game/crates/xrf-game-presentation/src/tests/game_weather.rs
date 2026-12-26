@@ -9,7 +9,6 @@ use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;
 
-/// Request made of a view, in order.
 #[derive(Clone, Debug, PartialEq)]
 enum Asked {
   Play {
@@ -21,7 +20,6 @@ enum Asked {
   },
 }
 
-/// View double keeping requests and reporting nothing.
 #[derive(Default)]
 struct TestView(RefCell<Vec<Asked>>);
 
@@ -56,7 +54,6 @@ fn play(name: &str, transition: WorldWeatherTransition) -> Asked {
   }
 }
 
-/// Creates a level offering two of four game cycles, Atmosfear clear presets first, with one effect.
 fn create_weather() -> GameWeather {
   GameWeather::new(GameWeatherNames {
     offered: names(&["w_clear1", "w_clear2"]),
@@ -66,7 +63,6 @@ fn create_weather() -> GameWeather {
   })
 }
 
-/// Creates a level whose `weathers` names no cycle the game has, starting in the game's own.
 fn create_unfollowed_weather() -> GameWeather {
   GameWeather::new(GameWeatherNames {
     offered: Vec::new(),

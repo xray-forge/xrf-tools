@@ -4,26 +4,25 @@ use xrf_math::glam::Vec3;
 use crate::hit::bullet_hit_outcome::BulletHitOutcome;
 use crate::target::bullet_target::BulletTarget;
 
-/// A bullet meeting a level face or a body, as `CBulletManager::RegisterEvent` keeps it for `StaticObjectHit` and
-/// `DynamicObjectHit`: where and how it met it, the power and impulse it struck with, and what became of it.
+/// Bullet meeting a level face or a body, as `CBulletManager::RegisterEvent` records it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BulletHit {
   pub weapon: ObjectId,
   pub owner: ObjectId,
   /// The round's ammo section.
   pub ammo: String,
-  /// The body part met; `None` for a level face.
+  /// Body part hit; `None` for a level face.
   pub target: Option<BulletTarget>,
   pub point: Vec3,
-  /// Where the bullet headed meeting the surface, unit length.
+  /// Unit direction of the bullet as it met the surface.
   pub direction: Vec3,
-  /// A face's front normal, or the way from a bone shape's centre to the point.
+  /// Front normal of a face, or the direction from a bone shape's centre to the point.
   pub normal: Vec3,
-  /// The face's or the bone's game material id.
+  /// Game material id of the face or the bone.
   pub material: u16,
-  /// Its power scaled by how much of its speed it kept.
+  /// Power scaled by the share of its muzzle speed the bullet had left.
   pub power: f32,
-  /// The share of its impulse the speed it lost here gave the surface.
+  /// Impulse scaled by that share and by the share of speed lost here.
   pub impulse: f32,
   pub armor_piercing: f32,
   pub outcome: BulletHitOutcome,

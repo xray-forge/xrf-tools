@@ -1,4 +1,4 @@
-//! Walks a crowd whose creatures wait for their ways to be searched and make way for others.
+//! Creatures of a crowd wait for their path searches and make way for others.
 
 use xrf_game_navigation::{MoveStatus, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectId, ObjectPlace, TeleportCause};
@@ -10,12 +10,11 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// Lists every stalker of the state.
 fn list_stalkers() -> impl Iterator<Item = ObjectId> {
   (0..u32::from(STALKERS)).map(ObjectId::of_index)
 }
 
-/// Creates the patrol state with every stalker online behind a wall that parts them from the patrol but for one end.
+/// A wall separates the stalkers from the patrol, except at one end.
 fn crowd_state() -> GameState {
   let mut state: GameState = patrol_state();
 
@@ -42,7 +41,6 @@ fn crowd_state() -> GameState {
   state
 }
 
-/// Counts the stalkers waiting for a leg of their way.
 fn count_waiting(stepper: &SyncTestStepper) -> usize {
   stepper
     .get_state()
@@ -100,7 +98,7 @@ fn creatures_in_the_way_of_a_crowd_make_way() {
     }))
   }));
 
-  // Every other row stands where it was put, in the way of those that walk.
+  // Every other row stands still, in the way of the walkers.
   let count_giving = |stepper: &SyncTestStepper| stepper.get_state().world.stores.navigation.give_ways.len();
 
   for _ in 0..1_000 {

@@ -29,33 +29,25 @@ use crate::tests::scene_equipment::SceneEquipment;
 use crate::tests::scene_worn::SceneWorn;
 use crate::wound::creature_wounds::CreatureWounds;
 
-/// Online creatures of the fixture's sections at full health, stepped tick by tick, game time standing still unless a
-/// test runs it, so only a test of bleeding bleeds.
 pub(crate) struct Scene {
   configs: HealthConfigs,
   visuals: CreatureVisualConfigs,
   pub(crate) stores: HealthStores,
   registry: AttributeRegistry,
   attributes: Store<CreatureAttributes, Online>,
-  /// Instant attribute changes the next step takes.
   changes: Vec<CreatureAttributeChange>,
-  /// Every creature a step took from alive to dead, in order.
   pub(crate) deaths: Vec<CreatureDeath>,
   pub(crate) objects: ObjectRegistry,
   equipment: SceneEquipment,
   hooks: HealthHooks,
-  /// The game's random streams sizing wounds.
   random: RandomStreams,
   time: LoopTime,
-  /// Game seconds a simulated second.
   time_factor: f32,
 }
 
 impl Scene {
-  /// One tick: invulnerable time of a second lasts a hundred.
   pub(crate) const STEP: Duration = Duration::from_millis(10);
 
-  /// The game seed keying wounds' draws.
   const SEED: u64 = 7;
 
   pub(crate) fn new() -> Self {
@@ -76,7 +68,6 @@ impl Scene {
     }
   }
 
-  /// Adds a creature of `section` and `class` at full health, online.
   pub(crate) fn add(&mut self, section: &str, class: ClsId) -> ObjectId {
     let id: ObjectId = self.create(section, class);
 
@@ -86,8 +77,6 @@ impl Scene {
     id
   }
 
-  /// Puts on `wearer` a new outfit of `outfit` and a new helmet of `helmet`, each item of its section at whole
-  /// condition, returning them.
   pub(crate) fn wear(&mut self, wearer: ObjectId, outfit: Option<&str>, helmet: Option<&str>) -> SceneWorn {
     let mut create = |section: &str| {
       let item: ObjectId = self.create(section, ClsId::EStlk);
@@ -106,29 +95,24 @@ impl Scene {
     worn
   }
 
-  /// Returns item `id`'s condition.
   pub(crate) fn get_condition(&self, id: ObjectId) -> f32 {
     self.objects.get_items().get(id).expect("an item").condition
   }
 
-  /// Sets item `id`'s condition.
   pub(crate) fn set_condition(&mut self, id: ObjectId, condition: f32) {
     self.objects.set_item(id, ObjectItem { condition });
   }
 
-  /// Returns what weighs creature `id`'s hits now.
   pub(crate) fn get_damage_model(&self, id: ObjectId) -> CreatureDamageModel<'_> {
     Health::new(&self.configs, &self.visuals, &self.stores)
       .get_damage_model(id, &self.objects, &self.equipment)
       .expect("a model")
   }
 
-  /// Returns creature `id`'s open wounds; `None` for one with none.
   pub(crate) fn get_wounds(&self, id: ObjectId) -> Option<&CreatureWounds> {
     Health::new(&self.configs, &self.visuals, &self.stores).get_wounds(id)
   }
 
-  /// Creates an object of `section` and `class` with no row but its record.
   fn create(&mut self, section: &str, class: ClsId) -> ObjectId {
     self
       .objects
@@ -150,7 +134,6 @@ impl Scene {
       .expect("created")
   }
 
-  /// Adds a stalker of `rank`.
   pub(crate) fn add_stalker(&mut self, rank: i32) -> ObjectId {
     let id: ObjectId = self.add("stalker", ClsId::AiStlS);
 
@@ -168,7 +151,6 @@ impl Scene {
     id
   }
 
-  /// Dresses creature `id` in a visual of its own carrying `user_data`.
   pub(crate) fn set_visual(&mut self, id: ObjectId, user_data: &str) {
     let name: String = format!("visual_{}", id.get_index());
 
@@ -180,17 +162,14 @@ impl Scene {
     self.objects.get_creatures().get(id).expect("a creature").health
   }
 
-  /// Sets creature `id`'s health.
   pub(crate) fn set_health(&mut self, id: ObjectId, health: f32) {
     self.objects.set_creature(id, ObjectCreature { health });
   }
 
-  /// Makes game time run `factor` game seconds a simulated second.
   pub(crate) fn set_time_factor(&mut self, factor: f32) {
     self.time_factor = factor;
   }
 
-  /// Makes every hit strike with `power`.
   pub(crate) fn set_hit_power(&mut self, power: f32) {
     self
       .hooks
@@ -198,19 +177,16 @@ impl Scene {
       .replace(Arc::new(move |_: &ObjectRegistry, _: &Hit, _: f32| -> f32 { power }) as Arc<HealthHitModifier>);
   }
 
-  /// Returns creature `id`'s current value of stored `attribute`.
   pub(crate) fn get_attribute(&self, id: ObjectId, attribute: AttributeId) -> f32 {
     AttributeValues::new(&self.registry, self.attributes.get(id)).get_value(attribute)
   }
 
-  /// Sets creature `id`'s base of stored `attribute`.
   pub(crate) fn set_attribute(&mut self, id: ObjectId, attribute: AttributeId, value: f32) {
     self.change_attributes(id, |row, registry| {
       row.set_base(attribute, value, registry);
     });
   }
 
-  /// Puts on creature `id` a modifier adding `magnitude` to `attribute`, as an effect would.
   pub(crate) fn boost(&mut self, id: ObjectId, attribute: AttributeId, magnitude: f32) {
     let mut aggregate: AttributeAggregate = AttributeAggregate::new(attribute);
 
@@ -225,7 +201,6 @@ impl Scene {
     self.change_attributes(id, |row, _| row.set_aggregates(vec![aggregate]));
   }
 
-  /// Runs `change` on creature `id`'s attribute row, put in where it has none.
   fn change_attributes(&mut self, id: ObjectId, change: impl FnOnce(&mut CreatureAttributes, &AttributeRegistry)) {
     if !self.attributes.contains(id) {
       self
@@ -238,7 +213,6 @@ impl Scene {
     }
   }
 
-  /// Has the next step take an instant change of `amount` to `creature`'s `attribute`.
   pub(crate) fn change(&mut self, creature: ObjectId, attribute: AttributeId, amount: f32) {
     self.changes.push(CreatureAttributeChange {
       creature,
@@ -247,7 +221,6 @@ impl Scene {
     });
   }
 
-  /// Steps a tick taking `hits`, returning what each took.
   pub(crate) fn step(&mut self, hits: &[Hit]) -> Vec<CreatureDamage> {
     let mut damages: Vec<CreatureDamage> = Vec::new();
 
@@ -276,8 +249,6 @@ impl Scene {
     damages
   }
 
-  /// Has every creature limp by its health and a stamina of `stamina`, which has it limp from below 0.18 until above
-  /// 0.29.
   pub(crate) fn limp(&mut self, stamina: f32) {
     let limp: CreatureLimp = CreatureLimp { begin: 0.18, end: 0.29 };
 
@@ -290,7 +261,6 @@ impl Scene {
     );
   }
 
-  /// Steps `count` ticks taking no hits.
   pub(crate) fn wait(&mut self, count: u64) {
     for _ in 0..count {
       self.step(&[]);
@@ -298,7 +268,6 @@ impl Scene {
   }
 }
 
-/// A bullet of `power` and `armor_piercing` on `target`'s `bone`, which the target shot itself, as no test asks who.
 pub(crate) fn bullet(target: ObjectId, bone: Option<&str>, power: f32, armor_piercing: f32) -> Hit {
   Hit {
     target,

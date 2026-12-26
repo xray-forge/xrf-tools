@@ -10,21 +10,20 @@ use crate::launch::game_tree_options::GameTreeOptions;
 use crate::run::game_exit::GameExit;
 use crate::run::headless::game_headless_server::GameHeadlessServer;
 
-/// A recording replayed to its end with nothing presenting it (`verify`).
+/// Headless replay of a recording to its end (`verify`).
 pub(crate) struct GameRunVerify;
 
 impl GameRunVerify {
-  /// Longest wait for the server's news before a replay's run looks again: the loop wakes its reader after publishing
-  /// a frame, before its observer sets the verdict, so the wake of a recording's last tick can come before it.
+  /// Longest wait for the server's news. The loop wakes its reader after publishing a frame but before the verdict is
+  /// set, so the wake of a recording's last tick can come too early.
   const VERDICT_WAIT: Duration = Duration::from_millis(50);
 
-  /// Replays `replay` to its end on `tree`: its game opened and run by the server every run plays on, until the
-  /// replay's verdict, however long the recording is.
+  /// Replays `replay` on `tree` until its verdict, with no time limit.
   ///
   /// # Errors
   ///
-  /// Returns an error for a tree, spawn, recording or session that does not open, or a loop that faults or stops
-  /// before the recording's end.
+  /// Returns an error for a tree, spawn, recording or session that does not open, or a loop that faults or stops before
+  /// the recording's end.
   pub(crate) fn run(
     tree: &GameTreeOptions,
     replay: &GameReplayPlan,

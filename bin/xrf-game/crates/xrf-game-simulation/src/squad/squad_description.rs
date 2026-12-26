@@ -2,32 +2,31 @@ use xrf_game_config::{Condlist, ConfigReader, ConfigValue};
 
 use crate::squad::squad_size::SquadSize;
 
-/// Squad section of `system.ltx` (`squad_descr*.ltx`), as `sim_squad_scripted:init_squad` and `create_npc` read it:
-/// faction, members, spawn point and script target.
+/// Squad section of `system.ltx` (`squad_descr*.ltx`), read as `sim_squad_scripted:init_squad` and `create_npc` do.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SquadDescription {
   pub section: String,
-  /// Faction, the squad's `player_id` (`faction`).
+  /// Faction, used as the squad's `player_id` (`faction`).
   pub faction: String,
   /// Fixed members, one of each (`npc`).
   pub members: Vec<String>,
-  /// Random member pool, repeats weighting draws (`npc_random`); `size` is the count (`npc_in_squad`).
+  /// Random members (`npc_random`), where a repeated name is drawn more often. `size` is their count (`npc_in_squad`).
   pub random_members: Vec<String>,
   pub size: SquadSize,
-  /// Member spawn point: `self` for the smart terrain, or a patrol's first point (`spawn_point`).
+  /// Point where members are created (`spawn_point`): `self` for the smart terrain, or the first point of a patrol.
   pub spawn_point: Condlist,
-  /// Script-assigned target (`target_smart`); `None` when the simulation steers it.
+  /// Target set by a script (`target_smart`); `None` when the simulation chooses it.
   pub target: Option<Condlist>,
-  /// Target weighting behaviour (`behaviour`), defaulting to its faction's.
+  /// Behaviour that weighs targets (`behaviour`), the faction's by default.
   pub behaviour: String,
-  /// Whether it always walks (`always_walk`); `always_arrived` counts it as arrived anywhere.
+  /// Whether it always walks (`always_walk`). `always_arrived` treats it as arrived anywhere.
   pub always_walk: bool,
   pub always_arrived: bool,
 }
 
 impl SquadDescription {
-  /// Reads the squad in `section`; `None` with an issue without faction or members, or with an invalid size or
-  /// condlist.
+  /// Reads the squad in `section`. Returns `None` with an issue without a faction or members, or with an invalid size
+  /// or condlist.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Option<Self> {
     let faction: String = section.require("faction")?;
     let members: Vec<String> = section.read_names("npc");
@@ -60,8 +59,8 @@ impl SquadDescription {
     })
   }
 
-  /// Reads `npc_in_squad` as `utils.r_2nums` does, defaulting when missing; `None` with an issue when invalid or min
-  /// exceeds max, where `create_npc` aborts.
+  /// Reads `npc_in_squad` as `utils.r_2nums` does, with the default when it is missing. Returns `None` with an issue
+  /// when it is invalid or its least exceeds its greatest, where `create_npc` aborts.
   fn read_size(section: &mut ConfigReader<'_, '_>) -> Option<SquadSize> {
     let Some(text) = section.get_text("npc_in_squad") else {
       return Some(SquadSize::default());

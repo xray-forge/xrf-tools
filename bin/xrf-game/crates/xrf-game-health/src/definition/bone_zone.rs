@@ -1,15 +1,15 @@
 use serde::Serialize;
 use xrf_game_definition::Definition;
 
-/// The bones hits count alike on.
+/// Bones on which hits have the same effect.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 pub struct BoneZone {
-  /// The bones of the creature's model it covers.
+  /// Bones of the creature's model in the zone.
   pub bones: Vec<String>,
-  /// What the health a burn or a wound takes is multiplied by.
+  /// Factor on the health that a burn or a wound takes.
   #[field(min = 0)]
   pub hit: f32,
-  /// What the size of the wound it opens is multiplied by.
+  /// Factor on the size of the wound the hit opens.
   #[field(min = 0)]
   pub wound: f32,
 }

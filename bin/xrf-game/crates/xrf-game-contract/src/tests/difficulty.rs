@@ -22,7 +22,6 @@ struct RulesDifficultyArguments {
   difficulty: Option<Difficulty>,
 }
 
-/// The difficulty declares its values once, by the names serde reads it by, and a command takes them as a choice.
 #[test]
 fn is_a_command_s_choice_of_its_serde_names() {
   let signature: CommandSignature = RulesDifficulty::signature();
@@ -55,7 +54,6 @@ fn is_a_command_s_choice_of_its_serde_names() {
   );
 }
 
-/// Every difficulty is listed once, at its index, and the next of each is the one after it, the master's the novice's.
 #[test]
 fn lists_every_difficulty_at_its_index_and_steps_on_to_the_next() {
   for (index, difficulty) in Difficulty::ALL.into_iter().enumerate() {

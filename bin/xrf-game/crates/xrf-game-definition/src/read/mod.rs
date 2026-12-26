@@ -1,4 +1,4 @@
-//! Reading a merged definition into the type its kind is declared by.
+//! Reading of a merged definition into its kind's type.
 
 pub(crate) mod definition_field;
 pub(crate) mod definition_item;

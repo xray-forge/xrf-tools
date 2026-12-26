@@ -5,22 +5,22 @@ use xrf_game_world::{Online, Store};
 use crate::state::weapon_holder::WeaponHolder;
 use crate::state::weapon_item::WeaponItem;
 
-/// The firearms' state in the game world: the clock their motions run on, every holder, and each online firearm's
-/// fire mode and jam once drawn.
+/// State of the firearms in the game world: the clock of their motions, the holders, and the fire mode and jam of each
+/// online firearm that was drawn.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct WeaponStores {
-  /// Microseconds of loop time stepped, the clock motion starts and ends are on.
+  /// Weapons clock in microseconds of loop time, on which motions start and end.
   pub now: u64,
   pub holders: Store<WeaponHolder, Online>,
   pub items: Store<WeaponItem, Online>,
 }
 
 impl WeaponStores {
-  /// Forgets what objects released or gone offline kept, as their client objects go: a holder's row, a firearm's own
-  /// state, and a holder's hand or recoil of that firearm.
+  /// Removes the state of every object that was released or went offline: its row as a holder, its state as a firearm,
+  /// and each holder's hand and recoil that use it.
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle, tick: u64) {
     let Self {
-      // The clock motions run on, keyed by no object.
+      // The clock belongs to no object.
       now: _,
       holders,
       items,

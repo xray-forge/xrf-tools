@@ -2,17 +2,17 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::task::{Wake, Waker};
 use std::time::Duration;
 
-/// The server's waker, which its loads and loop wake on news: a wake is kept until the next wait, so none is lost
-/// between looks, and passed on to the run's own waker, so a run waiting on its window's events wakes too.
+/// Waker of the server for its loads and loop. A wake is kept until the next wait, so none is lost, and is passed on to
+/// the run's own waker.
 pub(crate) struct GameServerWake {
   is_woken: Mutex<bool>,
   woken: Condvar,
-  /// The run's own waker; a no-op for a run that only waits on the server.
+  /// Waker of the run; a no-op for a run that only waits on the server.
   waker: Waker,
 }
 
 impl GameServerWake {
-  /// Creates the wake, passing each wake on to `waker`.
+  /// Creates the wake, which passes each wake on to `waker`.
   pub(crate) fn new(waker: Waker) -> Self {
     Self {
       is_woken: Mutex::new(false),
@@ -21,7 +21,7 @@ impl GameServerWake {
     }
   }
 
-  /// Waits for a wake since the last wait, or `timeout`, whichever comes first.
+  /// Waits for a wake since the last wait, or until `timeout`.
   pub(crate) fn wait(&self, timeout: Duration) {
     let guard: MutexGuard<'_, bool> = self.is_woken.lock().unwrap_or_else(PoisonError::into_inner);
     let (mut is_woken, _) = self

@@ -1,4 +1,4 @@
-//! Falling through the physics world, as a creature launched off the AI map does until it walks on.
+//! Falls through the physics world of creatures launched off the AI map.
 
 pub(crate) mod fall_mode;
 pub(crate) mod fall_state;

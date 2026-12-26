@@ -1,5 +1,4 @@
-//! The game's launch plan: what its command line's verb asks for, read once and judged in one place, so the process and
-//! the runs match on values in which options that cannot go together have no place.
+//! Launch plan read once from the command line, in types that cannot hold contradicting options.
 
 pub(crate) mod game_console_plan;
 pub(crate) mod game_launch_answer;

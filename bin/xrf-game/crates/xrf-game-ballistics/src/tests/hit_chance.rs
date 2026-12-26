@@ -1,4 +1,4 @@
-//! Holds whom a bullet may miss by its weapon's chance, and from how far.
+//! Checks whom a bullet may miss by its weapon's chance, and from what distance.
 
 use xrf_game_archive::{Archived, StateEncoder, StateKeys, StateReadMode, StateReadNote, StateReader};
 use xrf_game_contract::Shot;
@@ -9,7 +9,6 @@ use crate::config::ballistics_config::BallisticsConfig;
 use crate::flight::bullet::Bullet;
 use crate::tests::fixtures::{Level, PLANK, STONE, Scene, SphereBody, shot};
 
-/// The id indexes of the fixtures' shooter and of the body it fires at.
 const SHOOTER: u32 = 1;
 const TARGET: u32 = 5;
 
@@ -17,7 +16,6 @@ fn id(index: u32) -> ObjectId {
   ObjectId::new(index, 0).expect("an id")
 }
 
-/// A round of the fixtures' rifle that hits the player by `hit_probability` from afar.
 fn chancy(hit_probability: f32) -> Shot {
   Shot {
     hit_probability,
@@ -25,8 +23,7 @@ fn chancy(hit_probability: f32) -> Shot {
   }
 }
 
-/// The body each surface met belongs to, `None` for the wall 40 m off, once a round of `shot` flew at the target's
-/// spheres of `material` at `places` along the way, `player` the living player.
+/// Returns the body of each surface hit, `None` for the wall 40 m away.
 fn fly(shot: Shot, places: &[f32], material: u16, player: Option<u32>) -> Vec<Option<u32>> {
   let mut scene: Scene = Scene::new(Level::default().with_ground().with_wall(40.0, STONE).build());
 
@@ -49,7 +46,6 @@ fn fly(shot: Shot, places: &[f32], material: u16, player: Option<u32>) -> Vec<Op
     .collect()
 }
 
-// Past 3 m a round of no chance misses every shape of the player and strikes the wall behind where it would have.
 #[test]
 fn a_bullet_of_no_chance_flies_through_the_player_to_the_wall() {
   let mut scene: Scene = Scene::new(Level::default().with_wall(10.0, STONE).build());
@@ -73,7 +69,7 @@ fn a_bullet_of_no_chance_flies_through_the_player_to_the_wall() {
   assert_eq!(scene.hits[0].point, alone);
 }
 
-// The chance counts from certain at the muzzle, which a sphere entered there meets, and is the weapon's from 3 m on.
+// The chance is 1 at the muzzle and the weapon's own from 3 m on.
 #[test]
 fn a_bullets_chance_falls_from_certain_to_its_weapons_over_the_distance() {
   let config: BallisticsConfig = BallisticsConfig::default();
@@ -92,7 +88,6 @@ fn a_bullets_chance_falls_from_certain_to_its_weapons_over_the_distance() {
   assert_eq!(fly(chancy(0.0), &[0.3005], STONE, Some(TARGET)), [Some(TARGET)]);
 }
 
-// Of 400 rounds at a chance of 0.25, each tick's drawn anew, about a quarter hit.
 #[test]
 fn a_share_of_the_bullets_hits_the_player() {
   let mut scene: Scene = Scene::new(Level::default().with_wall(10.0, STONE).build());
@@ -115,7 +110,6 @@ fn a_share_of_the_bullets_hits_the_player() {
   assert!((70..=130).contains(&hits), "{hits}");
 }
 
-// A creature, the player's corpse among them, takes every round, and so does the player its own.
 #[test]
 fn only_the_living_player_is_missed_and_only_by_anothers_bullet() {
   assert_eq!(fly(chancy(0.0), &[5.0], STONE, None), [Some(TARGET)]);
@@ -126,11 +120,11 @@ fn only_the_living_player_is_missed_and_only_by_anothers_bullet() {
     ..chancy(0.0)
   };
 
-  // Far enough off that a round no longer spares its shooter.
+  // Far enough that a round can hit its shooter.
   assert_eq!(fly(own, &[30.0], STONE, Some(TARGET)), [Some(TARGET)]);
 }
 
-// A round that hits for certain draws nothing, so it pierces the player as it would a creature, bent by the same draws.
+// A certain hit draws nothing, so the round pierces the player and a creature with the same bend.
 #[test]
 fn a_certain_hit_draws_nothing() {
   let run = |player: Option<ObjectId>| {

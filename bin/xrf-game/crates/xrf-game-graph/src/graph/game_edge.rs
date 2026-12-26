@@ -1,6 +1,6 @@
 use crate::id::game_vertex_id::GameVertexId;
 
-/// Game graph edge: target vertex and ground distance in metres.
+/// Edge of the game graph: its target vertex and its length along the ground in metres.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GameEdge {
   pub to: GameVertexId,

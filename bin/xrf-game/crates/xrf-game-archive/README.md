@@ -1,6 +1,6 @@
 # xrf-game-archive
 
-Writes game state once for two outputs: a replay digest and a save that reads back by field name.
+Writes game state through one implementation to two outputs: a replay digest and a save that reads back by field name.
 
 This is the game state archive, not the X-Ray `.db` archive format that `xrf-archive` reads. It depends on no game
 crate other than its derive, so any crate can archive its state through it alone.
@@ -47,7 +47,7 @@ create the object again.
   one value. Variants hash by their explicit `tag`, never their declaration order. Only ordered collections implement
   `Archived`. Any change to this encoding invalidates recorded digests.
 - `FieldDigests` keeps one digest per field path, such as `world.stores.movers`, beside the whole digest. When two
-  states digest apart, it names the fields that differ. List, set and map items fold into their field. It is slower
+  states have different digests, it names the fields that differ. List, set and map items fold into their field. It is slower
   than the digest, so use it only after a digest check fails.
 - `FieldDigests::at_depth` limits a path to that many struct field names and folds variant payloads into their field.
   Every state of a type then names the same fields in the same order, which is what a recording keeps beside each
@@ -55,14 +55,14 @@ create the object again.
 
 ## Saves
 
-- `StateEncoder` writes a name table, then each field under its name index, prefixed by its byte length so a reader
-  can skip unknown data.
+- `StateEncoder` writes a name table, then each field after a header with its name index and framing, so a reader can
+  skip an unknown one. Text, bytes, structs, sequences and variants also start with their byte length.
 - `StateReader` reads a save in one of two `StateReadMode`s. `Strict` fails on any missing or unknown field, as tests
   read. `Tolerant` gives a missing field its default, skips an unknown one, and records a `StateReadNote` for each. It
   checks every length against the bytes left and refuses a damaged save.
 - References into game data tables are saved by key through a `StateKeySpace`, collected in `StateKeys`, never by
-  index. The digest takes a hash of the key's name, so a table that grew moves no digest of what was in it.
-- Shared resources loaded from files, such as a body's body model, are never saved. A load finds them again by key
+  index. The digest takes a hash of the key's name, so adding entries to a table does not change existing digests.
+- Shared resources loaded from files, such as a body model, are never saved. A load finds them again by key
   through `StateResources`.
 
 ## Checks

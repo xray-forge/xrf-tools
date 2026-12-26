@@ -1,4 +1,4 @@
-//! Holds which bone shapes a shot can strike and where a posed creature stands them.
+//! Bone shapes that a shot can strike, and their places on a posed creature.
 
 use std::f32::consts::FRAC_PI_2;
 
@@ -16,7 +16,6 @@ fn model() -> BodyModel {
   BodyModel::new(FixtureSkeletons::skeleton())
 }
 
-/// A walk the fixture skeleton lacks, half a second in: its bones stay at their binds.
 fn walking() -> PoseSampler<'static> {
   PoseSampler {
     clips: vec![PoseClip {
@@ -41,8 +40,8 @@ fn keeps_the_shapes_a_shot_can_strike_with_their_bones_and_materials() {
   );
 }
 
-// Facing a quarter turn, `+z` turns to `-x` as `ObjectPlace::get_facing` reads a heading: the spine's metre forward
-// lands a metre along `-x` of the creature, its metre up stays up.
+// A creature that faces a quarter turn turns `+z` to `-x`, as `ObjectPlace::get_facing` reads a heading. The spine's
+// box a metre ahead lies a metre along `-x`, and its height stays.
 #[test]
 fn stands_each_bone_where_the_creature_stands_and_faces() {
   let model: BodyModel = model();
@@ -60,7 +59,7 @@ fn stands_each_bone_where_the_creature_stands_and_faces() {
   );
 }
 
-// The box's bind stands √2 m from the place and its corner 0.35 m from its centre.
+// The bind place of the box is √2 m from the creature, and its corner 0.35 m from its centre.
 #[test]
 fn reaches_as_far_as_its_bind_pose_stands_a_shape() {
   let model: BodyModel = model();
@@ -72,7 +71,7 @@ fn reaches_as_far_as_its_bind_pose_stands_a_shape() {
   );
 }
 
-// A ray along `+z` at the spine's height enters its box 0.2 m short of its centre; one a metre higher passes over.
+// A ray along `+z` at the spine's height enters its box 0.2 m before the centre. One a metre higher passes over.
 #[test]
 fn casts_a_ray_against_the_posed_boxes() {
   let model: BodyModel = model();

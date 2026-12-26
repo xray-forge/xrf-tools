@@ -6,16 +6,16 @@ use crate::console::commands::camera::game_camera_commands::GameCameraCommands;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
-/// What `camera free` takes: whether to fly a camera of its own or follow the actor, switched with none.
+/// Arguments of `camera free`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub struct GameCameraFreeArguments {
   /// Fly a camera of its own on or follow the actor off; switched with none
   pub switch: Option<bool>,
 }
 
-/// `camera free [on|off]`, a verb of the camera group: flies a camera of its own from the view, the actor standing, or
-/// follows the actor again. The View menu and Escape in flight run it as lines; only a development command starts a
-/// flight.
+/// `camera free [on|off]`: flies the free camera from the current view, or follows the actor again.
+///
+/// The actor stands still meanwhile. The View menu runs it as a line, and so does Escape in flight.
 pub struct GameCameraFreeCommand;
 
 impl CommandDeclaration for GameCameraFreeCommand {

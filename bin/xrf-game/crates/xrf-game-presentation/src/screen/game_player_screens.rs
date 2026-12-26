@@ -14,19 +14,19 @@ use crate::screen::game_player_overlay::GamePlayerOverlay;
 use crate::screen::game_player_window::GamePlayerWindow;
 use crate::screen::game_screen::GameScreen;
 
-/// What the player sees over the running game: the HUD and the one screen open, such as the inventory window.
-/// Presentation's, never the loop's, and gone with the running game. The HUD's models are kept here as its inventory is
-/// what every window shows the player carrying.
+/// HUD of the running game and the one screen open over it, such as the inventory window.
+///
+/// The HUD's subscriptions are kept here, since every window also shows the player's inventory.
 #[derive(Debug)]
 pub(crate) struct GamePlayerScreens {
   crosshair: GameCrosshairConfig,
   models: GameHudModels,
-  /// The screen open; `None` with none.
+  /// Open screen, or `None`.
   open: Option<GameScreen>,
 }
 
 impl GamePlayerScreens {
-  /// Creates the screens of `player` with none open, subscribing to what the HUD shows in `game_loop`.
+  /// Creates the screens of `player` with none open, subscribing to the HUD's models in `game_loop`.
   pub(crate) fn new(crosshair: GameCrosshairConfig, game_loop: &GameLoop<GameState>, player: ObjectId) -> Self {
     Self {
       crosshair,
@@ -40,13 +40,12 @@ impl GamePlayerScreens {
     self.open.is_some()
   }
 
-  /// Opens the player's inventory in place of any screen open.
+  /// Opens the player's inventory, replacing any open screen.
   pub(crate) fn open_inventory(&mut self) {
     self.open = Some(GameScreen::Inventory);
   }
 
-  /// Opens the screen `event` of `game_loop` asks for `player`, in place of any open: the search window over the holder
-  /// its use met. Any other event opens none, another creature's search among them.
+  /// Opens the search window when `event` is `player`'s own search of a holder, replacing any open screen.
   pub(crate) fn take_event(&mut self, event: &GameEvent, game_loop: &GameLoop<GameState>, player: ObjectId) {
     if let GameEvent::Search(search) = event
       && search.owner == player
@@ -55,21 +54,21 @@ impl GamePlayerScreens {
     }
   }
 
-  /// Closes the screen open, letting go of what it subscribed to.
+  /// Closes the open screen and drops its subscriptions.
   pub(crate) fn close(&mut self) {
     self.open = None;
   }
 
-  /// Closes the screen open where it can no longer stay: under the main menu, where `is_menu`, or gone by its own rule
-  /// (`GameScreen::is_gone`).
+  /// Closes the open screen under the main menu (`is_menu`) or by its own rule (`GameScreen::is_gone`).
   pub(crate) fn settle(&mut self, is_menu: bool) {
     if is_menu || self.open.as_ref().is_some_and(GameScreen::is_gone) {
       self.close();
     }
   }
 
-  /// Creates the player's overlay of `frame`: the HUD over the actor's own view alone, and the open screen's window
-  /// whatever the view, as the key that opened it is the player's. `None` with neither, and under the main menu.
+  /// Creates the player's overlay of `frame`, or `None` when it is empty or under the main menu.
+  ///
+  /// The HUD shows only over the actor's view, and the open window over any view.
   pub(crate) fn create_overlay(&self, frame: GamePlayerFrame<'_>) -> Option<GamePlayerOverlay> {
     if frame.is_menu {
       return None;
@@ -91,8 +90,7 @@ impl GamePlayerScreens {
     })
   }
 
-  /// Creates the HUD: the firearm in hand from `frame`, its crosshair opened through the frame's lens, the rest from
-  /// the models, the quick slots from what the player `carried`; each part only while it shows.
+  /// Creates the HUD from `frame`, the subscribed models and the quick slots of `carried`, without the hidden parts.
   fn create_hud(&self, carried: Option<&GameInventoryModel>, frame: GamePlayerFrame<'_>) -> Option<UiHud> {
     let weapon: Option<Arc<LoopModel<Option<GameWeaponModel>>>> = self.models.get_weapon();
     let condition: Option<Arc<LoopModel<Option<GameConditionModel>>>> = self.models.get_condition();

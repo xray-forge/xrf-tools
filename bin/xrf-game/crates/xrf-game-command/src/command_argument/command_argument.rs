@@ -1,27 +1,25 @@
 use crate::command_kind::CommandKind;
 use crate::command_presence::CommandPresence;
 
-/// One argument of a command, as its arguments' type declares it: its name, its help, the kind of value it takes and
-/// how it is given. Its values are read and written as words and as JSON by its kind, and its usage and its list of
-/// values written for `help`.
+/// Argument of a command, as a field of the arguments type declares it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CommandArgument {
-  /// The name its JSON is keyed by and `help` shows, as its field is written (`ticks`, `switch`).
+  /// Name in JSON and `help`, as the field is written (`ticks`, `switch`).
   pub name: &'static str,
-  /// What it is, for an agent's schema: its field's doc comment as one line.
+  /// Description for `help` and an agent's schema: the field's doc comment as one line.
   pub help: &'static str,
   pub kind: CommandKind,
   pub presence: CommandPresence,
-  /// Its usage as its declaration writes it in place of the derived one (`<x> <y> <z>`); none for the derived one.
+  /// Declared usage (`<x> <y> <z>`) that replaces the derived one.
   pub usage: Option<&'static str>,
-  /// Whether `help <command>` lists its values and completion offers them: a switch's, a choice's and a supplied
-  /// list's, the last as its host lists them, unless declared unlisted.
+  /// Whether `help <command>` lists the values and completion offers them.
+  ///
+  /// True by default for a switch, a choice and a supplied list, whose values the host lists.
   pub is_listed: bool,
 }
 
 impl CommandArgument {
-  /// Argument `name` of `kind`, given as `presence`, its values listed where its kind has any or its host supplies
-  /// them.
+  /// Creates an argument, listed when its kind has values or its host supplies them.
   pub fn new(name: &'static str, help: &'static str, kind: CommandKind, presence: CommandPresence) -> Self {
     Self {
       name,
@@ -33,7 +31,7 @@ impl CommandArgument {
     }
   }
 
-  /// This argument with `usage` written in place of the derived one.
+  /// Replaces the derived usage with `usage`.
   #[must_use]
   pub fn with_usage(self, usage: &'static str) -> Self {
     Self {
@@ -42,7 +40,7 @@ impl CommandArgument {
     }
   }
 
-  /// This argument with its values left out of `help <command>`, as a choice its usage already spells.
+  /// Leaves the values out of `help <command>` and completion, for a choice whose usage already spells them.
   #[must_use]
   pub fn into_unlisted(self) -> Self {
     Self {
@@ -51,8 +49,9 @@ impl CommandArgument {
     }
   }
 
-  /// Its usage as `help` writes it: as declared, else its name, a switch's `on|off`, in `<..>` where required, in
-  /// `[..]` where it may be left out, `[name...]` where repeated.
+  /// Formats the usage for `help`: the declared one, else the name, or `on|off` for a switch.
+  ///
+  /// A required argument is written `<name>`, an optional one `[name]` and a repeated one `[name...]`.
   pub fn format_usage(&self) -> String {
     if let Some(usage) = self.usage {
       return String::from(usage);
@@ -70,7 +69,7 @@ impl CommandArgument {
     }
   }
 
-  /// Its line in `help <command>`, its name and its values (`switch: on, off`); none where it is not listed.
+  /// Returns the line in `help <command>` (`switch: on, off`), or `None` when no fixed values are listed.
   pub fn describe(&self) -> Option<String> {
     let values: &[&str] = self.kind.list_values();
 

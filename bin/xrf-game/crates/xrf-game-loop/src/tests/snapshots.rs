@@ -52,7 +52,7 @@ fn reads_a_tick_behind_between_the_last_two_frames_sharing_them() {
   assert_eq!(*halfway.previous, frame(1, 0.0));
   assert_eq!(*halfway.latest, frame(2, 1.0));
   assert_eq!(halfway.latest_at, at + step);
-  // A late tick holds the latest rather than running past it.
+  // A late tick holds the latest frame rather than extrapolating.
   assert_eq!(read(Duration::from_millis(30)).alpha, 1.0);
   assert!(Arc::ptr_eq(
     &snapshots.get_latest().expect("the latest"),
@@ -79,7 +79,7 @@ fn reads_the_loops_time_at_its_latest_tick_while_held_stepping_or_not() {
   snapshots.set_pace(LoopPace::Stepping { until: 252, holds });
   snapshots.publish(now, frame(251, 0.0));
 
-  // Stepping, the hold still stands, but nothing is held still.
+  // A step keeps the hold, but the loop is not paused.
   assert_eq!(read().held_at, Some(Duration::from_millis(2_510)));
   assert!(!read().is_paused);
 
@@ -112,7 +112,7 @@ fn draws_the_loops_time_between_its_frames_running_and_holds_it_and_its_frames_p
     holds: vec![LoopPauseReason::new("developer")],
   });
 
-  // However long the hold stands, the latest tick is drawn whole, and what fades by the loop's time holds with it.
+  // A pause draws the latest tick for as long as it lasts, and the drawn time stands with it.
   let paused: LoopRead<TestFrame> = snapshots.read(halfway).expect("frames");
 
   assert_eq!(paused.alpha, 1.0);

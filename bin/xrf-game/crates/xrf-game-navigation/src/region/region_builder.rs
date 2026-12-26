@@ -6,7 +6,7 @@ use crate::region::navigation_region::NavigationRegion;
 use crate::region::region_components::RegionComponents;
 use crate::region::region_graph::RegionGraph;
 
-/// Groups an AI map's nodes into regions, in the order of the nodes, so a map always gives the same ones.
+/// Groups an AI map's nodes into regions in the order of the nodes, so a map always gives the same ones.
 pub(crate) struct RegionBuilder<'a> {
   grid: &'a LevelAiGrid,
   nodes: &'a LevelAiNodes,
@@ -16,7 +16,7 @@ pub(crate) struct RegionBuilder<'a> {
 }
 
 impl<'a> RegionBuilder<'a> {
-  /// The region of a node in none yet: no map holds that many.
+  /// Region of a node in none yet; no map holds that many.
   const NONE: u32 = u32::MAX;
 
   pub(crate) fn new(grid: &'a LevelAiGrid, nodes: &'a LevelAiNodes) -> Self {
@@ -52,8 +52,10 @@ impl<'a> RegionBuilder<'a> {
     }
   }
 
-  /// Fills a new region from node `seed` over the links that lead both ways inside its cluster. It takes one node a
-  /// cell, so a floor that winds over itself goes on in another region and a node's cell names it within its own.
+  /// Fills a new region from node `seed` over the links that lead both ways inside its cluster.
+  ///
+  /// It takes one node per cell, so a floor that winds over itself goes on in another region. Within a region a cell
+  /// therefore names one node.
   fn fill(&mut self, seed: u32) {
     let region: u32 = self.centres.len() as u32;
     let mut pending: Vec<u32> = vec![seed];
@@ -73,7 +75,7 @@ impl<'a> RegionBuilder<'a> {
       count += 1;
 
       for to in links {
-        // A link past the nodes is none.
+        // A link past the nodes means no neighbour.
         if self.node_regions.get(to as usize) != Some(&Self::NONE) {
           continue;
         }
@@ -97,7 +99,7 @@ impl<'a> RegionBuilder<'a> {
     });
   }
 
-  /// Links each region to every other one a link of its nodes leads into.
+  /// Links each region to every other region its nodes link into.
   fn link(&self) -> AdjacencyList {
     let mut links: Vec<u64> = Vec::new();
 
@@ -114,7 +116,7 @@ impl<'a> RegionBuilder<'a> {
     AdjacencyList::new(self.centres.len(), links)
   }
 
-  /// Returns the cell of node `index`; `None` past the nodes.
+  /// Returns the cell of node `index`, or `None` past the nodes.
   fn get_cell(&self, index: u32) -> Option<NavigationCell> {
     self
       .nodes

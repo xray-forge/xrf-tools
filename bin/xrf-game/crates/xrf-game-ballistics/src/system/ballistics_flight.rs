@@ -14,18 +14,19 @@ use crate::system::flight_context::FlightContext;
 use crate::target::body_ray_hit::BodyRayHit;
 
 impl Ballistics<'_> {
-  /// Speed in metres a second under which a bullet falls out of the flight.
+  /// Speed in m/s below which a bullet is removed.
   const MIN_SPEED: f32 = 1.0;
 
-  /// Times a bullet's trajectory may start again in one step before it falls out of the flight.
+  /// Most trajectory restarts in one step before a bullet is removed.
   const MAX_RESTARTS: u32 = 32;
 
-  /// Metres a bullet flies before it can strike its shooter (`parent_ignore_distance`).
+  /// Metres a bullet flies before it can hit its shooter (`parent_ignore_distance`).
   const OWNER_IGNORE_DISTANCE: f32 = 3.0;
 
-  /// `process_bullet`: flies `bullet` `delta` seconds on from its life time, a picked straight line at a time; a line
-  /// meeting a face starts the trajectory again where it met it, with what remains of the step. Answers whether the
-  /// bullet flies on.
+  /// Flies `bullet` for `delta` seconds, one straight line at a time, and returns whether it still flies
+  /// (`process_bullet`).
+  ///
+  /// After a hit the trajectory starts again at the surface with the rest of the step.
   pub(crate) fn fly(&self, bullet: &mut Bullet, delta: f32, context: &mut FlightContext<'_>) -> XrfResult<bool> {
     let config: &BallisticsConfig = self.get_config();
     let mut low: f32 = bullet.life_time;
@@ -67,12 +68,15 @@ impl Ballistics<'_> {
     }
   }
 
-  /// `trajectory_check_error`: traces the straight line from `low` to `high` on `bullet`'s trajectory through the level
-  /// and its bodies, nearest contact first, each by `firetrace_callback`: one the bullet meets no time on is skipped,
-  /// as is the face it starts on; the first it meets later is its hit, after which its trajectory starts again where it
-  /// met it, heading as the hit left it. Another's bullet that reaches the living player draws once whether it hits it,
-  /// and flies on as if no body stood there where it does not. Answers the seconds from `low`'s start to the meeting,
-  /// `None` when the line meets nothing.
+  /// Traces the straight line between times `low` and `high` of `bullet`'s trajectory and applies its first hit
+  /// (`trajectory_check_error`).
+  ///
+  /// Returns the time of the hit, or `None` when the line hits nothing. Contacts are taken nearest first, skipping any
+  /// the bullet meets at time zero, such as the face it starts on. After a hit the trajectory starts again there with
+  /// the bullet's new direction and speed.
+  ///
+  /// Another creature's bullet that reaches the living player draws once whether it hits, and on a miss ignores the
+  /// player's body.
   fn trace(&self, bullet: &mut Bullet, low: f32, high: f32, context: &mut FlightContext<'_>) -> XrfResult<Option<f32>> {
     let config: &BallisticsConfig = self.get_config();
     let start: Vec3 = bullet.trajectory.get_position(config, low);
@@ -100,8 +104,7 @@ impl Ballistics<'_> {
 
       nearest.get_or_insert(hit.distance);
 
-      // The bullet's heading changes with each meeting, so later contacts are placed along the heading the last left,
-      // as X-Ray places them.
+      // Each contact changes the bullet's direction, so later ones are placed along the new direction, as X-Ray does.
       let point: Vec3 = bullet.position + bullet.direction * hit.distance;
       let (time, position): (f32, Vec3) = self.collide(bullet, point, high);
 
@@ -135,10 +138,12 @@ impl Ballistics<'_> {
     Ok(Some(time))
   }
 
-  /// `CObjectSpace::RayQuery` for a bullet's line from `start` along `line`: the level's faces and the bodies' bone
-  /// shapes it crosses, nearest first, a face before a shape as far. The shooter's body is left out while the bullet
-  /// has flown less than [`Self::OWNER_IGNORE_DISTANCE`], as `test_callback` skips it; X-Ray also asks there whether
-  /// the bullet ricocheted, but clears that before every query, so the distance alone decides.
+  /// Returns the level faces and bone shapes a line from `start` along `line` crosses, nearest first and a face before
+  /// a shape at the same distance (`CObjectSpace::RayQuery`).
+  ///
+  /// The shooter's body is left out until the bullet has flown [`Self::OWNER_IGNORE_DISTANCE`], as in `test_callback`.
+  /// X-Ray also checks there whether the bullet ricocheted, but clears that flag before every query, so distance alone
+  /// decides.
   fn find_contacts(
     bullet: &Bullet,
     start: Vec3,
@@ -174,7 +179,7 @@ impl Ballistics<'_> {
     Ok(contacts)
   }
 
-  /// Whether `hit` is on a body `bullet` may miss by chance: the living `player`'s, unless it fired the bullet.
+  /// Returns whether `hit` is on the living `player`, whom `bullet` may miss unless the player fired it.
   fn is_chance_target(bullet: &Bullet, hit: &BulletContact, player: Option<ObjectId>) -> bool {
     let BulletSurface::Body { target, .. } = hit.surface else {
       return false;
@@ -183,18 +188,21 @@ impl Ballistics<'_> {
     Some(target.object) == player && target.object != bullet.owner
   }
 
-  /// `test_callback`'s draw of whether `bullet` misses the player it meets `distance` metres on. X-Ray draws as the
-  /// line crosses the player's bounding sphere; drawn at its first shape instead, as likely, the draws of a bullet that
-  /// passes it by stay as they were. A certain hit draws nothing.
+  /// Draws whether `bullet` misses the player `distance` metres ahead (`test_callback`). A certain hit draws nothing.
+  ///
+  /// X-Ray draws when the line crosses the player's bounding sphere. Drawing at the first shape keeps the odds and
+  /// leaves the draws of a bullet that passes by unchanged.
   fn is_missed(&self, bullet: &Bullet, distance: f32, context: &mut FlightContext<'_>) -> bool {
     let chance: f32 = bullet.get_hit_chance(self.get_config(), distance);
 
     chance < 1.0 && !context.random.chance(chance)
   }
 
-  /// `update_bullet`: when `bullet` meets the point `position` on the traced line, no later than `high`, setting its
-  /// speed and heading to its trajectory's then; answers that time and where the meeting stands, which on the arc's
-  /// first part is the arc's own point at that time.
+  /// Sets the speed and direction of `bullet` where it meets `position` on the traced line, no later than `high`
+  /// (`update_bullet`).
+  ///
+  /// Returns the time and place of the meeting. Before the bullet only falls, the place is the arc's own point at that
+  /// time.
   fn collide(&self, bullet: &mut Bullet, position: Vec3, high: f32) -> (f32, Vec3) {
     let config: &BallisticsConfig = self.get_config();
     let resistance: f32 = config.air_resistance;
@@ -225,8 +233,10 @@ impl Ballistics<'_> {
     (time, position)
   }
 
-  /// `update_bullet_gravitation`: when `bullet`, only falling from `fall_time` on, meets `position`, no later than
-  /// `high`: by the way it goes across the ground, or straight down by gravity when it goes none.
+  /// Returns the time at which `bullet`, only falling from `fall_time` on, meets `position`, no later than `high`
+  /// (`update_bullet_gravitation`).
+  ///
+  /// The time follows from the horizontal distance, or from gravity alone for a vertical fall.
   fn find_falling_time(&self, bullet: &Bullet, position: Vec3, high: f32, fall_time: f32) -> f32 {
     let config: &BallisticsConfig = self.get_config();
     let fall_position: Vec3 = bullet.trajectory.get_position(config, fall_time);
@@ -249,9 +259,10 @@ impl Ballistics<'_> {
     BulletTrajectory::clamp(time, bullet.life_time, high)
   }
 
-  /// `try_update_bullet`: moves `bullet` to its trajectory's point at `time`, counting the way it flew, unless that
-  /// takes it past its range or it stood out of the level's box, open above. Its speed and heading become its
-  /// trajectory's at the life time it left, as X-Ray takes them. Answers whether it flies on.
+  /// Moves `bullet` to its trajectory's point at `time` and returns whether it still flies (`try_update_bullet`).
+  ///
+  /// The bullet is removed when that exceeds its range, or when it stood outside the level's box, which is open above.
+  /// Its speed and direction become the trajectory's at the previous life time, as in X-Ray.
   fn advance(&self, bullet: &mut Bullet, time: f32, bounds: Option<Aabb>) -> bool {
     let config: &BallisticsConfig = self.get_config();
     let position: Vec3 = bullet.trajectory.get_position(config, time);

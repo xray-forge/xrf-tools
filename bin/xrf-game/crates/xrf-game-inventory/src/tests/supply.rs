@@ -18,7 +18,6 @@ fn list(text: &str) -> SupplyList {
   list
 }
 
-/// Supplies `owner` from `list` on `level` with a stream of `seed`, answering the sections it then holds by name.
 fn supplied(list: &SupplyList, level: &str, seed: u64) -> Vec<String> {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();

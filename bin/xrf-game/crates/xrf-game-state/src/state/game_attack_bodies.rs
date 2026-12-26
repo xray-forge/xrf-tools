@@ -9,7 +9,7 @@ use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 use xrf_physics::{CharacterControllerSettings, PhysicsWorld};
 
-/// Attackers' bodies as their movers move them, and the leaps they may make through the level's physics.
+/// Attackers' bodies and the leaps they can make through the level's physics.
 pub(crate) struct GameAttackBodies<'a> {
   pub(crate) movers: &'a Store<Mover, Online>,
   pub(crate) staggers: &'a Store<Stagger, Online>,
@@ -22,7 +22,7 @@ pub(crate) struct GameAttackBodies<'a> {
 }
 
 impl GameAttackBodies<'_> {
-  /// Whether creature `id` going at `speed` runs.
+  /// Returns whether creature `id` moving at `speed` runs.
   fn is_running(&self, id: ObjectId, speed: f32) -> bool {
     self
       .objects

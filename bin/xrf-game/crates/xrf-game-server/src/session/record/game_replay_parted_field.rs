@@ -1,8 +1,8 @@
-/// A field of the state a replay parted from its recording in, and since when.
+/// Field of the state that differed from the recording.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameReplayPartedField {
-  /// The field's path, such as `world.stores.movers`.
+  /// Path of the field, such as `world.stores.movers`.
   pub path: String,
-  /// Tick of the first recorded digest the field parted by.
+  /// Tick of the first digest in which the field differed.
   pub tick: u64,
 }

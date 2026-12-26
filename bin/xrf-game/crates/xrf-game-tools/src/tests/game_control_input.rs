@@ -6,7 +6,6 @@ use xrf_game_wire::{GameInput, GameResponse};
 
 use crate::control::game_control_input::GameControlInput;
 
-/// Returns the events `input` delivers at `now`.
 fn feed(input: &mut GameControlInput, now: Instant) -> Vec<PlatformEventKind> {
   let mut events: Vec<PlatformEvent> = Vec::new();
 
@@ -14,7 +13,6 @@ fn feed(input: &mut GameControlInput, now: Instant) -> Vec<PlatformEventKind> {
   events.into_iter().map(|event| event.kind).collect()
 }
 
-/// Returns the ids of the requests `input` answers now.
 fn take_ids(input: &mut GameControlInput) -> Vec<String> {
   input
     .take_answered()
@@ -138,7 +136,7 @@ fn lets_go_of_what_its_input_holds_and_forgets_the_rest_as_a_bridge_leaves() {
     "nobody hears its answer"
   );
 
-  // The next bridge's input starts now, not after the left bridge's wait.
+  // The next bridge's input starts now, not after the departed bridge's wait.
   input
     .schedule(
       String::from("a-1"),

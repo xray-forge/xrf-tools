@@ -1,43 +1,43 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_archive::StateHasher;
 
-/// The fixed front of a save file, little-endian: the magic, the layout's format, the lengths of the header, thumbnail
-/// and body, the body's raw length, then a hash of the body and one of everything before the body. It alone has a
-/// fixed layout; the header after it is archived by name and tolerates change.
+/// Fixed front of a save file, little-endian.
+///
+/// In order: the magic, the format, the lengths of the header, thumbnail and body, the body's raw length, a hash of the
+/// body, and a hash of everything before the body. Only the preamble has a fixed layout; the header is archived by
+/// name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct SavePreamble {
   pub format: u32,
   pub header_length: u32,
   pub thumbnail_length: u32,
-  /// The compressed body's length.
+  /// Length of the compressed body, in bytes.
   pub body_length: u64,
-  /// The body's length once decompressed.
+  /// Length of the decompressed body, in bytes.
   pub body_raw_length: u64,
-  /// The `StateHasher` hash of the compressed body.
+  /// `StateHasher` hash of the compressed body.
   pub body_hash: u64,
-  /// The `StateHasher` hash of the preamble before this field, the header and the thumbnail.
+  /// `StateHasher` hash of the preamble before this field, the header and the thumbnail.
   pub front_hash: u64,
 }
 
 impl SavePreamble {
-  /// Names the file, an xrf game save: the line break shows a copy that turned line endings, and the last byte stops a
-  /// console's `type` before binary follows, as PNG's do.
+  /// Magic of a save file. As in PNG, the line break reveals a copy that converted line endings, and the last byte
+  /// stops a console's `type` before the binary data.
   pub(crate) const MAGIC: [u8; 8] = *b"XRFGS\r\n\x1a";
-  /// The layout this build writes. Raised only when the preamble's own layout changes: what the header and body hold
-  /// changes by name, with no format.
+  /// Layout version written by this build. It rises only when the preamble's own layout changes.
   pub(crate) const FORMAT: u32 = 1;
   pub(crate) const SIZE: usize = 52;
-  /// The preamble's bytes the front hash covers: all but the hash itself.
+  /// Number of preamble bytes the front hash covers: all but the hash itself.
   pub(crate) const HASHED: usize = Self::SIZE - 8;
-  /// The largest header a file may declare, far above any real one, so a damaged length never sizes an allocation.
+  /// Largest header a file may declare, 16 MiB, so a damaged length never causes a huge allocation.
   pub(crate) const MAX_HEADER: u32 = 16 << 20;
-  /// The largest thumbnail a file may declare, for the same reason.
+  /// Largest thumbnail a file may declare, 16 MiB, for the same reason.
   pub(crate) const MAX_THUMBNAIL: u32 = 16 << 20;
-  /// The largest body a file may declare once decompressed, some hundred times a level's state, so a crafted frame
-  /// never decompresses past it.
+  /// Largest decompressed body a file may declare, 1 GiB, some hundred times a level's state.
   pub(crate) const MAX_BODY: u64 = 1 << 30;
 
-  /// Writes the preamble as a save file starts.
+  /// Returns the preamble's bytes.
   pub(crate) fn write(&self) -> [u8; Self::SIZE] {
     let mut bytes: [u8; Self::SIZE] = [0; Self::SIZE];
     let fields: [&[u8]; 8] = [
@@ -60,11 +60,12 @@ impl SavePreamble {
     bytes
   }
 
-  /// Reads a preamble, refusing another file, a later layout and lengths past their bounds.
+  /// Reads a preamble.
   ///
   /// # Errors
   ///
-  /// When the magic is not a save's, the format is newer than this build's, or a length is past its bound.
+  /// Returns an error when the magic is not a save's, the format is newer than this build's, or a length exceeds its
+  /// limit.
   pub(crate) fn read(bytes: &[u8; Self::SIZE]) -> XrfResult<Self> {
     if bytes[..8] != Self::MAGIC {
       return Err(XrfError::invalid("Not a save file: it does not start as one"));
@@ -101,8 +102,7 @@ impl SavePreamble {
     Ok(preamble)
   }
 
-  /// Hashes what the front hash covers: `prefix`, the preamble's first [`Self::HASHED`] bytes, then the header and the
-  /// thumbnail.
+  /// Returns the front hash of `prefix`, cut to its first [`Self::HASHED`] bytes, the header and the thumbnail.
   pub(crate) fn hash_front(prefix: &[u8], header: &[u8], thumbnail: &[u8]) -> u64 {
     let mut hasher: StateHasher = StateHasher::default();
 
@@ -113,7 +113,7 @@ impl SavePreamble {
     hasher.get_hash()
   }
 
-  /// Hashes the compressed body.
+  /// Returns the hash of the compressed body.
   pub(crate) fn hash_body(body: &[u8]) -> u64 {
     let mut hasher: StateHasher = StateHasher::default();
 

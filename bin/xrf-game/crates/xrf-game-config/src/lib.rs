@@ -7,9 +7,9 @@ pub(crate) mod read;
 #[cfg(test)]
 mod tests;
 
-// A condlist is a value a config holds, read here and judged by the systems that read it.
+// Condlists are config values, read here and evaluated by the systems that use them.
 pub use xrf_ltx::{Condlist, CondlistBranch, CondlistCondition};
-// An issue's severity is the one every XRF report gives its findings.
+// Severity shared with every XRF report.
 pub use xrf_report::Severity;
 
 pub use crate::file::config_file::ConfigFile;

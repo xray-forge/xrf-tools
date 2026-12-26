@@ -1,5 +1,4 @@
-//! Which runs hold a command: its level as a marker type a declaration names (`Release`, `Development`), and the value
-//! (`CommandAvailability`) help and the game's description read from it.
+//! Command availability, as marker types for declarations and as a value for help and the game's description.
 
 pub(crate) mod command_availability;
 pub(crate) mod command_availability_marker;

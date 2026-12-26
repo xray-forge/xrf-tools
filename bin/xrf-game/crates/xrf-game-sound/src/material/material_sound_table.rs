@@ -4,8 +4,8 @@ use xrf_gamemtl::{GameMtlFile, GameMtlPair};
 
 use crate::material::material_sound_set::MaterialSoundSet;
 
-/// Sounds one owner material makes against every other material, by the other's id: the actor's (`creatures\actor`)
-/// against the ground it walks, as `CMaterialManager` reads its pair. Read once a game from `gamemtl.xr`.
+/// Sounds of one material against every other, by the other's id, as `CMaterialManager` reads the actor's pairs with
+/// the ground. It is read from `gamemtl.xr` once a game.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct MaterialSoundTable {
@@ -13,10 +13,11 @@ pub struct MaterialSoundTable {
 }
 
 impl MaterialSoundTable {
-  /// X-Ray actor material, paired with the ground for its sounds.
+  /// Material of the actor in X-Ray, whose pairs give the sounds of the ground.
   pub const ACTOR_MATERIAL: &'static str = "creatures\\actor";
 
-  /// Reads the pairs of material `owner` in `materials`; empty, with a warning, when the library has no such material.
+  /// Reads the pairs of material `owner` in `materials`, or returns an empty table with a warning when there is no such
+  /// material.
   pub fn of_materials(materials: &GameMtlFile, owner: &str) -> Self {
     let Some(owner) = materials.find_material_by_name(owner) else {
       log::warn!("The game materials hold no '{owner}'; its steps and impacts play no sound");
@@ -42,17 +43,17 @@ impl MaterialSoundTable {
     Self { sets }
   }
 
-  /// Creates a table of `sets` by material id, for tests and tools.
+  /// Creates a table from `sets` by material id, for tests and tools.
   pub fn new(sets: BTreeMap<u16, MaterialSoundSet>) -> Self {
     Self { sets }
   }
 
-  /// Returns the sounds against `material`; `None` where its pair has none.
+  /// Returns the sounds against `material`, or `None` when the pair has none.
   pub fn get(&self, material: u16) -> Option<&MaterialSoundSet> {
     self.sets.get(&material)
   }
 
-  /// Returns every sound of the table, one named by several pairs each time.
+  /// Iterates over every sound of the table, repeating one that several pairs name.
   pub fn list_sounds(&self) -> impl Iterator<Item = &str> {
     self
       .sets

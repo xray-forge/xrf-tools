@@ -6,8 +6,7 @@ use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// `weapon lower`, a verb of the weapon group: lowers the drawn firearm's sights, as its aim key let up does, through
-/// the loop.
+/// `weapon lower`: lowers the drawn firearm's sights, as releasing its aim key does.
 pub(crate) struct GameWeaponLowerCommand;
 
 impl CommandDeclaration for GameWeaponLowerCommand {

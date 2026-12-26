@@ -1,26 +1,26 @@
 use serde::Serialize;
 use xrf_game_config::ConfigReader;
 
-/// The player's own dispersion as `[actor]` gives it, `CActor::Load`: the base and aiming in radians, and the factors
-/// of speed, of moving fast and of crouching still or moving. The default adds no dispersion of its own.
+/// Player's own dispersion from `[actor]`, as X-Ray's `CActor::Load` reads it. Angles are in radians. The default adds
+/// no dispersion.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct ShooterAccuracy {
-  /// `disp_base`, read in degrees.
+  /// Base dispersion (`disp_base`, read in degrees).
   pub base: f32,
-  /// What aiming down the sights holds it to (`disp_aim`, read in degrees).
+  /// Dispersion while aiming down the sights (`disp_aim`, read in degrees).
   pub aim: f32,
-  /// `disp_vel_factor`.
+  /// Factor of speed (`disp_vel_factor`).
   pub velocity_factor: f32,
-  /// `disp_accel_factor`.
+  /// Factor of moving fast (`disp_accel_factor`).
   pub acceleration_factor: f32,
-  /// `disp_crouch_factor`.
+  /// Factor of crouching (`disp_crouch_factor`).
   pub crouch_factor: f32,
-  /// `disp_crouch_no_acc_factor`.
+  /// Factor of crouching without moving fast (`disp_crouch_no_acc_factor`).
   pub crouch_still_factor: f32,
 }
 
 impl ShooterAccuracy {
-  /// Reads `[actor]` as `CActor::Load` does, every key required.
+  /// Reads the accuracy from `[actor]`. Every key is required, as in `CActor::Load`.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     Self {
       base: section.require_or::<f32>("disp_base", 0.0).to_radians(),

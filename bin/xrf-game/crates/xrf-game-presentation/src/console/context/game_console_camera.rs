@@ -11,35 +11,39 @@ use xrf_math::glam::Vec3;
 
 use crate::view::game_camera_manager::GameCameraManager;
 
-/// View target lent to camera commands, with the loop the actor's view is read from. Nothing reaches the loop: the free
-/// camera belongs to presentation, so it is never recorded and works while paused or replaying.
+/// View target lent to camera commands, with the loop the actor's view is read from.
+///
+/// The commands send nothing to the loop to move the view, so they are never recorded and work while paused or
+/// replaying.
 pub(crate) struct GameConsoleCamera<'a> {
-  /// View target the commands switch; shared, since `goto` places the free camera once the loop answers.
+  /// View target the commands switch, shared because `goto` places the free camera once the loop answers.
   pub(crate) camera_manager: &'a Arc<GameCameraManager>,
-  /// Running game loop, source of the actor's view.
+  /// Running game loop, the source of the actor's view.
   pub(crate) game_loop: &'a GameLoop<GameState>,
 }
 
 impl GameConsoleCamera<'_> {
-  /// Horizontal `goto` distance from the object in metres.
+  /// Horizontal distance of the `goto` camera from the object, in metres.
   pub(crate) const GOTO_DISTANCE: f32 = 4.0;
 
-  /// `goto` camera height above the object's feet in metres.
+  /// Height of the `goto` camera above the object's feet, in metres.
   pub(crate) const GOTO_HEIGHT: f32 = 2.0;
 
-  /// `goto` look height above the object's feet in metres, about chest height.
+  /// Height above the object's feet the `goto` camera looks at, in metres.
   pub(crate) const GOTO_LOOK_HEIGHT: f32 = 1.0;
 
-  /// Runs `camera free [on|off]`: starts a free camera at the actor's current view (`switch` on), or follows the actor
-  /// again; switches with none.
+  /// Runs `camera free [on|off]`: starts the free camera at the actor's current view or follows the actor again.
+  ///
+  /// `None` switches between the two.
   pub(crate) fn switch(&self, switch: Option<bool>) -> ConsoleAnswer {
     let is_free: bool = switch.unwrap_or_else(|| !self.camera_manager.is_free());
 
     if is_free { self.fly() } else { self.follow_actor() }
   }
 
-  /// Runs `camera goto <id>`: asks the loop where object `raw` is shown, then places the free camera a few metres off,
-  /// looking at it. Refuses an id no object can have, an unknown object, or one on another level than the actor's.
+  /// Runs `camera goto <id>`: requests the place of object `raw` from the loop, then puts the free camera near it.
+  ///
+  /// It refuses an invalid id, an unknown object, and an object on another level than the actor's.
   pub(crate) fn go_to(&self, raw: u64) -> ConsoleReply {
     let Some(id) = ObjectId::of_raw(raw) else {
       return ConsoleReply::Now(ConsoleAnswer::fail(format!(
@@ -56,8 +60,9 @@ impl GameConsoleCamera<'_> {
     ))
   }
 
-  /// Returns the `goto` camera for an object at `target`: `GOTO_DISTANCE` off on the side of `from` (or along `-z` when
-  /// `from` is above or absent), `GOTO_HEIGHT` up, looking `GOTO_LOOK_HEIGHT` above its feet.
+  /// Returns the `goto` camera for an object at `target`, on the side of `from`.
+  ///
+  /// It stands along `-z` when `from` is directly above or absent.
   pub(crate) fn place_near(target: Vec3, from: Option<Vec3>) -> MovementCamera {
     let away: Vec3 = from
       .and_then(|from| Vec3::new(from.x - target.x, 0.0, from.z - target.z).try_normalize())
@@ -69,8 +74,7 @@ impl GameConsoleCamera<'_> {
     )
   }
 
-  /// Places the free camera of `camera_manager` near the object `report` found, on the side of the view from
-  /// `snapshots`, or answers why not.
+  /// Places the free camera near the object of `report`, on the side of the current view, or answers why it cannot.
   fn stand_near(
     report: &GameGotoReport,
     camera_manager: &GameCameraManager,
@@ -96,7 +100,7 @@ impl GameConsoleCamera<'_> {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// Starts the free camera at the actor's next-frame view.
+  /// Starts the free camera at the actor's view.
   fn fly(&self) -> ConsoleAnswer {
     let now: Instant = Instant::now();
     let Some(camera): Option<MovementCamera> = self
@@ -121,7 +125,7 @@ impl GameConsoleCamera<'_> {
     )])
   }
 
-  /// Follows the actor again.
+  /// Returns the view to the actor.
   fn follow_actor(&self) -> ConsoleAnswer {
     ConsoleAnswer::succeed(vec![String::from(if self.camera_manager.follow_actor() {
       "Free camera off: the view follows the actor"

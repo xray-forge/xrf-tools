@@ -1,6 +1,6 @@
 use crate::read::patrol::game_patrol_list_row::GamePatrolListRow;
 
-/// Patrols of the actor's level, nearest first, and how many more lie there.
+/// Patrols of the actor's level, nearest first, with the number not listed.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GamePatrolListReport {
   pub(crate) rows: Vec<GamePatrolListRow>,
@@ -8,7 +8,7 @@ pub(crate) struct GamePatrolListReport {
 }
 
 impl GamePatrolListReport {
-  /// Describes one patrol a line, then how many more, or that none lies on the level.
+  /// Describes one patrol per line, then the number not listed.
   pub(crate) fn describe(&self) -> Vec<String> {
     if self.rows.is_empty() {
       return vec![String::from("No patrol lies on the actor's level")];

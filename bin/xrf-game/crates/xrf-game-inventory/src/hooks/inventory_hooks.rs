@@ -5,33 +5,36 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::hooks::inventory_drop::InventoryDrop;
 
-/// Item use guard: given the registry, the owner and the item, returns whether the owner may use it now.
+/// Item use guard. It takes the registry, the owner and the item, and returns whether the owner may use the item now.
 pub type InventoryUseGuard = dyn Fn(&ObjectRegistry, ObjectId, ObjectId) -> bool + Send + Sync;
 
-/// Search guard: given the registry, the owner and the holder searched, returns whether the owner may search it
-/// now, as scripts close a body (`deadbody_closed`) or keep things out of it (`deadbody_can_take`).
+/// Search guard. It takes the registry, the owner and the holder searched, and returns whether the owner may search
+/// now.
+///
+/// Scripts close a body with it (`deadbody_closed`), or keep items out of one (`deadbody_can_take`).
 pub type InventorySearchGuard = dyn Fn(&ObjectRegistry, ObjectId, ObjectId) -> bool + Send + Sync;
 
-/// Drop guard: given the registry and the drop with the game's own answer to it, returns whether it goes ahead, as a
-/// quest may have the player lay its item down.
+/// Drop guard. It takes the registry and the drop with the game's own decision, and returns whether the drop goes
+/// ahead.
 pub type InventoryDropGuard = dyn Fn(&ObjectRegistry, InventoryDrop) -> bool + Send + Sync;
 
-/// The inventory's hooks, each holding a default that keeps the game's own rules until a script replaces it.
+/// Script hooks of the inventory. Each holds a default that keeps the game's own rules until a script replaces it.
 #[derive(Clone, Debug)]
 pub struct InventoryHooks {
-  /// Whether a checked use goes ahead, asked before its effects apply. The engine asks `_G.CInventory__eat` after them,
-  /// so its refusal only keeps the menu's item; asked first, a refusal leaves the item and its owner untouched.
+  /// Guard of a use that passed the inventory's checks. A refusal leaves the item and its owner unchanged.
+  ///
+  /// X-Ray calls `_G.CInventory__eat` after the effects of the use, so its refusal only keeps the menu's item.
   pub before_use: Hook<InventoryUseGuard>,
-  /// Whether a search of a box or a body goes ahead, asked once before a command moves items in or out
-  /// of it, however many.
+  /// Guard of a search of a box or a body. It runs once for each command, before items move in or out.
   pub before_search: Hook<InventorySearchGuard>,
-  /// Whether an owner's command drops an item, asked once a command before anything moves. Its answer stands over the
-  /// game's rule, so it may allow what the rule refuses as well as refuse what it allows.
+  /// Guard of a drop by an owner's command. It runs once for each command, before anything moves.
+  ///
+  /// Its result replaces the game's rule, so it may allow a drop that the rule refuses.
   pub before_drop: Hook<InventoryDropGuard>,
 }
 
 impl Default for InventoryHooks {
-  /// Lets every use and every search go ahead, and every drop the game's rule allows.
+  /// Creates hooks that allow every use, every search and every drop the game's rule allows.
   fn default() -> Self {
     Self {
       before_use: Hook::new(
@@ -54,7 +57,7 @@ impl Default for InventoryHooks {
 }
 
 impl InventoryHooks {
-  /// Lists every hook with its kind and whether it holds its default.
+  /// Returns every hook with its kind and whether it holds its default.
   pub fn list(&self) -> Vec<HookListing> {
     let Self {
       before_use,

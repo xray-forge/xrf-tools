@@ -1,4 +1,4 @@
-//! What one file may say, and what a file that does not read keeps from being told.
+//! Parsing of single files, and the issues a broken one leaves out.
 
 use crate::source::definition_layer::DefinitionLayer;
 use crate::source::definition_source::DefinitionSource;

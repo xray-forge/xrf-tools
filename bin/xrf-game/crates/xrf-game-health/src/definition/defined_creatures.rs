@@ -3,7 +3,7 @@ use xrf_collections::BTreeMap;
 
 use crate::definition::defined_creature::DefinedCreature;
 
-/// What weighs the hits of every creature a game knows, by the section objects made of it name.
+/// Creatures of a game by section, with the definitions that weigh their hits.
 #[derive(Clone, Debug, Default, Serialize)]
 #[serde(transparent)]
 pub struct DefinedCreatures {
@@ -11,14 +11,15 @@ pub struct DefinedCreatures {
 }
 
 impl DefinedCreatures {
-  /// A table of `creatures` by section.
+  /// Creates a table of `creatures` by section.
   pub fn new(creatures: impl IntoIterator<Item = (String, DefinedCreature)>) -> Self {
     Self {
       creatures: creatures.into_iter().collect(),
     }
   }
 
-  /// The creature of `section`; `None` for a section that makes none, whose hits are dropped.
+  /// Returns the creature of `section`, or `None` for a section that is no creature's. Hits on such an object are
+  /// dropped.
   pub fn get(&self, section: &str) -> Option<&DefinedCreature> {
     self.creatures.get(section)
   }

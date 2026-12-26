@@ -5,7 +5,6 @@ use crate::tests::game_crate_tiers::tiers::crate_node::CrateNode;
 use crate::tests::game_crate_tiers::tiers::edge_rule::EdgeRule;
 use crate::tests::game_crate_tiers::tiers::tier::{TIER_TABLE, Tier};
 
-/// A manifest breaking the tiers.
 pub(super) enum TierViolation<'a> {
   NoTier {
     manifest: &'a str,

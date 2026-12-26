@@ -2,12 +2,12 @@ use std::fmt::{Display, Formatter, Result as FormatResult};
 
 use xrf_ltx::Section;
 
-/// Three numbers of a config section, written as a definition's field takes them.
+/// Three numbers of a config section, displayed as a definition writes them.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct ConfigVector([f32; 3]);
 
 impl ConfigVector {
-  /// Reads `key` of `section`; `None` where it is missing or no three numbers.
+  /// Reads `key` of `section`, or returns `None` when it is missing or not three numbers.
   pub(crate) fn read(section: &Section, key: &str) -> Option<Self> {
     let numbers: Vec<f32> = section
       .get(key)?

@@ -13,9 +13,9 @@ use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
 use crate::weapon::weapon_sound_import::WeaponSoundImport;
 
-/// One firearm section being read, as `CWeapon::Load`, `CShootingObject::Load` and the firearm classes' loads read it.
+/// Import of one firearm section, read as `CWeapon::Load`, `CShootingObject::Load` and the firearm classes do.
 pub(crate) struct WeaponImport<'a> {
-  /// The section's name.
+  /// Name of the section.
   name: &'a str,
   section: &'a Section,
   kind: WeaponKind,
@@ -24,19 +24,19 @@ pub(crate) struct WeaponImport<'a> {
 }
 
 impl WeaponImport<'_> {
-  /// The file firearms are written to, under a tree's `definitions`.
+  /// File for firearms, under a tree's `definitions`.
   const PATH: &'static str = "weapons/firearms.ltx";
 
-  /// Rounds a minute standing in for a rate that is missing or not above nothing.
+  /// Rate used when a section's is missing or not above 0, in rounds a minute.
   const FALLBACK_RATE: f32 = 600.0;
 
-  /// The share of [`LENS_DEGREES`](Self::LENS_DEGREES) the first-person lens sees where a section gives none.
+  /// Default first-person field of view, as a share of [`LENS_DEGREES`](Self::LENS_DEGREES).
   const LENS_SHARE: f32 = 0.45;
 
-  /// Degrees of vertical view a first-person lens of share one sees.
+  /// Vertical first-person field of view at a share of one, in degrees.
   const LENS_DEGREES: f32 = 83.0;
 
-  /// Reads every firearm of `items`, returning the hud sections they name and their file.
+  /// Reads every firearm of `items`, returning the names of their hud sections and the file.
   pub(crate) fn read_all(
     system: &Ltx,
     items: &ObjectSections<'_>,
@@ -79,7 +79,7 @@ impl WeaponImport<'_> {
     (huds, text)
   }
 
-  /// Returns the word a definition writes `kind` by.
+  /// Returns the word for `kind` in a definition.
   const fn get_kind_name(kind: WeaponKind) -> &'static str {
     match kind {
       WeaponKind::Magazined => "magazined",
@@ -88,7 +88,7 @@ impl WeaponImport<'_> {
     }
   }
 
-  /// Reads the firearm, putting the hud section it names in `huds`.
+  /// Reads the firearm and adds its hud section to `huds`.
   fn read(mut self, system: &Ltx, items: &ObjectSections<'_>, huds: &mut BTreeSet<String>) -> WrittenDefinition {
     self.weapon.write("kind", Self::get_kind_name(self.kind));
     self.write_ammo(items);
@@ -145,7 +145,7 @@ impl WeaponImport<'_> {
     self.weapon.finish()
   }
 
-  /// Writes the hud it is drawn by and the view it is seen through.
+  /// Writes the hud and the first-person field of view.
   fn write_hud(&mut self, system: &Ltx, huds: &mut BTreeSet<String>) {
     let hud: &str = self.section.get("hud").unwrap_or_default();
 
@@ -159,7 +159,7 @@ impl WeaponImport<'_> {
       );
     }
 
-    // `CHudItem::GetBaseHudFov`: a share of 0 is the default one, and the modifier is added to either.
+    // In `CHudItem::GetBaseHudFov` a share of 0 means the default, and the modifier is added to either.
     let share: f32 = self
       .section
       .get_f32("hud_fov")
@@ -170,7 +170,7 @@ impl WeaponImport<'_> {
     self.weapon.write("hud_field_of_view", share * Self::LENS_DEGREES);
   }
 
-  /// Writes how it is aimed.
+  /// Writes the aiming fields.
   fn write_aim(&mut self) {
     self.weapon.start_part("aim");
     self
@@ -179,7 +179,7 @@ impl WeaponImport<'_> {
     self.write_optional("hands_time", "zoom_rotate_time", 0.25);
   }
 
-  /// Writes the particles and the flash a shot leaves; nothing where it leaves none.
+  /// Writes the muzzle's particles and flash, leaving out missing ones.
   fn write_muzzle(&mut self) {
     self.weapon.start_part("muzzle");
 
@@ -204,7 +204,7 @@ impl WeaponImport<'_> {
     }
   }
 
-  /// Writes the addons it takes, as `xrf-weapon` reads them for every viewer; nothing where it takes none.
+  /// Writes the addon slots as `xrf-weapon` reads them.
   fn write_addons(&mut self, system: &Ltx, items: &ObjectSections<'_>) {
     let name: &str = self.name;
     let notes: &mut Vec<DefinitionImportNote> = self.notes;
@@ -252,7 +252,7 @@ impl WeaponImport<'_> {
     );
   }
 
-  /// Returns whether `section` makes an item, noting one that makes none, as the game would refuse it.
+  /// Returns whether `section` is an item, adding a note when it is not, since the game would refuse the addon.
   fn is_addon_item(&mut self, items: &ObjectSections<'_>, section: &str) -> bool {
     let is_item: bool = items.find(section).is_some();
 
@@ -266,7 +266,7 @@ impl WeaponImport<'_> {
     is_item
   }
 
-  /// Writes the ammo it takes, but for that nothing defines.
+  /// Writes the ammo the weapon takes, leaving out undefined ammo with a note.
   fn write_ammo(&mut self, items: &ObjectSections<'_>) {
     let mut taken: Vec<&str> = Vec::new();
     let sections = self
@@ -306,7 +306,7 @@ impl WeaponImport<'_> {
     self.weapon.write("magazine_size", size.clamp(1.0, f32::from(u16::MAX)));
   }
 
-  /// Writes how fast and in which modes it fires.
+  /// Writes the rates and modes of fire.
   fn write_fire(&mut self) {
     let rate: f32 = self
       .section
@@ -342,7 +342,7 @@ impl WeaponImport<'_> {
       .write("is_burst_rate_first", self.section.get_bool("cycle_down") == Some(true));
   }
 
-  /// Writes how it loads.
+  /// Writes the reload fields.
   fn write_reload(&mut self) {
     let is_shotgun: bool = self.kind != WeaponKind::Magazined;
 
@@ -367,7 +367,7 @@ impl WeaponImport<'_> {
     }
   }
 
-  /// Returns the game's word for each of `fire_modes`.
+  /// Returns the definition's word for each of `fire_modes`.
   fn read_modes(&mut self) -> Vec<String> {
     let mut modes: Vec<String> = Vec::new();
 
@@ -394,7 +394,7 @@ impl WeaponImport<'_> {
   }
 
   fn write_bullet(&mut self) {
-    // The master's first, then the veteran's, the stalker's and the novice's.
+    // Ordered from the hardest difficulty: master, veteran, stalker, novice.
     let powers: Vec<f32> = self
       .section
       .get("hit_power")
@@ -425,11 +425,11 @@ impl WeaponImport<'_> {
 
     self.write_required("impulse", "hit_impulse", 0.0);
     self.write_optional("armor_piercing_factor", "ap_modifier", 1.0);
-    // X-Ray reads one for each difficulty and answers the novice's at every one (`CWeapon::hit_probability`).
+    // X-Ray has a key for each difficulty but always uses the novice's (`CWeapon::hit_probability`).
     self.write_optional("hit_probability", "hit_probability_gd_novice", 1.0);
   }
 
-  /// Writes the recoil from the hip, then what differs of it down the sights.
+  /// Writes the recoil from the hip, then the values that differ when aiming.
   fn write_recoil(&mut self) {
     self.write_magnitude("relax_speed", "cam_relax_speed");
     self.write_required("dispersion", "cam_dispersion", 0.0);
@@ -466,7 +466,7 @@ impl WeaponImport<'_> {
     }
   }
 
-  /// Writes the number of `key`, which X-Ray requires, as `field`: `fallback`, noted, where it is missing.
+  /// Writes the number of `key` as `field`, or `fallback` with a note. X-Ray requires the key.
   fn write_required(&mut self, field: &str, key: &str, fallback: f32) {
     let value: f32 = self.section.get_f32(key).unwrap_or_else(|| {
       self.note(key, format!("is missing, so it is written as {fallback}"));
@@ -477,7 +477,7 @@ impl WeaponImport<'_> {
     self.weapon.write(field, value);
   }
 
-  /// Writes the number of `key`, which X-Ray requires and takes without its sign.
+  /// Writes the absolute number of `key` as `field`, or 0 with a note. X-Ray requires the key and ignores its sign.
   fn write_magnitude(&mut self, field: &str, key: &str) {
     if self.section.get_f32(key).is_none() {
       self.note(key, "is missing, so it is written as 0");
@@ -486,7 +486,7 @@ impl WeaponImport<'_> {
     self.weapon.write(field, self.section.get_f32(key).unwrap_or(0.0).abs());
   }
 
-  /// Writes the number of `key` as `field`, X-Ray's `default` where it is missing.
+  /// Writes the number of `key` as `field`, or X-Ray's `default` when it is missing.
   fn write_optional(&mut self, field: &str, key: &str, default: f32) {
     self.weapon.write(field, self.section.get_f32(key).unwrap_or(default));
   }

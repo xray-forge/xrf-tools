@@ -1,11 +1,9 @@
 use crate::save::file::game_save_proof::GameSaveProof;
 
-/// A save put in place of the game played: its name, the tick the game went back to, and what the load says of it: how
-/// its origin differs from the game's, what the tolerant read skipped, defaulted or dropped, what its digest says, and
-/// why its backup was read.
+/// Report of a save restored into the running game.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct GameSaveLoadReport {
-  /// The name it is shown by.
+  /// Name the save is shown by.
   pub(crate) name: String,
   pub(crate) tick: u64,
   pub(crate) differences: Vec<String>,
@@ -15,8 +13,7 @@ pub(crate) struct GameSaveLoadReport {
 }
 
 impl GameSaveLoadReport {
-  /// Describes the load as a console answer's lines: what was loaded first, as a toast shows it alone, then why the
-  /// backup was read, each difference and each note.
+  /// Describes the load in console lines. The first line names the save, and a toast shows only that line.
   pub(crate) fn describe(&self) -> Vec<String> {
     let unproven: &str = if self.differences.is_empty() {
       "a build with uncommitted changes proves none"
@@ -36,7 +33,7 @@ impl GameSaveLoadReport {
       .collect()
   }
 
-  /// Describes why a save's backup was read in place of it, when it was.
+  /// Describes the reason the backup was read in place of the save, if it was.
   pub(crate) fn describe_backup(reason: Option<&str>) -> Option<String> {
     reason.map(|reason| format!("Read from its backup: {reason}"))
   }

@@ -5,8 +5,7 @@ use xrf_game_server::GameFileSystem;
 
 use crate::catalog::game_item_catalog::GameItemCatalog;
 
-/// The tree whose items `GameItemIcons` pictures: what it lists, its files and the shaders it draws with in place of
-/// the renderer's.
+/// Tree whose items `GameItemIcons` pictures: its catalog, its files and its overrides of the renderer's shaders.
 #[derive(Clone, Copy)]
 pub(crate) struct GameItemIconsSource<'a> {
   pub(crate) catalog: &'a Arc<GameItemCatalog>,

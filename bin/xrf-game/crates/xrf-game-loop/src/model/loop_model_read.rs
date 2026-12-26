@@ -1,17 +1,16 @@
-/// Memoized read of the state `S` that [`crate::GameLoop::subscribe`] keeps fresh: a cheap key naming what the model
-/// is built from, and the build. The loop thread finds the key after each published frame, each load and once when the
-/// subscription arrives, and builds again only when the key changed or the state was put back from outside, by a load
-/// or a round trip. Both take the state shared, so a read can never write it, and a key equal to the last means a model
-/// equal to the last.
+/// Memoized read of the state `S`, kept fresh by [`crate::GameLoop::subscribe`].
+///
+/// The loop thread finds the key when the subscription arrives, after each published frame and after each load. It
+/// builds the model again only when the key changed or a load or a round trip replaced the state.
 pub trait LoopModelRead<S>: Send + 'static {
-  /// What the read builds, shared with the subscriber across threads.
+  /// Built model, shared with the subscriber across threads.
   type Model: Send + Sync + 'static;
-  /// What the model is built from, such as table stamps and row ticks; equal keys build equal models.
+  /// Inputs of the model, such as table stamps and row ticks; equal keys must build equal models.
   type Key: Eq + Send + 'static;
 
-  /// Returns the key of the state now, cheap beside a build.
+  /// Returns the key of the current state; it must be cheap compared to a build.
   fn find_key(&self, state: &S) -> Self::Key;
 
-  /// Builds the model of the state now.
+  /// Builds the model of the current state.
   fn build(&self, state: &S) -> Self::Model;
 }

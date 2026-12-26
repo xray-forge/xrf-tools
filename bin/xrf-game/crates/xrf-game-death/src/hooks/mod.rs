@@ -1,3 +1,3 @@
-//! The seams scripts replace or wrap death's rules through.
+//! Script hooks that replace or wrap the rules of death.
 
 pub(crate) mod death_hooks;

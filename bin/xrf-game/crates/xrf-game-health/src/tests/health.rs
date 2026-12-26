@@ -18,7 +18,7 @@ fn weighs_a_stalker_hit_by_rank_immunity_and_bone() {
   let stalker: ObjectId = scene.add_stalker(50);
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_spine"), 1.0, 0.5)]);
 
-  // Rank 50 takes hits whole, the immunity halves, the body counts three quarters.
+  // Rank 50 takes hits whole, the immunity takes half, and the body counts 0.75.
   assert_eq!(damages.len(), 1);
   assert_near(damages[0].lost, 0.375);
   assert_near(damages[0].health, 0.625);
@@ -90,7 +90,7 @@ fn stops_weak_rounds_at_a_monster_hide() {
   let strong: ObjectId = scene.add("boar", ClsId::SmBoarW);
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(weak, None, 1.0, 0.2), bullet(strong, None, 1.0, 0.6)]);
 
-  // Through the hide's fraction or the share past its armour, then the immunity and the condition's half.
+  // The hide's fraction or the share past its armour applies first, then the immunity and the condition's half.
   assert_near(damages[0].lost, 0.2 * 0.5 * 0.5);
   assert_near(damages[1].lost, 0.5 * 0.5 * 0.5);
 }
@@ -112,11 +112,11 @@ fn leaves_a_killed_creature_at_its_last_chance_and_takes_nothing_more_from_the_d
   let stalker: ObjectId = scene.add_stalker(50);
   let killing: Hit = bullet(stalker, Some("bip01_head"), 10.0, 0.5);
 
-  // Above a threshold of none, a killing hit leaves a last-chance health of none, spared no time.
+  // With a threshold of 0, a killing hit leaves the last-chance health of 0 and no time without harm.
   scene.step(std::slice::from_ref(&killing));
   assert_near(scene.get_health(stalker), 0.0);
 
-  // The body still takes the hit, told with what it would take, but its health stays where it fell.
+  // The hit on the body is still reported with its full effect, but the health stays where it was.
   let wounds: Option<CreatureWounds> = scene.get_wounds(stalker).cloned();
   let damages: Vec<CreatureDamage> = scene.step(std::slice::from_ref(&killing));
 
@@ -136,7 +136,7 @@ fn spares_a_creature_its_last_chance() {
   scene.step(std::slice::from_ref(&killing));
   assert_near(scene.get_health(boar), 0.1);
 
-  // A second of ten-millisecond ticks unharmed, the tick it was spared on counted.
+  // The creature is spared for a second of 10 ms ticks, counting the tick it was spared in.
   scene.wait(99);
   scene.step(std::slice::from_ref(&killing));
   assert_near(scene.get_health(boar), 0.1);
@@ -188,7 +188,6 @@ fn takes_no_health_for_radiation_or_from_objects_without_a_creature_section() {
   assert_near(scene.get_health(stalker), 1.0);
 }
 
-/// The actor limps from below 0.1 until above 0.2, keeping between them as it was; a stalker never does.
 #[test]
 fn limps_below_one_health_until_above_another() {
   let mut scene: Scene = Scene::new();
@@ -205,7 +204,6 @@ fn limps_below_one_health_until_above_another() {
   }
 }
 
-/// Health limps from below 0.1 until above 0.2, stamina from below 0.18 until above 0.29.
 #[test]
 fn limps_from_either_condition_until_both_recover() {
   let mut scene: Scene = Scene::new();

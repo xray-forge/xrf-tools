@@ -17,12 +17,10 @@ use crate::tests::test_state::{TestCommand, TestState};
 use crate::thread::game_loop::GameLoop;
 use crate::thread::loop_pause_reason::LoopPauseReason;
 
-/// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
 const DEVELOPER: LoopPauseReason = LoopPauseReason::new("developer");
 
-/// How often a read found its key and built its model.
 #[derive(Debug, Default)]
 struct ReadCounts {
   finds: AtomicUsize,
@@ -39,7 +37,6 @@ impl ReadCounts {
   }
 }
 
-/// Read of the state's speed, keyed by the speed alone, counting its calls.
 struct SpeedRead(Arc<ReadCounts>);
 
 impl LoopModelRead<TestState> for SpeedRead {
@@ -59,7 +56,6 @@ impl LoopModelRead<TestState> for SpeedRead {
   }
 }
 
-/// Witness keeping each tick's commands and every step's value.
 struct CommandWitness(Arc<Mutex<Vec<String>>>);
 
 impl LoopObserver<TestState> for CommandWitness {
@@ -88,7 +84,6 @@ impl LoopObserver<TestState> for CommandWitness {
   }
 }
 
-/// Round trip putting back a clone of the state, equal to what it took.
 struct CloneBack;
 
 impl LoopRoundTrip<TestState> for CloneBack {
@@ -99,7 +94,6 @@ impl LoopRoundTrip<TestState> for CloneBack {
   }
 }
 
-/// Starts a loop held from tick 0 for `DEVELOPER`.
 fn start_held(observer: Option<Box<dyn LoopObserver<TestState>>>) -> GameLoop<TestState> {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
   let stepper: LoopStepper<TestState> = LoopStepper::new(clock.get_step(), TestState::default());
@@ -116,7 +110,6 @@ fn start_held(observer: Option<Box<dyn LoopObserver<TestState>>>) -> GameLoop<Te
   .expect("the thread starts")
 }
 
-/// Steps the held loop `ticks` ticks and waits until it holds still again, returning the tick it stands at.
 fn step_still(game: &GameLoop<TestState>, ticks: u64) -> u64 {
   game
     .step(DEVELOPER, ticks)
@@ -135,7 +128,6 @@ fn step_still(game: &GameLoop<TestState>, ticks: u64) -> u64 {
   }
 }
 
-/// Waits for the subscription's first model.
 fn wait_latest(subscription: &LoopSubscription<f32>) -> Arc<LoopModel<f32>> {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -252,7 +244,6 @@ fn builds_again_after_a_load_whatever_its_key() {
   );
 }
 
-/// Subscriptions are no commands: a session with one witnesses the same commands and steps as one without.
 #[test]
 fn leaves_what_the_observer_sees_as_it_is_without_a_subscription() {
   let witness = |is_subscribed: bool| {
@@ -284,8 +275,7 @@ fn leaves_what_the_observer_sees_as_it_is_without_a_subscription() {
   assert_eq!(witness(true), unsubscribed);
 }
 
-/// A round trip puts back what may hold the same rows under other change stamps, so a key found before it no longer
-/// stands: an equal state coming back still builds the model again.
+/// A replaced state may hold the same rows under other change stamps, so an equal key does not keep the model.
 #[test]
 fn builds_again_after_each_round_trip_even_one_coming_back_equal() {
   let counts: Arc<ReadCounts> = Arc::default();

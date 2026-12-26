@@ -5,7 +5,6 @@ use crate::read::events::game_alife_event_kind_reading::GameAlifeEventKindReadin
 use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 
-/// Returns the ticks and objects of the events in `reading`, in order.
 fn list_told(reading: &GameAlifeEventsReading) -> Vec<(u64, u64)> {
   reading
     .events

@@ -1,15 +1,15 @@
-/// Screenshot filing place by requester: the player directory for the console, key and bar, or the captures directory
-/// for bridge captures, so agent captures never fill the player directory.
+/// Location of screenshot files, separate for the player and the bridge so agents' captures never fill the player's
+/// directory.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum GameScreenshotPlace {
-  /// Player screenshots, named after X-Ray (`ss_...`).
+  /// Player's screenshots, prefixed as X-Ray's (`ss_...`).
   Screenshots,
-  /// Bridge captures (`capture_...`).
+  /// Bridge's captures (`capture_...`).
   Captures,
 }
 
 impl GameScreenshotPlace {
-  /// Returns the file name prefix.
+  /// Returns the prefix of the file name.
   pub fn get_prefix(self) -> &'static str {
     match self {
       Self::Screenshots => "ss",
@@ -17,7 +17,7 @@ impl GameScreenshotPlace {
     }
   }
 
-  /// Returns the directory name used in reasons.
+  /// Returns the name of the directory for messages.
   pub fn get_directory_name(self) -> &'static str {
     match self {
       Self::Screenshots => "screenshots",

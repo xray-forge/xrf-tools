@@ -5,13 +5,14 @@ use crate::hit_box::body_ray::BodyRay;
 use crate::hit_box::hit_box::HitBox;
 
 impl HitBox {
-  /// `fEpsilon` of `Fcylinder::intersect`, within which a ray runs along the axis or across it.
+  /// Tolerance for a ray along or across a cylinder's axis (`fEpsilon` of X-Ray's `Fcylinder::intersect`).
   const AXIS_EPSILON: f32 = 1e-12;
 
-  /// `CCF_Skeleton::_RayQuery`'s test of one element, unculled as a bullet's query asks: how far along `ray` it meets
-  /// this shape stood on `bone` (its engine-space world transform), when nearer than its range. A ray starting inside a
-  /// box meets it at once, inside a sphere or cylinder where it leaves. A box whose transform cannot be inverted is met
-  /// by nothing, as `BuildState` disables its bone.
+  /// Returns the distance at which `ray` meets this shape on `bone`, its engine-space world transform, if it is within
+  /// the ray's range. As in X-Ray's `CCF_Skeleton::_RayQuery` for a bullet, back faces count.
+  ///
+  /// A ray that starts inside a box meets it at once. One that starts inside a sphere or cylinder meets it where it
+  /// leaves. A box whose transform cannot be inverted is never met, as X-Ray's `BuildState` disables its bone.
   pub fn cast_ray(&self, bone: &Mat4, ray: BodyRay) -> Option<f32> {
     match self.shape.kind {
       SkeletonBoneShapeKind::Box => self.cast_box(bone, ray),
@@ -21,12 +22,12 @@ impl HitBox {
         Self::cast_sphere(bone.transform_point3(Vec3::from(sphere.center)), sphere.radius, ray)
       }
       SkeletonBoneShapeKind::Cylinder => self.cast_cylinder(bone, ray),
-      // `_RayQuery`'s switch tests no other type.
+      // X-Ray's `_RayQuery` tests no other shape type.
       SkeletonBoneShapeKind::None | SkeletonBoneShapeKind::Unknown(_) => None,
     }
   }
 
-  /// `SElement::center`: where the shape's centre stands on `bone`.
+  /// Returns the centre of the shape on `bone` (`SElement::center`).
   pub fn get_center(&self, bone: &Mat4) -> Vec3 {
     let center: Vec3 = match self.shape.kind {
       SkeletonBoneShapeKind::Box => Vec3::from(self.shape.obb.center),
@@ -38,7 +39,7 @@ impl HitBox {
     bone.transform_point3(center)
   }
 
-  /// How far the shape reaches from its bone's origin.
+  /// Returns the greatest distance of the shape from the origin of its bone.
   pub fn get_reach(&self) -> f32 {
     match self.shape.kind {
       SkeletonBoneShapeKind::Box => {
@@ -54,8 +55,8 @@ impl HitBox {
     }
   }
 
-  /// `RAYvsOBB`: the ray taken into the box's own space by the inverse of its world transform (`Fobb::xform_get` on the
-  /// bone), picked against its half sizes by `Fbox::Pick2`.
+  /// Returns the distance at which `ray` meets the box, tested in the box's own space (`RAYvsOBB`, `Fobb::xform_get`,
+  /// `Fbox::Pick2`).
   fn cast_box(&self, bone: &Mat4, ray: BodyRay) -> Option<f32> {
     let BodyRay {
       start,
@@ -85,8 +86,8 @@ impl HitBox {
     (distance < range * range).then(|| distance.sqrt())
   }
 
-  /// `Fbox::Pick2` on the box from `-half` to `half`: where the ray from `origin` along `direction` enters it, or
-  /// `origin` itself inside it.
+  /// Returns the point where the ray from `origin` along `direction` enters the box from `-half` to `half`, or `origin`
+  /// itself inside the box (`Fbox::Pick2`).
   fn pick_box(half: Vec3, origin: Vec3, direction: Vec3) -> Option<Vec3> {
     let mut is_inside: bool = true;
     let mut point: Vec3 = Vec3::ZERO;
@@ -104,7 +105,7 @@ impl HitBox {
       point[axis] = face;
       is_inside = false;
 
-      // X-Ray tests the direction's bits, so a negative zero divides too.
+      // X-Ray tests the bits of the direction, so a negative zero divides too.
       if direction[axis].to_bits() != 0 {
         times[axis] = (face - origin[axis]) / direction[axis];
       }
@@ -139,7 +140,8 @@ impl HitBox {
     Some(point)
   }
 
-  /// `RAYvsSPHERE` by `Fsphere::intersect`: the nearer root ahead of the ray's start, or the farther from inside.
+  /// Returns the distance at which `ray` meets the sphere, or leaves it from inside (`RAYvsSPHERE`,
+  /// `Fsphere::intersect`).
   fn cast_sphere(center: Vec3, radius: f32, ray: BodyRay) -> Option<f32> {
     let BodyRay {
       start,
@@ -179,8 +181,8 @@ impl HitBox {
     (distance < range).then_some(distance)
   }
 
-  /// `RAYvsCYLINDER` by `Fcylinder::intersect`: the nearest of the ray's meetings with the caps and the wall ahead of
-  /// its start.
+  /// Returns the nearest distance ahead of the start at which `ray` meets the caps or the wall of the cylinder
+  /// (`RAYvsCYLINDER`, `Fcylinder::intersect`).
   fn cast_cylinder(&self, bone: &Mat4, ray: BodyRay) -> Option<f32> {
     let BodyRay {
       start,
@@ -197,10 +199,11 @@ impl HitBox {
       .min_by(f32::total_cmp)
   }
 
-  /// `Fcylinder::intersect`'s meetings of the line from `start` along `direction` with the cylinder about `axis`
-  /// through `center`, `height` long and `radius` wide, in distances along the line, caps first, at most two.
+  /// Returns the distances, at most two and the caps first, at which the line from `start` along `direction` meets a
+  /// cylinder (`Fcylinder::intersect`). The cylinder is centred at `center` along `axis`.
   fn meet_cylinder(center: Vec3, axis: Vec3, height: f32, radius: f32, start: Vec3, direction: Vec3) -> Vec<f32> {
-    // Bone shapes carry unit axes; normalised again so a turned bone's rounding cannot skew the basis.
+    // Bone shapes have unit axes. The axis is normalised again so that the rounding of a rotated bone cannot skew the
+    // basis.
     let axis: Vec3 = axis.normalize_or(Vec3::Y);
     let (u, v): (Vec3, Vec3) = axis.any_orthonormal_pair();
     let turned: Vec3 = Vec3::new(u.dot(direction), v.dot(direction), axis.dot(direction));
@@ -214,7 +217,7 @@ impl HitBox {
     let mut times: Vec<f32> = Vec::with_capacity(2);
 
     if turned.z.abs() >= 1.0 - Self::AXIS_EPSILON {
-      // Along the axis: through both caps or past the wall.
+      // A line along the axis passes through both caps or misses the wall.
       if point.x * point.x + point.y * point.y <= radius_squared {
         let scale: f32 = inverse_length / turned.z;
 
@@ -231,7 +234,7 @@ impl HitBox {
     let discriminant: f32 = b * b - a * c;
 
     if turned.z.abs() <= Self::AXIS_EPSILON {
-      // Across the axis: the wall alone, between the caps' planes.
+      // A line across the axis meets only the wall, between the planes of the caps.
       if point.z.abs() > half_height || discriminant < 0.0 {
         return times;
       }

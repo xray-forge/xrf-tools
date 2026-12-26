@@ -10,32 +10,32 @@ use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
 
-/// Game side of the items panel: lists the host's item catalog, rebuilt only when the host's catalog changes, gives
-/// the pictures of the rows the last build drew from the overlay's item icons, and turns a Give into the console's
-/// `inventory give` lines, so a give is recorded as any other.
+/// Game side of the items panel: the tree's item catalog, relisted when it changes, with pictures for the drawn rows.
+///
+/// A Give becomes the console's `inventory give` lines, so it is recorded like any other.
 #[derive(Default)]
 pub(crate) struct GameItemsPanel {
   view: DevtoolsItemsPanel,
-  /// The catalog listed; `None` while no tree is mounted.
+  /// Listed catalog; `None` while no tree is mounted.
   listed: Option<Arc<GameItemCatalog>>,
-  /// Whether a fill listed anything yet, its absence included.
+  /// Whether a fill has listed the catalog or its absence.
   is_listed: bool,
-  /// Rows given a picture at the last fill.
+  /// Rows given pictures at the last fill.
   pictured: Vec<usize>,
 }
 
 impl GameItemsPanel {
-  /// Message before a load mounted a tree.
+  /// Message shown before a load mounted a tree.
   const NO_TREE: &'static str = "No tree mounted yet: the items list once a game starts";
 
-  /// Message for a tree listing no item.
+  /// Message for a tree without items.
   const NO_ITEMS: &'static str = "The tree lists no item section with a picture";
 
   pub(crate) fn get_view_mut(&mut self) -> &mut DevtoolsItemsPanel {
     &mut self.view
   }
 
-  /// Lists `catalog`'s items in `items`, or why there are none.
+  /// Lists `catalog`'s items in `items`, or shows why there are none.
   fn list(items: &mut DevtoolsItems, catalog: Option<&GameItemCatalog>) {
     items.categories = ITEM_CATEGORIES.iter().map(|entry| String::from(entry.label)).collect();
     items.items = catalog.map_or_else(Vec::new, |catalog| {
@@ -67,7 +67,7 @@ impl GameItemsPanel {
     }
   }
 
-  /// Gives the rows the last build drew their pictures, as far as decoded, and takes them from rows no longer drawn.
+  /// Sets decoded pictures on the rows the last build drew and clears them from the others.
   fn show_pictures(&mut self, context: &GamePanelContext<'_>) {
     let items: &mut DevtoolsItems = self.view.get_items_mut();
     let drawn: Vec<usize> = items.take_drawn();
@@ -98,8 +98,7 @@ impl GamePanelSource for GameItemsPanel {
     self.get_view_mut()
   }
 
-  /// Fills the panel: lists the host's catalog when it changed, says why giving is refused without a game, and gives
-  /// the drawn rows their pictures.
+  /// Relists the catalog when it changed, sets why giving is refused without a game, and updates the pictures.
   fn fill(&mut self, context: &GamePanelContext<'_>) {
     if !self.is_listed || self.listed.as_ref().map(Arc::as_ptr) != context.items.map(Arc::as_ptr) {
       self.is_listed = true;
@@ -115,8 +114,9 @@ impl GamePanelSource for GameItemsPanel {
     self.show_pictures(context);
   }
 
-  /// Takes each Give as one `inventory give` line an item, for the player. A section no line takes, which only a
-  /// catalog section past the word's bounds makes, gives nothing and is logged as the error it is.
+  /// Takes each Give as one `inventory give` line per item, for the player.
+  ///
+  /// A section that no line accepts gives nothing and is logged as an error.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     let items: &mut DevtoolsItems = self.view.get_items_mut();
 

@@ -1,5 +1,4 @@
-//! What an archived value is and writes into, an engine handle held by presence, and the archiving of the standard
-//! library's, math and spawn types.
+//! Archived trait and its writer, handles of engine objects, and implementations for standard, math and spawn types.
 
 pub(crate) mod archived;
 pub(crate) mod archived_collections;

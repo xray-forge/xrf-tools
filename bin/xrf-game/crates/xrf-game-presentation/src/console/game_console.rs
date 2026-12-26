@@ -20,26 +20,27 @@ use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_tools::GameConsoleTools;
 use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 
-/// Game console: the commands its lines run on, plus what lines ask of play, the server's effects and the
-/// screenshots. Variables are the settings store's, which play lends per line together with window input and the main
-/// thread's times (`GameConsolePlay`) and the running game (`execute`); the drawer and the bridge enter lines alike.
-/// Commands live in a `ConsoleRegistry`: presentation's (`create_registry`), the server's wrapped among them, run as
-/// they are or wrapped by the tools the game is assembled with, who lend each line their own state
-/// (`GameConsoleTools`).
+/// Game console, which runs lines from the drawer, the bridge, keys and menus.
+///
+/// Its commands are presentation's and the server's (`create_registry`), optionally wrapped by the developer tools
+/// (`GameConsoleTools`). Its variables are the settings, which play lends with each line (`GameConsolePlay`). Effects
+/// and screenshots a line requests are kept until play takes them.
 pub struct GameConsole {
-  /// The commands lines run on: presentation's registry, or the tools' wrapping it.
+  /// Commands the lines run on: presentation's registry, or the tools' wrapper of it.
   tools: Box<dyn GameConsoleTools>,
-  /// Effects the server's lines ask of play.
+  /// Effects the server's lines request from play.
   server_effects: Vec<GameServerEffect>,
-  /// Screenshots lines ask of play.
+  /// Screenshots the lines request from play.
   screenshots: Vec<GameScreenshotAsk>,
-  /// The process logger's levels, which `log level` shows and sets.
+  /// Levels of the process logger, which `log level` shows and sets.
   log_levels: Arc<LogLevels>,
 }
 
 impl GameConsole {
-  /// Creates the console running its lines on `tools`: presentation's registry alone (`create_registry`), or the
-  /// developer tools' wrapping it; `log level` sets `log_levels`, the process logger's.
+  /// Creates the console over `tools`, which is presentation's registry (`create_registry`) or the developer tools'
+  /// wrapper.
+  ///
+  /// `log_levels` are the process logger's, for `log level`.
   pub fn new(log_levels: Arc<LogLevels>, tools: Box<dyn GameConsoleTools>) -> Self {
     Self {
       tools,
@@ -49,8 +50,7 @@ impl GameConsole {
     }
   }
 
-  /// Creates presentation's commands: the server's (`GameServerCommands`) wrapped, then the menu's and one registrar
-  /// per system (`console/commands/`).
+  /// Creates the registry of the server's commands (`GameServerCommands`) and presentation's.
   pub fn create_registry() -> ConsoleRegistry<GameConsoleFamily> {
     let mut registry: ConsoleRegistry<GameConsoleFamily> = GameServerCommands::create().wrap();
 
@@ -66,26 +66,25 @@ impl GameConsole {
     registry
   }
 
-  /// Every command a line runs, as declared, by whole name (`ConsoleRegistry::list_infos`), as the game describes its
-  /// console.
+  /// Lists every command by whole name, as declared (`ConsoleRegistry::list_infos`).
   pub fn list_infos(&self) -> Vec<ConsoleCommandInfo> {
     self.tools.list_infos()
   }
 
-  /// The signature of the command `name` runs by its whole name (`ConsoleRegistry::find_signature`), which a call's
-  /// values are read against.
+  /// Returns the signature of the command with the whole name `name`, which a call's values are read against.
   pub fn find_signature(&self, name: &str) -> Option<CommandSignature> {
     self.tools.find_signature(name)
   }
 
-  /// Which builds hold the command line `text` runs, for tests to hold the lines the game sends to their builds.
+  /// Returns the kind of run that accepts the line `text`, for tests of the lines the game sends.
   #[cfg(any(test, feature = "fixtures"))]
   pub fn find_availability(&self, text: &str) -> Option<xrf_game_command::CommandAvailability> {
     self.tools.find_availability(text)
   }
 
-  /// Runs line `text` against `play` and the running `game`, `None` while it opens; lines reading the game answer
-  /// later.
+  /// Runs line `text` with `play` and the running `game`, which is `None` until it opens.
+  ///
+  /// A line that reads the game answers later.
   pub fn execute(&mut self, play: GameConsolePlay<'_>, game: Option<GameConsoleGame<'_>>, text: &str) -> ConsoleReply {
     self.tools.execute(
       Self::lend(
@@ -99,8 +98,8 @@ impl GameConsole {
     )
   }
 
-  /// Runs command `name`, a group's verb by its whole name (`camera pose`), with `values` against `play` and the
-  /// running `game`, `None` while it opens, as the bridge calls an exposed command: no line between.
+  /// Runs command `name`, a verb by its whole name (`camera pose`), with `values`, as the bridge calls an exposed
+  /// command.
   pub(crate) fn execute_values(
     &mut self,
     play: GameConsolePlay<'_>,
@@ -121,7 +120,7 @@ impl GameConsole {
     )
   }
 
-  /// Completes the name `line` starts, as Tab does, including settings paths from `play`; no game is needed.
+  /// Completes the name `line` starts, as Tab does, including settings paths. No game is needed.
   pub(crate) fn complete(&mut self, play: GameConsolePlay<'_>, line: &str) -> ConsoleCompletion {
     self.tools.complete(
       Self::lend(
@@ -135,9 +134,7 @@ impl GameConsole {
     )
   }
 
-  /// Lends one line `play`, `game` and the logger's `log_levels`, collecting the server's effects in `server_effects`
-  /// and the shots asked in `screenshots`: the run's level, whether a game is played, its levels, the run's saves with
-  /// a save's frame, the logger's levels and the game's simulation go to the server's line.
+  /// Creates the state one line runs against from `play`, `game` and the console's own parts.
   fn lend<'a>(
     server_effects: &'a mut Vec<GameServerEffect>,
     screenshots: &'a mut Vec<GameScreenshotAsk>,
@@ -180,12 +177,12 @@ impl GameConsole {
     }
   }
 
-  /// Takes the effects the server's lines asked since the last take, in order.
+  /// Takes the effects the server's lines requested since the last call, in order.
   pub(crate) fn take_server_effects(&mut self) -> Vec<GameServerEffect> {
     std::mem::take(&mut self.server_effects)
   }
 
-  /// Takes the screenshots lines asked since the last take, in order.
+  /// Takes the screenshots lines requested since the last call, in order.
   pub(crate) fn take_screenshots(&mut self) -> Vec<GameScreenshotAsk> {
     std::mem::take(&mut self.screenshots)
   }

@@ -14,7 +14,7 @@ fn hands_out_freed_slots_a_generation_on_before_new_ones() {
   ids.release(ObjectId::of_index(1));
   ids.release(ObjectId::of_index(0));
 
-  // The lowest freed slot first, whatever order they were freed in.
+  // The lowest freed slot comes first, regardless of the order of release.
   assert_eq!(ids.take(), ObjectId::new(0, 1));
   assert_eq!(ids.take(), ObjectId::new(1, 1));
   assert_eq!(ids.take(), Some(ObjectId::of_index(2)));

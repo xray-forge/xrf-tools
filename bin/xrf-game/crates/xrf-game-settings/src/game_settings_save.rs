@@ -9,15 +9,15 @@ use crate::game_settings::GameSettings;
 use crate::game_settings_load::GameSettingsFile;
 
 impl GameSettings {
-  /// Saves `changes` into the first existing file of `files`, else the first, creating it. Changes apply over the
-  /// file's own settings, so run-only `--preset` and `--set` values stay out. Only the lines of the settings that
-  /// change are written, the rest of the file staying as typed: a setting is set where the file says it, else in its
-  /// group's section, and one back at its preset's value is taken out. Rejected changes are logged and skipped.
-  /// Returns the written file.
+  /// Saves `changes` into the first existing file of `files`, else creates the first, and returns its path.
+  ///
+  /// Changes apply over the file's settings, so run-only `--preset` and `--set` values are not saved. Only lines of
+  /// changed settings are written: a setting is set where the file has it, else in its group's section, and removed
+  /// when it equals the preset's value. Rejected changes are logged and skipped.
   ///
   /// # Errors
   ///
-  /// Returns why the file cannot be read or written, left as it was then, or that `files` is empty.
+  /// Returns an error when `files` is empty or the file cannot be read or written, which leaves it unchanged.
   pub fn save_changes(files: &[PathBuf], changes: &[GameSettingEntry]) -> XrfResult<PathBuf> {
     let path: &Path = files
       .iter()
@@ -31,7 +31,7 @@ impl GameSettings {
     Ok(path.to_path_buf())
   }
 
-  /// Writes the lines `changes` change in the file at `path`, or a new file where there is none.
+  /// Writes the lines that `changes` affect in the file at `path`, creating the file when missing.
   fn write_changes(path: &Path, changes: &[GameSettingEntry]) -> XrfResult {
     let (ltx, mut editor): (Ltx, LtxSourceEditor) = if path.is_file() {
       (
@@ -64,7 +64,7 @@ impl GameSettings {
     editor.write_to_path(path)
   }
 
-  /// A settings file that names the default preset and changes nothing over it.
+  /// Creates the text of a settings file that only names the default preset.
   fn create_settings_file() -> XrfResult<LtxSourceEditor> {
     let mut editor: LtxSourceEditor = LtxSourceEditor::new("")?;
 
@@ -79,16 +79,16 @@ impl GameSettings {
     Ok(editor)
   }
 
-  /// Writes `entry` into `editor`, the file `ltx` was read from: taken out where it `is_default`, else set.
+  /// Writes `entry` into `editor`, over the file parsed as `ltx`, or removes it when it `is_default`.
   fn write_entry(editor: &mut LtxSourceEditor, ltx: &Ltx, entry: &GameSettingEntry, is_default: bool) -> XrfResult {
     let fields: Vec<(&str, &str)> = Self::list_fields(ltx, &entry.path);
 
-    // A section with parents says it outright: taken out, theirs would hold.
+    // A section with parents writes the default too, since removing it would leave the parent's value.
     if is_default && !fields.iter().any(|(section, _)| editor.is_inheriting(section)) {
       return fields.iter().try_for_each(|(section, key)| editor.remove(section, key));
     }
 
-    // The last field to say a setting is the one that holds.
+    // The last field that sets a setting wins.
     if let Some((section, key)) = fields.last() {
       return editor.set(section, key, &entry.value);
     }
@@ -97,7 +97,7 @@ impl GameSettings {
       return Ok(());
     };
 
-    // A section an included file declares is refused by `set`: declared here too, the file would no longer read.
+    // `set` refuses a section an included file declares, since declaring it here too would break the file.
     if !ltx.has_section(group) && !editor.has_section(group) {
       editor.set_section(group, &[])?;
     }
@@ -105,7 +105,7 @@ impl GameSettings {
     editor.set(group, key, &entry.value)
   }
 
-  /// The section and key of each field of `ltx` that says the setting at `path`, in any spelling, in the file's order.
+  /// Lists the section and key of every field of `ltx` that sets the setting at `path`, in any spelling, in file order.
   fn list_fields<'a>(ltx: &'a Ltx, path: &str) -> Vec<(&'a str, &'a str)> {
     let keys: Vec<String> = Self::list_keys(path);
 

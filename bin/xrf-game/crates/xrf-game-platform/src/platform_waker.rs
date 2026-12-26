@@ -5,9 +5,10 @@ use std::task::{Wake, Waker};
 use sdl3::EventSubsystem;
 use sdl3::event::{Event, EventSender, EventType};
 
-/// Wakes the main thread from `Platform::wait`, so it sleeps until input, its own next work, or another thread's
-/// request. It can be created before the platform starts; until attached (`Platform::attach`) wakes are only noted, and
-/// the first wait after attaching returns at once. Wakes while a wake event is queued count as that one.
+/// Waker that ends `Platform::wait` from any thread, so the main thread can sleep until input or work arrives.
+///
+/// It can be created before the platform starts: until attached (`Platform::attach`) a wake is only noted, and ends the
+/// first wait after attaching. Wakes while a wake event is queued count as one.
 #[derive(Clone, Default)]
 pub struct PlatformWaker {
   state: Arc<PlatformWakerState>,
@@ -16,16 +17,19 @@ pub struct PlatformWaker {
 /// Pushes the wake event, returning why it failed.
 type PlatformWakePush = Box<dyn Fn() -> Result<(), String> + Send + Sync>;
 
-/// Shared waker state. Waking threads and the main thread each write one flag and read the other, so every access is
-/// `SeqCst`; weaker orders could lose a wake.
+/// Shared waker state.
+///
+/// Waking threads and the main thread each write one flag and read the other, so every access is `SeqCst`; weaker
+/// orders could lose a wake.
 #[derive(Default)]
 struct PlatformWakerState {
   /// Wake event push, set once the platform attaches.
   push: OnceLock<PlatformWakePush>,
   /// Whether the platform runs and accepts pushes.
   is_attached: AtomicBool,
-  /// Whether a wake event is queued, or a wake awaits attachment. Set by the pushing wake and cleared only when the
-  /// event is taken, so a skipped wake is always covered by a pending event.
+  /// Whether a wake event is queued, or a wake awaits attachment.
+  ///
+  /// A wake sets it and only taking the event clears it, so a skipped wake always has a pending event.
   is_pending: AtomicBool,
 }
 
@@ -61,17 +65,17 @@ impl PlatformWaker {
     self.state.wake_by_ref();
   }
 
-  /// Returns it as a standard `Waker`, for crates that know nothing of the platform.
+  /// Returns it as a standard `Waker`, for crates without a platform dependency.
   pub fn to_waker(&self) -> Waker {
     Waker::from(Arc::clone(&self.state))
   }
 
-  /// Lets wakes reach `events` from now, pushing one for any earlier wake; SDL accepts pushes from any thread.
+  /// Attaches the waker to `events`, pushing an event for any earlier wake; SDL accepts pushes from any thread.
   pub(crate) fn attach(&self, events: &EventSubsystem) {
     let sender: EventSender = events.event_sender();
 
     self.attach_push(move || {
-      // SDL's first user event number, which nothing else in the game pushes: the wait only has to return on it.
+      // SDL's first user event number, which nothing else in the game pushes.
       sender
         .push_event(Event::User {
           timestamp: 0,
@@ -85,9 +89,9 @@ impl PlatformWaker {
     });
   }
 
-  /// Lets wakes reach the platform through `push` from now, pushing one for any earlier wake.
+  /// Attaches the waker to the platform through `push`, pushing an event for any earlier wake.
   pub(crate) fn attach_push(&self, push: impl Fn() -> Result<(), String> + Send + Sync + 'static) {
-    // A waker taken twice keeps its first way to push, which reaches the same queue.
+    // A waker attached twice keeps its first push, which reaches the same queue.
     let _ = self.state.push.set(Box::new(push));
 
     self.state.is_attached.store(true, Ordering::SeqCst);
@@ -97,13 +101,14 @@ impl PlatformWaker {
     }
   }
 
-  /// Stops wakes reaching the closing event queue.
+  /// Detaches the waker from the closing event queue.
   pub(crate) fn detach(&self) {
     self.state.is_attached.store(false, Ordering::SeqCst);
   }
 
-  /// Records that a wake event was taken, so the next wake pushes another. Called before the caller checks what threads
-  /// delivered, so work behind a skipped wake is still seen.
+  /// Records that a wake event was taken, so the next wake pushes another.
+  ///
+  /// It must run before the caller checks for delivered work, or work behind a skipped wake would be missed.
   pub(crate) fn settle(&self) {
     self.state.is_pending.store(false, Ordering::SeqCst);
   }

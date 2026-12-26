@@ -58,7 +58,7 @@ fn finds_nothing_for_an_id_of_a_slots_other_generation() {
   assert_eq!(table.get(second), None);
   assert_eq!(table.remove(second), None);
 
-  // A row the slot's earlier object left is replaced, never answered as the newcomer's.
+  // The row of the slot's earlier object is replaced, not returned.
   assert_eq!(table.insert(second, "second"), None);
   assert_eq!(table.get(first), None);
   assert_eq!(table.get(second), Some(&"second"));

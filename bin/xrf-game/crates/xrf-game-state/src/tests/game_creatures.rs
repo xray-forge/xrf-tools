@@ -1,6 +1,4 @@
-//! Creatures made in play by the rule every creature is made by: a stalker becomes a trader of its section's profile,
-//! picked a specific character from the game seed and dressed in its visual, then given a PDA and its character's
-//! supplies, which come online with it; a monster gets its health and visual alone.
+//! Stalkers made in play get a character, its visual and supplies and a PDA; monsters get only health and a visual.
 
 use std::sync::Arc;
 
@@ -14,7 +12,6 @@ use crate::fixtures::fixture_states::{self, LEVEL, record, state, static_data_mu
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 
-/// One novice, who carries two medkits.
 const CHARACTERS: &str = r#"<xml>
   <specific_character id="sim_novice">
     <class>novice</class><visual>actors\novice</visual><rank>10</rank><reputation>0</reputation>
@@ -22,10 +19,8 @@ const CHARACTERS: &str = r#"<xml>
   </specific_character>
 </xml>"#;
 
-/// The profile a novice stalker's section names.
 const PROFILES: &str = r#"<xml><character id="stalker_novice"><class>novice</class></character></xml>"#;
 
-/// A game knowing the novice and the PDA and medkit sections.
 fn game() -> GameState {
   let mut game: GameState = state();
 
@@ -40,7 +35,7 @@ fn game() -> GameState {
   game
 }
 
-/// Creates an offline object of `class` in play on the test level, as a spawn command creates one before making it.
+/// Offline, as a spawn command creates an object before completing it.
 fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId {
   objects
     .create(
@@ -50,7 +45,6 @@ fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId
     .expect("an id")
 }
 
-/// Returns the sections `owner` holds, in order.
 fn held(objects: &ObjectRegistry, owner: ObjectId) -> Vec<String> {
   objects
     .get_children(owner)
@@ -86,14 +80,14 @@ fn makes_a_stalker_a_trader_of_its_profile_in_its_characters_visual_holding_its_
     Some(("stalker_novice", Some("sim_novice"), true)),
     "a stalker reloads from nothing"
   );
-  // The character dresses it over its section's visual.
+  // The character's visual replaces its section's.
   assert_eq!(
     objects.get_visuals().get(stalker).map(|visual| &*visual.name),
     Some("actors\\novice")
   );
   assert_eq!(held(objects, stalker), ["device_pda", "medkit", "medkit"]);
 
-  // What it holds comes online with it, as the spawn command brings it online once made.
+  // Its items come online with it.
   let switched: Vec<ObjectId> = game.world.objects.bring_online(stalker, 0);
 
   assert_eq!(switched.len(), 4);
@@ -142,7 +136,7 @@ fn makes_a_stalker_whose_profile_no_list_declares_with_its_supplies_and_an_issue
   };
   let issues: Vec<String> = game.make_creature(stalker, &creature);
 
-  // No character to pick, so none of a character's supplies, but the PDA every stalker is made with.
+  // Without a character there are no supplies, only the PDA every stalker gets.
   assert_eq!(issues.len(), 1, "{issues:?}");
   assert!(issues[0].contains("stalker_lost"), "{issues:?}");
   assert_eq!(held(&game.world.objects, stalker), ["device_pda"]);

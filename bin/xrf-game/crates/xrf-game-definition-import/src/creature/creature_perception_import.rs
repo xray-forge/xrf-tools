@@ -4,18 +4,18 @@ use xrf_ltx::Section;
 
 use crate::creature::creature_sections::CreatureSections;
 
-/// What a creature section notices and remembers: a stalker's as `CSoundMemoryManager` reads it, and a monster's as
-/// `CBaseMonster` does.
+/// Import of a creature's hearing and memory, a stalker's as in `CSoundMemoryManager` and a monster's as in
+/// `CBaseMonster`.
 pub(crate) struct CreaturePerceptionImport;
 
 impl CreaturePerceptionImport {
-  /// The key only monsters' sections hold.
+  /// Key that only monsters' sections have.
   const MONSTER_KEY: &'static str = "SoundThreshold";
 
-  /// How many hits, and how many sounds, both remember where they do not say.
+  /// Default number of remembered hits, and of remembered sounds.
   const DEFAULT_MEMORY: u16 = 32;
 
-  /// The strength below which both make nothing of a sound, where they do not say.
+  /// Default strength below which a sound is ignored.
   const DEFAULT_THRESHOLD: f32 = 0.05;
 
   /// Reads the perception of creature section `name`.
@@ -57,7 +57,7 @@ impl CreaturePerceptionImport {
     perception.write("is_shot_whole", true);
   }
 
-  /// Reads a stalker's factors from the section its `sound_perceive_section` names, its own by default.
+  /// Reads a stalker's sound factors from its `sound_perceive_section`, or from its own section by default.
   fn read_stalker(
     sections: &mut CreatureSections<'_>,
     name: &str,
@@ -72,7 +72,7 @@ impl CreaturePerceptionImport {
 
     Self::push_threshold(section, "sound_threshold", perception);
 
-    // A weapon's stands at ten where nothing says it.
+    // A weapon's factor defaults to 10.
     for (field, key, fallback) in [
       ("factors.weapon", "weapon", 10.0),
       ("factors.item", "item", 1.0),

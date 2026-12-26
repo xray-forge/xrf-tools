@@ -1,17 +1,17 @@
-/// A field of a definition being written.
+/// Field of a definition being written.
 #[derive(Clone, Debug)]
 pub(crate) struct WrittenField {
-  /// The part whose header it stands under, empty for the definition's own.
+  /// Part whose header the field is under, empty for the definition's own.
   pub(crate) part: String,
-  /// Its path in that part.
+  /// Path inside that part.
   pub(crate) name: String,
   pub(crate) text: String,
-  /// Whether the definition says the same without it.
+  /// Whether the field can be left out without changing the definition.
   pub(crate) is_default: bool,
 }
 
 impl WrittenField {
-  /// Returns its path in the definition.
+  /// Returns the field's whole path in the definition.
   pub(crate) fn get_path(&self) -> String {
     if self.part.is_empty() {
       self.name.clone()
@@ -20,7 +20,7 @@ impl WrittenField {
     }
   }
 
-  /// Returns whether it stands in the part at `path`.
+  /// Returns whether the field is inside the part at `path`.
   pub(crate) fn is_in(&self, path: &str) -> bool {
     self
       .get_path()

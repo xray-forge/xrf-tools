@@ -12,23 +12,24 @@ console, and the bridge through it, change them in the store.
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `render`, `view`, `upscaling` | Renderer settings.                                                                                                                                                                        |
 | `world`                       | `WorldSettings` from xrf-world: `grass`, which creatures and shots bend the grass.                                                                                                        |
-| `window`                      | How the game window opens, its size from 640 by 360 to 16384 a side.                                                                                                                      |
+| `window`                      | Mode the game window opens in, and its size from 640 by 360 to 16384 a side.                                                                                                              |
 | `input`                       | Mouse `sensitivity` (0.0025 rad per count), `lookout_toggle`, and key overrides.                                                                                                          |
 | `audio`                       | `volumes`: master, music, ambience, world and previews, each from 0 to 1, all 1 by default.                                                                                               |
-| `interface`                   | `item_pictures`: where items' pictures come from (`source`: `sheet` or `model`) and how finely (`density`, `texture_filtering`, `texture_lod`).                                           |
+| `interface`                   | `item_pictures`: the source of items' pictures (`source`: `sheet` or `model`) and their quality (`density`, `texture_filtering`, `texture_lod`).                                          |
 | `streaming`                   | `is_preloading` (off): preload the nearest two levels whose changers are within `preload_range` metres of game graph path (75, 25 to 300). A level is released past 1.5 times that range. |
-| `cache`                       | `is_enabled` (on): keep built level collision, renderer pipelines, terrain heights and item pictures between runs. Read at start. Off, or `--no-cache`, rebuilds them on every load.      |
+| `cache`                       | `is_enabled` (on): keep built level collision, renderer pipelines, decoded textures and item pictures between runs. Read at start. Off, or `--no-cache`, rebuilds them on every load.     |
 
-- `lookout_toggle` off makes the lean keys lean while held; on, a press toggles the lean, as X-Ray's `g_lookout_toggle`.
+- `lookout_toggle` off makes the lean keys lean while held; on, a press toggles the lean, like X-Ray's
+  `g_lookout_toggle`.
 - `bindings` and `bindings_secondary` hold one optional SDL key name per X-Ray action, a choice of the key names the
   game supplies (`keys`). Unset actions keep the tree's binding.
-- `render.gpu` is a choice of the machine's GPUs (`gpus`), written as the word its PCI vendor and device IDs make
+- `render.gpu` is a choice of the machine's GPUs (`gpus`), written as its PCI vendor and device IDs
   (`[render] gpu = 10de:2684`).
-- With `item_pictures.source` set to `model`, an item that the tree places only on the inventory sheet gets its
-  picture rendered from its model once and cached on disk, whatever kind of item it is. An item with its own picture
-  file keeps it. An item with no place on the sheet is rendered from its model under `sheet` too.
+- With `item_pictures.source` set to `model`, an item that the tree places only on the inventory sheet gets its picture
+  rendered from its model once and cached on disk. An item with its own picture file keeps it. An item with no place on
+  the sheet is rendered from its model under `sheet` too.
 - `item_pictures.density` caps the pixels per cell side. Unset, it matches what the screen shows. `texture_filtering`
-  and `texture_lod` apply only to rendered models and default to 16x and full, whatever `render` sets.
+  and `texture_lod` apply only to rendered models and default to 16x and full, independent of `render`.
 - The audio volumes replace X-Ray's `snd_volume_eff` and `snd_volume_music`.
 - `streaming.is_preloading` is off by default because Call of Pripyat moves the player between levels by guides, not
   changers. Shadow of Chernobyl and Clear Sky cross at changers, where preloading makes travel seamless.
@@ -76,10 +77,10 @@ height = 900
 
 ## Store
 
-`GameSettingsStore` holds the running settings and is the only place they change. The game owns it and lends it to each
-client in turn. `set` changes a setting and returns its new value. Changes are grouped by `GameSettingsGroup` until
-`take_changes`, so each part of the game applies only its own groups. The store is created from the loaded settings and
-keeps their preset (`get_preset`), whose value a panel resets a setting to.
+`GameSettingsStore` holds the running settings and is the only place they change. `set` changes a setting and returns
+its new value. Changes are grouped by `GameSettingsGroup` until `take_changes`, so each part of the game applies only
+its own groups. The store is created from the loaded settings and keeps their preset (`get_preset`), whose value a panel
+resets a setting to.
 
 ## Saving
 
@@ -87,30 +88,26 @@ The store saves when the console's `save` runs and when the game quits. `GameSet
 writes to the first existing file in `files`, else creates the first.
 
 - Changes apply over the file's own settings, so run-only `--preset` and `--set` values are never saved.
-- Only the lines of the settings that changed are written; comments, unknown settings and layout stay as typed. A setting
-  is set where the file says it, else added to its group's section. One put back to its preset's value is taken out, so
-  the file holds only what the player set.
+- Only the lines of the settings that changed are written; comments, unknown settings and layout stay as typed. A
+  setting is set where the file has it, else added to its group's section. One put back to its preset's value is
+  removed, or written out when its section inherits from another, whose value would apply instead.
 - A new file starts with its preset. The write is atomic.
-- A file that does not read is left as it is, and the save says why. So is one whose `#include` declares the group a new
-  setting belongs to.
+- An unreadable file is left unchanged and the save returns the error. A new setting is refused when an included file
+  declares its group.
 
 ## Paths
 
-`GameSettings` derives `SettingSchema`: every group under its name, each setting read and written typed by its keys
-(`render`, `frameRate`, `limit`) and held as its group holds it. The console, the file and the store reach a setting
-through it by a dotted snake-case path, the keys in snake case:
+`GameSettings` derives `SettingSchema`, which gives typed access to each setting by its keys (`render`, `frameRate`,
+`limit`). The console, the file and the store use a dotted snake-case path of the same keys (`render.frame_rate.limit`):
 
-- `get_entries` lists every setting in path order, its value written in its words (`SettingWords::format`). The
-  console's variables are these entries.
-- `set_entry(path, value)` reads `value` in the setting's words (`SettingWords::parse`), sets it and holds the
-  settings to their bounds, answering the setting as it now reads, or says why it cannot, the settings unchanged.
-  Every listed value sets back unchanged. A whole number reads from a fraction's text too (`300.0`), the access
-  refusing one with a part after its point.
-- `format_entry(path, value)` writes a typed value in the setting's words, as `set_entry` reads it back: how a panel's
-  typed edit becomes its console line.
-- `describe_setting(path)` answers with its field, its choices in the console's words.
-- `format_path(keys)` names the keys typed access lists (`list_settings`) by their path, so a typed listing, such as a
-  panel's in declared order, carries the paths the console takes.
+- `get_entries` lists every setting in path order with its value as text (`SettingWords::format`). The console's
+  variables are these entries.
+- `set_entry(path, value)` parses `value` (`SettingWords::parse`), sets it, clamps the settings to their bounds and
+  returns the setting as it now reads. A refusal returns the reason and changes nothing. Every listed value can be set
+  back unchanged. A whole-number setting also accepts `300.0`, but no value with a fraction.
+- `format_entry(path, value)` writes a typed value as the text `set_entry` reads, such as for a console line.
+- `describe_setting(path)` returns the setting's schema field, with choices spelled as the console writes them.
+- `format_path(keys)` turns the keys of typed access (`list_settings`) into the setting's path.
 
 ## Checks
 

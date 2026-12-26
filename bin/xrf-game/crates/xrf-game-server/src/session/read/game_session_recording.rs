@@ -10,24 +10,22 @@ use crate::session::record::game_recording_file::GameRecordingFile;
 use crate::session::record::game_recording_header::GameRecordingHeader;
 use crate::session::record::game_replay::GameReplay;
 
-/// The replay and the recording a load's `GameRecordingRequest` asks for, opened before the level is read: the replay
-/// read and checked against the spawn, and the recording's file created, its header written once the state names its
-/// fields.
+/// Replay and recording a load requests, opened before the level is read. The recording's header is written later, once
+/// the state names its fields.
 pub(crate) struct GameSessionRecording {
-  /// The recording replayed; `None` unless the request replays one.
+  /// Recording to replay; `None` unless the request replays one.
   pub(crate) replay: Option<GameReplay>,
-  /// The file the session records to; `None` unless the request records.
+  /// File the session records to; `None` unless the request records.
   pub(crate) file: Option<GameRecordingFile>,
 }
 
 impl GameSessionRecording {
-  /// Opens what `request` asks to replay and record from `spawn`: the replay before the recorder, so one that does not
-  /// read leaves no new file.
+  /// Opens the replay and the recording of `request`. The replay reads first, so one that fails leaves no new file.
   ///
   /// # Errors
   ///
-  /// Returns an error for a replay asked from a save, a replay that does not read or is of another spawn, or a
-  /// recording that cannot be written.
+  /// Returns an error for a replay from a save, a replay that does not read or is of another spawn, or a recording that
+  /// cannot be written.
   pub(crate) fn open(request: &GameLoadRequest, spawn: &GameSpawnStart) -> XrfResult<Self> {
     if let (GameLoadSource::Saved { .. }, Some(GameRecordingRequest::Replay { .. })) =
       (&request.game, &request.recording)

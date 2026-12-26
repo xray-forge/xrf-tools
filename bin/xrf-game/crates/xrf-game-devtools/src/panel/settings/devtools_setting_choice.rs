@@ -1,8 +1,8 @@
-/// A word a setting's choice takes and the label a panel shows it by: a variant stored as `pbrNeutral` shown as the
-/// console writes it, `pbr_neutral`, or an adapter's `10de:2684` shown by its name.
+/// Word that a choice setting accepts, and its label in a panel: `pbrNeutral` shows as the console's `pbr_neutral`, and
+/// an adapter's `10de:2684` as its name.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DevtoolsSettingChoice {
   pub word: String,
-  /// Of this choice alone among its setting's, as a pick is told by it.
+  /// Label, unique among the setting's choices, since a pick is found by it.
   pub label: String,
 }

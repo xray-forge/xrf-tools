@@ -5,8 +5,7 @@ use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::read::hooks::game_hooks_read::GameHooksRead;
 
-/// `hooks`: every hook point the game registered and whether it was replaced, read between two ticks. A read, so a
-/// development run's.
+/// `hooks`: lists every registered hook point and whether it was replaced. Development runs only.
 pub(crate) struct GameHooksCommand;
 
 impl CommandDeclaration for GameHooksCommand {

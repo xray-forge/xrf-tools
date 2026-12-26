@@ -1,7 +1,7 @@
-/// Link from a patrol point to another of its patrol, with the weight a pick among several weighs it by.
+/// Link from one point of a patrol to another, with its weight in a choice among several.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GamePatrolLink {
-  /// Index of the linked point in its patrol.
+  /// Index of the linked point in the patrol.
   pub to: u32,
   pub weight: f32,
 }

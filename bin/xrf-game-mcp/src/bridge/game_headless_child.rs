@@ -8,20 +8,21 @@ use xrf_error::{XrfError, XrfResult};
 use crate::bridge::game_exit::GameExit;
 use crate::bridge::game_stderr_tail::GameStderrTail;
 
-/// Game started as the bridge's child to replay a recording to its end with no window, settings or endpoint, as
-/// `verify` runs it: nothing to ask, so only its standard error is piped, drained for the tail saying why it
-/// refused its command line, the log file holding every record and its exit code the verdict. Dropping it while it
-/// runs kills it, since it has no input to close.
+/// Child game running `verify`: a recording replayed to its end with no window, settings or endpoint.
+///
+/// The verdict is its exit code. Only its standard error is piped, for the tail saying why it refused its command line.
+/// Dropping it while it runs kills it, since it has no input to close.
 pub(crate) struct GameHeadlessChild {
   /// Game process.
   child: Child,
-  /// The end of its standard error.
+  /// End of its standard error.
   errors: GameStderrTail,
 }
 
 impl GameHeadlessChild {
-  /// Starts `executable` with `arguments`, a command line naming `verify`, passing each argument as one word, never
-  /// through a shell, so agent values are never reinterpreted.
+  /// Starts `executable` with `arguments`, a command line naming `verify`.
+  ///
+  /// Arguments are passed as separate words without a shell, so agent values are never reinterpreted.
   ///
   /// # Errors
   ///
@@ -55,7 +56,7 @@ impl GameHeadlessChild {
     GameExit::wait(&mut self.child, within).ok().flatten()
   }
 
-  /// Returns the end of what the game wrote on standard error, for a game that exited (`GameStderrTail::wait_tail`).
+  /// Returns the end of an exited game's standard error (`GameStderrTail::wait_tail`).
   pub(crate) fn read_errors(&self) -> Option<String> {
     self.errors.wait_tail()
   }

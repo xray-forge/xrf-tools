@@ -1,8 +1,10 @@
 use crate::inventory::ui_inventory_item::UiInventoryItem;
 use crate::inventory::ui_inventory_quick::UiInventoryQuick;
 
-/// The player's inventory window, as X-Ray's actor menu shows the actor's own side: the `weight` carried against what
-/// it may carry, the four `quick` slots, and the `items` held in place order, each with what may be done with it.
+/// Player's inventory window, like the actor's side of X-Ray's actor menu.
+///
+/// It shows the carried `weight` against the limit, the four `quick` slots, and the `items` in place order with their
+/// actions.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct UiInventory {
   pub weight: String,

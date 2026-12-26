@@ -5,16 +5,17 @@ use crate::command_signature::CommandSignature;
 use crate::values::command_refusal::CommandRefusal;
 use crate::values::command_values::CommandValues;
 
-/// Values held to the lists their host supplies at run time, which the model names and only the host fills.
+/// Checks against the lists a host supplies at run time.
 impl CommandValues {
-  /// These values with each supplied argument's word held to the list `supplied` gives by its name now (`levels`):
-  /// matched in any case where `is_any_case`, as a line's words are read, else exactly, as JSON is, and held as the
-  /// list spells it. Where `supplied` gives no list now (no game played), the word stays as given, for the command to
-  /// check as it uses it.
+  /// Checks each supplied argument's word against the list `supplied` returns for its name (`levels`), and stores it as
+  /// listed.
+  ///
+  /// Words match in any ASCII case when `is_any_case`, for typed lines, else exactly, for JSON. When `supplied` returns
+  /// `None`, the word stays as given and the command checks it.
   ///
   /// # Errors
   ///
-  /// Refuses a word that is none of its list's values, naming them.
+  /// Refuses a word that is not in its list, naming the listed values.
   pub fn hold_supplied(
     mut self,
     signature: &CommandSignature,

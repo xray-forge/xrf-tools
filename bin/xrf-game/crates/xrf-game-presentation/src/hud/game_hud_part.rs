@@ -1,22 +1,22 @@
 use serde::{Deserialize, Serialize};
 
-/// A part of the HUD the player can hide on its own, taken by `hud` by the name serde reads it by, `get_name`'s.
+/// Part of the HUD the player can hide. Its serde name, which `hud` takes, equals `get_name`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GameHudPart {
-  /// The condition's bars and effects, the quick slots and the weapon's readout.
+  /// Condition bars and effects, quick slots and the weapon's readout.
   Indicators,
-  /// The crosshair of the firearm in hand.
+  /// Crosshair of the firearm in hand.
   Crosshair,
-  /// The first-person hands and the weapon in them.
+  /// First-person hands and their weapon.
   Weapon,
 }
 
 impl GameHudPart {
-  /// Every part in console order; adding one here lists it everywhere.
+  /// Every part, in console order.
   pub const ALL: [Self; 3] = [Self::Indicators, Self::Crosshair, Self::Weapon];
 
-  /// Returns the name `hud` takes and the status read writes.
+  /// Returns the name `hud` takes and the status read reports.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::Indicators => "indicators",
@@ -25,7 +25,7 @@ impl GameHudPart {
     }
   }
 
-  /// Describes what it holds, as `hud` lists it.
+  /// Returns the description `hud` lists the part with.
   pub(crate) fn describe(self) -> &'static str {
     match self {
       Self::Indicators => "the condition's bars and effects, the quick slots and the weapon's readout",

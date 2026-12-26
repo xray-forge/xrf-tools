@@ -1,4 +1,3 @@
-//! Test helpers this crate's tests and a dependent crate's share, behind the `fixtures` feature: a saved screenshot
-//! with its metadata.
+//! Test helpers behind the `fixtures` feature, also for dependent crates: a saved screenshot with its metadata.
 
 pub mod fixture_tools;

@@ -4,26 +4,28 @@ use crate::navigation::navigation_cell::NavigationCell;
 use crate::navigation::navigation_grid::NavigationGrid;
 use crate::navigation::navigation_location::NavigationLocation;
 
-/// What crossing `grid` costs one creature (Detour `dtQueryFilter`, Unreal `FNavigationQueryFilter`): every node a
-/// search looks at is asked of this value alone. A creature goes some way round to pass nobody standing still, and one
-/// wider than a cell to keep off walls. Nothing is closed to anybody, so where a way leads is the level's alone to say.
+/// Cost of crossing `grid` for one creature (Detour `dtQueryFilter`, Unreal `FNavigationQueryFilter`), the only source
+/// of node costs in a search.
+///
+/// A creature goes some way round bodies that stand still, and one wider than a cell keeps off walls. No node is closed
+/// to anybody.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct NavigationFilter<'a> {
   pub(crate) grid: &'a NavigationGrid,
-  /// The nodes that bodies stand still on.
+  /// Nodes under still bodies.
   pub(crate) occupied: &'a HashSet<u32>,
   /// Radius in metres of the creature's body.
   pub(crate) radius: f32,
 }
 
 impl NavigationFilter<'_> {
-  /// What a node somebody stands on costs beside the step into it: a way ten cells longer.
+  /// Extra cost of a node somebody stands on: a way ten cells longer.
   const OCCUPIED_COST: u32 = 10 * NavigationCell::STRAIGHT_COST;
 
-  /// What a node beside a wall costs a body reaching past its cell: a way two cells longer.
+  /// Extra cost of a node beside a wall for a body wider than its cell: a way two cells longer.
   const WALL_COST: u32 = 2 * NavigationCell::STRAIGHT_COST;
 
-  /// Returns what node `index` costs the creature beside the step into it.
+  /// Returns the cost of node `index` for the creature besides the step into it.
   pub(crate) fn get_extra_cost(self, index: u32) -> u32 {
     let occupied: u32 = if self.occupied.contains(&index) {
       Self::OCCUPIED_COST
@@ -40,8 +42,8 @@ impl NavigationFilter<'_> {
     }
   }
 
-  /// Returns what the nodes that a straight walk from `from` to `to` enters cost beside its length; `None` where it
-  /// does not get there (Detour `DT_RAYCAST_USE_COSTS`).
+  /// Returns the extra cost of the nodes a straight walk from `from` to `to` enters, or `None` when it does not get
+  /// there (Detour `DT_RAYCAST_USE_COSTS`).
   pub(crate) fn measure_walk(self, from: NavigationLocation, to: NavigationLocation) -> Option<u32> {
     let mut cost: u32 = 0;
 

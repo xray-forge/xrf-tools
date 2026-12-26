@@ -6,7 +6,7 @@ use xrf_game_state::{GameCommand, GameWorldCommand};
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `attack` takes: the creature attacking, and its target or `off` to stop it.
+/// Arguments of `attack`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameAttackArguments {
   /// The attacking creature's id, as find shows it
@@ -16,18 +16,19 @@ pub(crate) struct GameAttackArguments {
   pub(crate) target: Option<String>,
 }
 
-/// `attack <creature> [target|off]`: orders a creature to attack a target with the firearm in its hands, or stop,
-/// through the loop, recorded and refused during replays.
+/// `attack <creature> [target|off]`: orders a creature to attack a target with the firearm in its hands, or to stop.
+/// Goes through the loop, so it is recorded, and refused during replays.
 pub(crate) struct GameAttackCommand;
 
 impl GameAttackCommand {
-  /// The word that ends an attack in place of a target.
+  /// Word that stops the attack in place of a target.
   const OFF: &'static str = "off";
 
-  /// Answer to an attack on the player, its target unnamed, while no game runs to have one.
+  /// Answer to an attack with no target given while no game runs.
   const NO_PLAYER: &'static str = "No game runs, so there is no player to attack";
 
-  /// The loop's order for `arguments`, the target `player` when unnamed, or why the target does not read.
+  /// Creates the loop's order of `arguments`; the target is `player` when unnamed. A target that does not read returns
+  /// the reason.
   pub(crate) fn create_order(
     arguments: &GameAttackArguments,
     player: Option<u64>,

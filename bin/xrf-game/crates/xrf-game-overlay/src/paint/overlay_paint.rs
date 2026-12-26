@@ -3,12 +3,12 @@ use xrf_renderer_contract::{
   RenderUiOverlayTextures, RenderUiOverlayVertex,
 };
 
-/// Converts egui output for the renderer UI overlay: device-pixel meshes and ordered texture changes.
+/// Conversion of egui output to the renderer's UI overlay: device-pixel meshes and ordered texture changes.
 pub(crate) struct OverlayPaint;
 
 impl OverlayPaint {
-  /// Creates the UI overlay from tessellated `primitives` at `pixels_per_point`; paint callbacks and clears are not
-  /// supported (none are created).
+  /// Creates the UI overlay from tessellated `primitives`; paint callbacks and clears are ignored, since none are
+  /// created.
   pub(crate) fn create_ui_overlay(primitives: Vec<egui::ClippedPrimitive>, pixels_per_point: f32) -> RenderUiOverlay {
     RenderUiOverlay {
       meshes: primitives
@@ -34,8 +34,7 @@ impl OverlayPaint {
     }
   }
 
-  /// Converts egui texture changes, keeping each texture's change order and sorting textures by id, since egui's hash
-  /// maps do not repeat.
+  /// Converts egui's texture changes, sorted by texture id because egui's hash maps have no fixed order.
   pub(crate) fn create_textures(mut delta: egui::TexturesDelta) -> RenderUiOverlayTextures {
     let mut set: Vec<(egui::TextureId, egui::epaint::ImageDelta)> = std::mem::take(&mut delta.set)
       .into_iter()
@@ -46,7 +45,7 @@ impl OverlayPaint {
       .map(Self::create_texture_id)
       .collect();
 
-    // Stable, so one texture's patches keep the order egui gave them.
+    // A stable sort keeps the order of one texture's patches.
     set.sort_by_key(|(id, _)| Self::create_texture_id(*id));
     free.sort_unstable();
 

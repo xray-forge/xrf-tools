@@ -11,7 +11,7 @@ use xrf_text::ValueRows;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `export_configs` takes: where the values are written.
+/// Arguments of `export_configs`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameExportConfigsArguments {
   /// The text file to write, replacing one there
@@ -19,13 +19,13 @@ pub(crate) struct GameExportConfigsArguments {
   pub(crate) file: String,
 }
 
-/// `export_configs <file>`: writes every value the running game read from its tree's configs and definitions, a line
-/// each by its path, sorted. Two builds' files of one tree differ in exactly the values a change of a reader moved. A
-/// developer's check, so a development run's.
+/// `export_configs <file>`: writes every value the running game read from its configs and definitions, one per line,
+/// sorted by path. The files of two builds on one tree differ only in the values a code change affected. Development
+/// runs only.
 pub(crate) struct GameExportConfigsCommand;
 
 impl GameExportConfigsCommand {
-  /// Writes the values of `data` to `file`, answering how many.
+  /// Writes the values of `data` to `file` and answers with their count.
   fn write(file: &PathBuf, data: &GameStaticData) -> ConsoleAnswer {
     let written: XrfResult<usize> = ValueRows::list(data).and_then(|values| {
       xrf_fs::write(file, values.join("\n") + "\n")?;
@@ -56,7 +56,7 @@ impl ConsoleDeclaration<GameServerFamily> for GameExportConfigsCommand {
     };
     let file: PathBuf = PathBuf::from(arguments.file);
 
-    // Shared, never written by a step: the loop hands it over at once and the text is made off its thread.
+    // No step writes the shared data, so the loop returns it at once and the text is built off its thread.
     ConsoleReply::Later(Pending::new(
       game.snapshot(|stepper| Arc::clone(&stepper.get_state().static_data)),
       move |data: Arc<GameStaticData>| Self::write(&file, &data),

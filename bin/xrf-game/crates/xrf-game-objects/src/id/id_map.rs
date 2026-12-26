@@ -4,17 +4,15 @@ use xrf_game_archive::{Archived, StateReader, StateWriter};
 use crate::id::id_entry::IdEntry;
 use crate::id::object_id::ObjectId;
 
-/// Dense table of values by object id: lookups index directly and iteration runs in id order, the same every run, which
-/// deterministic steps rely on. Values keep their ids, so stale ids find nothing. Only the registry adds and removes
-/// rows; others read or change values in place.
+/// Dense table of values by object id. Lookups index directly, and iteration runs in id order, the same every run.
 ///
-/// Its stamp (`get_stamp`) moves on every change and every `&mut` it lends, so a reader can tell an unchanged table
-/// without comparing rows. The stamp is no state: saves, the digest and equality leave it out.
+/// Stale ids find nothing. Only the registry adds and removes rows. The stamp ([`Self::get_stamp`]) tells an unchanged
+/// table without comparing rows; saves, the digest and equality ignore it.
 #[derive(Clone, Debug)]
 pub struct IdMap<T> {
   slots: Vec<Option<IdEntry<T>>>,
   count: usize,
-  /// Changes and lent `&mut`s so far, bumped by the mutating methods alone.
+  /// Count of changes and lent `&mut`s.
   stamp: u64,
 }
 
@@ -29,8 +27,7 @@ impl<T> Default for IdMap<T> {
 }
 
 impl<T: PartialEq> PartialEq for IdMap<T> {
-  /// Compares rows with their ids, as the digest does: empty slots, such as a released last row leaves, are room, not
-  /// content.
+  /// Compares rows with their ids, ignoring empty slots and the stamp.
   fn eq(&self, other: &Self) -> bool {
     self.count == other.count && self.slots.iter().flatten().eq(other.slots.iter().flatten())
   }
@@ -39,7 +36,7 @@ impl<T: PartialEq> PartialEq for IdMap<T> {
 impl<T: Eq> Eq for IdMap<T> {}
 
 impl<T: Archived> Archived for IdMap<T> {
-  /// Writes the row count, then each row with its id in id order, as its digest does; the stamp is no state.
+  /// Writes the row count, then each row with its id in id order, without the stamp.
   fn write<W: StateWriter>(&self, writer: &mut W) {
     let Self { slots, count, stamp: _ } = self;
 
@@ -80,8 +77,9 @@ impl<T: Archived> Archived for IdMap<T> {
 }
 
 impl<T> IdMap<T> {
-  /// Inserts `value` at `id`, returning the previous value for the same id. Rows of an earlier object in the slot are
-  /// replaced, not returned.
+  /// Inserts `value` at `id` and returns the previous value of the same id.
+  ///
+  /// A row of an earlier object in the slot is replaced, not returned.
   pub(crate) fn insert(&mut self, id: ObjectId, value: T) -> Option<T> {
     let index: usize = id.get_slot();
 
@@ -118,7 +116,7 @@ impl<T> IdMap<T> {
     value
   }
 
-  /// Returns the stamp, which moves on every change and every `&mut` lent: an equal stamp is an unchanged table.
+  /// Returns the stamp, which advances on every change and every `&mut` lent; an equal stamp means an unchanged table.
   pub fn get_stamp(&self) -> u64 {
     self.stamp
   }
@@ -132,7 +130,7 @@ impl<T> IdMap<T> {
       .map(|entry| &entry.value)
   }
 
-  /// Lends the value at `id`, moving the stamp when it does, whether or not the value is then written.
+  /// Returns the value at `id` mutably; finding it advances the stamp, written or not.
   pub fn get_mut(&mut self, id: ObjectId) -> Option<&mut T> {
     if !self.contains(id) {
       return None;
@@ -151,7 +149,7 @@ impl<T> IdMap<T> {
     self.get(id).is_some()
   }
 
-  /// Returns the id in slot `index`, whatever its generation.
+  /// Returns the id in slot `index`, regardless of its generation.
   pub(crate) fn find_in_slot(&self, index: u32) -> Option<ObjectId> {
     let slot: usize = usize::try_from(index).ok()?;
 
@@ -172,7 +170,7 @@ impl<T> IdMap<T> {
     self.iter_from(ObjectId::of_index(0))
   }
 
-  /// Iterates values with ids in id order from `id`'s slot inclusive, where an interrupted walk resumes.
+  /// Iterates values with ids in id order, starting at `id`'s slot.
   pub fn iter_from(&self, id: ObjectId) -> impl Iterator<Item = (ObjectId, &T)> {
     let start: usize = id.get_slot().min(self.slots.len());
 
@@ -181,7 +179,7 @@ impl<T> IdMap<T> {
       .filter_map(|slot| slot.as_ref().map(|entry| (entry.id, &entry.value)))
   }
 
-  /// Iterates values mutably with ids in id order, moving the stamp once for the walk lent.
+  /// Iterates values mutably with ids in id order, advancing the stamp once.
   pub fn iter_mut(&mut self) -> impl Iterator<Item = (ObjectId, &mut T)> {
     self.bump();
 
@@ -191,7 +189,7 @@ impl<T> IdMap<T> {
       .filter_map(|slot| slot.as_mut().map(|entry| (entry.id, &mut entry.value)))
   }
 
-  /// Moves the stamp on; the mutating methods alone call it.
+  /// Advances the stamp.
   fn bump(&mut self) {
     self.stamp += 1;
   }

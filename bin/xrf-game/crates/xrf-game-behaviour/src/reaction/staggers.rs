@@ -9,23 +9,24 @@ use crate::reaction::creature_stagger_definition::CreatureStaggerDefinition;
 use crate::reaction::stagger::Stagger;
 use crate::reaction::stagger_context::StaggerContext;
 
-/// Has creatures stagger once hits wore them down, as `CCustomMonster::update_critical_wounded` counts them: each hit
-/// adds its power, time takes some off, and past its threshold the creature stops for a motion told by the
-/// bone struck. One that staggers already, or is off its feet, is not worn further.
+/// Staggers creatures after enough hits, as `CCustomMonster::update_critical_wounded` does.
+///
+/// Each hit adds its power and time removes some. At the threshold the creature stops for a motion chosen by the bone
+/// that was hit. Hits add nothing while it staggers or is off its feet.
 #[derive(Clone, Copy, Debug)]
 pub struct Staggers;
 
 impl Staggers {
-  /// Draw domain of which of a bone's motions a creature staggers by.
+  /// Random domain of the choice among a bone's motions.
   const MOTION_DOMAIN: u64 = RandomAddress::domain("stagger.motion");
 
-  /// The bone a hit on none, as a blast's or a bite's, is taken as striking.
+  /// Bone used for a hit on no bone, such as a blast or a bite.
   const BODY_BONE: &'static str = "bip01_spine";
 
-  /// Most motions looked for with a bone's name.
+  /// Number of numbered motions looked up for each name.
   const MOST_MOTIONS: usize = 4;
 
-  /// Wears down the living the context's hits struck, and has those worn past their threshold or asked stagger.
+  /// Applies the context's hits and staggers the creatures that reach their threshold or are requested to.
   pub fn step(time: &LoopTime, mut context: StaggerContext<'_>) {
     let hits: &[Hit] = context.hits;
 
@@ -40,7 +41,7 @@ impl Staggers {
     }
   }
 
-  /// Adds a hit of `power` on `bone` to what wore creature `id` down.
+  /// Adds a hit of `power` on `bone` to creature `id`, and staggers it at the threshold.
   fn wear(time: &LoopTime, context: &mut StaggerContext<'_>, id: ObjectId, bone: &str, power: f32) {
     let Some(definition) = context
       .objects
@@ -84,8 +85,8 @@ impl Staggers {
     context.staggers.insert(id, stagger, time.tick);
   }
 
-  /// Returns one of the motions creature `id` staggers by struck on `bone`, drawn evenly, and the seconds it takes;
-  /// `None` for a bone that has none.
+  /// Returns a motion for creature `id` hit on `bone`, drawn evenly, and its length in seconds, or `None` when there is
+  /// none.
   fn choose_motion(
     time: &LoopTime,
     context: &mut StaggerContext<'_>,

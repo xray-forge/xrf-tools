@@ -1,39 +1,38 @@
 use serde::Serialize;
 use xrf_world::{WorldSoundCategory, WorldSoundKind, WorldSoundVoiceReport};
 
-/// One sound a scene plays as agents read it, its place and distance named with their units, as
-/// [`WorldSoundVoiceReport`] keeps them; gains and shares are linear ratios.
+/// Sound a scene plays for agents, from [`WorldSoundVoiceReport`].
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameSoundVoiceReading<'a> {
-  /// The emitter's id, stable while the same play goes on.
+  /// Id of the emitter, stable while the same sound plays.
   pub(crate) id: u64,
-  /// The sound's reference.
+  /// Reference of the sound.
   pub(crate) sound: &'a str,
   pub(crate) kind: WorldSoundKind,
   pub(crate) category: WorldSoundCategory,
-  /// The level object it plays for, by the id its helper carries; null for a sound of no object.
+  /// Id of the level object it plays for, as its helper carries it; null for none.
   pub(crate) object_id: Option<u32>,
-  /// Engine space metres; from the listener for a 2D sound.
+  /// Position in engine space, or relative to the listener for a 2D sound, in metres.
   pub(crate) position_m: [f32; 3],
   pub(crate) is_2d: bool,
-  /// Metres from the listener; null for a 2D sound.
+  /// Distance from the listener in metres; null for a 2D sound.
   pub(crate) distance_m: Option<f32>,
-  /// Linear gain after its volume, fade and distance, before walls; null until the audio has taken it.
+  /// Linear gain after volume, fade and distance, before walls; null until the audio has taken it.
   pub(crate) gain: Option<f32>,
-  /// The share of it heard unobstructed by the level's walls, from 0 to 1; null until the audio has taken it.
+  /// Share heard past the level's walls, from 0 to 1; null until the audio has taken it.
   pub(crate) occlusion: Option<f32>,
-  /// What the walls in its way let through in each band (below 800 Hz, to 8 kHz, above), from 0 to 1.
+  /// Share the walls let through in each band, from 0 to 1: below 800 Hz, to 8 kHz, above.
   pub(crate) transmission: Option<[f32; 3]>,
-  /// How much of it the listener's reverb hears, a ratio.
+  /// Share of it sent to the listener's reverb.
   pub(crate) reverb_send: Option<f32>,
-  /// Whether it reaches the ears through the HRTF rather than panned.
+  /// Whether it plays through the HRTF rather than panned.
   pub(crate) is_binaural: bool,
-  /// Whether it holds one of the engine's targets, so plays on the device.
+  /// Whether it plays on the device.
   pub(crate) is_real: bool,
   /// Whether its sound is still being read.
   pub(crate) is_loading: bool,
-  /// Times the audio started its voice over, having starved or ended early.
+  /// Number of times the audio restarted its voice after it starved or ended early.
   pub(crate) restarts: u32,
 }
 

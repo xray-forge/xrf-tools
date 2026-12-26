@@ -7,7 +7,7 @@ use crate::console::commands::inventory::game_inventory_commands::GameInventoryC
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// What `inventory take_all` takes: the box or body emptied, and the owner taking what it holds.
+/// Arguments of `inventory take_all`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameInventoryTakeAllArguments {
   /// The open inventory box's or dead stalker's id, as find shows it
@@ -16,8 +16,8 @@ pub(crate) struct GameInventoryTakeAllArguments {
   pub(crate) owner: Option<u64>,
 }
 
-/// `inventory take_all <holder> [owner]`, a verb of the inventory group and the search window's take all: has a living
-/// owner take what a box or a body holds as the tick takes it, through the loop, recorded and refused during replays.
+/// `inventory take_all <holder> [owner]`: makes a living owner take everything a box or a body holds when the tick
+/// takes the command. Goes through the loop, so it is recorded, and refused during replays.
 pub(crate) struct GameInventoryTakeAllCommand;
 
 impl CommandDeclaration for GameInventoryTakeAllCommand {

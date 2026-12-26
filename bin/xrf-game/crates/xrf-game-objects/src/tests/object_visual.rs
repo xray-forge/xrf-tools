@@ -1,4 +1,4 @@
-//! Holds which model each creature's body and look are read from.
+//! Tests the visual rows set by the spawn, the section and the specific character.
 
 use std::sync::Arc;
 
@@ -44,7 +44,7 @@ fn takes_a_picked_character_visual_and_forgets_the_row_on_release() {
     }
   ));
 
-  // A character naming no visual keeps the one the section gave.
+  // A character without a visual keeps the one from the section.
   registry.assign_character(
     id,
     ObjectCharacter {

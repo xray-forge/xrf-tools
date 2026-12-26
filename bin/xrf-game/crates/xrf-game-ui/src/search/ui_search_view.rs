@@ -3,8 +3,9 @@ use crate::search::ui_search_action::UiSearchAction;
 use crate::search::ui_search_item::UiSearchItem;
 use crate::search::ui_search_side::UiSearchSide;
 
-/// Paints a [`UiSearch`] as a two-pane window at the screen's centre into a lent `egui::Ui`, the player's side on the
-/// left and the searched holder's on the right, answering what was clicked.
+/// Painter of a [`UiSearch`] as a window at the screen's centre, which returns the clicks.
+///
+/// The player's side is on the left and the searched holder's on the right.
 pub struct UiSearchView;
 
 impl UiSearchView {
@@ -14,7 +15,7 @@ impl UiSearchView {
   /// Height of each side's list before it scrolls, in points.
   const LIST_HEIGHT: f32 = 420.0;
 
-  /// Paints `search` over `ui` and returns the clicks of this build, in the order made.
+  /// Paints `search` over `ui` and returns this build's clicks in order.
   pub fn show(ui: &egui::Ui, search: &UiSearch) -> Vec<UiSearchAction> {
     let mut actions: Vec<UiSearchAction> = Vec::new();
     let mut is_open: bool = true;
@@ -48,8 +49,7 @@ impl UiSearchView {
     actions
   }
 
-  /// Paints `side`'s items in a striped grid, one a row: name, weight, uses left and the side's one button where
-  /// it may move.
+  /// Paints the items of `side` in a striped grid, one a row, with the side's button on each that may move.
   fn show_items(ui: &mut egui::Ui, side: UiSearchSide, items: &[UiSearchItem], actions: &mut Vec<UiSearchAction>) {
     if items.is_empty() {
       ui.label("Nothing");

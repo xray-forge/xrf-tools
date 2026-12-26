@@ -1,5 +1,4 @@
-//! A command's typed answer beside its lines: the type a declaration answers, derived from its fields, its fields'
-//! JSON types and the schema an agent's tool lists as its output, written from them.
+//! Typed answers of commands: the derived type, its fields with their JSON types, and the output schema.
 
 pub(crate) mod command_answer;
 pub(crate) mod command_answer_field;

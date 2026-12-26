@@ -10,9 +10,10 @@ use xrf_game_presentation::GameView;
 use xrf_game_settings::{GameSettings, GameWindowMode};
 use xrf_streaming::LoadWorkers;
 
-/// Level-independent application started on the main thread as SDL requires: platform, window (hidden until
-/// `GameStartup` shows it) and renderer. It starts while a game started at launch opens, so renderer startup (device,
-/// DLSS, passes) overlaps level reading.
+/// Platform, window and renderer of a windowed run, started on the main thread as SDL requires.
+///
+/// The window stays hidden until `GameStartup` shows it. The app starts while a game started at launch opens, so the
+/// renderer's startup (device, DLSS, passes) overlaps the level's reading.
 pub(crate) struct GameApp {
   pub(crate) platform: Platform,
   pub(crate) window: PlatformWindow,
@@ -24,9 +25,9 @@ impl GameApp {
   /// Window title.
   const TITLE: &'static str = "XRF";
 
-  /// Opens the window on `display` with `settings` and starts the renderer on the run's load `workers`, keeping its
-  /// derived data in `cache` when the run has one. The platform takes `waker`, so threads holding it, the renderer
-  /// included, end the main thread event wait.
+  /// Opens the window on `display` with `settings` and starts the renderer on the run's load `workers`, with its
+  /// derived data in `cache`, if any. The platform takes `waker`, so threads that hold it, such as the renderer's, end
+  /// the main thread's event wait.
   ///
   /// # Errors
   ///
@@ -68,7 +69,7 @@ impl GameApp {
     })
   }
 
-  /// Stops the renderer and closes the window in the order window drop needs: view, host, window.
+  /// Stops the renderer and closes the window, in the order that dropping the window needs: view, host, window.
   pub(crate) fn stop(self) {
     let Self {
       platform,

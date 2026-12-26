@@ -5,7 +5,6 @@ use xrf_world::WorldObjectKey;
 
 use crate::visual::game_fallen_poses::GameFallenPoses;
 
-/// One bone `x` metres along, in engine space.
 fn bones(x: f32) -> Arc<[Mat4]> {
   Arc::from([Mat4::from_translation(Vec3::new(x, 0.0, 1.0))])
 }

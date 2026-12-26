@@ -1,6 +1,6 @@
 use xrf_game_archive::Archived;
 
-/// Inventory item row: what every item keeps of its own (`CSE_ALifeInventoryItem`).
+/// Inventory item row (`CSE_ALifeInventoryItem`).
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct ObjectItem {
   /// Wear from 0 (broken) to 1 (new), `m_fCondition`.
@@ -8,6 +8,6 @@ pub struct ObjectItem {
 }
 
 impl ObjectItem {
-  /// A new item's condition, as `CSE_ALifeInventoryItem`'s constructor sets it.
+  /// Condition of a new item, as the constructor of `CSE_ALifeInventoryItem` sets it.
   pub const NEW_CONDITION: f32 = 1.0;
 }

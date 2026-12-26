@@ -6,10 +6,8 @@ use xrf_game_objects::ObjectId;
 use crate::system::effect_event::EffectEvent;
 use crate::tests::fixtures::Scene;
 
-/// The player.
 const PLAYER: ObjectId = ObjectId::of_raw(0).expect("id 0");
 
-/// Asserts `actual` is `expected` within a float's rounding.
 fn assert_near(actual: f32, expected: f32) {
   assert!((actual - expected).abs() < 1e-6, "{actual} is not {expected}");
 }
@@ -84,7 +82,7 @@ fn replaces_a_booster_of_one_kind_whatever_item_put_it_on() {
   scene.put_on(PLAYER, &["medkit_health", "medkit_bleeding"], 0);
   scene.put_on(PLAYER, &["bread", "bread_health"], 1);
 
-  // Bread's health booster replaced the medkit's; the medkit's bleeding booster stays.
+  // Bread's health booster replaced the medkit's, and the medkit's bleeding booster stays.
   assert_near(
     scene.values(PLAYER).get_current(AttributeId::HEALTH_RESTORE, 0.0),
     0.002,

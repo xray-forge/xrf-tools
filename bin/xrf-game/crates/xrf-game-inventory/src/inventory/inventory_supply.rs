@@ -6,10 +6,12 @@ use crate::supply::supply_loadout::SupplyLoadout;
 use crate::supply::supply_roll::SupplyRoll;
 
 impl InventoryMut<'_> {
-  /// Gives `owner` what `list` supplies, as `CSE_ALifeObject::spawn_supplies` makes it: one line picked from each
-  /// loadout section among those offered on the roll's level, a weapon with its boxes of the ammo type the line names,
-  /// then each `[spawn]` line's count, each item by its chance. Sections that make no inventory item are logged and
-  /// skipped, as the engine skips a missing section. Answers how many items it made.
+  /// Gives `owner` the supplies of `list`, as X-Ray's `CSE_ALifeObject::spawn_supplies`, and returns how many items it
+  /// made.
+  ///
+  /// Each loadout section gives one line, drawn from those offered on the level of the roll, and a weapon comes with
+  /// boxes of the line's ammo type. Then each `[spawn]` line gives its count, each item by its chance. A section that
+  /// makes no inventory item is logged and skipped.
   pub fn supply(
     &mut self,
     registry: &mut ObjectRegistry,
@@ -30,7 +32,7 @@ impl InventoryMut<'_> {
 
       let ammo_classes: &[String] = self.items.get_ammo_classes(&line.section);
 
-      // Its last type where the line names one past it, as the engine's search ends on the last.
+      // A line that names a type past the last gets the last one, as X-Ray's search ends there.
       if let Some(ammo) = ammo_classes.get(line.ammo_type).or_else(|| ammo_classes.last()) {
         sections.extend((0..line.boxes).map(|_| ammo.clone()));
       }

@@ -4,8 +4,7 @@ use std::task::Waker;
 use xrf_game_presentation::GameConsoleFlights;
 use xrf_logging::{LogWatch, LogWatches};
 
-/// Log watched by control waits: watches on the process logger and the main thread waker each fires on a match, so
-/// waits answer without a frame.
+/// Log source of control waits: a matching record wakes the main thread, so a wait is answered without a new frame.
 #[derive(Clone, Debug)]
 pub struct GameWaitLog {
   /// Watches on the process logger.
@@ -15,8 +14,7 @@ pub struct GameWaitLog {
 }
 
 impl GameWaitLog {
-  /// Arms a watch for the next record whose message or target contains `text`, skipping console line echoes, which
-  /// would match without telling anything.
+  /// Arms a watch for the next record whose message or target contains `text`, skipping echoes of console lines.
   pub(crate) fn arm(&self, text: &str) -> LogWatch {
     self
       .watches

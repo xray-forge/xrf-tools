@@ -1,13 +1,13 @@
 use std::fmt::{self, Display, Formatter};
 
-/// A difference a tolerant reader passed over, which a load reports.
+/// Difference that a tolerant reader accepted.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StateReadNote {
-  /// A field of `owner` the save holds and no type reads, skipped.
+  /// Field of `owner` in the save that no type reads.
   Skipped { owner: &'static str, field: String },
-  /// A field of `owner` a type reads and the save lacks, read as its default.
+  /// Field of `owner` missing from the save, read as its default.
   Defaulted { owner: &'static str, field: String },
-  /// An item of a list, set or map naming game data by a key the game's table `space` no longer has, dropped whole.
+  /// Item of a list, set or map, dropped because it names a `key` that the game's table `space` no longer has.
   Dropped { space: String, key: String },
 }
 

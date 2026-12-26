@@ -2,15 +2,16 @@ use xrf_math::glam::Vec3;
 
 use crate::model::inventory::game_item_model::GameItemModel;
 
-/// A holder the player searches, as the search window shows it: an open inventory box or a dead stalker or trader
-/// within reach that the inventory's search rule admits, with what it holds. The `inventory.search` guard is asked only
-/// as items move.
+/// Holder the player searches: an open inventory box, or a dead stalker or trader within reach, that the search rule
+/// admits.
+///
+/// The `inventory.search` guard is only asked when items move.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameSearchModel {
-  /// Its record's name, else its section, which titles the search window.
+  /// Title of the search window: the record's name, or its section when unnamed.
   pub name: String,
-  /// Where it stands in engine space.
+  /// Position in engine space.
   pub position: Vec3,
-  /// What it holds in the registry's order: a body's items in their places, a box's in none.
+  /// Held items in insertion order, with places for a body and without for a box.
   pub items: Vec<GameItemModel>,
 }

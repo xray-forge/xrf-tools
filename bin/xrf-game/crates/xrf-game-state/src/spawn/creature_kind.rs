@@ -1,6 +1,6 @@
 use xrf_game_definition::DefinitionKind;
 
-/// The kind of creature definitions, each named as the section its creature is made of.
+/// Kind of creature definitions, each named after the section of its creature.
 #[derive(Clone, Copy, Debug)]
 pub struct CreatureKind;
 

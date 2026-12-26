@@ -2,12 +2,12 @@ use xrf_weapon::WeaponAddons;
 
 use crate::definition::weapon_definition::WeaponDefinition;
 
-/// A firearm's definition, with the items it names found by the config sections the game makes them by.
+/// Firearm definition with its ammo and addon items resolved to config sections.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DefinedWeapon {
   pub definition: WeaponDefinition,
-  /// The ammo sections it takes, the first what a new one is loaded with.
+  /// Ammo sections the weapon takes. A new weapon is loaded with the first.
   pub ammo_classes: Vec<String>,
-  /// The addons it takes, and the bones of its model they show.
+  /// Addons the weapon takes, and the model bones they show.
   pub addons: WeaponAddons,
 }

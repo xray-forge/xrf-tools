@@ -16,30 +16,29 @@ use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport};
 use crate::game_tools_state::GameToolsState;
 use crate::memory::game_process_memory::GameProcessMemory;
 
-/// State lent to panel sources for one build: settings, frame times, weather, pick, memory and sound views, the running
-/// loop with pace, weather, audio and A-Life history, the inspected object, frame report and device, process memory,
-/// main thread times, the view click and the clock. No source waits longer than a short lock or the audio's answer.
-/// Presentation state outside panels (view target, window input, drawings) is read from the layer context by its own
-/// users.
+/// State the panel sources read during one build.
+///
+/// No source may wait longer than for a short lock or the audio's answer. State outside panels, such as the view target
+/// or drawings, is read from the layer context.
 pub(crate) struct GamePanelContext<'a> {
   /// Run settings.
   pub(crate) settings: &'a GameSettingsStore,
-  /// Frame time ring the render thread extends under its lock per report.
+  /// Frame time ring, extended by the render thread under its lock.
   pub(crate) frame_times: &'a Mutex<GameFrameTimes>,
-  /// Weather view, read only by panels showing its report.
+  /// Weather view, read only by panels that show its report.
   pub(crate) weather_view: &'a dyn GameWeatherView,
-  /// Pick view, asked only by panels that pick.
+  /// Pick view, used only by panels that pick.
   pub(crate) pick_view: &'a dyn GamePickView,
-  /// Memory view, asked only by readers showing the GPU memory's sections.
+  /// Memory view, used only by readers that show GPU memory sections.
   pub(crate) memory_view: &'a dyn GameMemoryView,
-  /// Sound view, read only by panels showing level sound.
+  /// Sound view, read only by panels that show level sound.
   pub(crate) sound_view: &'a dyn GameSoundView,
   /// Running game loop; `None` without a game.
   pub(crate) game_loop: Option<&'a GameLoop<GameState>>,
-  /// Loop pace as the build read it into `GamePresentationStatus`, so panels match the readout and menu bar; `None`
+  /// Loop pace as `GamePresentationStatus` read it for this build, so panels match the readout and menu bar; `None`
   /// without a game or outside a build.
   pub(crate) pace: Option<LoopPace>,
-  /// Weather presentation last asked for; `None` without a game.
+  /// Weather last requested by presentation; `None` without a game.
   pub(crate) weather: Option<&'a GameWeather>,
   /// Level audio; `None` without a game.
   pub(crate) audio: Option<&'a dyn GameSoundServer>,
@@ -47,27 +46,28 @@ pub(crate) struct GamePanelContext<'a> {
   pub(crate) alife_history: Option<&'a GameAlifeHistory>,
   /// Latest shared frame report; `None` before the first.
   pub(crate) frame_report: Option<Arc<RenderFrameReport>>,
-  /// GPU the view is drawn on; `None` while no GPU is started.
+  /// GPU drawing the view; `None` before one is started.
   pub(crate) device: Option<RenderDeviceReport>,
   /// Last left click on the view since the previous build.
   pub(crate) click: Option<OverlayViewClick>,
-  /// Object last asked to inspect; `None` before the first.
+  /// Last inspected object; `None` before the first.
   pub(crate) inspected: Option<ObjectId>,
   /// Process memory, at most a second old; `None` before the first read or after a failure.
   pub(crate) process_memory: Option<GameProcessMemory>,
-  /// Main thread iteration and layer build costs as last recorded.
+  /// Last recorded costs of main thread iterations and layer builds.
   pub(crate) main_times: &'a GameMainTimes,
-  /// The tree's item catalog; `None` before a load mounted a tree.
+  /// Tree's item catalog; `None` before a load mounted a tree.
   pub(crate) items: Option<&'a Arc<GameItemCatalog>>,
   /// Item pictures the overlay keeps; `None` outside an overlay build.
   pub(crate) item_icons: Option<&'a GameItemIcons>,
-  /// Build clock.
+  /// Time of the build.
   pub(crate) now: Instant,
 }
 
 impl<'a> GamePanelContext<'a> {
-  /// Creates the lent state from `context` and the tools' `tools` at `now`, including the latest frame report; click
-  /// and pace come from the build's presentation status.
+  /// Creates the state from `context` and the tools' `tools` at `now`, with the latest frame report.
+  ///
+  /// The click and the pace are left out; the overlay's build sets them.
   pub(crate) fn of(context: &'a GameLayerContext<'_>, tools: &GameToolsState, now: Instant) -> Self {
     let running: Option<&'a GameRunning> = context.flow.get_running();
     let simulation: Option<&'a GameSimulation> = context.server.get_simulation();

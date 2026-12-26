@@ -7,7 +7,6 @@ use crate::state::weapon_recoil::WeaponRecoil;
 use crate::tests::fixtures::{PUMP, RIFLE, configs};
 use crate::tests::scene::Scene;
 
-/// A scene whose actor holds the rifle drawn with 10 rounds of ammo type `ammo_type`, turned to its single-shot mode.
 fn drawn_rifle(ammo_type: u8) -> Scene {
   let mut scene: Scene = Scene::new();
   let rifle: ObjectId = scene.give(RIFLE);
@@ -22,7 +21,6 @@ fn drawn_rifle(ammo_type: u8) -> Scene {
   scene
 }
 
-/// Holds the trigger of `scene`'s weapon for `seconds` and answers the kicks.
 fn fire(scene: &mut Scene, seconds: f32) -> Vec<ViewState> {
   scene.command(WeaponCommand::Fire { is_down: true });
   scene.run(seconds);
@@ -32,7 +30,6 @@ fn fire(scene: &mut Scene, seconds: f32) -> Vec<ViewState> {
   scene.take_kicks()
 }
 
-/// The kicks' pitch in degrees, a climb negative.
 fn get_pitches(kicks: &[ViewState]) -> Vec<f32> {
   kicks.iter().map(|kick| kick.pitch.to_degrees()).collect()
 }
@@ -41,8 +38,8 @@ fn is_near(a: f32, b: f32) -> bool {
   (a - b).abs() < 1e-4
 }
 
-// The rifle climbs 0.5 degrees a shot, all of it taken, and 0.1 more for each shot of a pull before it; its swing draws
-// within the share of its 2 degrees climbed times its 1 degree step.
+// The rifle climbs 0.5 degrees a shot, all of it taken, and 0.1 more for each earlier shot of the pull. Its swing is
+// drawn within 1 degree times the share of its 2 degrees climbed.
 #[test]
 fn a_single_shot_climbs_the_view_once_and_holds_where_it_climbed() {
   let mut scene: Scene = drawn_rifle(0);
@@ -61,7 +58,7 @@ fn a_single_shot_climbs_the_view_once_and_holds_where_it_climbed() {
   );
 }
 
-// A burst's climb adds up until its 2 degrees cap, where a draw keeps it within 4%, and lasts until the pull stops.
+// The climb adds up to its limit of 2 degrees, where a draw keeps it within 4%, and lasts until the pull stops.
 #[test]
 fn an_automatic_pull_climbs_more_each_shot_to_the_cap_and_never_returns() {
   let mut scene: Scene = drawn_rifle(0);
@@ -78,7 +75,7 @@ fn an_automatic_pull_climbs_more_each_shot_to_the_cap_and_never_returns() {
     assert!(is_near(*pitch, expected), "{pitches:?}");
   }
 
-  // The fourth shot's 0.8 passes the cap from the 1.8 climbed.
+  // The fourth shot's 0.8 passes the limit from a climb of 1.8.
   let climbed: f32 = pitches.iter().sum();
 
   assert!((-2.08..=-1.92).contains(&climbed), "climbed {climbed}: {pitches:?}");
@@ -100,8 +97,8 @@ fn an_automatic_recoil_lasts_while_the_trigger_is_held() {
   assert!(is_near(recoil.vertical.to_degrees(), 1.1), "{recoil:?}");
 }
 
-// The armour-piercing round climbs twice the rifle's dispersion; aiming climbs by the 0.25 degrees
-// `zoom_cam_dispersion` gives in place of the hip's 0.5.
+// The armour-piercing round climbs twice the rifle's dispersion. Aiming climbs by the 0.25 degrees of
+// `zoom_cam_dispersion`, not by the 0.5 of the hip.
 #[test]
 fn the_round_and_the_sights_scale_the_climb() {
   let mut scene: Scene = drawn_rifle(1);
@@ -130,8 +127,8 @@ fn hiding_the_weapon_stops_its_recoil() {
   assert_eq!(scene.get_player().recoil, None);
 }
 
-// A returning recoil relaxes at 10 degrees a second from the step it climbs, its swing reaching centre with it, so the
-// turns sum to nothing once it ends.
+// A returning recoil relaxes at 10 degrees a second from the step it climbs, and its swing reaches the centre with it.
+// The turns therefore sum to nothing once it ends.
 #[test]
 fn a_returning_recoil_relaxes_back_to_where_it_began() {
   let config: CameraRecoil = CameraRecoil {

@@ -1,10 +1,10 @@
-/// Frame presentation reads after a tick: the tick and the game state's frame, shared whole. Besides events, the only
-/// way state leaves the simulation.
+/// Frame after a tick, shared whole with presentation; only frames and events leave the simulation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LoopFrame<F> {
   pub tick: u64,
-  /// Loads put in place since the loop began (`LoopStepper::restore`): a change between two frames means the state was
-  /// replaced, not stepped, so nothing in it moved from the one before.
+  /// Loads put in place since the loop began (`LoopStepper::restore`).
+  ///
+  /// A change between two frames means the state was replaced, so nothing moved from one to the other.
   pub restores: u64,
   pub state: F,
 }

@@ -1,4 +1,4 @@
-//! Holds that the stepper the scenario tests step their games with finds each fault it steps shadows for.
+//! The sync test stepper finds each kind of fault its shadows are for.
 
 use std::cell::Cell;
 use std::sync::Arc;
@@ -35,7 +35,7 @@ fn finds_a_game_that_differs_from_run_to_run() {
   stepper.step([]);
 }
 
-/// A save keeps that a callback was set, never the function.
+/// A save keeps that a callback was set, but not the function.
 #[test]
 #[should_panic(expected = "the Reloaded game parts from the test's")]
 fn finds_what_a_save_leaves_out() {

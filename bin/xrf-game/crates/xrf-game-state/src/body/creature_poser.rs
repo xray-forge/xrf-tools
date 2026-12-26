@@ -6,25 +6,27 @@ use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_game_world::{Online, Store};
 use xrf_math::glam::{Mat4, Vec3};
 
-/// Where creatures' bones stand at a tick, the one rule bullets, falls and presentation see a body by: at the motion
-/// it plays where its record stands, as its ragdoll fell, or between the two as it gets up.
+/// Pose of creatures' bones at a tick, shared by bullets, falls and presentation.
+///
+/// A creature is posed by the motion it plays at its record's place, by its ragdoll when down, or by a blend of both
+/// while getting up.
 #[derive(Clone, Copy)]
 pub(crate) struct CreaturePoser<'a> {
   pub(crate) bodies: &'a CreatureBodies,
   pub(crate) motions: &'a Store<CreatureMotion, Online>,
-  /// The tick the skeletons pose at.
+  /// Tick the skeletons are posed at.
   pub(crate) time: LoopTime,
 }
 
 impl CreaturePoser<'_> {
-  /// Seconds over which a body getting up goes from how it lay into its motion.
+  /// Seconds over which a body getting up blends from its lying pose into its motion.
   const SETTLE_TIME: f32 = 0.3;
 
-  /// Seconds before its end over which the motion it gets up by goes into its stand.
+  /// Seconds before the end of the get-up motion over which it blends into the stand.
   const STAND_TIME: f32 = 0.6;
 
-  /// Returns every bone of creature `id` in engine-space world terms, by bone index, lying as `down` where it is off
-  /// its feet; `None` for one without a body or a record.
+  /// Returns every bone of creature `id` in engine world space, by bone index, lying as `down` when knocked down;
+  /// `None` without a body or a record.
   pub(crate) fn find_bones(
     self,
     objects: &ObjectRegistry,
@@ -38,7 +40,7 @@ impl CreaturePoser<'_> {
     let (Some(down), Ok(ragdoll)) = (down, model.get_ragdoll()) else {
       return Some(standing);
     };
-    // Its fingers and face stay as its motion left them.
+    // Fingers and face keep the pose of the motion.
     let lying: Vec<Mat4> = ragdoll.pose(&down.list_parts(), &standing);
 
     Some(match down.get_stage() {
@@ -63,7 +65,7 @@ impl CreaturePoser<'_> {
     })
   }
 
-  /// Returns the bones of creature `id`'s `model` as it begins to get up by `motion`, or stands by none, at the origin
+  /// Returns the bones of creature `id` at the start of the get-up `motion`, or standing without one, at the origin
   /// facing `+z`.
   pub(crate) fn pose_rise(self, model: &BodyModel, id: ObjectId, motion: Option<&str>) -> Vec<Mat4> {
     let sampler: PoseSampler<'_> = match motion {
@@ -74,8 +76,8 @@ impl CreaturePoser<'_> {
     model.pose(&sampler, Vec3::ZERO, Vec3::ZERO)
   }
 
-  /// The motion creature `id` plays and how far it played; the stand of a man at ease for one that plays none, as the
-  /// player's body, which no motion moves.
+  /// Returns the motion creature `id` plays and its time; an idle stalker's stand when it plays none, as the player's
+  /// body.
   fn get_sampler(&self, id: ObjectId) -> PoseSampler<'_> {
     match self.motions.get(id) {
       Some(motion) => PoseSampler {
@@ -93,8 +95,7 @@ impl CreaturePoser<'_> {
     }
   }
 
-  /// `motion`, by which creature `id` gets up, `played` seconds in, its stand under it for the partitions it leaves
-  /// free.
+  /// Returns the get-up `motion` of creature `id` at `played` seconds, over a stand for the partitions it leaves free.
   fn get_rise_sampler<'b>(&self, id: ObjectId, motion: &'b str, played: f32) -> PoseSampler<'b> {
     let kind: CreatureKind = self.motions.get(id).map_or(CreatureKind::Stalker, |motion| motion.kind);
     let mut clips: Vec<PoseClip<'b>> = vec![PoseClip {
@@ -115,7 +116,7 @@ impl CreaturePoser<'_> {
       .collect()
   }
 
-  /// `share` of the way from `from` to `to`, setting off and arriving gently.
+  /// Blends from `from` to `to` by `share`, eased at both ends.
   fn blend(ragdoll: &BodyRagdoll, from: Vec<Mat4>, to: Vec<Mat4>, share: f32) -> Vec<Mat4> {
     if share <= 0.0 {
       from

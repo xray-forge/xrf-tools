@@ -1,5 +1,6 @@
-/// What a live load did: whether it replaced the state, and its answer, sent once the loop took over from it, so the
-/// asker hears of a load whose frame is published and whose observer saw it.
+/// Result of a live load: whether it replaced the state, and the reply.
+///
+/// The loop sends the reply after publishing the loaded frame and notifying the observer.
 pub(crate) struct LoopLoaded {
   pub(crate) is_restored: bool,
   pub(crate) answer: Box<dyn FnOnce() + Send>,

@@ -1,4 +1,4 @@
-//! How fast creatures move and turn.
+//! Speeds at which creatures move and turn.
 
 pub(crate) mod creature_locomotion_definition;
 pub(crate) mod creature_locomotion_kind;

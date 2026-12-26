@@ -1,5 +1,4 @@
-/// Main thread iteration part, bounded like its profiler scope: events down the layers, flow, console answers, layer
-/// update and draw. The event wait is not a part and is excluded from the iteration time.
+/// Part of a main thread iteration, with the same bounds as its profiler scope. The event wait is not a part.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum GameMainPart {
   Events,
@@ -13,7 +12,7 @@ impl GameMainPart {
   /// Every part in iteration order.
   pub const ALL: [Self; 5] = [Self::Events, Self::Flow, Self::Console, Self::LayersUpdate, Self::Draw];
 
-  /// Returns the readout name, the profiler scope name without the thread.
+  /// Returns the name in the readout, which is the profiler scope's without the thread.
   pub const fn get_name(self) -> &'static str {
     match self {
       Self::Events => "events",

@@ -18,12 +18,10 @@ use crate::patrol::patrol_route_type::PatrolRouteType;
 use crate::patrol::patrol_routes::PatrolRoutes;
 use crate::tests::fixtures::{LEVEL, World, create, ground_vertex, patrols};
 
-/// Returns test patrol `name`.
 fn patrol(patrols: &GamePatrols, name: &str) -> GamePatrol {
   patrols.get(name).expect("a test patrol").clone()
 }
 
-/// Creates a route along `patrol` at `point`, come from `previous`.
 fn route(point: u32, previous: Option<u32>, route_type: PatrolRouteType) -> PatrolRoute {
   PatrolRoute {
     patrol: Arc::from("test"),
@@ -34,7 +32,6 @@ fn route(point: u32, previous: Option<u32>, route_type: PatrolRouteType) -> Patr
   }
 }
 
-/// Creates the goal of walking through a patrol point at `position` at `speed`.
 fn goal(position: Vec3, speed: f32) -> MoveGoal {
   MoveGoal {
     position,
@@ -45,7 +42,6 @@ fn goal(position: Vec3, speed: f32) -> MoveGoal {
   }
 }
 
-/// Draws the next point of `route` on `patrol` for object `entity` at `tick` under `seed`.
 fn draw(patrol: &GamePatrol, route: &PatrolRoute, seed: u64, entity: u64, tick: u64) -> Option<u32> {
   PatrolRoutes::pick_next(
     patrol,
@@ -62,7 +58,6 @@ fn draw(patrol: &GamePatrol, route: &PatrolRoute, seed: u64, entity: u64, tick: 
   )
 }
 
-/// Steps `world` until `done` holds, failing after a minute of game.
 fn step_until(world: &mut World, done: impl Fn(&World) -> bool) {
   for _ in 0..6_000 {
     if done(world) {
@@ -130,7 +125,6 @@ fn walks_on_to_the_next_point_once_within_ten_centimetres_of_one() {
     world.stores.routes.get(dog).map(|route| route.point) == Some(1)
   });
 
-  // Reached, the dog stood within the radius of the point it walked to, and walks on round the loop.
   assert!(world.get_position(dog).distance(Vec3::ZERO) <= MoveGoal::ACCEPTANCE_RADIUS);
   assert_eq!(world.stores.routes.get(dog).map(|route| route.previous), Some(Some(0)));
   assert_eq!(world.find_goal(dog), Some(goal(Vec3::new(10.0, 0.0, 0.0), 1.45)));
@@ -141,11 +135,11 @@ fn walks_on_to_the_next_point_once_within_ten_centimetres_of_one() {
 
   assert!(world.get_position(dog).distance(Vec3::new(10.0, 0.0, 0.0)) <= MoveGoal::ACCEPTANCE_RADIUS);
 
-  // Half way to the next point, placed 2 m over the ground it walks on.
+  // Half way to the next point, placed 2 m over the ground.
   step_until(&mut world, |world| world.get_position(dog).z >= 5.0);
 
   assert!(world.get_position(dog).y.abs() < 1e-4, "{}", world.get_position(dog));
-  // Turned from facing +x to its travel up the side, which runs along +z from within 10 cm of the corner.
+  // The travel runs along +z from within 10 cm of the corner.
   assert!(
     (world.objects.get_place(dog).expect("a place").direction.y - ObjectPlace::get_facing(Vec3::Z).y).abs() < 0.02,
     "facing its travel"
@@ -195,7 +189,6 @@ fn turns_back_at_a_dead_end_under_continue_and_ends_there_under_stop() {
   );
   assert_eq!(draw(&line, &route(2, Some(1), PatrolRouteType::Stop), 7, 3, 7), None);
 
-  // Walked: from the far end to the near end and back under continue; ended at the near end under stop.
   let mut world: World = World::new();
 
   world.move_player(Vec3::new(20.0, 0.0, 10.0));
@@ -227,7 +220,6 @@ fn turns_back_at_a_dead_end_under_continue_and_ends_there_under_stop() {
   );
 }
 
-/// Only a point where the walk ends is braked at.
 #[test]
 fn stops_only_at_a_point_no_other_follows() {
   let mut world: World = World::new();
@@ -321,7 +313,6 @@ fn drops_every_layers_rows_of_a_creature_taken_offline_or_released() {
   );
 }
 
-/// Lists the objects with a row in `table`, in id order.
 fn list<T>(table: &Store<T, Online>) -> Vec<ObjectId> {
   table.iter().map(|(id, _)| id).collect()
 }
@@ -351,7 +342,6 @@ fn replaces_a_follow_with_a_new_one_starting_again_from_the_nearest_point() {
   );
 }
 
-/// A walk's result is never read by another: a follow started at the point the last one failed on waits for its own.
 #[test]
 fn starts_a_follow_anew_after_one_that_failed_at_the_same_point() {
   let mut world: World = World::new();
@@ -380,7 +370,6 @@ fn starts_a_follow_anew_after_one_that_failed_at_the_same_point() {
   assert!(world.stores.routes.contains(dog), "walking on");
 }
 
-/// A follower a stronger source moves keeps its route where it stood, and walks on from there once let go.
 #[test]
 fn walks_on_from_a_point_the_player_stands_on() {
   let mut world: World = World::new();

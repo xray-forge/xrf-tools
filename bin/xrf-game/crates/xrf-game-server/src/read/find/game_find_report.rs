@@ -2,23 +2,22 @@ use serde::Serialize;
 
 use crate::read::find::game_find_row::GameFindRow;
 
-/// Find read result written to agents as is: search text, actor graph level, rows (actor-level nearest first, then by
-/// id) and further matches.
+/// Result of a find read, returned to agents as is.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameFindReport {
-  /// Search text as asked.
+  /// Text searched for.
   pub(crate) text: String,
-  /// Actor graph level; null without one or without an actor record.
+  /// Graph level of the actor; null when it is on none or has no record.
   pub(crate) actor_level: Option<u8>,
-  /// Found objects, at most as many as asked.
+  /// Found objects: those on the actor's level nearest first, then the rest by id.
   pub(crate) rows: Vec<GameFindRow>,
-  /// Further matches beyond the rows.
+  /// Number of matches not listed.
   pub(crate) more_matched: usize,
 }
 
 impl GameFindReport {
-  /// Describes one row per line, then further matches, or that none matched.
+  /// Describes one row per line, then the number of further matches.
   pub(crate) fn describe(&self) -> Vec<String> {
     if self.rows.is_empty() && self.more_matched == 0 {
       return vec![format!(

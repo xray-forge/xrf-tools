@@ -5,22 +5,23 @@ use crate::event::movement_step::MovementStep;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::walk_pace::WalkPace;
 
-/// Ground distance walked since the last footstep, emitting a step every stride of the current pace. Counted every
-/// tick, so no step is lost or doubled. X-Ray times steps by the leg animation (`CStepManager`); without actor
-/// animations the pace stride stands in.
+/// Ground distance walked since the last footstep, counted every tick, which emits a step per stride of the current
+/// pace.
+///
+/// X-Ray times steps by the leg animation (`CStepManager`), which the actor lacks here.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct WalkStrides {
   /// Feet on the ground at the last tick; `None` in the air or flying.
   feet: Option<Vec3>,
-  /// Ground distance since the last step.
+  /// Metres along the ground since the last step.
   walked: f32,
 }
 
 impl WalkStrides {
-  /// Speed below which the feet count as standing, so physics settling makes no step.
+  /// Speed in m/s below which the feet count as standing, so physics settling makes no step.
   const STANDING_SPEED: f32 = 0.2;
 
-  /// Returns the step `footing` completes, if any; `None` while flying, airborne or standing.
+  /// Returns the step `footing` completes, if any; flying, airborne or standing feet complete none.
   pub fn take(&mut self, footing: Option<&MovementFooting>) -> Option<MovementStep> {
     let Some(footing) = footing else {
       *self = Self::default();
@@ -57,7 +58,7 @@ impl WalkStrides {
     })
   }
 
-  /// Returns the stride length at `pace`.
+  /// Returns the stride length at `pace` in metres.
   pub const fn get_stride(pace: WalkPace) -> f32 {
     match pace {
       WalkPace::Walk => 0.65,

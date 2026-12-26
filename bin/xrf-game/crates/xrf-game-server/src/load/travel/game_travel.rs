@@ -20,36 +20,35 @@ use crate::load::travel::game_travel_reader::GameTravelReader;
 use crate::load::travel::game_travel_request::GameTravelRequest;
 use crate::session::game_level_loader::GameLevelLoader;
 
-/// Level change of the running game: reads the level on its own thread ([`GameTravelReader`]) while the loop stands, or
-/// plays on for a seamless one. The level read is handed to the loop, which enters it at a stepped tick, or a seamless
-/// change's at its next, whatever holds it. Dropped early, its reads finish alone and their results are discarded.
+/// Level change of the running game, read on its own thread by [`GameTravelReader`]. The loop is held and enters the
+/// level at a stepped tick; in a seamless change it plays on and enters at its next tick, even under a hold. Dropped
+/// early, its reads finish and their results are discarded.
 pub(crate) struct GameTravel<P: GameLoadParts> {
-  /// The loading picture's reading; `None` once it answered or for a seamless change, which shows no loading view.
+  /// Read of the loading picture; `None` once it answered, and for a seamless change, which shows no loading view.
   picture: Option<GameLoadTask<Option<P::Picture>>>,
-  /// What the change waits for before it reads the level; `None` once it reads it, at once where nothing preloads it.
+  /// Preload the change waits for; `None` when there is none or it ended.
   waiting: Option<GameTravelWait<P>>,
-  /// The level's reading; `None` while it waits to start and once it answered.
+  /// Read of the level; `None` before it starts and once it answered.
   reading: Option<GameLoadTask<XrfResult<GameTravelLevel<P>>>>,
-  /// A seamless change's level read and told `Entering`, sent to the loop at the next advance, so a view covers before
-  /// the loop stands the player on it; `None` otherwise.
+  /// Level of a seamless change, sent to the loop at the next advance, after the view has covered on the `Entering`
+  /// notice.
   entering: Option<Box<GameTravelLevel<P>>>,
-  /// Level read and waiting on the loop; `None` until read.
+  /// Level sent to the loop; `None` until it is read.
   arrival: Option<GameArrival<P>>,
-  /// Whether the loop is left as it is while the level reads, playing or held by a person, and enters it at its next
-  /// tick rather than one stepped.
+  /// Whether the loop is left running or held as it is during the read, and enters the level at its next tick instead
+  /// of a stepped one.
   is_seamless: bool,
 }
 
-/// The preload of a change's level, still reading as the change began, and what reads the level once it ends, then
-/// finding it open rather than reading it a second time.
+/// Preload a change waits for, with the reader that starts once it ends and then finds the level open.
 struct GameTravelWait<P: GameLoadParts> {
   preload: GamePreload<P>,
   reader: GameTravelReader<P>,
 }
 
 impl<P: GameLoadParts> GameTravel<P> {
-  /// Starts reading the level `request` asks for as a load of `workers`, or has it wait for its preload, hurried;
-  /// reports to `progress` and wakes the runner through `waker` for each message.
+  /// Starts reading the level of `request` on `workers`, or raises the priority of its preload and waits for it.
+  /// Reports to `progress` and wakes `waker` for each message.
   pub(crate) fn start(
     request: GameTravelRequest<P>,
     workers: &LoadWorkers,
@@ -99,7 +98,7 @@ impl<P: GameLoadParts> GameTravel<P> {
     }
   }
 
-  /// Returns the kind of load the change is.
+  /// Returns the kind of load of the change.
   pub(crate) fn get_kind(&self) -> GameLoadKind {
     match self.is_seamless {
       true => GameLoadKind::SeamlessTravel,
@@ -115,11 +114,11 @@ impl<P: GameLoadParts> GameTravel<P> {
       .is_some_and(|waiting| waiting.preload.get_name() == name)
   }
 
-  /// Follows the change in `simulation`, telling its news in `notices`: the loading picture, what its preload read, then
-  /// the level read, handed to the loop to enter, a seamless change's one advance after telling it `Entering`, and once
-  /// the loop took it, the level entered, which becomes the game's. Returns `None` while the change runs, else whether
-  /// the level was entered or why not. A level a replay waits for that does not read faults its loop, as the replay
-  /// cannot follow its recording without it.
+  /// Advances the change in `simulation` and adds its news to `notices`. Returns `None` while it runs, else whether the
+  /// level was entered.
+  ///
+  /// A read level is sent to the loop, in a seamless change one advance after the `Entering` notice. A level a replay
+  /// waits for faults the loop when it does not read, as the replay cannot go on without it.
   pub(crate) fn advance(
     &mut self,
     simulation: &mut GameSimulation,
@@ -134,7 +133,7 @@ impl<P: GameLoadParts> GameTravel<P> {
 
     self.follow_picture(notices);
 
-    // A preload that did not read ends the wait too: the change reads the level itself, and tells why it cannot.
+    // A failed preload ends the wait too: the change then reads the level itself and reports the failure.
     if let Some(GameTravelWait { reader, .. }) = self.waiting.take_if(|waiting| waiting.preload.advance(notices)) {
       self.reading = Some(reader.start());
     }
@@ -183,7 +182,7 @@ impl<P: GameLoadParts> GameTravel<P> {
     Some(Ok(()))
   }
 
-  /// Tells the loading picture in `notices` once read, where the level has one.
+  /// Adds the loading picture to `notices` once read, if the level has one.
   fn follow_picture(&mut self, notices: &mut Vec<GameServerNotice<P>>) {
     if let Some(picture) = self
       .picture
@@ -195,7 +194,7 @@ impl<P: GameLoadParts> GameTravel<P> {
     }
   }
 
-  /// Takes the level once read, or why it was not; `None` while it reads.
+  /// Takes the level or its error once read; `None` while it reads.
   fn take_level(&mut self) -> Option<XrfResult<GameTravelLevel<P>>> {
     let level: XrfResult<GameTravelLevel<P>> = self
       .reading
@@ -208,13 +207,12 @@ impl<P: GameLoadParts> GameTravel<P> {
     Some(level)
   }
 
-  /// Hands `level`'s simulated part to `game_loop`, supplied to a replay that waits for it or else sent, and steps the
-  /// one tick that takes it under the hold; a seamless change holds nothing of its own, so its level is sent past the
-  /// holds a menu or a developer's pause may have taken.
+  /// Sends `level`'s simulated part to `game_loop` and returns the pending arrival. A seamless change sends it past any
+  /// hold. Any other change steps the one tick that takes it, and supplies it to the loop when a replay waits for it.
   ///
   /// # Errors
   ///
-  /// Returns why the loop refused the level.
+  /// Returns an error when the loop refuses the level.
   fn send_arrival(
     game_loop: &GameLoop<GameState>,
     level: GameTravelLevel<P>,
@@ -222,8 +220,8 @@ impl<P: GameLoadParts> GameTravel<P> {
   ) -> Result<GameArrival<P>, LoopError> {
     let GameTravelLevel { entry, entered } = level;
     let command: GameCommand = GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(entry)));
-    // A replay's waiting loop cannot run the step before it has the command, so the step is asked first and replaces a
-    // developer's, which would run on once supplied. A live loop would run it at once, without the command.
+    // A replay's waiting loop cannot step before it has the command, so the step is requested first. It also replaces a
+    // developer's step, which would otherwise run on. A live loop would step at once, without the command.
     let answer: Receiver<LoopAnswer<GameError>> = if game_loop.is_replaying() {
       drop(game_loop.step(GamePauseReason::LOAD, 1));
       game_loop.supply(command)

@@ -1,6 +1,5 @@
-//! The tools' halves of the game's overlay, lent to it through `GameOverlayTools`: the console's
-//! (`GameConsoleOverlay`: the drawer and the tools' keys), every run's, and in a development run the developer tools'
-//! (`GameToolsOverlay`), which adds the readouts, the open panels, the menu bar and the tools' drawings over it.
+//! Tools' halves of the game's overlay (`GameOverlayTools`): the console in every run, and the developer tools over it
+//! in a development run.
 
 pub(crate) mod game_console_overlay;
 pub(crate) mod game_tools_content;

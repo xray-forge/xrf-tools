@@ -1,6 +1,4 @@
-//! A recording's line form: every command form a line holds reads back as written, the fields a header names and the
-//! values a digest holds of them read, and a line of another form, with a field no line has, or a header naming no
-//! rules is refused at its line number.
+//! Lines of a recording: every command form reads back as written, and invalid lines are refused by number.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -21,23 +19,19 @@ use crate::session::record::game_recorded_level::{GameRecordedCommand, GameRecor
 use crate::session::record::game_recording_line::GameRecordingLine;
 use crate::session::record::game_replay::GameReplay;
 
-/// The header line every file of these tests begins with.
 const HEADER: &str = concat!(
   r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"#,
   r#""rules":{"difficulty":"stalker"},"mode":"walk","tick_rate":100}"#
 );
 
-/// Returns a command line of `command` at tick 5.
 fn line(command: GameRecordedCommand) -> GameRecordingLine {
   GameRecordingLine::Command { tick: 5, command }
 }
 
-/// Returns the command telling creature 982 `control`.
 fn control(control: GameControl) -> GameRecordedCommand {
   GameCommand::Control(GameControlCommand { creature: 982, control })
 }
 
-/// Returns every form a command line takes: each control, an inventory change of every kind, and each world command.
 fn forms() -> Vec<GameRecordedCommand> {
   let inventory: Vec<InventoryCommand> = vec![
     InventoryCommand::Take { item: 7 },
@@ -142,12 +136,10 @@ fn forms() -> Vec<GameRecordedCommand> {
     .collect()
 }
 
-/// Writes `lines` to a recording file unique to the test and run, returning its path.
 fn write_recording(name: &str, lines: &[&str]) -> PathBuf {
   GeneratedResources::write(&format!("game/lines/{name}.jsonl"), lines.join("\n")).expect("the recording is written")
 }
 
-/// Returns why reading the recording of `lines` failed.
 fn read_refusal(name: &str, lines: &[&str]) -> String {
   let file: PathBuf = write_recording(name, lines);
   let refusal: String = GameReplay::read(&file)
@@ -169,7 +161,6 @@ fn every_command_form_round_trips_through_a_line() {
     assert_eq!(read, line(form), "{written}");
   }
 
-  // The family, then the creature or the world change: the form converted recordings take.
   assert_eq!(
     serde_json::to_string(&line(control(GameControl::Inventory(InventoryCommand::Take {
       item: 7
@@ -256,7 +247,7 @@ fn refuses_a_line_with_a_field_no_line_has() {
     assert!(serde_json::from_str::<GameRecordingLine>(line).is_err(), "{line}");
   }
 
-  // The same lines without the field read.
+  // The same lines without the unknown field are valid.
   for line in [
     HEADER,
     r#"{"kind":"digest","tick":100,"digest":"a95ed3f485ad1aa4"}"#,
@@ -273,8 +264,6 @@ fn refuses_a_line_with_a_field_no_line_has() {
   assert!(refusal.contains("line 2 of the recording"), "{refusal}");
 }
 
-/// A header naming no rules is refused at its line, naming the field, as is one naming a difficulty the game has no
-/// rule of; the same header naming them reads.
 #[test]
 fn refuses_a_header_without_rules_at_its_line() {
   for (name, header, why) in [
@@ -309,7 +298,7 @@ fn reads_the_fields_a_header_names_and_refuses_a_digest_holding_another_count_of
     r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"#,
     r#""rules":{"difficulty":"stalker"},"mode":"walk","tick_rate":100,"fields":["tick","level.entered"]}"#
   );
-  // Two 32-bit values, 1 and 2, as little-endian bytes in URL-safe Base64.
+  // The values 1 and 2 as little-endian 32-bit words in URL-safe Base64.
   let valued: &str = r#"{"kind":"digest","tick":100,"digest":"a95ed3f485ad1aa4","fields":"AQAAAAIAAAA"}"#;
   let file: PathBuf = write_recording("fields", &[named, valued]);
   let replay: GameReplay = GameReplay::read(&file).expect("the recording reads");
@@ -333,7 +322,7 @@ fn reads_the_fields_a_header_names_and_refuses_a_digest_holding_another_count_of
     "AQAAAAIAAAA"
   );
 
-  // A digest of one value, or of none, where the header names two; and values not whole words.
+  // The header names two fields; these digests hold one value, none, or a partial word.
   for (name, digest) in [
     (
       "one",

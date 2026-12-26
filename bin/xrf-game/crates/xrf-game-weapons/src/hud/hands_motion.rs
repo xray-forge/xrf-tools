@@ -1,13 +1,12 @@
-/// One motion of the first-person hands as weapon timing reads it: its length, rate, whether it holds at its end, and
-/// the marks it passes.
+/// Timing of one motion of the first-person hands.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HandsMotion {
-  /// Seconds at the sample rate, `CMotion::GetLength`.
+  /// Length at the sample rate, in seconds, as X-Ray's `CMotion::GetLength`.
   pub length: f32,
-  /// The rate its definition plays it at, `CMotionDef::Dequantize(speed)`.
+  /// Playback rate from the motion's definition, `CMotionDef::Dequantize(speed)`.
   pub speed: f32,
-  /// Whether it holds its last key (`esmStopAtEnd`): only such a motion ends a weapon state.
+  /// Whether the motion holds its last key (`esmStopAtEnd`). Only such a motion ends a weapon state.
   pub is_stopped_at_end: bool,
-  /// Each interval of its marks by name and the second it opens at, in the order the definition lists them.
+  /// Name and opening second of each mark interval, in the order of the definition.
   pub marks: Vec<(String, f32)>,
 }

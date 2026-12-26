@@ -4,7 +4,7 @@ use xrf_game_server::{GameCreatureFallsRead, GameCreatureFallsReport};
 
 use crate::devtools::game_creature_list::GameCreatureList;
 
-/// The creatures off their feet or worn down by hits, as the creature falls panel lists them.
+/// Creatures off their feet or worn down by hits, for the creature falls panel.
 pub(crate) struct GameFallList;
 
 impl GameCreatureList for GameFallList {

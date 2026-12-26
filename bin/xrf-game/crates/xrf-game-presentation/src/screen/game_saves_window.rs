@@ -11,24 +11,25 @@ use xrf_game_ui::{UiSaves, UiSavesAction, UiSavesRow};
 use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::save::game_save_entry::GameSaveEntry;
 
-/// Game side of the saves window the main menu opens: lists the saves off the main thread as it opens and again
-/// whenever a save was written or deleted since, leases the thumbnails of the saves listed for as long as they are, and
-/// turns its clicks into console lines every run holds (`create_release_line`).
+/// Game side of the main menu's saves window.
+///
+/// It lists the saves off the main thread when it opens and after every change of them, leases their thumbnails, and
+/// turns clicks into console lines every run accepts.
 #[derive(Debug, Default)]
 pub(crate) struct GameSavesWindow {
   saves: UiSaves,
-  /// The listing on its way.
+  /// Pending listing.
   listing: Option<Receiver<GameSavesListed<GameSaveEntry>>>,
-  /// The saves' revision the last listing asked was taken at.
+  /// Revision of the saves at the last listing requested.
   listed: Option<u64>,
-  /// The thumbnails of the saves listed, let go with the window or the next listing.
+  /// Leased thumbnails of the listed saves.
   thumbnails: Vec<OverlayImageLease>,
 }
 
 impl GameSavesWindow {
-  /// Fills the window for a build: takes a listing that came, its thumbnails leased from `images`, asks another of
-  /// `saves` when they changed since the last was asked and none is on its way, and offers saving while `can_save`;
-  /// with no saves, it says the run keeps none, as a listing's failure shows.
+  /// Fills the window for a build: takes a finished listing and requests another when `saves` changed.
+  ///
+  /// It offers saving when `can_save`. Without `saves` it shows that the run keeps none.
   pub(crate) fn fill(&mut self, saves: Option<&GameServerSaves>, can_save: bool, images: &OverlayImages) {
     let Some(saves) = saves else {
       self.saves.set_notice(Some(String::from(GameServerLine::NO_SAVES)));
@@ -69,14 +70,14 @@ impl GameSavesWindow {
     self.saves.set_can_save(can_save);
   }
 
-  /// Lends the window to the layer build.
+  /// Returns the window for the overlay build.
   pub(crate) fn lend(&mut self) -> &mut UiSaves {
     &mut self.saves
   }
 
-  /// Takes what was clicked since the last take as console lines, and whether the window closes: Back closes it, and a
-  /// load does too, closing the menu after it when a game is played, `is_over_game`, as a load in X-Ray leaves its
-  /// menu.
+  /// Takes the clicks since the last call as console lines, and whether the window closes.
+  ///
+  /// Back and a load close it. A load over a game (`is_over_game`) also closes the menu, as in X-Ray.
   pub(crate) fn take_asked(&mut self, is_over_game: bool) -> (Vec<String>, bool) {
     let mut lines: Vec<String> = Vec::new();
     let mut is_closed: bool = false;
@@ -115,8 +116,7 @@ impl GameSavesWindow {
     (lines, is_closed)
   }
 
-  /// Adds `line`, a declared command's built line, to `lines`; one refused, as a name past a console line's length
-  /// is, is logged and left out.
+  /// Adds `line` to `lines`. A refused line, such as one with a name too long for the console, is logged and left out.
   fn push_line(lines: &mut Vec<String>, line: Result<String, CommandRefusal>) {
     match line {
       Ok(line) => lines.push(line),
@@ -124,8 +124,7 @@ impl GameSavesWindow {
     }
   }
 
-  /// Shows a listing's saves, each thumbnail leased from `images` in place of the last listing's, or why it failed over
-  /// the rows kept.
+  /// Shows a finished listing with thumbnails leased from `images`, or its failure above the previous rows.
   fn show(&mut self, listed: GameSavesListed<GameSaveEntry>, images: &OverlayImages) {
     match listed {
       Ok(entries) => {
@@ -158,7 +157,7 @@ impl GameSavesWindow {
 
         self.saves.set_rows(rows);
         self.saves.set_notice(None);
-        // The last listing's thumbnails are let go only now, no row showing them any longer.
+        // The previous thumbnails are released only now that no row shows them.
         self.thumbnails = thumbnails;
       }
       Err(reason) => self.saves.set_notice(Some(reason)),

@@ -8,42 +8,42 @@ use crate::session::record::game_recorded_digest::GameRecordedDigest;
 use crate::session::record::game_replay_parted_field::GameReplayPartedField;
 use crate::session::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 
-/// Replay check against the recording: at each tick with a recorded digest the state digest is compared, part by part,
-/// as a load the recording took starts the next part's ticks over. The first mismatch is logged with its tick and the
-/// fields that moved, by the values the recording keeps of the fields its header names. From there on only the fields
-/// are compared, so the verdict at the end names every field that moved and since when, the cause before what it
-/// spread to. The verdict is logged, and handed to whoever shares it (`share_verdict`). Both are errors, or information
-/// for a replay recorded again, whose digests are expected to have moved.
+/// Check of a replay against the digests of its recording, part by part, as a load starts another range of ticks.
+///
+/// The first mismatch is logged with its tick and the fields that differ. After it only the fields are compared, so the
+/// verdict names every field that differed and since when, the cause before its effects. Mismatches and the verdict are
+/// logged as errors, or as information for a replay recorded again.
 pub(crate) struct GameReplayCheck {
-  /// Recorded digests by tick of each part not yet left, the one replaying first.
+  /// Recorded digests by tick of each part, from the one replaying on.
   parts: VecDeque<BTreeMap<u64, GameRecordedDigest>>,
-  /// The fields the recording names, whose values each digest holds in this order; none in an older recording.
+  /// Fields named by the recording, in the order each digest holds their values; empty in a recording that names no
+  /// fields.
   fields: Vec<String>,
-  /// End tick of the recording, in its last part.
+  /// End tick of the recording, counted in its last part.
   end: u64,
-  /// Digests the recording holds up to its end.
+  /// Number of digests in the recording up to its end.
   recorded: usize,
   matched: usize,
   /// Tick of the first mismatched digest.
   parted_at: Option<u64>,
-  /// Each field the state parted in at any digest since `parted_at`, in the order they parted.
+  /// Fields that differed at any digest since `parted_at`, in the order they first did.
   parted_fields: Vec<GameReplayPartedField>,
-  /// Whether the replay is recorded again, where a parting is information.
+  /// Whether the replay is recorded again, so mismatches are logged as information.
   is_recorded_again: bool,
   /// Verdict, set once at the end.
   verdict: GameReplayVerdictSlot,
 }
 
 impl GameReplayCheck {
-  /// Creates a check of a replay with no load, up to tick `end`, against `digests` by tick, which hold the values of
+  /// Creates the check of a replay without loads, up to tick `end`. `digests` are by tick and hold the values of
   /// `fields`.
   #[cfg(test)]
   pub(crate) fn new(digests: BTreeMap<u64, GameRecordedDigest>, end: u64, fields: Vec<String>) -> Self {
     Self::of_parts(vec![digests], end, fields)
   }
 
-  /// Creates a check of a replay up to tick `end` of its last part against each part's digests by tick, which hold the
-  /// values of `fields`.
+  /// Creates the check of a replay up to tick `end` of its last part. `parts` holds the digests of each part by tick,
+  /// with the values of `fields`.
   pub(crate) fn of_parts(parts: Vec<BTreeMap<u64, GameRecordedDigest>>, end: u64, fields: Vec<String>) -> Self {
     let last: usize = parts.len().saturating_sub(1);
     let recorded: usize = parts
@@ -71,7 +71,7 @@ impl GameReplayCheck {
     }
   }
 
-  /// Checks a replay recorded again, logging a parting as information.
+  /// Marks the replay as recorded again, so mismatches are logged as information.
   pub(crate) fn recorded_again(self) -> Self {
     Self {
       is_recorded_again: true,
@@ -79,12 +79,12 @@ impl GameReplayCheck {
     }
   }
 
-  /// Returns the verdict this check sets once the replay reaches its end, for the main thread to read.
+  /// Returns the shared slot of the verdict, set at the replay's end.
   pub(crate) fn share_verdict(&self) -> GameReplayVerdictSlot {
     Arc::clone(&self.verdict)
   }
 
-  /// Returns how many digests matched so far.
+  /// Returns the number of digests that matched so far.
   #[cfg(test)]
   pub(crate) fn count_matched(&self) -> usize {
     self.matched
@@ -96,8 +96,7 @@ impl GameReplayCheck {
     self.parted_at
   }
 
-  /// Compares `state` at `tick` with the recording when it holds a digest for the tick: whole until the first mismatch,
-  /// by field from it on.
+  /// Compares `state` with the digest recorded at `tick`, if any: whole until the first mismatch, then by field.
   pub(crate) fn compare(&mut self, tick: u64, state: &GameState) {
     let Some(recorded) = self.parts.front().and_then(|digests| digests.get(&tick)) else {
       return;
@@ -135,7 +134,8 @@ impl GameReplayCheck {
     self.add_parted_fields(tick, parted);
   }
 
-  /// Returns the fields `state` at `tick` parts from `recorded` in, by path; none for a recording that names none.
+  /// Finds the fields in which `state` at `tick` differs from `recorded`, by path; empty for a recording that names no
+  /// fields.
   fn find_parted_fields(&self, recorded: &GameRecordedDigest, tick: u64, state: &GameState) -> Vec<String> {
     if self.fields.is_empty() {
       return Vec::new();
@@ -144,7 +144,7 @@ impl GameReplayCheck {
     recorded.find_parted_fields(&self.fields, &GameStateDigests::of(tick, state))
   }
 
-  /// Keeps those of `paths`, parted at `tick`, that had not parted before.
+  /// Adds the fields `paths` that differ at `tick` for the first time.
   fn add_parted_fields(&mut self, tick: u64, paths: Vec<String>) {
     for path in paths {
       if !self.parted_fields.iter().any(|field| field.path == path) {
@@ -153,7 +153,7 @@ impl GameReplayCheck {
     }
   }
 
-  /// Logs the verdict at the end and hands it over.
+  /// Logs the verdict and sets it in the shared slot.
   fn conclude(&self) {
     let verdict: GameReplayVerdict = GameReplayVerdict {
       end: self.end,
@@ -169,11 +169,11 @@ impl GameReplayCheck {
     };
 
     log::log!(level, "{verdict}");
-    // Set once: the end tick is stepped once.
+    // Never fails, as the end tick is stepped once.
     let _ = self.verdict.set(verdict);
   }
 
-  /// Returns the level a parting is logged at: an error, or information for a replay recorded again.
+  /// Returns the log level of a mismatch: an error, or information for a replay recorded again.
   fn get_parting_level(&self) -> log::Level {
     if self.is_recorded_again {
       log::Level::Info
@@ -190,8 +190,8 @@ impl LoopObserver<GameState> for GameReplayCheck {
     let tick: u64 = stepper.get_time().tick;
     let is_last: bool = self.parts.len() <= 1;
 
-    // Concluded, the replay is over: live play after it, a load back to the recording's ticks included, is the
-    // player's own.
+    // The replay is over once concluded. Live play after it is not checked, even when a load returns to the recording's
+    // ticks.
     if self.verdict.get().is_some() || (is_last && tick > self.end) {
       return;
     }
@@ -204,7 +204,7 @@ impl LoopObserver<GameState> for GameReplayCheck {
   }
 
   fn on_restore(&mut self, _from: u64, _stepper: &LoopStepper<GameState>) {
-    // The load starts the next part's ticks; the last part's digests stay for a live load after the replay's end.
+    // A load starts the next part. The last part's digests stay, as a live load may follow the replay's end.
     if self.parts.len() > 1 {
       self.parts.pop_front();
     }

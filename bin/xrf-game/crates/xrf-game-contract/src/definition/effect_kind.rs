@@ -1,6 +1,6 @@
 use xrf_game_definition::DefinitionKind;
 
-/// The kind of effect definitions, which items and whatever else puts effects on refer to.
+/// Kind of effect definitions, which items and other sources of effects refer to.
 #[derive(Clone, Copy, Debug)]
 pub struct EffectKind;
 

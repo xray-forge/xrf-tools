@@ -7,10 +7,12 @@ use crate::command_real_bounds::CommandRealBounds;
 use crate::command_real_end::CommandRealEnd;
 use crate::values::command_refusal::CommandRefusal;
 
-/// An argument's value read from JSON, as MCP and a script send it, and its JSON schema.
+/// JSON values of an argument, as MCP and scripts send them, and its JSON schema.
 impl CommandArgument {
-  /// `value` checked against its kind and bounds and held as its kind holds it (a real as a fraction, a whole as an
-  /// integer); a repeated argument's a list of such values.
+  /// Checks `value` against the kind and bounds and returns it as the kind holds it: a real as a fraction, a whole as
+  /// an integer.
+  ///
+  /// A repeated argument takes a list of such values.
   ///
   /// # Errors
   ///
@@ -31,7 +33,7 @@ impl CommandArgument {
       .map(Value::Array)
   }
 
-  /// Its property in a command's JSON schema, as the bridge writes its tools' (`type`, bounds, `description`).
+  /// Creates the argument's property in the command's JSON schema (`type`, bounds, `description`).
   pub fn create_schema(&self) -> Value {
     let mut schema: Map<String, Value> = match self.presence {
       CommandPresence::Repeated => Map::from_iter([
@@ -49,7 +51,7 @@ impl CommandArgument {
     Value::Object(schema)
   }
 
-  /// One value of `kind` in a schema.
+  /// Creates the schema of one value of `kind`.
   fn create_kind_schema(kind: &CommandKind) -> Value {
     match kind {
       CommandKind::Switch | CommandKind::Flag => json!({ "type": "boolean" }),
@@ -69,8 +71,8 @@ impl CommandArgument {
     }
   }
 
-  /// A real number within `bounds` in a schema, an open end as JSON Schema's exclusive one and an undeclared end, its
-  /// type's own, not named.
+  /// Creates the schema of a real number within `bounds`, with an open end as an exclusive bound and no key for an
+  /// undeclared one.
   fn create_real_schema(bounds: &CommandRealBounds) -> Value {
     let mut schema: Map<String, Value> = Map::from_iter([(String::from("type"), Value::from("number"))]);
 
@@ -80,7 +82,7 @@ impl CommandArgument {
     Value::Object(schema)
   }
 
-  /// Names a declared `end` in `schema`, by `closed` where it is taken itself, else by `open`.
+  /// Writes a declared `end` to `schema` under the key `closed` or `open`.
   fn insert_real_end(schema: &mut Map<String, Value>, end: CommandRealEnd, closed: &str, open: &str) {
     match end {
       CommandRealEnd::Closed(value) => {
@@ -93,7 +95,7 @@ impl CommandArgument {
     }
   }
 
-  /// One value checked against its kind.
+  /// Checks one value against the kind.
   fn check_json_item(&self, value: &Value) -> Result<Value, CommandRefusal> {
     let refuse = |expected: &'static str| self.refuse_kind(expected, Self::format_given(value));
 
@@ -107,7 +109,7 @@ impl CommandArgument {
       CommandKind::Whole { min, max } => {
         let whole: i64 = match (value.as_i64(), value.as_f64()) {
           (Some(whole), _) => whole,
-          // A fraction with nothing past its point, as a script's numbers are, within what a whole number holds.
+          // A script may send a whole number as a fraction with nothing after its point.
           (None, Some(number)) if number.fract() == 0.0 && number.abs() < 2f64.powi(63) => number as i64,
           (None, Some(number)) if number.fract() == 0.0 => {
             return Err(self.refuse_whole_bounds(Self::format_given(value), *min, *max));
@@ -145,7 +147,7 @@ impl CommandArgument {
     }
   }
 
-  /// A given JSON value as a refusal names it: a string as written, anything else as its JSON.
+  /// Formats a JSON value for a refusal: a string without quotes, anything else as JSON.
   fn format_given(value: &Value) -> String {
     match value {
       Value::String(text) => text.clone(),

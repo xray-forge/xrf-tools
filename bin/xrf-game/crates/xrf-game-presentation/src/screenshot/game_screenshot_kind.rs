@@ -1,23 +1,21 @@
 use serde::{Deserialize, Serialize};
 
-/// Screenshot content: the world alone, redrawn by the renderer screenshot without overlays, outline or the egui
-/// overlay, or the frame the window presents, with the overlay and tool drawing. `screenshot` takes it by the name
-/// serde reads it by, [`Self::get_name`]'s.
+/// Content of a screenshot. Its serde name, which `screenshot` takes, equals [`Self::get_name`].
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GameScreenshotKind {
-  /// World alone, as a player keeps it.
+  /// World alone, drawn again by the renderer without overlays, outline or the egui overlay.
   #[default]
   Clean,
-  /// Presented window frame, developer tools included.
+  /// Frame the window presents, with the overlay and the developer tools.
   Tools,
 }
 
 impl GameScreenshotKind {
-  /// Every kind, as the console lists them.
+  /// Every kind, in console order.
   pub const ALL: [Self; 2] = [Self::Clean, Self::Tools];
 
-  /// Returns the name console `screenshot` takes and the metadata writes.
+  /// Returns the name `screenshot` takes and the metadata holds.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::Clean => "clean",
@@ -25,7 +23,7 @@ impl GameScreenshotKind {
     }
   }
 
-  /// Returns the content description for completion hints.
+  /// Returns the description for completion hints.
   pub(crate) fn describe(self) -> &'static str {
     match self {
       Self::Clean => "the world alone",
@@ -33,8 +31,7 @@ impl GameScreenshotKind {
     }
   }
 
-  /// Returns the kind the screenshot key takes: `Tools` while tools mode shows them (`is_tools`), else `Clean`, the
-  /// only kind a release run's key takes, as it shows no tools.
+  /// Returns the kind the screenshot key takes: `Tools` in tools mode (`is_tools`), else `Clean`.
   pub(crate) fn of_key(is_tools: bool) -> Self {
     if is_tools { Self::Tools } else { Self::Clean }
   }

@@ -6,9 +6,9 @@ use crate::events::alife_event::AlifeEvent;
 use crate::hooks::alife_hooks::AlifeHooks;
 use crate::settings::alife_settings::AlifeSettings;
 
-/// What an A-Life step reads and writes: the game's `[alife]` settings, the world's A-Life state, the object registry
-/// it switches, its hooks, the actor's graph level (`None` off the graph), the actor's engine-space position, and the
-/// event destination.
+/// Input and output of an A-Life step.
+///
+/// `level` is the actor's graph level, `None` off the graph, and `actor` its position in engine space.
 pub struct AlifeContext<'a> {
   pub settings: &'a AlifeSettings,
   pub state: &'a mut AlifeState,

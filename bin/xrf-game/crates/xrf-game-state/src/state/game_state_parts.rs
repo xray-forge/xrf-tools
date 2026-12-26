@@ -11,25 +11,24 @@ use crate::state::game_rules::GameRules;
 use crate::state::level::game_level_map::GameLevelMap;
 use crate::state::level::game_level_visuals::GameLevelVisuals;
 
-/// What a new game's state is built from beside its start: the seed its draws are keyed by, the rules it is played by,
-/// where the player stands and how it moves, the run's configs and materials, its sounds, the level's visuals, physics
-/// and map, and the pool bodies, shells and sounds are read on.
+/// Inputs of a new game's state besides its start.
 pub struct GameStateParts<'a> {
   pub seed: u64,
   pub rules: GameRules,
-  /// The player's eye, at the level's start camera.
+  /// Eye of the player, at the level's start camera.
   pub camera: MovementCamera,
-  /// How the player moves, as the request asks.
+  /// Movement mode of the player, from the request.
   pub mode: MovementMode,
-  /// The run's configs, which the state keeps for what play reads of them.
+  /// Configs of the run, kept by the state for reads in play.
   pub configs: Arc<dyn ConfigSource>,
-  /// The run's game materials.
+  /// Game materials of the run.
   pub materials: &'a GameMtlFile,
-  /// Where it is read how far the run's sounds carry to creatures.
+  /// Source of the distances at which creatures hear sounds.
   pub sounds: Arc<dyn SoundRangeSource>,
-  /// The level's visuals, for the bodies, the props' shells and the hands' model.
+  /// Visuals of the level, for bodies, props' shells and the hands' model.
   pub visuals: GameLevelVisuals,
   pub physics: PhysicsWorld,
   pub map: GameLevelMap,
+  /// Pool that reads bodies, shells and sounds.
   pub pool: &'a Arc<ThreadPool>,
 }

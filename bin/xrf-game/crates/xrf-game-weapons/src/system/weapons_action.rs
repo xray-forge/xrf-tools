@@ -10,8 +10,8 @@ use crate::system::holder_context::HolderContext;
 use crate::system::weapons::Weapons;
 
 impl Weapons<'_> {
-  /// `CWeapon::Action` down the classes: a busy weapon takes neither trigger nor reload nor mode, save a shotgun's
-  /// trigger stopping its reload.
+  /// Applies `command`, as X-Ray's `CWeapon::Action` and its subclasses. A busy weapon ignores the trigger, reload and
+  /// fire mode, but the trigger still stops a shotgun's reload.
   pub(crate) fn act_on(&mut self, hand: &mut WeaponHand, command: WeaponCommand, context: &mut HolderContext<'_>) {
     let configs: &WeaponConfigs = self.share_configs();
     let Some(config) = configs.get(&hand.section) else {
@@ -44,8 +44,10 @@ impl Weapons<'_> {
     }
   }
 
-  /// The trigger pressed on a free weapon: a jammed one clicks, an empty one clicks when idle, a loaded one fires
-  /// unless it is drawing, putting away or reloading (`CWeapon::Action`, `CWeaponMagazined::FireStart`).
+  /// Applies a trigger press to a free weapon (`CWeapon::Action`, `CWeaponMagazined::FireStart`).
+  ///
+  /// A jammed weapon clicks, and an empty one clicks while idle. A loaded one fires unless it is being drawn, put away
+  /// or reloaded.
   fn press_trigger(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let is_misfired: bool = self.get_item_or_new(hand.item, config).is_misfired;
 
@@ -80,7 +82,7 @@ impl Weapons<'_> {
     self.switch_state(hand, WeaponState::Fire, context);
   }
 
-  /// `OnMagazineEmpty`: an idle weapon clicks empty.
+  /// Emits the click of an empty weapon while it is idle (`OnMagazineEmpty`).
   pub(crate) fn on_magazine_empty(&mut self, hand: &WeaponHand, context: &mut HolderContext<'_>) {
     if hand.state == WeaponState::Idle {
       let is_misfired: bool = self.is_misfired(hand.item);
@@ -89,8 +91,8 @@ impl Weapons<'_> {
     }
   }
 
-  /// `CWeaponShotgun::Action`: the trigger during a shell-by-shell reload adds one more cartridge and closes after the
-  /// motion playing.
+  /// Stops a shotgun's reload by the trigger: one more cartridge goes in, and the action closes after the current
+  /// motion (`CWeaponShotgun::Action`).
   fn stop_tri_state(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let is_adding: bool = matches!(
       hand.reload_stage,
@@ -103,8 +105,8 @@ impl Weapons<'_> {
     }
   }
 
-  /// `kWPN_ZOOM` held: raised to the sights while free, through the raise motion where the section has one, and
-  /// lowered on release through the lower motion.
+  /// Raises a free weapon to the sights while `kWPN_ZOOM` is held and lowers it on release, through the raise and lower
+  /// motions where the hud has them.
   fn aim(&mut self, hand: &mut WeaponHand, is_down: bool, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     if !config.is_zoom_enabled {
       return;
@@ -130,8 +132,8 @@ impl Weapons<'_> {
     }
   }
 
-  /// `PlayAnimFireModeSwitch`: an idle weapon of several modes turns its mode at the switch motion's end, or at once
-  /// where the section has none.
+  /// Switches the fire mode of an idle weapon with several modes, at the end of the switch motion or at once without
+  /// one (`PlayAnimFireModeSwitch`).
   fn switch_fire_mode(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     if config.fire_modes.len() <= 1 || hand.state != WeaponState::Idle {
       return;

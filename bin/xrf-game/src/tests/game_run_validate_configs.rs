@@ -1,5 +1,4 @@
-//! How `validate-configs` prints its report and exits: each finding as a compiler writes one, each check's verdict, the
-//! same as JSON, and its own exit code for configs that failed.
+//! Report and exit code of `validate-configs`.
 
 use std::time::Duration;
 
@@ -9,7 +8,6 @@ use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId};
 use crate::run::game_exit::GameExit;
 use crate::run::headless::game_run_validate_configs::GameRunValidateConfigs;
 
-/// A report of one failure placed at a line and one warning.
 fn report() -> XrfResult<Report> {
   let failure: Finding = Finding::failure(
     RuleId::new("weapons.read")?,

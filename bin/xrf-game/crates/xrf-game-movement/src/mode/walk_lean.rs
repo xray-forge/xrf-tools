@@ -5,31 +5,33 @@ use xrf_physics::PhysicsWorld;
 
 use crate::camera::movement_camera::MovementCamera;
 
-/// How far the actor may lean where it stands before its view would look through the level, as X-Ray's `cam_Lookout`
-/// answers it: the space between the eye and the near plane, a thin box turned with the leaned view, is kept clear of
-/// solid faces. Being thin ahead, it lets an actor with its nose to a wall lean round the wall's corner.
+/// Lean of the actor at its place, limited so that the view never looks through the level (`cam_Lookout`).
+///
+/// The space between the eye and the near plane, a thin box turned with the leaned view, must not meet a solid face.
+/// The box is thin ahead, so an actor with its nose to a wall can still lean round the wall's corner.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct WalkLean {
-  /// The upright eye and its height over the feet in metres.
+  /// Upright eye.
   pub camera: MovementCamera,
+  /// Height of the eye over the feet in metres.
   pub eye: f32,
   /// Torso roll of a full lean in radians.
   pub angle: f32,
 }
 
 impl WalkLean {
-  /// Width over height of the view kept clear, whatever the window's: what an actor may do never depends on it.
-  // todo: a window wider than this sees past the corners kept clear here.
+  /// Aspect ratio of the view kept clear, fixed so that a lean never depends on the window.
   const ASPECT: f32 = 21.0 / 9.0;
 
-  /// Times the lean is halved to find its clear part, to a 256th of it: 2 mm of a standing eye's way.
+  /// Number of times the lean is halved to find its clear part, down to a 256th of it, or 2 mm of a standing eye's
+  /// path.
   const HALVINGS: u32 = 8;
 
-  /// Returns the furthest the torso may roll towards `lean` in radians, from zero to the whole angle.
+  /// Returns the largest clear torso roll toward `lean` in radians, from zero to the whole angle.
   ///
-  /// The whole lean is tried first, so one away from a wall the actor stands against is whole though the upright view
-  /// already touches the wall. Where it meets a face, the clear part is sought from upright on, none where upright
-  /// meets one too.
+  /// The whole lean is tried first, so leaning away from a wall the actor stands against is never shortened, even when
+  /// the upright view touches the wall. Otherwise the clear part is searched from upright, and is zero when upright is
+  /// blocked too.
   ///
   /// # Errors
   ///
@@ -45,7 +47,7 @@ impl WalkLean {
       return Ok(0.0);
     }
 
-    // The box moves half its width at most, so a face it met on the way is still in it further on.
+    // The box moves at most half its width, so a face it met on the way is still in it further on.
     let (mut clear, mut blocked): (f32, f32) = (0.0, self.angle);
 
     for _ in 0..Self::HALVINGS {
@@ -61,11 +63,12 @@ impl WalkLean {
     Ok(clear)
   }
 
-  /// Returns whether the view leaned by torso `roll` radians, right positive, meets no solid face short of its near
-  /// plane.
+  /// Returns whether the view leaned by a torso roll of `roll` radians, right positive, meets no solid face before its
+  /// near plane.
   pub(crate) fn is_clear(&self, roll: f32, physics: &PhysicsWorld) -> XrfResult<bool> {
     let view: MovementCamera = self.camera.leaned(roll, self.eye);
     let height: f32 = PlayerLens::NEAR * (PlayerLens::FIELD_OF_VIEW.to_radians() / 2.0).tan();
+    // todo: a window wider than this aspect sees past the corners kept clear here.
     let half_extents: Vec3 = Vec3::new(height * Self::ASPECT, height, PlayerLens::NEAR / 2.0);
 
     physics

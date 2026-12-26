@@ -1,5 +1,4 @@
-//! Travels of the game played: seamlessly to a level held, the loop playing on or held by a person's pause, and under a
-//! load of its own to a level still preloading.
+//! Travels of the running game, seamless or under a load.
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -26,10 +25,9 @@ use crate::load::game_load_parts::GameLoadParts;
 use crate::tests::fixtures::{ShownParts, wait_load_pause};
 use crate::tests::session::fixtures::level_files;
 
-/// Held by a test for as long as `hilltop` must not be read ([`GatedParts`]).
+/// Locked by a test while `hilltop` must not be read ([`GatedParts`]).
 static HILLTOP_GATE: Mutex<()> = Mutex::new(());
 
-/// Parts of a run showing no load, whose read of `hilltop` ends only once [`HILLTOP_GATE`] is free.
 struct GatedParts;
 
 impl GameLoadParts for GatedParts {
@@ -59,12 +57,10 @@ impl GameLoadParts for GatedParts {
   }
 }
 
-/// Returns `server`'s running game.
 fn simulation<P: GameLoadParts>(server: &GameServer<P>) -> &GameSimulation {
   server.get_simulation().expect("a game runs")
 }
 
-/// Holds `server`'s loop for `reason`, returning the pace it stands at.
 fn pause<P: GameLoadParts>(server: &GameServer<P>, reason: LoopPauseReason) -> LoopPace {
   simulation(server)
     .get_loop()
@@ -74,7 +70,6 @@ fn pause<P: GameLoadParts>(server: &GameServer<P>, reason: LoopPauseReason) -> L
     .pace
 }
 
-/// Returns the tick a loop at `pace` stands at.
 fn get_paused_tick(pace: &LoopPace) -> u64 {
   match pace {
     LoopPace::Paused { tick, .. } => *tick,
@@ -82,7 +77,6 @@ fn get_paused_tick(pace: &LoopPace) -> u64 {
   }
 }
 
-/// Pumps `server` until it tells a notice `is_awaited` takes, returning every notice told, that one's pump the last.
 fn wait_notices<P: GameLoadParts>(
   server: &mut GameServer<P>,
   is_awaited: impl Fn(&GameServerNotice<P>) -> bool,
@@ -169,7 +163,7 @@ fn travels_seamlessly_to_a_level_still_held_the_loop_playing_on_and_the_view_tol
   drop(held);
 }
 
-/// The game is played while it crosses, yet the crossing is a load still, which another travel would cut short.
+/// The game runs during a seamless travel, but the travel still counts as a load.
 #[test]
 fn refuses_a_travel_while_a_seamless_one_runs() {
   let mut server: GameServer<ShownParts> = create_played_server_with("seamless-refusal", &level_files(), |_| {});
@@ -189,8 +183,6 @@ fn refuses_a_travel_while_a_seamless_one_runs() {
   drop(held);
 }
 
-/// The level has no scene to show yet, so the game stands under the loading view from the travel on, and the level its
-/// preload reads is not read beside it.
 #[test]
 fn holds_the_game_for_a_travel_to_a_level_still_preloading_and_reads_it_once() {
   let mut server: GameServer<GatedParts> = create_played_server_with("preloading-travel", &level_files(), |_| {});
@@ -230,12 +222,11 @@ fn holds_the_game_for_a_travel_to_a_level_still_preloading_and_reads_it_once() {
   wait_load_pause(&server, false);
 }
 
-/// A preload that does not read is no reason to stay: the travel reads the level itself, and fails for its own reason.
+/// A failed preload does not refuse the travel, which reads the level itself and fails for its own reason.
 #[test]
 fn reads_a_level_travelled_to_whose_preload_failed() {
   let mut server: GameServer<GatedParts> = create_played_server_with("preloading-failed", &level_files(), |_| {});
 
-  // The tree has no such level.
   server.preload("cavern").expect("a played game preloads");
   server.travel("cavern").expect("a settled game travels");
 
@@ -254,8 +245,7 @@ fn reads_a_level_travelled_to_whose_preload_failed() {
   wait_load_pause(&server, false);
 }
 
-/// A menu or a developer's pause open over the game, taken before the travel or once the view covers it: the level is
-/// entered at one tick stepped under the hold, which then stands alone.
+/// The loop steps one tick under the hold to enter the level, and the hold stays.
 #[test]
 fn travels_seamlessly_under_a_persons_hold_which_stands_after_it() {
   for (name, reason, is_held_first) in [
@@ -289,7 +279,7 @@ fn travels_seamlessly_under_a_persons_hold_which_stands_after_it() {
     }
 
     assert_eq!(server.get_stage(), GameFlowStage::Playing, "{name}");
-    // Answered once the loop took what the travel asked of it.
+    // The loop answers this after it took the travel's commands.
     simulation(&server)
       .get_loop()
       .snapshot(|_| ())

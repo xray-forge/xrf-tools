@@ -4,13 +4,13 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::state::game_static_data::GameStaticData;
 
-/// What each creature wears as the inventory places it, for health to weigh its hits by.
+/// Outfit and helmet each creature wears, by its inventory slots, for weighing hits.
 pub(crate) struct GameCreatureEquipment<'a> {
   inventory: Inventory<'a>,
 }
 
 impl<'a> GameCreatureEquipment<'a> {
-  /// What creatures wear by the rows of `stores`, read with the configs of `static_data`.
+  /// Creates the equipment reader over the inventory rows of `stores` and the configs of `static_data`.
   pub(crate) fn new(static_data: &'a GameStaticData, stores: &'a InventoryStores) -> Self {
     Self {
       inventory: Inventory {

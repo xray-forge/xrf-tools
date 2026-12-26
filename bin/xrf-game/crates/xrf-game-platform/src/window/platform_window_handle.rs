@@ -1,7 +1,7 @@
 use sdl3::video::Window;
 use xrf_renderer_contract::raw_window_handle::{HandleError, HasWindowHandle, WindowHandle};
 
-/// Game window as the renderer host holds it: an SDL window clone that keeps it open.
+/// Clone of the game's SDL window held by the renderer host, which keeps the window open.
 pub struct PlatformWindowHandle {
   window: Window,
 }

@@ -1,4 +1,4 @@
-//! Writing a definition as a file holds it, by the schema the game reads it by.
+//! Writing of definitions by their schemas.
 
 pub(crate) mod definition_writer;
 pub(crate) mod written_definition;

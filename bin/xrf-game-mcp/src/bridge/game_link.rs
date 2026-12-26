@@ -11,7 +11,7 @@ pub(crate) enum GameLink {
 }
 
 impl GameLink {
-  /// Returns whether the game can still be asked: a running child, or an attached game until a request finds it gone.
+  /// Returns whether the game can take a request; an attached game counts until a request finds it gone.
   pub(crate) fn is_running(&mut self) -> bool {
     match self {
       Self::Child(child) => child.is_running(),

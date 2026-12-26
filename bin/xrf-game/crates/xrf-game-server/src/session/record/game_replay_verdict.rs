@@ -4,31 +4,29 @@ use std::sync::{Arc, OnceLock};
 use crate::session::record::game_replay_outcome::GameReplayOutcome;
 use crate::session::record::game_replay_parted_field::GameReplayPartedField;
 
-/// A replay's verdict shared between its check, which sets it once at the recording's end, and its readers.
+/// Shared slot of a replay's verdict, set once at the recording's end.
 pub(crate) type GameReplayVerdictSlot = Arc<OnceLock<GameReplayVerdict>>;
 
-/// How a replay met its recording by the recording's end: the digests matched before any parting, the tick it parted
-/// by and every field it parted in from there to the end, if it did, and whether it was being recorded again, where a
-/// parting is expected.
+/// Verdict of a replay at its recording's end.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameReplayVerdict {
-  /// Recording's end tick.
+  /// End tick of the recording.
   pub end: u64,
-  /// Digests that matched before any parting.
+  /// Number of digests that matched before any mismatch.
   pub matched: usize,
-  /// Digests the recording holds up to its end.
+  /// Number of digests in the recording up to its end.
   pub recorded: usize,
-  /// Tick by which the replay parted from its recording; `None` when every digest matched.
+  /// Tick of the first mismatched digest; `None` when every digest matched.
   pub parted_at: Option<u64>,
-  /// Each field the state parted in at any digest since `parted_at`, in the order they parted, empty when it did not
-  /// part; `None` for a recording that names no fields.
+  /// Fields that differed at any digest since `parted_at`, in the order they first did; `None` for a recording that
+  /// names no fields.
   pub parted_fields: Option<Vec<GameReplayPartedField>>,
-  /// Whether the replay was recorded again, its partings expected.
+  /// Whether the replay was recorded again, so mismatches are expected.
   pub is_recorded_again: bool,
 }
 
 impl GameReplayVerdict {
-  /// Returns whether the replay passed: every digest matched, or it was recorded again; else it parted.
+  /// Returns the outcome: passed when every digest matched or the replay was recorded again, else parted.
   pub fn get_outcome(&self) -> GameReplayOutcome {
     if self.parted_at.is_none() || self.is_recorded_again {
       GameReplayOutcome::Passed
@@ -39,8 +37,8 @@ impl GameReplayVerdict {
 }
 
 impl fmt::Display for GameReplayVerdict {
-  /// Formats as the log tells the end: all matched, or where it parted, how many matched before and the fields that
-  /// parted by each tick.
+  /// Formats the verdict for the log: every digest matched, or the first mismatch, the count before it and the
+  /// differing fields by tick.
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     match self.parted_at {
       None => write!(

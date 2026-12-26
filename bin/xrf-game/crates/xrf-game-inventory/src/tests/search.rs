@@ -22,13 +22,11 @@ use crate::tests::fixtures::{
   stalker,
 };
 
-/// A world where nobody has an eye, so every holder is in reach.
 const BLIND: FixtureWorld = FixtureWorld {
   eye: None,
   ground: None,
 };
 
-/// A living actor, as only the living search.
 fn owner(registry: &mut ObjectRegistry) -> ObjectId {
   let owner: ObjectId = actor(registry);
 
@@ -37,7 +35,6 @@ fn owner(registry: &mut ObjectRegistry) -> ObjectId {
   owner
 }
 
-/// An inventory box online with `row`'s flags.
 fn inventory_box(registry: &mut ObjectRegistry, row: ObjectBox) -> ObjectId {
   let holder: ObjectId = create(registry, "inventory_box", ClsId::SInvBox);
 
@@ -47,7 +44,6 @@ fn inventory_box(registry: &mut ObjectRegistry, row: ObjectBox) -> ObjectId {
   holder
 }
 
-/// A stalker of `health`, holding nothing.
 fn body(registry: &mut ObjectRegistry, health: f32) -> ObjectId {
   let holder: ObjectId = stalker(registry);
 
@@ -56,12 +52,10 @@ fn body(registry: &mut ObjectRegistry, health: f32) -> ObjectId {
   holder
 }
 
-/// The owner takes `item`, from whichever holder keeps it.
 fn take_from(item: ObjectId) -> InventoryCommand {
   InventoryCommand::Take { item: item.get_raw() }
 }
 
-/// `search`'s owner puts `item` into its holder.
 fn put_into(search: HolderSearch, item: ObjectId) -> InventoryCommand {
   InventoryCommand::Put {
     holder: search.holder.get_raw(),
@@ -69,14 +63,12 @@ fn put_into(search: HolderSearch, item: ObjectId) -> InventoryCommand {
   }
 }
 
-/// `search`'s owner takes all its holder holds.
 fn take_all_from(search: HolderSearch) -> InventoryCommand {
   InventoryCommand::TakeAll {
     holder: search.holder.get_raw(),
   }
 }
 
-/// Puts a new item of each of `sections` under `holder`, in their order, placed nowhere.
 fn fill(registry: &mut ObjectRegistry, holder: ObjectId, sections: &[&str]) -> Vec<ObjectId> {
   sections
     .iter()
@@ -90,7 +82,6 @@ fn fill(registry: &mut ObjectRegistry, holder: ObjectId, sections: &[&str]) -> V
     .collect()
 }
 
-/// Checks `search` in `registry` under `hooks`, nobody with an eye.
 fn check(
   registry: &ObjectRegistry,
   hooks: &InventoryHooks,
@@ -157,7 +148,7 @@ fn takes_from_a_box_into_the_owners_places_and_puts_back_into_no_place() {
   );
 }
 
-// Every holder is alike to a take, which names none: one out of a living stalker meets the search rule and stays.
+// A take names no holder, so an item of a living stalker meets the search rule and stays.
 #[test]
 fn takes_nothing_out_of_a_living_stalker() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
@@ -237,7 +228,7 @@ fn a_moved_item_follows_its_new_holder_offline_and_stands_nowhere_there() {
   registry.transfer(rifle, Some(search.holder), 0);
   registry.take_offline(search.holder);
 
-  // Into an offline body: offline with it, in no place.
+  // The item goes offline with the body and has no place.
   assert_eq!(
     inventory.edit().apply(
       search.owner,
@@ -249,7 +240,7 @@ fn a_moved_item_follows_its_new_holder_offline_and_stands_nowhere_there() {
   assert!(!registry.is_online(bread));
   assert_eq!(inventory.get().get_place(bread), None);
 
-  // Out of it to the online owner: online with it, and placed.
+  // The item comes online with its owner and is placed.
   assert_eq!(
     inventory
       .edit()
@@ -360,7 +351,7 @@ fn puts_nothing_into_a_box_that_takes_nothing_in_nor_a_quest_item_anywhere() {
   let (bread, statue) = (item(&mut registry, BREAD), item(&mut registry, STATUE));
 
   assert!(inventory.edit().take(&mut registry, living, bread).is_ok());
-  // Given, as no one can take it.
+  // The statue is transferred directly, because no owner can take it.
   registry.transfer(statue, Some(living), 0);
 
   let mut put = |holder: ObjectId, item: ObjectId| {
@@ -418,7 +409,8 @@ fn the_search_guard_refuses_a_search_leaving_every_item_where_it_was() {
 
 #[test]
 fn take_all_leaves_every_item_slot_and_hand_as_taking_each_in_turn_does() {
-  // Two rifles for one slot, an artefact on each side of the outfit whose belt takes it, and a statue no one takes.
+  // The holder has two rifles for one slot, an artefact on each side of the outfit whose belt holds it, and a statue
+  // that no owner can take.
   let sections: [&str; 7] = [RIFLE, ARTEFACT, SECOND_RIFLE, STATUE, OUTFIT, ARTEFACT, BREAD];
   let emptied = |is_all: bool| {
     let mut registry: ObjectRegistry = ObjectRegistry::default();
@@ -507,7 +499,7 @@ fn take_all_skips_what_is_too_heavy_for_a_lighter_one_after_it() {
     holder: inventory_box(&mut registry, ObjectBox::default()),
   };
 
-  // 33 of the 35 kg a stalker carries.
+  // The rifles weigh 33 of the 35 kg a stalker carries.
   fill(&mut registry, search.owner, &[RIFLE; 11]);
 
   let held: Vec<ObjectId> = fill(&mut registry, search.holder, &[RIFLE, AMMO, SECOND_RIFLE, BREAD]);

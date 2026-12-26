@@ -17,17 +17,14 @@ use crate::state::game_attack_bodies::GameAttackBodies;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
-/// The think phase as the writer of its channels: only its step holds one, so no other phase writes them.
+/// Writer token of the think phase's channels: only this phase's step holds one, so no other phase writes them.
 #[derive(Debug)]
 pub(crate) struct ThinkPhase {
   _private: (),
 }
 
 impl GameState {
-  /// Steps think `system`: patrols and formations decide where they send their followers, everyone is gathered where
-  /// they stand, those blocked ask others aside, creatures told to attack pull their triggers and leap through their
-  /// requests, or strike with their bodies, the ways of those sent somewhere are kept and searched, or every creature
-  /// that walks by its own mind has its intent written.
+  /// Steps think `system`, as [`ThinkSystem`] describes each.
   pub(crate) fn step_think(&mut self, system: ThinkSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ThinkPhase = ThinkPhase { _private: () };
 
@@ -152,8 +149,9 @@ impl GameState {
     Ok(())
   }
 
-  /// Returns what moves `creature` at the tick of `time`: a fall, a stagger or the hit it reacts to, which hold it,
-  /// else its strongest goal source; `None` for one nothing moves.
+  /// Returns the move of `creature` at the tick of `time`; `None` when nothing moves it.
+  ///
+  /// A fall, a stagger or a reaction to a hit holds it in place. Otherwise its strongest goal source decides.
   pub fn find_move(&self, creature: ObjectId, time: &LoopTime) -> Option<MoveRequest> {
     let GameStores { movers, staggers, .. } = &self.world.stores;
     let is_off_feet: bool = movers
@@ -194,7 +192,7 @@ impl GameState {
       .collect()
   }
 
-  /// Returns `creature`'s reaction to a hit at the tick of `time`; `None` while it has none.
+  /// Returns the reaction of `creature` to a hit at the tick of `time`, if any.
   fn find_reaction(&self, creature: ObjectId, time: &LoopTime) -> Option<HitReaction> {
     self
       .world
@@ -204,9 +202,10 @@ impl GameState {
       .and_then(|memory| HitReaction::find(memory, time))
   }
 
-  /// Writes `creature`'s intent whole at the tick of `time` from what its sources ask now, so nothing asked before
-  /// lingers in it: where its strongest source moves it, what it turns to and where it aims. One asked nothing has no
-  /// intent and stands as it faces. A dead one's sources end with its intent.
+  /// Replaces the whole intent of `creature` at the tick of `time`, so nothing from earlier ticks remains.
+  ///
+  /// The intent holds the move of its strongest source, the point it turns to and its aim. A creature without any
+  /// source gets no intent and keeps its heading. A dead one loses its sources and its intent.
   fn think_intent(&mut self, creature: ObjectId, time: &LoopTime) {
     if !self.world.objects.is_alive(creature) {
       self.world.stores.end_creature(creature);
@@ -259,8 +258,8 @@ impl GameState {
     }
   }
 
-  /// Picks the point a creature turns to whatever moves it, the strongest first: where it aims, then who struck it;
-  /// `None` for one that faces its way.
+  /// Returns the point a creature turns to regardless of its move: its aim, or else its last striker; `None` to face
+  /// its path.
   fn pick_focus(aim: Option<ShotAim>, reaction: Option<HitReaction>) -> Option<Vec3> {
     aim
       .map(|aim| aim.origin + aim.direction)

@@ -1,14 +1,14 @@
 /// System of the act phase, in step order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ActSystem {
-  /// Each creature's use key acts on what it looks at, before anything moves: an item taken, a holder searched.
+  /// Use keys, acting on what each creature looks at before anything moves.
   Interact,
-  /// Online props and creatures as obstacles in the level physics, before anything moves among them.
+  /// Online props and creatures placed as obstacles in the level physics.
   Obstacles,
-  /// Bodies knocked down or dead fall, lie and get up, among the obstacles.
+  /// Falls: knocked-down or dead bodies fall, lie and get up among the obstacles.
   Knockdowns,
-  /// Movers in the level physics.
+  /// Movers, moved by their intents in the level physics.
   Movement,
-  /// Every holder's firearm in hand.
+  /// Firearms in hand, taking the aim of their holder's intent and the commands of its requests.
   Weapons,
 }

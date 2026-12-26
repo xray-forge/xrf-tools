@@ -1,4 +1,4 @@
-//! Navigation layer: a level's AI map, asked for the ground under a point and what a straight walk over it meets.
+//! Navigation layer: a level's AI map, searched for the ground under a point and for straight walks over it.
 
 pub(crate) mod navigation_cell;
 pub(crate) mod navigation_filter;

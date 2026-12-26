@@ -13,7 +13,6 @@ use crate::item::item_uses::ItemUses;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{self, BREAD, FLASK, RIFLE, TestInventory, actor, inventory, item};
 
-/// A living actor holding a new item of `section`.
 fn holding(section: &str) -> (ObjectRegistry, TestInventory, ObjectId, ObjectId) {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();

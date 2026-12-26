@@ -1,4 +1,4 @@
-//! A save's bytes: the name table and framed fields its encoder writes, and their reading back by name.
+//! Save encoding: a name table and framed fields, written by the encoder and read back by name.
 
 pub(crate) mod state_encoder;
 pub(crate) mod state_read_mode;

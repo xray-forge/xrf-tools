@@ -3,8 +3,7 @@ use xrf_game_server::{GameServerFamily, GameServerLine};
 
 use crate::console::game_console_state::GameConsoleState;
 
-/// Console context family: lines run against `GameConsoleState<'a>`, borrowing the settings store and effects for the
-/// line. It wraps the server's family, whose commands run in the state's server line.
+/// Console context family whose lines run against `GameConsoleState<'a>`. It wraps the server's family.
 pub struct GameConsoleFamily;
 
 impl ConsoleFamily for GameConsoleFamily {

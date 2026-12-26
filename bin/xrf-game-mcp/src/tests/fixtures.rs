@@ -19,7 +19,7 @@ pub(crate) fn create_directory(name: &str) -> PathBuf {
   directory
 }
 
-/// Formats the game logger's line for a `level` record by `target` saying `text`, `second` seconds into a day.
+/// Formats a game log line of `level`, `target` and `text`, `second` seconds into a day.
 pub(crate) fn create_line(second: u64, level: Level, target: &str, text: &str) -> String {
   LogLayout::format_line(
     &Record::builder()
@@ -31,10 +31,9 @@ pub(crate) fn create_line(second: u64, level: Level, target: &str, text: &str) -
   )
 }
 
-/// Exited process whose handle is kept, so Windows does not reuse its id meanwhile: this test executable listing its
-/// tests.
+/// Exited process whose handle is kept, so Windows does not reuse its id.
 pub(crate) struct ExitedProcess {
-  /// Exited process, whose handle blocks id reuse.
+  /// Process handle, which blocks id reuse.
   child: Child,
 }
 
@@ -59,8 +58,7 @@ impl ExitedProcess {
   }
 }
 
-/// `camera pose` as the game describes it, exposed as the call `pose`, the bridge's `game_pose`: held to the game's
-/// pinned description by `holds_the_pose_it_lists_from_as_the_game_describes_it`.
+/// Returns `camera pose` as the game's pinned description holds it, exposed as `game_pose`.
 pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
   let described: Value = json!({
     "name": "camera pose",
@@ -158,8 +156,7 @@ pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
   serde_json::from_value(described).expect("a command's description")
 }
 
-/// The `start` verb as the game describes its arguments, with none of its options: held to the game's pinned
-/// description by `holds_the_start_it_enumerates_from_as_the_game_describes_it`.
+/// Returns the `start` verb with its arguments as the game's pinned description holds them, without its options.
 pub(crate) fn describe_start() -> GameLaunchVerbDescription {
   let described: Value = json!({
     "name": "start",
@@ -203,7 +200,7 @@ pub(crate) fn describe_start() -> GameLaunchVerbDescription {
   serde_json::from_value(described).expect("a verb's description")
 }
 
-/// The description the game's tests pin, as `xrf-game help --json` prints it.
+/// Reads the description the game's tests pin, as `xrf-game help --json` prints it.
 pub(crate) fn read_pinned_description() -> GameDescription {
   let path: PathBuf =
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../xrf-game/src/tests/snapshots/game_description.json");
@@ -211,8 +208,7 @@ pub(crate) fn read_pinned_description() -> GameDescription {
   serde_json::from_slice(&xrf_fs::read(path).expect("the game's pinned description")).expect("a description")
 }
 
-/// A game's description holding `commands`, of its command line the `start` verb's arguments alone, and the reads the
-/// game's pinned description holds.
+/// Creates a description with `commands`, the `start` verb's arguments and the pinned description's reads.
 pub(crate) fn describe(commands: Vec<GameConsoleCommandDescription>) -> GameDescription {
   GameDescription::new(
     GameLaunchDescription {

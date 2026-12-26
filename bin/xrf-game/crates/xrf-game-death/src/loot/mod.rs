@@ -1,4 +1,4 @@
-//! The loot a dead stalker keeps: what of its inventory stays, wears or goes, and what its community drops beside it.
+//! Loot of a dead stalker: the items it keeps, and the drops of its community.
 
 pub(crate) mod death_drop;
 pub(crate) mod death_loot;

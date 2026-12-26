@@ -1,6 +1,6 @@
 use xrf_game_definition::DefinitionKind;
 
-/// The kind of ammo definitions, each named as the item its rounds come in.
+/// Definition kind of ammo. Each definition is named as the item its rounds come in.
 #[derive(Clone, Copy, Debug)]
 pub struct AmmoKind;
 

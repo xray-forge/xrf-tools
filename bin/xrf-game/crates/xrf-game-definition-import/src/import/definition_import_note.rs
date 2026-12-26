@@ -1,16 +1,16 @@
 use std::fmt::{Display, Formatter, Result as FormatResult};
 
-/// Something of a config section an import did not carry over, and why.
+/// Note on something in a config section that an import did not carry over.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DefinitionImportNote {
   pub section: String,
-  /// The key it is about; `None` for the section as a whole.
+  /// Key the note is about; `None` for the whole section.
   pub key: Option<String>,
   pub message: String,
 }
 
 impl DefinitionImportNote {
-  /// A note on `key` of `section`.
+  /// Creates a note on `key` of `section`.
   pub(crate) fn of_key(section: &str, key: &str, message: impl Into<String>) -> Self {
     Self {
       section: String::from(section),
@@ -19,7 +19,7 @@ impl DefinitionImportNote {
     }
   }
 
-  /// A note on `section` as a whole.
+  /// Creates a note on `section` as a whole.
   pub(crate) fn of_section(section: &str, message: &str) -> Self {
     Self {
       section: String::from(section),

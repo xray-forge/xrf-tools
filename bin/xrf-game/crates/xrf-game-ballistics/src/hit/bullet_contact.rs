@@ -1,7 +1,6 @@
 use crate::hit::bullet_surface::BulletSurface;
 
-/// One thing a traced line meets, a level face or a body's bone shape, as `CObjectSpace::RayQuery` sorts its results:
-/// how far along the line, the game material id and the surface.
+/// Level face or bone shape a traced line crosses, with its distance along the line and game material id.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct BulletContact {
   pub(crate) distance: f32,

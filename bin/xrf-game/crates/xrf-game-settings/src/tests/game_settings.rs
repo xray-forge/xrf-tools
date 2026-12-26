@@ -25,8 +25,7 @@ fn starts_the_high_preset_from_the_renderers_defaults() {
   let settings: GameSettings = high();
 
   assert_eq!(settings.view.antialiasing, RenderAntialiasing::Dlss);
-  // What the preset leaves alone stays the renderer's own: the sun's map size among it, which costs far less than at
-  // 4096 and looks the same.
+  // The preset keeps the renderer's default sun map, which costs far less than 4096 and looks the same.
   assert_eq!(settings.view.shadows.resolution, 2048);
   assert_eq!(settings.view.bloom, RenderViewFeatures::default().bloom);
   assert_eq!(settings.window.mode, GameWindowMode::Fullscreen);
@@ -54,8 +53,7 @@ fn draws_at_the_most_frames_a_second_a_limit_takes_a_lower_limit_beneath_it() {
     assert_eq!(drawn("none").is_vsync, is_vsync == "true");
   }
 
-  // The settings themselves keep the player's choice, so it is shown and saved as set: no cap stays none, one past
-  // the ceiling reads back held.
+  // The settings keep the player's choice: no limit stays unset, and one past the maximum is clamped.
   assert_eq!(high().render.frame_rate.limit, None);
   assert_eq!(
     limited("1000", "true").render.frame_rate.limit,

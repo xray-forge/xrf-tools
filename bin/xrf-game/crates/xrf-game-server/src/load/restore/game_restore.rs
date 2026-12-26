@@ -10,19 +10,18 @@ use crate::save::game_load_outcome::GameLoadOutcome;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_save_restored::GameSaveRestored;
 
-/// A save the running game's loop puts in place of its state between ticks, held or not, and the load's asker,
-/// answered once done.
+/// Save the running game's loop restores between ticks, even while held, with the channel its load is answered on.
 pub(crate) struct GameRestore {
   reply: Sender<GameLoadAnswer>,
-  /// The loop's answer, sent once it published the restored game's frame.
+  /// Answer of the loop, sent once it published the restored frame.
   restored: Receiver<XrfResult<GameSaveRestored>>,
 }
 
 impl GameRestore {
-  /// Why a load is answered unloaded when its game stopped first.
+  /// Answer to a load whose game stopped first.
   const STOPPED: &'static str = "the game stopped before the save was loaded";
 
-  /// Asks the loop of `simulation` to put the save `read` in place.
+  /// Requests the loop of `simulation` to restore the save `read`.
   pub(crate) fn start(simulation: &GameSimulation, read: GameSaveRead) -> Self {
     let GameSaveRead { name, read, reply } = read;
 
@@ -32,8 +31,8 @@ impl GameRestore {
     }
   }
 
-  /// Follows the restore: a save put in place is told in `notices` and answered to its asker; one the loop refused is
-  /// answered why. Returns `None` until the loop answers, else whether the save is in place or why not.
+  /// Checks for the loop's answer and sends it to the load's caller; a restored save is also added to `notices`.
+  /// Returns `None` until the loop answers, else the result.
   pub(crate) fn advance<P: GameLoadParts>(&self, notices: &mut Vec<GameServerNotice<P>>) -> Option<Result<(), String>> {
     let restored: Result<GameSaveRestored, String> = match self.restored.try_recv() {
       Ok(restored) => restored.map_err(|error| error.to_string()),
@@ -56,13 +55,13 @@ impl GameRestore {
     }
   }
 
-  /// Answers the asker of a save whose game is stopped before the loop put it in place.
+  /// Answers a load whose game stopped before the loop restored the save.
   pub(crate) fn abandon(self) {
     self.answer(Err(String::from(Self::STOPPED)));
   }
 
   fn answer(&self, answer: GameLoadAnswer) {
-    // An asker that stopped waiting needs no answer.
+    // The caller may have stopped waiting.
     let _ = self.reply.send(answer);
   }
 }

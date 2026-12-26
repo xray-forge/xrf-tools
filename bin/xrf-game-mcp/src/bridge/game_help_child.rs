@@ -11,30 +11,30 @@ use xrf_game_wire::GameDescription;
 use crate::bridge::game_described::GameDescribed;
 use crate::bridge::game_exit::GameExit;
 
-/// Game started as the bridge's child to describe itself, `xrf-game help --json`, which answers before anything of a
-/// run starts: its description on standard output, read whole on a thread of its own so a full pipe never holds it,
-/// and nothing else piped. Dropping it while it runs kills it.
+/// Child game describing itself (`xrf-game help --json`) before anything of a run starts.
+///
+/// Its standard output is read on a separate thread, so a full pipe never blocks it. Dropping it while it runs kills
+/// it.
 pub(crate) struct GameHelpChild {
   /// Game process.
   child: Child,
-  /// Its standard output, read whole.
+  /// Whole standard output of the process.
   output: Receiver<io::Result<Vec<u8>>>,
 }
 
 impl GameHelpChild {
-  /// Time the game gets to describe itself: the process's own start, which loads its libraries, and a description.
+  /// Time the game gets to start its process, load its libraries and print its description.
   pub(crate) const WAIT: Duration = Duration::from_secs(30);
 
-  /// The words the game describes itself by.
+  /// Command line that prints the description.
   const ARGUMENTS: [&'static str; 2] = ["help", "--json"];
 
-  /// Runs `executable` describing itself and reads its description, waiting up to `within`.
+  /// Runs `executable` and reads the description it prints, waiting up to `within`.
   ///
   /// # Errors
   ///
-  /// Refuses, saying why but not naming `executable`, which the caller names, a game that cannot start, does not answer
-  /// within `within` (it is stopped), exits otherwise than with 0, or writes no description this bridge reads
-  /// (`GameDescribed::read`).
+  /// Returns the reason, without naming `executable`, when the game cannot start, is late (it is stopped), exits with a
+  /// code other than 0, or prints no description this bridge reads.
   pub(crate) fn describe(executable: &Path, within: Duration) -> Result<GameDescription, String> {
     let mut game: Self = Self::start(executable)?;
     let said: String = format!("`{}`", Self::ARGUMENTS.join(" "));
@@ -57,11 +57,11 @@ impl GameHelpChild {
       .map_err(|reason| format!("{said} wrote no description this bridge reads: {reason}"))
   }
 
-  /// Starts `executable` describing itself, its output read on a thread of its own.
+  /// Starts `executable` describing itself, with its output read on a separate thread.
   ///
   /// # Errors
   ///
-  /// Refuses a game that cannot start.
+  /// Returns the reason when the game cannot start.
   fn start(executable: &Path) -> Result<Self, String> {
     let mut child: Child = Command::new(executable)
       .args(Self::ARGUMENTS)

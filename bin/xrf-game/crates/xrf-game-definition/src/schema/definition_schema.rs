@@ -6,25 +6,25 @@ use crate::schema::definition_presence::DefinitionPresence;
 use crate::schema::definition_shape::DefinitionShape;
 use crate::tree::definition_entry::DefinitionEntry;
 
-/// What a definition, or one part of it, holds: the one list its reading, its checks and its description all go by.
+/// Fields of a definition or of a part of one, used for its reading, its checks and its documentation.
 #[derive(Clone, Debug)]
 pub struct DefinitionSchema {
-  /// What it is, for a person.
+  /// Description for a person.
   pub help: &'static str,
   pub fields: Vec<DefinitionFieldSchema>,
 }
 
 impl DefinitionSchema {
-  /// Whether a part of it cannot be left out, as some field it holds has to be written.
+  /// Returns whether some field must be written, so a part with this schema cannot be left out.
   pub(crate) fn is_required(&self) -> bool {
     self.fields.iter().any(DefinitionFieldSchema::is_required)
   }
 
-  /// Returns the field at `path`, which holds a text.
+  /// Returns the field at `path`, which must be a value or a list of values.
   ///
   /// # Errors
   ///
-  /// Returns why no field that does stands there.
+  /// Returns the reason no such field is at `path`.
   pub(crate) fn find_field(&self, path: &str) -> Result<DefinitionFieldSchema, DefinitionPathError> {
     let (name, rest) = path
       .split_once('.')
@@ -66,8 +66,9 @@ impl DefinitionSchema {
 }
 
 impl DefinitionSchema {
-  /// Returns the parts the field at `path` stands in that are there only by what is written in them, the outermost
-  /// first: those that may be left out, and the records of lists.
+  /// Returns the parts around the field at `path` that exist only through their written fields, the outermost first.
+  ///
+  /// These are the parts that may be left out, and the records of lists.
   pub(crate) fn list_optional_parts(&self, path: &str) -> Vec<String> {
     let mut parts: Vec<String> = Vec::new();
     let mut names = path.split('.');
@@ -112,7 +113,7 @@ impl DefinitionSchema {
 }
 
 impl DefinitionPathError {
-  /// The same error seen from the part above, which holds this one at `parent`.
+  /// Prefixes the error's path with `parent`, the path of the enclosing part.
   fn into_nested(self, parent: &str) -> Self {
     match self {
       Self::Unknown { path, closest } => Self::Unknown {

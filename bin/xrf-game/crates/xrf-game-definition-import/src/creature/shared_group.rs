@@ -1,20 +1,20 @@
 use xrf_collections::BTreeMap;
 use xrf_game_definition::WrittenDefinition;
 
-/// A definition and the creatures that share it.
+/// Definition with the creatures that share it.
 #[derive(Clone, Debug)]
 pub(crate) struct SharedGroup {
   pub(crate) definition: WrittenDefinition,
-  /// The name of its first creature.
+  /// Name of its first creature.
   pub(crate) first: String,
-  /// How many creatures have it.
+  /// Number of creatures that share it.
   pub(crate) creatures: usize,
-  /// How many of them would have it take each name.
+  /// Number of creatures that prefer each name.
   pub(crate) names: BTreeMap<String, usize>,
 }
 
 impl SharedGroup {
-  /// Returns the name most of its creatures would have it take, the first of equals; `None` where none has a word.
+  /// Returns the name most of its creatures prefer, the first in order among equals; `None` when none prefers one.
   pub(crate) fn get_shared_name(&self) -> Option<&str> {
     self
       .names

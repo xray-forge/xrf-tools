@@ -1,15 +1,16 @@
 use crate::view::game_view_target::GameViewTarget;
 
-/// What the view follows, how often it jumped by itself, and the numbers of the cuts its drawn frames declared: a free
-/// camera stood elsewhere or left is a cut the loop never sees, counted here so the drawn view tells it as it tells the
-/// actor's teleports.
+/// View target with the counts of its own jumps and of the cuts its frames declared.
+///
+/// Placing or leaving the free camera is a cut the loop never sees, so it is counted here.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct GameView {
   pub(crate) target: GameViewTarget,
   pub(crate) cuts: u64,
-  /// The number of the latest cut a drawn frame declared, counting up from 1 across every view and level, which the
-  /// renderer tells back once drawn whole (`WorldHostView::cut`); 0 before any.
+  /// Number of the latest declared cut, counted from 1 across every level; 0 before any.
+  ///
+  /// The renderer reports it back once the cut is drawn whole (`WorldHostView::cut`).
   pub(crate) declared: u64,
-  /// The number of the cut declared for the latest load put in place; 0 before any.
+  /// Number of the cut declared for the latest restored save; 0 before any.
   pub(crate) restored: u64,
 }

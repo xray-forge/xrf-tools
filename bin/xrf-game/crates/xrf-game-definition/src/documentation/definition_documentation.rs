@@ -5,7 +5,7 @@ use crate::documentation::definition_page::DefinitionPage;
 use crate::documentation::definition_template::DefinitionTemplate;
 use crate::schema::definition_kind_schema::DefinitionKindSchema;
 
-/// Writes how to write definitions of the kinds a game reads: an index, and a page and a template for each kind.
+/// Writes a guide to a game's definitions: an index, and a page and a template for each kind.
 pub struct DefinitionDocumentation;
 
 impl DefinitionDocumentation {

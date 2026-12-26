@@ -11,22 +11,22 @@ use xrf_logging::{LogEntry, LogTail, LogTaken};
 
 use crate::overlay::game_tools_taken::GameToolsTaken;
 
-/// The tools' console drawer and panel windows (`DevtoolsLayer`) on the game's host: the tools' keys, read before
-/// anything else takes input, the drawer they open, the lines and log records it shows and the lines typed into it.
-/// The drawer is the one hold it owns; nothing here keeps a copy of where the game stands.
+/// Console drawer and panel windows (`DevtoolsLayer`) on the game's overlay host, with the tools' keys.
+///
+/// The keys are read before anything else takes input. The drawer is the only input hold this type owns.
 #[derive(Default)]
 pub(crate) struct GameToolsDrawer {
   layer: DevtoolsLayer,
 }
 
 impl GameToolsDrawer {
-  /// The host set up for the tools: as many passes as the panels ask, the console key's own character never typed.
+  /// Host setup for the tools: the passes the panels need, and the console key's character ignored as text.
   pub(crate) const SETUP: OverlaySetup = OverlaySetup {
     passes: DevtoolsPanels::PASSES,
     ignored_text: DevtoolsKeys::CONSOLE_TEXT,
   };
 
-  /// Target of the dropped-records warning.
+  /// Log target of the dropped-records warning.
   const DROPPED_TARGET: &'static str = "xrf_logging";
 
   /// Returns whether the drawer is open.
@@ -34,7 +34,7 @@ impl GameToolsDrawer {
     self.layer.is_open()
   }
 
-  /// Returns `holds`, the game's, with the drawer as it stands here.
+  /// Returns the game's `holds` with the drawer's open state set.
   pub(crate) fn hold(&self, holds: OverlayHolds) -> OverlayHolds {
     OverlayHolds {
       is_drawer: self.layer.is_open(),
@@ -42,8 +42,10 @@ impl GameToolsDrawer {
     }
   }
 
-  /// Reads the tools' keys from `event` whatever holds: the console key opens or shuts the drawer at once, the tools
-  /// key asks its switch, and a repeat or release of either is kept from the game.
+  /// Handles the tools' keys regardless of input holds.
+  ///
+  /// The console key opens or shuts the drawer at once, and the tools key requests the mode switch. Repeats and
+  /// releases of both are kept from the game.
   pub(crate) fn take_key(&mut self, event: &PlatformEvent, host: &mut OverlayHost) -> GameToolsTaken {
     if !DevtoolsKeys::is_own(event) {
       return GameToolsTaken::Passed;
@@ -60,7 +62,7 @@ impl GameToolsDrawer {
     }
   }
 
-  /// Opens or shuts the drawer; shut, the keyboard goes back to the console's line, taken from any panel field.
+  /// Opens or shuts the drawer; shutting it takes the keyboard from any text field.
   pub(crate) fn set_open(&mut self, is_open: bool, host: &mut OverlayHost) {
     self.layer.set_open(is_open);
 
@@ -69,16 +71,17 @@ impl GameToolsDrawer {
     }
   }
 
-  /// Goes one step back as Escape asks: the console's suggestions are hidden first, then the drawer shuts.
+  /// Hides the console's suggestions, or shuts the drawer when there are none.
   pub(crate) fn step_back(&mut self, host: &mut OverlayHost) {
     if !self.layer.get_console_mut().dismiss() {
       self.set_open(false, host);
     }
   }
 
-  /// Adds `shown`, the lines answered since the last draw, then the records `log` took since, at the bottom of the
-  /// console, returning whether any was added. The tail keeps info and up whatever the filter shows, so a filter raised
-  /// and lowered again loses nothing, and debug records only while the filter is lowered to them.
+  /// Appends the answered lines `shown` and the new records of `log` to the console, returning whether any was added.
+  ///
+  /// The tail always keeps records from info up, so raising and lowering the filter loses nothing. It keeps debug
+  /// records only while the filter shows them.
   pub(crate) fn show(&mut self, shown: Vec<GameConsoleShown>, log: &LogTail) -> bool {
     log.set_level(self.layer.get_console().get_log().get_filter().get_kept_level());
 
@@ -97,8 +100,8 @@ impl GameToolsDrawer {
     is_added
   }
 
-  /// Runs the lines entered into the drawer in `context`, in the order entered, then completes the line asked
-  /// completed and suggests from the line it left or the one typed, returning whether the drawer changed.
+  /// Runs the lines entered into the drawer, applies a requested completion and updates suggestions, returning whether
+  /// the drawer changed.
   pub(crate) fn take_lines(&mut self, context: &mut GameLayerContext<'_>) -> bool {
     let console: &mut DevtoolsConsole = self.layer.get_console_mut();
     let mut is_changed: bool = false;
@@ -112,7 +115,7 @@ impl GameToolsDrawer {
       is_changed = true;
     }
 
-    // After a completion, so the line it left is suggested from at once.
+    // After a completion, so suggestions match the line it left.
     if let Some(line) = console.take_typed() {
       let ConsoleCompletion { choices, .. } = context.complete_console(&line);
 
@@ -128,24 +131,25 @@ impl GameToolsDrawer {
     is_changed
   }
 
-  /// Returns the console's shown rows as drawn (`DevtoolsLog::format_shown`), what a copy with nothing selected
-  /// copies; `None` while none show, leaving the clipboard as it was.
+  /// Returns the console's shown rows as text, for a copy with nothing selected.
+  ///
+  /// Returns `None` when no rows show, which leaves the clipboard unchanged.
   pub(crate) fn format_shown(&self) -> Option<String> {
     Some(self.layer.get_console().get_log().format_shown()).filter(|text| !text.is_empty())
   }
 
-  /// Lends the drawer and the panels' windows to a build with no readouts, panels or menu bar (`DevtoolsBuild::of`),
-  /// for the build to add what it shows.
+  /// Returns a build with the drawer and the panels' windows (`DevtoolsBuild::of`), to which the caller adds its
+  /// content.
   pub(crate) fn lend(&mut self) -> DevtoolsBuild<'_> {
     DevtoolsBuild::of(&mut self.layer)
   }
 
-  /// Returns the tools' console and panels.
+  /// Returns the layer of the tools' console and panels.
   pub(crate) fn get_layer_mut(&mut self) -> &mut DevtoolsLayer {
     &mut self.layer
   }
 
-  /// Creates drawer entries for an answered line: the echo, tagged with who ran it, then each answer line.
+  /// Creates the drawer entries of an answered line: its echo, tagged with the source, then the answer's lines.
   fn create_line_entries(shown: GameConsoleShown) -> impl Iterator<Item = DevtoolsEntry> {
     let GameConsoleShown { text, source, answer } = shown;
     let kind: DevtoolsEntryKind = if answer.is_failed {
@@ -166,7 +170,7 @@ impl GameToolsDrawer {
     }))
   }
 
-  /// Creates drawer entries for taken log records, preceded by a dropped-count warning when any were dropped.
+  /// Creates the drawer entries of taken log records, after a warning with the count of dropped ones, if any.
   fn create_log_entries(taken: LogTaken) -> impl Iterator<Item = DevtoolsEntry> {
     let LogTaken { entries, dropped } = taken;
     let dropped: Option<DevtoolsEntry> = (dropped > 0).then(|| DevtoolsEntry {

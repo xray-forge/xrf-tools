@@ -12,8 +12,10 @@ use crate::draw::game_drawn_path_color::GameDrawnPathColor;
 use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
 
-/// Builds tool shapes as renderer overlays from engine-space positions, mirrored through `z`. All but the game graph
-/// draw through occluders so they can be found from afar; the dense graph is depth-tested like level paths.
+/// Builder of the tools' shapes as renderer overlays, from engine-space positions mirrored through `z`.
+///
+/// All shapes draw through occluders, so they can be found from afar, except the dense game graph, which is
+/// depth-tested.
 pub(crate) struct GameDrawOverlays;
 
 impl GameDrawOverlays {
@@ -35,19 +37,19 @@ impl GameDrawOverlays {
   /// Graph vertex disc size in CSS pixels.
   const GRAPH_SIZE: f32 = 5.0;
 
-  /// Length in metres a ladder's climbing-side line reaches past its front.
+  /// Length of the line out of a ladder's climbing side past its front, in metres.
   const LADDER_FRONT_LENGTH: f32 = 1.0;
 
   /// Ladder climbing point disc size in CSS pixels.
   const LADDER_POINT_SIZE: f32 = 8.0;
 
-  /// Height in metres over the ground ways are drawn at, clear of it.
+  /// Height of drawn paths above the ground, in metres.
   const PATH_LIFT: f32 = 0.1;
 
-  /// Segments of the ring round a walking body.
+  /// Segments of the ring around a walking body.
   const PATH_RING_SEGMENTS: u16 = 16;
 
-  /// Disc size in CSS pixels at the goal of a way.
+  /// Path goal disc size in CSS pixels.
   const PATH_GOAL_SIZE: f32 = 8.0;
 
   /// Actor post height above the feet in metres, visible over roofs and trees from 100 m.
@@ -56,7 +58,7 @@ impl GameDrawOverlays {
   /// Actor ground ring radius in metres.
   pub(crate) const ACTOR_RING: f32 = 2.0;
 
-  /// Actor head mark height above the feet in metres, a standing eye height.
+  /// Actor head mark height above the feet in metres, at a standing eye height.
   const ACTOR_HEAD: f32 = 1.8;
 
   /// Actor ring segments.
@@ -65,10 +67,10 @@ impl GameDrawOverlays {
   /// Undrawn object tick length in metres.
   pub(crate) const UNDRAWN_TICK: f32 = 2.0;
 
-  /// Width in CSS pixels of the tools' lines, seen from afar through occluders.
+  /// Width of the tools' lines in CSS pixels.
   const LINE_WIDTH: f32 = 2.0;
 
-  /// Width in CSS pixels of the dense game graph's edges.
+  /// Width of the game graph's edges in CSS pixels, thinner because the graph is dense.
   const GRAPH_LINE_WIDTH: f32 = 1.0;
 
   /// Marker head disc size in CSS pixels.
@@ -107,8 +109,7 @@ impl GameDrawOverlays {
     .collect()
   }
 
-  /// Creates the mark of an undrawn inspected object at `position`: a disc and a short upward tick in the selection
-  /// colour.
+  /// Creates the mark of an undrawn inspected object at `position`: a disc and a short upward tick.
   pub(crate) fn mark_undrawn(position: Vec3) -> Vec<RenderOverlay> {
     let color: [f32; 3] = GameDrawColors::SELECTION;
 
@@ -130,8 +131,9 @@ impl GameDrawOverlays {
     .collect()
   }
 
-  /// Draws squads as discs (magenta with an online member, else dim purple) with lines fading to blue at their smart
-  /// terrains, through occluders.
+  /// Draws squads as discs, with lines fading to blue at their smart terrains.
+  ///
+  /// A disc is magenta with an online member, else dim purple.
   pub(crate) fn draw_squads(squads: &[GameDrawSquad]) -> Vec<RenderOverlay> {
     let color = |squad: &GameDrawSquad| {
       if squad.is_online {
@@ -177,7 +179,7 @@ impl GameDrawOverlays {
     overlays
   }
 
-  /// Draws smart terrains as posts with top discs, through occluders.
+  /// Draws smart terrains as posts with discs on top.
   pub(crate) fn draw_smarts(smarts: &[Vec3]) -> Vec<RenderOverlay> {
     let color: [f32; 3] = GameDrawColors::SMART;
     let up: Vec3 = Vec3::Y * Self::SMART_POST;
@@ -200,8 +202,8 @@ impl GameDrawOverlays {
     overlays
   }
 
-  /// Draws online and offline distance rings around the actor's record at its height, with discs at switching objects
-  /// (green online, grey offline), through occluders so they show from anywhere.
+  /// Draws the online and offline distance rings at the height of the actor's record, with discs at the switching
+  /// objects, green online and grey offline.
   pub(crate) fn draw_switch(switch: &GameDrawSwitch) -> Vec<RenderOverlay> {
     let mut segments: Vec<RenderOverlaySegment> = Self::create_ring(
       switch.actor,
@@ -234,8 +236,7 @@ impl GameDrawOverlays {
     overlays
   }
 
-  /// Draws ladders through occluders: each box's twelve edges, a line from its centre out of its climbing side a metre
-  /// past its front, and points at its lower and upper climbing points.
+  /// Draws ladders: the edges of each box, a line out of its climbing side, and its lower and upper climbing points.
   pub(crate) fn draw_ladders(ladders: &[MovementLadder]) -> Vec<RenderOverlay> {
     let (color, front): ([f32; 3], [f32; 3]) = (GameDrawColors::LADDER, GameDrawColors::LADDER_FRONT);
     let segments: Vec<RenderOverlaySegment> = ladders
@@ -291,8 +292,10 @@ impl GameDrawOverlays {
     overlays
   }
 
-  /// Draws creatures' ways through occluders: each a line from turn to turn to a disc at its goal, a ring round its
-  /// body, and a line to the one it makes way for. One that arrived is its ring alone.
+  /// Draws creatures' paths: a line through the turns to a disc at the goal, a ring around the body, and a line to the
+  /// creature it gives way to.
+  ///
+  /// A creature that arrived is drawn as its ring alone.
   pub(crate) fn draw_paths(paths: &[GameCreaturePath]) -> Vec<RenderOverlay> {
     let lift: Vec3 = Vec3::Y * Self::PATH_LIFT;
     let mut segments: Vec<RenderOverlaySegment> = Vec::new();
@@ -340,8 +343,8 @@ impl GameDrawOverlays {
       .collect()
   }
 
-  /// Draws creatures off their feet through occluders: a line for each joint of a body, and a disc at the feet of one
-  /// that staggers or is worn down by hits.
+  /// Draws creatures off their feet: a line for each joint of a body, and a disc at the feet of one that staggers or is
+  /// worn down by hits.
   pub(crate) fn draw_falls(falls: &[GameCreatureFall]) -> Vec<RenderOverlay> {
     let mut segments: Vec<RenderOverlaySegment> = Vec::new();
     let mut staggering: Vec<Vec3> = Vec::new();
@@ -388,7 +391,7 @@ impl GameDrawOverlays {
       .collect()
   }
 
-  /// Draws the game graph on graph level `level`: vertex discs and each edge once, depth-tested.
+  /// Draws the game graph on graph level `level`: vertex discs, and each edge once, depth-tested.
   pub(crate) fn draw_graph(graph: &GameGraph, level: u8) -> Vec<RenderOverlay> {
     let color: [f32; 3] = GameDrawColors::GRAPH;
     let on_level = |id: GameVertexId| graph.get_vertex(id).filter(|vertex| vertex.level == level);
@@ -422,8 +425,7 @@ impl GameDrawOverlays {
     overlays
   }
 
-  /// Creates one line overlay from `segments`, `width` CSS pixels wide and depth-tested by `is_depth_tested`;
-  /// `None` when empty.
+  /// Creates one line overlay from `segments`, `width` CSS pixels wide, or `None` when there are none.
   fn create_lines(segments: Vec<RenderOverlaySegment>, width: f32, is_depth_tested: bool) -> Option<RenderOverlay> {
     (!segments.is_empty()).then_some(RenderOverlay::Lines {
       segments,
@@ -453,12 +455,12 @@ impl GameDrawOverlays {
       .collect()
   }
 
-  /// Creates `size`-pixel discs at `positions` in `color`, through occluders; `None` when empty.
+  /// Creates discs of `size` CSS pixels at `positions`, drawn through occluders, or `None` when there are none.
   fn create_points(positions: Vec<Vec3>, color: [f32; 3], size: f32) -> Option<RenderOverlay> {
     Self::create_points_tested(positions, color, size, false)
   }
 
-  /// Creates `size`-pixel discs at `positions` in `color`, depth-tested by `is_depth_tested`; `None` when empty.
+  /// Creates discs of `size` CSS pixels at `positions`, or `None` when there are none.
   fn create_points_tested(
     positions: Vec<Vec3>,
     color: [f32; 3],

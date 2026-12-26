@@ -1,7 +1,7 @@
 use xrf_skeleton::SkeletonBoneShape;
 
-/// One bone shape a shot can strike, `SBoneShape` as `CCF_Skeleton` keeps it: the bone it rides, its shape in that
-/// bone's engine space, and the game material a hit on it reports.
+/// Bone shape that a shot can strike, X-Ray's `SBoneShape` in `CCF_Skeleton`: its bone, its shape in the bone's engine
+/// space, and the game material that a hit reports.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HitBox {
   pub bone: usize,

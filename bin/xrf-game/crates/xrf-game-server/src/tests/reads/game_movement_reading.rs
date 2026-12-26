@@ -10,7 +10,6 @@ use xrf_math::glam::Vec3;
 
 use crate::read::movement::game_movement_reading::GameMovementReading;
 
-/// Steps `state` `ticks` times, the first taking `commands`.
 fn stepped(state: GameState, commands: Vec<GameCommand>, ticks: u32) -> LoopStepper<GameState> {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
 
@@ -23,7 +22,6 @@ fn stepped(state: GameState, commands: Vec<GameCommand>, ticks: u32) -> LoopStep
   stepper
 }
 
-/// Steps the next tick with `commands` and returns its reading against the frame before it.
 fn read_next(stepper: &mut LoopStepper<GameState>, commands: Vec<GameCommand>) -> GameMovementReading {
   let previous: LoopFrame<GameFrame> = stepper.get_frame();
 
@@ -75,7 +73,6 @@ fn reads_a_crouching_actor() {
   assert_eq!(reading.is_on_ground, Some(true));
 }
 
-/// Steps `stepper` `ticks` more times, the first taking `commands`.
 fn stepped_on(
   stepper: &mut LoopStepper<GameState>,
   commands: Vec<GameCommand>,
@@ -105,7 +102,6 @@ fn reads_flight_as_noclip_with_no_stance_gait_or_ground() {
     "{reading:?}"
   );
 
-  // The noclip toggle from walking flies.
   let mut walking: LoopStepper<GameState> = stepped(walking_state(), Vec::new(), 10);
   let toggled: GameMovementReading = read_next(&mut walking, vec![GameCommand::World(GameWorldCommand::Noclip)]);
 

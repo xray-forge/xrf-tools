@@ -1,7 +1,4 @@
-//! Holds that scripts reach the world at its seams as the engine's do: a before-hit guard vetoes and rewrites the hit
-//! in place, reads its own writes, kills by setting health and creates an object whose id and position it reads at
-//! once; what scripts keep per object moves the digest; callbacks fire on shots, hits and deaths, binders update each
-//! tick, and a session with script data steps to the same digests every time.
+//! Scripts reach the world through guards, callbacks and binders, as in the engine.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -30,7 +27,6 @@ use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 
-/// Returns a module defining the actor's before-hit guard as `guard`.
 fn actor_guard(guard: Arc<BeforeHitGuard>) -> ScriptModule {
   let mut module: ScriptModule = ScriptModule::default();
 
@@ -39,7 +35,6 @@ fn actor_guard(guard: Arc<BeforeHitGuard>) -> ScriptModule {
   module
 }
 
-/// The armed game with an armed stalker standing to shoot the player, its hooks resolved from `module`.
 fn scripted(module: &ScriptModule) -> (GameState, ObjectId) {
   let mut game: GameState = armed_state();
   let stalker: ObjectId = add_shooter(&mut game);
@@ -50,7 +45,6 @@ fn scripted(module: &ScriptModule) -> (GameState, ObjectId) {
   (game, stalker)
 }
 
-/// Runs the stalker's attack on the player under `module`, answering the stepped game and the attack's events.
 fn attacked(module: &ScriptModule) -> (SyncTestStepper, Vec<GameEvent>) {
   let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| scripted(module));
   let events: Vec<GameEvent> = attack(&mut stepper, stalker);
@@ -58,7 +52,7 @@ fn attacked(module: &ScriptModule) -> (SyncTestStepper, Vec<GameEvent>) {
   (stepper, events)
 }
 
-/// Returns the damages the player took in `events`, as (hit power, health lost).
+/// Pairs of hit power and health lost.
 fn player_damages(events: &[GameEvent]) -> Vec<(f32, f32)> {
   events
     .iter()
@@ -69,7 +63,6 @@ fn player_damages(events: &[GameEvent]) -> Vec<(f32, f32)> {
     .collect()
 }
 
-/// Returns the value `game` keeps on `object` as `name`.
 fn value<'a>(game: &'a GameState, object: ObjectId, name: &str) -> Option<&'a ScriptValue> {
   game
     .world
@@ -208,8 +201,7 @@ fn a_guard_creates_a_weapon_and_reads_its_id_and_position_at_once() {
   );
 }
 
-/// A module whose actor guard binds the player to a binder class, writes its saved bytes and a named value, and whose
-/// binder counts its updates.
+/// The guard binds the player to a binder that counts its updates, and writes its saved bytes and a value.
 fn binding() -> ScriptModule {
   let mut module: ScriptModule = actor_guard(Arc::new(|api: &mut GameObjectApi<'_>, hit: &mut Hit| {
     let target: ObjectId = hit.target;
@@ -264,7 +256,6 @@ fn a_guards_binder_bytes_and_named_values_move_the_digest_and_its_binder_updates
   assert_ne!(GameStateDigest::of(0, bound), GameStateDigest::of(0, passed));
 }
 
-/// How often `object`'s `actor_binder` updated it in `game`.
 fn count_updates(game: &GameState, object: ObjectId) -> f64 {
   match value(game, object, "updates") {
     Some(ScriptValue::Number(updates)) => *updates,
@@ -272,9 +263,7 @@ fn count_updates(game: &GameState, object: ObjectId) -> f64 {
   }
 }
 
-/// A load updates the objects the save bound, in the game that saved it and in a new one, and none bound since; the
-/// callbacks set since are gone with their state, and a class no script defines leaves its object bound and not
-/// updated.
+/// Callbacks set later are gone, and an object whose class no script defines stays bound without updates.
 #[test]
 fn a_load_updates_the_objects_the_save_bound_and_none_bound_since() {
   let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
@@ -399,7 +388,7 @@ fn an_objects_own_callback_fires_on_its_hits_and_its_kind_is_saved() {
 
   attack(&mut stepper, stalker);
 
-  // Each hit's callback heals the player, so it never dies and the stalker pulls through its attack.
+  // Each hit's callback heals the player, so it survives the whole attack.
   assert_eq!(health(stepper.get_state(), player_id()), 1.0);
 }
 
@@ -427,7 +416,6 @@ fn refuses_a_function_no_hook_of_its_shape_takes() {
   assert!(ResolvedHooks::resolve(&unknown_kind).is_err(), "no such callback kind");
 }
 
-/// Counts each actor movement event a listener hears under `name` in the actor's script value `name`.
 fn counting_listener(module: &mut ScriptModule, name: &'static str) {
   let listener: Arc<MovementListener> = Arc::new(move |api: &mut GameObjectApi<'_>, _: &MovementEvent| {
     let heard: f64 = match api.get_value(player_id(), name) {
@@ -441,8 +429,7 @@ fn counting_listener(module: &mut ScriptModule, name: &'static str) {
   module.set_function(name, ScriptFunction::Movement(listener));
 }
 
-/// The actor's jump and its landing reach the scripts listening by the engine's global names, with the world open:
-/// what each writes lands at once, once a jump.
+/// Writes of a listener apply at once, once per jump.
 #[test]
 fn tells_the_actors_jump_and_landing_to_their_listeners_with_the_world_open() {
   let mut module: ScriptModule = ScriptModule::default();

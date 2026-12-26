@@ -1,9 +1,11 @@
 use xrf_game_objects::ObjectId;
 use xrf_random::RandomAddress;
 
-/// Where one random stream of the game stands under its seed: what it decides (`domain`, a `RandomAddress::domain`
-/// hash), for which object, at which tick, and which of that object's streams for the decision at the tick. Draws keyed
-/// so depend on nothing else, neither on other objects' draws nor on the order systems or threads run in.
+/// Key of a random stream under the game's seed.
+///
+/// It names the decision (`domain`, a `RandomAddress::domain` hash), the object, the tick, and the number of the
+/// object's stream for that decision in the tick. Draws therefore never depend on other objects or on the order of
+/// systems and threads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RandomKey {
   pub domain: u64,
@@ -13,7 +15,7 @@ pub struct RandomKey {
 }
 
 impl RandomKey {
-  /// Returns the stream's address: the object's raw id is its entity and the tick its step.
+  /// Returns the address of the stream, with the object's raw id as its entity and the tick as its step.
   pub fn to_address(self) -> RandomAddress {
     RandomAddress {
       domain: self.domain,

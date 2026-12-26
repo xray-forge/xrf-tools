@@ -1,24 +1,24 @@
-/// Why a schema does not take a path a definition writes.
+/// Reason a schema refuses a field's path.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum DefinitionPathError {
-  /// No field has the name `path` ends with, so nothing reads it.
+  /// No field has the last name of `path`, so nothing reads it.
   Unknown {
     path: String,
     closest: Option<&'static str>,
   },
-  /// The field at `path` is written another way than it is declared.
+  /// The field at `path` is not written in its declared shape.
   Misshapen { path: String, reason: &'static str },
 }
 
 impl DefinitionPathError {
-  /// Returns the path it speaks of: that of the first name no schema takes.
+  /// Returns the path up to the first name the schema refuses.
   pub(crate) fn get_path(&self) -> &str {
     match self {
       Self::Unknown { path, .. } | Self::Misshapen { path, .. } => path,
     }
   }
 
-  /// Returns what is wrong with that path, said of it.
+  /// Returns the reason, phrased with the path as its subject.
   pub(crate) fn describe(&self) -> String {
     match self {
       Self::Unknown { closest: None, .. } => String::from("nothing reads it"),

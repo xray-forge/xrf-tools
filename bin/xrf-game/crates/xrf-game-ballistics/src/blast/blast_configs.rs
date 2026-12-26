@@ -4,7 +4,7 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 
 use crate::blast::blast_config::BlastConfig;
 
-/// How each exploding section of a tree blasts, read once at a new game: grenades, rockets, barrels and gas tanks.
+/// Blast of every exploding section of a tree, read once at a new game: grenades, rockets, barrels and gas tanks.
 #[derive(Debug, Default, Serialize)]
 #[serde(transparent)]
 pub struct BlastConfigs {
@@ -12,7 +12,7 @@ pub struct BlastConfigs {
 }
 
 impl BlastConfigs {
-  /// Reads every section of `system` naming how far it blasts. Mistyped and missing keys are counted at info level and
+  /// Reads every section of `system` with a blast radius. Mistyped and missing keys are counted at info level and
   /// listed at debug.
   pub fn read(system: &ConfigFile) -> Self {
     let mut issues: ConfigIssues = ConfigIssues::default();
@@ -39,7 +39,7 @@ impl BlastConfigs {
     Self { sections }
   }
 
-  /// Returns how `section` blasts; `None` for one that does not.
+  /// Returns the blast of `section`, or `None` for one that does not explode.
   pub fn get(&self, section: &str) -> Option<&BlastConfig> {
     self.sections.get(section)
   }

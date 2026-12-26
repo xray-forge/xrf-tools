@@ -2,15 +2,15 @@ use xrf_error::XrfResult;
 
 use crate::state::loop_state::LoopState;
 
-/// A check run on the loop thread after each step, which takes the state out and puts what it makes of it back in its
-/// place, as a save written and loaded again does, so the steps after it tell whether what came back steps on as the
-/// state it replaced would have. Unlike an observer it steers the state, so a session runs one only to check itself.
-/// It is handed the tick the state stands at and cannot move it.
+/// Check that takes the state out after each step and puts back what it makes of it, as saving and loading would.
+///
+/// Later steps show whether the returned state behaves like the original. It changes the state, unlike an observer, so
+/// only a session checking itself runs one. It receives the current tick and cannot move it.
 pub trait LoopRoundTrip<S: LoopState>: Send {
-  /// Takes `state`, standing at `tick` between two steps, out and puts it back, or leaves it as it is.
+  /// Takes `state` out at `tick`, between two steps, and puts it back, or leaves it unchanged.
   ///
   /// # Errors
   ///
-  /// Returns why what came back is not the state taken out; the loop faults on it and steps no further.
+  /// Returns why the state that came back differs; the loop faults and steps no further.
   fn round_trip(&mut self, tick: u64, state: &mut S) -> XrfResult<()>;
 }

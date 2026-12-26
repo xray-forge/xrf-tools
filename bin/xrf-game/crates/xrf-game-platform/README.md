@@ -12,22 +12,21 @@ windowed or fullscreen, on the same thread.
 
 On Windows, every binary delay-loads `SDL3.dll` (configured in `.cargo/config.toml`), so binaries that never start the
 platform run without it. `start` loads the DLL by full path from the install's `bin/` directory. Packaged games ship it
-there, and for development builds the game's build script copies the one `cargo make fetch-sdks` downloads. SDL is
-only fetched for Windows, so the Linux CI job skips the `xrf-game` crates.
+there, and for development builds the game's build script copies the one `cargo make fetch-sdks` downloads. SDL is only
+fetched for Windows, so the Linux CI job skips the `xrf-game` crates.
 
 ## Events
 
 `Platform::wait(timeout, &mut events)` waits until an event arrives or the timeout passes, then appends every waiting
-event. A zero timeout only polls. The main thread therefore sleeps until there is input or work of its own. SDL waits
-in whole milliseconds and can return early, so the platform asks for one more: waits end up to about 1 ms late, never
-early (a 4 ms wait takes 4.4 ms at the median and 5.5 ms at p99 on Windows).
+event. A zero timeout only polls. The main thread therefore sleeps until there is input or work of its own. SDL waits in
+whole milliseconds and can return early, so the platform asks for one more: waits end up to about 1 ms late, never early
+(a 4 ms wait takes 4.4 ms at the median and 5.5 ms at p99 on Windows).
 
 Other threads end a wait with a `PlatformWaker`:
 
-- it can be created before the platform starts and handed over with `Platform::attach`; earlier wakes end the first
-  wait;
+- it can be created before the platform starts and attached with `Platform::attach`; earlier wakes end the first wait;
 - several wakes while one is queued count as one, and no wake is lost;
-- `to_waker` returns a standard `Waker` for crates that know nothing about the platform.
+- `to_waker` returns a standard `Waker` for crates without a platform dependency.
 
 Each event carries its SDL timestamp (`PlatformEvent::at`):
 
@@ -38,7 +37,7 @@ Each event carries its SDL timestamp (`PlatformEvent::at`):
 | `Shown`, `Focused`          | Minimised or shown again; focus gained or lost.                                   |
 | `Key`                       | The physical key as a `PlatformScancode` (SDL and USB HID numbers), down, repeat. |
 | `Text`                      | Typed text, while text input is on.                                               |
-| `MouseMoved`, `MouseButton` | Position in logical units (`None` for agent motion without one) and motion.       |
+| `MouseMoved`, `MouseButton` | Position in logical units (`None` for scripted motion without one) and motion.    |
 | `MouseWheel`                | Notches, up and right positive, with flipped wheels corrected.                    |
 | `Gamepad*`                  | Pad connected or removed, buttons and axes by SDL number, axes from -1 to 1.      |
 
@@ -46,9 +45,9 @@ Gamepads are opened when connected. Events the game does not use are dropped.
 
 ## Window
 
-- `PlatformWindow::create_host()` returns what renderer viewports draw into (`PlatformWindowHost`): the window, as an
-  `xrf-renderer-host` `HostedWindow`, or an `OffscreenWindowHost` of its size where the platform is offscreen.
-  Drop it on the main thread after its viewports are detached.
+- `PlatformWindow::create_host()` returns the host renderer viewports draw into (`PlatformWindowHost`): the window, as
+  an `xrf-renderer-host` `HostedWindow`, or an `OffscreenWindowHost` of its size when the platform is offscreen. Drop it
+  on the main thread after its viewports are detached.
 - `get_size()` returns the drawable size in device pixels; `get_scale()` returns the display scale.
 - `apply(PlatformWindowCommand)` sets the window mode or size, grabs the cursor (hidden, confined, raw motion), or
   toggles text input.
@@ -59,8 +58,8 @@ Gamepads are opened when connected. Events the game does not use are dropped.
 `Platform::show_error(title, message)` shows a modal system error dialog and waits for it to close. It needs neither a
 started platform nor a window, so crash reports can use it after the window is gone.
 
-Windows does not give keyboard focus to a window started from a background process, such as an agent bridge, until it
-is clicked.
+Windows does not give keyboard focus to a window started from a background process, such as an agent bridge, until it is
+clicked.
 
 ## Checks
 

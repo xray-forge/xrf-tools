@@ -9,15 +9,16 @@ use crate::bridge::game_channel::GameChannel;
 use crate::bridge::game_exit::GameExit;
 use crate::bridge::game_stderr_tail::GameStderrTail;
 
-/// Game started as the bridge's child, using the line protocol over its standard input and output. Its standard error
-/// is drained for the tail saying why it refused its command line; the log file holds every record. Dropping it closes
-/// the input, which quits the game, killing it only if it does not exit in time.
+/// Game started as the bridge's child, driven over its standard input and output.
+///
+/// Its standard error is drained for its tail, which says why it refused its command line. Dropping it closes the
+/// input, which quits the game, and kills it if it does not exit in time.
 pub(crate) struct GameChild {
   /// Game process.
   child: Child,
   /// Line protocol over its standard streams.
   pub(crate) channel: GameChannel,
-  /// The end of its standard error.
+  /// End of its standard error.
   errors: GameStderrTail,
 }
 
@@ -25,9 +26,9 @@ impl GameChild {
   /// Exit timeout before a dropped or quitting game is killed.
   const EXIT_WAIT: Duration = Duration::from_secs(15);
 
-  /// Starts `executable` with `arguments`, a windowed start's command line, which serves the control endpoint over the
-  /// game's standard streams (`--mcp`), passing each argument as one word, never through a shell, so agent values are
-  /// never reinterpreted.
+  /// Starts `executable` with `arguments`, whose `--mcp` serves the control endpoint on its standard streams.
+  ///
+  /// Arguments are passed as separate words without a shell, so agent values are never reinterpreted.
   ///
   /// # Errors
   ///
@@ -60,7 +61,7 @@ impl GameChild {
     })
   }
 
-  /// Returns the end of what the game wrote on standard error, for a game that exited (`GameStderrTail::wait_tail`).
+  /// Returns the end of an exited game's standard error (`GameStderrTail::wait_tail`).
   pub(crate) fn read_errors(&self) -> Option<String> {
     self.errors.wait_tail()
   }
@@ -75,8 +76,7 @@ impl GameChild {
     self.child.id()
   }
 
-  /// Waits up to `within` for the game to exit, as one with closed output is doing, returning how; `None` if it still
-  /// runs.
+  /// Waits up to `within` for the game to exit by itself and returns its exit; `None` if it still runs.
   pub(crate) fn wait_exit(&mut self, within: Duration) -> Option<GameExit> {
     GameExit::wait(&mut self.child, within).ok().flatten()
   }

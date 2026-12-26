@@ -4,13 +4,10 @@ use crate::command_declaration::CommandDeclaration;
 use crate::tests::fixtures::{Draw, WeatherSet};
 use crate::values::command_values::CommandValues;
 
-/// The weather cycles a host supplies by the list's name, none for any other list.
 fn list_cycles(list: &str) -> Option<Vec<String>> {
   (list == "weather_cycles").then(|| vec![String::from("clear"), String::from("Rain")])
 }
 
-/// The values `words` read as after `weather set`, held to the cycles `supplied` gives, in any case where
-/// `is_any_case`.
 fn read_cycle(words: &str, supplied: &dyn Fn(&str) -> Option<Vec<String>>, is_any_case: bool) -> Result<Value, String> {
   CommandValues::read_words(&WeatherSet::signature(), words)
     .and_then(|values| values.hold_supplied(&WeatherSet::signature(), supplied, is_any_case))

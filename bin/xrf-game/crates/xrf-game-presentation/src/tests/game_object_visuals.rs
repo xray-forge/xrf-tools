@@ -1,7 +1,4 @@
-//! Object visuals of online objects, one rule for every object: a creature is drawn movable in the visual its pose
-//! wears, the one its body is hit in, resting in its kind's idle; anything else stands static in its class's group, or
-//! its spawn mark's where the packet says more; held objects, the player, objects wearing none and classes the viewer
-//! does not draw are drawn as nothing; and a mark never passes to a later object in the same slot.
+//! Visuals of online objects: creatures, static objects, spawn marks and objects that are not drawn.
 
 use std::sync::Arc;
 
@@ -18,31 +15,24 @@ use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_spawn_mark::GameSpawnMark;
 
-/// The visual a dog's section names, as its record keeps it.
 const DOG: &str = "monsters\\dog\\dog_red";
 
-/// The visual a stalker's specific character names.
 const NOVICE: &str = "actors\\stalker_neutral\\stalker_neutral_1";
 
-/// A rifle's visual.
 const RIFLE: &str = "dynamics\\weapons\\wpn_ak74\\wpn_ak74";
 
-/// A crate's visual.
 const CRATE: &str = "physics\\box\\box_wood_01";
 
-/// A free-standing prop's plain level viewer group.
 const PROP: RenderSpawnGroup = RenderSpawnGroup {
   category: RenderSpawnCategory::Props,
   is_released: false,
   is_detector_hidden: false,
 };
 
-/// The player, whose id each draw is given.
 fn player() -> ObjectId {
   ObjectId::of_index(0)
 }
 
-/// Creates the online pose of `id` of `class`, wearing `visual` when given.
 fn pose(id: ObjectId, visual: Option<&str>, class: ClsId) -> GamePose {
   GamePose {
     id,
@@ -57,7 +47,6 @@ fn pose(id: ObjectId, visual: Option<&str>, class: ClsId) -> GamePose {
   }
 }
 
-/// Draws `pose` with no spawn marks.
 fn drawn(pose: &GamePose) -> Option<GameObjectVisual> {
   GameObjectVisuals::default().get_drawn(pose, player())
 }
@@ -71,16 +60,14 @@ fn draws_a_creature_movable_in_the_visual_its_pose_wears_resting_in_its_kinds_id
   assert_eq!(drawn_dog.id, dog.id);
   assert_eq!(drawn_dog.group, None);
   assert_eq!(drawn_dog.mobility, WorldObjectMobility::Movable);
-  // A monster of any class rests in the stand idle every monster class plays.
   assert_eq!(drawn_dog.pose.as_deref(), Some(GameIdlePoses::MONSTER));
-  // A stalker rests standing unarmed.
   assert_eq!(
     drawn(&pose(ObjectId::of_index(5), Some(NOVICE), ClsId::AiStlS))
       .and_then(|drawn| drawn.pose)
       .as_deref(),
     Some(GameIdlePoses::STALKER)
   );
-  // A crow is a creature with no kind: movable, in its visual's own idle.
+  // A crow is a creature without a kind, so it plays its visual's own idle.
   let crow: GameObjectVisual = drawn(&pose(
     ObjectId::of_index(6),
     Some("monsters\\crow\\crow"),
@@ -89,7 +76,6 @@ fn draws_a_creature_movable_in_the_visual_its_pose_wears_resting_in_its_kinds_id
   .expect("the crow is drawn");
 
   assert_eq!((crow.mobility, crow.pose), (WorldObjectMobility::Movable, None));
-  // One wearing nothing is drawn as nothing.
   assert!(drawn(&pose(ObjectId::of_index(7), None, ClsId::AiStlS)).is_none());
 }
 
@@ -110,9 +96,9 @@ fn stands_anything_else_static_in_its_classs_group() {
     drawn(&pose(ObjectId::of_index(5), Some(CRATE), ClsId::OPhysS)).and_then(|drawn| drawn.group),
     Some(PROP)
   );
-  // A class the level viewer does not draw, as a restrictor, is drawn as nothing whatever it wears.
+  // The level viewer does not draw restrictors.
   assert!(drawn(&pose(ObjectId::of_index(6), Some(DOG), ClsId::SpcRsS)).is_none());
-  // A hanging lamp stands only where its packet spawns it on R2, as its mark says.
+  // A hanging lamp is drawn only when its packet spawns it on R2.
   assert!(drawn(&pose(ObjectId::of_index(7), Some(CRATE), ClsId::SoHLamp)).is_none());
 }
 
@@ -171,7 +157,7 @@ fn draws_nothing_a_holder_carries() {
 
 #[test]
 fn draws_no_player_seen_in_first_person() {
-  // The actor wears its visual in its record, which its body is hit in, but its hands stand for it in the view.
+  // The actor's body has a visual, but the view draws only its hands.
   assert!(drawn(&pose(player(), Some(NOVICE), ClsId::SActor)).is_none());
 }
 
@@ -202,7 +188,7 @@ fn marks_a_spawn_object_only_where_its_packets_group_is_not_its_classs() {
     ..PROP
   };
 
-  // A crate as its class stands it needs none; released, it does.
+  // A crate in its class's group needs no mark; a released one does.
   assert_eq!(GameSpawnMark::of_group(id, PROP, &physic), None);
   assert!(
     GameSpawnMark::of_group(
@@ -215,7 +201,7 @@ fn marks_a_spawn_object_only_where_its_packets_group_is_not_its_classs() {
     )
     .is_some()
   );
-  // An artefact hidden until detected, and a lamp, whose class stands it nowhere, spawned on R2.
+  // A hidden artefact, and a lamp spawned on R2, whose class has no group.
   assert!(GameSpawnMark::of_group(id, artefact, &AlifeClass::from_cls_id(&ClsId::Artefact)).is_some());
   assert_eq!(
     GameSpawnMark::of_group(id, on_r2, &lamp),
@@ -231,7 +217,7 @@ fn gives_no_mark_to_another_object_of_the_same_slot() {
     is_released: true,
     ..PROP
   };
-  // A released spawned object's mark: an object made in play taking its slot a generation on stands by its class.
+  // An object made in play takes the slot with a later generation, so the old mark does not apply.
   let marks: GameObjectVisuals = GameObjectVisuals::new([GameSpawnMark {
     id: first,
     group: released,

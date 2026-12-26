@@ -1,4 +1,4 @@
-//! The tree's items as screens show them: names, categories and pictures, never read by the loop.
+//! Items of the tree for screens: names, categories and pictures, never read by the loop.
 
 pub(crate) mod game_catalog_item;
 pub(crate) mod game_item_catalog;

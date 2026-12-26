@@ -1,15 +1,14 @@
 use crate::play::game_level_distance::GameLevelDistance;
 
-/// The levels whose changers lie within reach of the player along the game graph, each with its path there, nearest
-/// first, as one search found them; the level stood on is not among them.
+/// Levels whose changers are within reach of the player along the game graph, without the level the player is on.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GameLevelDistances {
-  /// Nearest first.
+  /// Levels, nearest first.
   pub(crate) levels: Vec<GameLevelDistance>,
 }
 
 impl GameLevelDistances {
-  /// Returns the path to level `name`'s changer, named in any case; `None` for a level out of reach.
+  /// Returns the path to the changer of level `name`, in any case, or `None` when it is out of reach.
   pub(crate) fn find(&self, name: &str) -> Option<f32> {
     self
       .levels
@@ -18,7 +17,7 @@ impl GameLevelDistances {
       .map(|level| level.distance)
   }
 
-  /// Returns how many levels lie nearer than level `name`, named in any case; `None` for a level out of reach.
+  /// Returns the number of levels nearer than level `name`, in any case, or `None` when it is out of reach.
   pub(crate) fn rank(&self, name: &str) -> Option<usize> {
     self
       .levels

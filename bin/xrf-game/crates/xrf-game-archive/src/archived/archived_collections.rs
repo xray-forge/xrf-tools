@@ -18,7 +18,7 @@ impl Archived for Arc<str> {
 }
 
 impl<T: Archived> Archived for Option<T> {
-  /// Writes variant `None` or `Some` with its value, tagged 0 and 1.
+  /// Writes variant `None`, tagged 0, or `Some` with its value, tagged 1.
   fn write<W: StateWriter>(&self, writer: &mut W) {
     match self {
       None => {
@@ -72,7 +72,7 @@ impl<T: Archived> Archived for Vec<T> {
 }
 
 impl<T: Archived, const N: usize> Archived for [T; N] {
-  /// Writes the items in order; the length is the type's.
+  /// Writes the items in order. The digest omits the length, which the type fixes.
   fn write<W: StateWriter>(&self, writer: &mut W) {
     writer.begin_array(N);
 

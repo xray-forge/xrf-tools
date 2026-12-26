@@ -6,16 +6,19 @@ use xrf_math::glam::{Mat3, Vec3};
 use xrf_math::{Affine3d, Vector3d};
 use xrf_spawn::{AlifeObjectInherited, Shape, SpawnPlacedObjects};
 
-/// Ladders of the spawn's climbable objects by game graph level, read once as a new game starts and handed to each
-/// level the game enters. Climbables are always online and never move, so a level's ladders are fixed.
+/// Ladders of the spawn's climbable objects by graph level, read once at a new game's start.
+///
+/// Climbables are always online and never move, so a level's ladders are fixed.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GameLadders {
   levels: BTreeMap<u8, Arc<[MovementLadder]>>,
 }
 
 impl GameLadders {
-  /// Reads the ladder of each climbable object in `placed` on a graph level, from its position, its angles as `setXYZ`
-  /// turns them and its first box; a climbable without a box is logged and left out.
+  /// Reads the ladder of each climbable object of `placed` on a graph level, from its position, its angles (`setXYZ`)
+  /// and its first box.
+  ///
+  /// A climbable without a box is logged and left out.
   pub(crate) fn of_spawn(placed: &SpawnPlacedObjects) -> Self {
     let mut levels: BTreeMap<u8, Vec<MovementLadder>> = BTreeMap::new();
 
@@ -40,7 +43,7 @@ impl GameLadders {
           vector(&rotation.y_axis),
           vector(&rotation.z_axis),
         ),
-        // The box's diagonal, as `CClimableObject::net_Spawn` reads its half sizes.
+        // Diagonal of the box matrix, as `CClimableObject::net_Spawn` reads the half sizes.
         Vec3::new(shape.x_axis.x, shape.y_axis.y, shape.z_axis.z),
       ));
     }
@@ -53,7 +56,7 @@ impl GameLadders {
     }
   }
 
-  /// Returns the ladders of graph level `level`, none for a level without any or off the graph.
+  /// Returns the ladders of graph level `level`; empty for a level without any or `None`.
   pub fn get(&self, level: Option<u8>) -> Arc<[MovementLadder]> {
     level
       .and_then(|level| self.levels.get(&level))

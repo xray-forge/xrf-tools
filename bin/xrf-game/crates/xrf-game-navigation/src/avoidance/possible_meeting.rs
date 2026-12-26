@@ -2,40 +2,41 @@ use xrf_math::glam::Vec3;
 
 use crate::avoidance::avoidance_context::AvoidanceContext;
 
-/// A neighbour as every velocity a creature may pick is scored against it, measured once for all of them.
+/// Neighbour a creature may meet, measured once for scoring every velocity against it.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PossibleMeeting {
-  /// The way to it in the level's plane.
+  /// Offset to the neighbour in the level's plane.
   pub(crate) way: Vec3,
   distance: f32,
-  /// The distance squared less what they would touch at: below zero they already do.
+  /// Squared distance less the square of the distance at which they meet, [`Self::GAP`] included; negative when they
+  /// already do.
   apart: f32,
   velocity: Vec3,
-  /// How much meeting it matters to the creature.
+  /// Factor on the scores of this meeting.
   weight: f32,
 }
 
 impl PossibleMeeting {
-  /// Neighbours weighed, the nearest first.
+  /// Most neighbours weighed, the nearest first.
   const MOST_NEIGHBOURS: usize = 5;
 
-  /// How far ahead in seconds a meeting is seen.
+  /// Seconds ahead a meeting is seen.
   const HORIZON: f32 = 2.0;
 
-  /// Gap in metres kept to others.
+  /// Metres kept to others.
   const GAP: f32 = 0.05;
 
-  /// Weight of a meeting for each second it comes before the horizon, against straying from the wanted velocity by its
-  /// speed.
+  /// Score of a meeting for each second it comes before the horizon. Straying from the wanted velocity by its whole
+  /// speed scores 1.
   const MEETING_WEIGHT: f32 = 1.5;
 
-  /// Weight of going straight at one already met.
+  /// Score of going straight at a neighbour already met.
   const PRESSING_WEIGHT: f32 = 3.0;
 
-  /// Part of a meeting's weight for the one that keeps its way.
+  /// Factor on a meeting for the creature that keeps its way.
   const RIGHT_OF_WAY: f32 = 0.25;
 
-  /// Lists whom the context's creature may meet.
+  /// Returns the nearest neighbours the context's creature may meet.
   pub(crate) fn list(context: AvoidanceContext<'_>) -> Vec<Self> {
     let AvoidanceContext { body, neighbours, .. } = context;
 
@@ -57,8 +58,8 @@ impl PossibleMeeting {
       .collect()
   }
 
-  /// Scores how soon the creature going at `velocity`, at most at `most_speed`, meets the neighbour going on as it
-  /// does.
+  /// Scores how soon the creature meets the neighbour at `velocity`, while the neighbour keeps its own. `most_speed` is
+  /// the creature's highest speed.
   pub(crate) fn score(&self, velocity: Vec3, most_speed: f32) -> f32 {
     let closing: Vec3 = velocity - self.velocity;
     let approach: f32 = self.way.dot(closing);

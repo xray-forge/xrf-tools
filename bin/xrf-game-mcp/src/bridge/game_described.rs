@@ -1,19 +1,17 @@
 use serde_json::Value;
 use xrf_game_wire::{GameDescribeResult, GameDescription, GameDescriptionDigest};
 
-/// A game's description as the bridge lists its tools from it, with its digest, so a game whose `ready` event or attach
-/// file names another digest is asked for its own (`describe`) and one naming the same is not.
+/// Game's description with its digest, which tells whether a driven game must be asked for its own description.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameDescribed {
-  /// What the game offers: its command line, its console's commands, those offered as tools among them, and its
-  /// reads.
+  /// Command line, console commands and reads the game offers.
   pub description: GameDescription,
-  /// The description's digest, as the game tells it.
+  /// Digest of the description, as the game reports it.
   pub digest: GameDescriptionDigest,
 }
 
 impl GameDescribed {
-  /// `description` with its digest.
+  /// Creates the pair from `description`, computing its digest.
   pub fn new(description: GameDescription) -> Self {
     Self {
       digest: GameDescriptionDigest::of(&description),
@@ -21,21 +19,20 @@ impl GameDescribed {
     }
   }
 
-  /// The description `written` holds, as `help --json` prints it.
+  /// Reads a description as `help --json` prints it.
   ///
   /// # Errors
   ///
-  /// Refuses what is no description, and one in a format version other than the one this bridge reads.
+  /// Returns the reason when `written` is no description or has another format version than this bridge reads.
   pub fn read(written: Value) -> Result<GameDescription, String> {
     Self::check_format(serde_json::from_value(written).map_err(|error| format!("it is no description: {error}"))?)
   }
 
-  /// The description a `describe` answer `written` holds beside the run's level, which the bridge takes from the
-  /// game's `ready` event or attach file instead.
+  /// Reads the description in a `describe` answer; the run level beside it is taken from elsewhere.
   ///
   /// # Errors
   ///
-  /// Refuses what [`Self::read`] refuses.
+  /// Returns the reason when [`Self::read`] would.
   pub fn read_answer(written: Value) -> Result<GameDescription, String> {
     let answer: GameDescribeResult =
       serde_json::from_value(written).map_err(|error| format!("it is no description: {error}"))?;
@@ -43,12 +40,12 @@ impl GameDescribed {
     Self::check_format(answer.description)
   }
 
-  /// Whether a game telling `digest` describes something else than `described`: none described, or another digest.
+  /// Returns whether `digest` differs from the digest of `described`, or nothing is described.
   pub fn is_other(described: Option<&Self>, digest: GameDescriptionDigest) -> bool {
     described.is_none_or(|described| described.digest != digest)
   }
 
-  /// Returns `description`, refusing one in a format version other than the one this bridge reads.
+  /// Returns `description`, refusing a format version this bridge does not read.
   fn check_format(description: GameDescription) -> Result<GameDescription, String> {
     if description.format_version != GameDescription::FORMAT_VERSION {
       return Err(format!(

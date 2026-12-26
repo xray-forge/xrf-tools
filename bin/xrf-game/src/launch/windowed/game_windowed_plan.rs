@@ -6,14 +6,14 @@ use crate::launch::windowed::game_launch_endpoint::GameLaunchEndpoint;
 use crate::launch::windowed::game_window_options::GameWindowOptions;
 use crate::launch::windowed::game_windowed_start::GameWindowedStart;
 
-/// A run in a window: the tree it plays, what it opens on, and its window, endpoint and settings.
+/// Run in a window: its tree, the game or menu it opens on, and its window options.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameWindowedPlan {
-  /// The tree every game of the run is started on.
+  /// Tree of every game the run starts.
   pub tree: GameTreeOptions,
-  /// What the window opens on.
+  /// Menu or game the window opens on.
   pub start: GameWindowedStart,
-  /// The window, endpoint and settings.
+  /// Window, endpoint and settings options.
   pub window: GameWindowOptions,
 }
 
@@ -22,13 +22,14 @@ impl GameWindowedPlan {
   ///
   /// # Errors
   ///
-  /// Returns an error when no tree is found, or the replay's header or the save does not read or names no spawn.
+  /// Returns an error when no tree is found, when the replay's header or the save does not read, or when the save holds
+  /// no valid spawn name.
   pub fn read_request(&self) -> XrfResult<Option<GameLoadRequest>> {
     self.start.read_request(self.tree.read_root()?)
   }
 
-  /// Returns whether a person is taken to watch the run, so a dialog may wait for them: not for a bridge's child
-  /// (`--mcp`) or a replay ending the run at its end, which a tool starts.
+  /// Returns whether a person is assumed to watch the run, so that a dialog may wait for them. A bridge's child
+  /// (`--mcp`) and a replay that ends the run are started by tools, so nobody watches them.
   pub fn is_attended(&self) -> bool {
     !self.start.is_exit_at_end() && self.window.endpoint != Some(GameLaunchEndpoint::Streams)
   }

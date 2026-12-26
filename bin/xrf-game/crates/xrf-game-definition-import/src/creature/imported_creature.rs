@@ -1,10 +1,10 @@
-/// A creature read and yet to be written, once every definition it shares has its name.
+/// Creature that is read but not written, since its shared definitions have no names yet.
 #[derive(Clone, Debug)]
 pub(crate) struct ImportedCreature<'a> {
-  /// The name its definition takes.
+  /// Name of its definition.
   pub(crate) name: String,
-  /// Its `immunities_sect`; `None` for one of no health.
+  /// Creature's `immunities_sect`; `None` for a creature without health.
   pub(crate) immunities: Option<&'a str>,
-  /// The place of its definition of each part among those read, in the order of the parts; `None` for one without it.
+  /// Index of its definition of each part among those read, in the order of the parts; `None` for a missing part.
   pub(crate) parts: Vec<Option<usize>>,
 }

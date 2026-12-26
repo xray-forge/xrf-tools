@@ -3,20 +3,22 @@ use xrf_game_archive::{Archived, FieldDigests, StateWriter};
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_state::GameState;
 
-/// The state's digest and its fields' beside it, taken in one walk: the tick as the field `tick`, then each part
-/// [`GameState::write_saved`] writes, by its path to three field names at most (`world.stores.intents`,
-/// `level.graph_level`). Every state names the same fields in the same order, so a recording names them once and keeps
-/// a value of each beside each digest, and a replay parting from it tells which fields moved.
+/// Digest of the state and of each of its fields, taken in one walk.
+///
+/// The fields are the tick as `tick`, then each part [`GameState::write_saved`] writes, by a path of at most three
+/// names (`world.stores.intents`, `level.graph_level`). Every state has the same fields in the same order, so a
+/// recording names them once and stores a value of each beside each digest. A replay that differs can then report which
+/// fields moved.
 #[derive(Debug)]
 pub struct GameStateDigests {
-  /// The digest of the whole state, [`GameStateDigest::of`]'s.
+  /// Digest of the whole state, equal to [`GameStateDigest::of`].
   pub whole: GameStateDigest,
-  /// The digest of each field.
+  /// Digest of each field.
   pub fields: FieldDigests,
 }
 
 impl GameStateDigests {
-  /// Most field names a field's path holds: the world's stores and tables one by one, the rest by part.
+  /// Maximum number of names in a field's path: the world's stores and tables one by one, the rest by part.
   const DEPTH: usize = 3;
 
   /// Computes the digests of `state` at `tick`.
@@ -42,8 +44,8 @@ impl GameStateDigests {
     self.fields.list_paths().map(String::from).collect()
   }
 
-  /// Returns the value of the field at `path` a recording keeps: its digest's low 32 bits; `None` for a field the state
-  /// does not name.
+  /// Returns the value a recording keeps for the field at `path`: the low 32 bits of its digest; `None` for an unknown
+  /// field.
   pub fn get_value(&self, path: &str) -> Option<u32> {
     self.fields.get_hash(path).map(|hash| hash as u32)
   }

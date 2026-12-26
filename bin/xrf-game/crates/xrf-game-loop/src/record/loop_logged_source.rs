@@ -1,7 +1,7 @@
-/// Where a replay finds a logged command: in the log, or at whoever runs the loop.
+/// Source of a logged command in a replay.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum LoopLoggedSource<C> {
   Logged(C),
-  /// Too large to keep in the log: supplied by whoever runs the loop, asked for by this name, once its tick is due.
+  /// Command too large for the log, supplied under this name by the loop's runner once its tick is due.
   Awaited(String),
 }

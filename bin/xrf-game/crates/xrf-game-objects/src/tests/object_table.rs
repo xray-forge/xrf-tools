@@ -17,7 +17,7 @@ fn walks_its_rows_in_id_order_whatever_order_they_were_put_in() {
   }
 
   assert_eq!(table.insert(newer, 33), None);
-  // Put again, a row's value is replaced and the old one answered.
+  // Inserting again replaces the value and returns the old one.
   assert_eq!(table.insert(id(9), 90), Some(9));
 
   assert_eq!(
@@ -80,7 +80,7 @@ fn walks_its_own_rows_alone_over_a_registry_of_many_more_objects() {
     registry.create(record(), None).expect("an id");
   }
 
-  // One object in twenty, put last to first.
+  // One object in twenty, inserted last to first.
   for index in (0..1_000_u32).rev() {
     table.insert(id(index * 20), index);
   }

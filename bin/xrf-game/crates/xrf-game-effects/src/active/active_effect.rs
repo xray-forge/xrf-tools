@@ -4,8 +4,10 @@ use xrf_game_archive::Archived;
 
 use crate::definition::effect_id::EffectId;
 
-/// One effect on a creature, Unreal's `FActiveGameplayEffect`: what it is, the stable key of what put it on (an item's
-/// section), the real time it has left (`None` until its source takes it off) and how many times it stacks.
+/// Effect on a creature, like Unreal's `FActiveGameplayEffect`.
+///
+/// The source is the stable key of what put it on, such as an item's section. `None` as the remaining real time lasts
+/// until the source takes the effect off.
 #[derive(Clone, Debug, Eq, PartialEq, Archived)]
 pub struct ActiveEffect {
   #[archived(required)]

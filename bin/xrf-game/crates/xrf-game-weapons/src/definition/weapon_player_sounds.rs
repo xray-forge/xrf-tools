@@ -6,34 +6,35 @@ use crate::definition::weapon_sound_layer::WeaponSoundLayer;
 use crate::definition::weapon_sound_line::WeaponSoundLine;
 use crate::event::weapon_event_kind::WeaponEventKind;
 
-/// What a weapon sounds like in the player's own hands, each in place of what everyone else's sounds like.
+/// Sounds of a weapon in the player's own hands. Each replaces the sound that everyone else's weapon makes.
 #[derive(Clone, Debug, Default, Definition, PartialEq, Serialize)]
 pub struct WeaponPlayerSounds {
-  /// Drawing it.
+  /// Drawing the weapon.
   pub draw: Vec<WeaponSoundLayer>,
-  /// Putting it away.
+  /// Putting the weapon away.
   pub holster: Vec<WeaponSoundLayer>,
-  /// The first shot of a trigger pull; `shot` where left out.
+  /// First shot of a trigger pull. Defaults to `shot`.
   pub first_shot: Vec<WeaponSoundLayer>,
-  /// A shot.
+  /// Shot.
   pub shot: Vec<WeaponSoundLayer>,
-  /// The shot that jams it; as any other where left out.
+  /// Shot that jams the weapon. Defaults to the sound of any other shot.
   pub misfired_shot: Vec<WeaponSoundLayer>,
-  /// The trigger pulled with nothing loaded.
+  /// Trigger pulled with nothing loaded.
   pub empty_click: Vec<WeaponSoundLayer>,
-  /// The trigger pulled while it is jammed.
+  /// Trigger pulled while the weapon is jammed.
   pub jammed_click: Vec<WeaponSoundLayer>,
   /// Reloading.
   pub reload: Vec<WeaponSoundLayer>,
-  /// Reloading with nothing loaded; `reload` where left out.
+  /// Reloading with nothing loaded. Defaults to `reload`.
   pub reload_empty: Vec<WeaponSoundLayer>,
-  /// Clearing a jam; `reload` where left out.
+  /// Clearing a jam. Defaults to `reload`.
   pub reload_jammed: Vec<WeaponSoundLayer>,
 }
 
 impl WeaponPlayerSounds {
-  /// Returns what `event` of a weapon of class `kind` may play, the first given winning; none for what the player hears
-  /// as everyone does.
+  /// Returns the layers that `event` of a weapon of class `kind` may play. The first list with layers wins.
+  ///
+  /// Returns no list for an event the player hears as everyone does.
   pub(crate) fn list_for(&self, event: WeaponEventKind, kind: WeaponKind) -> Vec<&[WeaponSoundLayer]> {
     match event {
       WeaponEventKind::Show => vec![&self.draw],
@@ -49,7 +50,7 @@ impl WeaponPlayerSounds {
       .collect(),
       WeaponEventKind::EmptyClick { is_misfired: true } => vec![&self.jammed_click],
       WeaponEventKind::EmptyClick { is_misfired: false } => vec![&self.empty_click],
-      // xray16: `CWeaponBM16::PlayReloadSound` has no line of the actor's.
+      // X-Ray's `CWeaponBM16::PlayReloadSound` plays no separate sound for the actor.
       WeaponEventKind::Reload { .. } if kind == WeaponKind::DoubleBarrel => Vec::new(),
       WeaponEventKind::Reload { is_misfired: true, .. } => vec![&self.reload_jammed, &self.reload],
       WeaponEventKind::Reload { is_empty: true, .. } => vec![&self.reload_empty, &self.reload],
@@ -61,7 +62,7 @@ impl WeaponPlayerSounds {
     }
   }
 
-  /// Returns the layers of every event, by its field of a weapon's `sounds`.
+  /// Returns the layers of every event, with their field of a weapon's `sounds`.
   pub(crate) fn list_lines(&self) -> impl Iterator<Item = WeaponSoundLine<'_>> {
     [
       ("player.draw", &self.draw),

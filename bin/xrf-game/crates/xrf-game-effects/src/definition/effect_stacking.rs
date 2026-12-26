@@ -3,21 +3,22 @@ use xrf_game_definition::Definition;
 
 use crate::definition::stack_policy::StackPolicy;
 
-/// What putting an effect on does where one of its group is on the creature already: only one of a group stays on.
+/// Rule for putting an effect on a creature that already has one of the same group. Only one effect of a group stays
+/// on.
 #[derive(Clone, Debug, Definition, Eq, PartialEq, Serialize)]
 pub struct EffectStacking {
-  /// The name effects of one group share; without it an effect stands in for itself alone.
+  /// Name shared by the effects of one group. Without it, the effect is alone in its group.
   pub group: Option<String>,
-  /// What putting it on does where it is on already.
+  /// Action when the effect is put on while it is already on.
   #[field(default = "replace")]
   pub policy: StackPolicy,
-  /// Most times it counts under the `stack` policy; without it there is no limit.
+  /// Greatest count of the effect under the `stack` policy. Without it, there is no limit.
   #[field(min = 1)]
   pub limit: Option<u16>,
 }
 
 impl Default for EffectStacking {
-  /// Stands in for itself alone, put on anew.
+  /// Creates a group of the effect alone, where putting it on again replaces it.
   fn default() -> Self {
     Self {
       group: None,

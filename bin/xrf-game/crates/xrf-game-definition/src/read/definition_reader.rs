@@ -14,20 +14,24 @@ use crate::tree::definition_entry::DefinitionEntry;
 use crate::tree::definition_key::DefinitionKey;
 use crate::tree::definition_text::DefinitionText;
 
-/// Reads one definition's fields, from the part it stands at, into Rust types. What does not read is told as an issue
-/// and the reading goes on, so a definition tells everything wrong with it at once.
+/// Reads the fields of one definition, or of a part of it, into Rust types.
+///
+/// A field that does not read is reported as an issue and reading continues, so all issues of a definition appear at
+/// once.
 pub struct DefinitionReader<'a> {
   key: &'a DefinitionKey,
   entry: &'a DefinitionEntry,
-  /// The path of the part being read, empty at the definition itself.
+  /// Path of the part being read, empty at the definition itself.
   path: String,
   issues: &'a mut DefinitionIssues,
   references: &'a mut Vec<DefinitionReferenceUse>,
 }
 
 impl<'a> DefinitionReader<'a> {
-  /// Reads `entry`, the definition `key`, into `T`, with every definition it names added to `references`; `None`
-  /// where it did not read. A field `T` does not declare is a warning, as nothing reads it.
+  /// Reads `entry`, the definition `key`, into `T`, or returns `None` when it does not read.
+  ///
+  /// References to other definitions are added to `references`. A field `T` does not declare is a warning, and one
+  /// written in another shape a failure.
   pub(crate) fn read_definition<T: DefinitionPart>(
     key: &'a DefinitionKey,
     entry: &'a DefinitionEntry,
@@ -47,17 +51,17 @@ impl<'a> DefinitionReader<'a> {
     T::read(&mut reader)
   }
 
-  /// Reads `field` of the part this reader stands at.
+  /// Reads `field` of the reader's current part.
   pub fn read<T: DefinitionField>(&mut self, field: &DefinitionFieldSchema) -> Option<T> {
     T::read(self, field)
   }
 
-  /// Reads `field` as a part, whose own fields say what is missing.
+  /// Reads `field` as a part, whose own fields report anything missing.
   pub fn read_part<T: DefinitionPart>(&mut self, field: &DefinitionFieldSchema) -> Option<T> {
     self.read_at(self.join(field.name))
   }
 
-  /// Reads `field` as a numbered list of parts, in the order of their numbers; empty where it is left out.
+  /// Reads `field` as a numbered list of parts, in the order of their numbers; empty when left out.
   pub fn read_parts<T: DefinitionPart>(&mut self, field: &DefinitionFieldSchema) -> Option<Vec<T>> {
     let path: String = self.join(field.name);
     let numbers: BTreeSet<u32> = self.entry.list_numbers(&path);
@@ -69,12 +73,12 @@ impl<'a> DefinitionReader<'a> {
     records.into_iter().collect()
   }
 
-  /// Returns whether the part holds `name`, as a value or as fields under it.
+  /// Returns whether the part has `name`, as a value or as fields under it.
   pub(crate) fn has(&self, name: &str) -> bool {
     self.entry.holds(&self.join(name))
   }
 
-  /// Reads `field` as one value, or as its default where it is left out.
+  /// Reads `field` as one value, or as its default when left out.
   pub(crate) fn read_value<T: DefinitionValue>(&mut self, field: &DefinitionFieldSchema) -> Option<T> {
     let path: String = self.join(field.name);
 
@@ -83,11 +87,11 @@ impl<'a> DefinitionReader<'a> {
     }
 
     if let DefinitionPresence::Default(text) = field.presence {
-      // Checked as a written value is, so a default its own field refuses is told rather than losing the definition.
+      // Bounds are checked here too, so a default its own field refuses is reported.
       return self.parse(text, field, &path, &self.entry.location);
     }
 
-    // A part with fields written is where the missing one is looked for; the header stands for the definition's own.
+    // A field missing from a part is reported at the part's first written line, otherwise at the definition's header.
     let location: DefinitionLocation = if self.path.is_empty() {
       self.entry.location.clone()
     } else {
@@ -101,7 +105,7 @@ impl<'a> DefinitionReader<'a> {
     None
   }
 
-  /// Reads `field` as values split by commas, empty where it is left out.
+  /// Reads `field` as values split by commas, empty when left out.
   pub(crate) fn read_values<T: DefinitionValue>(&mut self, field: &DefinitionFieldSchema) -> Option<Vec<T>> {
     let path: String = self.join(field.name);
     let Some(DefinitionText { text, location }) = self.entry.fields.get(&path) else {
@@ -141,7 +145,7 @@ impl<'a> DefinitionReader<'a> {
     T::read(&mut reader)
   }
 
-  /// Reads `text`, written at `path`, as a value of `field` within its bounds, keeping the definition it names.
+  /// Reads `text`, written at `path`, as a value of `field` within its bounds, and records any definition it refers to.
   fn parse<T: DefinitionValue>(
     &mut self,
     text: &str,
@@ -174,8 +178,7 @@ impl<'a> DefinitionReader<'a> {
     }
   }
 
-  /// Tells every field written that `T` does not declare, once a name at its first line, and every one written in
-  /// another shape.
+  /// Reports each written field that `T` does not declare, or declares in another shape, once at its first line.
   fn check_fields<T: DefinitionPart>(&mut self) {
     let mut told: BTreeMap<String, DefinitionIssue> = BTreeMap::new();
 
@@ -203,7 +206,7 @@ impl<'a> DefinitionReader<'a> {
     }
   }
 
-  /// Returns the whole path of `name` in the part this reader stands at.
+  /// Returns the whole path of `name` in the reader's current part.
   fn join(&self, name: &str) -> String {
     if self.path.is_empty() {
       String::from(name)

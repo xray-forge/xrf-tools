@@ -5,19 +5,20 @@ use xrf_report::Severity;
 use crate::issue::config_issue::ConfigIssue;
 use crate::issue::config_issues::ConfigIssues;
 
-/// Where a read's issues are logged, capped so a broken tree cannot flood the log: under `target`, the log target the
-/// lines are told by (the reading module's `module_path!()`), each line starting `subject:`.
+/// Log of a read's issues, limited in length so a broken tree cannot flood it.
+///
+/// Lines go to the log target `target`, the reading module's `module_path!()`, and start with `subject:`.
 pub struct ConfigIssueLog<'a> {
   pub target: &'a str,
   pub subject: &'a str,
 }
 
 impl ConfigIssueLog<'_> {
-  /// Most issue lines one log writes before it only counts the rest.
+  /// Most issue lines written before the rest are only counted.
   pub const LOGGED: usize = 10;
 
-  /// Logs `issues` by severity: failures as [`Self::warn`] does, and warnings, which a player cannot act on, at debug
-  /// level under one count.
+  /// Logs the failures of `issues` as [`Self::warn`] does, and the warnings at debug level with their count at info
+  /// level.
   pub fn log(&self, issues: &ConfigIssues) {
     let (failures, warnings): (Vec<&ConfigIssue>, Vec<&ConfigIssue>) =
       issues.iter().partition(|issue| issue.severity == Severity::Failure);
@@ -33,8 +34,7 @@ impl ConfigIssueLog<'_> {
     }
   }
 
-  /// Logs up to [`Self::LOGGED`] of `issues` as warnings, config issues or any other a read says, then the count of
-  /// the rest.
+  /// Logs up to [`Self::LOGGED`] of `issues` as warnings, then the count of the rest.
   pub fn warn<T: Display>(&self, issues: impl ExactSizeIterator<Item = T>) {
     let count: usize = issues.len();
 

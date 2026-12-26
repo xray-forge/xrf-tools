@@ -4,7 +4,7 @@ use crate::file::save_summary::SaveSummary;
 use crate::store::save_name::SaveName;
 use crate::store::save_slot::SaveSlot;
 
-/// One save in its directory, as a list of saves shows it: its slot, and its summary or why its front did not read.
+/// Entry in a list of saves: a slot, with the save's summary or the error that kept its front from reading.
 #[derive(Debug)]
 pub struct SaveListing {
   pub slot: SaveSlot,
@@ -12,7 +12,7 @@ pub struct SaveListing {
 }
 
 impl SaveListing {
-  /// When it was written, in milliseconds since the Unix epoch; `None` for a save whose front did not read.
+  /// Returns the time of writing, in milliseconds since the Unix epoch, or `None` when the front did not read.
   pub fn get_written_unix_ms(&self) -> Option<u64> {
     self
       .summary
@@ -21,7 +21,7 @@ impl SaveListing {
       .map(|summary| summary.header.moment.written_unix_ms)
   }
 
-  /// The name it is shown and found by: its header's, or its slot where the header names none or does not read.
+  /// Returns the displayed name: the header's, or the slot when the header has none or does not read.
   pub fn get_name(&self) -> &str {
     match &self.summary {
       Ok(summary) if !summary.header.name.is_empty() => &summary.header.name,
@@ -29,7 +29,7 @@ impl SaveListing {
     }
   }
 
-  /// Whether it is the save named `name`, by the name it is shown by, whatever the case.
+  /// Returns whether the displayed name is `name`, ignoring case.
   pub fn is_named(&self, name: &SaveName) -> bool {
     name.is_same(self.get_name())
   }

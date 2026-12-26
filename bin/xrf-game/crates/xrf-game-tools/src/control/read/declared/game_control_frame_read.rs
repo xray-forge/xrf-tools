@@ -16,7 +16,7 @@ use crate::read::game_frame_reading::GameFrameReading;
 use crate::read::game_frame_section::GameFrameSection;
 use crate::timing::commands::game_timings_frame_command::GameTimingsFrameCommand;
 
-/// What `frame` takes: the sections answered and the seconds its frame times cover.
+/// Arguments of `frame`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlFrameArguments {
   /// The sections answered, all but `groups`, `graph` and `intervals` where none is named; `intervals` lists each
@@ -28,12 +28,14 @@ pub(crate) struct GameControlFrameArguments {
   pub(crate) seconds: Option<f32>,
 }
 
-/// `frame`: the latest frame report's sections, as the graphics panel shows them, with frame times summed and listed
-/// over the seconds asked; every field is null with a reason before the first report.
+/// `frame`: sections of the latest frame report, as the graphics panel shows them, with frame times over the requested
+/// seconds.
+///
+/// Before the first report every field is null, with a reason.
 pub(crate) struct GameControlFrameRead;
 
 impl GameControlFrameRead {
-  /// Answer when the renderer stopped before it walked its allocator.
+  /// Failure when the renderer stopped before it read its allocator.
   const RENDERER_LOST: &'static str = "the renderer did not answer: it stopped before it read its memory";
 }
 
@@ -47,8 +49,10 @@ impl CommandDeclaration for GameControlFrameRead {
 }
 
 impl GameReadDeclaration for GameControlFrameRead {
-  /// The `memory` section waits for the renderer's walk of its allocator, which frame reports leave out, and keeps the
-  /// report's totals where none comes.
+  /// Reads the requested sections.
+  ///
+  /// The `memory` section waits for the renderer to walk its allocator, which frame reports leave out, and keeps the
+  /// report's totals when no walk comes.
   fn run(line: &mut GameReadLine<'_>, arguments: GameControlFrameArguments) -> GameReadReply {
     let context: &GamePanelContext<'_> = line.context;
     let span: Duration = arguments
@@ -62,7 +66,7 @@ impl GameReadDeclaration for GameControlFrameRead {
     let is_memory_asked: bool = sections.contains(&GameFrameSection::Memory);
     let times: Vec<f32> =
       if sections.contains(&GameFrameSection::Times) || sections.contains(&GameFrameSection::Intervals) {
-        // Copied under the lock the render thread takes, summed after it is let go.
+        // Copied under the render thread's lock and summed after releasing it.
         context
           .frame_times
           .lock()

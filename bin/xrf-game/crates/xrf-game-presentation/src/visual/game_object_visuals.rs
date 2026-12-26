@@ -18,21 +18,22 @@ use crate::visual::game_idle_poses::GameIdlePoses;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_spawn_mark::GameSpawnMark;
 
-/// Presentation's rule for drawing online objects, one for every object whether the spawn placed it or play made it:
-/// each stands in the visual its frame pose wears (`ObjectRegistry::get_visuals`), by its class. A creature stands
-/// movable, resting in its kind's idle, in no group; anything else stands static in its class's level viewer group
-/// (`LevelSpawnCategory::of_class`), or in the one its spawn mark gives where the packet says more. Nothing here
-/// reaches game state; an object wearing no visual, or of a class the viewer does not draw, is drawn as nothing.
+/// Rules for drawing online objects, the same for spawned and created ones.
+///
+/// An object is drawn in the visual of its frame pose (`ObjectRegistry::get_visuals`). A creature is movable, rests in
+/// its kind's idle and has no viewer group. Anything else is static, in the viewer group of its class
+/// (`LevelSpawnCategory::of_class`) or of its spawn mark. An object without a visual, or of a class the viewer does not
+/// draw, is not drawn.
 #[derive(Debug, Default)]
 pub struct GameObjectVisuals {
-  /// Spawn-placed objects' marks by id slot, each keeping its id; only those whose packet says more than their class.
+  /// Spawn marks by id slot, only for objects whose class alone does not decide their group.
   marks: Vec<Option<GameSpawnMark>>,
-  /// Idle cycles creatures rest in.
+  /// Idle cycles of creatures.
   idle_poses: GameIdlePoses,
 }
 
 impl GameObjectVisuals {
-  /// Creates a table of spawn `marks`, a later one replacing any in its slot.
+  /// Creates the rules with spawn `marks`; a later mark replaces an earlier one in its slot.
   pub(crate) fn new(marks: impl IntoIterator<Item = GameSpawnMark>) -> Self {
     let mut table: Self = Self::default();
 
@@ -49,8 +50,9 @@ impl GameObjectVisuals {
     table
   }
 
-  /// Creates the marks of spawn-placed registry objects, found by their records' spawn ids, by level viewer rules: an
-  /// object its packet draws gets one where its group is not its class's plain one, released by a new game, an
+  /// Creates the marks of the spawned objects, found in the registry by the spawn ids of their records.
+  ///
+  /// An object gets one when the level viewer puts it in another group than its class's: released by a new game, an
   /// artefact `system.ltx` hides until detected, or a lamp spawned on R2.
   pub(crate) fn of_spawn(placed: &SpawnPlacedObjects, objects: &ObjectRegistry, configs: &GameConfigs) -> Self {
     let released: HashMap<String, LevelSpawnRelease> = LevelSpawnRelease::read_new_game(configs.get_project());
@@ -87,7 +89,7 @@ impl GameObjectVisuals {
     }
   }
 
-  /// Returns spawn-placed `id`'s mark; `None` for an object standing by its class alone.
+  /// Returns the mark of the spawned object `id`, or `None` when its class decides alone.
   pub(crate) fn get_mark(&self, id: ObjectId) -> Option<&GameSpawnMark> {
     self
       .marks
@@ -96,8 +98,8 @@ impl GameObjectVisuals {
       .filter(|mark| mark.id == id)
   }
 
-  /// Returns how `pose` stands drawn; `None` when held, for `player`, seen in first person, wearing no visual, or of a
-  /// class the viewer does not draw.
+  /// Returns the presentation of `pose`, or `None` when it is not drawn: held, `player`, without a visual, or of an
+  /// undrawn class.
   fn find_stand(&self, pose: &GamePose, player: ObjectId) -> Option<GameDrawnStand> {
     if pose.holder.is_some() || pose.id == player || pose.visual.is_none() {
       return None;
@@ -106,8 +108,8 @@ impl GameObjectVisuals {
     self.find_class_stand(pose.id, &pose.class)
   }
 
-  /// Returns how object `id` of class `cls_id` stands drawn once online and unheld; `None` for a class the viewer does
-  /// not draw.
+  /// Returns the presentation of object `id` of class `cls_id` when online and not held, or `None` for an undrawn
+  /// class.
   fn find_class_stand(&self, id: ObjectId, cls_id: &ClsId) -> Option<GameDrawnStand> {
     let class: AlifeClass = AlifeClass::from_cls_id(cls_id);
 
@@ -131,8 +133,8 @@ impl GameObjectVisuals {
     })
   }
 
-  /// Returns the model an object coming online where a jump arrives will be drawn as, as the objects provider names
-  /// it; `None` for one not drawn.
+  /// Returns the model of an object that comes online where a jump arrives, as the object provider will name it, or
+  /// `None` for an undrawn one.
   pub(crate) fn name_arrival(&self, object: &GameArrivalObject) -> Option<WorldObjectModel> {
     let stand: GameDrawnStand = self.find_class_stand(object.id, &object.class)?;
 
@@ -143,7 +145,7 @@ impl GameObjectVisuals {
     })
   }
 
-  /// Returns the object visual `pose` is drawn with, as [`Self::find_stand`] stands it in the visual it wears.
+  /// Returns the object visual `pose` is drawn with, or `None` when it is not drawn ([`Self::find_stand`]).
   pub(crate) fn get_drawn(&self, pose: &GamePose, player: ObjectId) -> Option<GameObjectVisual> {
     let stand: GameDrawnStand = self.find_stand(pose, player)?;
 
@@ -156,12 +158,12 @@ impl GameObjectVisuals {
     })
   }
 
-  /// Returns the mobility `pose` is drawn with, without building its object visual; `None` when it is drawn as nothing.
+  /// Returns the mobility `pose` is drawn with, without creating its object visual, or `None` when it is not drawn.
   pub fn get_mobility(&self, pose: &GamePose, player: ObjectId) -> Option<WorldObjectMobility> {
     self.find_stand(pose, player).map(|stand| stand.mobility)
   }
 
-  /// Returns the number of spawn-placed objects' marks.
+  /// Returns the number of spawn marks.
   pub(crate) fn count_marks(&self) -> usize {
     self.marks.iter().flatten().count()
   }

@@ -1,6 +1,6 @@
 use std::fmt::{self, Display, Formatter};
 
-/// What a definition is known by: its kind and its name, `weapon.wpn_ak74`.
+/// Kind and name that identify a definition, written `weapon.wpn_ak74`.
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct DefinitionKey {
   pub kind: String,

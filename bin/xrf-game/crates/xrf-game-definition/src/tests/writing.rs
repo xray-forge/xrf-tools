@@ -46,7 +46,6 @@ struct LampShade {
   width: f32,
 }
 
-/// How a lamp is lit.
 #[derive(Clone, Copy, Debug, DefinitionChoice, Eq, PartialEq)]
 enum LampMode {
   /// Always.

@@ -9,12 +9,10 @@ use crate::path::path_turn::PathTurn;
 use crate::search::path_search::PathSearch;
 use crate::tests::fixtures::{create_field, drawn_grid};
 
-/// Returns the ground of `grid` at `x`, `z`.
 fn at(grid: &NavigationGrid, x: f32, z: f32) -> NavigationLocation {
   grid.project_point(Vec3::new(x, 0.0, z), None).expect("ground")
 }
 
-/// Returns where `leg` turns, in order.
 fn list_turns(grid: &NavigationGrid, leg: &PathLeg) -> Vec<NavigationLocation> {
   leg
     .turns
@@ -23,7 +21,6 @@ fn list_turns(grid: &NavigationGrid, leg: &PathLeg) -> Vec<NavigationLocation> {
     .collect()
 }
 
-/// Asserts that every stretch from `from` over `leg`'s turns, and on to `goal` where it ends there, is walked straight.
 fn assert_walked(grid: &NavigationGrid, from: NavigationLocation, leg: &PathLeg, goal: NavigationLocation) {
   let mut stood: NavigationLocation = from;
 
@@ -38,7 +35,6 @@ fn assert_walked(grid: &NavigationGrid, from: NavigationLocation, leg: &PathLeg,
   }
 }
 
-/// What the map costs a body of `radius` with somebody standing on each of `occupied`.
 fn filter_of<'a>(grid: &'a NavigationGrid, radius: f32, occupied: &'a HashSet<u32>) -> NavigationFilter<'a> {
   NavigationFilter { grid, occupied, radius }
 }
@@ -60,7 +56,6 @@ fn turns_only_where_a_wall_makes_it() {
   assert_walked(&grid, from, &leg, goal);
   assert!(search.get_expanded() > 0);
 
-  // In sight, it does not turn at all.
   let open: PathLeg = search
     .find_leg(from, at(&grid, 2.0, 3.0), filter_of(&grid, 0.35, &HashSet::default()))
     .expect("a way");
@@ -84,7 +79,6 @@ fn finds_no_way_past_a_wall_without_a_gap_and_searches_nothing_for_it() {
   assert_eq!(search.get_expanded(), 0);
 }
 
-/// A long way is found a few regions at a time, however long it is.
 #[test]
 fn leads_a_long_way_a_leg_at_a_time() {
   let grid: NavigationGrid = create_field(Vec3::ZERO, 250, 4, |_, _| Some(0));

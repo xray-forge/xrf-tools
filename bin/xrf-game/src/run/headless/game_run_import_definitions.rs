@@ -9,18 +9,17 @@ use xrf_game_server::GameFileSystem;
 use crate::launch::game_tree_options::GameTreeOptions;
 use crate::run::game_exit::GameExit;
 
-/// The import of a tree's definitions from its X-Ray configs, with no game (`import-definitions`).
+/// Import of a tree's definitions from its X-Ray configs, with no game (`import-definitions`).
 pub(crate) struct GameRunImportDefinitions;
 
 impl GameRunImportDefinitions {
-  /// Writes the definitions of `tree` under `directory`, over files already there when `is_forced`, telling on
-  /// standard output what was written and what the configs say that was not.
+  /// Writes the definitions of `tree` under `directory`, over existing files when `is_forced`. Standard output lists
+  /// the files written and the config values that definitions cannot hold.
   ///
   /// # Errors
   ///
-  /// Returns an error, with nothing written, for a tree that does not mount or whose configs do not resolve, a value
-  /// the game would not take, or a file already there and not forced; or for a file or an output that cannot be
-  /// written.
+  /// Returns an error, with nothing written, when the tree does not mount, its configs do not resolve, a value is one
+  /// the game does not take, or a file exists without `is_forced`; and when a file or the output cannot be written.
   pub(crate) fn run(tree: &GameTreeOptions, directory: &Path, is_forced: bool) -> XrfResult<GameExit> {
     let import: DefinitionImport = DefinitionImport::read(
       GameFileSystem::mount(&tree.read_root()?)?
@@ -39,7 +38,7 @@ impl GameRunImportDefinitions {
     ))
   }
 
-  /// Writes to `output` each note of `import`, then each file it wrote under `directory`.
+  /// Writes to `output` each note of `import`, then each file written under `directory`.
   fn write_report(import: &DefinitionImport, directory: &Path, output: &mut impl Write) -> io::Result<()> {
     for note in &import.notes {
       writeln!(output, "Note, {note}")?;

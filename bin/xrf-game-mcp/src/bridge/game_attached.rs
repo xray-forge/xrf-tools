@@ -7,16 +7,15 @@ use xrf_game_wire::GameAttach;
 
 use crate::bridge::game_channel::GameChannel;
 
-/// Hand-started game the bridge attached to, using the line protocol over the loopback connection its `--listen`
-/// opened. Leaving shuts the connection, which the game reads as the bridge leaving; it quits nothing, so the next
-/// bridge can attach.
+/// Attached game that was started by hand with `--listen`, driven over a loopback connection.
+///
+/// Leaving closes the connection without quitting the game, so another bridge can attach.
 pub(crate) struct GameAttached {
   /// Attach details: port, token and process.
   pub(crate) attach: GameAttach,
   /// Line protocol over the connection.
   pub(crate) channel: GameChannel,
-  /// Connection, shut down on leaving; the channel's reader holds a clone, so dropping the writer alone would leave it
-  /// open.
+  /// Connection, shut down on leaving; dropping the channel's writer is not enough, since its reader holds a clone.
   stream: TcpStream,
 }
 

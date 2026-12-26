@@ -1,6 +1,6 @@
 use xrf_game_definition::DefinitionKind;
 
-/// The kind of creature perception definitions, each shared by the creatures naming it.
+/// Kind of creature perception definitions, each shared by the creatures that name it.
 #[derive(Clone, Copy, Debug)]
 pub struct CreaturePerceptionKind;
 

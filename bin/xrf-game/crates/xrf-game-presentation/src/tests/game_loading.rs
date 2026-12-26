@@ -34,7 +34,7 @@ fn names_the_stages_running_and_the_streamings_counts() {
   let shown: OverlayLoading = loading.describe(Some(load));
 
   assert_eq!(shown.title, "Loading all");
-  // The server's five stages and the view's renderer and streaming, each an equal share, streaming half done.
+  // Five server stages and two of the view have equal shares; streaming is half done.
   assert!((shown.progress - 0.5 / 7.0).abs() < 1e-6);
   assert_eq!(
     shown.detail,
@@ -43,8 +43,7 @@ fn names_the_stages_running_and_the_streamings_counts() {
   );
 }
 
-// A level shown anew ends on any cut its own scene settled; a save put in place only on the cut declared for it, so a
-// cut of the place before, settled late or declared before the restore, never ends it.
+// A cut declared before the restore may settle late, and must not end the load.
 #[test]
 fn ends_a_load_only_on_its_own_cut_settled() {
   let restore: GameLoadingCut = GameLoadingCut::Restore { before: 4 };
@@ -60,8 +59,7 @@ fn ends_a_load_only_on_its_own_cut_settled() {
   assert!(restore.is_settled(8, 7), "a later cut over the place loaded");
 }
 
-// While the view draws, a load ends only on its cut drawn whole on a ready level; while it draws nothing, on the ready
-// level alone once its cut is declared, a restore's once the save is put in place.
+// A hidden view draws no cut, so the load ends once the level is ready and its cut declared.
 #[test]
 fn ends_a_load_on_readiness_alone_while_its_view_is_hidden() {
   let settle = |settled: u64, is_hidden: bool| RenderSettleReport {

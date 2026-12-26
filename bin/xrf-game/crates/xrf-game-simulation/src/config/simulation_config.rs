@@ -12,9 +12,10 @@ use crate::squad::squad_behaviour::SquadBehaviour;
 use crate::squad::squad_description::SquadDescription;
 use crate::start::start_squad::StartSquad;
 
-/// Simulation data read from a tree's configs once per game start: new game and respawn squads, behaviour target
-/// weights, simulation object props and smart terrain configs. Unreadable entries become issues and are skipped, so one
-/// broken squad never stops a game.
+/// Simulation data read once per game start: start and respawn squads, behaviour weights, simulation object props and
+/// smart terrains.
+///
+/// An unreadable entry becomes an issue and is skipped.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SimulationConfig {
   squads: BTreeMap<String, SquadDescription>,
@@ -22,34 +23,34 @@ pub struct SimulationConfig {
   props: BTreeMap<String, SimulationProps>,
   smarts: BTreeMap<String, SmartConfig>,
   start: Vec<StartSquad>,
-  /// Class of every squad and member section the squads name, from `system.ltx`'s `class`.
+  /// Class of every squad and member section, from the `class` key in `system.ltx`.
   classes: BTreeMap<String, ClsId>,
-  /// What every squad and member section with a class makes a creature with.
+  /// Creature settings of every squad and member section with a known class.
   creatures: BTreeMap<String, SimulationCreature>,
   issues: ConfigIssues,
 }
 
 impl SimulationConfig {
-  /// Start squad config under `configs`, in the places trees keep it: `misc`, then xrf-engine's
-  /// `managers\simulation`; the first held is read (`ConfigSource::read_first`).
+  /// Places of the start squad config under `configs`: `misc`, then xrf-engine's `managers\simulation`. The first that
+  /// exists is read (`ConfigSource::read_first`).
   pub const START_FILES: [&'static str; 2] = ["misc\\simulation.ltx", "managers\\simulation\\simulation.ltx"];
 
-  /// Squad behaviour config under `configs`, in the places trees keep it.
+  /// Places of the squad behaviour config under `configs`.
   pub const BEHAVIOURS_FILES: [&'static str; 2] = [
     "misc\\squad_behaviours.ltx",
     "managers\\simulation\\squad_behaviours.ltx",
   ];
 
-  /// Simulation object props config under `configs`, in the places trees keep it.
+  /// Places of the simulation object props config under `configs`.
   pub const PROPS_FILES: [&'static str; 2] = [
     "misc\\simulation_objects_props.ltx",
     "managers\\simulation\\simulation_objects_props.ltx",
   ];
 
-  /// Issue location of unimplemented condlist functions.
+  /// Location in issues about condlist functions that are not implemented.
   const CONDLISTS: &'static str = "the simulation's condlists";
 
-  /// Reads the simulation configs from `source` for graph `levels` (in graph order) and spawn-placed `smarts`.
+  /// Reads the simulation configs from `source` for the graph `levels`, in graph order, and the `smarts` of the spawn.
   pub fn read(source: &dyn ConfigSource, levels: &[String], smarts: &[SmartSpawn]) -> Self {
     let mut config: Self = Self::default();
 
@@ -73,8 +74,8 @@ impl SimulationConfig {
     config
   }
 
-  /// Adds one issue listing the condition functions condlists call, which return false until a script registers them
-  /// (`SimulationFunctions`), so diverging respawns or targets can be traced.
+  /// Adds one issue that lists the condition functions used by condlists. They return false until a script registers
+  /// them (`SimulationFunctions`).
   fn report_functions(&mut self) {
     let condlists = self
       .smarts
@@ -119,12 +120,12 @@ impl SimulationConfig {
     self.classes.get(section)
   }
 
-  /// Returns what a member section makes a creature with; `None` for a section without a known class.
+  /// Returns the creature settings of a member section, or `None` when its class is not known.
   pub fn get_creature(&self, section: &str) -> Option<&SimulationCreature> {
     self.creatures.get(section)
   }
 
-  /// Returns every squad section a new game or respawn names.
+  /// Returns every squad section named by the start or a respawn.
   pub fn get_squads(&self) -> &BTreeMap<String, SquadDescription> {
     &self.squads
   }
@@ -166,8 +167,8 @@ impl SimulationConfig {
     &self.issues
   }
 
-  /// Reads the config the tree holds first of `paths`; `None` with an issue on all its places when none is held or the
-  /// one held does not resolve.
+  /// Reads the first of `paths` that exists. Returns `None` with an issue naming all of them when none exists or that
+  /// one does not resolve.
   fn read_first(&mut self, source: &dyn ConfigSource, paths: &[&str]) -> Option<ConfigFile> {
     source
       .read_first(paths)
@@ -179,7 +180,7 @@ impl SimulationConfig {
       .ok()
   }
 
-  /// Reads every section of the config the tree holds first of `paths` with `read`; failures are issues.
+  /// Reads every section of the first of `paths` that exists with `read`. Failures are issues.
   fn read_sections<T>(
     &mut self,
     source: &dyn ConfigSource,
@@ -201,7 +202,8 @@ impl SimulationConfig {
       .collect()
   }
 
-  /// Reads a smart terrain's config from its custom data or `cfg` file; `None` with an issue when unreadable.
+  /// Reads a smart terrain's config from its custom data or its `cfg` file, or returns `None` with an issue when it
+  /// does not read.
   fn read_smart(&mut self, source: &dyn ConfigSource, smart: &SmartSpawn) -> Option<SmartConfig> {
     let origin: String = format!("custom data of smart terrain '{}'", smart.name);
     let custom: ConfigFile = match ConfigFile::parse(&origin, &smart.custom_data) {
@@ -232,9 +234,11 @@ impl SimulationConfig {
     SmartConfig::read(&smart.name, &file, &mut self.issues)
   }
 
-  /// Reads the start squads: vanilla's `[start_position_<level>]` sections in graph order, each line a squad and its
-  /// smarts (`sim_board:fill_start_position`, which stopped at the first missing level; here it is skipped). Trees
-  /// without them keep a section per smart, each line a squad and its count.
+  /// Reads the start squads from vanilla's `[start_position_<level>]` sections in graph order, one line for a squad and
+  /// its smarts.
+  ///
+  /// `sim_board:fill_start_position` stopped at the first missing level; here it is skipped. Trees without these
+  /// sections have a section for each smart, one line for a squad and its count.
   fn read_start(&mut self, file: &ConfigFile, levels: &[String]) -> Vec<StartSquad> {
     let mut lines: Vec<StartSquad> = Vec::new();
     let mut is_vanilla: bool = false;
@@ -266,7 +270,7 @@ impl SimulationConfig {
         };
 
         for squad in section.get_keys() {
-          // A line with no count is one squad.
+          // A line without a count is one squad.
           let count: u32 = match section.get_text(squad) {
             Some(text) if !text.is_empty() => u32::parse(text).unwrap_or_else(|reason| {
               section.push_key(squad, format!("{reason}; one squad starts"));
@@ -292,7 +296,8 @@ impl SimulationConfig {
       .collect()
   }
 
-  /// Returns whether a start squad's smart has a config; an issue on start file `path` when not, where vanilla aborts.
+  /// Returns whether the smart terrain of a start squad has a config. Adds an issue on the start file `path` when it
+  /// does not, where vanilla aborts.
   fn has_smart(&mut self, path: &str, line: &StartSquad) -> bool {
     if self.smarts.contains_key(&line.smart) {
       return true;
@@ -309,7 +314,8 @@ impl SimulationConfig {
     false
   }
 
-  /// Reads every squad section the start and respawns name from `system`, with issues for missing squads or members.
+  /// Reads from `system` every squad section named by the start and the respawns, with an issue for each missing squad
+  /// or member.
   fn read_squads(&mut self, system: &ConfigFile) {
     let names: BTreeSet<String> = self
       .start
@@ -351,8 +357,8 @@ impl SimulationConfig {
     }
   }
 
-  /// Reads `section`'s `class` (as `F_entity_Create` builds it) and what it makes a creature with, returning whether
-  /// the class is known; an issue when not.
+  /// Reads the class of `section` (as `F_entity_Create` does) and its creature settings. Returns whether the class is
+  /// known, with an issue when it is not.
   fn read_class(&mut self, system: &ConfigFile, section: &str) -> bool {
     let Some(mut reader) = system.require_section(section, &mut self.issues) else {
       return false;

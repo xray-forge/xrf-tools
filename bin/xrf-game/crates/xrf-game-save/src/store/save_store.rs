@@ -12,25 +12,23 @@ use crate::store::save_name::SaveName;
 use crate::store::save_read::SaveRead;
 use crate::store::save_slot::SaveSlot;
 
-// todo: Put the store behind a storage interface with a few implementations, these files, a platform's cloud (Steam
-//  Cloud) and a console's save containers, each keeping a slot whole, as Unreal's `ISaveGameSystem` and the Xbox GDK's
-//  game saves do; slots, names and the file's layout stay as they are.
-/// The directory saves are kept in, one file per save and beside each the save it replaced. A file is named by its
-/// [`SaveSlot`], an id of the store's; the player's [`SaveName`] is in its header, which lists and finds it.
+/// Directory of saves, one file for each [`SaveSlot`] with a backup of the save it replaced beside it.
 ///
-/// A write never leaves a save torn: the new file is written and synced under a hidden name, the old one is kept as
-/// its backup by a hard link, and one rename puts the new one in place. At every instant the name holds the old save or
-/// the new one, and once a second save is written the first stays as the backup. A save that does not read falls back
-/// to its backup; a deleted save does not come back from it.
+/// A write never leaves a damaged save. The new file is written and synced under a hidden name, the old one is
+/// hard-linked as its backup, and one rename puts the new one in place. A save that does not read falls back to its
+/// backup, but a deleted save does not.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SaveStore {
+  // todo: Put the store behind a storage interface, with these files, a platform's cloud (Steam Cloud) and a console's
+  //  save containers as implementations, each keeping a slot whole, as Unreal's `ISaveGameSystem` and the Xbox GDK's
+  //  game saves do. Slots, names and the file's layout stay as they are.
   directory: PathBuf,
 }
 
 impl SaveStore {
-  /// A save file's extension.
+  /// Extension of a save file.
   pub const EXTENSION: &str = "xrfgs";
-  /// Its backup's: the save's file name with this after it, so a listing of saves never takes a backup for one.
+  /// Extension of a backup. A listing of saves skips it.
   pub const BACKUP_EXTENSION: &str = "xrfgs.bak";
 
   pub fn new(directory: PathBuf) -> Self {
@@ -41,22 +39,22 @@ impl SaveStore {
     &self.directory
   }
 
-  /// The path of the save in `slot`.
+  /// Returns the path of the save in `slot`.
   pub fn get_path(&self, slot: &SaveSlot) -> PathBuf {
     self.directory.join(slot.with_extension(Self::EXTENSION))
   }
 
-  /// The path of the backup of the save in `slot`.
+  /// Returns the path of the backup of the save in `slot`.
   pub fn get_backup_path(&self, slot: &SaveSlot) -> PathBuf {
     self.directory.join(slot.with_extension(Self::BACKUP_EXTENSION))
   }
 
-  /// Writes a save's bytes in `slot`, keeping the save it replaces as its backup, and returns its path.
+  /// Writes a save's bytes in `slot`, keeps the save it replaces as the backup, and returns the path.
   ///
   /// # Errors
   ///
-  /// When the directory cannot be made, or the save cannot be written, synced or moved into place; the save that was
-  /// there is then as it was.
+  /// Returns an error, leaving the current save unchanged, when the directory cannot be created or the save cannot be
+  /// written, synced or renamed.
   pub fn write(&self, slot: &SaveSlot, bytes: &[u8]) -> XrfResult<PathBuf> {
     xrf_fs::create_dir_all(&self.directory)?;
 
@@ -69,11 +67,11 @@ impl SaveStore {
     Ok(path)
   }
 
-  /// Reads the save in `slot`, or its backup where the save itself does not read.
+  /// Reads the save in `slot`, or its backup when the save does not read.
   ///
   /// # Errors
   ///
-  /// When there is no such save, or neither it nor its backup reads.
+  /// Returns an error when the save does not exist, or neither it nor its backup reads.
   pub fn read(&self, slot: &SaveSlot) -> XrfResult<SaveRead> {
     let path: PathBuf = self.get_path(slot);
 
@@ -114,21 +112,20 @@ impl SaveStore {
     }
   }
 
-  /// Reads the front of the save in `slot`: its header and thumbnail, without its body.
+  /// Reads the header and thumbnail of the save in `slot`, without its body.
   ///
   /// # Errors
   ///
-  /// When the file does not open or its front does not read.
+  /// Returns an error when the file does not open or its front does not read.
   pub fn read_summary(&self, slot: &SaveSlot) -> XrfResult<SaveSummary> {
     SaveSummary::read(&mut BufReader::new(File::open(self.get_path(slot))?))
   }
 
-  /// Lists every save in the directory, newest first and those whose front does not read last; an absent directory
-  /// holds none.
+  /// Lists every save, newest first and those whose front does not read last. A missing directory has none.
   ///
   /// # Errors
   ///
-  /// When the directory exists but does not list.
+  /// Returns an error when the directory exists but cannot be listed.
   pub fn list(&self) -> XrfResult<Vec<SaveListing>> {
     let entries: xrf_fs::ReadDir = match xrf_fs::read_dir(&self.directory) {
       Ok(entries) => entries,
@@ -144,7 +141,7 @@ impl SaveStore {
         continue;
       }
 
-      // A file named as no slot can be is someone else's, never listed.
+      // A file whose name cannot be a slot is not the store's.
       let Some(slot) = path
         .file_stem()
         .and_then(|stem| stem.to_str())
@@ -169,21 +166,21 @@ impl SaveStore {
     Ok(listings)
   }
 
-  /// Finds the save written last that reads, which a load without a name reads, as X-Ray's `load_last_save`.
+  /// Finds the newest save that reads, as X-Ray's `load_last_save` does.
   ///
   /// # Errors
   ///
-  /// When the directory exists but does not list.
+  /// Returns an error when the directory exists but cannot be listed.
   pub fn find_last(&self) -> XrfResult<Option<SaveListing>> {
     Ok(self.list()?.into_iter().find(|listing| listing.summary.is_ok()))
   }
 
-  /// Finds the save named `name`, whatever the case, the newest where two are, else the save in the slot `name`
-  /// spells, so a save whose header names none is found too.
+  /// Finds the save displayed as `name`, ignoring case, the newest of several, or else the save in the slot called
+  /// `name`.
   ///
   /// # Errors
   ///
-  /// When the directory exists but does not list.
+  /// Returns an error when the directory exists but cannot be listed.
   pub fn find(&self, name: &SaveName) -> XrfResult<Option<SaveListing>> {
     let mut listings: Vec<SaveListing> = self.list()?;
     let found: Option<usize> = listings.iter().position(|listing| listing.is_named(name)).or_else(|| {
@@ -195,12 +192,13 @@ impl SaveStore {
     Ok(found.map(|index| listings.swap_remove(index)))
   }
 
-  /// Returns the slot a save named `name` is written in: the slot of the save named so, which it replaces, else a slot
-  /// of its own made from the name, numbered apart from every slot taken and from the quick-saves'.
+  /// Returns the slot for a save named `name`: that of the save it replaces, or else a new one made from the name.
+  ///
+  /// A new slot is numbered when its name is taken by a save, a backup or the quick-saves.
   ///
   /// # Errors
   ///
-  /// When the directory exists but does not list, or whether a slot is taken cannot be told.
+  /// Returns an error when the directory exists but cannot be listed, or a slot cannot be checked.
   pub fn find_slot(&self, name: &SaveName) -> XrfResult<SaveSlot> {
     if let Some(listing) = self.list()?.into_iter().find(|listing| listing.is_named(name)) {
       return Ok(listing.slot);
@@ -218,11 +216,11 @@ impl SaveStore {
     Ok(slot)
   }
 
-  /// Lists the saves in `slots` that exist, in `slots`' order, as [`Self::list`] would show them.
+  /// Lists the existing saves in `slots`, in the order given.
   ///
   /// # Errors
   ///
-  /// When whether a save exists cannot be told.
+  /// Returns an error when a slot cannot be checked.
   pub fn read_listings(&self, slots: &[SaveSlot]) -> XrfResult<Vec<SaveListing>> {
     let mut listings: Vec<SaveListing> = Vec::with_capacity(slots.len());
 
@@ -242,7 +240,7 @@ impl SaveStore {
   ///
   /// # Errors
   ///
-  /// When there is no such save, or either file does not delete.
+  /// Returns an error when the save does not exist, or either file cannot be deleted.
   pub fn delete(&self, slot: &SaveSlot) -> XrfResult<()> {
     xrf_fs::remove_file(self.get_path(slot))?;
 
@@ -252,7 +250,7 @@ impl SaveStore {
     }
   }
 
-  /// Keeps the save at `path` as `backup`, replacing the backup before it; a first save keeps nothing.
+  /// Keeps the save at `path` as `backup`, replacing the earlier backup. Does nothing when there is no save yet.
   fn keep_backup(&self, path: &Path, backup: &Path) -> XrfResult<()> {
     if let Err(error) = xrf_fs::remove_file(backup)
       && error.kind() != ErrorKind::NotFound
@@ -263,7 +261,7 @@ impl SaveStore {
     match xrf_fs::hard_link(path, backup) {
       Ok(()) => Ok(()),
       Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
-      // A file system without hard links still keeps a backup, as a synced copy.
+      // On a file system without hard links the backup is a synced copy.
       Err(error) => {
         warn!(
           "Save directory {} takes no hard link, so a backup is copied: {error}",

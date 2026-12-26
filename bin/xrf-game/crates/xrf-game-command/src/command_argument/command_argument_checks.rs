@@ -7,9 +7,10 @@ use crate::command_real_bounds::CommandRealBounds;
 use crate::command_signature::CommandSignature;
 use crate::values::command_refusal::CommandRefusal;
 
-/// The bounds a value read from words or from JSON is held to, one rule for both.
+/// Checks shared by values read from words and from JSON.
 impl CommandArgument {
-  /// Its value where it is not given: a keyword's false, a repeated argument's empty list, none for an optional one.
+  /// Returns the value of an argument left out: false for a keyword, an empty list for a repeated one, `None` for an
+  /// optional one.
   ///
   /// # Errors
   ///
@@ -27,7 +28,7 @@ impl CommandArgument {
     }
   }
 
-  /// `value` as a whole number from `min` to `max`.
+  /// Checks that `value` is from `min` to `max`, both included.
   pub(super) fn check_whole(&self, value: i64, min: i64, max: i64) -> Result<Value, CommandRefusal> {
     if (min..=max).contains(&value) {
       return Ok(Value::from(value));
@@ -36,7 +37,7 @@ impl CommandArgument {
     Err(self.refuse_whole_bounds(value.to_string(), min, max))
   }
 
-  /// Refuses `given`, a whole number, as past `min` to `max`; one too large for any whole type included.
+  /// Creates the refusal of whole number `given` outside `min` to `max`, also for one too large for `i64`.
   pub(super) fn refuse_whole_bounds(&self, given: String, min: i64, max: i64) -> CommandRefusal {
     CommandRefusal::Bounds {
       argument: self.name,
@@ -46,8 +47,7 @@ impl CommandArgument {
     }
   }
 
-  /// `read`, a number as given, then `held` as its type holds it, as a value within `bounds`; a refusal names it as
-  /// `given`.
+  /// Checks that `read`, held in the bounds' precision, is finite and within `bounds`; a refusal quotes it as `given`.
   pub(super) fn check_real(
     &self,
     read: f64,
@@ -67,7 +67,7 @@ impl CommandArgument {
     Err(bounds.refuse(self.name, given, held))
   }
 
-  /// `text` as at most `most` characters, and one word, neither blank nor holding a space, where `is_word` says so.
+  /// Checks that `text` has at most `most` characters and, when `is_word`, is one non-empty word.
   pub(super) fn check_text(&self, text: &str, most: usize, is_word: bool) -> Result<Value, CommandRefusal> {
     if is_word && (text.is_empty() || text.contains(char::is_whitespace)) {
       return Err(self.refuse_kind("one word", String::from(text)));
@@ -86,8 +86,8 @@ impl CommandArgument {
     Ok(Value::from(text))
   }
 
-  /// `word` as one of a choice's `values`, held as the choice spells it: in any case where `is_any_case`, as a line's
-  /// words are read, else exactly as written, as JSON is.
+  /// Finds `word` among a choice's `values` and returns it as the choice spells it, ignoring ASCII case when
+  /// `is_any_case`.
   pub(super) fn check_choice(
     &self,
     word: &str,
@@ -104,8 +104,7 @@ impl CommandArgument {
     }
   }
 
-  /// `word` as one of `listed`, the values its host supplies now, held as the list spells it: in any case where
-  /// `is_any_case`, as a line's words are read, else exactly as written, as JSON is.
+  /// Finds `word` among the host's `listed` values and returns it as listed, ignoring ASCII case when `is_any_case`.
   pub(crate) fn check_supplied(
     &self,
     word: &str,
@@ -122,8 +121,7 @@ impl CommandArgument {
     }
   }
 
-  /// The one of `values` that `word` names: the value written as it is, else, where `is_any_case`, the first that
-  /// differs from it only in ASCII case, as consoles read a word.
+  /// Finds the value equal to `word`, else, when `is_any_case`, the first that differs only in ASCII case.
   fn find_value<'a>(
     mut values: impl Iterator<Item = &'a str> + Clone,
     word: &str,
@@ -137,7 +135,7 @@ impl CommandArgument {
       .or_else(|| values.find(any_case))
   }
 
-  /// Refuses `given` as not `expected`, a value of another kind.
+  /// Creates the refusal of `given` as a value of another kind than `expected`.
   pub(super) fn refuse_kind(&self, expected: &'static str, given: String) -> CommandRefusal {
     CommandRefusal::Kind {
       argument: self.name,

@@ -8,7 +8,6 @@ use crate::state::loop_state::LoopState;
 use crate::state::loop_system::LoopSystem;
 use crate::timing::loop_span::LoopSpan;
 
-/// Composition root with a speed and one system, which it passes the speed each step.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct TestState {
   pub speed: f32,
@@ -16,8 +15,6 @@ pub(crate) struct TestState {
   pub begins_at_step: bool,
 }
 
-/// System that adds sent numbers and advances its value by the given speed, recording seen ticks; when told to fail,
-/// its next step faults.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct TestCounter {
   pub value: f32,
@@ -25,7 +22,6 @@ pub(crate) struct TestCounter {
   pub is_failing: bool,
 }
 
-/// Test state command; `Refuse` is always refused without change.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum TestCommand {
   Add(f32),
@@ -34,7 +30,6 @@ pub(crate) enum TestCommand {
   Refuse,
 }
 
-/// Published test state value.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct TestFrame(pub f32);
 
@@ -66,22 +61,18 @@ impl LoopSystem for TestCounter {
 }
 
 impl TestState {
-  /// Error of `TestCommand::Refuse`.
   pub(crate) const REFUSAL: &'static str = "the test state refuses this command";
 }
 
 impl LoopState for TestState {
   type Command = TestCommand;
   type Frame = TestFrame;
-  /// Value after each step, sent every step.
   type Event = f32;
   type Error = String;
-  /// Its one system, the counter.
   type System = ();
 
   const SYSTEMS: &'static [()] = &[()];
 
-  /// The counter step, the only timed span.
   fn get_span((): ()) -> LoopSpan {
     LoopSpan::new("counter")
   }
@@ -104,7 +95,6 @@ impl LoopState for TestState {
     Ok(())
   }
 
-  /// Defers nothing.
   fn apply_deferred(&mut self) {}
 
   fn has_begun(&self) -> bool {

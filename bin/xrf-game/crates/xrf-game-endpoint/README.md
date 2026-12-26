@@ -13,10 +13,9 @@ opens no port.
 messages between frames without polling. `answer` writes a response and `announce_ready` writes the `ready` event,
 each as one line.
 
-The endpoint keeps a `GameDescribeResult` built once at the start of the run: the game's `GameDescription` and whether
-the run is a development run. The game answers `describe` with it through `get_described`. The `ready` event and the
-attach file carry the description digest and the development flag, so a bridge requests the description only when its
-copy differs.
+The game answers `describe` with the `GameDescribeResult` that the endpoint holds (`get_described`): the game's
+`GameDescription`, and whether the run is a development run. The `ready` event and the attach file carry that flag and
+the description's digest, so a bridge requests the description only when its copy differs.
 
 Every request taken and every answer sent is logged under `xrf_game_wire::GameLaunch::LOG_TARGET`
 (`xrf_game::control`), with the time each answer took:
@@ -69,10 +68,12 @@ A line without an id is logged and skipped.
 
 With `--mcp`, a dead bridge never leaves a game running and holding its executable.
 
-With `--listen`, `attach.json` (`GameAttach`) holds the port, a token, the process id, the description digest and
-whether the run is a development run. It is removed on exit. A connection's first line must be the token, within 5 s and
-at most 64 bytes. One connection drives at a time. When it leaves, the game drops its pending requests and releases its
-held input, so the next bridge finds an idle game.
+With `--listen`, `attach.json` (`GameAttach`) holds the port, a token, the process id, the description's digest and the
+development flag. It is removed on exit.
+
+- A connection's first line must be the token, within 5 s and at most 64 bytes.
+- One connection drives at a time. When it leaves, the game drops its pending requests and releases its held input, so
+  the next bridge finds an idle game.
 
 The `control` module of [xrf-game-tools](../xrf-game-tools/README.md) decides what each request does; see
 [xrf-game](../../README.md#control-endpoint).

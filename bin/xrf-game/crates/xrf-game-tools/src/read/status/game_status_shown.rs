@@ -6,8 +6,7 @@ use crate::game_tools_state::GameToolsState;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::read::status::game_status_measured::GameStatusMeasured;
 
-/// Presentation state taken with a status read, on the main thread from the layer context that serves both the
-/// overlay and the control endpoint. It holds the presentation status and the readout measurements.
+/// Presentation state and readout measurements taken with a status read on the main thread.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameStatusShown {
   /// Game state as presentation holds it.
@@ -17,7 +16,7 @@ pub(crate) struct GameStatusShown {
 }
 
 impl GameStatusShown {
-  /// Reads what `context` and the tools' `tools` show at `now`.
+  /// Reads the state of `context` and the tools' `tools` at `now`.
   pub(crate) fn read(context: &GameLayerContext<'_>, tools: &GameToolsState, now: Instant) -> Self {
     Self {
       presentation_status: GamePresentationStatus::read(context, tools, now),

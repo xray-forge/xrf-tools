@@ -5,22 +5,23 @@ use xrf_math::glam::Vec3;
 use crate::view::camera_effects::game_camera_shake::GameCameraShake;
 use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
 
-/// Head bob of the walking actor's view (`CEffectorBobbing`): while its keys move it, the eye rises on every step and
-/// the view sways, fading in and out over a fifth of a second.
+/// Head bob of the walking actor's view (`CEffectorBobbing`): the eye rises on every step and the view sways.
+///
+/// It fades in while the actor's keys move it and out otherwise, over a fifth of a second.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct GameHeadBob {
   config: GameHeadBobConfig,
-  /// Seconds the bob has run, moving or not (`fTime`).
+  /// Seconds the bob has run, also while standing (`fTime`).
   time: f32,
-  /// Share of the bob shown, easing to all of it while moving and none standing (`fReminderFactor`).
+  /// Share of the bob applied, from 0 to 1 (`fReminderFactor`).
   shown: f32,
 }
 
 impl GameHeadBob {
-  /// Shares of the bob faded in or out a second (`SPEED_REMINDER`).
+  /// Change of the applied share per second (`SPEED_REMINDER`).
   const FADE_RATE: f32 = 5.0;
 
-  /// Factor on the swing and pace crouched (`CROUCH_FACTOR`).
+  /// Factor on the swing and pace while crouched (`CROUCH_FACTOR`).
   const CROUCH_FACTOR: f32 = 0.75;
 
   pub(crate) fn new(config: GameHeadBobConfig) -> Self {
@@ -30,9 +31,10 @@ impl GameHeadBob {
     }
   }
 
-  /// Runs the bob `seconds` on by `frame`'s walk and returns `camera` bobbed. Running and sprinting swing by the run
-  /// settings, walking and moving low by the limp settings while it limps, else the walk settings
-  /// (`isActorAccelerated`); crouching scales each.
+  /// Advances the bob by `seconds` with the walk of `frame` and returns `camera` with it applied.
+  ///
+  /// Running and sprinting use the run settings, except in a low crouch (`isActorAccelerated`). Other movement uses the
+  /// limp settings while limping and the walk settings otherwise. Crouching scales them all.
   pub(crate) fn apply(&mut self, camera: &MovementCamera, frame: &GameFrame, seconds: f32) -> MovementCamera {
     let is_moving: bool = frame.mode == MovementMode::Walk && frame.control > 0.0;
     let fade: f32 = if is_moving { Self::FADE_RATE } else { -Self::FADE_RATE };

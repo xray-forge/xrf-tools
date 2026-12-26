@@ -4,30 +4,30 @@ use xrf_random::RandomStream;
 
 use crate::config::camera_recoil::CameraRecoil;
 
-/// The player's camera recoil as `CWeaponShotEffector` plays it: each shot climbs the view and swings it either way,
-/// and a returning recoil relaxes back down; each step turns the view by what changed since the last.
+/// Camera recoil of a holder's view, as X-Ray's `CWeaponShotEffector` plays it. Each shot climbs and swings the view,
+/// and a returning recoil relaxes back. Each step turns the view by the change since the last.
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct WeaponRecoil {
-  /// The firearm whose shots climb it (`m_WeaponID`), and how they do.
+  /// Firearm whose shots cause the recoil (`m_WeaponID`), and its recoil values.
   #[archived(required)]
   pub weapon: ObjectId,
   pub config: CameraRecoil,
-  /// Radians the view climbed and swung aside (`m_angle_vert`, `m_angle_horz`).
+  /// Current climb and swing, in radians (`m_angle_vert`, `m_angle_horz`).
   pub vertical: f32,
   pub horizontal: f32,
-  /// The angles the view was last turned to (`m_prev_angle_vert`, `m_prev_angle_horz`).
+  /// Climb and swing the view was last turned to (`m_prev_angle_vert`, `m_prev_angle_horz`).
   pub turned_vertical: f32,
   pub turned_horizontal: f32,
-  /// Still climbing or relaxing (`m_actived`); once not, the recoil is over.
+  /// Whether the recoil still climbs or relaxes (`m_actived`). An inactive recoil is over.
   pub is_active: bool,
-  /// The last shot fired in a single-shot mode, which keeps a recoil that never returns (`m_single_shot`).
+  /// Whether the last shot was in a single-shot mode, which keeps a recoil that never returns (`m_single_shot`).
   pub is_single_shot: bool,
-  /// The pull stopped since the last shot (`m_shot_end`), which ends a recoil that never returns.
+  /// Whether the pull stopped after the last shot (`m_shot_end`), which ends a recoil that never returns.
   pub is_shot_end: bool,
 }
 
 impl WeaponRecoil {
-  /// `Initialize`: a recoil of `weapon` by `config`, still.
+  /// Creates a still recoil of `weapon` with the values of `config` (`Initialize`).
   pub fn new(weapon: ObjectId, config: CameraRecoil) -> Self {
     Self {
       weapon,
@@ -42,10 +42,12 @@ impl WeaponRecoil {
     }
   }
 
-  /// `Shot` and `Shot2`: the pull's `shot`th shot, counted from 1, its first starting still, climbs by the dispersion
-  /// times the round's `factor` plus the increment for each shot before it, its share past the fraction drawn either
-  /// way, up to the most; at the most a draw keeps it within 4%. The swing draws either way by the share of the most
-  /// climbed.
+  /// Adds the climb and swing of shot number `shot` of a pull, counted from 1 (`Shot` and `Shot2`). The first shot of a
+  /// pull starts from a still view.
+  ///
+  /// The climb is the dispersion times the round's `factor`, plus the increment for each earlier shot. The part beyond
+  /// the taken fraction is drawn either way. At the limit, a draw keeps the climb within 4% of it. The swing is drawn
+  /// either way, scaled by the climb's share of its limit.
   pub fn shot(&mut self, shot: u32, factor: f32, is_single_shot: bool, stream: &mut RandomStream) {
     let config: CameraRecoil = self.config;
     let previous: u32 = shot.saturating_sub(1);
@@ -74,13 +76,15 @@ impl WeaponRecoil {
     self.is_shot_end = false;
   }
 
-  /// `StopShoting`: the pull stopped, so a recoil that never returns ends at its next update.
+  /// Marks the pull as stopped, so a recoil that never returns ends at its next update (`StopShoting`).
   pub fn stop_shooting(&mut self) {
     self.is_shot_end = true;
   }
 
-  /// `Update` over `seconds`: a returning recoil relaxes; one that never returns ends once its pull stopped unless
-  /// fired single-shot. Answers the radians the view climbed and swung since the last update.
+  /// Moves the recoil on by `seconds` and returns the climb and swing since the last update, in radians (`Update`).
+  ///
+  /// A returning recoil relaxes. One that never returns ends after its pull stopped, unless the last shot was in a
+  /// single-shot mode.
   pub fn update(&mut self, seconds: f32) -> (f32, f32) {
     if self.is_active && self.config.is_returning {
       self.relax(seconds);
@@ -101,8 +105,8 @@ impl WeaponRecoil {
     turn
   }
 
-  /// `Relax`: the climb falls toward level at the relax speed, ending the recoil there, and the swing toward centre in
-  /// the same time.
+  /// Lowers the climb toward level at the relax speed, and the swing toward the centre in the same time (`Relax`). The
+  /// recoil ends at level.
   fn relax(&mut self, seconds: f32) {
     let time: f32 = self.vertical.abs() / self.config.relax_speed;
     let horizontal_speed: f32 = if time <= CameraRecoil::LEAST_ANGLE {
@@ -123,7 +127,7 @@ impl WeaponRecoil {
     }
   }
 
-  /// A number in `[least, most)` from `stream`, `CRandom::randF`.
+  /// Returns a number in `[least, most)` drawn from `stream`, as X-Ray's `CRandom::randF`.
   fn draw_between(stream: &mut RandomStream, least: f32, most: f32) -> f32 {
     least + stream.next_f32() * (most - least)
   }

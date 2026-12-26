@@ -6,7 +6,6 @@ use xrf_game_definition::{
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use crate::spawn::game_definitions::GameDefinitions;
 
-/// Reads the definitions of `files` for the sections of `system`, answering each issue as it is shown.
 fn read(files: Vec<DefinitionSource>, system: Option<&ConfigFile>) -> (GameDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer { files }]);
   let definitions: GameDefinitions = GameDefinitions::read(&mut loader, system);
@@ -100,8 +99,8 @@ fn fails_a_creature_naming_a_health_nothing_declares() {
   assert!(issues[0].starts_with("creatures.ltx:2: "), "{issues:?}");
 }
 
-/// Reads `text` alone and holds that nothing is wrong with it but the fields left empty, returning their lines. A
-/// definition may be told to do nothing yet, which its own header is warned of.
+/// Allows only issues of empty fields, whose lines it returns, and the header's warning of a definition that does
+/// nothing yet.
 fn read_left_empty(path: &str, text: &str) -> Vec<String> {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
     files: vec![DefinitionSource {
@@ -137,7 +136,7 @@ fn read_left_empty(path: &str, text: &str) -> Vec<String> {
     .collect()
 }
 
-/// A template goes stale in no field: what it writes and what it only offers are all read by the game.
+/// Templates must not name a field the game no longer reads.
 #[test]
 fn reads_every_field_the_template_of_each_kind_writes() {
   let documents: Vec<DefinitionDocument> = DefinitionDocumentation::write("", &GameDefinitions::list_kinds());

@@ -4,24 +4,24 @@ use crate::inventory::ui_inventory_item::UiInventoryItem;
 use crate::inventory::ui_inventory_quick::UiInventoryQuick;
 use crate::item::ui_item_picture_view::UiItemPictureView;
 
-/// Paints a [`UiInventory`] as a window at the screen's centre into a lent `egui::Ui`, answering what was clicked.
+/// Painter of a [`UiInventory`] as a window at the screen's centre, which returns the clicks.
 pub struct UiInventoryView;
 
 impl UiInventoryView {
-  /// Window title, which also names it to assistive technology.
+  /// Window title, also its name for assistive technology.
   pub const TITLE: &'static str = "Inventory";
 
   /// Height of the item list before it scrolls, in points.
   const LIST_HEIGHT: f32 = 420.0;
 
-  /// The box a row's picture is fitted into, in points, and so the row's height.
+  /// Box each row's picture is fitted into, in points; its height is the row's.
   const PICTURE_WIDTH: f32 = 120.0;
   const ROW: f32 = 48.0;
 
-  /// Width of the name column, in points: a longer name is cut, never wrapped mid-word.
+  /// Width of the name column, in points; a longer name is cut, never wrapped.
   const NAME_WIDTH: f32 = 180.0;
 
-  /// Paints `inventory` over `ui` and returns the clicks of this build, in the order made.
+  /// Paints `inventory` over `ui` and returns this build's clicks in order.
   pub fn show(ui: &egui::Ui, inventory: &UiInventory) -> Vec<UiInventoryAction> {
     let mut actions: Vec<UiInventoryAction> = Vec::new();
     let mut is_open: bool = true;
@@ -46,7 +46,7 @@ impl UiInventoryView {
     actions
   }
 
-  /// Paints the quick slots in a row, each its text or `empty`, a slot naming a section with a button emptying it.
+  /// Paints the quick slots in a row, each with its text or `empty`; a filled slot has a button that empties it.
   fn show_quick(ui: &mut egui::Ui, quick: &[UiInventoryQuick], actions: &mut Vec<UiInventoryAction>) {
     ui.horizontal(|ui| {
       for slot in quick {
@@ -66,8 +66,9 @@ impl UiInventoryView {
     });
   }
 
-  /// Paints the items in a striped grid, one a row: picture, name over section where they differ (its details on
-  /// hover), place, weight, uses left, and the buttons each allows.
+  /// Paints the items in a striped grid, one a row, with the buttons each allows.
+  ///
+  /// The section shows under the name when they differ, and the details show on hover.
   fn show_items(ui: &mut egui::Ui, inventory: &UiInventory, actions: &mut Vec<UiInventoryAction>) {
     if inventory.items.is_empty() {
       ui.label("Nothing carried");
@@ -115,8 +116,9 @@ impl UiInventoryView {
       });
   }
 
-  /// Paints `item`'s buttons, returning the one clicked: use while it has a use left, drop where it may be, and for an
-  /// eatable each of `quick`'s slot numbers, putting it there. A pointer release clicks one button at most.
+  /// Paints the buttons `item` allows and returns the clicked one: use, drop, and a number for each slot in `quick`.
+  ///
+  /// A pointer release clicks at most one button.
   fn show_buttons(ui: &mut egui::Ui, item: &UiInventoryItem, quick: &[UiInventoryQuick]) -> Option<UiInventoryAction> {
     let mut clicked: Option<UiInventoryAction> = None;
 

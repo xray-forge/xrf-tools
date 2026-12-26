@@ -3,7 +3,7 @@
 pub(crate) struct GameKeyNames;
 
 impl GameKeyNames {
-  /// Returns the SDL name of X-Ray key `name`; `None` for non-keyboard names such as mouse or pad buttons.
+  /// Returns the SDL name of X-Ray key `name`, or `None` for other names such as mouse or pad buttons.
   pub(crate) fn to_sdl(name: &str) -> Option<String> {
     let key: &str = name.trim().strip_prefix('k')?;
 
@@ -27,7 +27,7 @@ impl GameKeyNames {
     (is_letter_or_digit || is_function).then(|| String::from(key))
   }
 
-  /// Returns the SDL name of a key whose X-Ray name differs beyond the dropped `k`.
+  /// Returns the SDL name of a key whose X-Ray name differs by more than the leading `k`.
   fn rename(key: &str) -> Option<&'static str> {
     let sdl: &str = match key {
       "ESCAPE" => "Escape",

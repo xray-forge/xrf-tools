@@ -11,8 +11,6 @@ use crate::read::inspect::game_inspect_armor::GameInspectArmor;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_damage_model_reading::GameInspectDamageModelReading;
 
-/// A spared stalker of rank factor 0.9 taking every kind whole, armoured at the default 0.1, bleeding from a spine
-/// wound of 0.5.
 fn stalker() -> GameInspectDamageModel {
   let mut wounds: CreatureWounds = CreatureWounds::default();
 
@@ -43,7 +41,6 @@ fn stalker() -> GameInspectDamageModel {
   }
 }
 
-/// An outfit at `condition` armouring two bones, and a helmet.
 fn armors(condition: f32) -> Vec<GameInspectArmor> {
   let bullets = |hit_fraction: f32, plates: Vec<ArmorPlate>| ArmorBullets {
     hit_fraction,

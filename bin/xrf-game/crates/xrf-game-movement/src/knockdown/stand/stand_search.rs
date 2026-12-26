@@ -14,35 +14,34 @@ use crate::knockdown::stand::stand::Stand;
 use crate::mode::walk_stance::WalkStance;
 use crate::movement::Movement;
 
-/// Looks for where a fallen creature may stand up: where it lies, a step aside, and at last where nobody would call it
-/// stuck, so none lies for good.
+/// Search for a place where a fallen creature may stand up, widened after a wait so that none lies for good.
 pub(crate) struct StandSearch<'a, 'b> {
   context: &'a KnockdownContext<'b>,
   id: ObjectId,
-  /// Whether it is moved by keys, and so stands by the level's collision rather than by the AI map.
+  /// Whether the creature is moved by keys, and so stands by the level's collision rather than the AI map.
   is_actor: bool,
-  /// The character it stands as; `None` for one of no form, which needs no room.
+  /// Character the creature stands as; `None` for one without a form, which needs no room.
   character: Option<CharacterControllerSettings>,
   center: Vec3,
-  /// Under its centre, as low as its lowest part.
+  /// Point under the centre at the height of the lowest part.
   lowest: Vec3,
   get_ups: Vec<GetUp>,
 }
 
 impl<'a, 'b> StandSearch<'a, 'b> {
-  /// Metres aside a body leaning on a wall or a rail looks for room, the nearest first.
+  /// Metres aside at which a body leaning on a wall or a rail looks for room, the nearest first.
   const ASIDE: [f32; 3] = [0.35, 0.7, 1.05];
 
-  /// Ways round it looks.
+  /// Number of directions searched around the body.
   const DIRECTIONS: u8 = 8;
 
-  /// Metres from where it lies a floor of the AI map is looked for within.
+  /// Metres from the body within which a floor of the AI map is searched.
   const FLOOR_REACH: f32 = 1.5;
 
-  /// Metres over its ground a character is tried for room at, clear of the slope it may stand on.
+  /// Metres over the ground at which a character's room is tested, clear of a slope it may stand on.
   const FOOT_CLEARANCE: f32 = 0.15;
 
-  /// The search for creature `id`; `None` for one that is not down or has no ragdoll.
+  /// Creates the search for creature `id`, or returns `None` for one that is not down or has no ragdoll.
   pub(crate) fn new(context: &'a KnockdownContext<'b>, id: ObjectId) -> Option<Self> {
     let shape: &RagdollShape = context.ragdolls.find_ragdoll(id)?;
     let parts: Vec<RigidBodyState> = context.knockdowns.get(id)?.list_parts();
@@ -63,9 +62,11 @@ impl<'a, 'b> StandSearch<'a, 'b> {
     })
   }
 
-  /// Finds where it gets up: by the way nearest its body that has room where it lies, or a step aside, crouched for one
-  /// moved by keys under a low ceiling. Once `is_late`, one moved by keys stands back where it was knocked down, and
-  /// any other on the nearest floor with room or else as it lies. `None` while it must lie on.
+  /// Finds a stand with room: by each way to get up where the body lies, then a step aside. A body moved by keys may
+  /// also crouch.
+  ///
+  /// Once `is_late`, a body moved by keys stands where it was knocked down, and any other on the nearest floor with
+  /// room, else as it lies. Returns `None` while the creature must lie on.
   ///
   /// # Errors
   ///
@@ -111,8 +112,8 @@ impl<'a, 'b> StandSearch<'a, 'b> {
     }
   }
 
-  /// Where one moved by keys stood as it was knocked down, while there is room: it stood there, so only a crowd or a
-  /// closed door keeps it down.
+  /// Returns the stand where a body moved by keys was knocked down, or `None` while something, such as a crowd or a
+  /// closed door, takes its room.
   fn find_left(&self, get_up: &GetUp) -> XrfResult<Option<Stand>> {
     let Some(mover) = self.context.movers.get(self.id) else {
       return Ok(None);
@@ -127,7 +128,7 @@ impl<'a, 'b> StandSearch<'a, 'b> {
     Ok(self.has_room(&stand)?.then_some(stand))
   }
 
-  /// The nearest floor of the AI map with room, or where it lies without any: it walks on by the map either way.
+  /// Returns the stand on the nearest floor of the AI map with room, or where the creature lies without one.
   fn find_floor(&self, get_up: &GetUp) -> XrfResult<Stand> {
     let lain: Stand = self.stand_over(get_up, get_up.position, WalkStance::Standing)?;
     let nodes: Vec<NavFloorLocation> = self.get_floor().map_or_else(Vec::new, |floor| {
@@ -150,7 +151,7 @@ impl<'a, 'b> StandSearch<'a, 'b> {
     Ok(lain)
   }
 
-  /// Spots round the body it reaches through no wall, the nearest first.
+  /// Returns the spots around the body with no wall between, the nearest first.
   fn list_aside(&self) -> XrfResult<Vec<Vec3>> {
     let from: Vec3 = self.center + Vec3::Y * Self::FOOT_CLEARANCE;
     let mut spots: Vec<Vec3> = Vec::new();
@@ -169,7 +170,8 @@ impl<'a, 'b> StandSearch<'a, 'b> {
     Ok(spots)
   }
 
-  /// Stands it by `get_up` in `stance` on the ground under `spot`, on the AI map's where that is as high.
+  /// Returns the stand by `get_up` in `stance` on the ground under `spot`, or on the AI map's floor when that is about
+  /// as high.
   fn stand_over(&self, get_up: &GetUp, spot: Vec3, stance: WalkStance) -> XrfResult<Stand> {
     let ground: f32 = self
       .context
@@ -191,7 +193,8 @@ impl<'a, 'b> StandSearch<'a, 'b> {
     })
   }
 
-  /// Whether nothing stands where it would as `stand`, nor anyone moved by keys; one that needs no room always has it.
+  /// Returns whether neither the world nor a body moved by keys takes the room of `stand`. A creature without a form
+  /// always has room.
   fn has_room(&self, stand: &Stand) -> XrfResult<bool> {
     let Some(character) = self.character else {
       return Ok(true);
@@ -227,7 +230,7 @@ impl<'a, 'b> StandSearch<'a, 'b> {
     )
   }
 
-  /// The AI map it walks on once up; `None` for one moved by keys, and on a level without one.
+  /// Returns the AI map the creature walks on once up, or `None` for a body moved by keys or a level without a map.
   fn get_floor(&self) -> Option<&'b dyn NavFloor> {
     self.context.floor.filter(|_| !self.is_actor)
   }

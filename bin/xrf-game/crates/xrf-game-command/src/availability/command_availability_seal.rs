@@ -1,3 +1,2 @@
-/// Seals `CommandAvailabilityMarker`: public in a module no other crate reaches, so only this crate's markers implement
-/// it.
+/// Seals `CommandAvailabilityMarker`: its module is private, so no other crate can implement it.
 pub trait CommandAvailabilitySeal {}

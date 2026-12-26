@@ -21,13 +21,13 @@ use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_settings::GamePanelSettings;
 use crate::devtools::game_panel_source::GamePanelSource;
 
-/// Game side of the audio panel: the audio settings drawn as their schema describes each and set as the console sets
-/// them, and level sound reads at most four times a second while open. Reads become lines and tables: listener, voices
-/// loudest first, music, ambient channels, mixer and acoustics.
+/// Game side of the audio panel: the audio settings, and level sound read at most four times a second while open.
+///
+/// A read becomes lines and tables: listener, voices loudest first, music, ambient channels, mixer and acoustics.
 pub(crate) struct GameAudioPanel {
   view: DevtoolsAudioPanel,
   read: GameSoundRead,
-  /// Audio settings last handed over, so the list rebuilds only on change.
+  /// Audio settings last listed; the list is rebuilt only on change.
   shown: Option<GameAudioSettings>,
 }
 
@@ -45,20 +45,20 @@ impl GameAudioPanel {
   /// Minimum gap between reads: four a second.
   const PERIOD: Duration = Duration::from_millis(250);
 
-  /// Maximum voices listed; quieter ones are left out.
+  /// Limit of listed voices; quieter ones are left out.
   pub(crate) const VOICES: usize = 50;
 
   /// Message shown without a game.
   const NO_GAME: &'static str = GameServerLine::NO_GAME;
 
-  /// The previews bus's volume, which the game never plays and so never lists.
+  /// Volume setting of the previews bus, which is not listed because the game never plays the bus.
   const PREVIEWS: &'static str = "audio.volumes.previews";
 
   pub(crate) fn get_view_mut(&mut self) -> &mut DevtoolsAudioPanel {
     &mut self.view
   }
 
-  /// Shows what `heard` found in `audio`, or why nothing; settings and asks stay.
+  /// Shows the sound of `heard` in `audio`, or why there is none, keeping settings and requests.
   fn show_heard(audio: &mut DevtoolsAudio, heard: &GameSoundHeard) {
     let report: Option<&WorldSoundReport> = heard.report.as_ref();
 
@@ -78,7 +78,7 @@ impl GameAudioPanel {
 
     audio.tracks = music.map_or_else(Vec::new, |music| music.tracks.clone());
     audio.chosen = music.and_then(|music| music.chosen.clone());
-    // The console's own reasons, as `music set` refuses then.
+    // Same reasons as the console's `music set` refusals.
     audio.music_unavailable = match (report, music) {
       (None, _) => Some(String::from(GameConsoleMusic::NO_LEVEL)),
       (Some(_), None) => Some(String::from(GameConsoleMusic::NOT_READ)),
@@ -94,7 +94,7 @@ impl GameAudioPanel {
       .map_or_else(Vec::new, Self::create_acoustics);
   }
 
-  /// Lists `store`'s audio settings, the volumes and the background share, but the previews volume.
+  /// Lists `store`'s audio settings except the previews volume.
   fn list_settings(store: &GameSettingsStore) -> Vec<DevtoolsSetting> {
     GamePanelSettings::list(store, &[GameSettingsGroup::Audio], |_| Vec::new())
       .into_iter()
@@ -102,7 +102,7 @@ impl GameAudioPanel {
       .collect()
   }
 
-  /// Describes whether and where the level is heard and the game time its schedules read.
+  /// Describes whether and where the level is heard, and the game time its schedules use.
   fn create_listener(report: &WorldSoundReport) -> Vec<String> {
     let [x, y, z] = report.listener;
 
@@ -120,7 +120,7 @@ impl GameAudioPanel {
     ]
   }
 
-  /// Creates one row per voice in list order (`GameSoundHeard::list_voices`).
+  /// Creates the voice table in list order (`GameSoundHeard::list_voices`).
   fn create_voices(voices: &[&WorldSoundVoiceReport]) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
       DevtoolsTableColumn::text("sound"),
@@ -162,7 +162,7 @@ impl GameAudioPanel {
     table
   }
 
-  /// Describes music state and the playing ambient.
+  /// Describes the music state and the playing ambient.
   fn create_music(music: Option<&WorldSoundMusicReport>, ambient: Option<&str>) -> Vec<String> {
     let mut lines: Vec<String> = music.map_or_else(
       || vec![String::from(GameMusicReportText::NO_MUSIC)],
@@ -177,7 +177,7 @@ impl GameAudioPanel {
     lines
   }
 
-  /// Creates one row per ambient channel in report order.
+  /// Creates the table of ambient channels in report order.
   fn create_channels(channels: &[WorldSoundChannelReport]) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
       DevtoolsTableColumn::text("channel"),
@@ -194,7 +194,7 @@ impl GameAudioPanel {
     table
   }
 
-  /// Describes real voices against targets, mixer load and gains as last reported.
+  /// Describes real voices against their targets, mixer load and the last reported gains.
   fn create_mixer(report: &WorldSoundReport, gains: Option<AudioGains>) -> Vec<String> {
     let (Some(load), Some(gains)) = (report.mixer_load, gains) else {
       return Vec::new();
@@ -211,7 +211,7 @@ impl GameAudioPanel {
     ]
   }
 
-  /// Returns a mixer bus's settings volume name.
+  /// Returns the volume setting name of a mixer bus.
   fn name_bus(bus: AudioBus) -> &'static str {
     match bus {
       AudioBus::Music => "music",
@@ -221,7 +221,7 @@ impl GameAudioPanel {
     }
   }
 
-  /// Describes a refused sound, its source when known, and why.
+  /// Describes a refused sound: its source when known, and the reason.
   fn describe_finding(finding: &WorldSoundFinding) -> String {
     match finding.kind {
       Some(kind) => format!("{} ({}): {}", finding.sound, Self::name_kind(kind), finding.reason),
@@ -229,7 +229,7 @@ impl GameAudioPanel {
     }
   }
 
-  /// Describes whether acoustics run or why the scene is dry, traced walls, listener reverb and costs.
+  /// Describes the acoustics: whether they run or why the scene is dry, traced walls, listener reverb and costs.
   fn create_acoustics(acoustics: &WorldSoundAcousticsReport) -> Vec<String> {
     let [low, mid, high] = acoustics.reverb_times;
     let mut lines: Vec<String> = vec![acoustics.failure.as_ref().map_or_else(
@@ -290,8 +290,7 @@ impl GamePanelSource for GameAudioPanel {
     self.get_view_mut()
   }
 
-  /// Fills the panel: settings relisted only when changed, then a level sound read when due and a game runs, with the
-  /// data's age.
+  /// Relists settings when changed, shows the level sound with its age, and reads it again when due and a game runs.
   fn fill(&mut self, context: &GamePanelContext<'_>) {
     let audio: &mut DevtoolsAudio = self.view.get_audio_mut();
     let settings: &GameAudioSettings = &context.settings.get().audio;
@@ -320,8 +319,9 @@ impl GamePanelSource for GameAudioPanel {
       .map(|age| DevtoolsAnswerAge::Answered { age });
   }
 
-  /// Takes settings set and tracks picked as console lines, bounded as the console bounds them. A track no line takes
-  /// is refused under the track list until one is taken.
+  /// Takes changed settings and picked tracks as console lines.
+  ///
+  /// A track that no line accepts is refused under the track list until another is accepted.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     let audio: &mut DevtoolsAudio = self.view.get_audio_mut();
     let asked: Vec<DevtoolsAudioRequest> = audio.take_asked();

@@ -13,18 +13,18 @@ use crate::console::commands::camera::game_camera_pose_command::{GameCameraPoseA
 use crate::console::game_console_state::GameConsoleState;
 use crate::view::game_camera_manager::GameCameraManager;
 
-/// The pose `camera pose` stands, read from its arguments whether a console line or a call of its exposure (the
-/// bridge's `game_pose`) gave them: camera position and target in engine space, which camera, and whether the jump is
-/// covered. Its bounds were held as the arguments were read (`GameCameraPoseCommand::MOST_COORDINATE`).
+/// Pose requested by `camera pose`, from a console line or from the bridge's `game_pose`, in engine space.
+///
+/// Its bounds were checked when the arguments were read (`GameCameraPoseCommand::MOST_COORDINATE`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameCameraPose {
   /// Camera position in metres.
   pub(crate) position: [f32; 3],
-  /// Look target in metres; `None` keeps the view's heading.
+  /// Look target in metres, or `None` to keep the view's heading.
   pub(crate) target: Option<[f32; 3]>,
-  /// Whether the free camera stands there rather than the actor.
+  /// Whether to place the free camera rather than the actor.
   pub(crate) is_free: bool,
-  /// Whether the view is covered across the jump, black until it settles (`GameCameraManager::cover`).
+  /// Whether the view stays black across the jump until it settles (`GameCameraManager::cover`).
   pub(crate) is_covered: bool,
 }
 
@@ -40,11 +40,13 @@ impl From<GameCameraPoseArguments> for GameCameraPose {
 }
 
 impl GameCameraPose {
-  /// Stands the camera at `now` in the game `state` lends: the free camera at once, answered at once, paused or
-  /// replaying; or the actor's pose sent as a recorded loop command (`GameServerLine::send_taken`), answered at the
-  /// tick taking it, at once while paused and refused during a replay, the control rotation turning once the loop's
-  /// channel takes it. Where asked, the view is covered from before the jump, the cover withdrawn for a pose refused.
-  /// Each answer carries `camera pose`'s typed answer (`GameCameraPoseAnswer`), the actor's with the tick taking it.
+  /// Moves the camera at `now`, answering with a `GameCameraPoseAnswer`.
+  ///
+  /// The free camera moves at once, also while paused or replaying. The actor's pose is a recorded loop command
+  /// (`GameServerLine::send_taken`), answered at the tick that takes it, at once while paused, and refused during a
+  /// replay. The control rotation turns once the command is sent.
+  ///
+  /// A requested cover starts before the jump and is withdrawn when the pose is refused.
   pub(crate) fn stand(&self, state: &mut GameConsoleState<'_>, now: Instant) -> ConsoleReply {
     let Some(game) = state.game.as_ref() else {
       return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_GAME));
@@ -58,7 +60,7 @@ impl GameCameraPose {
       ),
     };
 
-    // Before the jump, so the view's next jump the cover takes for its own is this one.
+    // The cover takes the view's next jump as its own, so it must start before this one.
     if self.is_covered {
       game.camera_manager.cover(now);
     }
@@ -103,8 +105,7 @@ impl GameCameraPose {
     reply
   }
 
-  /// `camera pose`'s typed answer to this pose, taken at tick `taken` where the loop took it, the view following what
-  /// `camera_manager` names as it stands.
+  /// Creates the typed answer to this pose, with the tick `taken` that took it and the current view target.
   fn create_answer(&self, taken: Option<u64>, camera_manager: &GameCameraManager) -> GameCameraPoseAnswer {
     GameCameraPoseAnswer {
       position: self.position,
@@ -115,7 +116,7 @@ impl GameCameraPose {
     }
   }
 
-  /// Returns the view's heading at `now`: its drawn camera, else the actor's control rotation before the first frame.
+  /// Returns the heading of the drawn camera at `now`, or of the actor's control rotation before the first frame.
   fn get_view_heading(
     game_loop: &GameLoop<GameState>,
     camera_manager: &GameCameraManager,

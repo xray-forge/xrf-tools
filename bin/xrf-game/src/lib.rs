@@ -1,7 +1,5 @@
-//! Game binary library: arguments and the launch plan read from them, the game's description of its interfaces,
-//! directories, crash reports, logging, the runs' assembly, which opens a game of `xrf-game-state`'s simulation and
-//! plays it through `xrf-game-presentation` with `xrf-game-tools`' developer tools, and the process around them, kept
-//! apart from `main` for testing. Drawing settings live in `xrf-game-settings`.
+//! Library of the game's binary, kept apart from `main` for testing: arguments and launch plan, the description,
+//! directories, crash reports, logging, the assembly of each run and the process around them.
 
 pub(crate) mod arguments;
 pub(crate) mod crash;

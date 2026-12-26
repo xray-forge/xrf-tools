@@ -4,19 +4,20 @@ use crate::panel::items::devtools_item::DevtoolsItem;
 use crate::panel::items::devtools_items::DevtoolsItems;
 use crate::panel::items::devtools_items_request::DevtoolsItemsRequest;
 
-/// Items panel, a spawner: a filter, how many to give and whether rows show names or sections over the categories
-/// beside the chosen one's items, each row its picture sized by its cells, name, brief and a Give button, its tooltip
-/// the item's details. A filter lists matches from every category. Rows are drawn only while scrolled into view, so a
-/// list of thousands costs its visible rows alone.
+/// Items panel, a spawner: the categories beside the items of the chosen one, under a filter, a count and a switch
+/// between names and sections.
+///
+/// Each row has a picture, the name, the brief and a Give button, with the details as its tooltip. A filter lists
+/// matches from every category. Only rows in view are drawn, so a list of thousands stays cheap.
 #[derive(Debug)]
 pub struct DevtoolsItemsPanel {
   items: DevtoolsItems,
   /// Index of the category listed while no filter is typed.
   category: usize,
   filter: String,
-  /// How many each Give gives.
+  /// Number of items each Give gives.
   count: u32,
-  /// Whether rows lead with sections rather than names.
+  /// Whether rows are titled by section instead of name.
   is_sections: bool,
 }
 
@@ -36,7 +37,7 @@ impl DevtoolsItemsPanel {
   /// Height of a row, and of the tallest picture, in points.
   const ROW: f32 = 40.0;
 
-  /// Points a picture's cell is drawn at, before a picture too big for its box is scaled down.
+  /// Points per inventory cell of a picture, before one too big for its box is scaled down.
   const CELL: f32 = 20.0;
 
   /// Width of the box a picture is fitted into.
@@ -51,7 +52,7 @@ impl DevtoolsItemsPanel {
   /// Height of the category and item lists before they scroll.
   const LIST: f32 = 440.0;
 
-  /// The most a Give gives at once.
+  /// Most items one Give can give.
   const MOST: u32 = 100;
 
   /// Returns the panel data for the game to fill.
@@ -59,7 +60,7 @@ impl DevtoolsItemsPanel {
     &mut self.items
   }
 
-  /// The size `item`'s picture is drawn at: its cells at `CELL`, scaled down to fit the box.
+  /// Returns the size to draw `item`'s picture at: its cells at `CELL`, scaled down to fit the box.
   pub fn get_picture_size(item: &DevtoolsItem) -> egui::Vec2 {
     let size: egui::Vec2 = egui::vec2(item.cells[0] as f32, item.cells[1] as f32) * Self::CELL;
     let scale: f32 = (Self::PICTURE / size.x).min(Self::ROW / size.y).min(1.0);
@@ -67,7 +68,8 @@ impl DevtoolsItemsPanel {
     size * scale
   }
 
-  /// Indices of the items listed: the chosen category's, or every item the filter matches by name or section.
+  /// Returns the indices of the listed items: the chosen category's, or every item whose name or section matches the
+  /// filter.
   fn find_listed(&self) -> Vec<usize> {
     let filter: String = self.filter.trim().to_lowercase();
 
@@ -100,7 +102,7 @@ impl DevtoolsItemsPanel {
     });
   }
 
-  /// Draws the categories with their item counts, the chosen one selected; greyed while a filter lists matches.
+  /// Draws the categories with their item counts and the chosen one selected, all greyed while a filter is typed.
   fn show_categories(&mut self, ui: &mut egui::Ui) {
     let mut counts: Vec<usize> = vec![0; self.items.categories.len()];
 
@@ -131,7 +133,7 @@ impl DevtoolsItemsPanel {
     });
   }
 
-  /// Draws the listed items' rows scrolled into view, recording which were drawn, and returns a Give clicked.
+  /// Draws the rows of `listed` in view, records them as drawn, and returns the request of a clicked Give.
   fn show_list(&mut self, ui: &mut egui::Ui, listed: &[usize]) -> Option<DevtoolsItemsRequest> {
     let mut asked: Option<DevtoolsItemsRequest> = None;
     let mut drawn: Vec<usize> = Vec::new();
@@ -164,8 +166,8 @@ impl DevtoolsItemsPanel {
     asked
   }
 
-  /// Draws one row and returns whether its Give was clicked: the title over the brief, then the other name where it
-  /// differs, so a narrow row cuts the name rather than the weight or cost.
+  /// Draws one row and returns whether its Give was clicked. The other name comes last under the title, so a narrow row
+  /// cuts it rather than the weight or cost.
   fn show_row(ui: &mut egui::Ui, item: &DevtoolsItem, is_sections: bool, refusal: Option<&str>) -> bool {
     let weak: egui::Color32 = ui.visuals().weak_text_color();
     let (title, other): (&str, &str) = match is_sections {
@@ -213,7 +215,7 @@ impl DevtoolsItemsPanel {
     row.inner
   }
 
-  /// Draws `item`'s picture at its cells' size, or an outline of that size while it has none.
+  /// Draws `item`'s picture, or an outline of the same size without one.
   fn show_picture(ui: &mut egui::Ui, item: &DevtoolsItem) {
     let size: egui::Vec2 = Self::get_picture_size(item);
 
@@ -260,7 +262,7 @@ impl DevtoolsPanel for DevtoolsItemsPanel {
       self.show_categories(ui);
       ui.separator();
 
-      // Listed after the categories, so a category clicked lists its items in the same build.
+      // Listed after the categories are drawn, so that a clicked category shows its items in the same build.
       let listed: Vec<usize> = self.find_listed();
 
       asked = self.show_list(ui, &listed);

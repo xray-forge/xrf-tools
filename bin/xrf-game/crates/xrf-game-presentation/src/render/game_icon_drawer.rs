@@ -10,19 +10,20 @@ use xrf_icon_renderer::{IconFingerprint, IconModel, IconPicture, IconRenderer, I
 use xrf_item::ItemCells;
 use xrf_renderer::EmbeddedShaders;
 
-/// Draws models as inventory icons with the game's own renderer, beside the view it draws, keeping each on disk. Shared
-/// by the workers that ask, who wait for their pictures in turn; never asked on the main thread.
+/// Draws models as inventory icons with the game's own renderer, and caches each picture on disk.
+///
+/// Workers share it and wait in turn, so it must not be called on the main thread.
 pub(crate) struct GameIconDrawer {
   renderer: Mutex<IconRenderer>,
-  /// Where pictures are kept between runs; `None` draws each anew.
+  /// Cache of pictures between runs; `None` draws each again.
   store: Option<Arc<dyn DerivedDataCache>>,
 }
 
 impl GameIconDrawer {
-  /// The cache pictures are kept in.
+  /// Name of the cache.
   pub(crate) const STORE: &'static str = "item-icons";
 
-  /// The bucket a picture is kept in, as a PNG, by its fingerprint (`IconFingerprint`).
+  /// Bucket of the cache, which holds PNG pictures by fingerprint (`IconFingerprint`).
   const BUCKET: &'static str = "icon";
 
   pub(crate) fn new(renderer: IconRenderer, store: Option<Arc<dyn DerivedDataCache>>) -> Self {
@@ -32,8 +33,9 @@ impl GameIconDrawer {
     }
   }
 
-  /// The hash of the shaders the renderer draws by, `overrides` in place of those of their names: all that decides a
-  /// picture beside what its icon asks.
+  /// Returns the hash of the renderer's shaders, with `overrides` replacing those of the same names.
+  ///
+  /// Together with an icon's own fingerprint, it decides the picture.
   pub(crate) fn hash_shaders(overrides: &BTreeMap<String, String>) -> [u8; 16] {
     let shaders = EmbeddedShaders::list()
       .iter()
@@ -43,8 +45,9 @@ impl GameIconDrawer {
     ContentKey::of(&shaders.collect::<Vec<u8>>())
   }
 
-  /// The icon of `model` over `cells`, kept from before or drawn now; `shaders` are the renderer's
-  /// (`hash_shaders`).
+  /// Returns the icon of `model` over `cells`, from the cache or drawn now.
+  ///
+  /// `shaders` is the hash of the renderer's shaders (`hash_shaders`).
   ///
   /// # Errors
   ///

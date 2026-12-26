@@ -12,13 +12,12 @@ use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::session::record::game_replay_verdict::GameReplayVerdict;
 
-/// News of the server's flow for whoever shows the game, taken in order after each line's effects and once a frame
-/// after the server's pump (`GameServer::take_notices`).
+/// Change in the server's flow, taken in order through `GameServer::take_notices`.
 pub enum GameServerNotice<P: GameLoadParts> {
-  /// The run's host was built by an opening, kept by the server for every later game.
+  /// The run's host was built, and is kept for every later game.
   Host(Arc<P::Host>),
-  /// A load began at `started`: `name` as its view and log name it, its stages reported to `progress`, none for a save
-  /// put in place. It holds the game until released (`GameServer::release`).
+  /// A load began at `started`, shown and logged as `name`, with its stages reported to `progress`; a restored save
+  /// reports none. It holds the game until `GameServer::release`.
   Loading {
     load: GameLoadId,
     kind: GameLoadKind,
@@ -26,27 +25,27 @@ pub enum GameServerNotice<P: GameLoadParts> {
     progress: Arc<GameLoadProgress>,
     started: Instant,
   },
-  /// The picture shown while the load reads.
+  /// Picture shown while the load reads.
   Picture(P::Picture),
-  /// A game opened, its simulation running.
+  /// A game opened and its simulation runs.
   Opened(Box<GameServerOpened<P>>),
-  /// A seamless level change read its level, which the loop takes after the server's next pump: whoever shows the game
-  /// covers its view from now, as the loop's next frames stand the player on a level not shown yet.
+  /// A seamless level change read its level, which the loop enters after the server's next pump. The view must be
+  /// covered from now, as the next frames place the player on a level not shown yet.
   Entering,
-  /// The running game's loop entered another level, in place of the level shown, a level change's or a replay's.
+  /// The running game entered another level through a level change or a replay.
   Entered(Box<GameServerEntered<P>>),
-  /// A level read while the running game plays on, to keep loaded beside the level shown.
+  /// A level was read in the background, to keep loaded beside the shown level.
   Preloaded(Box<GameServerPreloaded<P>>),
-  /// The running game's loop put a save in place of its state, on the level shown, the player facing as told.
+  /// A save was restored on the shown level, with the player at this heading.
   Restored(MovementHeading),
-  /// A load failed for `failure`, its hold ended, leaving what its kind says.
+  /// A load failed with `failure` and released its hold. [`GameLoadKind`] says what state it leaves.
   Failed {
     load: GameLoadId,
     kind: GameLoadKind,
     failure: String,
   },
-  /// The game running or loading stopped, its loop joined.
+  /// The running or loading game stopped, and its loop joined.
   Stopped,
-  /// A replay asked to end the run at its recording's end reached it, with its verdict.
+  /// A replay that ends the run reached its recording's end with this verdict.
   Replayed(GameReplayVerdict),
 }

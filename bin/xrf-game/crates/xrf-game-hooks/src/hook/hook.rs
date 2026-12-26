@@ -4,14 +4,14 @@ use std::sync::Arc;
 use crate::hook::hook_kind::HookKind;
 use crate::hook::hook_listing::HookListing;
 
-/// A hook a system calls its behaviour through, as a typed field of the system's hooks: the name scripts know it by,
-/// its kind, the function it holds (`H`, a `dyn Fn`), and whether that is still the system's default. The game
-/// resolves every hook once at its start, so a step calls the function it holds with no lookup and no type check.
+/// Replaceable function of a system (`H`, a `dyn Fn`), kept as a typed field with the name and kind scripts see.
+///
+/// The game resolves every hook once at its start, so a step calls the function without a lookup or type check.
 pub struct Hook<H: ?Sized> {
   name: &'static str,
   kind: HookKind,
   function: Arc<H>,
-  /// Cleared by the first replacement and never set again, even when the replacement wraps the default.
+  /// Whether the hook was never replaced; a replacement that wraps the default clears it too.
   is_default: bool,
 }
 
@@ -26,20 +26,19 @@ impl<H: ?Sized> Hook<H> {
     }
   }
 
-  /// Returns the function the hook holds.
+  /// Returns the current function.
   pub fn get(&self) -> &H {
     &self.function
   }
 
-  /// Replaces the function with `function` and returns the one it held, for wrapping; the hook no longer lists as
-  /// default.
+  /// Replaces the function with `function` and returns the previous one, for wrapping; the hook is no longer default.
   pub fn replace(&mut self, function: Arc<H>) -> Arc<H> {
     self.is_default = false;
 
     std::mem::replace(&mut self.function, function)
   }
 
-  /// Returns a handle on the function the hook holds, for a caller that lends the hooks' owner out while it calls.
+  /// Returns a shared handle to the function, for calls made while the hooks' owner is mutably borrowed.
   pub fn share(&self) -> Arc<H> {
     Arc::clone(&self.function)
   }
@@ -48,12 +47,12 @@ impl<H: ?Sized> Hook<H> {
     self.name
   }
 
-  /// Returns whether the hook still holds the system's default, so a seam can skip what only a replacement needs.
+  /// Returns whether the hook still has the system's default, so callers can skip work only a replacement needs.
   pub fn is_default(&self) -> bool {
     self.is_default
   }
 
-  /// Returns the hook's name, kind and whether it holds its default, without the function.
+  /// Returns the hook's name, kind and default state, without the function.
   pub fn get_listing(&self) -> HookListing {
     HookListing {
       name: String::from(self.name),
@@ -64,7 +63,7 @@ impl<H: ?Sized> Hook<H> {
 }
 
 impl<H: ?Sized> Clone for Hook<H> {
-  /// Shares the function the hook holds, so `H` need not be `Clone`.
+  /// Shares the function, so `H` need not be `Clone`.
   fn clone(&self) -> Self {
     Self {
       name: self.name,

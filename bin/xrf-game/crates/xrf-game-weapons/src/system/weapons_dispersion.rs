@@ -11,13 +11,14 @@ use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons::Weapons;
 
 impl Weapons<'_> {
-  /// Speed in metres a second, and turning in radians a second, at which the holder's dispersion grows by its whole
-  /// velocity factor (`VEL_MAX`, `VEL_A_MAX`).
+  /// Speed in metres a second (`VEL_MAX`), and turning in radians a second (`VEL_A_MAX`), that each grow the holder's
+  /// dispersion by its whole velocity factor.
   const FULL_SPEED: f32 = 10.0;
 
-  /// Eases the holder's dispersion toward what the weapon in hand and the way the holder moves give, as
-  /// `CActor::UpdateCL` sets it every frame; with nothing in hand it holds. The view turns by how far the eye's forward
-  /// moved since the last step over `delta` seconds, as the eye's update measures it every frame.
+  /// Eases the holder's dispersion toward the value for the weapon in hand and the holder's movement, as X-Ray's
+  /// `CActor::UpdateCL`. It keeps its value with nothing in hand.
+  ///
+  /// The turning of the view is the change of the eye's direction since the last step over `delta` seconds.
   pub(crate) fn update_dispersion(&mut self, context: &HolderContext<'_>, delta: f32) {
     let view: Vec3 = context.shooter.aim.direction;
     let angular_speed: f32 = if delta > 0.0 {
@@ -62,16 +63,18 @@ impl Weapons<'_> {
     self.dispersion.ease(target, now, config.ballistics.crosshair_inertion);
   }
 
-  /// `CWeapon::GetBaseDispersion`: the base, by the round's factor, widened as wear takes the condition from 1.
+  /// Returns the dispersion of a weapon: the base times the round's factor, widened as the condition falls from 1
+  /// (`CWeapon::GetBaseDispersion`).
   pub fn get_weapon_dispersion(ballistics: &WeaponBallistics, ammo: &AmmoDefinition, condition: f32) -> f32 {
     ballistics.dispersion_base
       * ammo.dispersion_factor
       * (1.0 + ballistics.dispersion_condition_factor * (1.0 - condition))
   }
 
-  /// `CActor::GetWeaponAccuracy`: aiming down the sights holds it to the aim's; else the base by the weapon's, grown by
-  /// turning at `angular_speed` radians a second and by speed, by moving fast or standing, and by crouching, still the
-  /// more, then by buckshot.
+  /// Returns the holder's share of the dispersion, as X-Ray's `CActor::GetWeaponAccuracy`.
+  ///
+  /// Aiming down the sights fixes it to the aim value. Otherwise the base times the weapon's factor changes by turning
+  /// at `angular_speed` radians a second, speed, moving fast or standing, crouching and buckshot.
   pub fn get_shooter_dispersion(
     accuracy: &ShooterAccuracy,
     ballistics: &WeaponBallistics,

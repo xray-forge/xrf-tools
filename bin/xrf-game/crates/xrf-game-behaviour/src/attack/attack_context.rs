@@ -10,19 +10,19 @@ use crate::attack::attack_order::AttackOrder;
 use crate::monster::attack_bodies::AttackBodies;
 use crate::monster::creature_attack_definition::CreatureAttackDefinition;
 
-/// Per-step attack context.
+/// Input and output of an attack step.
 pub struct AttackContext<'a> {
-  /// How creatures attack with their bodies, by section.
+  /// Body attacks by creature section; a section without one attacks with a firearm.
   pub definitions: &'a BTreeMap<String, Arc<CreatureAttackDefinition>>,
-  /// The orders the attackers follow, which the controller ends.
+  /// Orders of the attackers, removed when they end.
   pub orders: &'a mut Store<AttackOrder, Online>,
-  /// Read for who lives, where they stand and the rounds in their firearms.
+  /// Life, position and firearm rounds of every object.
   pub objects: &'a ObjectRegistry,
-  /// Read for what each holds in hand.
+  /// Items that creatures hold.
   pub inventory: Inventory<'a>,
-  /// The attackers' bodies, asked how they go and may leap.
+  /// Movement and possible leaps of the attackers' bodies.
   pub bodies: &'a dyn AttackBodies,
   pub requests: &'a mut Store<CreatureRequests, Online>,
-  /// Where the hits monsters land with their bodies go.
+  /// Receives the hits that monsters land with their bodies.
   pub strikes: &'a mut Vec<Hit>,
 }

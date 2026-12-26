@@ -1,4 +1,4 @@
-//! The game state as presentation sees it: the view drawn from the loop's frames and the look the mouse turns.
+//! Camera view drawn from the loop's frames and the control rotation.
 
 use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
@@ -30,7 +30,7 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
   let view: GameViewProvider = GameViewProvider::new(Arc::clone(&snapshots), Arc::clone(&camera_manager), lens);
   let now: Instant = Instant::now();
 
-  // Before the loop's first frame, the lens alone and the viewport's own clock.
+  // Before the loop's first frame there is only the lens, on the viewport's own clock.
   assert_eq!(
     view.read(now),
     WorldHostView {
@@ -52,7 +52,7 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
     )))])
     .expect("a step");
   snapshots.publish(now, stepper.get_frame());
-  // Presentation turned the control rotation a quarter since: the view faces it at once, before any tick took it.
+  // The view uses the turned control rotation before any tick takes it.
   control_rotation.face(MovementHeading {
     yaw: -FRAC_PI_2,
     pitch: 0.0,
@@ -69,7 +69,7 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
 
   assert!((clock.time - stepper.get_state().progress.time.get_time_of_day()).abs() < 1e-3);
   assert_eq!(clock.rate, 10.0);
-  // The view's first frame is a cut, which the world hears in place of guessing it; the next, of the same tick, moved.
+  // The first frame is a cut, and the next one of the same tick is not.
   assert_eq!(read.jump, Some(CameraJump::Cut));
   assert_eq!(view.read(now).jump, None);
   assert!(
@@ -90,7 +90,7 @@ fn draws_the_players_view_between_its_last_two_ticks_by_the_frames_instant() {
   let at: Instant = Instant::now();
   let tick: Duration = Duration::from_millis(10);
 
-  // Flying forward along `+z` at 10 m/s: 10 cm a tick.
+  // Flying along `+z` at 10 m/s covers 10 cm a tick.
   stepper.step([press(MovementAction::Forward, true)]).expect("a step");
   snapshots.publish(at, stepper.get_frame());
 
@@ -107,10 +107,10 @@ fn draws_the_players_view_between_its_last_two_ticks_by_the_frames_instant() {
   };
 
   assert_near(latest - previous, Vec3::new(0.0, 0.0, 0.1));
-  // At the latest tick's instant, a tick behind it; 5 ms on, halfway between the two.
+  // The view is a tick behind: at the latest tick's instant it is at the previous one, and 5 ms later halfway.
   assert_near(read(Duration::ZERO), previous);
   assert_near(read(Duration::from_millis(5)), previous + Vec3::new(0.0, 0.0, 0.05));
-  // A stalled loop holds the view at the latest tick rather than guessing past it.
+  // A stalled loop holds the view at the latest tick.
   assert_near(read(Duration::from_millis(10)), latest);
   assert_near(read(Duration::from_secs(1)), latest);
 }
@@ -121,7 +121,7 @@ fn turns_the_look_as_the_mouse_moves_and_sends_it_once_a_change() {
   let sensitivity: f32 = GameInputSettings::SENSITIVITY;
   let quarter: f32 = FRAC_PI_2 / sensitivity;
 
-  // Moved right turns right: a quarter turn faces `+x`.
+  // A quarter turn right faces `+x`.
   control_rotation.turn(quarter, 0.0, sensitivity);
   assert!(
     control_rotation
@@ -133,11 +133,11 @@ fn turns_the_look_as_the_mouse_moves_and_sends_it_once_a_change() {
   assert_eq!(control_rotation.take_changed(), Some(control_rotation.get()));
   assert_eq!(control_rotation.take_changed(), None);
 
-  // Moved down looks down, held just short of straight down.
+  // The pitch stops just short of straight down.
   control_rotation.turn(0.0, quarter * 3.0, sensitivity);
   assert!((control_rotation.get().pitch - MovementHeading::MOST_PITCH).abs() < 1e-4);
 
-  // Facing where the simulation was stood sends nothing back.
+  // A heading set from the simulation is not sent back.
   control_rotation.face(MovementHeading::default());
   assert_eq!(control_rotation.take_changed(), None);
 }

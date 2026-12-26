@@ -3,21 +3,21 @@ use std::ops::RangeInclusive;
 use crate::panel::devtools_held_input::DevtoolsHeldInput;
 use crate::panel::devtools_slider_change::DevtoolsSliderChange;
 
-/// Panel slider between bounds, sent once: it shows `value`, or the value held while dragged or typed into its value
-/// box, and returns the release value when it differs, or a reset for a double click on the rail.
+/// Slider of a panel. While dragged or typed into it shows the held value, and returns a changed value once, on
+/// release. A double click on the rail returns a reset.
 pub(crate) struct DevtoolsSlider<'a> {
-  /// Key of its held value among the panel's.
+  /// Key of the held value, unique in the panel.
   pub key: &'a str,
   pub value: f32,
   pub range: RangeInclusive<f32>,
-  /// Whether it takes only whole values.
+  /// Whether only whole values are taken.
   pub is_integer: bool,
   /// Rail width in points.
   pub width: f32,
 }
 
 impl DevtoolsSlider<'_> {
-  /// Draws it into `ui`, keeping in `held` the value it is held at; returns what it was left at, once it changed.
+  /// Draws the slider into `ui`, keeping its value in `held` while in use. Returns the change once released.
   pub(crate) fn show(self, ui: &mut egui::Ui, held: &mut DevtoolsHeldInput<f32>) -> Option<DevtoolsSliderChange> {
     let mut value: f32 = held.get(self.key).copied().unwrap_or(self.value);
     let is_integer: bool = self.is_integer;
@@ -32,12 +32,13 @@ impl DevtoolsSlider<'_> {
       .inner;
     let is_held: bool = slider.dragged() || slider.has_focus();
 
-    // Whatever `value` still shows: the first of the two clicks moved it, which the host may not have shown yet.
+    // A reset even when `value` looks unchanged: the first of the two clicks moved it, and the host may not show that
+    // yet.
     if Self::is_rail_double_clicked(ui, &slider, self.width) {
       return Some(DevtoolsSliderChange::Reset);
     }
 
-    // A drag released, a typed value left, or a click on the rail, which moves it without holding it.
+    // A released drag, a typed value left, or a click on the rail, which moves the slider without holding it.
     if slider.drag_stopped() || slider.lost_focus() || (slider.changed() && !is_held) {
       return ((value - self.value).abs() > f32::EPSILON).then_some(DevtoolsSliderChange::Value(value));
     }
@@ -49,10 +50,11 @@ impl DevtoolsSlider<'_> {
     None
   }
 
-  /// Returns whether the rail, the first `width` points of `slider`, was double-clicked, which egui reports for no
-  /// widget that takes only drags. The value box after it takes such a click for itself, and egui gives one in the gap
-  /// between them to the nearer. egui counts a double click as a triple one where any click, wherever it was, came just
-  /// before.
+  /// Returns whether the rail, the first `width` points of `slider`, was double-clicked.
+  ///
+  /// egui reports no double click for a widget that takes only drags, so the pointer is read here. A triple click
+  /// counts too, since egui reports one when any earlier click came just before. The value box takes its own clicks,
+  /// and egui gives a click in the gap to the nearer of the two.
   fn is_rail_double_clicked(ui: &egui::Ui, slider: &egui::Response, width: f32) -> bool {
     let end: f32 = slider.rect.left() + width + ui.spacing().item_spacing.x / 2.0;
 

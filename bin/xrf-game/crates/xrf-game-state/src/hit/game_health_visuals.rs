@@ -4,15 +4,17 @@ use xrf_game_body::CreatureBody;
 use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_health::CreatureVisualConfig;
 
-/// What a visual a creature wears gives its hits, read from the user data of the skeleton its body came from as
-/// `CAI_Stalker::reload` reads `LL_UserData`. `GameCaches::get_health_visuals` reads each visual through it once.
+/// Reader of the hit settings in a visual's skeleton user data, as `CAI_Stalker::reload` reads `LL_UserData`.
+///
+/// `GameCaches::get_health_visuals` reads each visual once.
 pub(crate) struct GameHealthVisuals<'a> {
   pub(crate) configs: &'a dyn ConfigSource,
 }
 
 impl GameHealthVisuals<'_> {
-  /// What `body`'s visual gives its creatures' hits; nothing for a visual carrying no user data or user data that does
-  /// not read. Missing keys and unreadable user data are listed at debug level.
+  /// Reads the hit settings of `body`'s visual; empty when its user data is missing or unreadable.
+  ///
+  /// Missing keys and unreadable user data are logged at debug level.
   pub(crate) fn read(&self, body: &CreatureBody) -> Arc<CreatureVisualConfig> {
     let Some(text) = body.model.get_user_data() else {
       return Arc::default();

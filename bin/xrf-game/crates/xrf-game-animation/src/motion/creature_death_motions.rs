@@ -3,8 +3,7 @@ use std::sync::Arc;
 use serde::Serialize;
 use xrf_collections::BTreeMap;
 
-/// The death motions each creature section draws from (`random_death_animations`), read once as a game starts and
-/// shared.
+/// Death motions of each creature section (`random_death_animations`), read once at a game's start and shared.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct CreatureDeathMotions {
@@ -12,20 +11,20 @@ pub struct CreatureDeathMotions {
 }
 
 impl CreatureDeathMotions {
-  /// Key naming a section's death motions, `death_anims::setup`'s `random_death_animations`.
+  /// Key of a section's death motions, read by X-Ray's `death_anims::setup`.
   pub const RANDOM_KEY: &'static str = "random_death_animations";
 
-  /// Creates the table from each section naming one or more motions.
+  /// Creates the table from the sections that name at least one motion.
   pub fn new(sections: BTreeMap<String, Vec<Arc<str>>>) -> Self {
     Self { sections }
   }
 
-  /// Returns the motions creature section `section` draws a death from; empty for one naming none.
+  /// Returns the death motions of creature section `section`. The list is empty for a section that names none.
   pub fn get(&self, section: &str) -> &[Arc<str>] {
     self.sections.get(section).map_or(&[], Vec::as_slice)
   }
 
-  /// Returns how many sections name death motions.
+  /// Returns the number of sections with death motions.
   pub fn len(&self) -> usize {
     self.sections.len()
   }

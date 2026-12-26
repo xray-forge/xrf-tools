@@ -15,7 +15,6 @@ fn create_pass(name: &str, gpu_time: f32) -> RenderPassCost {
   }
 }
 
-/// Creates a report with phases, an encode group, three timed passes, sizes, lights, grass, memory and a graph.
 fn create_report() -> RenderFrameReport {
   RenderFrameReport {
     cpu_time: 4.25,
@@ -81,7 +80,6 @@ fn create_report() -> RenderFrameReport {
   }
 }
 
-/// Creates a Vulkan device with DLSS but no ray reconstruction.
 fn create_device() -> RenderDeviceReport {
   RenderDeviceReport {
     backend: RenderBackend::Vulkan,
@@ -92,7 +90,6 @@ fn create_device() -> RenderDeviceReport {
   }
 }
 
-/// Returns `table`'s row named `name`.
 fn get_row(table: &DevtoolsTable, name: &str) -> Vec<String> {
   table
     .get_rows()
@@ -102,7 +99,6 @@ fn get_row(table: &DevtoolsTable, name: &str) -> Vec<String> {
     .clone()
 }
 
-/// Returns `table`'s right-aligned column names.
 fn get_number_columns(table: &DevtoolsTable) -> Vec<&'static str> {
   table
     .get_columns()
@@ -246,7 +242,7 @@ fn reads_memory_in_mebibytes_and_a_dash_where_the_backend_says_nothing() {
   );
 }
 
-// The pools read once the renderer sized them, the sectors' row left out where it is not reported.
+// The pools show once the renderer sized them, without the sectors' row when it is not reported.
 #[test]
 fn reads_the_streaming_pools_size_hold_and_release_in_mebibytes_once_sized() {
   let mut report: RenderFrameReport = create_report();

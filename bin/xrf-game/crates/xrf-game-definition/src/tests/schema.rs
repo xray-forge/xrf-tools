@@ -1,4 +1,4 @@
-//! What the derive declares of a kind.
+//! Schemas the derive declares for a kind.
 
 use std::ops::Bound;
 

@@ -9,16 +9,16 @@ use xrf_game_presentation::{GameScreenshotAnswer, GameScreenshotAsk};
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::game_screenshot_job::GameScreenshotJob;
 
-/// Single thread writing every screenshot, so frame waits and encoding (about two seconds for a 4K player shot, tens of
-/// milliseconds for a capture) never hold the main thread. Jobs run in request order with at most
-/// [`Self::MOST_PENDING`] unanswered, each holding a 4K frame; more are refused, never queued. Each job is answered on
-/// its reply, waking the main thread, and logged; on drop, jobs without a frame are refused, the rest written, and the
-/// thread ends before the game. The game's screenshot taker hands it each shot (`GameScreenshots`).
+/// Thread that writes every screenshot, so frame waits and encoding never block the main thread.
+///
+/// Encoding takes about 2 s for a 4K player shot and tens of milliseconds for a capture. Jobs run in request order, and
+/// those past [`Self::MOST_PENDING`] unanswered ones are refused. Each answer is logged and wakes the main thread. On
+/// drop, jobs still without a frame are refused, the rest are written, and the thread is joined.
 #[derive(Debug)]
 pub(crate) struct GameScreenshotWriter {
-  /// Job channel to the thread; `None` once told to end.
+  /// Job channel to the thread; `None` once the writer is ending.
   jobs: Option<Sender<GameScreenshotJob>>,
-  /// Count of jobs handed over and not yet answered.
+  /// Count of jobs not yet answered.
   pending: Arc<AtomicUsize>,
   /// Whether the game is ending, so jobs stop waiting for frames.
   ending: Arc<AtomicBool>,
@@ -27,16 +27,16 @@ pub(crate) struct GameScreenshotWriter {
 }
 
 impl GameScreenshotWriter {
-  /// Maximum unanswered jobs: a burst, holding at most about 270 MB of 4K frames.
+  /// Limit of unanswered jobs, which can hold about 270 MB of 4K frames.
   pub(crate) const MOST_PENDING: usize = 8;
 
-  /// Thread name shown in debuggers and profiles.
+  /// Name of the writer thread.
   const THREAD: &'static str = "xrf-screenshots";
 
-  /// Refusal reason once the thread is gone.
+  /// Refusal once the thread is gone.
   const ENDED: &'static str = "the screenshot writer has ended";
 
-  /// Starts the writer filing into `directories`, waking the main thread through `waker` as each job is answered.
+  /// Starts the writer, which files into `directories` and wakes the main thread through `waker` after each answer.
   ///
   /// # Errors
   ///
@@ -49,15 +49,14 @@ impl GameScreenshotWriter {
       let pending: Arc<AtomicUsize> = Arc::clone(&pending);
       let ending: Arc<AtomicBool> = Arc::clone(&ending);
 
-      // Each job taken in order run to its answer, logged and sent, the main thread woken, until the writer drops its
-      // end of the queue.
+      // Runs until the writer drops its end of the queue.
       move || {
         while let Ok(job) = taken.recv() {
           let answer: GameScreenshotAnswer = job.run(&directories, &ending);
 
           Self::log(&answer);
           pending.fetch_sub(1, Ordering::AcqRel);
-          // A reply nobody takes any more needs no answer.
+          // The requester may be gone, so a failed send is ignored.
           let _ = job.reply.send(answer);
           waker.wake_by_ref();
         }
@@ -72,8 +71,9 @@ impl GameScreenshotWriter {
     })
   }
 
-  /// Returns why a shot asked now would be refused, [`Self::MOST_PENDING`] jobs already waiting; `None` when it fits.
-  /// Checked before asking the renderer, so a refused shot costs nothing.
+  /// Returns the refusal of a new shot when [`Self::MOST_PENDING`] jobs are waiting, or `None` when there is room.
+  ///
+  /// Check it before requesting a frame from the renderer, so a refused shot costs nothing.
   pub(crate) fn check_room(&self) -> Option<String> {
     let pending: usize = self.pending.load(Ordering::Acquire);
 
@@ -84,8 +84,7 @@ impl GameScreenshotWriter {
     })
   }
 
-  /// Hands `job` to the thread, or refuses it at once when there is no room ([`Self::check_room`]) or the thread is
-  /// gone.
+  /// Sends `job` to the thread, or refuses it when there is no room or the thread is gone.
   pub(crate) fn write(&self, job: GameScreenshotJob) {
     if let Some(reason) = self.check_room() {
       return GameScreenshotAsk::refuse(&job.reply, reason);
@@ -103,7 +102,7 @@ impl GameScreenshotWriter {
     }
   }
 
-  /// Logs a job result: the saved file at info, or the reason as a warning.
+  /// Logs a saved file at info, or a failure's reason as a warning.
   fn log(answer: &GameScreenshotAnswer) {
     match answer {
       Ok(saved) => log::info!(
@@ -120,8 +119,7 @@ impl GameScreenshotWriter {
 }
 
 impl Drop for GameScreenshotWriter {
-  /// Ends the thread with the game: stops frame waits, answers remaining jobs and joins the thread, so no write
-  /// outlives the game.
+  /// Stops frame waits, lets the thread answer the remaining jobs and joins it.
   fn drop(&mut self) {
     self.ending.store(true, Ordering::Release);
     self.jobs = None;

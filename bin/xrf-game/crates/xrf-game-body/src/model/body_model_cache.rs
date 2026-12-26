@@ -11,23 +11,24 @@ use xrf_job::parallel::ThreadPool;
 use crate::model::body_model::BodyModel;
 use crate::model::skeleton_source::SkeletonSource;
 
-/// The body model of every visual a creature has worn, read through its source once, ahead on the game's pool when
-/// asked or the first time one is needed, and kept for the game, and the game material id each bone's material name
-/// has. A visual whose skeleton does not read keeps its error, which each creature wearing it reports, so it is not
-/// read again. What it holds follows from the game's files alone, never from a step or when a read ran, so it is never
-/// digested: any run reads the same.
+/// Body models of the visuals that creatures wear, each read once and kept for the game, and the game material ids of
+/// the bone materials.
+///
+/// A model is read when a creature first needs it, or earlier on the pool. A visual whose skeleton cannot be read keeps
+/// its error and is not read again. The cache is never digested, because it follows from the game's files alone and not
+/// from when a read ran.
 pub struct BodyModelCache {
   models: ReadAhead<Result<Arc<BodyModel>, String>>,
   materials: BTreeMap<String, u16>,
 }
 
 impl BodyModelCache {
-  /// Game material id of a bone material name `GMLib` does not know (`GAMEMTL_NONE_IDX`), which bullets treat as a
+  /// Material id of a bone material that the game material library lacks (`GAMEMTL_NONE_IDX`). Bullets treat it as a
   /// material of shoot factor 1.
   pub const NO_MATERIAL: u16 = u16::MAX;
 
-  /// An empty cache reading skeletons through `source`, naming bone materials by the game material ids `materials`
-  /// gives, reading nothing ahead until given a pool.
+  /// Creates an empty cache that reads skeletons through `source`. `materials` gives the game material id of each name.
+  /// Without a pool it reads nothing ahead.
   pub fn new(source: Arc<dyn SkeletonSource>, materials: BTreeMap<String, u16>) -> Self {
     Self {
       models: ReadAhead::new(move |visual: &str| Self::read(&*source, visual)),
@@ -35,7 +36,7 @@ impl BodyModelCache {
     }
   }
 
-  /// The same cache reading ahead on `pool`.
+  /// Sets the pool on which the cache reads ahead.
   #[must_use]
   pub fn with_pool(self, pool: Arc<ThreadPool>) -> Self {
     Self {
@@ -44,45 +45,43 @@ impl BodyModelCache {
     }
   }
 
-  /// Returns the body model of `visual`, its read ahead's when that ended, else read now; the error its skeleton gave
-  /// when it does not read.
+  /// Returns the body model of `visual`, from a finished read ahead or read now.
   ///
   /// # Errors
   ///
-  /// Returns why the visual's skeleton does not read.
+  /// Returns the reason why the visual's skeleton cannot be read.
   pub fn find_or_read(&mut self, visual: &str) -> Result<Arc<BodyModel>, String> {
     self.models.find_or_read(visual).clone()
   }
 
-  /// Reads every one of `visuals` not yet read, each once on the current thread pool, as a game opens with its online
-  /// creatures' visuals known.
+  /// Reads each of `visuals` that is new to the cache, on the current thread pool. A game calls it at its start with
+  /// the visuals of its online creatures.
   pub fn prefetch<'a>(&mut self, visuals: impl IntoIterator<Item = &'a str>) {
     self.models.read_all(visuals);
   }
 
-  /// Starts reading each of `visuals` not yet read on the cache's pool, for creatures soon to come online.
+  /// Starts to read each new one of `visuals` on the cache's pool, for creatures that will come online soon.
   pub fn read_ahead<'a>(&mut self, visuals: impl IntoIterator<Item = &'a str>) {
     self.models.read_ahead(visuals);
   }
 
-  /// Reads skeletons through `source` from here, forgetting every body model and read ahead of the source before and
-  /// keeping the material ids and the pool, as a new cache over `source` holds nothing.
+  /// Replaces the source, and removes every body model and pending read of the old one. The material ids and the pool
+  /// stay.
   pub fn set_source(&mut self, source: Arc<dyn SkeletonSource>) {
     self.models.set_read(move |visual: &str| Self::read(&*source, visual));
   }
 
-  /// Forgets every body model read and every read ahead, keeping the source and the material ids, as a new cache over
-  /// them holds nothing.
+  /// Removes every body model and pending read. The source, the material ids and the pool stay.
   pub fn clear(&mut self) {
     self.models.clear();
   }
 
-  /// Returns the id of the game material named `name`, [`Self::NO_MATERIAL`] for one the library lacks.
+  /// Returns the id of the game material named `name`, or [`Self::NO_MATERIAL`] for one the library lacks.
   pub fn find_material(&self, name: &str) -> u16 {
     self.materials.get(name).copied().unwrap_or(Self::NO_MATERIAL)
   }
 
-  /// Returns how many visuals were needed, and of them how many gave no body model.
+  /// Returns how many visuals were needed, and how many of them gave no body model.
   pub fn count(&self) -> (usize, usize) {
     (
       self.models.len(),
@@ -118,7 +117,7 @@ impl Debug for BodyModelCache {
 }
 
 impl StateResources for BodyModelCache {
-  /// Finds a body model by its visual, read now when no creature wore it yet.
+  /// Finds a body model by its visual, and reads it now when no creature wore it yet.
   fn find(&mut self, kind: &'static str, key: &str) -> XrfResult<Arc<dyn Any + Send + Sync>> {
     if kind != BodyModel::KIND {
       return Err(XrfError::unsupported(format!("Body models give no {kind}")));

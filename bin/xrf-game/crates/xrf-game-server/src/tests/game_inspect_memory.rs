@@ -14,18 +14,16 @@ use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_reading::GameInspectReading;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
 
-/// The stalker struck.
 fn struck_id() -> ObjectId {
   ObjectId::of_index(3)
 }
 
-/// A striker the registry let go since.
 fn released_id() -> ObjectId {
   ObjectId::of_index(4)
 }
 
-/// Creates a game 250 ticks of 10 ms on, where `struck_id` remembers a hit of `released_id` at tick 50 and one of the
-/// player at tick 200, no one brought online yet.
+/// At tick 250 the struck stalker remembers a hit of a released object at tick 50 and one of the player at tick 200. No
+/// object is online yet.
 fn struck() -> LoopStepper<GameState> {
   let mut game: GameState = state();
   let create_hit = |subject: ObjectId, tick: u64, strength: f32| Stimulus {
@@ -48,7 +46,6 @@ fn struck() -> LoopStepper<GameState> {
   LoopStepper::at(Duration::from_millis(10), 250, game)
 }
 
-/// Reads object `id` from the state of `stepper`.
 fn read(stepper: &LoopStepper<GameState>, id: ObjectId) -> GameInspectObject {
   GameInspectRead {
     target: GameInspectTarget::Id(id),

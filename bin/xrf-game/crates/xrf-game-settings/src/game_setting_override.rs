@@ -1,5 +1,4 @@
-/// Setting override over the preset: dotted path from the root, such as `view.shadows.resolution`, written value, and
-/// origin for logs.
+/// Setting override over the preset: its dotted path, written value, and origin for logs.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct GameSettingOverride {
   pub path: String,

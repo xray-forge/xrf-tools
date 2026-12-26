@@ -1,9 +1,9 @@
 use xrf_math::glam::Vec3;
 
-/// Where an item let go lies in an [`InventoryWorld`](crate::InventoryWorld).
+/// Ground under a dropped item in an [`InventoryWorld`](crate::InventoryWorld).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct InventoryGround {
   pub position: Vec3,
-  /// Node of the AI map there; `None` where the map does not cover it.
+  /// Level vertex of the AI map. `None` where the map does not cover the ground.
   pub level_vertex: Option<u32>,
 }

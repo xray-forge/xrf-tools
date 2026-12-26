@@ -4,7 +4,6 @@ pub(super) struct DependencyNode {
 }
 
 impl DependencyNode {
-  /// A package of a synthetic graph with its normal dependencies.
   pub(super) fn fixture(name: &str, dependencies: &[&str]) -> Self {
     Self {
       name: String::from(name),

@@ -1,11 +1,10 @@
 use xrf_game_objects::ObjectId;
 
-/// One owner searching another holder, as the actor menu's dead body search pairs them (`CUIActorMenu`'s partner or
-/// box).
+/// Pair of an owner and the holder it searches, as in the dead body search of X-Ray's actor menu (`CUIActorMenu`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HolderSearch {
-  /// Who searches: an owner keeping an inventory, alive.
+  /// Searching owner, which must be alive and keep an inventory.
   pub owner: ObjectId,
-  /// What is searched: an inventory box or a dead owner's body.
+  /// Searched holder, an inventory box or the body of a dead owner.
   pub holder: ObjectId,
 }

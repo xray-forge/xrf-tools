@@ -7,7 +7,7 @@ use crate::console::game_console_state::GameConsoleState;
 use crate::hud::game_hud_part::GameHudPart;
 use crate::hud::game_hud_visibility::GameHudVisibility;
 
-/// What `hud` takes: which part and whether it shows, switched with none.
+/// Arguments of `hud`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameHudArguments {
   /// The part to show or hide; every part with none
@@ -17,13 +17,14 @@ pub(crate) struct GameHudArguments {
   pub(crate) switch: Option<bool>,
 }
 
-/// `hud [part] [on|off]`: lists the HUD's parts with whether each shows, or shows or hides one, or with a switch alone
-/// every part, kept for the run in `GameHudVisibility`. Every run holds it, as X-Ray's `hud_draw`, `hud_weapon`,
-/// `hud_info` and `hud_crosshair` are.
+/// `hud [part] [on|off]`: lists the HUD's parts, or shows or hides one part or all of them.
+///
+/// The choice lasts for the run (`GameHudVisibility`). Release runs have it too, as X-Ray has `hud_draw`, `hud_weapon`,
+/// `hud_info` and `hud_crosshair`.
 pub(crate) struct GameHudCommand;
 
 impl GameHudCommand {
-  /// Lists the parts with `arguments` naming nothing, else sets or switches those named, answering how each stands.
+  /// Shows, hides or switches the parts of `arguments`, or only lists every part when it is empty.
   fn switch(visibility: &GameHudVisibility, arguments: GameHudArguments) -> ConsoleAnswer {
     let (parts, shown): (&[GameHudPart], Option<bool>) = match &arguments.part {
       Some(part) => (
@@ -40,7 +41,7 @@ impl GameHudCommand {
     ConsoleAnswer::succeed(parts.iter().map(|part| Self::describe(visibility, *part)).collect())
   }
 
-  /// Describes `part` by the line setting it as it stands, as `hud weapon off`, then what it holds.
+  /// Describes `part` by the line that sets its current state, such as `hud weapon off`, and its contents.
   fn describe(visibility: &GameHudVisibility, part: GameHudPart) -> String {
     let line: String = Self::create_line(&GameHudArguments {
       part: Some(part),

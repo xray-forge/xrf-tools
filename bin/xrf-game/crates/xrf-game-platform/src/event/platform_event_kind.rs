@@ -5,8 +5,10 @@ use crate::event::platform_pointer::PlatformPointer;
 use crate::event::platform_scancode::PlatformScancode;
 use crate::window::platform_size::PlatformSize;
 
-/// Event kind. Pointer positions are in window logical units from the top left; motion is raw device motion,
-/// unaccelerated while the cursor is grabbed.
+/// Kind of a window or device event.
+///
+/// Pointer positions are in window logical units from the top left. Motion is raw device motion, unaccelerated while
+/// the cursor is grabbed.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PlatformEventKind {
   /// Window close or system quit request.
@@ -32,8 +34,9 @@ pub enum PlatformEventKind {
   Text {
     text: String,
   },
-  /// Mouse moved by `dx` and `dy`, with the pointer at `position`; `None` for motion without a position, such as an
-  /// agent's camera turn, which leaves the pointer in place.
+  /// Mouse motion by `dx` and `dy`, with the pointer at `position`.
+  ///
+  /// The position is `None` for motion that leaves the pointer in place, such as a scripted camera turn.
   MouseMoved {
     position: Option<PlatformPointer>,
     dx: f32,

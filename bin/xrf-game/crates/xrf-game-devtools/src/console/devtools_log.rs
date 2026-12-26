@@ -6,14 +6,14 @@ use crate::console::devtools_entry::DevtoolsEntry;
 use crate::console::devtools_entry_kind::DevtoolsEntryKind;
 use crate::console::devtools_filter::DevtoolsFilter;
 
-/// Console log data: a ring of recent entries (records, entered lines and answers), oldest dropped first, and the
-/// filter. Drawing belongs to `DevtoolsLogView`, so contents and copies are readable without a UI. Shown entry ids are
-/// updated per new entry and recomputed only on filter changes, and the view lays out only visible rows, so a full ring
-/// costs a screenful per build.
+/// Console log: a ring of the latest entries, dropping the oldest first, and the filter. `DevtoolsLogView` draws it.
+///
+/// The ids of shown entries are updated per new entry and recomputed only when the filter changes, so a full ring costs
+/// no more per build than the visible rows.
 #[derive(Debug, Default)]
 pub struct DevtoolsLog {
   entries: VecDeque<DevtoolsEntry>,
-  /// Id of the next entry; the oldest held is this minus the count.
+  /// Id of the next entry; the oldest id held is this minus the number of entries.
   next: u64,
   filter: DevtoolsFilter,
   /// Lowercased filter text.
@@ -26,7 +26,7 @@ impl DevtoolsLog {
   /// Ring capacity in entries.
   pub const ENTRIES: usize = 5_000;
 
-  /// Appends `entry`, one row per line of its text, each of its kind.
+  /// Appends `entry` as one row per line of its text, all of the same kind.
   pub fn push(&mut self, entry: DevtoolsEntry) {
     let DevtoolsEntry { kind, text } = entry;
 
@@ -71,8 +71,7 @@ impl DevtoolsLog {
     self.entries.get(usize::try_from(id - self.get_first_id()).ok()?)
   }
 
-  /// Formats every shown row, not only visible ones, one per line, as a copy without a field selection puts on the
-  /// clipboard. Built only on request.
+  /// Formats every shown row, one per line, even those scrolled out of view, for a copy with nothing selected.
   pub fn format_shown(&self) -> String {
     let mut text: String = String::new();
 

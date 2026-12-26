@@ -2,7 +2,6 @@ use std::fmt::{self, Display, Formatter};
 
 use crate::tests::game_crate_tiers::tiers::tier::Tier;
 
-/// The shortest path of normal dependencies from a crate of a headless tier to a windowed crate, the start first.
 pub(super) struct WindowedPath<'a> {
   pub(super) tier: &'static Tier,
   pub(super) path: Vec<&'a str>,

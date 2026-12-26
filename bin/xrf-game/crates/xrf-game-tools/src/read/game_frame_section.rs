@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// Graphics panel section a frame read answers, named as the panel names it.
+/// Section of a frame read, named as in the graphics panel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum GameFrameSection {
@@ -20,12 +20,12 @@ pub(crate) enum GameFrameSection {
   Memory,
   /// Frame graph of the latest frame.
   Graph,
-  /// Present intervals over the requested seconds, oldest first, as `times` sums them.
+  /// Present intervals over the requested seconds, oldest first, of the frames `times` sums.
   Intervals,
 }
 
 impl GameFrameSection {
-  /// Sections read when none are named: all but the three longest, encode groups, render graph and frame intervals.
+  /// Sections read when none are named: all but the three longest, `groups`, `graph` and `intervals`.
   pub(crate) const DEFAULT: [Self; 6] = [
     Self::Times,
     Self::Phases,
