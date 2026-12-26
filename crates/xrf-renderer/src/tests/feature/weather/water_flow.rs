@@ -17,7 +17,10 @@ fn wind(strength: f32) -> WaterWeather {
 
 #[test]
 fn a_change_of_wind_changes_how_fast_the_water_moves_not_where_it_stands() {
-  let settings: RenderRefractiveWaterSettings = RenderRefractiveWaterSettings::default();
+  let settings: RenderRefractiveWaterSettings = RenderRefractiveWaterSettings {
+    calm_flow: 0.2,
+    ..RenderRefractiveWaterSettings::default()
+  };
   let mut flow: WaterFlow = WaterFlow::default();
 
   flow.advance(frame_at(1000.0, None), &settings, wind(0.0));

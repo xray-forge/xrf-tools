@@ -53,8 +53,7 @@ pub struct RenderRefractiveWaterSettings {
 }
 
 impl Default for RenderRefractiveWaterSettings {
-  /// Returns the designed look with dimmer caustics, slower calm water, less visible repeats and a reflection at full
-  /// saturation.
+  /// Returns the designed look with dimmer caustics, less visible repeats and a reflection at full saturation.
   fn default() -> Self {
     Self {
       refraction: 0.6,
@@ -69,7 +68,7 @@ impl Default for RenderRefractiveWaterSettings {
       parallax_height: 0.05,
       ripples: 0.5,
       flow: 1.0,
-      calm_flow: 0.2,
+      calm_flow: 1.0,
       variation: 0.75,
     }
   }

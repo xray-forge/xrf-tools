@@ -212,7 +212,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     reflection: 1.0,
     refractive: {
       blurNoise: 1.0,
-      calmFlow: 0.2,
+      calmFlow: 1.0,
       caustics: 0.05,
       flow: 1.0,
       parallaxHeight: 0.05,
