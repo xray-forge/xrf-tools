@@ -1,3 +1,4 @@
+use xrf_math::glam::DVec2;
 use xrf_renderer_contract::{RENDER_STRONGEST_WIND, RenderRefractiveWaterSettings, RenderWind};
 
 use crate::feature::weather::water::refractive::refractive_water_scroll::RefractiveWaterScroll;
@@ -32,10 +33,10 @@ fn a_change_of_wind_changes_how_fast_the_water_moves_not_where_it_stands() {
   flow.advance(frame_at(1100.1, Some(1100.0)), &settings, wind(1.0));
 
   assert!((flow.waves - calm.waves - 0.1 * 0.97).abs() < 1e-6);
-  assert!(((flow.gusts[0] - calm.gusts[0]).hypot(flow.gusts[1] - calm.gusts[1]) - 0.1).abs() < 1e-6);
+  assert!((flow.gusts.distance(calm.gusts) - 0.1).abs() < 1e-6);
   // Before it, the calm drifted at its floor times the calm flow for the hundred seconds drawn.
   assert!((calm.waves - 100.0 * 0.45 * f64::from(settings.calm_flow)).abs() < 1e-6);
-  assert_eq!(calm.gusts, [0.0; 2]);
+  assert_eq!(calm.gusts, DVec2::ZERO);
 }
 
 #[test]
@@ -50,7 +51,7 @@ fn the_flow_scales_every_scroll_and_none_stills_them() {
   flow.advance(frame_at(60.0, Some(0.0)), &still, wind(0.5));
 
   assert_eq!(
-    [flow.seconds, flow.waves, flow.heights, flow.gusts[0], flow.gusts[1]],
+    [flow.seconds, flow.waves, flow.heights, flow.gusts.x, flow.gusts.y],
     [0.0; 5]
   );
   assert!(flow.ripples > 0.0);
@@ -139,7 +140,7 @@ fn waves_run_over_the_surface_by_the_root_of_their_length() {
 fn each_read_stands_where_the_sums_put_it() {
   let mut flow: WaterFlow = WaterFlow::default();
 
-  (flow.seconds, flow.waves, flow.heights, flow.gusts, flow.ripples) = (12.5, 7.25, 3.5, [0.75, -1.5], 8.0);
+  (flow.seconds, flow.waves, flow.heights, flow.gusts, flow.ripples) = (12.5, 7.25, 3.5, DVec2::new(0.75, -1.5), 8.0);
 
   let scroll: RefractiveWaterScroll = RefractiveWaterScroll::new(&flow);
   let wrap = |value: f64| value.rem_euclid(1.0) as f32;

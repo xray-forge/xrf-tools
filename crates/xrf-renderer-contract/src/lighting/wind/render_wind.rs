@@ -1,3 +1,5 @@
+use xrf_math::glam::Vec2;
+
 /// Speed of the strongest wind in metres a second, at which every wind effect reaches its maximum.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_STRONGEST_WIND: f32 = 20.0;
@@ -12,6 +14,11 @@ pub struct RenderWind {
 }
 
 impl RenderWind {
+  /// Returns the unit vector the wind blows along, in engine `x` and `z`.
+  pub fn get_downwind(&self) -> Vec2 {
+    Vec2::from(self.direction.sin_cos())
+  }
+
   /// Returns the wind's strength as a share of [`RENDER_STRONGEST_WIND`], from 0 to 1.
   pub fn get_strength(&self) -> f32 {
     Self::get_strength_of(self.speed)

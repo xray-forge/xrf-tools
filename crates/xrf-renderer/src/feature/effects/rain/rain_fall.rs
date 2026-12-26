@@ -1,5 +1,3 @@
-use std::f32::consts::FRAC_PI_2;
-
 use xrf_math::glam::{Vec2, Vec3};
 
 use crate::feature::effects::rain::rain_frame::RainFrame;
@@ -23,8 +21,8 @@ const EASING: f32 = 1.0;
 /// Fall of the rain, as the extended engine's `CEffect_Rain::Born` and `Prepare` send each drop off, for every drop
 /// mode.
 ///
-/// Drops lean against the negated `wind_direction` by the wind's velocity and the rain's own gust. They stray less and
-/// fall faster the harder it blows, and start ahead of where the camera looks.
+/// Drops lean downwind by the wind's velocity and the rain's own gust. They stray less and fall faster the harder it
+/// blows, and start ahead of where the camera looks.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct RainFall {
   /// Direction of the fall, in renderer space.
@@ -56,7 +54,7 @@ impl RainFall {
     let lean: f32 = (velocity + frame.gust.rain).clamp(0.0, 1.0);
 
     Self {
-      axis: Self::get_axis(MAX_LEAN * lean, -frame.wind.direction),
+      axis: Self::get_axis(MAX_LEAN * lean, frame.wind.get_downwind()),
       stray: STRAY * (1.5 - velocity),
       source_offset: SOURCE_OFFSET,
       max_distance: MAX_DISTANCE,
@@ -85,15 +83,10 @@ impl RainFall {
     (self.share * most) as u32
   }
 
-  /// Returns `axis.setHP(heading, pitch - PI / 2)`, which leans `pitch` from straight down, with the engine's `z`
-  /// negated into renderer space.
-  fn get_axis(pitch: f32, heading: f32) -> Vec3 {
-    let pitch: f32 = pitch - FRAC_PI_2;
+  /// Returns the direction that leans `lean` radians from straight down towards `downwind`, in renderer space.
+  fn get_axis(lean: f32, downwind: Vec2) -> Vec3 {
+    let (across, down): (f32, f32) = lean.sin_cos();
 
-    Vec3::new(
-      -pitch.cos() * heading.sin(),
-      pitch.sin(),
-      -(pitch.cos() * heading.cos()),
-    )
+    Vec3::new(downwind.x * across, -down, -downwind.y * across)
   }
 }

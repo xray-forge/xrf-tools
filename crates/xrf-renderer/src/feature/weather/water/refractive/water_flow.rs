@@ -1,3 +1,4 @@
+use xrf_math::glam::DVec2;
 use xrf_renderer_contract::RenderRefractiveWaterSettings;
 
 use crate::feature::weather::water::refractive::water_weather::WaterWeather;
@@ -15,8 +16,9 @@ pub(crate) struct WaterFlow {
   pub waves: f64,
   /// Seconds at the pace of the heights, `clamp(0.67 * wind, 0.3, 0.67)` with the floor scaled by the calm flow.
   pub heights: f64,
-  /// Scroll of the wind layer: seconds scaled by the wind's strength, along its direction at the time.
-  pub gusts: [f64; 2],
+  /// Scroll of the wind layer in engine `x` and `z`: seconds scaled by the wind's strength, upwind, since a map's
+  /// pattern moves against its offset.
+  pub gusts: DVec2,
   /// Seconds at the pace of the rain ripples, from the rain's density by `RIPPLE_RAIN`. The flow setting does not
   /// affect them.
   pub ripples: f64,
@@ -44,10 +46,6 @@ impl WaterFlow {
     self.waves += elapsed * pace(0.97, 0.45);
     self.heights += elapsed * pace(0.67, 0.3);
     self.ripples += step * (f64::from(rain) * rain_scale).clamp(rain_least, rain_most);
-    // `Wind_Dir`: the wind's direction, turned by a quarter.
-    let (sine, cosine): (f64, f64) = (f64::from(wind.direction) + std::f64::consts::FRAC_PI_2).sin_cos();
-
-    self.gusts[0] += elapsed * strength * cosine;
-    self.gusts[1] += elapsed * strength * sine;
+    self.gusts -= wind.get_downwind().as_dvec2() * elapsed * strength;
   }
 }

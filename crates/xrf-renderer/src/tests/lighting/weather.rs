@@ -1,6 +1,7 @@
 use xrf_math::glam::{Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{
-  AmbientGust, RENDER_STRONGEST_WIND, RenderRainDropsMode, RenderRainfall, RenderTreeWind, RenderWind,
+  AmbientGust, RENDER_STRONGEST_WIND, RenderFoliageSettings, RenderRainDropsMode, RenderRainfall,
+  RenderRefractiveWaterSettings, RenderTreeWind, RenderWind,
 };
 
 use crate::feature::effects::rain::rain_fall::RainFall;
@@ -8,9 +9,15 @@ use crate::feature::effects::rain::rain_frame::RainFrame;
 use crate::feature::effects::rain::rain_uniform::RainUniform;
 use crate::feature::effects::rain::rings::rain_rings::RainRings;
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
+use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 use crate::feature::scene::wind::wind_uniform::WindUniform;
+use crate::feature::weather::water::refractive::water_flow::WaterFlow;
+use crate::feature::weather::water::refractive::water_weather::WaterWeather;
+use crate::feature::weather::wet::wet_uniform::WetUniform;
+use crate::lighting::wind::foliage_motion::FoliageMotion;
+use crate::lighting::wind::foliage_wind::FoliageWind;
 use crate::scene::level::level_time::LevelTime;
-use crate::tests::support::test_time::at;
+use crate::tests::support::test_time::{at, frame_at};
 
 #[test]
 fn draws_the_engine_s_streaks_and_the_refractive_drops_each_by_its_look() {
@@ -69,7 +76,7 @@ fn falls_the_rain_as_the_extended_engine_leans_scatters_and_slows_it() {
 }
 
 #[test]
-fn leans_the_rain_against_the_negated_wind_direction() {
+fn leans_the_rain_downwind() {
   let lean: Vec4 = falling_rain(Falling {
     strength: 1.0,
     direction: 90f32.to_radians(),
@@ -77,7 +84,6 @@ fn leans_the_rain_against_the_negated_wind_direction() {
   })
   .axis;
 
-  // `setHP` of a quarter turn leans along `-x`; negated, along `+x`.
   assert!((lean.x - 35f32.to_radians().sin()).abs() < 1e-5);
   assert!(lean.z.abs() < 1e-6);
 }
@@ -136,6 +142,51 @@ fn falls_the_refractive_drops_over_a_wider_square_thinning_out_past_the_engines(
   // Two centimetres a texel, in whole reduction blocks, and at least one block of the coarsest level.
   assert_eq!(RainRings::get_size(15.0), 752);
   assert_eq!(RainRings::get_size(5.0), 512);
+}
+
+// Renderer space negates the engine's `z`, and a map's pattern moves against its offset.
+#[test]
+fn the_rain_the_foliage_the_puddles_and_the_water_all_follow_the_wind() {
+  for degrees in [0.0_f32, 45.0, 90.0, 200.0, 315.0] {
+    let wind: RenderWind = RenderWind {
+      direction: degrees.to_radians(),
+      speed: RENDER_STRONGEST_WIND,
+    };
+    let downwind: Vec2 = Vec2::new(wind.direction.sin(), wind.direction.cos());
+    let rain: Vec4 = falling_rain(Falling {
+      strength: 1.0,
+      direction: wind.direction,
+      ..Falling::default()
+    })
+    .axis;
+    let foliage: FoliageWindValues = FoliageWind::default().advance(
+      frame_at(0.1, Some(0.0)),
+      &RenderFoliageSettings::default(),
+      wind,
+      FoliageMotion::Blowing,
+      0.0,
+    );
+    let puddles: Vec2 = WetUniform::get_gust(wind);
+    let mut water: WaterFlow = WaterFlow::default();
+
+    water.advance(
+      frame_at(0.1, Some(0.0)),
+      &RenderRefractiveWaterSettings::default(),
+      WaterWeather { wind, rain: 0.0 },
+    );
+
+    for (name, blown) in [
+      ("rain", Vec2::new(rain.x, -rain.z)),
+      ("foliage", foliage.wind.truncate().truncate()),
+      ("puddles", Vec2::new(puddles.x, -puddles.y)),
+      ("water", -water.gusts.as_vec2()),
+    ] {
+      assert!(
+        blown.normalize().distance(downwind) < 1e-5,
+        "{name} blows to {blown} at {degrees} degrees"
+      );
+    }
+  }
 }
 
 const AIM: Vec2 = Vec2::new(0.0, -5.0);

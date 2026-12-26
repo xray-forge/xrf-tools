@@ -1,4 +1,5 @@
 use xrf_math::glam::{Vec2, Vec4};
+use xrf_renderer_contract::RenderWind;
 use xrf_renderer_core::ShaderStruct;
 
 use crate::pass::view::noise_turn::NoiseTurn;
@@ -68,12 +69,12 @@ impl WetUniform {
   /// Metres that wetness creeps under a cover from its wet edges, once a long rain has soaked the level.
   pub(crate) const CREEP_MOST: f32 = 1.5;
 
-  /// Returns the velocity of the gusts for a wind: downwind, as the rain leans, in renderer space.
-  pub(crate) fn get_gust(direction: f32, speed: f32) -> Vec2 {
+  /// Returns the velocity of the gusts downwind, in renderer `x` and `z`.
+  pub(crate) fn get_gust(wind: RenderWind) -> Vec2 {
     let (share, least, most): (f32, f32, f32) = Self::GUST_SPEED;
-    let speed: f32 = (speed * share).clamp(least, most);
+    let speed: f32 = (wind.speed * share).clamp(least, most);
 
-    Vec2::new(-direction.sin() * speed, -direction.cos() * speed)
+    wind.get_downwind() * Vec2::new(speed, -speed)
   }
 
   /// Returns the offset in pixels of the cover's noise for the noise's `frame`.

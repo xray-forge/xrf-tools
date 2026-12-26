@@ -1,6 +1,4 @@
-use std::f32::consts::FRAC_PI_2;
-
-use xrf_math::glam::{DVec3, Vec3, Vec4};
+use xrf_math::glam::{DVec3, Vec2, Vec4};
 use xrf_renderer_contract::{RENDER_STRONGEST_WIND, RenderFoliageSettings, RenderWind};
 
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
@@ -60,23 +58,24 @@ impl FoliageWind {
     let elapsed: f64 = time.get_advance();
     let strength: f32 = wind.get_strength().max(settings.min_speed);
     let velocity: f32 = strength.max(Self::LEAST_DRIFT);
-    let turn: f32 = -wind.direction + FRAC_PI_2;
-    let (sine, cosine): (f32, f32) = turn.sin_cos();
+    let downwind: Vec2 = wind.get_downwind();
 
     self.previous = self.anim;
     self.previous_travelled = self.travelled;
 
     if is_windy {
       self.travelled += f64::from(velocity * RENDER_STRONGEST_WIND) * elapsed;
-      self.anim +=
-        Vec3::new(velocity * cosine, velocity * sine, (velocity * 1.33).clamp(0.0, 1.0)).as_dvec3() * elapsed;
+      self.anim += (downwind * velocity)
+        .extend((velocity * 1.33).clamp(0.0, 1.0))
+        .as_dvec3()
+        * elapsed;
     }
 
     let trees_flow: f64 = f64::from(settings.trees_speed) * Self::TREES_FLOW;
     let grass_flow: f64 = f64::from(settings.grass_speed) * Self::GRASS_FLOW;
     let speed: f32 = if is_windy { strength } else { 0.0 };
 
-    let blowing: Vec4 = Vec4::new(cosine, sine, speed, (speed * 1.66).sqrt().clamp(0.0, 1.0));
+    let blowing: Vec4 = Vec4::new(downwind.x, downwind.y, speed, (speed * 1.66).sqrt().clamp(0.0, 1.0));
 
     FoliageWindValues {
       wind: blowing,

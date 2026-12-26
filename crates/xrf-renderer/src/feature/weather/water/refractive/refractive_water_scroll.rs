@@ -47,7 +47,7 @@ impl RefractiveWaterScroll {
     Self {
       heights: Vec4::from_array(Self::HEIGHT_SCROLLS.map(|rate| wrap(flow.heights * rate))),
       wave_runs: Vec4::from_array(Self::WAVE_TILES.map(wave_run)),
-      gust_offset: Vec2::from_array(flow.gusts.map(|it| wrap(it * f64::from(Self::GUST_SCALE)))),
+      gust_offset: Vec2::from_array(flow.gusts.to_array().map(|it| wrap(it * f64::from(Self::GUST_SCALE)))),
       flow_scrolls: Vec4::from_array(Self::FLOW_SCROLLS.map(|rate| wrap(flow.seconds * rate))),
       ripple_clocks: Vec4::new(ripple_1, ripple_2, ripple_3, 0.0),
     }
