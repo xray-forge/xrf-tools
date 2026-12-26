@@ -10,6 +10,7 @@ pub struct BodyReleaseConfig {
   /// Distance from the player, in metres, within which no corpse is released (`min_distance`).
   pub min_distance: f32,
   /// Time a corpse lies before it may be released (`idle_after_death`, in milliseconds).
+  #[serde(with = "xrf_units::duration_ms")]
   pub idle_after_death: Duration,
   /// Greatest number of corpses before the farthest are released (`max_body_count`).
   pub max_bodies: usize,

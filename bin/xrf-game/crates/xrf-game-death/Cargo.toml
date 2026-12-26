@@ -25,6 +25,7 @@ xrf-game-objects = { workspace = true }
 xrf-math = { workspace = true }
 xrf-random = { workspace = true }
 xrf-spawn = { workspace = true }
+xrf-units = { workspace = true }
 
 [dev-dependencies]
 xrf-ltx = { workspace = true }

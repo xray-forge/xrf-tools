@@ -9646,6 +9646,7 @@ dependencies = [
  "xrf-math",
  "xrf-random",
  "xrf-spawn",
+ "xrf-units",
 ]
 
 [[package]]
