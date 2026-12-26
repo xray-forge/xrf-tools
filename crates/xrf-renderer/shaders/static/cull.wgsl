@@ -29,8 +29,6 @@ const VIEW_MOVABLE: u32 = 8u;
 
 // `EPS_S`: smallest range a fade is divided by.
 const RANGE_EPSILON: f32 = 1e-6;
-// Most workgroups in one row of the late phase's dispatch, the limit of one dimension.
-const LATE_ROW: u32 = 65535u;
 
 // Start of the current view's range in the visible list and in the draw arguments: 0 for the camera,
 // `shadow_views.ranges` for a shadow view, whose owner's views share the buffers.
@@ -363,11 +361,10 @@ fn cs_clamp_counts(@builtin(global_invocation_id) id: vec3<u32>) {
 
   if (list == 0u) {
     let candidates: u32 = min(atomicLoad(&late[late_at(3u)]), params.candidate_capacity);
-    let groups: u32 = (candidates + 63u) / 64u;
+    let rows: vec2<u32> = indirect_rows((candidates + 63u) / 64u);
 
-    // Laid in rows one dimension can hold, as `compute_index` reads them back.
-    atomicStore(&late[late_at(0u)], min(groups, LATE_ROW));
-    atomicStore(&late[late_at(1u)], (groups + LATE_ROW - 1u) / LATE_ROW);
+    atomicStore(&late[late_at(0u)], rows.x);
+    atomicStore(&late[late_at(1u)], rows.y);
     atomicStore(&late[late_at(3u)], candidates);
   }
 
@@ -526,8 +523,8 @@ fn cs_clamp_shadows(@builtin(global_invocation_id) id: vec3<u32>) {
 
 // Tests each candidate again against this frame's pyramid through this frame's view.
 @compute @workgroup_size(64)
-fn cs_cull_late(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
-  let index: u32 = compute_index(id, groups, 64u);
+fn cs_cull_late(@builtin(global_invocation_id) id: vec3<u32>) {
+  let index: u32 = indirect_index(id, 64u);
 
   if (index >= atomicLoad(&late[late_at(3u)])) {
     return;

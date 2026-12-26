@@ -77,7 +77,7 @@ impl EnvFlags {
 
   pub const WGPU_VALIDATION_INDIRECT_CALL: SwitchFlag = Self::wgpu_switch(
     "WGPU_VALIDATION_INDIRECT_CALL",
-    "on",
+    "on in a build with debug assertions, off in a release or profiling build",
     "Turns wgpu's validation of indirect draw and dispatch arguments on or off.",
   );
 

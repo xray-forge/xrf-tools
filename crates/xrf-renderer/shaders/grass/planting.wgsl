@@ -14,9 +14,6 @@
 // `sort_dispatch`, the sort's indirect dispatch, is bound to `cs_arrange` alone, since the sort reads it as its
 // arguments while the rest stays bound.
 
-// Most workgroups in one row of the sort's dispatch: the D3D12 limit, and the least Vulkan guarantees.
-const SORT_ROW: u32 = 65535u;
-
 // Returns a random share, 0 to 1, of a foot's place, independent of the planting's generators.
 fn place_share(x: f32, z: f32) -> f32 {
   return fract(sin(dot(vec2<f32>(x, z), vec2<f32>(12.9898, 78.233))) * 43758.547);
@@ -459,7 +456,7 @@ fn cs_cull(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups
 }
 
 // Writes each model's item range and indexed draw, with the range's start as the first instance. Then sizes the sort's
-// dispatch by the kept items, in rows as `ComputeGrid` lays them.
+// dispatch by the kept items.
 @compute @workgroup_size(1)
 fn cs_arrange() {
   var first: u32 = 0u;
@@ -477,17 +474,17 @@ fn cs_arrange() {
     first += count;
   }
 
-  let groups: u32 = (min(atomicLoad(&counts[params.model_count]), params.capacity) + 63u) / 64u;
+  let rows: vec2<u32> = indirect_rows((min(atomicLoad(&counts[params.model_count]), params.capacity) + 63u) / 64u);
 
-  sort_dispatch[0] = min(groups, SORT_ROW);
-  sort_dispatch[1] = (groups + SORT_ROW - 1u) / SORT_ROW;
+  sort_dispatch[0] = rows.x;
+  sort_dispatch[1] = rows.y;
   sort_dispatch[2] = 1u;
 }
 
 // Sorts the items into each model's range, one thread an item.
 @compute @workgroup_size(64)
-fn cs_scatter(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
-  let item: u32 = compute_index(id, groups, 64u);
+fn cs_scatter(@builtin(global_invocation_id) id: vec3<u32>) {
+  let item: u32 = indirect_index(id, 64u);
 
   if (item >= min(atomicLoad(&counts[params.model_count]), params.capacity)) {
     return;

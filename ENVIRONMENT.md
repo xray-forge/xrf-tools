@@ -62,7 +62,7 @@ Turns on the driver's GPU-based validation. It is much slower and needs `WGPU_VA
 Turns wgpu's validation of indirect draw and dispatch arguments on or off.
 
 - Takes: `1`, `true`, `on` or `yes` for on; `0`, `false`, `off` or `no` for off.
-- Default: on.
+- Default: on in a build with debug assertions, off in a release or profiling build.
 - Read by: `xrf-editor`, `xrf-game`, `xrf-cli`.
 
 ### `WGPU_DISCARD_HAL_LABELS`

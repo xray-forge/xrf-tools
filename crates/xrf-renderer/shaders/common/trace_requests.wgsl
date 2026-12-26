@@ -1,3 +1,4 @@
+#import "common/compute_grid"
 #import "common/reflection_trace"
 #import "common/trace_interleave"
 #import "generated/common/trace_requests"
@@ -26,13 +27,12 @@ fn list_trace_request(request: TraceRequest) -> bool {
     return false;
   }
 
-  // The first request of a workgroup grows the dispatch to that group and the head's spare one, in rows that fit one
-  // dimension, as `compute_index` reads them back.
+  // The first request of a workgroup grows the dispatch to that group and the head's spare one.
   if (index % TRACE_REQUEST_WORKGROUP == 0u) {
-    let groups: u32 = index / TRACE_REQUEST_WORKGROUP + 2u;
+    let rows: vec2<u32> = indirect_rows(index / TRACE_REQUEST_WORKGROUP + 2u);
 
-    atomicMax(&trace_request_head[1], min(groups, TRACE_REQUEST_ROW));
-    atomicMax(&trace_request_head[2], (groups + TRACE_REQUEST_ROW - 1u) / TRACE_REQUEST_ROW);
+    atomicMax(&trace_request_head[1], rows.x);
+    atomicMax(&trace_request_head[2], rows.y);
   }
 
   trace_requests[index] = request;

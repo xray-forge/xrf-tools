@@ -198,8 +198,8 @@ fn request_cone(request: TraceRequest) -> SceneCone {
 }
 
 @compute @workgroup_size(64)
-fn cs_scene(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
-  let index: u32 = compute_index(id, groups, TRACE_REQUEST_WORKGROUP);
+fn cs_scene(@builtin(global_invocation_id) id: vec3<u32>) {
+  let index: u32 = indirect_index(id, TRACE_REQUEST_WORKGROUP);
 
   if (index == 0u) {
     keep_trace_wait();

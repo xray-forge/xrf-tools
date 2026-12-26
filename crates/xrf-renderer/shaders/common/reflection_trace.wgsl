@@ -531,10 +531,8 @@ fn path_fog(state: Lighting, length: f32) -> f32 {
   return saturate(length * state.fog.y) * state.fog_color.w;
 }
 
-// Requests traced by a workgroup of the reflections' scene pass, by which a listing pass counts its dispatch; and the
-// workgroups in a row of that dispatch, the most one dimension allows.
+// Requests traced by a workgroup of the reflections' scene pass, by which a listing pass counts its dispatch.
 const TRACE_REQUEST_WORKGROUP: u32 = 64u;
-const TRACE_REQUEST_ROW: u32 = 65535u;
 // Word of a list's head that holds the wait its pixels stretch their turns by; the share of the list's room that wait
 // keeps the requests to; and the longest wait.
 const TRACE_REQUEST_WAIT: u32 = 4u;

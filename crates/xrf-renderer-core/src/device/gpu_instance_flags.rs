@@ -5,14 +5,22 @@ use xrf_env_flags::{EnvFlags, SwitchFlag};
 /// An application leaves the graphics API's validation layer and debug markers off in every build, because the D3D12
 /// debug layer checks each command list at submission and slows every frame. wgpu's own API checks run either way.
 ///
+/// wgpu also checks the arguments of every indirect draw and dispatch, in a GPU pass before each. Only builds with debug
+/// assertions keep it: there a bad count draws nothing, while without the check its behavior is undefined.
+/// `WGPU_VALIDATION_INDIRECT_CALL` switches it in any build.
+///
 /// `WGPU_VALIDATION` turns the layer on for work below wgpu (its hal, DLSS, ray queries), and `WGPU_DEBUG` turns on the
 /// markers for a graphics debugger's capture. Tests keep wgpu's flags for the build, so a debug build's tests run under
 /// the layer.
 pub struct GpuInstanceFlags;
 
 impl GpuInstanceFlags {
-  /// Flags of an application with no switch set: wgpu's flags for a release build.
-  pub const DEFAULT: wgpu::InstanceFlags = wgpu::InstanceFlags::VALIDATION_INDIRECT_CALL;
+  /// Flags of an application with no switch set: the indirect call check with debug assertions, nothing without.
+  pub const DEFAULT: wgpu::InstanceFlags = if cfg!(debug_assertions) {
+    wgpu::InstanceFlags::VALIDATION_INDIRECT_CALL
+  } else {
+    wgpu::InstanceFlags::empty()
+  };
 
   /// Reads an application's flags: [`Self::DEFAULT`] with wgpu's environment switches applied.
   pub fn read() -> wgpu::InstanceFlags {
