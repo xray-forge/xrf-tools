@@ -1,4 +1,4 @@
-use xrf_renderer_contract::RENDER_MAX_SHADOW_CASCADES;
+use xrf_renderer_contract::{CameraFrustum, CameraView, RENDER_MAX_SHADOW_CASCADES};
 use xrf_renderer_core::{FrameGraph, GraphBufferAccess, GraphDepthAttachment};
 
 use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
@@ -48,6 +48,12 @@ impl<'a> MovableShadowCasters<'a> {
       passes: &SUN_PASSES,
       seed: Self::SUN_SEED,
     }
+  }
+
+  /// Returns the volume a cascade's `view` draws movable objects from. It is open towards the sun, because their depth
+  /// is clamped onto the near plane.
+  pub(crate) fn get_frustum(view: &CameraView) -> CameraFrustum {
+    view.get_frustum().without_near()
   }
 
   /// Declares the movable rows' draw over sun cascade `target`; nothing when no cut was readied.

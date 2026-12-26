@@ -7,8 +7,8 @@ use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SunLevelExtent {
   /// Nearest and farthest place of the level's sectors along the light. It bounds casters and receivers by the level and
-  /// not by the camera, so shadows do not appear or vanish as the camera moves along the light. A movable object past it
-  /// towards the sun is out of the maps and casts no shadow.
+  /// not by the camera, so shadows do not appear or vanish as the camera moves along the light. Movable objects past it
+  /// towards the sun are clamped onto the maps' near plane.
   pub along: StaticDepthRange,
   /// Lowest and highest place of the level.
   pub up: StaticDepthRange,

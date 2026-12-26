@@ -25,12 +25,13 @@ pub(crate) const REQUIRED_STORAGE_TEXTURES_PER_STAGE: u32 = 7;
 /// fails on D3D12 and Vulkan too.
 pub(crate) const MAX_BUFFERS_PER_STAGE: u32 = 29;
 
-/// Features used when present: GPU timestamps, the pipeline cache, and the primitive index that the quad overdraw debug
-/// view needs.
+/// Features used when present: GPU timestamps, the pipeline cache, the primitive index that the quad overdraw debug view
+/// needs, and depth clamping, which keeps the shadows of movable objects past the sun maps' near plane.
 pub(crate) const OPTIONAL_FEATURES: wgpu::Features = wgpu::Features::TIMESTAMP_QUERY
   .union(wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS)
   .union(wgpu::Features::PIPELINE_CACHE)
-  .union(wgpu::Features::PRIMITIVE_INDEX);
+  .union(wgpu::Features::PRIMITIVE_INDEX)
+  .union(wgpu::Features::DEPTH_CLIP_CONTROL);
 
 /// Features for hardware ray queries, used when present and still experimental in wgpu; `XRF_RENDER_RAY_QUERY` can
 /// switch them off.

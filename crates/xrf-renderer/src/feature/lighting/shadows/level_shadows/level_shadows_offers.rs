@@ -13,6 +13,7 @@ use crate::feature::lighting::shadows::level_shadows::{
 };
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
+use crate::feature::scene::drawable::movable::movable_shadow_casters::MovableShadowCasters;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
@@ -77,7 +78,7 @@ impl LevelShadows {
 
       let has_moving: bool = self.dynamic.iter().any(|landed| landed.is_opaque_in(index));
       // The last draw of its dynamic casters still holds when nothing drawn changed within the box it drew at.
-      let drawn: CameraFrustum = cascade.drawn_fit.view.get_frustum();
+      let drawn: CameraFrustum = MovableShadowCasters::get_frustum(&cascade.drawn_fit.view);
       let is_dynamic_current: bool = Self::is_dynamic_current(
         cascade.drawn_dynamic.as_ref(),
         self
@@ -167,13 +168,15 @@ impl LevelShadows {
   ) {
     let projection: Mat4 = cascade.cascade.view.get_view_projection();
     // Every fit the cascade may draw at this frame: its own, its static layer's and its last draw's.
-    let current: CameraFrustum = cascade.cascade.view.get_frustum();
+    let current: CameraFrustum = MovableShadowCasters::get_frustum(&cascade.cascade.view);
     let fits: [CameraFrustum; 3] = [
       current,
       cascade
         .drawn_static
-        .map_or(current, |_| cascade.static_fit.view.get_frustum()),
-      cascade.drawn.map_or(current, |_| cascade.drawn_fit.view.get_frustum()),
+        .map_or(current, |_| MovableShadowCasters::get_frustum(&cascade.static_fit.view)),
+      cascade
+        .drawn
+        .map_or(current, |_| MovableShadowCasters::get_frustum(&cascade.drawn_fit.view)),
     ];
 
     for landed in dynamic

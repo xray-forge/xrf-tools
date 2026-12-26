@@ -22,6 +22,11 @@ pub(crate) enum ShadowCasters {
 }
 
 impl ShadowCasters {
+  /// Returns the batches it draws, in draw list order.
+  pub(crate) fn list_batches(self) -> impl Iterator<Item = StaticBatch> {
+    StaticBatch::list_deferred().filter(move |batch| self.has(*batch))
+  }
+
   /// Returns whether the selection draws the casters of a batch.
   pub(crate) fn has(self, batch: StaticBatch) -> bool {
     let is_tree: bool = batch.layout == StaticLayout::Tree;

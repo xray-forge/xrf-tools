@@ -5,6 +5,7 @@ mod grass_frame;
 mod grass_puddles;
 mod grass_spacing;
 mod movable_cull_key;
+mod movable_shadow_casters;
 mod movable_view;
 mod shadow_cull_budget;
 mod static_culls;

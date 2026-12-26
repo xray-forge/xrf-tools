@@ -1,5 +1,6 @@
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 
+use crate::camera::camera_frustum::CameraFrustum;
 use crate::camera::camera_view::CameraView;
 
 #[test]
@@ -98,5 +99,26 @@ fn a_jittered_view_samples_each_pixel_the_jitter_from_its_centre() {
 
     assert!((shift.x + 0.25).abs() < 1e-3, "{shift}");
     assert!((shift.y - 0.5).abs() < 1e-3, "{shift}");
+  }
+}
+
+#[test]
+fn a_frustum_without_its_near_plane_reaches_back_past_the_eye_and_no_farther_any_other_way() {
+  let view: CameraView = CameraView::new_orthographic(Vec3::ZERO, Mat4::IDENTITY, (10.0, 10.0), 0.0, 100.0);
+  let behind: Vec4 = Vec4::new(0.0, 0.0, 50.0, 1.0);
+  let open: CameraFrustum = view.get_frustum().without_near();
+
+  assert!(!view.get_frustum().reaches(behind));
+  assert!(open.reaches(behind));
+  assert!(open.reaches(Vec4::new(0.0, 0.0, -50.0, 1.0)));
+
+  for outside in [
+    Vec3::new(15.0, 0.0, 50.0),
+    Vec3::new(-15.0, 0.0, 50.0),
+    Vec3::new(0.0, 15.0, 50.0),
+    Vec3::new(0.0, -15.0, 50.0),
+    Vec3::new(0.0, 0.0, -150.0),
+  ] {
+    assert!(!open.reaches(outside.extend(1.0)), "{outside}");
   }
 }

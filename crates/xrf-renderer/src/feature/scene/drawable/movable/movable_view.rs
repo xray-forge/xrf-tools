@@ -97,7 +97,7 @@ impl MovableView {
       };
       let slot: u32 = index as u32;
       let key: MovableCullKey = MovableCullKey::new(view, params, statics, culls.get_generation(slot));
-      let frustum: CameraFrustum = view.get_frustum();
+      let frustum: CameraFrustum = MovableShadowCasters::get_frustum(view);
       let is_held: bool = self.culled[index].is_some_and(|culled| {
         key.is_held_by(&culled, |since| {
           statics.is_movable_changed_since(since, |sphere| frustum.reaches(sphere))

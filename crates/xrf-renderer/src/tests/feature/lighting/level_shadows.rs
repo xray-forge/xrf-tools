@@ -17,6 +17,7 @@ use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
 use crate::feature::scene::drawable::casters::shadow_caster_opacity::ShadowCasterOpacity;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
+use crate::feature::scene::drawable::movable::movable_shadow_casters::MovableShadowCasters;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
 use crate::frame::frame_encoder::FrameEncoder;
@@ -1112,7 +1113,12 @@ fn create_extent(along: f32) -> SunLevelExtent {
 }
 
 fn land(cascades: &[SunCascade; RENDER_MAX_SHADOW_CASCADES], bounds: &[Vec4]) -> [bool; RENDER_MAX_SHADOW_CASCADES] {
-  std::array::from_fn(|index| LevelShadows::is_cast_into(&[cascades[index].view.get_frustum()], bounds.iter().copied()))
+  std::array::from_fn(|index| {
+    LevelShadows::is_cast_into(
+      &[MovableShadowCasters::get_frustum(&cascades[index].view)],
+      bounds.iter().copied(),
+    )
+  })
 }
 
 fn on_map(cascade: &SunCascade, (x, y): (f32, f32)) -> Vec3 {
@@ -1171,6 +1177,27 @@ fn lands_a_caster_far_outside_the_nearest_cascade_whose_shadow_falls_in_it() {
 
   assert!(caster.length() > 100.0);
   assert!(land(&cascades, &[caster.extend(1.0)])[0]);
+}
+
+#[test]
+fn lands_a_caster_flying_past_the_level_towards_the_sun() {
+  for sun in [HIGH_SUN, LOW_SUN] {
+    let cascades: [SunCascade; RENDER_MAX_SHADOW_CASCADES] = fit_cascades(sun);
+
+    for (index, cascade) in cascades.iter().enumerate() {
+      let over: Vec3 = on_map(cascade, (0.0, 0.0)) - sun.normalize() * 2000.0;
+      let beside: Vec3 = on_map(cascade, (1.8, 0.0)) - sun.normalize() * 2000.0;
+
+      assert!(
+        land(&cascades, &[over.extend(0.5)])[index],
+        "cascade {index} under {sun}"
+      );
+      assert!(
+        !land(&cascades, &[beside.extend(0.5)])[index],
+        "beside cascade {index} under {sun}"
+      );
+    }
+  }
 }
 
 // A point in the nearest cascade's blend band is shaded by it and the next, so a caster over it lands in both.

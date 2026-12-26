@@ -128,7 +128,8 @@ impl StaticShadowPass {
     self.record_casters(context, draw, args, casters);
   }
 
-  /// Draws the chosen `casters` of a list, each batch's arguments from the offset `args` starts at.
+  /// Draws the chosen `casters` of a list, each batch's arguments from the offset `args` starts at. Movable casters past
+  /// the map's near plane are clamped onto it.
   pub(crate) fn record_casters(
     &self,
     context: &mut RasterContext<'_>,
@@ -143,11 +144,13 @@ impl StaticShadowPass {
     context.get_pass().set_bind_group(0, &view.bind_group, &[]);
     context.get_pass().set_bind_group(1, textures, &[]);
 
-    for (batch, pipeline) in StaticBatch::list_deferred().zip(&self.pipelines.batches) {
-      if !casters.has(batch) {
-        continue;
-      }
+    let pipelines: &[ShadowBatchPipeline] = if casters == ShadowCasters::Movable {
+      &self.pipelines.movable
+    } else {
+      &self.pipelines.batches
+    };
 
+    for ShadowBatchPipeline { batch, pipeline } in pipelines.iter().filter(|drawn| casters.has(drawn.batch)) {
       context.bind(&layouts[batch.layout.get_index()]);
       context.get_pass().set_pipeline(pipeline);
       context
@@ -163,38 +166,49 @@ impl StaticShadowPass {
     texture_layout: &wgpu::BindGroupLayout,
     writer_layouts: &DepthWriterLayouts,
   ) -> XrfResult<StaticShadowPipelines> {
-    let batches: Vec<wgpu::RenderPipeline> = StaticBatch::list_deferred()
-      .map(|batch| {
-        let description: RenderPipelineDescription = RenderPipelineDescription::new(
-          "static shadow",
-          StaticDrawPermutation::MODULE,
-          batch.layout.get_vertex_entry(),
-        )
-        .with_permutation(&SHADOW_DRAW.with_batch(batch))
-        .with_bind_group_layouts(&[Some(view_layout), Some(texture_layout), Some(layout)])
-        .with_depth_stencil(wgpu::DepthStencilState {
-          format: SunShadowMaps::FORMAT,
-          depth_write_enabled: Some(true),
-          depth_compare: Some(wgpu::CompareFunction::Greater),
-          stencil: Default::default(),
-          bias: Default::default(),
-        });
+    let clamping: wgpu::PrimitiveState = wgpu::PrimitiveState {
+      unclipped_depth: source.device.features().contains(wgpu::Features::DEPTH_CLIP_CONTROL),
+      ..Default::default()
+    };
+    let create_batches = |casters: ShadowCasters, primitive: wgpu::PrimitiveState| {
+      casters
+        .list_batches()
+        .map(|batch| {
+          let description: RenderPipelineDescription = RenderPipelineDescription::new(
+            "static shadow",
+            StaticDrawPermutation::MODULE,
+            batch.layout.get_vertex_entry(),
+          )
+          .with_permutation(&SHADOW_DRAW.with_batch(batch))
+          .with_bind_group_layouts(&[Some(view_layout), Some(texture_layout), Some(layout)])
+          .with_depth_stencil(wgpu::DepthStencilState {
+            format: SunShadowMaps::FORMAT,
+            depth_write_enabled: Some(true),
+            depth_compare: Some(wgpu::CompareFunction::Greater),
+            stencil: Default::default(),
+            bias: Default::default(),
+          })
+          .with_primitive(primitive);
 
-        // An opaque caster writes depth alone; a cut-out one runs its alpha test first.
-        source.get_render_pipeline(&if batch.class == StaticClass::CutOut {
-          description.with_fragment("fs_shadow_cut_out")
-        } else {
-          description
+          // An opaque caster writes depth alone; a cut-out one runs its alpha test first.
+          let pipeline: wgpu::RenderPipeline = source.get_render_pipeline(&if batch.class == StaticClass::CutOut {
+            description.with_fragment("fs_shadow_cut_out")
+          } else {
+            description
+          })?;
+
+          Ok(ShadowBatchPipeline { batch, pipeline })
         })
-      })
-      .collect::<XrfResult<_>>()?;
+        .collect::<XrfResult<Vec<ShadowBatchPipeline>>>()
+    };
     let clear: wgpu::RenderPipeline = source.get_render_pipeline(
       &RenderPipelineDescription::new("shadow tile clear", "common/fullscreen", "vs_fullscreen")
         .with_depth_stencil(Self::get_overwritten_depth()),
     )?;
 
     Ok(StaticShadowPipelines {
-      batches,
+      batches: create_batches(ShadowCasters::All, Default::default())?,
+      movable: create_batches(ShadowCasters::Movable, clamping)?,
       clear,
       restore: Self::create_depth_writer(
         source,
@@ -254,14 +268,22 @@ impl StaticShadowPass {
 
 /// Pipelines of the shadow pass.
 struct StaticShadowPipelines {
-  /// One pipeline per batch, by its index.
-  batches: Vec<wgpu::RenderPipeline>,
+  /// Pipeline per batch, clipping at the near plane so a lamp's own housing casts no shadow.
+  batches: Vec<ShadowBatchPipeline>,
+  /// Pipeline per movable batch, clamping depth at the near plane where the device supports it.
+  movable: Vec<ShadowBatchPipeline>,
   /// Clears a tile of an atlas to the far plane.
   clear: wgpu::RenderPipeline,
   /// Restores a tile of the light atlas from the static atlas.
   restore: wgpu::RenderPipeline,
   /// Shifts a top-down map that moved, from its copy.
   shift: wgpu::RenderPipeline,
+}
+
+/// Pipeline that draws one batch's casters.
+struct ShadowBatchPipeline {
+  batch: StaticBatch,
+  pipeline: wgpu::RenderPipeline,
 }
 
 /// Bind group layouts of the pipelines that write a map's depth from a texture.
