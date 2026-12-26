@@ -11044,6 +11044,7 @@ dependencies = [
  "xrf-renderer-contract",
  "xrf-renderer-core",
  "xrf-renderer-derive",
+ "xrf-setting-schema",
  "xrf-streaming",
  "xrf-testing",
  "xrf-units",

@@ -217,7 +217,7 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   // widened by the ripples the wet patch filtered away). It weights the traced reflection, or the prefiltered sky as
   // far as the hemisphere sees it where nothing was traced.
   if (lighting.reflections.x > 0.5) {
-    let surface: SurfaceMaterial = reflecting_surface(texel, albedo, material.z, wet, reach);
+    let surface: SurfaceMaterial = reflecting_surface(texel, albedo, material, wet, reach);
     let roughness: f32 = surface.roughness;
     let head_on: vec3<f32> = surface.head_on;
     let brdf: vec3<f32> = environment_brdf(head_on, roughness, facing) * surface.shadowing * lighting.reflections.z;
@@ -267,7 +267,7 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
 
   // Studio panels an object is shown in, added over its other reflections.
   if (lighting.reflection_cut.z > 0.0) {
-    let surface: SurfaceMaterial = reflecting_surface(texel, albedo, material.z, wet, reach);
+    let surface: SurfaceMaterial = reflecting_surface(texel, albedo, material, wet, reach);
     let seen: f32 = specular_occlusion(facing, reflected_visibility(lighting, occlusion * visible), surface.roughness);
 
     shaded += environment_brdf(surface.head_on, surface.roughness, facing) * surface.shadowing * seen *
@@ -310,9 +310,9 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
 }
 
 // Returns the reflective properties of the pixel's surface, under the water on it.
-fn reflecting_surface(texel: vec2<i32>, albedo: vec4<f32>, slice: f32, wet: vec4<f32>, reach: vec4<f32>)
+fn reflecting_surface(texel: vec2<i32>, albedo: vec4<f32>, material: vec4<f32>, wet: vec4<f32>, reach: vec4<f32>)
   -> SurfaceMaterial {
-  return surface_material(albedo, slice, water_film(wet, reach),
+  return surface_material(albedo, material, water_film(wet, reach),
     wet.a + surface_variance(normal_target, depth_target, texel, wet.g), is_light_anchored(lighting));
 }
 

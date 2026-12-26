@@ -1,6 +1,7 @@
 #import "common/camera"
 #import "common/octahedral"
 #import "common/reflection_end"
+#import "common/gbuffer_flags"
 #import "generated/structs"
 #import "common/math"
 #import "common/brdf"
@@ -392,16 +393,22 @@ struct SurfaceMaterial {
   shadowing: f32,
 };
 
-// Returns the material from a surface's G-buffer albedo and gloss (`albedo`), its material (`slice`), the water over it
-// and the variance that widens its lobe.
+// Roughness of a plant's lobe at the anchored levels. A plant's normal is its clump's or its crown's, turned up, and
+// not a leaf's, so a lobe about it would make a clump under a low sun one smooth surface seen edge on, its Fresnel
+// paler than its leaves. At a roughness of one GGX's facets face every way alike, as leaves do.
+const PLANT_ROUGHNESS: f32 = 1.0;
+
+// Returns the material from a surface's G-buffer albedo and gloss (`albedo`), its texel of the G-buffer's material
+// (`material`), the water over it and the variance that widens its lobe.
 //
 // The authored levels read the gloss as the lobe's width. The anchored levels take the width of the engine's own lobe
 // (`engine_lobe_roughness`) and read the dry gloss, without the wetting's, as the specular's intensity
 // (`GLOSS_REFLECTANCE`); water's smoothness and reflectance replace them where its film covers the surface. Read as a
 // width there, a dry terrain gloss would look polished, and the wetting's gloss read as an intensity would reflect up
-// to four times what water does.
-fn surface_material(albedo: vec4<f32>, slice: f32, water: WaterFilm, variance: f32,
+// to four times what water does. A plant's lobe is as wide as they get (`PLANT_ROUGHNESS`).
+fn surface_material(albedo: vec4<f32>, material: vec4<f32>, water: WaterFilm, variance: f32,
   is_anchored: bool) -> SurfaceMaterial {
+  let slice: f32 = material.z;
   let gloss: f32 = albedo.a;
   let wet_roughness: f32 = traced_roughness(gloss, variance);
 
@@ -412,8 +419,10 @@ fn surface_material(albedo: vec4<f32>, slice: f32, water: WaterFilm, variance: f
   let dry: f32 = saturate(gloss - water.gained);
   let dielectric: vec3<f32> = vec3<f32>(GLOSS_REFLECTANCE * dry);
   let head_on: vec3<f32> = mix(mix(dielectric, albedo.rgb, metal_share(dry, slice)), vec3<f32>(COAT_F0), water.film);
+  let roughness: f32 = select(mix(engine_lobe_roughness(slice), wet_roughness, water.film), PLANT_ROUGHNESS,
+    has_gbuffer_flag(material.a, GBUFFER_FLAG_PLANT));
 
-  return SurfaceMaterial(mix(engine_lobe_roughness(slice), wet_roughness, water.film), head_on,
+  return SurfaceMaterial(roughness, head_on,
     saturate(50.0 * max(head_on.r, max(head_on.g, head_on.b))));
 }
 

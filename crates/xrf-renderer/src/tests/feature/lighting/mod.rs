@@ -1,6 +1,7 @@
 mod brdf;
 mod contact_shadows;
 mod directional_lights;
+mod foliage_light;
 mod indirect_light;
 mod level_shadows;
 mod light_shadow_fade;

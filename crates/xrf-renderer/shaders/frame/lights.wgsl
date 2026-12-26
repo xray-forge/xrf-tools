@@ -86,7 +86,7 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
     let wet: vec4<f32> = load_frame_target(wet_surface, texel);
 
     surface = brdf_surface(brdf_table,
-      surface_material(vec4<f32>(authored_colour(stored.rgb), stored.a), slice,
+      surface_material(vec4<f32>(authored_colour(stored.rgb), stored.a), material_texel,
         water_film(wet, load_frame_target(wet_reach, texel)),
         wet.a + surface_variance(normal_target, depth_target, texel, wet.g), true),
       dot(pixel.normal, to_eye));
@@ -103,12 +103,10 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
 
     let is_spot: bool = record.axis.w > -1.0;
     let to_light: vec3<f32> = normalize(-light.to_point);
-    // Foliage's normal turns towards the light, halfway for a spot or a shadowed omni and fully for an unshadowed one,
-    // and its gloss is cut to match.
+    // Foliage's normal turns towards the light, halfway for a spot or a shadowed omni and fully for an unshadowed one.
     let is_unshadowed_omni: bool = !(is_spot || light.is_shadowed);
     let lit_normal: vec3<f32> = select(pixel.normal,
       select(normalize(pixel.normal + to_light), to_light, is_unshadowed_omni), is_flora);
-    let flora_gloss: f32 = select(1.0, select(0.5, 0.3, is_unshadowed_omni), is_flora);
     // Light that reaches the pixel: falloff, projector and shadow.
     let share: f32 = light_share(record, light.to_point, is_falloff_inverse_square(), 0.0);
     var projected: vec4<f32> = vec4<f32>(1.0);
@@ -138,8 +136,10 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
       let reach: vec3<f32> = record.color.rgb * share * projected.rgb * visible;
 
       total += vec4<f32>(reach * direct.diffuse, 0.0);
-      specular += reach * direct.specular * surface.shadowing * flora_gloss;
+      specular += reach * direct.specular * surface.shadowing;
     } else {
+      // The engine's lobe about foliage's turned normal is cut in gloss to match.
+      let flora_gloss: f32 = select(1.0, select(0.5, 0.3, is_unshadowed_omni), is_flora);
       let material: vec4<f32> = light_terms(material_lut, lut_sampler, to_light, lit_normal, -to_eye, slice);
 
       total += record.color * (vec4<f32>(material.xxx, material.y * flora_gloss) * share * projected * visible);

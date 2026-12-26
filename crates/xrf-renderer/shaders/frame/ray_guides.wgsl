@@ -43,7 +43,7 @@ fn fs_ray_guides(in: FullscreenVarying) -> RayGuides {
   let position: vec3<f32> = camera_view_position(in.clip.xy, depth);
   let wet: vec4<f32> = load_frame_target(wet_surface, texel);
   let facing: f32 = saturate(dot(normal, -normalize(position)));
-  let surface: SurfaceMaterial = surface_material(albedo, material.z,
+  let surface: SurfaceMaterial = surface_material(albedo, material,
     water_film(wet, load_frame_target(wet_reach, texel)),
     wet.a + surface_variance(normal_target, depth_target, texel, wet.g), is_light_anchored(lighting));
   let roughness: f32 = surface.roughness;

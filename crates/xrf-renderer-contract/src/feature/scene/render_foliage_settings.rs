@@ -39,8 +39,9 @@ pub struct RenderFoliageSettings {
   /// Distance the trunks swing.
   #[setting(min = 0, max = 5)]
   pub trees_bend: f32,
-  /// Strength of sunlight that shines through leaves and grass from behind; only the flow-field mode draws it.
-  #[setting(min = 0, max = 5)]
+  /// Strength of sunlight that shines through leaves and grass from behind; only the flow-field mode draws it. The most
+  /// passes all the light that a leaf's lit side leaves.
+  #[setting(min = 0, max = 1.5)]
   pub sss_intensity: f32,
   /// Share of the sun's colour that this light keeps; 0 leaves it grey.
   #[setting(min = 0, max = 1)]

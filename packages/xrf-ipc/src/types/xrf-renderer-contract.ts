@@ -812,7 +812,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
         isInteger: false,
         isTuning: false,
         kind: "number",
-        max: 5.0,
+        max: 1.5,
         min: 0.0,
         none: null,
         recommended: null,
@@ -2879,7 +2879,10 @@ export type RenderFoliageSettings = {
   treesTrunk: number | null;
   /** Distance the trunks swing. */
   treesBend: number | null;
-  /** Strength of sunlight that shines through leaves and grass from behind; only the flow-field mode draws it. */
+  /**
+   * Strength of sunlight that shines through leaves and grass from behind; only the flow-field mode draws it. The most
+   * passes all the light that a leaf's lit side leaves.
+   */
   sssIntensity: number | null;
   /** Share of the sun's colour that this light keeps; 0 leaves it grey. */
   sssColor: number | null;

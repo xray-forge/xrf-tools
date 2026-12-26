@@ -29,13 +29,19 @@ fn local_light_scale(state: Lighting) -> f32 {
   return state.pre_exposure.w * pre_exposure(state);
 }
 
+// Brightest light through a leaf in any direction, as a share of the light it can pass, and the highest strength
+// (`RenderFoliageSettings::sss_intensity`). What passes goes mostly on ahead, so its peak is above one while all it
+// gives over every direction stays within a fifth of the sun's light that reaches it.
+const THROUGH_PEAK: f32 = 1.5;
+
 // Returns the sun's light that foliage passes through from behind (`SSS`, from the extended engine's light model).
 //
-// It grows as the eye looks past the leaf into the sun, times the flora's strength and the sun's own light. The flora's
-// colour share mixes the sun's colour with its luminance. Directions share a space; `to_eye` and `to_light` start at
-// the leaf.
+// It grows as the eye looks past the leaf into the sun, times the flora's strength and the sun's own light, up to
+// `THROUGH_PEAK` of what the leaf's lit side leaves of that light. The flora's colour share mixes the sun's colour with
+// its luminance. Directions share a space; `to_eye` and `to_light` start at the leaf.
 fn flora_through(state: Lighting, to_eye: vec3<f32>, to_light: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
-  let amount: f32 = saturate(dot(to_eye, -(to_light + normal))) * state.flora.y;
+  let left: f32 = 1.0 - saturate(dot(normal, to_light));
+  let amount: f32 = min(saturate(dot(to_eye, -(to_light + normal))) * state.flora.y, THROUGH_PEAK * left);
   let sun: vec3<f32> = state.sun.rgb;
 
   return amount * mix(vec3<f32>(luminance(sun)), sun, state.flora.z);

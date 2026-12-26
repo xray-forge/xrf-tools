@@ -158,13 +158,11 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
   }
 
   // Surface of the shared BRDF, with the water film of the wet surface and the wet reach.
-  //
-  // todo: Give foliage a thin surface's specular and transmission in place of the lobe its turned normals take.
   let stored: vec4<f32> = textureLoad(albedo_target, texel, 0);
   let wet: vec4<f32> = load_frame_target(wet_surface, texel);
   let to_eye: vec3<f32> = -camera_view_ray(position);
   let surface: BrdfSurface = brdf_surface(brdf_table,
-    surface_material(vec4<f32>(authored_colour(stored.rgb), stored.a), material.z,
+    surface_material(vec4<f32>(authored_colour(stored.rgb), stored.a), material,
       water_film(wet, load_frame_target(wet_reach, texel)),
       wet.a + surface_variance(normal_target, depth_target, texel, wet.g), true),
     dot(normal, to_eye));
