@@ -7,10 +7,10 @@ use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectItem, ObjectRegistry};
 use xrf_game_world::{Online, Persistent, Store};
 
-use crate::config::creature_condition::CreatureCondition;
-use crate::config::creature_limp::CreatureLimp;
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::config::health_configs::HealthConfigs;
+use crate::definition::creature_condition::CreatureCondition;
+use crate::definition::creature_limp::CreatureLimp;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_death::CreatureDeath;
 use crate::hit::creature_harm::CreatureHarm;
@@ -19,13 +19,13 @@ use crate::state::health_stores::HealthStores;
 use crate::system::health_context::HealthContext;
 use crate::wound::creature_wounds::CreatureWounds;
 
-/// Every creature's health as hits and wounds take it, X-Ray's `CEntityAlive::Hit` and `CEntityCondition` for
-/// creatures with a creature row and a creature section: each hit weakened by the creature's rank and bone armour or
-/// hide, the outfit and helmet it wears, which it wears in turn, its immunity and its bone's scale, opening a wound
-/// where it cuts; an online creature bleeding by its wounds, which close, and regaining health; the tick's losses then
-/// applied together as `UpdateConditions` applies its delta, sparing a creature its last chance where its condition
-/// grants one. The rules keep no state: this reads the sections' and visuals' configs and the world's spans and wounds,
-/// and a step writes the world.
+/// Every creature's health as hits and wounds take it, X-Ray's `CEntityAlive::Hit` and `CEntityCondition` for creatures
+/// with a creature row and a creature section: each hit weakened by the creature's rank and bone armour or hide, the
+/// outfit and helmet it wears, which it wears in turn, its immunity and its bone's scale, opening a wound where it
+/// cuts; an online creature bleeding by its wounds, which close, and regaining health; the tick's losses then applied
+/// together as `UpdateConditions` applies its delta, sparing a creature its last chance where its condition grants one.
+/// The rules keep no state: this reads the creatures' definitions, the visuals' configs and the world's spans and
+/// wounds, and a step writes the world.
 #[derive(Clone, Copy, Debug)]
 pub struct Health<'a> {
   configs: &'a HealthConfigs,
@@ -40,7 +40,7 @@ impl<'a> Health<'a> {
   /// Health no creature rises above (`MAX_HEALTH`).
   pub const MAX_HEALTH: f32 = 1.0;
 
-  /// Reads health by the sections' `configs` and the `visuals` read so far over the world's spans and wounds.
+  /// Reads health by the game's `configs` and the `visuals` read so far over the world's spans and wounds.
   pub fn new(configs: &'a HealthConfigs, visuals: &'a CreatureVisualConfigs, stores: &'a HealthStores) -> Self {
     Self {
       configs,
@@ -110,7 +110,7 @@ impl<'a> Health<'a> {
     );
 
     for (id, loss) in losses {
-      let (Some(creature), Some(config)) = (
+      let (Some(creature), Some(defined)) = (
         objects.get_creatures().get(id).copied(),
         objects
           .get_records()
@@ -131,7 +131,7 @@ impl<'a> Health<'a> {
           id,
           loss,
           creature,
-          &config.condition,
+          &defined.health.condition,
           time.tick,
           time.step,
         ),
@@ -259,7 +259,7 @@ impl<'a> Health<'a> {
         health = condition.last_chance_health;
         spared.insert(
           id,
-          tick.saturating_add(Self::count_ticks(condition.invulnerable_time, step)),
+          tick.saturating_add(Self::count_ticks(condition.get_invulnerable_time(), step)),
           tick,
         );
       } else {

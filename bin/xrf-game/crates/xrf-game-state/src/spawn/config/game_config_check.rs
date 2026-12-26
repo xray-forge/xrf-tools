@@ -18,8 +18,8 @@ pub struct GameConfigCheck {
 }
 
 impl GameConfigCheck {
-  /// Reads every kind of definition checked today from `configs`: what `definitions` do not say yet
-  /// of the weapons, their hands' model through `skeletons`, and the item sections, which they say everything of.
+  /// Reads every kind of definition checked today from `configs`: what `definitions` do not say yet of
+  /// the weapons, their hands' model through `skeletons`, and the item and creature sections they leave out.
   pub fn run_all(
     configs: &dyn ConfigSource,
     skeletons: &dyn SkeletonSource,
@@ -31,6 +31,11 @@ impl GameConfigCheck {
       }),
       Self::run("items", |issues| {
         if let Some(issue) = definitions.items.check_sections(configs.get_system()) {
+          issues.push(issue);
+        }
+      }),
+      Self::run("creatures", |issues| {
+        if let Some(issue) = definitions.check_creature_sections(configs.get_system()) {
           issues.push(issue);
         }
       }),

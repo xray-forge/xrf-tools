@@ -147,7 +147,8 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
 - `effect`: what is put on a creature ([xrf-game-effects](crates/xrf-game-effects/README.md));
 - `item`: everything of an inventory item but how it fires or protects
   ([xrf-game-inventory](crates/xrf-game-inventory/README.md));
-- `armor`: what an outfit or helmet protects its wearer from ([xrf-game-health](crates/xrf-game-health/README.md));
+- `creature`, `creature_health` and `hit_immunities`: how a creature takes hits, bleeds and heals, and `armor`: what an
+  outfit or helmet protects its wearer from ([xrf-game-health](crates/xrf-game-health/README.md));
 - `weapon`, `weapon_hud` and `ammo`: everything of a firearm, how it is drawn in the player's hands, and what a round
   does to its shot ([xrf-game-weapons](crates/xrf-game-weapons/README.md)).
 
@@ -162,7 +163,8 @@ It writes over files of the same names. Keep `<dir>` out of a tree's `definition
 templates.
 
 `xrf-cli gamedata import-definitions <gamedata> --dest <gamedata>/definitions` writes them from a tree's X-Ray configs.
-A tree without them has no items, armour or firing weapons, which the log warns of at the start.
+A tree without them has no items, armour or firing weapons, and nothing harms its creatures, which the log warns of at
+the start.
 
 ## Controls
 

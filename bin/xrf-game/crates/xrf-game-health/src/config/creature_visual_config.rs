@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 
 use crate::config::bone_protections::BoneProtections;
-use crate::config::hit_immunities::HitImmunities;
+use crate::definition::hit_immunities::HitImmunities;
 
 /// What a stalker's visual gives its hits through its user data, as `CAI_Stalker::reload` reads it: immunities in place
 /// of its section's, and its bones' armour against bullets.
@@ -44,7 +44,7 @@ impl CreatureVisualConfig {
       immunities: immunity_section.and_then(|name| {
         system
           .require_section(&name, issues)
-          .map(|mut section| Arc::new(HitImmunities::read(&mut section)))
+          .map(|mut section| Arc::new(Self::read_immunities(&mut section)))
       }),
       protections: protection_section.and_then(|name| {
         system
@@ -57,6 +57,22 @@ impl CreatureVisualConfig {
   /// Returns whether it changes nothing a creature's section gives.
   pub fn is_empty(&self) -> bool {
     self.immunities.is_none() && self.protections.is_none()
+  }
+
+  /// Reads an immunities section as `CHitImmunity::LoadImmunities` does, every key required, a missing one taking its
+  /// kind of hit whole.
+  fn read_immunities(section: &mut ConfigReader<'_, '_>) -> HitImmunities {
+    HitImmunities {
+      burn: section.require_or("burn_immunity", 1.0),
+      shock: section.require_or("shock_immunity", 1.0),
+      chemical_burn: section.require_or("chemical_burn_immunity", 1.0),
+      radiation: section.require_or("radiation_immunity", 1.0),
+      telepatic: section.require_or("telepatic_immunity", 1.0),
+      wound: section.require_or("wound_immunity", 1.0),
+      fire_wound: section.require_or("fire_wound_immunity", 1.0),
+      strike: section.require_or("strike_immunity", 1.0),
+      explosion: section.require_or("explosion_immunity", 1.0),
+    }
   }
 
   /// Returns the section name `key` of `section` gives, an issue when it is missing.

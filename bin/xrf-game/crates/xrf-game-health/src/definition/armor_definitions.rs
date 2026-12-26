@@ -1,9 +1,10 @@
 use serde::Serialize;
-use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_collections::BTreeMap;
 use xrf_game_config::SectionNames;
 use xrf_game_definition::DefinitionLoader;
 
 use crate::definition::armor_definition::ArmorDefinition;
+use crate::definition::bone_group_check::BoneGroupCheck;
 
 /// Every outfit and helmet a game knows, read once with its definitions, by the section objects made of it name.
 #[derive(Clone, Debug, Default, Serialize)]
@@ -20,25 +21,11 @@ impl ArmorDefinitions {
     let armors: BTreeMap<String, ArmorDefinition> = loader.read::<ArmorDefinition>();
 
     for (name, armor) in &armors {
-      let mut covered: BTreeSet<String> = BTreeSet::new();
-
-      for (index, plate) in armor.bullets.plates.iter().enumerate() {
-        let field: String = format!("bullets.plates.{}.bones", index + 1);
-
-        if plate.bones.is_empty() {
-          loader.push_failure::<ArmorDefinition>(name, &field, "is missing, so the plate covers nothing");
-        }
-
-        for bone in &plate.bones {
-          if !covered.insert(bone.to_ascii_lowercase()) {
-            loader.push_failure::<ArmorDefinition>(
-              name,
-              &field,
-              format!("covers '{bone}' again, which has its armour"),
-            );
-          }
-        }
+      BoneGroupCheck {
+        name,
+        path: "bullets.plates",
       }
+      .run::<ArmorDefinition>(loader, armor.bullets.plates.iter().map(|plate| plate.bones.as_slice()));
     }
 
     Self {

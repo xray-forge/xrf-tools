@@ -1,9 +1,11 @@
 use xrf_definition_import::DefinitionImport;
-use xrf_game_config::ConfigFile;
+use xrf_game_config::{ConfigFile, ConfigIssue};
 use xrf_game_definition::{
   DefinitionDocument, DefinitionDocumentation, DefinitionIssue, DefinitionLayer, DefinitionLoader, DefinitionSource,
 };
-use xrf_game_health::ArmorDefinition;
+use xrf_game_health::{
+  ArmorDefinition, BoneHitScale, CreatureCondition, CreatureHunger, CreatureLimp, DefinedCreature, SkinArmor,
+};
 use xrf_game_inventory::ItemUses;
 use xrf_game_weapons::WeaponDefinition;
 use xrf_weapon::WeaponAddons;
@@ -404,6 +406,152 @@ fn warns_of_an_outfit_with_no_armour_and_of_armour_no_outfit_is() {
   );
 }
 
+/// The sections creatures name for how they take hits.
+const CREATURE_PARTS: &str = "\
+[immunities]
+burn_immunity = 0.2
+shock_immunity = 0.2
+chemical_burn_immunity = 0.2
+radiation_immunity = 0.2
+telepatic_immunity = 0.2
+wound_immunity = 0.2
+fire_wound_immunity = 0.2
+strike_immunity = 0.2
+explosion_immunity = 0.2
+
+[actor_damage]
+default = 0.5, -1, 0.25
+bip01_head = 4, -1, 2
+
+[hide]
+skin_armor = 0.5
+hit_fraction_monster = 0.3
+";
+
+/// Everything a creature's section can say of how it takes hits.
+const CREATURE_KEYS: &str = "\
+immunities_sect = immunities
+damage = actor_damage
+health_hit_part = 0.1
+power_hit_part = 0.2
+killing_hit_treshold = 0.3
+last_chance_health = 0.4
+invulnerable_time = 500
+bleeding_v = 0.6
+bleed_speed_k = 0.7
+wound_incarnation_v = 0.8
+min_wound_size = 0.9
+health_restore_v = 1.1
+radiation_v = 1.2
+radiation_health_v = 1.3
+satiety_health_v = 0.14
+satiety_critical = 0.15
+limping_health_begin = 0.16
+limping_health_end = 0.17
+";
+
+#[test]
+fn reads_every_field_of_creatures_an_import_writes() {
+  let (import, definitions, issues) = import(&format!(
+    "{CREATURE_PARTS}\n[actor]\nclass = S_ACTOR\n{CREATURE_KEYS}\n[boar.strong]\nclass = SM_BOARW\nprotections_sect = \
+     hide\n{CREATURE_KEYS}"
+  ));
+  let actor: &DefinedCreature = definitions.creatures.get("actor").expect("read");
+  let boar: &DefinedCreature = definitions.creatures.get("boar.strong").expect("read by its section");
+  let condition: CreatureCondition = CreatureCondition {
+    health_share: 0.1,
+    stamina_share: 0.2,
+    killing_hit_threshold: 0.3,
+    last_chance_health: 0.4,
+    invulnerable_time: 0.5,
+    bleeding_rate: 0.6,
+    bleeding_factor: 0.7,
+    wound_healing_rate: 0.8,
+    min_wound_size: 0.9,
+    health_restore_rate: 1.1,
+    radiation_rate: 1.2,
+    radiation_health_rate: 1.3,
+    hunger: None,
+    limp: None,
+  };
+
+  assert!(
+    import.notes.is_empty() && issues.is_empty(),
+    "{:?} {issues:?}",
+    import.notes
+  );
+  assert_eq!(boar.health.condition, condition);
+  assert_eq!(
+    boar.health.skin,
+    Some(SkinArmor {
+      armor: 0.5,
+      hit_fraction: 0.3
+    })
+  );
+  assert_eq!(
+    actor.health.condition,
+    CreatureCondition {
+      hunger: Some(CreatureHunger {
+        health_rate: 0.14,
+        critical: 0.15
+      }),
+      limp: Some(CreatureLimp { begin: 0.16, end: 0.17 }),
+      ..condition
+    }
+  );
+  assert_eq!(actor.health.skin, None);
+  assert!(actor.immunities.list().iter().all(|(_, factor)| *factor == 0.2));
+  assert_eq!(
+    [Some("bip01_head"), None].map(|bone| actor.health.hit_scales.get(bone)),
+    [
+      BoneHitScale { hit: 4.0, wound: 2.0 },
+      BoneHitScale { hit: 0.5, wound: 0.25 }
+    ]
+  );
+}
+
+#[test]
+fn warns_of_a_creature_section_nothing_defines_but_for_a_crow_or_a_phantom() {
+  let system: ConfigFile = ConfigFile::parse(
+    "system.ltx",
+    "[boar]\nclass = SM_BOARW\n[crow]\nclass = AI_CROW\n[dog]\nclass = SM_DOG_S\n[medkit]\nclass = II_MEDKI\n\
+     [phantom]\nclass = AI_PHANT\n",
+  )
+  .expect("the configs");
+  let warn = |text: &str| -> Option<ConfigIssue> {
+    read(
+      vec![DefinitionSource {
+        path: String::from("creatures.ltx"),
+        bytes: format!("[creature_health.beast]\n{text}").into_bytes(),
+      }],
+      Some(&system),
+    )
+    .0
+    .check_creature_sections(&system)
+  };
+  let boar: &str = "[creature.boar]\nhealth = beast\n";
+  let warning: ConfigIssue = warn(boar).expect("a warning");
+
+  assert_eq!(warning.section.as_deref(), Some("dog"));
+  assert!(warning.message.contains("1 of the 2 creature sections"), "{warning}");
+  assert_eq!(warn(&format!("{boar}[creature.dog]\nhealth = beast\n")), None);
+}
+
+#[test]
+fn fails_a_creature_naming_a_health_nothing_declares() {
+  let (definitions, issues) = read(
+    vec![DefinitionSource {
+      path: String::from("creatures.ltx"),
+      bytes: b"[creature.boar]\nhealth = boar\n".to_vec(),
+    }],
+    None,
+  );
+
+  assert!(definitions.creatures.is_empty());
+  assert_eq!(issues.len(), 1, "{issues:?}");
+  assert!(issues[0].starts_with("creatures.ltx:2: "), "{issues:?}");
+}
+
 /// Reads `text` alone and holds that nothing is wrong with it but the fields left empty, returning their lines.
 fn read_left_empty(path: &str, text: &str) -> Vec<String> {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
@@ -442,7 +590,7 @@ fn reads_every_field_the_template_of_each_kind_writes() {
     .filter(|document| document.path.starts_with("templates/"))
     .collect();
 
-  assert_eq!(templates.len(), 6);
+  assert_eq!(templates.len(), 9);
 
   for DefinitionDocument { path, text } in templates {
     let required: Vec<&str> = text

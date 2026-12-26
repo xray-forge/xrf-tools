@@ -3,11 +3,12 @@ use xrf_game_contract::{Hit, HitKind};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_spawn::AlifeClass;
 
-use crate::config::bone_hit_scale::BoneHitScale;
-use crate::config::creature_health_config::CreatureHealthConfig;
 use crate::config::creature_visual_config::CreatureVisualConfig;
-use crate::config::hit_immunities::HitImmunities;
 use crate::definition::armor_definition::ArmorDefinition;
+use crate::definition::bone_hit_scale::BoneHitScale;
+use crate::definition::creature_health_definition::CreatureHealthDefinition;
+use crate::definition::defined_creature::DefinedCreature;
+use crate::definition::hit_immunities::HitImmunities;
 use crate::equipment::creature_equipment::CreatureEquipment;
 use crate::equipment::worn_armor::WornArmor;
 use crate::hit::creature_damage_model::CreatureDamageModel;
@@ -18,7 +19,7 @@ use crate::system::health::Health;
 impl<'a> Health<'a> {
   /// Returns what weighs creature `id`'s hits now: rank and the visual its visual row names weigh stalker classes only,
   /// as only `CAI_Stalker` reads them; the outfit and helmet its `equipment` names weigh any creature wearing one.
-  /// `None` for an object with no creature row or no creature section, whose hits are dropped.
+  /// `None` for an object with no creature row or no creature definition, whose hits are dropped.
   pub fn get_damage_model(
     &self,
     id: ObjectId,
@@ -28,7 +29,7 @@ impl<'a> Health<'a> {
     objects.get_creatures().get(id)?;
 
     let record: &ObjectRecord = objects.get_records().get(id)?;
-    let config: &'a CreatureHealthConfig = self.get_configs().get(&record.section)?;
+    let creature: &'a DefinedCreature = self.get_configs().get(&record.section)?;
     let is_stalker: bool = AlifeClass::from_cls_id(&record.class) == AlifeClass::SeStalker;
     let visual: Option<&'a CreatureVisualConfig> = is_stalker
       .then(|| objects.get_visuals().get(id))
@@ -37,7 +38,7 @@ impl<'a> Health<'a> {
     let visual_immunities: Option<&'a HitImmunities> = visual.and_then(|visual| visual.immunities.as_deref());
 
     Some(CreatureDamageModel {
-      config,
+      creature,
       rank_factor: is_stalker.then(|| {
         let rank: Option<i32> = objects.get_traders().get(id).and_then(|trader| trader.rank);
 
@@ -51,7 +52,7 @@ impl<'a> Health<'a> {
       .into_iter()
       .filter_map(|(item, is_helmet)| self.find_worn_armor(item?, is_helmet, objects))
       .collect(),
-      immunities: visual_immunities.unwrap_or(&config.immunities),
+      immunities: visual_immunities.unwrap_or(&creature.immunities),
       is_visual_immunities: visual_immunities.is_some(),
       spared_until: self.get_spared_until(id),
     })
@@ -74,7 +75,7 @@ impl<'a> Health<'a> {
     values: AttributeValues<'_>,
   ) -> Option<CreatureHarm> {
     let model: CreatureDamageModel<'_> = self.get_damage_model(hit.target, objects, equipment)?;
-    let config: &CreatureHealthConfig = model.config;
+    let health: &CreatureHealthDefinition = &model.creature.health;
     let kind: HitKind = hit.kind.get_taken();
     let mut power: f32 = hit.power;
     let mut wear: Vec<(ObjectId, f32)> = Vec::new();
@@ -90,7 +91,7 @@ impl<'a> Health<'a> {
         power = protections.take(power, hit.armor_piercing, hit.bone.as_deref());
       }
 
-      if let Some(skin) = config.skin {
+      if let Some(skin) = health.skin {
         (power, is_pierced) = skin.take(power, hit.armor_piercing);
       }
     }
@@ -115,19 +116,19 @@ impl<'a> Health<'a> {
     power *= values.get_current(Self::get_immunity(kind), model.immunities.get(kind));
     power = modify(objects, hit, power);
 
-    let scales: BoneHitScale = config.hit_scales.get(hit.bone.as_deref());
+    let scales: BoneHitScale = health.hit_scales.get(hit.bone.as_deref());
     let scale: f32 = if kind.is_bone_scaled() { scales.hit } else { 1.0 };
 
     Some(CreatureHarm {
       lost: if kind.is_harming() {
-        power * config.condition.health_hit_part * scale
+        power * health.condition.health_share * scale
       } else {
         0.0
       },
       radiation: if kind == HitKind::Radiation { power } else { 0.0 },
       // Radiation leaves before the power part, as it leaves health alone.
       power_lost: if kind.is_harming() {
-        power * config.condition.power_hit_part
+        power * health.condition.stamina_share
       } else {
         0.0
       },

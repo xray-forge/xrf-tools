@@ -6,7 +6,7 @@ use std::sync::Arc;
 use xrf_game_behaviour::AttackOrder;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_health::HealthConfigs;
+use xrf_game_health::{HealthConfigs, RankImmunity};
 use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual, ObjectWeapon, TeleportCause,
@@ -15,6 +15,7 @@ use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
+use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{
   LEVEL, STALKERS, edit_inventory, fixture_visuals, player_id, record, state, static_data_mut, walking_state,
 };
@@ -27,8 +28,7 @@ use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// The sections of a rifle and its two ammo types, and the stalker section every fixture creature names, whose immunity
-/// takes a bullet whole.
+/// The sections of a rifle and its two ammo types.
 const SYSTEM: &str = "\
 [wpn_ak74]
 class = WP_AK74
@@ -36,17 +36,14 @@ class = WP_AK74
 [ammo_5.45x39_fmj]
 
 [ammo_5.45x39_ap]
+";
 
-[creature_immunities]
-fire_wound_immunity = 1
+/// The stalker every fixture creature is, taking every hit whole.
+pub const STALKER_DEFINITIONS: &str = "\
+[creature.stalker]
+health = stalker
 
-[stalker_condition]
-health_hit_part = 1
-
-[stalker]
-class = AI_STL_S
-immunities_sect = creature_immunities
-condition_sect = stalker_condition
+[creature_health.stalker]
 ";
 
 /// The rifle fired at 600 rounds a minute with the sound [`SHOT`], and its two ammo types, for the sections of a
@@ -152,7 +149,11 @@ fn arm_game(mut game: GameState) -> GameState {
     &hands,
     &mut ConfigIssues::default(),
   ));
-  configs.health = HealthConfigs::read(&system, Arc::default());
+  configs.health = HealthConfigs::new(
+    read_definitions(STALKER_DEFINITIONS).creatures,
+    RankImmunity::default(),
+    Arc::default(),
+  );
   configs.items = Arc::new(
     ItemDefinitions::new([
       (String::from("wpn_ak74"), rifle),

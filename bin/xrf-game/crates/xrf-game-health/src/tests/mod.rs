@@ -1,6 +1,6 @@
 mod armor;
 mod attributes;
-mod config;
+mod creature;
 mod fixtures;
 mod health;
 mod scene;

@@ -1,6 +1,6 @@
 use serde::Serialize;
 use xrf_collections::{BTreeMap, HashMap};
-use xrf_game_config::{ConfigFile, ConfigIssue, ConfigIssues, SectionNames, Severity};
+use xrf_game_config::{ConfigFile, ConfigIssue, SectionDefinitionCheck, SectionNames};
 use xrf_game_definition::DefinitionLoader;
 use xrf_spawn::{AlifeClass, ClsId};
 
@@ -57,33 +57,15 @@ impl ItemDefinitions {
   /// Returns the warning that `system` holds item sections nothing defines, as a tree whose definitions were never
   /// written does: a game makes nothing of them. `None` where every one is defined.
   pub fn check_sections(&self, system: &ConfigFile) -> Option<ConfigIssue> {
-    let mut issues: ConfigIssues = ConfigIssues::default();
-    let sections: Vec<&str> = system
-      .get_section_names()
-      .filter(|name| {
-        system
-          .read_section(name, &mut issues)
-          .and_then(|section| ClsId::from_class_name(section.get_text("class")?))
-          .is_some_and(|class| AlifeClass::from_cls_id(&class).is_inventory_item())
-      })
-      .collect();
-    let undefined: Vec<&str> = sections
-      .iter()
-      .copied()
-      .filter(|section| !self.items.contains_key(*section))
-      .collect();
-
-    undefined.first().map(|first| ConfigIssue {
-      file: String::from(system.get_path()),
-      section: Some(String::from(*first)),
-      key: None,
-      message: format!(
-        "has no item definition, as {} of the {} item sections have none, so a game makes nothing of them",
-        undefined.len(),
-        sections.len()
-      ),
-      severity: Severity::Warning,
-    })
+    SectionDefinitionCheck {
+      kind: "item",
+      effect: "a game makes nothing of them",
+    }
+    .run(
+      system,
+      |class| ClsId::from_class_name(class).is_some_and(|class| AlifeClass::from_cls_id(&class).is_inventory_item()),
+      |section| self.items.contains_key(section),
+    )
   }
 
   /// The item of `section`; `None` for a section that makes no inventory item.

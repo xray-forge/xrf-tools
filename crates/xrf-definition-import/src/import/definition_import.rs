@@ -6,6 +6,7 @@ use xrf_fs::{StagedFile, WrittenFiles};
 use xrf_ltx::Ltx;
 
 use crate::armor::armor_import::ArmorImport;
+use crate::creature::creature_import::CreatureImport;
 use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::item::item_import::ItemImport;
@@ -37,6 +38,8 @@ impl DefinitionImport {
     files.extend(ammo_file);
     files.extend(firearm_file);
     files.extend(WeaponHudImport::read_all(system, &huds, &mut notes)?);
+
+    files.extend(CreatureImport::read_all(system, &mut notes)?);
 
     Ok(Self { files, notes })
   }

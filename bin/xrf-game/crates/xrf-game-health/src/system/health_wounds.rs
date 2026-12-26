@@ -7,8 +7,8 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_random::{RandomAddress, RandomStream};
 
-use crate::config::creature_condition::CreatureCondition;
 use crate::config::health_configs::HealthConfigs;
+use crate::definition::creature_condition::CreatureCondition;
 use crate::hit::creature_harm::CreatureHarm;
 use crate::system::health::Health;
 use crate::wound::creature_wounds::CreatureWounds;
@@ -135,7 +135,7 @@ impl Health<'_> {
     }
   }
 
-  /// Returns the condition `configs` give creature `id`'s section; `None` for one without a creature section.
+  /// Returns the condition `configs` give creature `id`'s section; `None` for one of no creature definition.
   pub(crate) fn find_condition<'c>(
     configs: &'c HealthConfigs,
     id: ObjectId,
@@ -143,6 +143,6 @@ impl Health<'_> {
   ) -> Option<&'c CreatureCondition> {
     let section: &str = &objects.get_records().get(id)?.section;
 
-    configs.get(section).map(|config| &config.condition)
+    configs.get(section).map(|creature| &creature.health.condition)
   }
 }

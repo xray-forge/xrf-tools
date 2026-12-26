@@ -116,11 +116,6 @@ fn tells_what_weighs_a_creatures_hits() {
   assert!(model.rank_factor.is_some());
   assert!(model.is_visual_immunities);
   assert_near(model.immunities.get(HitKind::FireWound), 0.25);
-  assert_eq!(
-    model.immunities.get_factors().len(),
-    9,
-    "burns and wounds share a key each"
-  );
   assert_near(model.protections.expect("the vest").get_armor(Some("bip01_spine")), 0.3);
   assert_eq!(model.spared_until, None);
 
@@ -129,7 +124,7 @@ fn tells_what_weighs_a_creatures_hits() {
   assert_eq!((model.rank_factor, model.protections), (None, None));
   assert!(!model.is_visual_immunities);
   assert_near(model.immunities.get(HitKind::FireWound), 0.5);
-  assert!(model.config.skin.is_some());
+  assert!(model.creature.health.skin.is_some());
 }
 
 #[test]

@@ -15,7 +15,7 @@ pub(crate) struct GameInspectDamageModel {
   /// `None` for a creature rank does not weigh.
   pub(crate) rank_factor: Option<f32>,
   pub(crate) immunities: HitImmunities,
-  /// Whether `immunities` are the visual's rather than the section's.
+  /// Whether `immunities` are the visual's rather than the creature's.
   pub(crate) is_visual_immunities: bool,
   /// A stalker's bone armour from its visual; `None` without one.
   pub(crate) protections: Option<BoneProtections>,
@@ -30,21 +30,18 @@ pub(crate) struct GameInspectDamageModel {
 }
 
 impl GameInspectDamageModel {
-  /// Suffix every immunity key ends with, left out of the lines.
-  const IMMUNITY_SUFFIX: &'static str = "_immunity";
-
   /// Items a wrapped list puts on one line.
   const ITEMS_PER_LINE: usize = 4;
 
   /// Copies `model`, its armour's sections read from `objects`, and the creature's open `wounds`.
   pub(crate) fn of(model: &CreatureDamageModel<'_>, objects: &ObjectRegistry, wounds: Option<&CreatureWounds>) -> Self {
     Self {
-      condition: model.config.condition.clone(),
+      condition: model.creature.health.condition.clone(),
       rank_factor: model.rank_factor,
-      immunities: model.immunities.clone(),
+      immunities: *model.immunities,
       is_visual_immunities: model.is_visual_immunities,
       protections: model.protections.cloned(),
-      skin: model.config.skin,
+      skin: model.creature.health.skin,
       armors: model
         .armors
         .iter()
@@ -55,7 +52,7 @@ impl GameInspectDamageModel {
     }
   }
 
-  /// Returns the health its open wounds take a game second (`BleedingSpeed` by `bleeding_v`).
+  /// Returns the health its open wounds take a game second (`BleedingSpeed` by its rate).
   pub(crate) fn get_bleeding(&self) -> f32 {
     self.wounds.get_bleeding(self.condition.bleeding_factor) * self.condition.bleeding_rate
   }
@@ -65,14 +62,14 @@ impl GameInspectDamageModel {
   /// worn. Every bone's armour is left to the reading.
   pub(crate) fn describe(&self) -> Vec<String> {
     let condition: &CreatureCondition = &self.condition;
-    let mut first: String = format!("hit share {:.2}, ", condition.health_hit_part);
+    let mut first: String = format!("hit share {:.2}, ", condition.health_share);
 
     if condition.killing_hit_threshold > 0.0 {
       first.push_str(&format!(
         "last chance above {:.2}: left at {:.2} for {} ms",
         condition.killing_hit_threshold,
         condition.last_chance_health,
-        condition.invulnerable_time.as_millis()
+        condition.get_invulnerable_time().as_millis()
       ));
     } else {
       first.push_str("no last chance");
@@ -172,13 +169,17 @@ impl GameInspectDamageModel {
 
   /// Returns the immunities lines: where they come from and each kind taken short of whole, a few to a line.
   fn describe_immunities(&self) -> Vec<String> {
-    let source: &str = if self.is_visual_immunities { "visual" } else { "section" };
+    let source: &str = if self.is_visual_immunities {
+      "visual"
+    } else {
+      "creature"
+    };
     let weakened: Vec<String> = self
       .immunities
-      .get_factors()
+      .list()
       .into_iter()
       .filter(|(_, factor)| (factor - 1.0).abs() > f32::EPSILON)
-      .map(|(key, factor)| format!("{} {factor:.2}", key.trim_end_matches(Self::IMMUNITY_SUFFIX)))
+      .map(|(kind, factor)| format!("{kind} {factor:.2}"))
       .collect();
 
     if weakened.is_empty() {

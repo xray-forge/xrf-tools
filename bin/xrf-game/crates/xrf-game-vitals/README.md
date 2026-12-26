@@ -35,7 +35,7 @@ A mover with no row may do all four.
    [xrf-game-contract](../xrf-game-contract/README.md) (what each mover did over game time, and whether it jumped).
    Walking spends by activity, standing restores, and a jump spends once. Satiety restores power by `satiety_power_v`,
    as modifiers change it, times the satiety left after hunger.
-3. **Hits:** each `StaminaLoss` costs the hit's power times the condition's `power_hit_part` (radiation excepted), as
+3. **Hits:** each `StaminaLoss` costs the hit's power times the condition's `stamina_share` (radiation excepted), as
    health reports it.
 4. **Instant changes** to stamina (`CreatureAttributeChange` of `power`) apply last.
 

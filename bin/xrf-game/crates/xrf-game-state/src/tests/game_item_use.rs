@@ -1,15 +1,15 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_config::ConfigFile;
 use xrf_game_contract::{CreatureRequests, SoundCue, SoundKind, WeaponCommand};
-use xrf_game_health::HealthConfigs;
+use xrf_game_health::{HealthConfigs, RankImmunity};
 use xrf_game_inventory::{InventoryCommand, InventoryRefusal};
 use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_script::ScriptValue;
 use xrf_game_vitals::StaminaConfig;
 
+use crate::fixtures::combat_fixtures::STALKER_DEFINITIONS;
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{edit_inventory, player_control, player_id, state, static_data_mut};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
@@ -47,29 +47,15 @@ changes.2.attribute = power
 changes.2.amount = 0.2
 ";
 
-const SYSTEM: &str = "\
-[creature_immunities]
-fire_wound_immunity = 1
-
-[stalker_condition]
-health_hit_part = 1
-
-[stalker]
-class = AI_STL_S
-immunities_sect = creature_immunities
-condition_sect = stalker_condition
-";
-
 /// The fixture's game whose player, at half health and half stamina, holds a medkit of one use giving 0.3 health and
 /// 0.2 stamina.
 fn holding_a_medkit() -> (GameState, ObjectId) {
-  let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
   let mut game: GameState = state();
-  let definitions: GameDefinitions = read_definitions(DEFINITIONS);
+  let definitions: GameDefinitions = read_definitions(&format!("{STALKER_DEFINITIONS}{DEFINITIONS}"));
 
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
-  configs.health = HealthConfigs::read(&system, definitions.armors);
+  configs.health = HealthConfigs::new(definitions.creatures, RankImmunity::default(), definitions.armors);
   configs.items = definitions.items;
   configs.effects = definitions.effects;
   game

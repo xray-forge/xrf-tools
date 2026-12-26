@@ -141,7 +141,11 @@ impl GameStart {
     let blasts: BlastConfigs = BlastConfigs::read(configs.get_system());
     let monster_attacks: MonsterAttackConfigs = MonsterAttackConfigs::read(configs.get_system());
     let staggers: StaggerConfigs = StaggerConfigs::read(configs.get_system());
-    let health: HealthConfigs = HealthConfigs::read(configs.get_system(), Arc::clone(&definitions.armors));
+    let health: HealthConfigs = HealthConfigs::new(
+      Arc::clone(&definitions.creatures),
+      GameStartConfigs::read_ranks(configs, &mut issues),
+      Arc::clone(&definitions.armors),
+    );
     let perception: PerceptionConfigs = PerceptionConfigs::read(configs.get_system());
     let creature_shapes: CreatureShapes = CreatureShapes::read(configs.get_system());
     let attributes: AttributeRegistry = AttributeRegistry::default();
@@ -157,6 +161,11 @@ impl GameStart {
       log::warn!("Items: {issue}");
     }
 
+    if let Some(issue) = definitions.check_creature_sections(configs.get_system()) {
+      log::warn!("Creatures: {issue}");
+    }
+
+    log::info!("Health: {} creature sections", definitions.creatures.len());
     log::info!("Locomotion: {} creature sections walk", locomotion.len());
     log::info!(
       "Death loot: {} items kept, {} sections of drops or multipliers, counts for {} difficulties",

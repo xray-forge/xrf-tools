@@ -10,8 +10,8 @@ use crate::read::inspect::game_inspect_wound_reading::GameInspectWoundReading;
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameInspectDamageModelReading<'a> {
-  /// Share of a hit's power taken from health (`health_hit_part`).
-  pub(crate) health_hit_part: f32,
+  /// Share of a hit's power taken from health.
+  pub(crate) health_share: f32,
   /// Health above which a killing hit spares the creature; 0 for no last chance.
   pub(crate) killing_hit_threshold: f32,
   /// Health a spared creature is left at.
@@ -20,15 +20,15 @@ pub(crate) struct GameInspectDamageModelReading<'a> {
   pub(crate) invulnerable_time_s: f32,
   /// Last tick a spared creature takes no harm until; null when not spared.
   pub(crate) spared_until_tick: Option<u64>,
-  /// Health lost a game second for each unit its wounds bleed by (`bleeding_v`).
+  /// Health lost a game second for each unit its wounds bleed by.
   pub(crate) bleeding_rate: f32,
-  /// What its wounds' sizes together are taken by to bleed (`bleed_speed_k`).
+  /// What its wounds' sizes together are taken by to bleed.
   pub(crate) bleeding_factor: f32,
-  /// Size each kind of a wound closes by a game second (`wound_incarnation_v`).
+  /// Size each kind of a wound closes by a game second.
   pub(crate) wound_healing_rate: f32,
-  /// Size below which a kind of a wound closes whole (`min_wound_size`).
+  /// Size below which a kind of a wound closes whole.
   pub(crate) min_wound_size: f32,
-  /// Health regained a game second (`health_restore_v`).
+  /// Health regained a game second.
   pub(crate) health_restore_rate: f32,
   /// Health its open wounds take a game second now.
   pub(crate) bleeding_per_game_s: f32,
@@ -36,9 +36,9 @@ pub(crate) struct GameInspectDamageModelReading<'a> {
   pub(crate) wounds: Vec<GameInspectWoundReading<'a>>,
   /// Factor a stalker's rank takes every hit by; null for a creature rank does not weigh.
   pub(crate) rank_factor: Option<f32>,
-  /// Where the immunities come from: `visual` or `section`.
+  /// Where the immunities come from: `visual` or `creature`.
   pub(crate) immunities_source: &'static str,
-  /// Factor each hit kind is taken by, keyed by its config key.
+  /// Factor each hit kind is taken by, by the kind's name.
   pub(crate) immunities: BTreeMap<&'static str, f32>,
   /// Bone armour every unnamed bone takes; null without a visual's bone protection.
   pub(crate) bone_armor_default: Option<f32>,
@@ -50,9 +50,9 @@ pub(crate) struct GameInspectDamageModelReading<'a> {
   pub(crate) bone_ap_scale: Option<f32>,
   /// The outfit, then the helmet, it wears.
   pub(crate) armors: Vec<GameInspectArmorReading<'a>>,
-  /// Hide armour (`skin_armor`); null for a creature without a hide.
+  /// Hide armour; null for a creature without a hide.
   pub(crate) skin_armor: Option<f32>,
-  /// Share of its power a bullet the hide stops keeps (`hit_fraction_monster`); null without a hide.
+  /// Share of its power a bullet the hide stops keeps; null without a hide.
   pub(crate) skin_hit_fraction: Option<f32>,
 }
 
@@ -60,10 +60,10 @@ impl<'a> GameInspectDamageModelReading<'a> {
   /// Creates the reading of `model`.
   pub(crate) fn of(model: &'a GameInspectDamageModel) -> Self {
     Self {
-      health_hit_part: model.condition.health_hit_part,
+      health_share: model.condition.health_share,
       killing_hit_threshold: model.condition.killing_hit_threshold,
       last_chance_health: model.condition.last_chance_health,
-      invulnerable_time_s: model.condition.invulnerable_time.as_secs_f32(),
+      invulnerable_time_s: model.condition.invulnerable_time,
       spared_until_tick: model.spared_until,
       bleeding_rate: model.condition.bleeding_rate,
       bleeding_factor: model.condition.bleeding_factor,
@@ -81,9 +81,9 @@ impl<'a> GameInspectDamageModelReading<'a> {
       immunities_source: if model.is_visual_immunities {
         "visual"
       } else {
-        "section"
+        "creature"
       },
-      immunities: model.immunities.get_factors().into_iter().collect(),
+      immunities: model.immunities.list().into_iter().collect(),
       bone_armor_default: model
         .protections
         .as_ref()

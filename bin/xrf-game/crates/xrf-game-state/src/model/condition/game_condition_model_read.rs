@@ -46,7 +46,7 @@ impl LoopModelRead<GameState> for GameConditionModelRead {
       .and_then(|record| state.static_data.health.get(&record.section))
       .zip(state.world.stores.health.wounds.get(player))
       .map_or(0.0, |(config, wounds)| {
-        wounds.get_bleeding(config.condition.bleeding_factor)
+        wounds.get_bleeding(config.health.condition.bleeding_factor)
       });
     let effects: Vec<GameEffectModel> =
       state

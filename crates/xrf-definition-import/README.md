@@ -54,6 +54,22 @@ Noted: a key X-Ray requires and the section lacks, written as nothing; ammo with
 and a motion with no name, left out; a weapon with no hud section, which the game refuses until it is written; a weapon
 of another class with ammo, such as a grenade launcher, which the game does not fire yet.
 
+## Creatures
+
+Every section that names an `immunities_sect` and whose condition section (`condition_sect`, else the section itself)
+holds `health_hit_part` is a living creature:
+
+- `[creature.<section>]` in `creatures/creatures.ltx` names its health and its immunities.
+- `[creature_health.<name>]` in `creatures/health.ltx`: its condition, the bones of its `damage` section as a zone for
+  each pair of scales they share, and a monster's hide. Creatures alike in all of it share one, named after their
+  `damage` section (`m_boar_damage` gives `boar`). Where several would take that name, the one most creatures have gets
+  it, and the others are named after their first creature.
+- `[hit_immunities.<section>]` in `creatures/immunities.ltx`: each `immunities_sect` a creature names. Those that only
+  visuals name stay in the configs, where the game still reads them.
+
+What stands at the game's default is left out, hunger and the limp are written for the actor alone, and milliseconds
+become seconds. Noted: a key X-Ray requires and the section lacks, and a section named but missing.
+
 ## Food and medicine
 
 Every section of class `S_FOOD` also gives, after its item:

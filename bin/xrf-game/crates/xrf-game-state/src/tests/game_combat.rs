@@ -358,7 +358,7 @@ fn a_kick_turns_the_players_aim_with_no_presentation_and_the_same_on_every_run()
   );
 }
 
-/// Each hit costs the player stamina in the tick it lands, its power by the condition's `power_hit_part`, as
+/// Each hit costs the player stamina in the tick it lands, its power by the condition's `stamina_share`, as
 /// `CActorCondition::ConditionHit` takes power after the hit's armour.
 #[test]
 fn takes_stamina_from_the_player_in_the_tick_a_hit_lands() {

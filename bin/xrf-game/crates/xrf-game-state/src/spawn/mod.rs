@@ -2,6 +2,8 @@
 //! it (ladders, custom data, supplies), indexed by spawn id; and what it reads of the run's configs.
 
 pub(crate) mod config;
+pub(crate) mod creature_definition;
+pub(crate) mod creature_kind;
 pub(crate) mod game_custom_data;
 pub(crate) mod game_definitions;
 pub(crate) mod game_ladders;

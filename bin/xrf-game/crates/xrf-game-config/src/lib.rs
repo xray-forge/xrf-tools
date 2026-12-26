@@ -14,6 +14,7 @@ pub use xrf_report::Severity;
 
 pub use crate::file::config_file::ConfigFile;
 pub use crate::file::config_source::ConfigSource;
+pub use crate::file::section_definition_check::SectionDefinitionCheck;
 pub use crate::file::section_names::SectionNames;
 pub use crate::issue::config_issue::ConfigIssue;
 pub use crate::issue::config_issue_log::ConfigIssueLog;

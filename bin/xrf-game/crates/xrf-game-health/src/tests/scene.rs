@@ -14,9 +14,9 @@ use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::config::creature_limp::CreatureLimp;
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::config::health_configs::HealthConfigs;
+use crate::definition::creature_limp::CreatureLimp;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::hit::creature_death::CreatureDeath;

@@ -1,6 +1,7 @@
 use xrf_game_ballistics::BallisticsConfig;
 use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
+use xrf_game_health::RankImmunity;
 use xrf_game_sound::MaterialSoundsConfig;
 
 /// Reads configs of the rule crates for a new game's start: finds the section or file each is read from in the run's
@@ -58,5 +59,14 @@ impl GameStartConfigs {
       .map_or_else(BallisticsConfig::default, |mut section| {
         BallisticsConfig::read(&mut section)
       })
+  }
+
+  /// Reads the factors stalkers take hits by for their rank from `[ranks_properties]`, every rank taking hits whole
+  /// where it fails, each failure an issue.
+  pub(crate) fn read_ranks(configs: &dyn ConfigSource, issues: &mut ConfigIssues) -> RankImmunity {
+    configs
+      .get_system()
+      .require_section(RankImmunity::SECTION, issues)
+      .map_or_else(RankImmunity::default, |mut section| RankImmunity::read(&mut section))
   }
 }

@@ -69,21 +69,6 @@ impl HitKind {
     }
   }
 
-  /// Returns the key of the immunity weakening it (`CHitImmunity::LoadImmunities`), a light burn the burn's.
-  pub fn get_immunity_key(self) -> &'static str {
-    match self {
-      Self::Burn | Self::LightBurn => "burn_immunity",
-      Self::Shock => "shock_immunity",
-      Self::ChemicalBurn => "chemical_burn_immunity",
-      Self::Radiation => "radiation_immunity",
-      Self::Telepatic => "telepatic_immunity",
-      Self::Wound | Self::Wound2 => "wound_immunity",
-      Self::FireWound => "fire_wound_immunity",
-      Self::Strike => "strike_immunity",
-      Self::Explosion => "explosion_immunity",
-    }
-  }
-
   /// Whether its lost health scales by the struck bone's hit scale, as `ConditionHit` multiplies burns and wounds.
   pub fn is_bone_scaled(self) -> bool {
     matches!(

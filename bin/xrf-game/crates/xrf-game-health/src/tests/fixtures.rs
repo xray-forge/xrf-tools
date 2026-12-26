@@ -5,26 +5,17 @@ use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, D
 
 use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::config::health_configs::HealthConfigs;
+use crate::config::rank_immunity::RankImmunity;
 use crate::definition::armor_definitions::ArmorDefinitions;
+use crate::definition::creature_health_definitions::CreatureHealthDefinitions;
+use crate::definition::defined_creatures::DefinedCreatures;
 
-/// A stalker whose rank weighs its hits, whose head counts four times, an actor whom radiation harms and hunger feeds
-/// or starves, and a monster whose hide stops weak rounds and
-/// whose condition grants a last chance.
+/// The factors a stalker's rank weighs its hits by, the immunities and bone armour visuals name, and the sections
+/// objects are made by.
 pub(crate) const SYSTEM: &str = "
 [ranks_properties]
 immunities_novice_k = 1.2
 immunities_experienced_k = 0.8
-
-[creature_immunities]
-burn_immunity = 1
-shock_immunity = 1
-chemical_burn_immunity = 1
-radiation_immunity = 1
-telepatic_immunity = 1
-wound_immunity = 1
-fire_wound_immunity = 0.5
-strike_immunity = 1
-explosion_immunity = 1
 
 [light_immunities]
 burn_immunity = 1
@@ -43,68 +34,65 @@ ap_scale = 0.5
 default = 1, 0
 bip01_spine = 1, 0.3, 1
 
-[stalker_damage]
-default = 0.75, -1, 0.5
-bip01_head = 4, -1, 1
-
-[stalker_condition]
-health_hit_part = 1
-bleeding_v = 0.1
-bleed_speed_k = 2
-wound_incarnation_v = 0.1
-min_wound_size = 0.05
-health_restore_v = 0.001
-radiation_v = 0
-radiation_health_v = 0
-; Read for the actor alone, as X-Ray reads them.
-satiety_health_v = 0.1
-satiety_critical = 0
-
 [stalker]
 class = AI_STL_S
-immunities_sect = creature_immunities
-condition_sect = stalker_condition
-damage = stalker_damage
-
-[actor_condition]
-health_hit_part = 1
-bleeding_v = 0.1
-wound_incarnation_v = 0.1
-min_wound_size = 0.05
-radiation_v = 0.01
-radiation_health_v = 0.5
-satiety_health_v = 0.1
-satiety_critical = 0.25
-limping_health_begin = 0.1
-limping_health_end = 0.2
 
 [actor]
 class = S_ACTOR
-immunities_sect = creature_immunities
-condition_sect = actor_condition
-
-[boar_protections]
-skin_armor = 0.3
-hit_fraction_monster = 0.2
 
 [boar]
 class = SM_BOARW
-immunities_sect = creature_immunities
-protections_sect = boar_protections
-health_hit_part = 0.5
-killing_hit_treshold = 0.3
-last_chance_health = 0.1
-invulnerable_time = 1000
 
 [dog]
 class = SM_DOG_S
-immunities_sect = creature_immunities
-health_hit_part = 1
 
 [box]
 class = O_INVBOX
-immunities_sect = creature_immunities
+";
 
+/// A stalker whose head counts four times, an actor whom radiation harms and hunger feeds or starves, a monster whose
+/// hide stops weak rounds and whose condition grants a last chance, and one of a bare hide, all taking half a bullet.
+pub(crate) const CREATURES: &str = "
+[hit_immunities.creature]
+fire_wound = 0.5
+
+[creature_health.stalker.condition]
+bleeding_rate = 0.1
+bleeding_factor = 2
+wound_healing_rate = 0.1
+min_wound_size = 0.05
+health_restore_rate = 0.001
+
+[creature_health.stalker.hit_scales]
+default.hit = 0.75
+default.wound = 0.5
+zones.1.bones = bip01_head
+zones.1.hit = 4
+zones.1.wound = 1
+
+[creature_health.actor.condition]
+bleeding_rate = 0.1
+wound_healing_rate = 0.1
+min_wound_size = 0.05
+radiation_rate = 0.01
+radiation_health_rate = 0.5
+hunger.health_rate = 0.1
+hunger.critical = 0.25
+limp.begin = 0.1
+limp.end = 0.2
+
+[creature_health.boar.condition]
+health_share = 0.5
+killing_hit_threshold = 0.3
+last_chance_health = 0.1
+invulnerable_time = 1
+
+[creature_health.boar.skin]
+armor = 0.3
+hit_fraction = 0.2
+
+[creature_health.dog.skin]
+hit_fraction = 0.1
 ";
 
 /// A vest over the spine that bullets and blows wear, another weighing bullets by bands of piercing, and a helmet
@@ -149,24 +137,52 @@ pub(crate) fn system() -> ConfigFile {
 }
 
 pub(crate) fn configs() -> HealthConfigs {
-  let (armors, issues): (ArmorDefinitions, DefinitionIssues) = read_armors(ARMORS);
+  let (armors, armor_issues): (ArmorDefinitions, DefinitionIssues) = read_armors(ARMORS);
+  let (healths, issues): (CreatureHealthDefinitions, DefinitionIssues) = read_healths(CREATURES);
 
-  assert!(issues.is_empty(), "{issues:?}");
+  assert!(
+    armor_issues.is_empty() && issues.is_empty(),
+    "{armor_issues:?} {issues:?}"
+  );
 
-  HealthConfigs::read(&system(), Arc::new(armors))
+  let creatures: DefinedCreatures = DefinedCreatures::new(["stalker", "actor", "boar", "dog"].map(|name| {
+    (
+      String::from(name),
+      healths.find(name, Some("creature")).expect("the health and immunities"),
+    )
+  }));
+  let ranks: RankImmunity = RankImmunity::read(
+    &mut system()
+      .read_section(RankImmunity::SECTION, &mut ConfigIssues::default())
+      .expect("the ranks"),
+  );
+
+  HealthConfigs::new(Arc::new(creatures), ranks, Arc::new(armors))
 }
 
 /// The armour `definitions` defines, with the issues its reading raised.
 pub(crate) fn read_armors(definitions: &str) -> (ArmorDefinitions, DefinitionIssues) {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("outfits.ltx"),
-      bytes: definitions.as_bytes().to_vec(),
-    }],
-  }]);
+  let mut loader: DefinitionLoader = load(definitions);
   let armors: ArmorDefinitions = ArmorDefinitions::read(&mut loader, &SectionNames::of_system(Some(&system())));
 
   (armors, loader.finish())
+}
+
+/// The creature health and immunities `definitions` defines, with the issues their reading raised.
+pub(crate) fn read_healths(definitions: &str) -> (CreatureHealthDefinitions, DefinitionIssues) {
+  let mut loader: DefinitionLoader = load(definitions);
+  let healths: CreatureHealthDefinitions = CreatureHealthDefinitions::read(&mut loader);
+
+  (healths, loader.finish())
+}
+
+fn load(definitions: &str) -> DefinitionLoader {
+  DefinitionLoader::new(&[DefinitionLayer {
+    files: vec![DefinitionSource {
+      path: String::from("definitions.ltx"),
+      bytes: definitions.as_bytes().to_vec(),
+    }],
+  }])
 }
 
 /// What a visual of `user_data` gives its hits, with the issues its reading raised.
