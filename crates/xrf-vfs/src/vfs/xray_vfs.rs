@@ -802,7 +802,7 @@ impl XrayVfs {
     })
   }
 
-  /// Whether a logical path is inside the scope's subtree.
+  /// Returns whether a logical path is inside the scope's subtree.
   fn is_within_prefix(scope: &XrayLookupScope, logical_path: &str) -> bool {
     scope
       .get_prefix()

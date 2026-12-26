@@ -24,13 +24,13 @@ pub trait XrayAssetSource: Debug + Send + Sync {
   /// Returns the kind of the source's physical storage.
   fn get_kind(&self) -> XraySourceKind;
 
-  /// Whether a commit may write, create and delete files in this source, each at [`Self::get_writable_path`].
+  /// Returns whether a commit may write, create and delete files in this source, each at [`Self::get_writable_path`].
   fn is_writable(&self) -> bool;
 
   /// Returns the directory root or the directory containing the archive volumes.
   fn get_root_path(&self) -> &Path;
 
-  /// Whether the source holds a source-relative logical path.
+  /// Returns whether the source holds a source-relative logical path.
   fn contains(&self, path: &str) -> bool {
     self.locate(path).is_some()
   }

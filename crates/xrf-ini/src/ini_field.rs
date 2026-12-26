@@ -15,7 +15,7 @@ impl IniField {
     }
   }
 
-  /// Whether a value leaves a double quote open, so a multi-line format reads the next line into it.
+  /// Returns whether a value leaves a double quote open, so a multi-line format reads the next line into it.
   pub fn is_quote_open(value: &str) -> bool {
     value.bytes().filter(|byte| *byte == b'"').count() % 2 == 1
   }

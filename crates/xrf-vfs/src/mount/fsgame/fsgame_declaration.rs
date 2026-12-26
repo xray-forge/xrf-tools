@@ -54,7 +54,8 @@ impl FsgameDeclaration {
     })
   }
 
-  /// Whether a line is a declaration: anything but a blank line or a `;` comment. [`Self::parse`] can still refuse it.
+  /// Returns whether a line is a declaration: anything but a blank line or a `;` comment. [`Self::parse`] can still
+  /// refuse it.
   pub fn is_declaration(line: &str) -> bool {
     let line: &str = line.trim();
 
@@ -70,7 +71,8 @@ impl FsgameDeclaration {
       .filter(|addition| !addition.is_empty())
   }
 
-  /// Whether a flag is set, as `CInifile::isBool` reads it: exactly `on`, `yes`, `true` or `1`, case-sensitively.
+  /// Returns whether a flag is set, as `CInifile::isBool` reads it: exactly `on`, `yes`, `true` or `1`,
+  /// case-sensitively.
   fn flag(field: &str) -> bool {
     matches!(field, "on" | "yes" | "true" | "1")
   }

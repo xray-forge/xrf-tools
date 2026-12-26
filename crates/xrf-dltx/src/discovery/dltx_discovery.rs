@@ -59,7 +59,7 @@ impl DltxDiscovery {
       .collect()
   }
 
-  /// Whether `name` is `mod_<stem>_*.ltx`.
+  /// Returns whether `name` is `mod_<stem>_*.ltx`.
   ///
   /// The engine's `*` may match nothing, so `mod_system_.ltx` patches `system.ltx` (`LocatorAPI_defs.cpp:117-140`).
   fn is_mod_of(name: &str, stem: &str) -> bool {
@@ -69,7 +69,7 @@ impl DltxDiscovery {
       .is_some_and(|rest| XrayExtension::Ltx.matches(rest))
   }
 
-  /// Whether `name` is another base config whose stem extends `stem` after a `_`, so mod names may fit both.
+  /// Returns whether `name` is another base config whose stem extends `stem` after a `_`, so mod names may fit both.
   ///
   /// At least one character must follow the separator, so `system_.ltx` does not count.
   fn is_longer_base_than(name: &str, stem: &str) -> bool {
@@ -79,7 +79,7 @@ impl DltxDiscovery {
       .is_some_and(|rest| !rest.is_empty())
   }
 
-  /// Whether `name` is a mod file of `longer_base` rather than of the shorter stem being resolved.
+  /// Returns whether `name` is a mod file of `longer_base` rather than of the shorter stem being resolved.
   ///
   /// The engine tests `mod_<longer stem>_.+\.ltx`, which needs at least one character for `.+`.
   fn belongs_to_longer_base(name: &str, longer_base: &str) -> bool {

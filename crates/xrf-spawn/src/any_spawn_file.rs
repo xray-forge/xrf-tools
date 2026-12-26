@@ -71,7 +71,7 @@ impl AnySpawnFile {
     )?)
   }
 
-  /// Whether `name`, in lower case, is a file either kind unpacks into.
+  /// Returns whether `name`, in lower case, is a file either kind unpacks into.
   pub fn is_unpacked_name(name: &str) -> bool {
     SpawnFile::UNPACKED_FILE_NAMES.contains(&name) || name == LevelSpawnFile::UNPACKED_FILE_NAME
   }

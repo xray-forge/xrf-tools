@@ -15,7 +15,7 @@ impl ArchivePatchChecksum {
     }
   }
 
-  /// Whether the payload was read to compute the checksum.
+  /// Returns whether the payload was read to compute the checksum.
   pub(crate) const fn is_hashed(self) -> bool {
     matches!(self, Self::Hashed(_))
   }

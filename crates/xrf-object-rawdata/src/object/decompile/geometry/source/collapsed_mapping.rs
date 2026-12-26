@@ -66,8 +66,8 @@ impl CollapsedMapping {
     triangle
   }
 
-  /// Whether xrLC refuses the base coordinates of `triangle`, their perimeter in single precision under half a texel of
-  /// a 4096 texture (`Face::Verify`).
+  /// Returns whether xrLC refuses the base coordinates of `triangle`, their perimeter in single precision under half a
+  /// texel of a 4096 texture (`Face::Verify`).
   fn is_collapsed(triangle: &[OgfCorner; 3]) -> bool {
     let distance = |first: &Vector2d, second: &Vector2d| {
       let (u, v) = (first.x - second.x, first.y - second.y);

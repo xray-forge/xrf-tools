@@ -85,9 +85,9 @@ impl XrayAssetIndex {
     })
   }
 
-  /// Whether the engine registers a normalized path as a loose file, as `CLocatorAPI::ProcessOne` decides: not `.git`
-  /// or below it ([`WalkedDirectory::GIT_NAME`]), not a name `ignore_name` drops, and not a volume. The extension
-  /// starts at the path's last dot, wherever it is, as in `strext`.
+  /// Returns whether the engine registers a normalized path as a loose file, as `CLocatorAPI::ProcessOne` decides: not
+  /// `.git` or below it ([`WalkedDirectory::GIT_NAME`]), not a name `ignore_name` drops, and not a volume. The
+  /// extension starts at the path's last dot, wherever it is, as in `strext`.
   ///
   /// `ignore_name` also lists `Thumbs.db` and `.VC.db`, but compares them with the lowercased path, so they never
   /// match. Both are volumes by extension anyway.

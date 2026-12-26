@@ -346,7 +346,7 @@ impl ArchivePacker {
     Ok(result)
   }
 
-  /// Whether a run finished its work.
+  /// Returns whether a run finished its work.
   fn is_completed(outcome: &XrfResult<ArchivePackResult>) -> bool {
     matches!(outcome, Ok(result) if result.outcome == JobOutcome::Completed)
   }

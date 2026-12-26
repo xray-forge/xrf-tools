@@ -21,7 +21,7 @@ struct GraphTable {
 }
 
 impl GraphTable {
-  /// Whether `count` records from `offset` start on a record boundary and end within the table.
+  /// Returns whether `count` records from `offset` start on a record boundary and end within the table.
   fn holds(&self, offset: u32, count: u8) -> bool {
     let start: u64 = u64::from(offset);
 

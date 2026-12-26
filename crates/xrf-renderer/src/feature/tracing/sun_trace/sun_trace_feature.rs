@@ -33,8 +33,8 @@ impl SunTraceFeature {
     );
   }
 
-  /// Whether a view traces the sun's shadow, provided the scene's trace exists: under DLSS ray reconstruction, lit and
-  /// solid, with a sun that has a colour.
+  /// Returns whether a view traces the sun's shadow, provided the scene's trace exists: under DLSS ray reconstruction,
+  /// lit and solid, with a sun that has a colour.
   pub(crate) fn is_asked(options: &RenderViewOptions, lighting: &LightingUniform, resolve: ResolveDecisions) -> bool {
     resolve.is_ray_reconstructed && options.mode.is_lit && !options.mode.is_wireframe && lighting.is_sunlit()
   }

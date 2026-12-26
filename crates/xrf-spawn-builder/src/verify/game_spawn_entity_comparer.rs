@@ -88,7 +88,7 @@ impl GameSpawnEntityComparer {
     }
   }
 
-  /// Whether two vectors of angles are equal up to whole turns.
+  /// Returns whether two vectors of angles are equal up to whole turns.
   fn is_one_turn(angles: &Value, others: &Value) -> bool {
     let (Some(angles), Some(others)) = (angles.as_object(), others.as_object()) else {
       return false;

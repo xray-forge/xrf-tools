@@ -163,7 +163,7 @@ impl StaticGeometry {
     self.origin.get_offset()
   }
 
-  /// Whether the device traces rays, so the vertices and indices are also acceleration structure input.
+  /// Returns whether the device traces rays, so the vertices and indices are also acceleration structure input.
   pub(crate) fn is_traced(&self) -> bool {
     self.is_traced
   }

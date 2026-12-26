@@ -26,7 +26,7 @@ pub struct SpawnLevelFiles {
 }
 
 impl SpawnLevelFiles {
-  /// Whether a directory holds `level.ai`, `level.spawn` and `level.game`.
+  /// Returns whether a directory holds `level.ai`, `level.spawn` and `level.game`.
   pub fn is_complete(directory: &Path) -> bool {
     [
       LevelAiFile::FILE_NAME,

@@ -26,7 +26,7 @@ impl XrayCacheKey {
     }
   }
 
-  /// Whether the value was parsed from this copy, whatever its type or revision.
+  /// Returns whether the value was parsed from this copy, whatever its type or revision.
   pub(crate) fn is_copy(&self, opening: u64, path: &str) -> bool {
     self.opening == opening && self.path == path
   }

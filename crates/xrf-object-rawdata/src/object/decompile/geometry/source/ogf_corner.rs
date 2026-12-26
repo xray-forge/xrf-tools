@@ -22,12 +22,12 @@ impl OgfCorner {
   /// Distance from a whole number of tiles within which two texture coordinates are one, the 1/1024 step of a level.
   const TEXTURE_TOLERANCE: f32 = 1.0 / 1024.0;
 
-  /// Whether the two corners carry one smoothed normal, true where either stores none.
+  /// Returns whether both corners carry one smoothed normal; true where either stores none.
   pub(crate) fn has_normal_of(&self, other: &Self) -> bool {
     self.is_near(&self.normal, &other.normal, other).unwrap_or(true)
   }
 
-  /// Whether this normal is the other's turned around, as in a two-sided copy, false where either stores none.
+  /// Returns whether this normal is the other's turned around, as in a two-sided copy; false where either stores none.
   pub(crate) fn has_normal_opposite(&self, other: &Self) -> bool {
     self.is_near(&self.normal, &-&other.normal, other).unwrap_or(false)
   }
@@ -79,7 +79,7 @@ impl OgfCorner {
     }
   }
 
-  /// Whether the corner stores a normal, which one of a detail model does not.
+  /// Returns whether the corner stores a normal, which one of a detail model does not.
   pub(crate) fn has_normal(&self) -> bool {
     self.normal_precision != NormalPrecision::Unstored
   }
@@ -102,7 +102,7 @@ impl OgfCorner {
     ]
   }
 
-  /// Whether `first` and `second` are one normal within the coarser precision of this corner and `other`.
+  /// Returns whether `first` and `second` are one normal within the coarser precision of this corner and `other`.
   ///
   /// Returns `None` where either stores no normal.
   fn is_near(&self, first: &Vector3d, second: &Vector3d, other: &Self) -> Option<bool> {

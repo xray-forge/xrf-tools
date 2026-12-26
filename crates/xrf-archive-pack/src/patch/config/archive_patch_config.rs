@@ -56,7 +56,7 @@ impl ArchivePatchConfig {
     self
   }
 
-  /// Whether both sides come from splitting the input.
+  /// Returns whether both sides come from splitting the input.
   pub const fn is_splitting_input(&self) -> bool {
     self.target.is_none()
   }

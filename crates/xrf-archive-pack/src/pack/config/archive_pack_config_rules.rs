@@ -11,8 +11,8 @@ use crate::pack::source::ArchivePackSkipReason;
 use crate::path::{is_component_prefix, is_same_name};
 
 impl ArchivePackConfig {
-  /// Whether an exclusion rule covers `name`: a recursive rule covers the directory and everything below it, a plain
-  /// one only the directory itself.
+  /// Returns whether an exclusion rule covers `name`: a recursive rule covers the directory and everything below it, a
+  /// plain one only the directory itself.
   ///
   /// Either separator matches, so `configs/private\` names `configs\private`.
   pub(crate) fn is_excluded_directory(&self, name: &str) -> bool {
@@ -23,7 +23,7 @@ impl ArchivePackConfig {
         .any(|directory| !directory.is_recursive && is_same_name(name, &directory.path))
   }
 
-  /// Whether a recursive exclusion rule covers `name`, so nothing below it has to be read.
+  /// Returns whether a recursive exclusion rule covers `name`, so nothing below it has to be read.
   pub(crate) fn is_recursively_excluded_directory(&self, name: &str) -> bool {
     self
       .exclude_directories
@@ -54,8 +54,8 @@ impl ArchivePackConfig {
     Self::is_on_skip_list(&lowered, file, stem, extension).then_some(ArchivePackSkipReason::SkipList)
   }
 
-  /// Whether the built-in skip list covers a lower-case name, given its last component and that component's stem and
-  /// dotted extension.
+  /// Returns whether the built-in skip list covers a lower-case name, given its last component and that component's
+  /// stem and dotted extension.
   fn is_on_skip_list(lowered: &str, file: &str, stem: &str, extension: &str) -> bool {
     if lowered.contains("textures\\lod\\") || lowered.contains("textures\\det\\") {
       return true;

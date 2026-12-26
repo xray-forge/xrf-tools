@@ -147,7 +147,7 @@ impl<'a> OgfMaterialGeometry<'a> {
     comparison
   }
 
-  /// Whether a triangle has two corners at one position, so draws nothing.
+  /// Returns whether a triangle has two corners at one position, so draws nothing.
   fn is_flat(triangle: &[PositionKey; 3]) -> bool {
     triangle[0] == triangle[1] || triangle[1] == triangle[2] || triangle[0] == triangle[2]
   }
@@ -199,7 +199,7 @@ impl<'a> OgfMaterialGeometry<'a> {
     self.layers().len()
   }
 
-  /// Whether each of `layers` has one of `others` with the same corners.
+  /// Returns whether each of `layers` has one of `others` with the same corners.
   fn is_every_layer_among(layers: &[[&MaterialVertex; 3]], others: &[[&MaterialVertex; 3]]) -> bool {
     layers.iter().all(|layer| {
       others.iter().any(|other| {
@@ -236,13 +236,13 @@ impl<'a> OgfMaterialGeometry<'a> {
       .collect()
   }
 
-  /// Whether two vertices at one position have the same normal and are alike [apart from
+  /// Returns whether two vertices at one position have the same normal and are alike [apart from
   /// it](Self::is_same_vertex_apart_from_normal).
   pub(crate) fn is_same_vertex(first: &MaterialVertex, second: &MaterialVertex) -> bool {
     Self::is_same_normal(first, second) && Self::is_same_vertex_apart_from_normal(first, second)
   }
 
-  /// Whether two vertices have one normal.
+  /// Returns whether two vertices have one normal.
   fn is_same_normal(first: &MaterialVertex, second: &MaterialVertex) -> bool {
     first
       .normal
@@ -252,7 +252,7 @@ impl<'a> OgfMaterialGeometry<'a> {
       .all(|(a, b)| (a - b).abs() <= Self::NORMAL_TOLERANCE)
   }
 
-  /// Whether two vertices have the same texture coordinate modulo whole tiles.
+  /// Returns whether two vertices have the same texture coordinate modulo whole tiles.
   pub(crate) fn is_same_texture_coordinate(first: &MaterialVertex, second: &MaterialVertex) -> bool {
     let is_whole_tiles = |first: f32, second: f32| {
       let delta: f32 = first - second;
@@ -265,7 +265,7 @@ impl<'a> OgfMaterialGeometry<'a> {
       && is_whole_tiles(first.texture_coordinate.y, second.texture_coordinate.y)
   }
 
-  /// Whether two vertices at one position have the same texture coordinate, bones and weights.
+  /// Returns whether two vertices at one position have the same texture coordinate, bones and weights.
   pub(crate) fn is_same_vertex_apart_from_normal(first: &MaterialVertex, second: &MaterialVertex) -> bool {
     Self::is_same_texture_coordinate(first, second)
       && first.bones.len() == second.bones.len()

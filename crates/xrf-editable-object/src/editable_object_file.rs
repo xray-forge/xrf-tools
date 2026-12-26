@@ -375,12 +375,12 @@ impl EditableObjectFile {
     self.layout.write(writer, sequence)
   }
 
-  /// Whether the object is a dynamic model, exported to its own OGF, rather than level geometry.
+  /// Returns whether the object is a dynamic model, exported to its own OGF, rather than level geometry.
   pub const fn is_dynamic(&self) -> bool {
     self.flags & Self::DYNAMIC_FLAG != 0
   }
 
-  /// Whether the export builds detail levels for drawing at a distance.
+  /// Returns whether the export builds detail levels for drawing at a distance.
   pub const fn is_progressive(&self) -> bool {
     self.flags & Self::PROGRESSIVE_FLAG != 0
   }

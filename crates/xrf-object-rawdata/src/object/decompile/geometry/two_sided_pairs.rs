@@ -158,7 +158,7 @@ impl TwoSidedPairs {
     (0..2).find(|member| Self::runs(&faces[members[*member]], from, to))
   }
 
-  /// Whether `face` runs one of its edges from `start` to `end`.
+  /// Returns whether `face` runs one of its edges from `start` to `end`.
   fn runs(face: &WeldedFace, start: u32, end: u32) -> bool {
     (0..3).any(|edge| Self::get_edge(face, edge) == (start, end))
   }

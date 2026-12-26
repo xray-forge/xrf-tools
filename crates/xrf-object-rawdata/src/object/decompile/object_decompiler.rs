@@ -392,7 +392,8 @@ impl ObjectDecompiler {
     String::from(stored.split('\0').next().unwrap_or_default())
   }
 
-  /// Whether any child of the OGF carries sliding windows, which the export builds only for a progressive object.
+  /// Returns whether any child of the OGF carries sliding windows, which the export builds only for a progressive
+  /// object.
   fn is_progressive(file: &OgfFile) -> bool {
     file.swi_data.as_ref().is_some_and(|swi| !swi.windows.is_empty())
       || file

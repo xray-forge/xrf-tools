@@ -24,7 +24,7 @@ impl DltxFieldOrigin {
     }
   }
 
-  /// Whether a mod file set this value, rather than the base tree.
+  /// Returns whether a mod file set this value, rather than the base tree.
   ///
   /// The engine tests the file name for a `mod_` prefix instead.
   #[cfg(test)]

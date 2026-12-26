@@ -84,7 +84,7 @@ impl ArchivePublishedSet {
     }
   }
 
-  /// Whether a file name is `prefix`, optionally followed by a volume index.
+  /// Returns whether a file name is `prefix`, optionally followed by a volume index.
   ///
   /// Compares without ASCII case, as the engine does, and by bytes, so a name that is not ASCII is never split inside a
   /// character.

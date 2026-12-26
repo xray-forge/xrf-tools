@@ -46,12 +46,12 @@ pub(crate) fn normalize_archive_name(name: &str) -> String {
   name.replace('/', "\\").trim_matches('\\').to_string()
 }
 
-/// Whether a name is the directory `prefix` or lies below it.
+/// Returns whether a name is the directory `prefix` or lies below it.
 pub(crate) fn is_component_prefix(name: &str, prefix: &str) -> bool {
   is_root(prefix) || strip_name_prefix(name, prefix).is_some_and(|tail| tail.is_empty() || tail.starts_with(SEPARATORS))
 }
 
-/// Whether a name and a directory rule name the same directory.
+/// Returns whether a name and a directory rule name the same directory.
 pub(crate) fn is_same_name(name: &str, other: &str) -> bool {
   strip_name_prefix(name, other).is_some_and(|tail| tail.trim_matches(SEPARATORS).is_empty())
 }
@@ -65,7 +65,7 @@ pub(crate) fn relative_to_prefix<'a>(name: &'a str, prefix: &str) -> Option<&'a 
   strip_name_prefix(name, prefix)?.strip_prefix(SEPARATORS)
 }
 
-/// Whether a directory rule names the source root.
+/// Returns whether a directory rule names the source root.
 fn is_root(prefix: &str) -> bool {
   prefix.trim_matches(SEPARATORS).is_empty()
 }
@@ -86,7 +86,7 @@ fn strip_name_prefix<'a>(name: &'a str, prefix: &str) -> Option<&'a str> {
   is_same.then(|| &name[prefix.len()..])
 }
 
-/// Whether `path` is `root` or lies inside it.
+/// Returns whether `path` is `root` or lies inside it.
 pub(crate) fn is_inside_directory(path: &Path, root: &Path) -> bool {
   let path: String = normalize_comparable(path);
   let root: String = normalize_comparable(root);

@@ -18,8 +18,8 @@ impl EditableLevelPart {
   /// Extension of a tool's first part file; the next ones append their number.
   pub const EXTENSION: &str = "part";
 
-  /// Whether the editor reads a file name as a tool's part, `<tool>.part` or `<tool>.partN`; a `.~part` copy is not
-  /// one.
+  /// Returns whether the editor reads a file name as a tool's part, `<tool>.part` or `<tool>.partN`; a `.~part` copy is
+  /// not one.
   pub fn is_part_file_name(file_name: &str) -> bool {
     let Some((tool, extension)) = file_name.rsplit_once('.') else {
       return false;

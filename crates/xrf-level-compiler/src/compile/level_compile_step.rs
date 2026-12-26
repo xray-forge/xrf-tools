@@ -64,13 +64,13 @@ impl LevelCompileStep {
     }
   }
 
-  /// Whether the step reads the textures of `build.prj`, and so needs a `.thm` for each; false only for an AI map with
-  /// no covers.
+  /// Returns whether the step reads the textures of `build.prj`, and so needs a `.thm` for each; false only for an AI
+  /// map with no covers.
   pub(crate) fn is_reading_textures(self, ai_covers: AiMapCovers) -> bool {
     matches!(self, Self::Geometry | Self::Light) || self.is_tracing(ai_covers)
   }
 
-  /// Whether the step traces rays: the light, the details, and an AI map with full covers.
+  /// Returns whether the step traces rays: the light, the details, and an AI map with full covers.
   pub(crate) fn is_tracing(self, ai_covers: AiMapCovers) -> bool {
     match self {
       Self::Geometry => false,
@@ -79,7 +79,7 @@ impl LevelCompileStep {
     }
   }
 
-  /// Whether the step reads `shaders_xrlc.xr`: the geometry for its face flags, and every tracing step.
+  /// Returns whether the step reads `shaders_xrlc.xr`: the geometry for its face flags, and every tracing step.
   pub(crate) fn is_reading_library(self, ai_covers: AiMapCovers) -> bool {
     self == Self::Geometry || self.is_tracing(ai_covers)
   }

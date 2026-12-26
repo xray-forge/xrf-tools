@@ -22,7 +22,7 @@ impl EditableBoneMotion {
   pub const ROTATION_PITCH: usize = 4;
   pub const ROTATION_BANK: usize = 5;
 
-  /// Whether the bone keeps its world orientation.
+  /// Returns whether the bone keeps its world orientation.
   pub fn is_world_oriented(&self) -> bool {
     self.flags & Self::WORLD_ORIENT_FLAG != 0
   }

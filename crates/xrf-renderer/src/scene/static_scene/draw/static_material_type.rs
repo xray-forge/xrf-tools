@@ -22,7 +22,8 @@ pub(crate) enum StaticMaterialType {
 impl StaticMaterialType {
   pub(crate) const ALL: [Self; 4] = [Self::Standard, Self::Terrain, Self::Parallax, Self::Foliage];
 
-  /// Whether a surface of this type can have `class` on `layout`, which decides the batches in `StaticBatch::ALL`.
+  /// Returns whether a surface of this type can have `class` on `layout`, which decides the batches in
+  /// `StaticBatch::ALL`.
   ///
   /// - Standard fits every combination.
   /// - Terrain is only opaque in the baked layout, since its blenders (`LM_BMM_D`, `BMM_D_OLD`) dress only the level's

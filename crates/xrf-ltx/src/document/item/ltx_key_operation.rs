@@ -13,7 +13,7 @@ pub enum LtxKeyOperation {
 }
 
 impl LtxKeyOperation {
-  /// Whether this is a DLTX operation rather than a plain assignment.
+  /// Returns whether this is a DLTX operation rather than a plain assignment.
   pub fn is_patch(&self) -> bool {
     !matches!(self, Self::Set)
   }

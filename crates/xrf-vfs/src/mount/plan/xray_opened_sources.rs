@@ -49,7 +49,7 @@ impl XrayOpenedSources {
     }
   }
 
-  /// Whether mounting the requested sources opens nothing more.
+  /// Returns whether mounting the requested sources opens nothing more.
   pub(crate) fn is_whole(&self) -> bool {
     self.is_whole
   }

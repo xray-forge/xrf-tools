@@ -124,7 +124,7 @@ impl Ltx {
     self.includes.iter().any(|included| included == file)
   }
 
-  /// Whether this LTX file opted out of a check.
+  /// Returns whether this LTX file opted out of a check.
   pub fn is_check_skipped(&self, check: LtxCheck) -> bool {
     self.skipped_checks.contains(&check)
   }
@@ -224,7 +224,7 @@ impl Ltx {
     self.sections.len()
   }
 
-  /// Whether the config has no sections.
+  /// Returns whether the config has no sections.
   pub fn is_empty(&self) -> bool {
     self.sections.is_empty()
   }

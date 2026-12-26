@@ -205,7 +205,7 @@ impl ObjectCompiler {
     SkeletonGeometryBuilder::build_from_faces(faces, options)
   }
 
-  /// Whether the object has bones and so exports as a skeleton, whatever its dynamic flag says
+  /// Returns whether the object has bones and so exports as a skeleton, whatever its dynamic flag says
   /// (`CEditableObject::IsSkeleton`).
   fn is_skeleton(object: &EditableObjectFile) -> bool {
     object.bones.as_ref().is_some_and(|bones| !bones.is_empty())

@@ -38,8 +38,8 @@ impl HostNameFault {
     Ok(())
   }
 
-  /// Whether Windows reserves `name` for a device. It compares the text up to the first dot, without the spaces before
-  /// that dot; only Windows 11 treats a device name with an extension as an ordinary file.
+  /// Returns whether Windows reserves `name` for a device. It compares the text up to the first dot, without the spaces
+  /// before that dot; only Windows 11 treats a device name with an extension as an ordinary file.
   fn is_device(name: &str) -> bool {
     let Some((head, tail)) = name.as_bytes().split_first_chunk::<3>() else {
       return false;

@@ -92,7 +92,7 @@ impl SkeletonMotionBank {
     Ok(self.motions.last_mut().expect("the copy was just appended"))
   }
 
-  /// Whether every definition's `motion` field equals its ordinal.
+  /// Returns whether every definition's `motion` field equals its ordinal.
   fn has_ordinal_motion_ids(&self) -> bool {
     self
       .motions

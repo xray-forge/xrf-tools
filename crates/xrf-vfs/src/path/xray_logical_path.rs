@@ -65,12 +65,12 @@ impl XrayLogicalPath {
     self.0.rsplit_once('\\').map_or(self.0.as_str(), |(_, name)| name)
   }
 
-  /// Whether the path has the extension `extension`, compared without case.
+  /// Returns whether the path has the extension `extension`, compared without case.
   pub fn has_extension(&self, extension: XrayExtension) -> bool {
     extension.matches(&self.0)
   }
 
-  /// Whether this path is `prefix` or below it, compared by whole components.
+  /// Returns whether this path is `prefix` or below it, compared by whole components.
   ///
   /// # Errors
   ///
@@ -79,7 +79,7 @@ impl XrayLogicalPath {
     Ok(is_component_prefix(&self.0, &normalize(prefix)?))
   }
 
-  /// Whether this path ends with `suffix`, compared by whole components, so `myparticles.xr` does not end with
+  /// Returns whether this path ends with `suffix`, compared by whole components, so `myparticles.xr` does not end with
   /// `particles.xr`.
   ///
   /// # Errors
@@ -120,8 +120,8 @@ impl XrayLogicalPath {
     Ok(normalize(path)?.into_owned())
   }
 
-  /// Whether a normalized path is `prefix` or below it, compared by whole components, so `configs_backup` is not under
-  /// `configs`.
+  /// Returns whether a normalized path is `prefix` or below it, compared by whole components, so `configs_backup` is
+  /// not under `configs`.
   pub fn is_component_prefix(path: &str, prefix: &str) -> bool {
     is_component_prefix(path, prefix)
   }
@@ -162,7 +162,7 @@ pub(crate) fn normalize(path: &str) -> XrfResult<Cow<'_, str>> {
   Ok(Cow::Owned(rewritten))
 }
 
-/// Whether a path is already in the form [`normalize`] produces.
+/// Returns whether a path is already in the form [`normalize`] produces.
 fn is_canonical(path: &str) -> bool {
   !path.is_empty()
     && !path.starts_with('\\')

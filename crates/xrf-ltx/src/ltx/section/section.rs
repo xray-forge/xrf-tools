@@ -31,7 +31,7 @@ impl Section {
     self.data.len()
   }
 
-  /// Whether the section has no fields.
+  /// Returns whether the section has no fields.
   pub fn is_empty(&self) -> bool {
     self.data.is_empty()
   }
@@ -64,7 +64,7 @@ impl Section {
     self.inherited.shrink_to_fit();
   }
 
-  /// Whether the section has the field `key`.
+  /// Returns whether the section has the field `key`.
   pub fn contains_key(&self, key: &str) -> bool {
     self.data.contains_key(key)
   }
@@ -101,7 +101,7 @@ impl Section {
     );
   }
 
-  /// Whether the section names `parent_section` as a parent, compared case-sensitively.
+  /// Returns whether the section names `parent_section` as a parent, compared case-sensitively.
   pub fn inherits_section(&self, parent_section: &str) -> bool {
     self.inherited.iter().any(|inherited| inherited == parent_section)
   }

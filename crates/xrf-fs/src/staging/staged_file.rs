@@ -212,7 +212,7 @@ impl StagedFile {
     }
   }
 
-  /// Whether a file name has the form [`Self::name_sibling`] gives: hidden and containing `.xrf-`.
+  /// Returns whether a file name has the form [`Self::name_sibling`] gives: hidden and containing `.xrf-`.
   pub fn is_sibling(name: &OsStr) -> bool {
     name
       .to_str()
@@ -247,7 +247,7 @@ impl StagedFile {
     &self.staged
   }
 
-  /// Whether the target existed when this was staged.
+  /// Returns whether the target existed when this was staged.
   pub(crate) fn is_replacement(&self) -> bool {
     self.is_replacement
   }

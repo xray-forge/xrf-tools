@@ -139,7 +139,7 @@ impl StaticScene {
     }
   }
 
-  /// Whether the device traces rays, so the vertices and indices are also acceleration structure input.
+  /// Returns whether the device traces rays, so the vertices and indices are also acceleration structure input.
   pub(crate) fn is_traced(&self) -> bool {
     self.geometry.is_traced()
   }
@@ -180,7 +180,7 @@ impl StaticScene {
     self.list_traced(self.objects.list_movable())
   }
 
-  /// Whether a model is traced: it is in the scene and has a rigid part. Skinned models are not traced.
+  /// Returns whether a model is traced: it is in the scene and has a rigid part. Skinned models are not traced.
   fn is_model_traced(&self, model: ProxyHandle<RenderModel>) -> bool {
     self
       .models
@@ -207,8 +207,8 @@ impl StaticScene {
     self.contents.get_count()
   }
 
-  /// Whether an item was added or removed after the count `since` with a sphere that `touches` accepts. Always true
-  /// when the log no longer reaches back that far.
+  /// Returns whether an item was added or removed after the count `since` with a sphere that `touches` accepts. Always
+  /// true when the log no longer reaches back that far.
   pub(crate) fn is_changed_since(&self, since: usize, touches: impl Fn(Vec4) -> bool) -> bool {
     self.contents.is_changed_since(since, touches)
   }
@@ -225,8 +225,8 @@ impl StaticScene {
     self.movable_contents.get_count()
   }
 
-  /// Whether a movable object changed after the count `since` with a sphere, before or after the change, that `touches`
-  /// accepts. Always true past the log's reach.
+  /// Returns whether a movable object changed after the count `since` with a sphere, before or after the change, that
+  /// `touches` accepts. Always true past the log's reach.
   pub(crate) fn is_movable_changed_since(&self, since: usize, touches: impl Fn(Vec4) -> bool) -> bool {
     self.movable_contents.is_changed_since(since, touches)
   }

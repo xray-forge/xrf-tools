@@ -165,13 +165,13 @@ impl ReflectionProbeCube {
     }
   }
 
-  /// Whether the prefiltered cube's first mip holds the probe this frame.
+  /// Returns whether the prefiltered cube's first mip holds the probe this frame.
   pub(crate) fn is_active(&self) -> bool {
     self.is_active
   }
 
-  /// Whether this frame's offer draws every missing face, so the sky's refill can blur the whole cube from them in the
-  /// same frame (`SkyRefill::offer`).
+  /// Returns whether this frame's offer draws every missing face, so the sky's refill can blur the whole cube from them
+  /// in the same frame (`SkyRefill::offer`).
   pub(crate) fn is_completing(&self) -> bool {
     self.is_completing
   }

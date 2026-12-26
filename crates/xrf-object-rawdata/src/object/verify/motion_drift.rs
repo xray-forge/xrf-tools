@@ -45,7 +45,7 @@ impl MotionDrift {
     Ok(drift)
   }
 
-  /// Whether the two pose every bone alike.
+  /// Returns whether the drift is within tolerance, so both motions pose every bone alike.
   pub(crate) fn is_none(&self) -> bool {
     self.rotation <= Self::ROTATION_TOLERANCE && self.translation <= Self::TRANSLATION_TOLERANCE
   }

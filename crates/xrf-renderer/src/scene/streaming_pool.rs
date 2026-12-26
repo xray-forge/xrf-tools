@@ -105,7 +105,7 @@ impl StreamingPool {
     })
   }
 
-  /// Whether it holds more than its size.
+  /// Returns whether the pool holds more than its size.
   fn is_passed(&self) -> bool {
     self.size.is_some_and(|size| self.held > size)
   }

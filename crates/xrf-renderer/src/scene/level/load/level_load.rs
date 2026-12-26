@@ -124,13 +124,13 @@ impl LevelLoad {
     self.progress.bytes.saturating_sub(self.backlog.bytes)
   }
 
-  /// Whether the opening timeout was already reported.
+  /// Returns whether the opening timeout was already reported.
   #[cfg(test)]
   pub(crate) fn has_warned_timeout(&self) -> bool {
     self.audit.has_warned_timeout()
   }
 
-  /// Whether the level has been ready at least once since its scene was made.
+  /// Returns whether the level has been ready at least once since its scene was made.
   pub(crate) fn has_been_ready(&self) -> bool {
     self.durations.ready.is_some()
   }
@@ -150,12 +150,12 @@ impl LevelLoad {
     ))
   }
 
-  /// Whether the level is still opening: never ready yet, and within `OPENING_TIMEOUT` of its scene being made.
+  /// Returns whether the level is still opening: never ready yet, and within `OPENING_TIMEOUT` of its scene being made.
   pub(crate) fn is_opening(&self) -> bool {
     !self.has_been_ready() && self.started.elapsed() < Self::OPENING_TIMEOUT
   }
 
-  /// Whether everything the level opens with is resident.
+  /// Returns whether everything the level opens with is resident.
   pub(crate) fn is_ready(&self, slots: impl IntoIterator<Item = impl Borrow<u32>>, textures: &TextureCache) -> bool {
     textures.is_settled(slots) && self.is_unblocked()
   }
@@ -197,7 +197,7 @@ impl LevelLoad {
       .chain(counted.into_iter().filter(|blocker| blocker.count() > 0))
   }
 
-  /// Whether nothing but textures blocks the level.
+  /// Returns whether nothing but textures blocks the level.
   fn is_unblocked(&self) -> bool {
     self.list_blockers_besides_textures().next().is_none()
   }

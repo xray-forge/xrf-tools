@@ -21,7 +21,7 @@ impl LtxDocument {
     &self.items
   }
 
-  /// Whether this file opted out of a check.
+  /// Returns whether this file opted out of a check.
   pub fn is_check_skipped(&self, check: LtxCheck) -> bool {
     self.skipped_checks.contains(&check)
   }

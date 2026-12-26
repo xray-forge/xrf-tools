@@ -69,7 +69,7 @@ impl SkeletonMotionDefinition {
     Self::BLEND_RANGE_EXTENSION * Self::dequantize(falloff)
   }
 
-  /// Whether `CMotionDef::Load` replaces the declared falloff.
+  /// Returns whether `CMotionDef::Load` replaces the declared falloff.
   pub fn is_falloff_replaced(&self) -> bool {
     !SkeletonMotionFlag::Fx.is_set_in(self.flags) && Self::quantize(self.falloff) >= Self::quantize(self.accrue)
   }

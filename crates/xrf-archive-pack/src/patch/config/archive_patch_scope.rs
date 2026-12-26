@@ -26,8 +26,8 @@ impl ArchivePatchScope {
     })
   }
 
-  /// Whether an engine name is in scope. An empty include list covers everything, and an ignored prefix wins over an
-  /// included one.
+  /// Returns whether an engine name is in scope. An empty include list covers everything, and an ignored prefix wins
+  /// over an included one.
   pub(crate) fn admits(&self, name: &str) -> bool {
     if !self.include.is_empty() && !self.matches_any(&self.include, name) {
       return false;
@@ -40,7 +40,7 @@ impl ArchivePatchScope {
     !ArchiveExtensionPattern::is_any_matched(name, &self.extensions)
   }
 
-  /// Whether the scope names any prefix to include.
+  /// Returns whether the scope names any prefix to include.
   pub(crate) fn is_narrowed(&self) -> bool {
     !self.include.is_empty()
   }

@@ -370,7 +370,7 @@ impl StaticSurfaceBuilder {
     }
   }
 
-  /// Whether a shader entry's blender is strictly sorted, so the engine draws it in `mapSorted`, back to front.
+  /// Returns whether a shader entry's blender is strictly sorted, so the engine draws it in `mapSorted`, back to front.
   fn is_strictly_sorted(descriptor: &XraySurfaceDescriptor) -> bool {
     matches!(
       descriptor.declaration,
@@ -417,7 +417,7 @@ impl StaticSurfaceBuilder {
     }
   }
 
-  /// Whether a shader entry names one of the engines' glass shaders, ignoring case.
+  /// Returns whether a shader entry names one of the engines' glass shaders, ignoring case.
   fn is_glass(descriptor: &XraySurfaceDescriptor) -> bool {
     descriptor
       .shader
@@ -425,7 +425,7 @@ impl StaticSurfaceBuilder {
       .is_some_and(|shader| GLASS_SHADERS.iter().any(|glass| shader.eq_ignore_ascii_case(glass)))
   }
 
-  /// Whether a surface's base texture name marks it as a pane.
+  /// Returns whether a surface's base texture name marks it as a pane.
   fn is_glass_texture(surface: &SectorSurface) -> bool {
     surface.texture_name.as_deref().is_some_and(|name| {
       let name: String = name.to_ascii_lowercase();
@@ -467,7 +467,7 @@ impl StaticSurfaceBuilder {
     )
   }
 
-  /// Whether a surface of a steep class has a base whose descriptor asks for parallax (`bUseSteepParallax`).
+  /// Returns whether a surface of a steep class has a base whose descriptor asks for parallax (`bUseSteepParallax`).
   fn is_steep(descriptor: &XraySurfaceDescriptor) -> bool {
     descriptor
       .bump
@@ -476,7 +476,7 @@ impl StaticSurfaceBuilder {
       && matches!(&descriptor.declaration, XraySurfaceDeclaration::Described { class, .. } if STEEP_CLASSES.contains(&class.as_str()))
   }
 
-  /// Whether a surface is of an opaque level class (`RELIEF_CLASSES`).
+  /// Returns whether a surface is of an opaque level class (`RELIEF_CLASSES`).
   fn is_relief_class(descriptor: &XraySurfaceDescriptor) -> bool {
     match &descriptor.declaration {
       XraySurfaceDeclaration::Described { class, .. } => RELIEF_CLASSES.contains(&class.as_str()),
@@ -484,7 +484,7 @@ impl StaticSurfaceBuilder {
     }
   }
 
-  /// Whether a surface is of `B_MODEL_EbB`, which blends toward an environment map where its base is thin.
+  /// Returns whether a surface is of `B_MODEL_EbB`, which blends toward an environment map where its base is thin.
   fn is_environment_mapped(descriptor: &XraySurfaceDescriptor) -> bool {
     matches!(&descriptor.declaration, XraySurfaceDeclaration::Described { class, .. } if class == ENVIRONMENT_MAPPED_CLASS)
   }

@@ -95,7 +95,8 @@ impl WindowSwapchain {
     self.format
   }
 
-  /// Returns whether its images can be copied from, as a window capture needs; this depends on the platform.
+  /// Returns whether the swapchain's images can be copied from, as a window capture needs; this depends on the
+  /// platform.
   pub(crate) fn is_copyable(&self) -> bool {
     self.usages.contains(wgpu::TextureUsages::COPY_SRC)
   }

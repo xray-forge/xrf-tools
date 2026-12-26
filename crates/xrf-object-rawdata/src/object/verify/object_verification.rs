@@ -19,12 +19,12 @@ pub struct ObjectVerification {
 }
 
 impl ObjectVerification {
-  /// Whether nothing read by the engine differs.
+  /// Returns whether nothing read by the engine differs.
   pub fn is_equivalent(&self) -> bool {
     self.list_differences().next().is_none()
   }
 
-  /// Whether the reference sheds faces at a distance where the compile draws every one, which is no difference.
+  /// Returns whether the reference sheds faces at a distance where the compile draws every one, which is no difference.
   pub fn is_drawn_whole(&self) -> bool {
     self.stats.progressive_children == 0 && self.stats.reference_progressive_children > 0
   }

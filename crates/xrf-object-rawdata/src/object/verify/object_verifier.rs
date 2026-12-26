@@ -223,7 +223,7 @@ impl ObjectVerifier {
     }
   }
 
-  /// Whether two stored values are equal, or both not a number.
+  /// Returns whether two stored values are equal, or both not a number.
   ///
   /// Some vanilla bones store a NaN friction, which a round trip keeps.
   fn is_same(first: f32, second: f32) -> bool {

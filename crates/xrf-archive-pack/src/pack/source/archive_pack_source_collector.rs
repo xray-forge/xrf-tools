@@ -174,7 +174,7 @@ impl ArchivePackSourceCollector {
     Ok(())
   }
 
-  /// Whether an included root exists.
+  /// Returns whether an included root exists.
   ///
   /// A missing root is allowed, so a shared configuration can name optional trees. Any other failure is an error, while
   /// `Path::exists` would report an unreadable directory as missing.

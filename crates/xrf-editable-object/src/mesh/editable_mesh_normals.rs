@@ -91,7 +91,7 @@ impl EditableMeshNormals {
     }
   }
 
-  /// Whether edge `edge` is soft in the smoothing word `flags`.
+  /// Returns whether edge `edge` is soft in the smoothing word `flags`.
   fn is_soft_edge(flags: u32, edge: usize) -> bool {
     flags & EditableMesh::get_hard_edge_flag(flags, edge) == 0
   }
@@ -163,8 +163,8 @@ impl<'a> FanWalk<'a> {
     sum
   }
 
-  /// Whether the walk crosses between two faces: they are the same, or share an edge soft in both and their back-face
-  /// bits agree.
+  /// Returns whether the walk crosses between two faces: they are the same, or share an edge soft in both and their
+  /// back-face bits agree.
   fn is_connected(faces: &[EditableFace], flags: &[u32], from_face: usize, to_face: usize) -> bool {
     let Some(shared) = Self::find_shared_edge(&faces[from_face], &faces[to_face]) else {
       return false;

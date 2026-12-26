@@ -29,7 +29,7 @@ impl XrayReadTrace {
     self.entries.lock().unwrap_or_else(PoisonError::into_inner).len()
   }
 
-  /// Whether nothing has been read yet.
+  /// Returns whether nothing has been read yet.
   pub fn is_empty(&self) -> bool {
     self.len() == 0
   }

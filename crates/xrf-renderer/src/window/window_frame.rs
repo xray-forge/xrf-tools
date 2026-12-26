@@ -59,7 +59,7 @@ impl WindowFrame {
     }
   }
 
-  /// Returns whether it draws viewport `id`.
+  /// Returns whether the frame draws viewport `id`.
   pub(crate) fn is_drawn(&self, id: RenderViewportId) -> bool {
     self.drawn.iter().any(|drawn| drawn.id == id)
   }

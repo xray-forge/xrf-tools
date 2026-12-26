@@ -119,7 +119,7 @@ impl SceneTracePass {
     }
   }
 
-  /// Whether the device has ray queries, so the pass traces.
+  /// Returns whether the device has ray queries, so the pass traces.
   pub(crate) fn is_traced(&self) -> bool {
     self.layouts.is_some()
   }

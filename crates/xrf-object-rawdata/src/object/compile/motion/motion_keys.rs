@@ -144,7 +144,7 @@ impl MotionKeys {
     Self::write_vector(output, &center)
   }
 
-  /// Whether 8-bit keys give every translation back within [`Self::EXACT_TRANSLATION`].
+  /// Returns whether 8-bit keys give every translation back within [`Self::EXACT_TRANSLATION`].
   fn is_kept_by_8_bits(&self, translations: &[Vector3d], center: &Vector3d, reach: &Vector3d) -> bool {
     let steps: f32 = Self::TRANSLATION_STEPS_8_BIT;
 

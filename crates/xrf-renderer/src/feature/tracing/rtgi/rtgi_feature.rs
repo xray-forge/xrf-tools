@@ -27,7 +27,7 @@ impl RtgiFeature {
     self.uniform = RtgiUniform::new(noise_frame, intensity.unwrap_or_default());
   }
 
-  /// Whether it traces this frame through the scene's trace, `None` when that is not built.
+  /// Returns whether RTGI is on and traces this frame; `traced` is `None` when the scene's trace is not built.
   pub(crate) fn is_traced(&self, traced: Option<&TracedScene<'_>>) -> bool {
     self.is_asked && traced.is_some()
   }

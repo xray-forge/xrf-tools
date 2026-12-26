@@ -151,7 +151,7 @@ impl<'a, F: ArchiveSetFormat> ArchiveVolumeWriter<'a, F> {
     }
   }
 
-  /// Whether a volume of `size` bytes is within the cap.
+  /// Returns whether a volume of `size` bytes is within the cap.
   fn fits(&self, size: u64) -> bool {
     self
       .config

@@ -233,7 +233,7 @@ impl ResolveFeature {
   /// Prepares the DLSS upscaler from `render` to `display` size, kept while it fits, for linear light when the scene
   /// holds it.
   ///
-  /// Returns whether it resolves this frame; FSR does when DLSS refuses the settings.
+  /// Returns whether DLSS resolves this frame; FSR does when DLSS refuses the settings.
   fn prepare_dlss(
     &mut self,
     &ViewPrepare {
@@ -317,7 +317,7 @@ impl ResolveFeature {
   /// Prepares DLSS ray reconstruction from `render` to `display` size, kept while it fits, with this frame's unjittered
   /// view and projection.
   ///
-  /// Returns whether it resolves this frame; super resolution does when it refuses the settings.
+  /// Returns whether ray reconstruction resolves this frame; super resolution does when it refuses the settings.
   fn prepare_ray_reconstruction(
     &mut self,
     &ViewPrepare {

@@ -59,7 +59,7 @@ impl SpawnAiMap {
     point.y - (normal.x * (x - point.x) + normal.z * (z - point.z)) / normal.y
   }
 
-  /// Whether a position is over the map's grid, extended by half a cell (`valid_vertex_position`).
+  /// Returns whether a position is over the map's grid, extended by half a cell (`valid_vertex_position`).
   pub fn is_valid_position(&self, position: &Vector3d<f32>) -> bool {
     let (min, max) = (&self.header.bounds.min, &self.header.bounds.max);
     let half: f32 = self.header.size * 0.5;
@@ -110,7 +110,7 @@ impl SpawnAiMap {
     Some(best as u32)
   }
 
-  /// Whether a position is over the grid and in the node's cell (`inside(vertex, position)`).
+  /// Returns whether a position is over the grid and in the node's cell (`inside(vertex, position)`).
   pub fn is_inside(&self, node: u32, position: &Vector3d<f32>) -> bool {
     self.is_valid_position(position)
       && self.nodes[node as usize].packed_xz == self.get_packed_xz(position.x, position.z)

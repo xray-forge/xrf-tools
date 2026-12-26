@@ -332,7 +332,7 @@ impl LtxProject {
 }
 
 impl LtxProject {
-  /// Whether the LTX file is a scheme file.
+  /// Returns whether the LTX file is a scheme file.
   pub fn is_ltx_scheme_path(path: &XrayLogicalPath) -> bool {
     let name: &str = path.file_name();
 

@@ -39,7 +39,7 @@ impl EditableSoundEnvironmentObject {
     Some(self.shape.get_bounds()?.transform(&self.object.transform.to_matrix()))
   }
 
-  /// Whether the export writes the volume: its environments differ and neither is empty.
+  /// Returns whether the export writes the volume: its environments differ and neither is empty.
   pub fn is_exported(&self) -> bool {
     self.inner != self.outer && !self.inner.is_empty() && !self.outer.is_empty()
   }

@@ -98,7 +98,7 @@ pub(crate) fn new_value_change_error(section: &str, key: &str, change: &str) -> 
   XrfError::invalid(format!("Value of '{key}' in section '{section}' {change}"))
 }
 
-/// Whether `value` reads back as itself from a field: it has no padding, line break, comment or open quote.
+/// Returns whether `value` reads back as itself from a field: it has no padding, line break, comment or open quote.
 pub fn is_value_kept(value: &str) -> bool {
   find_value_change(value, true).is_none()
 }

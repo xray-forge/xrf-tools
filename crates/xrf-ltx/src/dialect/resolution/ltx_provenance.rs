@@ -19,12 +19,12 @@ pub struct LtxProvenance {
 }
 
 impl LtxProvenance {
-  /// Whether nothing was recorded, as when the resolution was not asked for provenance.
+  /// Returns whether nothing was recorded, as when the resolution was not asked for provenance.
   pub fn is_empty(&self) -> bool {
     self.sections.is_empty()
   }
 
-  /// Whether the dialect ranks statements by load order, so every field is [`LtxFieldOrigin::Loaded`].
+  /// Returns whether the dialect ranks statements by load order, so every field is [`LtxFieldOrigin::Loaded`].
   pub fn is_ranked(&self) -> bool {
     self
       .sections

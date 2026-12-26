@@ -124,7 +124,8 @@ impl DetailModelBuilder {
     u16::try_from(index).map_err(|_| XrfError::invalid("A detail object holds more vertices than 16-bit indices reach"))
   }
 
-  /// Whether every component of position and coordinate is strictly within [`Self::SIMILAR`] (`EVertexIn::similar`).
+  /// Returns whether every component of position and coordinate is strictly within [`Self::SIMILAR`]
+  /// (`EVertexIn::similar`).
   fn is_similar(first: &DetailVertex, second: &DetailVertex) -> bool {
     let is_near = |a: f32, b: f32| (a - b).abs() < Self::SIMILAR;
     let (first_position, second_position): (&Vector3d, &Vector3d) = (&first.position, &second.position);

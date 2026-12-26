@@ -45,7 +45,7 @@ impl SkeletonMotionFlag {
     1 << (self as u32)
   }
 
-  /// Whether `flags` has this bit set.
+  /// Returns whether `flags` has this bit set.
   pub const fn is_set_in(self, flags: u32) -> bool {
     flags & self.mask() != 0
   }

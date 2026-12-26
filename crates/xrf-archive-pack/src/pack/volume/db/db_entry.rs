@@ -70,7 +70,7 @@ impl DbEntry {
     self.coded.as_deref().unwrap_or(&self.contents)
   }
 
-  /// Whether the engine expects an entry of this name compressed.
+  /// Returns whether the engine expects an entry of this name compressed.
   fn is_compressed_kind(name: &str) -> bool {
     XrayExtensionOf::of(name)
       .known()

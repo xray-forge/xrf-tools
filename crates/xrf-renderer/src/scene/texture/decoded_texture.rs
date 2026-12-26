@@ -32,7 +32,7 @@ impl DecodedTexture {
     u32::BITS - width.max(height).max(1).leading_zeros()
   }
 
-  /// Whether its sides and layers are within the device's limits for two dimensional textures.
+  /// Returns whether the texture's sides and layers are within the device's limits for two dimensional textures.
   pub(crate) fn is_within(&self, limits: &wgpu::Limits) -> bool {
     self.width <= limits.max_texture_dimension_2d
       && self.height <= limits.max_texture_dimension_2d
@@ -62,13 +62,13 @@ impl DecodedTexture {
     self
   }
 
-  /// Whether it is one flat image, neither a cube nor a volume.
+  /// Returns whether the texture is one flat image, neither a cube nor a volume.
   pub(crate) fn is_flat(&self) -> bool {
     !self.is_volume && self.layers == 1
   }
 
-  /// Whether any texel may hold blue, judged by block colour endpoints for compressed layouts and by texels for 8-bit
-  /// ones; any other layout counts as blue.
+  /// Returns whether any texel may hold blue, judged by block colour endpoints for compressed layouts and by texels for
+  /// 8-bit ones; any other layout counts as blue.
   pub(crate) fn has_blue(&self) -> bool {
     // Block size and colour endpoint offset; each endpoint is little-endian 5:6:5, blue lowest.
     let block = |size: usize, colors: usize| {

@@ -64,7 +64,7 @@ impl XrayRoots {
     installations
   }
 
-  /// Whether neither an asset nor a root is named.
+  /// Returns whether neither an asset nor a root is named.
   pub fn is_empty(&self) -> bool {
     self.asset.is_none() && self.roots.is_empty()
   }

@@ -120,7 +120,7 @@ impl LtxSourceLine {
     Self::is_field(&text, key, value).then(|| Self::new(text, Some(key)))
   }
 
-  /// Whether the parser reads `text` as the field `key` set to `value` and nothing else.
+  /// Returns whether the parser reads `text` as the field `key` set to `value` and nothing else.
   fn is_field(text: &str, key: &str, value: &str) -> bool {
     matches!(
       LtxParser::parse_line_in_section(text),

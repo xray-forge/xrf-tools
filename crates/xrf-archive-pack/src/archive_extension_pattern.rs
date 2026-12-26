@@ -5,7 +5,7 @@
 pub(crate) struct ArchiveExtensionPattern;
 
 impl ArchiveExtensionPattern {
-  /// Whether any of `patterns` matches the extension of `name`.
+  /// Returns whether any of `patterns` matches the extension of `name`.
   pub(crate) fn is_any_matched(name: &str, patterns: &[String]) -> bool {
     if patterns.is_empty() {
       return false;
@@ -23,7 +23,7 @@ impl ArchiveExtensionPattern {
     file.rfind('.').map_or("", |dot| &file[dot..])
   }
 
-  /// Whether `text` matches a `*` and `?` wildcard pattern without case, as `PatternMatch` decides.
+  /// Returns whether `text` matches a `*` and `?` wildcard pattern without case, as `PatternMatch` decides.
   pub(crate) fn matches(text: &str, pattern: &str) -> bool {
     let text: Vec<char> = text.to_ascii_lowercase().chars().collect();
     let pattern: Vec<char> = pattern.to_ascii_lowercase().chars().collect();

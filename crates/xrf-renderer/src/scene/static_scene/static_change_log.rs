@@ -21,8 +21,8 @@ impl StaticChangeLog {
     self.count
   }
 
-  /// Whether a change after the count `since` has a sphere that `touches` accepts. Always true when the log no longer
-  /// reaches back that far.
+  /// Returns whether a change after the count `since` has a sphere that `touches` accepts. Always true when the log no
+  /// longer reaches back that far.
   pub(crate) fn is_changed_since(&self, since: usize, touches: impl Fn(Vec4) -> bool) -> bool {
     if since >= self.count {
       return false;

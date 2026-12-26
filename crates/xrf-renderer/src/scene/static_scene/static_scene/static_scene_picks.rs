@@ -64,7 +64,7 @@ impl StaticScene {
     self.objects.find_at(place).map(|object| object.object)
   }
 
-  /// Whether a spawned object is in the scene.
+  /// Returns whether a spawned object is in the scene.
   #[cfg(test)]
   pub(crate) fn has_object(&self, object: u32) -> bool {
     self.objects.contains(object)

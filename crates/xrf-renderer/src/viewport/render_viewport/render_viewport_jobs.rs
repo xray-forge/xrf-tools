@@ -86,13 +86,13 @@ impl RenderViewport {
       .get_held_time()
   }
 
-  /// Returns whether it captures a level map or an object.
+  /// Returns whether the viewport captures a level map or an object.
   pub(crate) fn is_capturing(&self) -> bool {
     self.get_capture().is_some()
   }
 
-  /// Returns whether its own picture is drawn this frame, as a screenshot needs; `false` while a sequence waits for
-  /// readbacks.
+  /// Returns whether the viewport's own picture is drawn this frame, as a screenshot needs; `false` while a sequence
+  /// waits for readbacks.
   pub(crate) fn is_drawing_own_picture(&self) -> bool {
     self.get_sequence().is_none_or(SequenceJob::is_drawing)
   }

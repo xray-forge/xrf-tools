@@ -115,7 +115,7 @@ impl ArchivePatchWorld {
     &self.search
   }
 
-  /// Whether `path` is the root of this side or lies inside it.
+  /// Returns whether `path` is the root of this side or lies inside it.
   pub(crate) fn contains(&self, path: &Path) -> bool {
     is_inside_directory(path, &self.root)
   }

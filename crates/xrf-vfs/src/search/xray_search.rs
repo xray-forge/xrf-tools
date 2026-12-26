@@ -114,7 +114,7 @@ impl XraySearch {
     }
   }
 
-  /// Whether no search path selects a mounted source.
+  /// Returns whether no search path selects a mounted source.
   pub fn is_empty(&self) -> bool {
     !self.search_paths.iter().any(|search_path| self.has_mounts(search_path))
   }
@@ -177,7 +177,7 @@ impl XraySearch {
     containers
   }
 
-  /// Whether `file`, existing or not, is below the root of a writable loose source this search reaches, so
+  /// Returns whether `file`, existing or not, is below the root of a writable loose source this search reaches, so
   /// [`XrayTransaction::with_file_write`](crate::XrayTransaction::with_file_write) can write it.
   pub fn holds_file(&self, file: &Path) -> bool {
     let scopes: Vec<XrayLookupScope> = self

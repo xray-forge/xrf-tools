@@ -369,24 +369,25 @@ impl LevelScene {
     self.load.describe(id, &self.texture_slots, textures)
   }
 
-  /// Whether everything the level opens with is resident.
+  /// Returns whether everything the level opens with is resident.
   pub(crate) fn is_ready(&self, textures: &TextureCache) -> bool {
     self.load.is_ready(self.list_texture_slots(), textures)
   }
 
-  /// Whether the level has not been ready once yet, within the time limit of `LevelLoad::is_opening`. Later requests,
-  /// such as a spawned model's textures, do not count as opening.
+  /// Returns whether the level has not been ready once yet, within the time limit of `LevelLoad::is_opening`. Later
+  /// requests, such as a spawned model's textures, do not count as opening.
   pub(crate) fn is_opening(&self) -> bool {
     self.load.is_opening()
   }
 
-  /// Whether the driving viewport's host covers the picture (`RenderSceneFrame::is_covered`), so nothing drawn is seen.
+  /// Returns whether the driving viewport's host covers the picture (`RenderSceneFrame::is_covered`), so nothing drawn
+  /// is seen.
   pub(crate) fn is_covered(&self) -> bool {
     self.is_covered
   }
 
-  /// Whether the scene loads at the loading pace: while it opens for a driving viewport, or while its host covers the
-  /// picture.
+  /// Returns whether the scene loads at the loading pace: while it opens for a driving viewport, or while its host
+  /// covers the picture.
   ///
   /// Sectors then get the render thread's loading slice, and the frame gets `TimeSliceBudget::LOADING`. A level opening
   /// without a driving viewport loads at the pace of play.
@@ -394,7 +395,7 @@ impl LevelScene {
     self.is_covered || (self.is_opening() && self.driver.is_some())
   }
 
-  /// Whether the scene's views are not drawn, because it is opening under its host's cover.
+  /// Returns whether the scene's views are not drawn, because it is opening under its host's cover.
   ///
   /// Once ready, the views draw again under the cover, which warms them before the host lifts it.
   pub(crate) fn is_drawing_skipped(&self) -> bool {

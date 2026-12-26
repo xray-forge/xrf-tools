@@ -90,7 +90,7 @@ impl ArchivePackNameTable {
     })
   }
 
-  /// Whether two origins are the same file.
+  /// Returns whether two origins are the same file.
   fn is_same_file(left: &ArchivePackOrigin, right: &ArchivePackOrigin) -> bool {
     match (left, right) {
       (ArchivePackOrigin::Host(left), ArchivePackOrigin::Host(right)) => {

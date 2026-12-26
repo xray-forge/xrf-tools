@@ -181,7 +181,7 @@ impl SpawnLevelEntities {
     object.set_built_fields(&fields);
   }
 
-  /// Whether the object is the actor, `CSE_ALifeCreatureActor`.
+  /// Returns whether the object is the actor, `CSE_ALifeCreatureActor`.
   pub(crate) fn is_actor(object: &AlifeObject) -> bool {
     matches!(
       object.inherited,

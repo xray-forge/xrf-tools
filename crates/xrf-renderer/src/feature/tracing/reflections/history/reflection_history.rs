@@ -99,7 +99,7 @@ impl ReflectionHistory {
     }
   }
 
-  /// Whether it fits `trace` over a frame of `frame_size`, in size and in being denoised.
+  /// Returns whether the history fits `trace` over a frame of `frame_size`, in size and in being denoised.
   pub(crate) fn is_sized(&self, trace: ReflectionTrace, frame_size: (u32, u32)) -> bool {
     self.size == Self::get_traced_size(trace, frame_size)
       && self.frame_size == frame_size
@@ -113,7 +113,7 @@ impl ReflectionHistory {
     (width.div_ceil(ratio), height.div_ceil(ratio))
   }
 
-  /// Whether the denoiser has the last frame to read.
+  /// Returns whether the denoiser has the last frame to read.
   pub(crate) fn has_history(&self) -> bool {
     self.frames.as_ref().is_some_and(History::is_valid)
   }

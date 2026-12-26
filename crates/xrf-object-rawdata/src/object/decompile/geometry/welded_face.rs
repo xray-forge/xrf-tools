@@ -21,7 +21,7 @@ impl WeldedFace {
       .map(|index| &self.corners[index])
   }
 
-  /// Whether `other` is this face mirrored, as `PrepareMESH` writes a two-sided copy.
+  /// Returns whether `other` is this face mirrored, as `PrepareMESH` writes a two-sided copy.
   ///
   /// It stands on the same points wound the other way, with each normal turned around and the texture in the same
   /// place. A back mapped otherwise stays a face of its own, since folding would lose its mapping.

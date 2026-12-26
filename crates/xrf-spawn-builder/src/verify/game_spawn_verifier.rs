@@ -169,7 +169,8 @@ impl GameSpawnVerifier {
       .all(|(first, second)| Self::is_one(first, second))
   }
 
-  /// Whether two numbers are equal up to rounding. An unmeasured distance is a NaN, equal only to the same bits.
+  /// Returns whether two numbers are equal up to rounding. An unmeasured distance is a NaN, equal only to the same
+  /// bits.
   fn is_one(first: f32, second: f32) -> bool {
     first.to_bits() == second.to_bits() || (f64::from(first) - f64::from(second)).abs() <= Self::TOLERANCE
   }

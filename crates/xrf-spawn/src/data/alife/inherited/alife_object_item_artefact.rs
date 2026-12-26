@@ -17,8 +17,8 @@ pub struct AlifeObjectItemArtefact {
 }
 
 impl AlifeObjectItemArtefact {
-  /// Whether an artefact of `section` stays hidden until a detector reveals it: `can_be_controlled` with an `af_rank`
-  /// other than 0.
+  /// Returns whether an artefact of `section` stays hidden until a detector reveals it: `can_be_controlled` with an
+  /// `af_rank` other than 0.
   ///
   /// The engine hides its model, particles and light on the first update, and a detector shows it for 5 seconds
   /// (`SArtefactDetectorsSupport::UpdateOnFrame`).

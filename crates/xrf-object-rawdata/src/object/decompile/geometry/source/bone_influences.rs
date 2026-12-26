@@ -91,7 +91,7 @@ impl BoneInfluences {
     })
   }
 
-  /// Whether `other` follows the same bones with the same weights, within the rounding of two link layouts.
+  /// Returns whether `other` follows the same bones with the same weights, within the rounding of two link layouts.
   pub(crate) fn is_alike(&self, other: &Self) -> bool {
     self.count == other.count
       && self

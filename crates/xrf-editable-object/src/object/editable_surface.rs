@@ -40,7 +40,7 @@ impl EditableSurface {
   const FVF_TEXTURE_COUNT_MASK: u32 = 0xF00;
   const FVF_TEXTURE_COUNT_SHIFT: u32 = 8;
 
-  /// Whether both sides are drawn.
+  /// Returns whether both sides are drawn.
   pub const fn is_two_sided(&self) -> bool {
     self.flags & Self::TWO_SIDED_FLAG != 0
   }

@@ -16,7 +16,7 @@ impl LightShadowSet {
     self.faces.iter().all(|face| face.drawn.is_some())
   }
 
-  /// Returns whether its faces got smaller squares than asked because the atlas was full.
+  /// Returns whether the light's faces got smaller squares than asked because the atlas was full.
   pub(crate) fn is_shrunk(&self) -> bool {
     self.faces.first().is_some_and(|face| face.tile.size < self.size)
   }

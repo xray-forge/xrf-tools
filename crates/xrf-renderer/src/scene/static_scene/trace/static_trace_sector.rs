@@ -10,7 +10,7 @@ pub(crate) struct StaticTraceSector<'s> {
 }
 
 impl StaticTraceSector<'_> {
-  /// Whether it has no traced geometry.
+  /// Returns whether the sector has no traced geometry.
   pub(crate) fn is_empty(&self) -> bool {
     self.sections.is_empty() && self.groups.is_empty()
   }

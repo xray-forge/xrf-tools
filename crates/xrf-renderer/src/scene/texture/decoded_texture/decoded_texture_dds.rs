@@ -249,7 +249,7 @@ impl DecodedTexture {
     })
   }
 
-  /// Whether a file's largest level is whole blocks of a format, as the GPU requires.
+  /// Returns whether a file's largest level is whole blocks of a format, as the GPU requires.
   fn is_whole_blocks(metadata: &DdsMetadata, format: wgpu::TextureFormat) -> bool {
     let (block_width, block_height) = format.block_dimensions();
 

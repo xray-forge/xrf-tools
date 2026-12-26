@@ -10,7 +10,7 @@ impl<'l> ArchivePackEmitter<'l> {
     Self { listener }
   }
 
-  /// Whether the run has a listener, so that work needed only for an event can be skipped.
+  /// Returns whether the run has a listener, so that work needed only for an event can be skipped.
   pub(crate) const fn is_listening(&self) -> bool {
     self.listener.is_some()
   }

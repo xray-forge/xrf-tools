@@ -26,7 +26,7 @@ impl LevelLoadBlocker {
     }
   }
 
-  /// Whether `other` is the same kind of blocker, whatever its count.
+  /// Returns whether `other` is the same kind of blocker, whatever its count.
   pub(crate) fn is_like(&self, other: &Self) -> bool {
     match (self, other) {
       (Self::Part(part), Self::Part(other)) => part == other,

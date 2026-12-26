@@ -36,12 +36,12 @@ impl StaticClass {
     }
   }
 
-  /// Whether it is drawn over the lit frame, in the cull's order or the view's sorted one.
+  /// Returns whether the class is drawn over the lit frame, in the cull's order or the view's sorted one.
   pub(crate) const fn is_translucent(self) -> bool {
     matches!(self, Self::Translucent | Self::Sorted)
   }
 
-  /// Whether it is drawn into the G-buffer and casts shadows.
+  /// Returns whether the class is drawn into the G-buffer and casts shadows.
   pub(crate) const fn is_deferred(self) -> bool {
     matches!(self, Self::Opaque | Self::CutOut)
   }

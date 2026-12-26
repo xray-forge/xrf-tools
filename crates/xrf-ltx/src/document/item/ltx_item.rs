@@ -23,7 +23,7 @@ impl<S: AsRef<str>> LtxItem<S> {
     }
   }
 
-  /// Whether this statement carries a DLTX operation prefix, which standard resolution refuses.
+  /// Returns whether this statement carries a DLTX operation prefix, which standard resolution refuses.
   pub fn is_patch_operation(&self) -> bool {
     match &self.kind {
       LtxItemKind::Section { operation, .. } => operation.is_patch(),

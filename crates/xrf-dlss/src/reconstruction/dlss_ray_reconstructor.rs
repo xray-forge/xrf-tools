@@ -21,7 +21,7 @@ pub struct DlssRayReconstructor {
 }
 
 impl DlssRayReconstructor {
-  /// Returns whether it was created for `settings`; otherwise the view needs a new one.
+  /// Returns whether the reconstructor was created for `settings`; otherwise the view needs a new one.
   pub fn is_fitting(&self, settings: DlssRaySettings) -> bool {
     self.settings == settings
   }

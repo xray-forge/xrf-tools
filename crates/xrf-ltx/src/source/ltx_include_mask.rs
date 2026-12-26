@@ -4,12 +4,12 @@ use crate::syntax::LTX_SYMBOL_INCLUDE_WILDCARD;
 pub struct LtxIncludeMask;
 
 impl LtxIncludeMask {
-  /// Whether a statement is a mask over a directory rather than one file's name.
+  /// Returns whether a statement is a mask over a directory rather than one file's name.
   pub fn is_mask(statement: &str) -> bool {
     statement.contains(LTX_SYMBOL_INCLUDE_WILDCARD)
   }
 
-  /// Whether a file name matches a `*` mask, both as encoded bytes.
+  /// Returns whether a file name matches a `*` mask, both as encoded bytes.
   ///
   /// Bytes, because a Unix file name need not be valid Unicode and the engine would still load the file. Encoded names
   /// are self-synchronizing supersets of UTF-8, so a match never starts inside a multi-byte sequence.

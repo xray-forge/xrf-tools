@@ -497,7 +497,7 @@ impl LevelParticles {
     report
   }
 
-  /// Whether engine-space bounds are inside a renderer-space frustum.
+  /// Returns whether engine-space bounds are inside a renderer-space frustum.
   fn is_in_view(frustum: &CameraFrustum, bounds: ParticleBounds) -> bool {
     let (center, radius) = bounds.get_sphere();
 

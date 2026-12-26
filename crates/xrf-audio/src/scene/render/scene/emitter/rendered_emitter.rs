@@ -69,8 +69,8 @@ impl RenderedEmitter {
   /// Advances the emitter to the tick's time, requesting its sound from `bank` and recording an unplayable one in
   /// `findings`.
   ///
-  /// Returns whether it is a candidate for a target. One that starts within the horizon is, so its voice waits in the
-  /// mixer.
+  /// Returns whether the emitter is a candidate for a target. One that starts within the horizon is, so its voice waits
+  /// in the mixer.
   pub(crate) fn simulate(
     &mut self,
     listener: &AudioListener,

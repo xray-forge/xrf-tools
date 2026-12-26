@@ -10,7 +10,7 @@ impl<'l> ArchivePatchEmitter<'l> {
     Self { listener }
   }
 
-  /// Whether the run has a listener.
+  /// Returns whether the run has a listener.
   pub(crate) const fn is_listening(&self) -> bool {
     self.listener.is_some()
   }

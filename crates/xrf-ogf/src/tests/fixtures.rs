@@ -83,7 +83,7 @@ pub(crate) fn well_formed() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// The zombied face shape: a fifth reference split across the declared end of chunk 24.
+/// Builds the zombied face shape: a fifth reference split across the declared end of chunk 24.
 pub(crate) fn split_motion_ref() -> XrfResult<Vec<u8>> {
   let mut full: Vec<u8> = SPLIT_REF.as_bytes().to_vec();
 
@@ -101,7 +101,7 @@ pub(crate) fn split_motion_ref() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// The `wpn_m1891` shape: a complete visual followed by two stray bytes.
+/// Builds the `wpn_m1891` shape: a complete visual followed by two stray bytes.
 pub(crate) fn trailing_fragment() -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = well_formed()?;
 
@@ -110,7 +110,7 @@ pub(crate) fn trailing_fragment() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// A chunk declaring far more than the file holds.
+/// Builds a chunk declaring far more than the file holds.
 pub(crate) fn truncated_chunk() -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = header_bytes()?;
 
@@ -119,7 +119,7 @@ pub(crate) fn truncated_chunk() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// Trailing bytes headed as a user data chunk, which the engine opens, cut short.
+/// Builds trailing bytes headed as a user data chunk, which the engine opens, cut short.
 pub(crate) fn unexplained_residue() -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = well_formed()?;
 
@@ -140,7 +140,8 @@ pub(crate) fn appended_text() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// The `wpn_gp100` shape: a last LODs chunk declaring 4,343 bytes, of which the file holds one line and its line end.
+/// Builds the `wpn_gp100` shape: a last LODs chunk declaring 4,343 bytes, of which the file holds one line and its line
+/// end.
 pub(crate) fn overstated_lods() -> XrfResult<(Vec<u8>, Vec<u8>)> {
   let line: &[u8] = b"dynamics\\weapons\\wpn_gp100\\wpn_gp100_lod\r\n";
   let mut overstated: Vec<u8> = header_bytes()?;
@@ -154,13 +155,13 @@ pub(crate) fn overstated_lods() -> XrfResult<(Vec<u8>, Vec<u8>)> {
 
 pub(crate) const COUNTED_REF: &str = "gwr\\food\\conserva\\conserva_hud_animation";
 
-/// The `conserva_hud` shape: the declared size cuts a reference inside the count.
+/// Builds the `conserva_hud` shape: the declared size cuts a reference inside the count.
 pub(crate) fn split_counted_ref() -> XrfResult<Vec<u8>> {
   spilled_refs(&[COUNTED_REF], kinematics_payload(&[COUNTED_REF]).len() - 14)
 }
 
-/// The `wpn_hand` shape: counted references run past the declared size, with `declared` bytes of the payload inside the
-/// chunk.
+/// Builds the `wpn_hand` shape: counted references run past the declared size, with `declared` bytes of the payload
+/// inside the chunk.
 pub(crate) fn spilled_refs(refs: &[&str], declared: usize) -> XrfResult<Vec<u8>> {
   let payload: Vec<u8> = kinematics_payload(refs);
   let mut bytes: Vec<u8> = header_bytes()?;
@@ -179,7 +180,8 @@ pub(crate) fn with_refs(refs: &[&str]) -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// A last legacy motion refs chunk whose size is four bytes larger than the file holds, as some mod weapon HUDs ship.
+/// Builds a last legacy motion refs chunk whose size is four bytes larger than the file holds, as some mod weapon HUDs
+/// ship.
 pub(crate) fn overstated_last_chunk() -> XrfResult<(Vec<u8>, Vec<u8>)> {
   let payload: &[u8] = b"anomaly_weapons\\hud_animation\\wpn_axe_hud_animation\0";
   let mut overstated: Vec<u8> = header_bytes()?;
@@ -195,8 +197,8 @@ pub(crate) fn overstated_last_chunk() -> XrfResult<(Vec<u8>, Vec<u8>)> {
   Ok((overstated, exact))
 }
 
-/// A header chunk id with the compression mark, which some mods add as protection. The engine reads the header with
-/// `r_chunk_safe`, which ignores the mark.
+/// Builds a header chunk id with the compression mark, which some mods add as protection. The engine reads the header
+/// with `r_chunk_safe`, which ignores the mark.
 pub(crate) fn marked_header() -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = well_formed()?;
 
@@ -205,7 +207,7 @@ pub(crate) fn marked_header() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// A user data chunk with the compression mark, which the engine would decompress.
+/// Builds a user data chunk with the compression mark, which the engine would decompress.
 pub(crate) fn marked_opened_chunk() -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = well_formed()?;
 
@@ -214,7 +216,7 @@ pub(crate) fn marked_opened_chunk() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// Both motion refs chunks: the current one (24) first, then the legacy one (19).
+/// Builds both motion refs chunks: the current one (24) first, then the legacy one (19).
 pub(crate) fn with_both_refs(refs: &[&str], legacy: &str) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = with_refs(refs)?;
   let mut payload: Vec<u8> = legacy.as_bytes().to_vec();

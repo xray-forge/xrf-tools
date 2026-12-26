@@ -42,7 +42,7 @@ impl LtxFieldOrigin {
     }
   }
 
-  /// Whether the field was inherited.
+  /// Returns whether the field was inherited.
   pub fn is_inherited(&self) -> bool {
     matches!(self, Self::Inherited { .. })
   }

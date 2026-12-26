@@ -189,7 +189,7 @@ mod tests {
 
   use super::ParticleNoise;
 
-  /// The engine's scalar `noise3`, as the reference.
+  /// Returns the engine's scalar `noise3`, as the reference.
   fn sample_plainly(noise: &ParticleNoise, point: Vec3) -> f32 {
     let shifted: Vec3 = point + Vec3::splat(10_000.0);
     let cell: [i32; 3] = shifted.to_array().map(|at| at as i32);

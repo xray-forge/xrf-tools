@@ -38,7 +38,7 @@ impl XrayShadowingEntry {
     self.entry.size
   }
 
-  /// Whether the winner hides at least one other copy.
+  /// Returns whether the winner hides at least one other copy.
   pub fn is_shadowing(&self) -> bool {
     !self.shadowed.is_empty()
   }

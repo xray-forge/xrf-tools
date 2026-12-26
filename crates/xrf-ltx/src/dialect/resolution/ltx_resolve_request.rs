@@ -18,7 +18,7 @@ impl LtxResolveRequest {
     }
   }
 
-  /// Whether field origins are requested.
+  /// Returns whether field origins are requested.
   pub fn is_with_provenance(self) -> bool {
     self.is_with_provenance
   }

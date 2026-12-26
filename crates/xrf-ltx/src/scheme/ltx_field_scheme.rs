@@ -140,7 +140,7 @@ impl LtxFieldScheme {
 }
 
 impl LtxFieldScheme {
-  /// Whether the field names a section.
+  /// Returns whether the field names a section.
   pub fn is_section(&self) -> bool {
     matches!(self.data_type, LtxFieldDataType::TypeSection(_))
   }

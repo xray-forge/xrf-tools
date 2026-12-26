@@ -70,7 +70,8 @@ impl ObjectProvenance {
     ProvenanceSidecar::get_path(object)
   }
 
-  /// Whether `path`, an object or its sidecar, was written by a decompile, with a sidecar that reads as a provenance.
+  /// Returns whether `path`, an object or its sidecar, was written by a decompile, with a sidecar that reads as a
+  /// provenance.
   pub fn is_decompiled(path: &Path) -> bool {
     let object: PathBuf = ProvenanceSidecar::get_described(path).unwrap_or_else(|| path.to_path_buf());
 

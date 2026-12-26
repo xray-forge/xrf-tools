@@ -265,7 +265,7 @@ impl XrayAssetCache {
     }
   }
 
-  /// Whether the budget has made the store drop or refuse a value.
+  /// Returns whether the budget has made the store drop or refuse a value.
   #[cfg(test)]
   pub(crate) fn has_been_full(&self) -> bool {
     self.has_been_full.load(Ordering::Relaxed)

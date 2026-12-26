@@ -54,7 +54,7 @@ impl SpawnRestrictorShape {
     }
   }
 
-  /// Whether a sphere of radius `EPS_L` at the position touches the shape (`inside(position, EPS_L)`).
+  /// Returns whether a sphere of radius `EPS_L` at the position touches the shape (`inside(position, EPS_L)`).
   pub(crate) fn contains(&self, position: Vec3) -> bool {
     match self {
       Self::Sphere { centre, radius } => {

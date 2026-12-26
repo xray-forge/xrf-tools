@@ -22,7 +22,7 @@ pub(crate) enum ShadowCasters {
 }
 
 impl ShadowCasters {
-  /// Returns whether it draws the casters of a batch.
+  /// Returns whether the selection draws the casters of a batch.
   pub(crate) fn has(self, batch: StaticBatch) -> bool {
     let is_tree: bool = batch.layout == StaticLayout::Tree;
     let is_foliage: bool = batch.material_type == StaticMaterialType::Foliage;

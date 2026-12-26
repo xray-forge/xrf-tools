@@ -136,7 +136,7 @@ impl XrayEncoding {
     self.0.encode(text).0.into_owned()
   }
 
-  /// Whether the encoding holds every character of `text`.
+  /// Returns whether the encoding holds every character of `text`.
   pub fn can_encode(self, text: &str) -> bool {
     !self.0.encode(text).2
   }

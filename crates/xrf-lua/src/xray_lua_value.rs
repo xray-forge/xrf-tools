@@ -182,7 +182,7 @@ impl XrayLuaValue {
     u32::from_str_radix(std::str::from_utf8(digits).ok()?, 16).ok()
   }
 
-  /// Whether a byte is whitespace to `lj_char_isspace`: a space, tab, line break, vertical tab or form feed.
+  /// Returns whether a byte is whitespace to `lj_char_isspace`: a space, tab, line break, vertical tab or form feed.
   const fn is_space(byte: u8) -> bool {
     matches!(byte, b' ' | b'\t' | b'\n' | 0x0B | 0x0C | b'\r')
   }
@@ -203,7 +203,7 @@ impl XrayLuaValue {
     }
   }
 
-  /// Whether this argument is the literal `true`.
+  /// Returns whether this argument is the literal `true`.
   pub fn is_true(&self) -> bool {
     matches!(self, Self::Boolean(true))
   }

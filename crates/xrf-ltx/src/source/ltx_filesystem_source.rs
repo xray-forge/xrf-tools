@@ -107,7 +107,7 @@ impl LtxFilesystemSource {
     Ok(resolved)
   }
 
-  /// Whether an absent `.ltx` has a `.ts` counterpart, meaning the config is generated and not built yet.
+  /// Returns whether an absent `.ltx` has a `.ts` counterpart, meaning the config is generated and not built yet.
   fn is_raw_ts_variant_existing(path: &Path) -> bool {
     XrayExtension::Ltx.matches_path(path) && path.with_extension(XrayExtension::Ts.as_str()).exists()
   }

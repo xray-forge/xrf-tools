@@ -21,7 +21,7 @@ pub struct DlssUpscaler {
 }
 
 impl DlssUpscaler {
-  /// Returns whether it was created for `settings`; otherwise the view needs a new one.
+  /// Returns whether the upscaler was created for `settings`; otherwise the view needs a new one.
   pub fn is_fitting(&self, settings: DlssUpscalerSettings) -> bool {
     self.settings == settings
   }

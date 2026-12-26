@@ -200,7 +200,7 @@ impl AlifeClass {
     }
   }
 
-  /// Whether the class is an inventory item (`CSE_ALifeInventoryItem`), which an owner can hold.
+  /// Returns whether the class is an inventory item (`CSE_ALifeInventoryItem`), which an owner can hold.
   pub fn is_inventory_item(&self) -> bool {
     matches!(
       self,
@@ -223,8 +223,8 @@ impl AlifeClass {
     )
   }
 
-  /// Whether the class is a creature (`CSE_ALifeCreatureAbstract`), which has health: the actor, stalkers, monsters,
-  /// crows and phantoms. Matches `AlifeObjectInherited::get_creature`.
+  /// Returns whether the class is a creature (`CSE_ALifeCreatureAbstract`), which has health: the actor, stalkers,
+  /// monsters, crows and phantoms. Matches `AlifeObjectInherited::get_creature`.
   pub fn is_creature(&self) -> bool {
     matches!(
       self,
@@ -239,7 +239,7 @@ impl AlifeClass {
     )
   }
 
-  /// Whether the class is a weapon (`CSE_ALifeItemWeapon`), which has a magazine.
+  /// Returns whether the class is a weapon (`CSE_ALifeItemWeapon`), which has a magazine.
   pub fn is_weapon(&self) -> bool {
     matches!(
       self,

@@ -20,8 +20,8 @@ pub struct AlifeObjectCustomZone {
 }
 
 impl AlifeObjectCustomZone {
-  /// Whether custom data turns on `always_fast` in its `[fast_mode]` section, so the zone never switches to slow
-  /// updates however far the actor is (`CCustomZone::net_Spawn`).
+  /// Returns whether custom data turns on `always_fast` in its `[fast_mode]` section, so the zone never switches to
+  /// slow updates however far the actor is (`CCustomZone::net_Spawn`).
   pub fn is_always_fast(&self) -> bool {
     let custom_data: &str = &self.base.base.custom_data;
 

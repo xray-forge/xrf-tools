@@ -44,7 +44,7 @@ impl SpawnPacketHeader {
   /// `parent_id` of an object without a parent, `0xffff`.
   pub const NO_PARENT_ID: u16 = u16::MAX;
 
-  /// Whether another object, such as an inventory or a box, holds this one.
+  /// Returns whether another object, such as an inventory or a box, holds this one.
   pub const fn has_parent(&self) -> bool {
     self.parent_id != Self::NO_PARENT_ID
   }

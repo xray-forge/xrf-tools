@@ -219,7 +219,7 @@ impl ViewTlasFeature {
     });
   }
 
-  /// Whether this frame's graph builds the top level.
+  /// Returns whether this frame's graph builds the top level.
   #[cfg(test)]
   pub(crate) fn is_build_due(&self) -> bool {
     self.trace.as_ref().is_some_and(|trace| !trace.is_built)

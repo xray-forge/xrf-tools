@@ -87,7 +87,7 @@ impl XrayMount {
     self.source.get_kind()
   }
 
-  /// Whether a commit may write, create and delete files in this mount.
+  /// Returns whether a commit may write, create and delete files in this mount.
   pub fn is_writable(&self) -> bool {
     self.source.is_writable()
   }

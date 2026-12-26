@@ -20,7 +20,7 @@ impl<'a> LevelBuildTextures<'a> {
     Self { source, held }
   }
 
-  /// Whether there is any texture to read, held or named.
+  /// Returns whether there is any texture to read, held or named.
   pub(crate) fn is_available(&self) -> bool {
     self.source.is_some() || !self.held.is_empty()
   }

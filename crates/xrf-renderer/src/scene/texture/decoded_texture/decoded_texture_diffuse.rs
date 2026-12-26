@@ -103,7 +103,7 @@ impl DecodedTexture {
       .map(Some)
   }
 
-  /// Whether a texel of this alpha keeps its own colour.
+  /// Returns whether a texel of this alpha keeps its own colour.
   fn is_covered(alpha: u8) -> bool {
     f32::from(alpha) / 255.0 >= LEAST_COVERAGE
   }

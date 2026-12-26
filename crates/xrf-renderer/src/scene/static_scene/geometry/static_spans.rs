@@ -23,7 +23,7 @@ impl StaticSpans {
     span.map_or(0, Span::get_offset)
   }
 
-  /// Whether a range holds the buffer's element at `index`.
+  /// Returns whether a range holds the buffer's element at `index`.
   pub(crate) fn contains(span: Option<&Span>, index: u32) -> bool {
     span.is_some_and(|span| (span.get_offset()..span.get_offset() + span.get_count()).contains(&index))
   }

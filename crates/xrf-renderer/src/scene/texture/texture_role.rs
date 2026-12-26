@@ -85,7 +85,7 @@ impl TextureRole {
     }
   }
 
-  /// Whether it is a diffuse, as shipped or rebuilt, so a checker replaces it when missing.
+  /// Returns whether the role is a diffuse, as shipped or rebuilt, so a checker replaces the texture when missing.
   pub(crate) const fn is_diffuse(self) -> bool {
     matches!(self, Self::Base | Self::CutOutBase | Self::BlendedBase)
   }

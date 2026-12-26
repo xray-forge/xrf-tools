@@ -23,7 +23,7 @@ pub struct ObjectCompileRequest {
 }
 
 impl ObjectCompileRequest {
-  /// Whether the destination is a detail model, whose flags and scale range come from the sidecar.
+  /// Returns whether the destination is a detail model, whose flags and scale range come from the sidecar.
   pub fn is_detail(&self) -> bool {
     XrayExtension::Dm.matches_path(&self.destination)
   }

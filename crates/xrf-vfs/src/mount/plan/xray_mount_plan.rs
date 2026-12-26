@@ -261,7 +261,7 @@ impl XrayMountPlan {
     }
   }
 
-  /// Whether the plan contains no mounts.
+  /// Returns whether the plan contains no mounts.
   #[cfg(test)]
   pub(crate) fn is_empty(&self) -> bool {
     self.mounts.is_empty()
@@ -272,7 +272,7 @@ impl XrayMountPlan {
     self.mounts.len()
   }
 
-  /// Whether a directory holds archive volumes directly.
+  /// Returns whether a directory holds archive volumes directly.
   pub(crate) fn holds_volumes(path: &Path) -> bool {
     matches!(Self::scan_volumes(path), VolumeScan::Present)
   }
@@ -295,19 +295,19 @@ impl XrayMountPlan {
     }
   }
 
-  /// Whether a path is an archive volume file, by its extension.
+  /// Returns whether a path is an archive volume file, by its extension.
   pub(crate) fn is_volume(path: &Path) -> bool {
     path.is_file() && ArchiveDescriptor::is_volume_path(path)
   }
 
-  /// Whether a declared directory is the gamedata root itself.
+  /// Returns whether a declared directory is the gamedata root itself.
   fn is_gamedata_root(fsgame: &FsgameFile, path: &Path) -> bool {
     fsgame
       .resolve(FsgameFile::DATA_ALIAS)
       .is_some_and(|gamedata| gamedata == path)
   }
 
-  /// Whether a declared directory is the gamedata root or lies below it.
+  /// Returns whether a declared directory is the gamedata root or lies below it.
   fn is_inside_gamedata(fsgame: &FsgameFile, path: &Path) -> bool {
     fsgame
       .resolve(FsgameFile::DATA_ALIAS)

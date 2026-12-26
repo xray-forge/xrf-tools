@@ -85,7 +85,7 @@ impl XrayCachePolicy {
     self.warns_when_full
   }
 
-  /// Whether this policy retains nothing.
+  /// Returns whether this policy retains nothing.
   pub fn is_empty(&self) -> bool {
     self.kinds.is_empty()
   }

@@ -52,12 +52,12 @@ impl ParticleBlend {
     self as usize
   }
 
-  /// Whether the source is a factor that multiplies the scene, so it must not be converted into light.
+  /// Returns whether the source is a factor that multiplies the scene, so it must not be converted into light.
   pub(crate) fn is_multiplied(self) -> bool {
     matches!(self, Self::Multiply | Self::MultiplyDoubled)
   }
 
-  /// Whether the source covers the scene, so it is lit; an added or multiplied one is not.
+  /// Returns whether the source covers the scene, so it is lit; an added or multiplied one is not.
   pub(crate) fn is_covering(self) -> bool {
     matches!(self, Self::Opaque | Self::CutOut | Self::Blend)
   }

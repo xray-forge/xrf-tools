@@ -73,12 +73,12 @@ impl LtxFieldDataType {
     })
   }
 
-  /// Whether the declared type is an array.
+  /// Returns whether the declared type is an array.
   pub fn is_field_data_array(data: &str) -> bool {
     data.ends_with(LTX_SYMBOL_ARRAY)
   }
 
-  /// Whether the declared type is optional.
+  /// Returns whether the declared type is optional.
   pub fn is_field_data_optional(data: &str) -> bool {
     data.starts_with(LTX_SYMBOL_OPTIONAL)
   }

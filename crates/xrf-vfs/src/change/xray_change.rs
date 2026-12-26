@@ -60,7 +60,7 @@ impl XrayChange {
     self.kind
   }
 
-  /// Whether the change created or deleted a path, rather than only replacing its bytes.
+  /// Returns whether the change created or deleted a path, rather than only replacing its bytes.
   pub fn is_structural(&self) -> bool {
     self.kind != XrayChangeKind::Modified
   }

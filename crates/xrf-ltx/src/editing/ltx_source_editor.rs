@@ -106,7 +106,7 @@ impl LtxSourceEditor {
     text
   }
 
-  /// Whether the edited text equals `text`, compared without building it.
+  /// Returns whether the edited text equals `text`, compared without building it.
   pub fn is_text(&self, text: &str) -> bool {
     self
       .sections
@@ -116,12 +116,12 @@ impl LtxSourceEditor {
       .is_some_and(str::is_empty)
   }
 
-  /// Whether the file itself declares `section`.
+  /// Returns whether the file itself declares `section`.
   pub fn has_section(&self, section: &str) -> bool {
     self.positions.contains_key(&*fold_section_name(section))
   }
 
-  /// Whether the file declares `section` with parents, from which a removed field may still inherit a value.
+  /// Returns whether the file declares `section` with parents, from which a removed field may still inherit a value.
   pub fn is_inheriting(&self, section: &str) -> bool {
     self
       .positions

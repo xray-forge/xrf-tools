@@ -131,7 +131,8 @@ impl StaticSurfaces {
     row
   }
 
-  /// Whether any distorting surface's map, in sight or not, has blue or is not loaded (`TextureCache::is_blue_free`).
+  /// Returns whether any distorting surface's map, in sight or not, has blue or is not loaded
+  /// (`TextureCache::is_blue_free`).
   pub(crate) fn is_distortion_blurring(&self, textures: &TextureCache) -> bool {
     self.distortion_slots.iter().any(|slot| !textures.is_blue_free(*slot))
   }

@@ -37,7 +37,7 @@ impl EditableTimeWidth {
     }
   }
 
-  /// Whether the modifier's name ends exactly one time stamp before the end, with no terminator inside it.
+  /// Returns whether the modifier's name ends exactly one time stamp before the end, with no terminator inside it.
   fn fits(self, tail: &[u8]) -> bool {
     let size: usize = self.get_size();
 

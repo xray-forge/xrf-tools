@@ -15,7 +15,7 @@ impl SkeletonMotion {
     &self.definition.name
   }
 
-  /// Whether the payload label differs from the motion's name, ignoring ASCII case.
+  /// Returns whether the payload label differs from the motion's name, ignoring ASCII case.
   pub fn has_diverging_label(&self) -> bool {
     !self.payload.label.eq_ignore_ascii_case(&self.definition.name)
   }

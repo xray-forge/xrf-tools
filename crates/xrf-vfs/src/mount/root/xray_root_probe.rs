@@ -110,12 +110,12 @@ impl XrayRootProbe {
       .map(Path::to_path_buf)
   }
 
-  /// Whether a directory holds archive volumes directly.
+  /// Returns whether a directory holds archive volumes directly.
   pub fn holds_volumes(path: impl AsRef<Path>) -> bool {
     XrayMountPlan::holds_volumes(path.as_ref())
   }
 
-  /// Whether a path is an archive volume file, by its extension.
+  /// Returns whether a path is an archive volume file, by its extension.
   pub fn is_volume(path: impl AsRef<Path>) -> bool {
     XrayMountPlan::is_volume(path.as_ref())
   }

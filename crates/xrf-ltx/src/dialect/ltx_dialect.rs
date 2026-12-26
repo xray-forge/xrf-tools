@@ -13,7 +13,7 @@ pub trait LtxDialect: Debug + Send + Sync {
   /// Returns the dialect's name for output and diagnostics.
   fn get_name(&self) -> &'static str;
 
-  /// Whether section names are lowercased as they are read, so headers differing only in case name one section.
+  /// Returns whether section names are lowercased as they are read, so headers differing only in case name one section.
   ///
   /// Neither dialect folds field names or the parents named after `:`.
   fn is_folding_section_names(&self) -> bool;

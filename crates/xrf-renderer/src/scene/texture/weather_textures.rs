@@ -15,7 +15,7 @@ impl<'a> WeatherTextures<'a> {
     Self { cache, source }
   }
 
-  /// Whether a texture is uploaded or has failed; true for `None`.
+  /// Returns whether a texture is uploaded or has failed; true for `None`.
   pub(crate) fn is_settled(&self, reference: Option<&str>) -> bool {
     reference.is_none_or(|reference| {
       self
@@ -24,7 +24,7 @@ impl<'a> WeatherTextures<'a> {
     })
   }
 
-  /// Whether a texture is uploaded, rather than shown by its placeholder.
+  /// Returns whether a texture is uploaded, rather than shown by its placeholder.
   pub(crate) fn is_up(&self, reference: &str) -> bool {
     self.cache.is_up(self.source.get_texture_scope(reference), reference)
   }

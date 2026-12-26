@@ -28,7 +28,7 @@ impl XrayInputRecord {
     self.lock().entry(input).or_insert(answer);
   }
 
-  /// Whether `other` is a handle to this same record, not one with equal inputs.
+  /// Returns whether `other` is a handle to this same record, not one with equal inputs.
   pub fn ptr_eq(&self, other: &Self) -> bool {
     Arc::ptr_eq(&self.inputs, &other.inputs)
   }
@@ -91,7 +91,7 @@ impl XrayInputRecord {
       .collect()
   }
 
-  /// Whether `vfs` still gives the recorded answer to every input.
+  /// Returns whether `vfs` still gives the recorded answer to every input.
   pub fn is_current_in(&self, vfs: &XrayVfs) -> bool {
     self
       .list()

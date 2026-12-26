@@ -19,12 +19,12 @@ impl LevelAudit {
   /// Time after a level is first ready in which a blocker counts as a late arrival of its load.
   pub(crate) const SPAN: Duration = Duration::from_secs(5);
 
-  /// Whether the audit still needs this frame's blockers, `since_ready` after the level was first ready.
+  /// Returns whether the audit still needs this frame's blockers, `since_ready` after the level was first ready.
   pub(crate) fn is_auditing(&self, since_ready: Duration) -> bool {
     !self.is_done && since_ready < Self::SPAN
   }
 
-  /// Whether the opening timeout was already reported.
+  /// Returns whether the opening timeout was already reported.
   pub(crate) fn has_warned_timeout(&self) -> bool {
     self.has_warned_timeout
   }

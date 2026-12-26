@@ -275,7 +275,7 @@ impl EditableMesh {
     self.layout.write(writer, sequence)
   }
 
-  /// Whether [`Self::SMOOTHING_GROUP_MASK_FLAG`] is set.
+  /// Returns whether [`Self::SMOOTHING_GROUP_MASK_FLAG`] is set.
   pub const fn is_smoothing_group_masked(&self) -> bool {
     self.flags & Self::SMOOTHING_GROUP_MASK_FLAG != 0
   }

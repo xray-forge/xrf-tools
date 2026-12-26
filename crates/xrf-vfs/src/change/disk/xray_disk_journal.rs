@@ -64,7 +64,7 @@ impl XrayDiskJournal {
     StagedFile::sync_parent_directory(&self.path);
   }
 
-  /// Whether a file name is that of a commit journal.
+  /// Returns whether a file name is that of a commit journal.
   pub(crate) fn is_journal(name: &str) -> bool {
     name.starts_with('.') && name.contains(".xrf-commit-")
   }

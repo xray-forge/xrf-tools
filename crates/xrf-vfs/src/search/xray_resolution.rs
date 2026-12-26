@@ -61,7 +61,7 @@ impl XrayResolution {
     }
   }
 
-  /// Whether the reference or its fallback was located.
+  /// Returns whether the reference or its fallback was located.
   pub fn is_located(&self) -> bool {
     !self.get_assets().is_empty()
   }

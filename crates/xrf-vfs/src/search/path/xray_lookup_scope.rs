@@ -74,7 +74,7 @@ impl XrayLookupScope {
     self.prefix.as_deref()
   }
 
-  /// Whether a mount matches this scope's selection.
+  /// Returns whether a mount matches this scope's selection.
   pub fn includes(&self, mount: &XrayMount) -> bool {
     match &self.selection {
       XrayMountSelection::All => true,

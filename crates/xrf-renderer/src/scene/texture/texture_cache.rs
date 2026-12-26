@@ -295,7 +295,7 @@ impl TextureCache {
     ))
   }
 
-  /// Whether each of `slots` is uploaded or has failed.
+  /// Returns whether each of `slots` is uploaded or has failed.
   pub(crate) fn is_settled(&self, slots: impl IntoIterator<Item = impl Borrow<u32>>) -> bool {
     slots.into_iter().all(|slot| self.is_slot_settled(*slot.borrow()))
   }
@@ -329,7 +329,7 @@ impl TextureCache {
       .is_none_or(|slot| slot.state != RenderTextureState::Loading)
   }
 
-  /// Whether a slot holds an uploaded distortion map with no blue, which never blurs the frame.
+  /// Returns whether a slot holds an uploaded distortion map with no blue, which never blurs the frame.
   ///
   /// False while it loads, while a placeholder stands in, or for any other role.
   pub(crate) fn is_blue_free(&self, slot: u32) -> bool {

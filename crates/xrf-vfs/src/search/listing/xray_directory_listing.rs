@@ -10,7 +10,7 @@ pub struct XrayDirectoryListing {
 }
 
 impl XrayDirectoryListing {
-  /// Whether the listing holds no directory and no file.
+  /// Returns whether the listing holds no directory and no file.
   pub fn is_empty(&self) -> bool {
     self.directories.is_empty() && self.files.is_empty()
   }

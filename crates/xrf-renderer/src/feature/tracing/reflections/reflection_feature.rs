@@ -130,8 +130,8 @@ impl ReflectionFeature {
     self.trace
   }
 
-  /// Whether the trace runs under ray budgets, as the compute pass that also lists the denoiser's tiles. The fragment
-  /// trace lists none, so the denoiser then draws over the whole frame.
+  /// Returns whether the trace runs under ray budgets, as the compute pass that also lists the denoiser's tiles. The
+  /// fragment trace lists none, so the denoiser then draws over the whole frame.
   fn is_trace_budgeted(&self) -> bool {
     self.settings.is_ray_budgeted
   }

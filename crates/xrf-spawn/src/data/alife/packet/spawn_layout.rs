@@ -54,7 +54,7 @@ impl SpawnLayout {
   /// read fewer fields below it, but no shipped object does that, so other versions are refused.
   pub(crate) const CLEAR_SKY_SCRIPT_VERSION: u16 = 8;
 
-  /// Whether objects of spawn `version` can be read and written: Clear Sky's and Call of Pripyat's versions.
+  /// Returns whether objects of spawn `version` can be read and written: Clear Sky's and Call of Pripyat's versions.
   pub(crate) fn is_supported_version(version: u16) -> bool {
     Self::CLEAR_SKY_VERSIONS.contains(&version) || version == Self::CALL_OF_PRIPYAT_VERSION
   }
@@ -85,37 +85,37 @@ impl SpawnLayout {
     )))
   }
 
-  /// Whether a smart cover stores its `can_fire` flag.
+  /// Returns whether a smart cover stores its `can_fire` flag.
   pub(crate) fn has_smart_cover_fire_flag(self) -> bool {
     self.version >= Self::SMART_COVER_FIRE_FLAG_VERSION
   }
 
-  /// Whether a script smart cover stores its last description and loopholes.
+  /// Returns whether a script smart cover stores its last description and loopholes.
   pub(crate) fn has_smart_cover_loopholes(self) -> bool {
     self.script_version >= Self::SMART_COVER_LOOPHOLES_SCRIPT_VERSION
   }
 
-  /// Whether an inventory box stores its access fields and tip.
+  /// Returns whether an inventory box stores its access fields and tip.
   pub(crate) fn has_inventory_box_access(self) -> bool {
     self.version >= Self::INVENTORY_BOX_ACCESS_VERSION
   }
 
-  /// Whether a climbable object stores its game material.
+  /// Returns whether a climbable object stores its game material.
   pub(crate) fn has_climable_material(self) -> bool {
     self.version >= Self::CLIMABLE_MATERIAL_VERSION
   }
 
-  /// Whether an inventory item stores its installed upgrades.
+  /// Returns whether an inventory item stores its installed upgrades.
   pub(crate) fn has_item_upgrades(self) -> bool {
     self.version >= Self::ITEM_UPGRADES_VERSION
   }
 
-  /// Whether a weapon stores its loaded grenades.
+  /// Returns whether a weapon stores its loaded grenades.
   pub(crate) fn has_weapon_grenades(self) -> bool {
     self.version >= Self::WEAPON_GRENADES_VERSION
   }
 
-  /// Whether a trader stores its corpse's access fields.
+  /// Returns whether a trader stores its corpse's access fields.
   pub(crate) fn has_trader_corpse_access(self) -> bool {
     self.version >= Self::TRADER_CORPSE_ACCESS_VERSION
   }

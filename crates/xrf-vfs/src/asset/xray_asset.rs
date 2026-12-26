@@ -46,7 +46,7 @@ impl XrayAsset {
     XrayAssetType::from_logical_path(self.logical_path.as_str())
   }
 
-  /// Whether this asset's extension identifies the requested kind.
+  /// Returns whether this asset's extension identifies the requested kind.
   pub fn is_type(&self, asset_type: XrayAssetType) -> bool {
     self.get_asset_type() == Some(asset_type)
   }

@@ -113,7 +113,7 @@ impl XraySearchPlan {
     }
   }
 
-  /// Whether the plan declares no search path.
+  /// Returns whether the plan declares no search path.
   pub fn is_empty(&self) -> bool {
     self.search_paths.is_empty()
   }
@@ -196,7 +196,8 @@ impl XraySearchPlan {
     }
   }
 
-  /// Whether a source of this plan is recorded in `vfs` as failed to open. A missing root is not such a failure.
+  /// Returns whether a source of this plan is recorded in `vfs` as failed to open. A missing root is not such a
+  /// failure.
   pub fn has_failed_in(&self, vfs: &XrayVfs) -> bool {
     self
       .search_paths

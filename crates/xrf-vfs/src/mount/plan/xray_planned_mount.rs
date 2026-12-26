@@ -52,7 +52,8 @@ impl XrayPlannedMount {
     }
   }
 
-  /// Whether one opened source serves both mounts: the same path and kind and, for an archive, the same data root.
+  /// Returns whether one opened source serves both mounts: the same path and kind and, for an archive, the same data
+  /// root.
   pub(crate) fn is_same_source(&self, other: &Self) -> bool {
     self.path == other.path
       && self.kind == other.kind

@@ -68,7 +68,7 @@ impl StaticObjects {
       .collect()
   }
 
-  /// Whether the handle's slot is already taken, so `insert` would refuse it.
+  /// Returns whether the handle's slot is already taken, so `insert` would refuse it.
   pub(crate) fn is_held(&self, handle: ProxyHandle<RenderObject>) -> bool {
     self.store.is_held(handle)
   }

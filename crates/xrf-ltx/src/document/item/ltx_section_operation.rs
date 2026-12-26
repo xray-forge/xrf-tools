@@ -13,7 +13,7 @@ pub enum LtxSectionOperation {
 }
 
 impl LtxSectionOperation {
-  /// Whether this is a DLTX operation rather than a plain declaration.
+  /// Returns whether this is a DLTX operation rather than a plain declaration.
   pub fn is_patch(&self) -> bool {
     !matches!(self, Self::Declare)
   }

@@ -42,8 +42,8 @@ impl HostFileIdentity {
     }
   }
 
-  /// Whether `left` and `right` name one file. Two existing files compare by identity; otherwise the path components
-  /// compare without case, because the disks the game reads ignore it.
+  /// Returns whether `left` and `right` name one file. Two existing files compare by identity; otherwise the path
+  /// components compare without case, because the disks the game reads ignore it.
   ///
   /// # Errors
   ///

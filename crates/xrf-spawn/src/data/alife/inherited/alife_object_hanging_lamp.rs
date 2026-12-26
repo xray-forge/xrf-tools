@@ -51,27 +51,27 @@ impl AlifeObjectHangingLamp {
   /// `flVolumetric`.
   pub const FLAG_VOLUMETRIC: u16 = 1 << 6;
 
-  /// Whether the engine spawns the lamp on R2 and later.
+  /// Returns whether the engine spawns the lamp on R2 and later.
   pub fn is_spawned_on_r2(&self) -> bool {
     self.light_flags & Self::FLAG_R2 != 0
   }
 
-  /// Whether the main light is a spot rather than a point.
+  /// Returns whether the main light is a spot rather than a point.
   pub fn is_spot(&self) -> bool {
     self.light_flags & Self::FLAG_SPOT != 0
   }
 
-  /// Whether the main light casts shadows, unless the lamp's section overrides it.
+  /// Returns whether the main light casts shadows, unless the lamp's section overrides it.
   pub fn casts_shadow(&self) -> bool {
     self.light_flags & Self::FLAG_CAST_SHADOW != 0
   }
 
-  /// Whether the lamp has a second point light at the ambient bone.
+  /// Returns whether the lamp has a second point light at the ambient bone.
   pub fn has_point_ambient(&self) -> bool {
     self.light_flags & Self::FLAG_POINT_AMBIENT != 0
   }
 
-  /// Whether the main light is volumetric.
+  /// Returns whether the main light is volumetric.
   pub fn is_volumetric(&self) -> bool {
     self.light_flags & Self::FLAG_VOLUMETRIC != 0
   }

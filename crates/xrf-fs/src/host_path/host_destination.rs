@@ -232,8 +232,8 @@ impl HostDestination {
   }
 }
 
-/// Whether an entry is a symlink, or on Windows any reparse point: junctions and filter-driver tags redirect writes
-/// too.
+/// Returns whether an entry is a symlink, or on Windows any reparse point: junctions and filter-driver tags redirect
+/// writes too.
 #[cfg(windows)]
 fn is_link(metadata: &Metadata) -> bool {
   use std::os::windows::fs::MetadataExt;

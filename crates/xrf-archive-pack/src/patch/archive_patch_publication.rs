@@ -24,7 +24,7 @@ impl ArchivePatchPublication {
     }
   }
 
-  /// Whether a write was started, even if it was cancelled.
+  /// Returns whether a write was started, even if it was cancelled.
   pub fn is_published(&self) -> bool {
     matches!(self, Self::Published(_))
   }

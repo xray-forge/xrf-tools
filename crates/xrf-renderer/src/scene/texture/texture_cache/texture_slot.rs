@@ -93,7 +93,7 @@ impl TextureSlot {
     self.source.as_ref().and_then(|source| source.get_texture_lod())
   }
 
-  /// Whether the slot has a texture whose load was requested, so a changed file must be loaded again.
+  /// Returns whether the slot has a texture whose load was requested, so a changed file must be loaded again.
   pub(super) fn is_resident(&self) -> bool {
     self.source.is_some() && self.state != RenderTextureState::NotResident
   }

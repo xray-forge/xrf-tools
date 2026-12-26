@@ -61,7 +61,7 @@ impl XmlRepair {
     String::from_utf8(repaired).expect("Repairing XML writes only ASCII bytes")
   }
 
-  /// Whether an XML declaration starts at `start`, not another instruction such as `<?xml-stylesheet`.
+  /// Returns whether an XML declaration starts at `start`, not another instruction such as `<?xml-stylesheet`.
   fn is_declaration_at(bytes: &[u8], start: usize) -> bool {
     bytes[start..].starts_with(XmlMarkup::DECLARATION_START)
       && bytes
@@ -69,7 +69,7 @@ impl XmlRepair {
         .is_some_and(u8::is_ascii_whitespace)
   }
 
-  /// Whether the ampersand at `start` begins something shaped like an entity reference.
+  /// Returns whether the ampersand at `start` begins something shaped like an entity reference.
   fn is_reference_at(bytes: &[u8], start: usize) -> bool {
     let mut index: usize = start + 1;
 

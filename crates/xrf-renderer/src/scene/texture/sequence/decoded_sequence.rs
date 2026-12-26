@@ -135,7 +135,7 @@ impl DecodedSequence {
     Some(stacked)
   }
 
-  /// Whether two frames share one layout, size and level count, so they stack as stored.
+  /// Returns whether two frames share one layout, size and level count, so they stack as stored.
   fn is_alike(first: &DecodedTexture, second: &DecodedTexture) -> bool {
     first.format == second.format
       && first.width == second.width

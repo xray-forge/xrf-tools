@@ -86,7 +86,7 @@ impl XrayMountMode {
     }
   }
 
-  /// Whether a directory holds an fsgame file.
+  /// Returns whether a directory holds an fsgame file.
   pub fn declares_installation(path: impl AsRef<Path>) -> bool {
     FsgameFile::find(path).is_some()
   }

@@ -18,7 +18,7 @@ impl DecodedTexture {
   /// atlas, 0.4% on its reeds). A value of 1.0 rounds off leaf teeth, and 0.6 leaves steps visible.
   const EDGE_SMOOTHING: f32 = 0.85;
 
-  /// Whether every texel of a level is fully cut or solid, as BC1's cut-out mode stores alpha.
+  /// Returns whether every texel of a level is fully cut or solid, as BC1's cut-out mode stores alpha.
   pub(super) fn is_one_bit(image: &RgbaImage) -> bool {
     image
       .pixels()
@@ -87,7 +87,7 @@ impl DecodedTexture {
     }
   }
 
-  /// Whether a one-bit alpha is solid.
+  /// Returns whether a one-bit alpha is solid.
   fn is_solid(alpha: u8) -> bool {
     alpha >= 128
   }

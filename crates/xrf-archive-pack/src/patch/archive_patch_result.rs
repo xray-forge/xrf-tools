@@ -48,7 +48,7 @@ impl ArchivePatchResult {
     self.added.len() + self.modified.len()
   }
 
-  /// Whether no entry was added or modified. Entries only the base holds are not reported.
+  /// Returns whether no entry was added or modified. Entries only the base holds are not reported.
   pub fn is_empty(&self) -> bool {
     self.get_carried_count() == 0
   }

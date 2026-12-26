@@ -231,12 +231,12 @@ impl WeatherTextureCache {
     is_settled
   }
 
-  /// Whether a scope's texture is uploaded or has failed; true for `None`.
+  /// Returns whether a scope's texture is uploaded or has failed; true for `None`.
   pub(crate) fn is_settled(&self, scope: &str, reference: Option<&str>) -> bool {
     reference.is_none_or(|reference| self.get_entry(scope, reference).is_some_and(|entry| entry.is_settled))
   }
 
-  /// Whether a scope's texture is uploaded, rather than shown by its placeholder.
+  /// Returns whether a scope's texture is uploaded, rather than shown by its placeholder.
   pub(crate) fn is_up(&self, scope: &str, reference: &str) -> bool {
     self
       .get_entry(scope, reference)
@@ -325,7 +325,7 @@ impl WeatherTextureCache {
     self.entries.get_mut(scope)?.get_mut(reference)
   }
 
-  /// Whether a decoded texture has the dimension its kind is drawn with.
+  /// Returns whether a decoded texture has the dimension its kind is drawn with.
   fn is_kind(texture: &DecodedTexture, kind: WeatherTextureKind) -> bool {
     match kind {
       WeatherTextureKind::Cube => !texture.is_volume && texture.layers == DecodedTexture::CUBE_FACES,
