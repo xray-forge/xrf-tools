@@ -1,10 +1,12 @@
 use std::sync::Arc;
 
+use serde::Serialize;
 use xrf_collections::BTreeMap;
 
 /// The death motions each creature section draws from (`random_death_animations`), read once as a game starts and
 /// shared.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(transparent)]
 pub struct CreatureDeathMotions {
   sections: BTreeMap<String, Vec<Arc<str>>>,
 }

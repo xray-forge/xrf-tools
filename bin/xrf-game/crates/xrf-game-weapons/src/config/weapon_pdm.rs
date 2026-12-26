@@ -1,7 +1,8 @@
+use serde::Serialize;
 use xrf_game_definition::Definition;
 
 /// How a firearm scales its holder's own dispersion, each a factor on the holder's. xray16: `CWeapon::m_pdm`.
-#[derive(Clone, Debug, Definition, PartialEq)]
+#[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 pub struct WeaponPdm {
   /// Standing still.
   #[field(default = 1.0)]

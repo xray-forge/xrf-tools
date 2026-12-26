@@ -1,10 +1,12 @@
+use serde::Serialize;
 use xrf_collections::BTreeMap;
 use xrf_gamemtl::GameMtlFile;
 
 use crate::config::bullet_material::BulletMaterial;
 
 /// What each game material does to bullets, by the material id the level's faces name.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(transparent)]
 pub struct BulletMaterials {
   materials: BTreeMap<u16, BulletMaterial>,
 }

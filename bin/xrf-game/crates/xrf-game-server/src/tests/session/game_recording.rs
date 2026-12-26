@@ -38,6 +38,7 @@ use crate::session::record::game_recording_line::GameRecordingLine;
 use crate::session::record::game_replay::GameReplay;
 use crate::session::record::game_replay_check::GameReplayCheck;
 use crate::session::record::game_replay_outcome::GameReplayOutcome;
+use crate::session::record::game_replay_parted_field::GameReplayPartedField;
 use crate::session::record::game_replay_session::GameReplaySession;
 use crate::session::record::game_replay_verdict::GameReplayVerdict;
 
@@ -625,7 +626,7 @@ fn records_a_replay_again_line_for_line_to_its_end() {
 }
 
 #[test]
-fn says_where_a_replay_parted_from_its_recording() {
+fn says_where_a_replay_parted_from_its_recording_and_since_when_each_field_did() {
   let file: PathBuf = recording_file("parts");
 
   record_walk(&file);
@@ -633,7 +634,8 @@ fn says_where_a_replay_parted_from_its_recording() {
   let recorded: Lines = read_lines(&file);
   let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 
-  // The same walk, but for a turn at tick 320 the recording never took.
+  // The same walk, but for a turn at tick 320 and the day's clock run faster from tick 520, which the recording never
+  // took.
   for tick in 0..WALK_TICKS {
     for command in commands_at(tick) {
       log.push(tick, command).expect("in order");
@@ -647,6 +649,15 @@ fn says_where_a_replay_parted_from_its_recording() {
         )
         .expect("in order");
     }
+
+    if tick == 520 {
+      log
+        .push(
+          tick,
+          GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: 60.0 })),
+        )
+        .expect("in order");
+    }
   }
 
   log.end_at(WALK_TICKS);
@@ -655,7 +666,7 @@ fn says_where_a_replay_parted_from_its_recording() {
 
   step_through(log.into(), &mut check);
 
-  // The three digests before the turn matched; the first after it did not, and nothing is compared past it.
+  // The three digests before the turn matched; the first after it did not, and only fields are compared past it.
   assert_eq!(check.get_parted_at(), Some(400));
   assert_eq!(check.count_matched(), 3);
 
@@ -663,20 +674,33 @@ fn says_where_a_replay_parted_from_its_recording() {
   let verdict: GameReplayVerdict = check.share_verdict().get().expect("a verdict").clone();
 
   // The walk faced on at tick 350, so by the digest the turn shows not in the intent but where it took the player: its
-  // record's place, its mover, its body and the firearm holder following its look.
+  // record's place, its mover, its body and the firearm holder following its look. The clock parts at the first digest
+  // after it changed, though the replay had parted before, and what runs by it after.
   assert_eq!(
     verdict.parted_fields,
-    Some(vec![
-      String::from("world.objects.records"),
-      String::from("world.stores.movers"),
-      String::from("world.stores.character_bodies"),
-      String::from("world.stores.weapons"),
-    ])
+    Some(
+      [
+        ("world.objects.records", 400),
+        ("world.stores.movers", 400),
+        ("world.stores.character_bodies", 400),
+        ("world.stores.weapons", 400),
+        ("world.stores.attributes", 600),
+        ("progress.time.clock", 600),
+        ("progress.time.elapsed", 600),
+        ("world.stores.stamina", 800),
+      ]
+      .map(|(path, tick)| GameReplayPartedField {
+        path: String::from(path),
+        tick,
+      })
+      .to_vec()
+    )
   );
   assert!(
     verdict.to_string().ends_with(
-      "the state parting in fields world.objects.records, world.stores.movers, world.stores.character_bodies, \
-         world.stores.weapons"
+      "the state parting by tick 400 in world.objects.records, world.stores.movers, world.stores.character_bodies, \
+         world.stores.weapons; by tick 600 in world.stores.attributes, progress.time.clock, progress.time.elapsed; \
+         by tick 800 in world.stores.stamina"
     ),
     "{verdict}"
   );

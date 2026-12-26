@@ -1,10 +1,11 @@
+use serde::Serialize;
 use xrf_collections::HashMap;
 
 use crate::inventory::inventory_slot::InventorySlot;
 
 /// The inventory's settings from `system.ltx`'s `[inventory]` (`CInventory::CInventory`): its slots, numbered from 1,
 /// and the weight an owner carries before additions, which an owner's own section may replace.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct InventoryConfig {
   /// Slot 1 first; slot 0 is no slot, `NO_ACTIVE_SLOT`.
   pub slots: Vec<InventorySlot>,

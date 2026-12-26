@@ -8170,6 +8170,7 @@ dependencies = [
 name = "xrf-character"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "xrf-bench",
  "xrf-collections",
  "xrf-error",
@@ -9447,6 +9448,7 @@ name = "xrf-game-alife"
 version = "0.1.0"
 dependencies = [
  "log",
+ "serde",
  "xrf-error",
  "xrf-game-archive",
  "xrf-game-config",
@@ -9462,6 +9464,7 @@ dependencies = [
 name = "xrf-game-animation"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
@@ -9497,6 +9500,7 @@ dependencies = [
 name = "xrf-game-attributes"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
@@ -9509,6 +9513,7 @@ name = "xrf-game-ballistics"
 version = "0.1.0"
 dependencies = [
  "log",
+ "serde",
  "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
@@ -9529,6 +9534,7 @@ name = "xrf-game-behaviour"
 version = "0.1.0"
 dependencies = [
  "log",
+ "serde",
  "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
@@ -9569,6 +9575,7 @@ name = "xrf-game-collision"
 version = "0.1.0"
 dependencies = [
  "log",
+ "serde",
  "xrf-collections",
  "xrf-error",
  "xrf-game-config",
@@ -9641,6 +9648,7 @@ name = "xrf-game-death"
 version = "0.1.0"
 dependencies = [
  "log",
+ "serde",
  "xrf-collections",
  "xrf-game-archive",
  "xrf-game-config",
@@ -9657,6 +9665,7 @@ dependencies = [
 name = "xrf-game-definition"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "xrf-collections",
  "xrf-error",
  "xrf-game-definition-derive",
@@ -9692,6 +9701,7 @@ dependencies = [
 name = "xrf-game-effects"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
@@ -9735,6 +9745,7 @@ name = "xrf-game-health"
 version = "0.1.0"
 dependencies = [
  "log",
+ "serde",
  "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
@@ -10096,6 +10107,7 @@ name = "xrf-game-sound"
 version = "0.1.0"
 dependencies = [
  "log",
+ "serde",
  "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
@@ -10231,6 +10243,7 @@ name = "xrf-game-vitals"
 version = "0.1.0"
 dependencies = [
  "log",
+ "serde",
  "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-config",
@@ -10932,6 +10945,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "oxijolt",
+ "serde",
  "xrf-bench",
  "xrf-chunk",
  "xrf-collections",
@@ -11300,6 +11314,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "encoding_rs",
+ "serde",
  "xrf-bench",
  "xrf-error",
 ]

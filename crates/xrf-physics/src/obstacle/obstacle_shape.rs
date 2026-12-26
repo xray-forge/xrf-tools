@@ -2,6 +2,8 @@ use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
 use oxijolt::{CompoundChild, Shape};
+use serde::ser::SerializeStruct;
+use serde::{Serialize, Serializer};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Quat, Vec3};
 
@@ -129,6 +131,21 @@ impl PartShape {
       center,
       rotation,
     }
+  }
+}
+
+impl Serialize for ObstacleShape {
+  /// Writes the form by its extents, which is an outline of it: the engine keeps its parts.
+  fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+    let (min, max) = self.shape.local_bounds();
+    let mut fields: S::SerializeStruct = serializer.serialize_struct("ObstacleShape", 5)?;
+
+    fields.serialize_field("parts", &self.parts)?;
+    fields.serialize_field("reach", &self.reach)?;
+    fields.serialize_field("center_of_mass", &JoltVectors::read_vector(self.shape.center_of_mass()))?;
+    fields.serialize_field("min", &JoltVectors::read_vector(min))?;
+    fields.serialize_field("max", &JoltVectors::read_vector(max))?;
+    fields.end()
   }
 }
 

@@ -1,5 +1,8 @@
+use serde::Serialize;
+
 /// How an attacker's body goes as it strikes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum AttackGait {
   /// On its feet, standing or walking.
   Standing,

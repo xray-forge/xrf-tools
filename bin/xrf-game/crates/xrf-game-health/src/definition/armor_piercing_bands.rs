@@ -1,8 +1,9 @@
+use serde::Serialize;
 use xrf_game_definition::Definition;
 
 /// How a bullet is weighed by three bands of piercing rather than by whether it passes the armour. Both numbers shape
 /// what a bullet past the armour keeps too.
-#[derive(Clone, Copy, Debug, Definition, PartialEq)]
+#[derive(Clone, Copy, Debug, Definition, PartialEq, Serialize)]
 pub struct ArmorPiercingBands {
   /// The share of the armour a bullet must pierce to be more than stopped short; the armour over it is what a bullet
   /// must pierce to be past the armour. xray16: `fire_wound_param_2`.

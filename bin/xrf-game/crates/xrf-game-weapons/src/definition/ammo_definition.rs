@@ -1,10 +1,11 @@
+use serde::Serialize;
 use xrf_game_definition::Definition;
 
 use crate::definition::ammo_kind::AmmoKind;
 
 /// What a round does to the shot of the weapon firing it, X-Ray's `CCartridge`: each factor is on the weapon's own
 /// value.
-#[derive(Clone, Debug, Definition, PartialEq)]
+#[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = AmmoKind)]
 pub struct AmmoDefinition {
   /// On how far its bullets fly.

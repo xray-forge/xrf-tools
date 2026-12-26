@@ -1,5 +1,6 @@
 use std::borrow::Cow;
 
+use serde::Serialize;
 use xrf_collections::{BTreeMap, HashMap};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 
@@ -12,7 +13,7 @@ use crate::hud::weapon_hud_config::WeaponHudConfig;
 
 /// Every firearm a game defines by section, the huds they are drawn by, each round by its ammo section, and the
 /// player's own accuracy, read once at a new game.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct WeaponConfigs {
   weapons: HashMap<String, WeaponConfig>,
   huds: HashMap<String, WeaponHudConfig>,

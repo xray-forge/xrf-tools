@@ -1,6 +1,7 @@
 //! The server's console over a test game with no window: starting, travelling and stopping a game, the rules, the
 //! running game's reads and commands, replays, and save names.
 
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
@@ -397,6 +398,28 @@ fn takes_all_a_box_holds_for_the_player_unless_an_owner_is_named() {
     played.run("inventory take_all"),
     ConsoleAnswer::fail("inventory take_all needs its holder: inventory take_all <holder> [owner]")
   );
+}
+
+/// Each value goes by its path, and a folder in the file's place fails the line.
+#[test]
+fn writes_every_value_the_game_read_from_its_configs_to_a_file() {
+  let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
+  let file: PathBuf = std::env::temp_dir().join(format!("xrf-game-values-{}.txt", std::process::id()));
+  let answer: ConsoleAnswer = wait_line(&mut played.ask(&format!("export_configs {}", file.display())));
+  let values: String = xrf_fs::read_to_string(&file).expect("the values are written");
+
+  xrf_fs::remove_file(&file).expect("the file is removed");
+  assert!(!answer.is_failed, "{answer:?}");
+  assert_eq!(
+    answer.lines,
+    [format!("Wrote {} values to {}", values.lines().count(), file.display())]
+  );
+  assert!(values.contains("\nstamina.walk_power = "), "{values}");
+
+  let folder: PathBuf = std::env::temp_dir();
+  let refused: ConsoleAnswer = wait_line(&mut played.ask(&format!("export_configs {}", folder.display())));
+
+  assert!(refused.is_failed, "{refused:?}");
 }
 
 #[test]

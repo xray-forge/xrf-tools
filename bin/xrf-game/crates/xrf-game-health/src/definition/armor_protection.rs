@@ -1,9 +1,10 @@
+use serde::Serialize;
 use xrf_game_contract::HitKind;
 use xrf_game_definition::Definition;
 
 /// What armour takes off the power of each kind of hit but a bullet's, at whole condition: all of it off a wound, a
 /// strike or an explosion, and a tenth of it off any other.
-#[derive(Clone, Copy, Debug, Default, Definition, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Definition, PartialEq, Serialize)]
 pub struct ArmorProtection {
   /// Off fire.
   #[field(default = 0.0)]

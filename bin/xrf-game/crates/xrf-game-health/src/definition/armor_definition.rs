@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_game_contract::HitKind;
 use xrf_game_definition::Definition;
 
@@ -8,7 +9,7 @@ use crate::definition::armor_wear::ArmorWear;
 
 /// An outfit or helmet as its wearer's hits meet it. Its condition weakens all of it. xray16: `CCustomOutfit` and
 /// `CHelmet`.
-#[derive(Clone, Debug, Definition, PartialEq)]
+#[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = ArmorKind)]
 pub struct ArmorDefinition {
   /// How it meets bullets.

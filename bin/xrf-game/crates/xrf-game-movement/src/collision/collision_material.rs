@@ -1,7 +1,8 @@
+use serde::Serialize;
 use xrf_gamemtl::GameMtlMaterial;
 
 /// What a game material does to the actor crashing on it (`SGameMtl`'s physics and damage factors).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct CollisionMaterial {
   /// Share of the speed along the surface that counts against it (`fPHFriction`).
   pub friction: f32,

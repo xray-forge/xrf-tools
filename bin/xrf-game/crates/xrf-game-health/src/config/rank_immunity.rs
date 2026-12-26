@@ -1,8 +1,9 @@
+use serde::Serialize;
 use xrf_game_config::ConfigReader;
 
 /// The factor a stalker takes hits by for its rank, `[ranks_properties]` as `CAI_Stalker::reload` weighs it: from the
 /// novice's at rank 0 to the experienced's at rank 100.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct RankImmunity {
   /// `immunities_novice_k`.
   pub novice: f32,

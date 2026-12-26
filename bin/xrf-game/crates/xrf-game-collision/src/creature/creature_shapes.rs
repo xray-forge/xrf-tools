@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 use xrf_math::glam::{Quat, Vec3};
@@ -8,7 +9,8 @@ use crate::creature::creature_shape::CreatureShape;
 /// The form each creature section stands in for the player to collide with, read once at a new game: X-Ray's AI
 /// character (`CPHSimpleCharacter`) sized by the section's first box (`ph_box0_center`, `ph_box0_size`), a capsule
 /// the box's narrower width across standing from the box's foot to its top.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize)]
+#[serde(transparent)]
 pub struct CreatureShapes {
   shapes: HashMap<String, CreatureShape>,
 }

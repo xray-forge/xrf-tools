@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use serde::Serialize;
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 
@@ -18,7 +19,7 @@ type SharedReadings<'f, T> = HashMap<&'f str, Arc<T>>;
 
 /// What every creature section of a tree gives its hits, read once at a new game, the factor stalkers take hits by for
 /// their rank, and what every outfit and helmet gives the hits on its wearer.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize)]
 pub struct HealthConfigs {
   creatures: HashMap<String, CreatureHealthConfig>,
   ranks: RankImmunity,

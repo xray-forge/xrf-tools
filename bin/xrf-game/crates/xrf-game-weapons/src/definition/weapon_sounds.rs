@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_game_definition::Definition;
 
 use crate::config::weapon_kind::WeaponKind;
@@ -7,7 +8,7 @@ use crate::definition::weapon_sound_line::WeaponSoundLine;
 use crate::event::weapon_event_kind::WeaponEventKind;
 
 /// What a weapon sounds like, each a list of layers that all play at once. What is left out is silent.
-#[derive(Clone, Debug, Default, Definition, PartialEq)]
+#[derive(Clone, Debug, Default, Definition, PartialEq, Serialize)]
 pub struct WeaponSounds {
   /// Drawing it.
   pub draw: Vec<WeaponSoundLayer>,

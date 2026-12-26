@@ -1,9 +1,10 @@
+use serde::Serialize;
 use xrf_game_config::ConfigReader;
 
 /// How the actor's body changes over time beyond stamina, from its condition section
 /// (`CActorCondition::LoadCondition`): hunger and sobering, each a game second.
 /// Defaults are Call of Pripyat's `[actor_condition]`.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct MetabolismConfig {
   /// Satiety lost a game second (`satiety_v`).
   pub satiety_rate: f32,

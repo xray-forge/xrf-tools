@@ -1,6 +1,8 @@
+use serde::Serialize;
+
 /// One variant of a hud motion alias, resolved against the hands: what the hands and the weapon model play, at what
 /// rate, and when a weapon state playing it ends.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct HudMotion {
   /// The hands' motion.
   pub motion: String,

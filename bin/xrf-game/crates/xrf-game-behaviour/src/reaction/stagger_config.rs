@@ -1,8 +1,9 @@
+use serde::Serialize;
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 
 /// How hits wear a creature section down until it staggers, and the motion it staggers by for each bone struck.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub(crate) struct StaggerConfig {
   /// Power of hits that has it stagger (`critical_wound_threshold`).
   pub(crate) threshold: f32,

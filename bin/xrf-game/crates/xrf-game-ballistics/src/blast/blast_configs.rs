@@ -1,10 +1,12 @@
+use serde::Serialize;
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 
 use crate::blast::blast_config::BlastConfig;
 
 /// How each exploding section of a tree blasts, read once at a new game: grenades, rockets, barrels and gas tanks.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize)]
+#[serde(transparent)]
 pub struct BlastConfigs {
   sections: HashMap<String, BlastConfig>,
 }

@@ -1,8 +1,9 @@
+use serde::Serialize;
 use xrf_game_config::ConfigReader;
 
 /// A monster's hide against bullets, `CBaseMonster`'s protections from its `protections_sect`: the armour a bullet's
 /// piercing must pass, and the share of its power a bullet keeps when it does not.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct SkinArmor {
   /// `skin_armor`, 0 for none.
   pub armor: f32,

@@ -1,8 +1,9 @@
+use serde::Serialize;
 use xrf_game_definition::Definition;
 
 /// How a firearm jams as it wears: no jam above the start condition, the end probability below the end condition, a
 /// straight line between. xray16: `CWeapon::GetConditionMisfireProbability`.
-#[derive(Clone, Copy, Debug, Default, Definition, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Definition, PartialEq, Serialize)]
 pub struct WeaponMisfire {
   /// The condition jams begin at.
   #[field(above = 0, max = 1)]

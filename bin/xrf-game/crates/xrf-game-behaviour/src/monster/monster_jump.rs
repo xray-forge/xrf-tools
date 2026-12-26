@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use serde::Serialize;
 use xrf_game_config::ConfigReader;
 use xrf_game_contract::MovementHeading;
 use xrf_math::glam::Vec3;
@@ -8,7 +9,7 @@ use crate::monster::attack_reach::AttackReach;
 use crate::monster::monster_strike::MonsterStrike;
 
 /// How a monster leaps at its prey (`CControlJump::load`), and what it strikes with in the air.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub(crate) struct MonsterJump {
   /// Least time between two leaps (`jump_delay`).
   pub(crate) delay: Duration,

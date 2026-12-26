@@ -1,9 +1,10 @@
+use serde::Serialize;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 
 use crate::perception::hearing::creature_hearing::CreatureHearing;
 
 /// How much a creature section remembers by each sense, and what it makes of sounds.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub(crate) struct CreaturePerceptionConfig {
   /// Most subjects whose hits it remembers (`DynamicHitCount`); none for a section naming 0.
   pub(crate) hits: usize,

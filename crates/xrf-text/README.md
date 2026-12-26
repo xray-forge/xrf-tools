@@ -1,7 +1,7 @@
 # xrf-text
 
-Text as the workspace reads and writes it: code pages, line endings, natural order, small value lists and the name a
-typo meant. It depends only on `xrf-error` among XRF crates, so any crate can use it.
+Text as the workspace reads and writes it: code pages, line endings, natural order, small value lists, the name a typo
+meant and a value as rows to compare. It depends only on `xrf-error` among XRF crates, so any crate can use it.
 
 ```rust
 use xrf_text::{LineEndings, natural_cmp};
@@ -31,6 +31,13 @@ assert_eq!(names, ["item1", "item2", "item10"]);
 - `EditDistance::find_closest` returns the name a misspelt one most likely meant, or `None` when none is near: one edit
   for a name of four letters or fewer, else two.
 - `EditDistance::measure` counts the edits, two swapped neighbours as one.
+
+## Value rows
+
+`ValueRows::list` writes a value as sorted rows, one for each number, text or flag inside it by its path
+(`shapes["dog"].mass = 40.0`), so two values compare line by line whatever order a hash map holds them in. The names are
+those the value's `Serialize` declares, so a renamed type moves no row. Numbers are written whole, infinite ones too,
+which JSON has no way to write.
 
 ## Natural order
 

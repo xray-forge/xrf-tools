@@ -1,8 +1,9 @@
+use serde::Serialize;
 use xrf_game_config::ConfigReader;
 
 /// How hunger feeds or starves the actor's health, as `CActorCondition::LoadCondition` reads it. X-Ray reads these keys
 /// for the actor alone: the stalker and monster condition sections that also hold them never use them.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct CreatureHunger {
   /// Health a game second hunger gives at full satiety and takes at none (`satiety_health_v`).
   pub health_rate: f32,

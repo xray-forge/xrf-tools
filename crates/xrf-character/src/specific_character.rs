@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_xml::XmlElementSpan;
 
 use crate::character_range::CharacterRange;
@@ -5,7 +6,7 @@ use crate::character_text::CharacterText;
 
 /// Specific character: identity, look and dialogs of an NPC. Read as `CSpecificCharacter::load_shared` does, after
 /// includes are spliced in.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct SpecificCharacter {
   id: String,
   logical_path: String,

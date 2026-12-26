@@ -2,12 +2,14 @@ use std::fmt;
 use std::sync::{Arc, OnceLock};
 
 use crate::session::record::game_replay_outcome::GameReplayOutcome;
+use crate::session::record::game_replay_parted_field::GameReplayPartedField;
 
 /// A replay's verdict shared between its check, which sets it once at the recording's end, and its readers.
 pub(crate) type GameReplayVerdictSlot = Arc<OnceLock<GameReplayVerdict>>;
 
 /// How a replay met its recording by the recording's end: the digests matched before any parting, the tick it parted
-/// by and the fields it parted in, if it did, and whether it was being recorded again, where a parting is expected.
+/// by and every field it parted in from there to the end, if it did, and whether it was being recorded again, where a
+/// parting is expected.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameReplayVerdict {
   /// Recording's end tick.
@@ -18,9 +20,9 @@ pub struct GameReplayVerdict {
   pub recorded: usize,
   /// Tick by which the replay parted from its recording; `None` when every digest matched.
   pub parted_at: Option<u64>,
-  /// The fields the state parted in at `parted_at`, by path, empty when it did not part; `None` for a recording that
-  /// names no fields.
-  pub parted_fields: Option<Vec<String>>,
+  /// Each field the state parted in at any digest since `parted_at`, in the order they parted, empty when it did not
+  /// part; `None` for a recording that names no fields.
+  pub parted_fields: Option<Vec<GameReplayPartedField>>,
   /// Whether the replay was recorded again, its partings expected.
   pub is_recorded_again: bool,
 }
@@ -37,7 +39,8 @@ impl GameReplayVerdict {
 }
 
 impl fmt::Display for GameReplayVerdict {
-  /// Formats as the log tells the end: all matched, or where it parted and how many matched before.
+  /// Formats as the log tells the end: all matched, or where it parted, how many matched before and the fields that
+  /// parted by each tick.
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     match self.parted_at {
       None => write!(
@@ -54,7 +57,21 @@ impl fmt::Display for GameReplayVerdict {
         )?;
 
         match &self.parted_fields {
-          Some(fields) => write!(formatter, ", the state parting in fields {}", fields.join(", ")),
+          Some(fields) => {
+            for (index, parted) in fields.chunk_by(|field, next| field.tick == next.tick).enumerate() {
+              let paths: Vec<&str> = parted.iter().map(|field| field.path.as_str()).collect();
+
+              write!(
+                formatter,
+                "{} by tick {} in {}",
+                if index == 0 { ", the state parting" } else { ";" },
+                parted[0].tick,
+                paths.join(", ")
+              )?;
+            }
+
+            Ok(())
+          }
           None => write!(formatter, "; the recording names no fields"),
         }
       }

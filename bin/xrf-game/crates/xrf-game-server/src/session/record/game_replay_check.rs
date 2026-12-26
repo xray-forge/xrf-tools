@@ -5,13 +5,15 @@ use xrf_game_loop::{LoopObserver, LoopStepper};
 use xrf_game_state::{GameCommand, GameState, GameStateDigest, GameStateDigests};
 
 use crate::session::record::game_recorded_digest::GameRecordedDigest;
+use crate::session::record::game_replay_parted_field::GameReplayPartedField;
 use crate::session::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 
 /// Replay check against the recording: at each tick with a recorded digest the state digest is compared, part by part,
 /// as a load the recording took starts the next part's ticks over. The first mismatch is logged with its tick and the
-/// fields that moved, by the values the recording keeps of the fields its header names, and at the end the verdict,
-/// which the check also hands to whoever shares it (`share_verdict`): as errors, or as information for a replay
-/// recorded again, whose digests are expected to have moved.
+/// fields that moved, by the values the recording keeps of the fields its header names. From there on only the fields
+/// are compared, so the verdict at the end names every field that moved and since when, the cause before what it
+/// spread to. The verdict is logged, and handed to whoever shares it (`share_verdict`). Both are errors, or information
+/// for a replay recorded again, whose digests are expected to have moved.
 pub(crate) struct GameReplayCheck {
   /// Recorded digests by tick of each part not yet left, the one replaying first.
   parts: VecDeque<BTreeMap<u64, GameRecordedDigest>>,
@@ -24,8 +26,8 @@ pub(crate) struct GameReplayCheck {
   matched: usize,
   /// Tick of the first mismatched digest.
   parted_at: Option<u64>,
-  /// The fields the state parted in at `parted_at`, by path.
-  parted_fields: Vec<String>,
+  /// Each field the state parted in at any digest since `parted_at`, in the order they parted.
+  parted_fields: Vec<GameReplayPartedField>,
   /// Whether the replay is recorded again, where a parting is information.
   is_recorded_again: bool,
   /// Verdict, set once at the end.
@@ -94,15 +96,21 @@ impl GameReplayCheck {
     self.parted_at
   }
 
-  /// Compares `state` at `tick` with the recording when it holds a digest for the tick and no mismatch happened yet.
+  /// Compares `state` at `tick` with the recording when it holds a digest for the tick: whole until the first mismatch,
+  /// by field from it on.
   pub(crate) fn compare(&mut self, tick: u64, state: &GameState) {
-    if self.parted_at.is_some() {
-      return;
-    }
-
     let Some(recorded) = self.parts.front().and_then(|digests| digests.get(&tick)) else {
       return;
     };
+
+    if self.parted_at.is_some() {
+      let parted: Vec<String> = self.find_parted_fields(recorded, tick, state);
+
+      self.add_parted_fields(tick, parted);
+
+      return;
+    }
+
     let digest: String = GameStateDigest::of(tick, state).to_string();
 
     if digest == recorded.whole {
@@ -111,22 +119,38 @@ impl GameReplayCheck {
       return;
     }
 
-    if !self.fields.is_empty() {
-      self.parted_fields = recorded.find_parted_fields(&self.fields, &GameStateDigests::of(tick, state));
-    }
-
+    let parted: Vec<String> = self.find_parted_fields(recorded, tick, state);
     let fields: String = if self.fields.is_empty() {
       String::from("; the recording names no fields")
     } else {
-      format!(", parting in fields {}", self.parted_fields.join(", "))
+      format!(", parting in fields {}", parted.join(", "))
     };
 
-    self.parted_at = Some(tick);
     log::log!(
       self.get_parting_level(),
       "The replay parted from its recording by tick {tick}: the state's digest is {digest}, recorded {}{fields}",
       recorded.whole
     );
+    self.parted_at = Some(tick);
+    self.add_parted_fields(tick, parted);
+  }
+
+  /// Returns the fields `state` at `tick` parts from `recorded` in, by path; none for a recording that names none.
+  fn find_parted_fields(&self, recorded: &GameRecordedDigest, tick: u64, state: &GameState) -> Vec<String> {
+    if self.fields.is_empty() {
+      return Vec::new();
+    }
+
+    recorded.find_parted_fields(&self.fields, &GameStateDigests::of(tick, state))
+  }
+
+  /// Keeps those of `paths`, parted at `tick`, that had not parted before.
+  fn add_parted_fields(&mut self, tick: u64, paths: Vec<String>) {
+    for path in paths {
+      if !self.parted_fields.iter().any(|field| field.path == path) {
+        self.parted_fields.push(GameReplayPartedField { path, tick });
+      }
+    }
   }
 
   /// Logs the verdict at the end and hands it over.

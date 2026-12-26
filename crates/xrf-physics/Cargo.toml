@@ -16,6 +16,7 @@ path = "src/lib.rs"
 # that library, whose manifest the build script checks.
 oxijolt = { version = "=2.0.1", default-features = false, features = ["debug-renderer"] }
 log = { workspace = true }
+serde = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }

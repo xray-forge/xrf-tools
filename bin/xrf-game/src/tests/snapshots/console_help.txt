@@ -11,6 +11,7 @@ camera - lists its commands: free, goto, pose
   camera goto <id> - stands the free camera a few metres off an object of the actor's level, looking at it, at its holder's place where another holds it; the actor stands where it was
   camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y z in metres in engine space, looking at the target or as the view faces, as a recorded command answered at the tick taking it, at once while paused (taken once the game steps) and refused in a replay, a walking actor moved there and stopped; with free, the free camera instead, at once, the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or off as given
+export_configs <file> - writes every value the game read from its tree's configs and definitions to a text file, a line each, sorted: compare two builds' files to see what a change of a reader moved
 find <text> [count] - finds the objects whose name, section, class or story id holds the text, ignoring case, or whose id it is, on any level, online or not: those on the actor's level nearest first, then the rest by id; 50 unless counted, 200 at most
 hooks - every hook point the game registered, in name order, with its kind (event, guard, modifier, condition, effect) and whether it holds its default or was replaced
 hud [part] [on|off] - lists the HUD's parts and whether each shows; with a part shows or hides it, with on or off alone every part
@@ -130,6 +131,9 @@ camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or off as given
 kind: squads, smarts, switch, graph, volumes, ladders, paths, falls
 switch: on, off
+
+> help export_configs
+export_configs <file> - writes every value the game read from its tree's configs and definitions to a text file, a line each, sorted: compare two builds' files to see what a change of a reader moved
 
 > help find
 find <text> [count] - finds the objects whose name, section, class or story id holds the text, ignoring case, or whose id it is, on any level, online or not: those on the actor's level nearest first, then the rest by id; 50 unless counted, 200 at most

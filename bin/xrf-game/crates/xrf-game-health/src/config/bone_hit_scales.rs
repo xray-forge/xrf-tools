@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_collections::HashMap;
 use xrf_game_config::ConfigReader;
 
@@ -5,7 +6,7 @@ use crate::config::bone_hit_scale::BoneHitScale;
 
 /// How hits count on each bone of a creature, a `damage` section as `CDamageManager::reload` reads it: every bone at
 /// the `default` line's scales, the bones it names at their own.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct BoneHitScales {
   default: BoneHitScale,
   /// By bone name in lower case, as X-Ray names bones.

@@ -1,4 +1,5 @@
-use xrf_collections::{HashMap, HashSet};
+use serde::Serialize;
+use xrf_collections::{BTreeSet, HashMap};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 use xrf_game_contract::Difficulty;
 
@@ -10,12 +11,12 @@ use crate::loot::drop_count::DropCount;
 /// the multipliers of each level and the count bounds of each difficulty. Any other section of numbers is a community's
 /// drops or a level's multipliers by the name it is asked under, as `DropManager` asks it; a tree without the file
 /// keeps every inventory as it was and drops nothing.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct DeathLootConfig {
   /// Items never released nor worn (`[keep_items]`); a body holding one is never released either.
-  kept: HashSet<String>,
+  kept: BTreeSet<String>,
   /// Ammo sections (`[ammo_sections]`), dropped as rounds in one draw rather than item by item.
-  ammo: HashSet<String>,
+  ammo: BTreeSet<String>,
   /// Items that drop only beside a held one of their sections (`[item_dependence]`).
   dependencies: HashMap<String, Vec<String>>,
   /// Every section of numbers read as drops, in key order.

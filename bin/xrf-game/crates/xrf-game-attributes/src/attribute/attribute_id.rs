@@ -1,3 +1,4 @@
+use serde::{Serialize, Serializer};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_archive::{Archived, StateKey, StateReader, StateWriter};
 use xrf_game_definition::{DefinitionValue, DefinitionValueType};
@@ -26,6 +27,16 @@ impl Archived for AttributeId {
     u16::try_from(index)
       .map(Self)
       .map_err(|_| XrfError::serialization(format!("Attribute {index} is past the attributes' ids")))
+  }
+}
+
+impl Serialize for AttributeId {
+  /// Writes a built-in attribute by its name, as definition files do, and one scripts declared by its number.
+  fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+    match AttributeRegistry::list_choices().get(self.get_index()) {
+      Some(choice) => serializer.serialize_str(choice.name),
+      None => serializer.serialize_u16(self.0),
+    }
   }
 }
 

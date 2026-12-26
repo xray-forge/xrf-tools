@@ -1,7 +1,9 @@
+use serde::Serialize;
 use xrf_game_definition::DefinitionChoice;
 
 /// The sort of item it is to a person looking through a list, in the order lists show them.
-#[derive(Clone, Copy, Debug, DefinitionChoice, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, DefinitionChoice, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ItemCategory {
   /// What anomalies leave.
   Artefacts,

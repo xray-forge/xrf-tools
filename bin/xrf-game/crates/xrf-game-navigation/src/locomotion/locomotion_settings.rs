@@ -1,8 +1,9 @@
+use serde::Serialize;
 use xrf_math::glam::Vec3;
 
 /// How a creature section moves and how wide it is, read from its config (Unreal `MaxWalkSpeed`, `MaxAcceleration`,
 /// `RotationRate`, `AgentRadius`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct LocomotionSettings {
   /// Walking speed forward in metres a second.
   pub max_walk_speed: f32,

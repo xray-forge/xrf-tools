@@ -1,3 +1,4 @@
+use serde::{Serialize, Serializer};
 use xrf_collections::BTreeMap;
 use xrf_game_archive::StateKeySpace;
 use xrf_game_attributes::{AttributeBase, AttributeId, AttributeRegistry};
@@ -115,6 +116,13 @@ impl EffectDefinitions {
     if definition.stacking.limit.is_some() && definition.stacking.policy != StackPolicy::Stack {
       refuse("stacking.limit", String::from("counts only under the 'stack' policy"));
     }
+  }
+}
+
+impl Serialize for EffectDefinitions {
+  /// Writes each definition under its name.
+  fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.collect_map(self.names.iter().zip(&self.definitions))
   }
 }
 

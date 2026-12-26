@@ -1,6 +1,9 @@
+use serde::Serialize;
+
 /// What a hit does to a creature, `ALife::EHitType` in its order: which immunity weakens it and how
 /// `CEntityCondition::ConditionHit` turns it into lost health.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum HitKind {
   Burn,
   Shock,
@@ -13,6 +16,7 @@ pub enum HitKind {
   Strike,
   Explosion,
   /// Taken as a wound (`CEntityAlive::Hit`).
+  #[serde(rename = "wound_2")]
   Wound2,
   /// Weakened by the burn immunity.
   LightBurn,

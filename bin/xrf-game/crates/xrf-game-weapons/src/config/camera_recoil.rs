@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_game_archive::Archived;
 
 use crate::definition::weapon_recoil_definition::WeaponRecoilDefinition;
@@ -5,7 +6,7 @@ use crate::definition::weapon_zoom_recoil_definition::WeaponZoomRecoilDefinition
 
 /// How a firearm's shots climb and swing the player's view, from the hip or while aiming, as X-Ray's `CameraRecoil`.
 /// Every angle is in radians.
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, Archived, Serialize)]
 pub struct CameraRecoil {
   /// Radians a second the climb relaxes by while returning.
   pub relax_speed: f32,

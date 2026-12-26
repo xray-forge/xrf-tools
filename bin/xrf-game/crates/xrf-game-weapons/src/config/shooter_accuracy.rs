@@ -1,8 +1,9 @@
+use serde::Serialize;
 use xrf_game_config::ConfigReader;
 
 /// The player's own dispersion as `[actor]` gives it, `CActor::Load`: the base and aiming in radians, and the factors
 /// of speed, of moving fast and of crouching still or moving. The default adds no dispersion of its own.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct ShooterAccuracy {
   /// `disp_base`, read in degrees.
   pub base: f32,

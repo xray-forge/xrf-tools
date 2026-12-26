@@ -1,11 +1,12 @@
 use std::time::Duration;
 
+use serde::Serialize;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 
 /// Body release's rules from `managers\release_body_manager.ltx`'s `[config]`, as xrf-engine's `DeathConfig` reads
 /// them: how many corpses lie at once, how long one lies before it may go, and how near the player none goes. A missing
 /// key keeps xrf-engine's default.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct BodyReleaseConfig {
   /// Metres from the player within which no corpse is released (`min_distance`).
   pub min_distance: f32,

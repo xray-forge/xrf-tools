@@ -1,7 +1,8 @@
+use serde::Serialize;
 use xrf_game_definition::Definition;
 
 /// What an item gives its owner while it is worn or on the belt, and what an outfit leaves room for.
-#[derive(Clone, Copy, Debug, Definition, PartialEq)]
+#[derive(Clone, Copy, Debug, Definition, PartialEq, Serialize)]
 pub struct ItemGear {
   /// What it adds to what the actor carries: worn in full, on the belt by its condition.
   #[field(default = 0.0, unit = "kilograms")]

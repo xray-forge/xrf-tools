@@ -4,7 +4,7 @@ use crate::tests::fixtures::console;
 
 /// Every command a line runs, each declared, by its whole name with the availability it states, the console's own
 /// `help`, the systems' and the tools' alike.
-const DECLARED: [(&str, CommandAvailability); 79] = [
+const DECLARED: [(&str, CommandAvailability); 80] = [
   ("alife", CommandAvailability::Development),
   ("alife events", CommandAvailability::Development),
   ("alife status", CommandAvailability::Development),
@@ -15,6 +15,7 @@ const DECLARED: [(&str, CommandAvailability); 79] = [
   ("camera goto", CommandAvailability::Development),
   ("camera pose", CommandAvailability::Development),
   ("draw", CommandAvailability::Development),
+  ("export_configs", CommandAvailability::Development),
   ("find", CommandAvailability::Development),
   ("help", CommandAvailability::Release),
   ("hooks", CommandAvailability::Development),

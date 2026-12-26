@@ -1330,6 +1330,28 @@
         "answer": null
       },
       {
+        "name": "export_configs",
+        "about": "writes every value the game read from its tree's configs and definitions to a text file, a line each, sorted: compare two builds' files to see what a change of a reader moved",
+        "availability": "development",
+        "usage": "<file>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "description": "The text file to write, replacing one there",
+              "maxLength": 32768,
+              "type": "string"
+            }
+          },
+          "required": [
+            "file"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "find",
         "about": "finds the objects whose name, section, class or story id holds the text, ignoring case, or whose id it is, on any level, online or not: those on the actor's level nearest first, then the rest by id; 50 unless counted, 200 at most",
         "availability": "development",

@@ -45,6 +45,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "camera goto",
       "camera pose",
       "draw",
+      "export_configs",
       "find",
       "hooks",
       "hud",

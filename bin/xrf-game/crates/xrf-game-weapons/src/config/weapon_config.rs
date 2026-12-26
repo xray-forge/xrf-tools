@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_weapon::{WeaponAddons, WeaponBoneVisibility};
 
 use crate::config::camera_recoil::CameraRecoil;
@@ -11,7 +12,7 @@ use crate::definition::weapon_muzzle::WeaponMuzzle;
 use crate::definition::weapon_sounds::WeaponSounds;
 
 /// Everything of a firearm the game runs it by, made of its definition: angles in radians, rates in seconds a shot.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct WeaponConfig {
   pub kind: WeaponKind,
   /// The name of the hud it is drawn by.

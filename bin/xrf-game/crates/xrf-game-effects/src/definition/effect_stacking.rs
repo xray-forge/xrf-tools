@@ -1,9 +1,10 @@
+use serde::Serialize;
 use xrf_game_definition::Definition;
 
 use crate::definition::stack_policy::StackPolicy;
 
 /// What putting an effect on does where one of its group is on the creature already: only one of a group stays on.
-#[derive(Clone, Debug, Definition, Eq, PartialEq)]
+#[derive(Clone, Debug, Definition, Eq, PartialEq, Serialize)]
 pub struct EffectStacking {
   /// The name effects of one group share; without it an effect stands in for itself alone.
   pub group: Option<String>,

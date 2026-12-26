@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_game_definition::Definition;
 
 use crate::config::weapon_kind::WeaponKind;
@@ -6,7 +7,7 @@ use crate::definition::weapon_sound_line::WeaponSoundLine;
 use crate::event::weapon_event_kind::WeaponEventKind;
 
 /// What a weapon sounds like in the player's own hands, each in place of what everyone else's sounds like.
-#[derive(Clone, Debug, Default, Definition, PartialEq)]
+#[derive(Clone, Debug, Default, Definition, PartialEq, Serialize)]
 pub struct WeaponPlayerSounds {
   /// Drawing it.
   pub draw: Vec<WeaponSoundLayer>,

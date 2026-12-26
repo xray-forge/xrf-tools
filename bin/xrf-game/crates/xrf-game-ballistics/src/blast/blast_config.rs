@@ -1,8 +1,9 @@
+use serde::Serialize;
 use xrf_game_config::ConfigReader;
 use xrf_game_contract::HitKind;
 
 /// How an exploding section's blast wave hits (`CExplosive::Load`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct BlastConfig {
   /// Metres it reaches (`blast_r`).
   pub radius: f32,

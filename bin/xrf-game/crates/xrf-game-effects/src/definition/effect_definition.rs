@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_game_attributes::AttributeModifier;
 use xrf_game_contract::EffectKind;
 use xrf_game_definition::Definition;
@@ -8,7 +9,7 @@ use crate::definition::effect_stacking::EffectStacking;
 
 /// What is put on a creature: a medkit's healing, what food gives, a drug's protection. Saves and scripts know it by
 /// its definition's name.
-#[derive(Clone, Debug, Definition, PartialEq)]
+#[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = EffectKind)]
 pub struct EffectDefinition {
   /// How long it lasts.

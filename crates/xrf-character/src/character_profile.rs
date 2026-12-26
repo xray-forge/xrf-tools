@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_xml::XmlElementSpan;
 
 use crate::character_range::CharacterRange;
@@ -5,7 +6,7 @@ use crate::character_text::CharacterText;
 
 /// NPC profile: a pinned specific character, or the class, rank and reputation to pick one by. Read as
 /// `CCharacterInfo::load_shared` does.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct CharacterProfile {
   id: String,
   logical_path: String,

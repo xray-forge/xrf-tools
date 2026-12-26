@@ -1,9 +1,10 @@
+use serde::Serialize;
 use xrf_game_config::ConfigReader;
 use xrf_math::glam::Vec3;
 
 /// What every bullet flies by, as the tree sets it (`[bullet_manager]`, `CBulletManager::Load`): single player flies
 /// every bullet by the global air resistance, never the round's own.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct BallisticsConfig {
   /// Metres a second squared pulling down (`gravity_const`).
   pub gravity: f32,

@@ -1,9 +1,11 @@
+use serde::Serialize;
 use xrf_collections::BTreeMap;
 
 use crate::hud::hud_motion::HudMotion;
 
 /// A hud's motions by alias, resolved against the hands, each with the variants a play draws one of.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(transparent)]
 pub struct HudMotions {
   motions: BTreeMap<String, Vec<HudMotion>>,
 }

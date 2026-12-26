@@ -1,8 +1,10 @@
+use serde::Serialize;
 use xrf_game_definition::DefinitionChoice;
 use xrf_spawn::ClsId;
 
 /// How a firearm loads and fires.
-#[derive(Clone, Copy, Debug, DefinitionChoice, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, DefinitionChoice, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum WeaponKind {
   /// By a magazine filled whole, X-Ray's `CWeaponMagazined`.
   Magazined,

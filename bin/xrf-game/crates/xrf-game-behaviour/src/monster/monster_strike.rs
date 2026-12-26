@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_game_config::ConfigReader;
 use xrf_game_contract::{Hit, HitKind, MovementHeading};
 use xrf_game_objects::ObjectId;
@@ -7,7 +8,7 @@ use crate::monster::attack_gait::AttackGait;
 use crate::monster::attack_reach::AttackReach;
 
 /// One way a monster strikes, a row of the section its `attack_params` names (`SAAParam`).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub(crate) struct MonsterStrike {
   /// How the monster goes as it strikes so.
   pub(crate) gait: AttackGait,

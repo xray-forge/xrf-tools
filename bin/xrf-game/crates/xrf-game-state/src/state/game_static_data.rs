@@ -1,6 +1,7 @@
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
+use serde::Serialize;
 use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
 use xrf_game_alife::AlifeSettings;
@@ -27,6 +28,10 @@ use xrf_physics::CharacterControllerSettings;
 /// any run reads the same. The state holds them behind an `Arc`, shared with its save context, so no step writes them;
 /// what play reads as it first asks sits in `GameCaches`. The rule crates keep no state of their own and read their
 /// configs here.
+///
+/// It serializes as every value read from the tree's configs, definitions and materials, each table under its field: a
+/// new one is written with them unless it is skipped.
+#[derive(Serialize)]
 pub struct GameStaticData {
   /// How movers fly and walk, and the materials they crash on.
   pub(crate) movement: MovementConfig,
@@ -42,6 +47,7 @@ pub struct GameStaticData {
   pub creature_shapes: CreatureShapes,
   /// The run's configs, which a visual's user data resolves against and a spawn reads its section from; `None` for a
   /// game opened over none, whose visuals then change no hit and which spawns nothing.
+  #[serde(skip)]
   pub(crate) configs: Option<Arc<dyn ConfigSource>>,
   /// Every firearm section, ammo type and HUD, shared with the player's HUD.
   pub weapons: Arc<WeaponConfigs>,
@@ -60,14 +66,17 @@ pub struct GameStaticData {
   /// What each creature section remembers and hears.
   pub(crate) perception: PerceptionConfigs,
   /// Every attribute creatures have, the built-in ones alone until scripts declare more.
+  #[serde(skip)]
   pub attributes: AttributeRegistry,
   /// Every effect the game knows.
   pub effects: EffectDefinitions,
   /// The speeds walking creatures' cycles are chosen by and the death motions they draw from.
   pub(crate) animation: AnimationConfig,
   /// The spawn's game graph: its levels, vertices and edges, shared with the level loader.
+  #[serde(skip)]
   pub graph: Arc<GameGraph>,
   /// The spawn's patrol paths by name.
+  #[serde(skip)]
   pub patrols: GamePatrols,
   /// Creatures' walking speeds and turn rates.
   pub(crate) navigation: NavigationConfig,
@@ -85,6 +94,7 @@ pub struct GameStaticData {
   /// community that names a dead stalker's drops.
   pub(crate) characters: Arc<Characters>,
   /// The engine whose rules a character is picked by.
+  #[serde(skip)]
   pub(crate) engine: XrayEngine,
 }
 

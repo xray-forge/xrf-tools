@@ -1,9 +1,11 @@
+use serde::Serialize;
 use xrf_collections::BTreeMap;
 
 use crate::gait::creature_gait::CreatureGait;
 
 /// The gait of every creature section that walks, read once as a game starts and shared.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(transparent)]
 pub struct CreatureGaits {
   sections: BTreeMap<String, CreatureGait>,
 }

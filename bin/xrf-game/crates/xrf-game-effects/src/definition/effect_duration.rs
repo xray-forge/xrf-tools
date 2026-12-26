@@ -1,9 +1,11 @@
 use std::time::Duration;
 
+use serde::Serialize;
 use xrf_game_definition::{DefinitionChoiceValue, DefinitionValue, DefinitionValueType};
 
 /// How long an effect lasts once applied, Unreal's `EGameplayEffectDurationType`.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum EffectDuration {
   /// Its changes apply once and it is gone: food's satiety, a medkit's health.
   Instant,

@@ -1,10 +1,12 @@
+use serde::Serialize;
 use xrf_collections::BTreeMap;
 use xrf_gamemtl::GameMtlFile;
 
 use crate::collision::collision_material::CollisionMaterial;
 
 /// What each game material does to the actor crashing on it, by the material id the level's faces name.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(transparent)]
 pub struct CollisionMaterials {
   materials: BTreeMap<u16, CollisionMaterial>,
 }

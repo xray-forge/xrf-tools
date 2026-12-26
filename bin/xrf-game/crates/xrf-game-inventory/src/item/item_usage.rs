@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_game_contract::EffectKind;
 use xrf_game_definition::{Definition, DefinitionReference};
 
@@ -5,7 +6,7 @@ use crate::item::item_uses::ItemUses;
 
 /// How an item is used up: how many uses it holds, what each does to its user and whether it is gone once spent. The
 /// uses left are the item's condition times its uses.
-#[derive(Clone, Debug, Definition, Eq, PartialEq)]
+#[derive(Clone, Debug, Definition, Eq, PartialEq, Serialize)]
 pub struct ItemUsage {
   /// Uses a new item holds.
   #[field(default = 1)]

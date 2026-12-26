@@ -2,7 +2,7 @@
 //! ended, exiting 0 when it passed and with the wire's parted code when it parted.
 
 use xrf_game_presentation::{GameConsoleSource, GameQuitReason, GameRunEnd};
-use xrf_game_server::GameReplayVerdict;
+use xrf_game_server::{GameReplayPartedField, GameReplayVerdict};
 use xrf_game_wire::GameLaunch;
 
 use crate::run::game_exit::GameExit;
@@ -32,7 +32,10 @@ fn says_a_replay_ended_the_run_with_its_verdicts_code() {
     matched: 4,
     recorded: 10,
     parted_at: Some(300),
-    parted_fields: Some(vec![String::from("world.stores.intents")]),
+    parted_fields: Some(vec![GameReplayPartedField {
+      path: String::from("world.stores.intents"),
+      tick: 300,
+    }]),
     is_recorded_again: false,
   };
   let parted: GameExit = GameExit::from(GameRunEnd::Replayed(verdict.clone()));

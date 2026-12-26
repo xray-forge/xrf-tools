@@ -1,7 +1,9 @@
+use serde::Serialize;
+
 use crate::obstacle::obstacle_id::ObstacleId;
 
 /// Shape and movement limits of a character's upright capsule.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct CharacterControllerSettings {
   /// Feet to top of head, in metres.
   pub height: f32,
@@ -13,7 +15,9 @@ pub struct CharacterControllerSettings {
   /// Step-up height in metres. The round capsule bottom adds about 0.25 m, so the character climbs ledges up to this
   /// plus 0.25.
   pub step_up: f32,
-  /// The obstacle others meet the same body as, which it passes through; `None` for a body that stands as none.
+  /// The obstacle others meet the same body as, which it passes through; `None` for a body that stands as none. A body
+  /// of one running world, so it is never serialized.
+  #[serde(skip)]
   pub own_obstacle: Option<ObstacleId>,
 }
 

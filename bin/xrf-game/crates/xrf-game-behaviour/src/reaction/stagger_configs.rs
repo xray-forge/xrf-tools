@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_loop::LoopTime;
@@ -6,7 +7,8 @@ use crate::reaction::stagger::Stagger;
 use crate::reaction::stagger_config::StaggerConfig;
 
 /// How each creature section of a tree staggers, read once at a new game.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize)]
+#[serde(transparent)]
 pub struct StaggerConfigs {
   sections: HashMap<String, StaggerConfig>,
 }

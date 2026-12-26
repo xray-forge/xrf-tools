@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_collections::{BTreeMap, HashMap};
 use xrf_game_config::{ConfigFile, ConfigIssue, ConfigIssues, SectionNames, Severity};
 use xrf_game_definition::DefinitionLoader;
@@ -7,7 +8,7 @@ use crate::item::item_definition::ItemDefinition;
 
 /// Every item a game knows, read once with its definitions, by the section objects made of it name: a spawn, a
 /// character's supplies and a weapon's ammo all name items by section.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct ItemDefinitions {
   items: HashMap<String, ItemDefinition>,
   /// The ammo sections each weapon fires, its first the one it is made with.

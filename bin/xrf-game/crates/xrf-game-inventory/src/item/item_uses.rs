@@ -1,7 +1,9 @@
+use serde::Serialize;
 use xrf_game_definition::{DefinitionChoiceValue, DefinitionValue, DefinitionValueType};
 
 /// How many uses a new item holds.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ItemUses {
   /// This many, at least one, after which it is spent.
   Limited(u8),

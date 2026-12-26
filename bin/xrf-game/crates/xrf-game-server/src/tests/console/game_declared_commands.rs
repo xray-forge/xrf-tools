@@ -66,6 +66,9 @@ use crate::console::commands::save::game_load_command::{GameLoadArguments, GameL
 use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
 use crate::console::commands::save::game_saves_command::GameSavesCommand;
 use crate::console::commands::save::game_saves_delete_command::{GameSavesDeleteArguments, GameSavesDeleteCommand};
+use crate::console::commands::state::game_export_configs_command::{
+  GameExportConfigsArguments, GameExportConfigsCommand,
+};
 use crate::console::commands::state::game_state_check_command::GameStateCheckCommand;
 use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
 use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
@@ -293,5 +296,8 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
   });
   read_back::<GameStatusCommand>(&CommandNoArguments {});
   read_back::<GameStateCheckCommand>(&CommandNoArguments {});
+  read_back::<GameExportConfigsCommand>(&GameExportConfigsArguments {
+    file: String::from("a folder/values.txt"),
+  });
   read_back::<GameHooksCommand>(&CommandNoArguments {});
 }

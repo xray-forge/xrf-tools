@@ -1,10 +1,11 @@
 use std::time::Duration;
 
+use serde::Serialize;
 use xrf_game_config::ConfigReader;
 
 /// A-Life settings from `[alife]` (`gamedata/configs/alife.ltx`): switch distances, offline objects per update, and
 /// scheduler bounds for the update interval.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct AlifeSettings {
   /// Switch centre distance from the actor in metres (`switch_distance`).
   pub switch_distance: f32,

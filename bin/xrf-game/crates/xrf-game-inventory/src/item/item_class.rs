@@ -1,11 +1,12 @@
 use std::sync::LazyLock;
 
+use serde::Serialize;
 use xrf_game_definition::{DefinitionChoiceValue, DefinitionValue, DefinitionValueType};
 use xrf_spawn::{AlifeClass, ClsId};
 use xrf_text::EditDistance;
 
 /// The class of the objects made of an item, written by its X-Ray name such as `WP_AK74`.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct ItemClass(ClsId);
 
 impl ItemClass {

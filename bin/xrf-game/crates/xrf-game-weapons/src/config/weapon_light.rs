@@ -1,9 +1,10 @@
+use serde::Serialize;
 use xrf_game_definition::Definition;
 use xrf_math::glam::Vec3;
 
 /// The flash a shot lights: a colour and a range, each varied at random, fading out over its time. xray16:
 /// `CShootingObject::LoadLights`.
-#[derive(Clone, Copy, Debug, Definition, PartialEq)]
+#[derive(Clone, Copy, Debug, Definition, PartialEq, Serialize)]
 pub struct WeaponLight {
   /// Its red, green and blue; past 1 it is brighter than white.
   #[field(min = 0)]

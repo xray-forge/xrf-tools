@@ -99,5 +99,6 @@ pub use crate::session::read::game_session_read_stage::GameSessionReadStage;
 pub use crate::session::record::game_recording_header::GameRecordingHeader;
 pub use crate::session::record::game_replay::GameReplay;
 pub use crate::session::record::game_replay_outcome::GameReplayOutcome;
+pub use crate::session::record::game_replay_parted_field::GameReplayPartedField;
 pub use crate::session::record::game_replay_verdict::GameReplayVerdict;
 pub use crate::validation::game_configs_validator::GameConfigsValidator;

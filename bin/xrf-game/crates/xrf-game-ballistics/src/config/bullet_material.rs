@@ -1,7 +1,8 @@
+use serde::Serialize;
 use xrf_gamemtl::GameMtlMaterial;
 
 /// What a game material does to a bullet meeting it (`SGameMtl`'s shoot factors).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct BulletMaterial {
   /// Armour piercing a bullet needs to go through; zero lets every bullet pass untouched (`fShootFactor`).
   pub shoot_factor: f32,

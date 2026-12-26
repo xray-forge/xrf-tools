@@ -1,11 +1,12 @@
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_6};
 use std::ops::RangeInclusive;
 
+use serde::Serialize;
 use xrf_game_contract::MovementHeading;
 use xrf_math::glam::{EulerRot, Quat, Vec3};
 
 /// Where an attack finds its target (`SAAParam::foh`): how far, and at which angles off where the attacker faces.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub(crate) struct AttackReach {
   /// Metres between the two's feet.
   pub(crate) distance: f32,

@@ -1,5 +1,6 @@
 use std::f32::consts::FRAC_PI_4;
 
+use serde::Serialize;
 use xrf_error::XrfResult;
 use xrf_game_archive::StateHandle;
 use xrf_game_contract::{MovementAction, MovementCapabilities, MovementHeading, MovementInputState, StaminaActivity};
@@ -30,7 +31,7 @@ use crate::mode::walk_state::WalkState;
 /// at and walked into is climbed. The control acceleration is `walk_accel` times the pace factors
 /// (`g_cl_CheckControls`), and speed is capped at a tenth of it (`SetMaximumVelocity`). Defaults stand in for missing
 /// or invalid keys.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct WalkMode {
   /// Walking control acceleration in m/s² (`walk_accel`).
   pub walk_accel: f32,

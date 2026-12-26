@@ -1,8 +1,9 @@
+use serde::Serialize;
 use xrf_game_archive::Archived;
 
 /// Stamina's settings from the actor's condition section (`CActorCondition::LoadCondition`). Powers are shares of full
 /// stamina; rates are per game second. Defaults stand in for missing or invalid keys.
-#[derive(Clone, Copy, Debug, PartialEq, Archived)]
+#[derive(Clone, Copy, Debug, PartialEq, Archived, Serialize)]
 pub struct StaminaConfig {
   /// Spent a second walking (`walk_power`).
   pub walk_power: f32,

@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use serde::Serialize;
 use xrf_game_config::ConfigReader;
 
 use crate::config::creature_hunger::CreatureHunger;
@@ -9,7 +10,7 @@ use crate::config::creature_limp::CreatureLimp;
 /// share of a hit's power it loses, and the last chance, which spares a creature above a health from a hit that would
 /// kill it, leaving it at a set health and unharmed for a while; and from its `SConditionChangeV`, how its wounds bleed
 /// and close and how its health returns and how radiation leaves it and harms it; and the actor's hunger and limp.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct CreatureCondition {
   /// Share of a hit's power taken from health (`health_hit_part`).
   pub health_hit_part: f32,

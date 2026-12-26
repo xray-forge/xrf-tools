@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_game_definition::Definition;
 use xrf_math::glam::Vec3;
 
@@ -5,7 +6,7 @@ use crate::item::item_picture_place::ItemPicturePlace;
 
 /// How the inventory shows an item: the cells it takes, and where the picture over them comes from. A texture of its
 /// own comes first, then one the tree renders from its model, then its place on the sheet.
-#[derive(Clone, Debug, Definition, PartialEq)]
+#[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 pub struct ItemPicture {
   /// Inventory cells it takes across.
   #[field(min = 1)]

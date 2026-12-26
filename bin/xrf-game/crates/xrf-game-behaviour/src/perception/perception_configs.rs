@@ -1,10 +1,11 @@
+use serde::Serialize;
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 
 use crate::perception::creature_perception_config::CreaturePerceptionConfig;
 
 /// What each creature section of a tree remembers and hears, read once at a new game.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize)]
 pub struct PerceptionConfigs {
   creatures: HashMap<String, CreaturePerceptionConfig>,
   /// What a section naming nothing of perception remembers and hears.

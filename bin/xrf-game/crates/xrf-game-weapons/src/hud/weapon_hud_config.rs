@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_collections::BTreeMap;
 use xrf_game_config::{ConfigIssue, ConfigIssues, Severity};
 
@@ -9,7 +10,7 @@ use crate::hud::weapon_fire_point::WeaponFirePoint;
 use crate::hud::weapon_hud_placement::WeaponHudPlacement;
 
 /// A weapon's first-person model, where it and the hands stand, and its motions, resolved against the hands.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct WeaponHudConfig {
   /// The weapon's first-person model.
   pub visual: String,

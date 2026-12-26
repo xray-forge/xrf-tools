@@ -1,8 +1,10 @@
+use serde::Serialize;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 use xrf_game_contract::SoundKind;
 
 /// What a creature section makes of the sounds reaching it.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub(crate) enum CreatureHearing {
   /// A stalker's (`CSoundMemoryManager`): each family of sounds weighed by a factor, kept at `threshold` or over.
   Stalker {

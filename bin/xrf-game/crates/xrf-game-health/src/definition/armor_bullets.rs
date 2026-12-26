@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_game_definition::Definition;
 
 use crate::config::least_first_clamp::clamp_least_first;
@@ -5,7 +6,7 @@ use crate::definition::armor_piercing_bands::ArmorPiercingBands;
 use crate::definition::armor_plate::ArmorPlate;
 
 /// How armour meets bullets: by the plate over the bone struck.
-#[derive(Clone, Debug, Definition, PartialEq)]
+#[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 pub struct ArmorBullets {
   /// The share of its power a bullet keeps at least, and all it keeps where the armour stops it.
   #[field(min = 0, max = 1)]

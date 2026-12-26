@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_collections::BTreeMap;
 use xrf_gamemtl::{GameMtlFile, GameMtlPair};
 
@@ -5,7 +6,8 @@ use crate::material::material_sound_set::MaterialSoundSet;
 
 /// Sounds one owner material makes against every other material, by the other's id: the actor's (`creatures\actor`)
 /// against the ground it walks, as `CMaterialManager` reads its pair. Read once a game from `gamemtl.xr`.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(transparent)]
 pub struct MaterialSoundTable {
   sets: BTreeMap<u16, MaterialSoundSet>,
 }

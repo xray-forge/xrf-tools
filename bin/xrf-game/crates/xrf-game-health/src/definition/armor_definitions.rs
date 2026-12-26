@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_config::SectionNames;
 use xrf_game_definition::DefinitionLoader;
@@ -5,7 +6,8 @@ use xrf_game_definition::DefinitionLoader;
 use crate::definition::armor_definition::ArmorDefinition;
 
 /// Every outfit and helmet a game knows, read once with its definitions, by the section objects made of it name.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize)]
+#[serde(transparent)]
 pub struct ArmorDefinitions {
   armors: BTreeMap<String, ArmorDefinition>,
 }

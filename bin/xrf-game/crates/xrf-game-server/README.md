@@ -65,8 +65,8 @@ load by the simulation's stages; presentation's loading view shows them beside i
 - the effects a line requests from the play cycle (`GameServerEffect`).
 
 `GameServerCommands::create` builds the commands: play (start, stop, quit, travel, status, hooks), rules, saves, pace,
-game time, state check, log, A-Life, inventory, weapons, movement and patrols. Presentation wraps them into its own
-console and applies their effects after a line runs.
+game time, state check, export of the values read from configs, log, A-Life, inventory, weapons, movement and patrols.
+Presentation wraps them into its own console and applies their effects after a line runs.
 
 A `GameRead` is a question the console, panels or bridge ask the running game: A-Life, objects, finds, inventories,
 weapons, patrols, hooks, rules or the state archive. A panel polls one through `GamePanelRead`. Each read formats its

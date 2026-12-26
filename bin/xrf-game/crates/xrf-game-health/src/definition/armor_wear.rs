@@ -1,8 +1,9 @@
+use serde::Serialize;
 use xrf_game_contract::HitKind;
 use xrf_game_definition::Definition;
 
 /// How much of its condition armour loses to a hit of power 1, by the hit's kind.
-#[derive(Clone, Copy, Debug, Default, Definition, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Definition, PartialEq, Serialize)]
 pub struct ArmorWear {
   /// To fire.
   #[field(default = 0.0, min = 0)]

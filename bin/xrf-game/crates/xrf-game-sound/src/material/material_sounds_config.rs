@@ -1,7 +1,8 @@
+use serde::Serialize;
 use xrf_game_config::ConfigReader;
 
 /// Collide sound volumes the tree sets (`[sound]` in `system.ltx`), which a hard landing's impact plays between.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct MaterialSoundsConfig {
   /// Volume at the least impact (`snd_collide_min_volume`).
   pub collide_min_volume: f32,

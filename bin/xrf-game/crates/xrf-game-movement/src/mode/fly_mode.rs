@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use serde::Serialize;
 use xrf_game_contract::{MovementAction, MovementInputState};
 use xrf_math::glam::Vec3;
 
@@ -7,7 +8,7 @@ use crate::camera::movement_camera::MovementCamera;
 
 /// Free spectator camera that flies through everything: forward and back along the view, sideways along its right, up
 /// and down vertically.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct FlyMode {
   /// Speed in metres per second.
   pub speed: f32,

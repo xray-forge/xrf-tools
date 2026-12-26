@@ -1,7 +1,8 @@
+use serde::Serialize;
 use xrf_game_definition::Definition;
 
 /// One of the sounds that play together when a weapon does something.
-#[derive(Clone, Debug, Definition, PartialEq)]
+#[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 pub struct WeaponSoundLayer {
   /// The sounds it may play, under `sounds`, one drawn each time.
   pub files: Vec<String>,

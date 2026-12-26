@@ -1,7 +1,8 @@
+use serde::Serialize;
 use xrf_xml::XmlElementSpan;
 
 /// Rank or reputation as a value or a range to draw from; a single value is a range with equal ends.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 pub struct CharacterRange {
   /// Lowest value, never above `max`.
   pub min: i32,

@@ -1,5 +1,6 @@
 use std::f32::consts::PI;
 
+use serde::Serialize;
 use xrf_collections::BTreeMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader, ConfigValue};
 use xrf_math::glam::Vec3;
@@ -9,7 +10,8 @@ use crate::locomotion::locomotion_settings::LocomotionSettings;
 /// Locomotion settings of every creature section of `system.ltx`, read once as a game starts and shared. Stalkers read
 /// their `movement_speeds` section (`stalker_velocity_collection`), monsters their own velocities
 /// (`CControlMovementBase`); a section giving no speed has none, and the creature is not walked.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(transparent)]
 pub struct LocomotionConfig {
   sections: BTreeMap<String, LocomotionSettings>,
 }

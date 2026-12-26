@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_collections::indexmap::map::Entry;
 use xrf_collections::{HashMap, OrderedMap};
 use xrf_error::{XrfError, XrfResult};
@@ -13,7 +14,7 @@ use crate::specific_character::SpecificCharacter;
 
 /// Specific characters and profiles a game tree declares, by id in file read order. An unreadable file declares nothing
 /// and the rest still read.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize)]
 pub struct Characters {
   characters: OrderedMap<String, SpecificCharacter>,
   profiles: OrderedMap<String, CharacterProfile>,

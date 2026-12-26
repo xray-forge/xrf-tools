@@ -1,10 +1,12 @@
+use serde::Serialize;
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 
 use crate::monster::monster_attack_config::MonsterAttackConfig;
 
 /// How each monster section of a tree attacks, read once at a new game.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize)]
+#[serde(transparent)]
 pub struct MonsterAttackConfigs {
   sections: HashMap<String, MonsterAttackConfig>,
 }

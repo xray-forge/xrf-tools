@@ -1,6 +1,8 @@
 use std::fmt::{self, Debug, Formatter};
 use std::marker::PhantomData;
 
+use serde::{Serialize, Serializer};
+
 use crate::read::definition_value::DefinitionValue;
 use crate::schema::definition_kind::DefinitionKind;
 use crate::schema::definition_value_type::DefinitionValueType;
@@ -56,6 +58,13 @@ impl<K: DefinitionKind> Clone for DefinitionReference<K> {
 impl<K: DefinitionKind> Debug for DefinitionReference<K> {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     write!(formatter, "{}.{}", K::NAME, self.name)
+  }
+}
+
+impl<K: DefinitionKind> Serialize for DefinitionReference<K> {
+  /// Writes its name alone, as a definition file does.
+  fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.serialize_str(&self.name)
   }
 }
 

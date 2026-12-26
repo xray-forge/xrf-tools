@@ -1,10 +1,11 @@
+use serde::Serialize;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 
 use crate::monster::monster_jump::MonsterJump;
 use crate::monster::monster_strike::MonsterStrike;
 
 /// How a monster section attacks.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub(crate) struct MonsterAttackConfig {
   /// Its strikes on its feet, in the order of their motions' names.
   pub(crate) strikes: Vec<MonsterStrike>,

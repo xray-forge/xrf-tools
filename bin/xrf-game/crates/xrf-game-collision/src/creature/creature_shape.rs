@@ -1,8 +1,9 @@
+use serde::Serialize;
 use xrf_physics::{CharacterControllerSettings, ObstacleId, ObstacleShape};
 
 /// The form a creature section's body takes in the physics world: a capsule standing on its feet, its mass, and how
 /// easily blows knock it down.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct CreatureShape {
   /// It as others meet it.
   pub obstacle: ObstacleShape,

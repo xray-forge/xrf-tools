@@ -1,3 +1,4 @@
+use serde::Serialize;
 use xrf_game_contract::ItemKind;
 use xrf_game_definition::Definition;
 use xrf_spawn::ClsId;
@@ -11,7 +12,7 @@ use crate::item::item_usage::ItemUsage;
 /// An inventory item: what it weighs and costs, where it is held, what it gives its wearer, how it is used up and how
 /// it is shown. How a weapon fires is its weapon definition's, and what an outfit or helmet protects from its armour
 /// definition's.
-#[derive(Clone, Debug, Definition, PartialEq)]
+#[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = ItemKind)]
 pub struct ItemDefinition {
   /// The class of the objects made of it, by its X-Ray name.

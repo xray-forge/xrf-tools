@@ -1,3 +1,4 @@
+use serde::{Serialize, Serializer};
 use xrf_game_config::ConfigReader;
 use xrf_game_contract::HitKind;
 
@@ -14,6 +15,13 @@ impl Default for HitImmunities {
     Self {
       factors: [1.0; HitKind::ALL.len()],
     }
+  }
+}
+
+impl Serialize for HitImmunities {
+  /// Writes each factor under its kind of hit.
+  fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.collect_map(HitKind::ALL.into_iter().map(|kind| (kind, self.get(kind))))
   }
 }
 
