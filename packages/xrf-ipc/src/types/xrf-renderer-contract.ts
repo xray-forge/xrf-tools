@@ -3911,7 +3911,10 @@ export type RenderParallaxSettings = {
   shadow: number | null;
   /** Strength of blending terrain layers by height, so the highest shows through; 0 blends by the terrain mask alone. */
   blending: number | null;
-  /** Darkness of the hollows in the relief; 1 is the designed strength, 0 for none. */
+  /**
+   * Darkness of the hollows in the relief and of the pores its smoothing fills; 1 is the designed strength, 0 for none,
+   * 2 the most.
+   */
   cavity: number | null;
   /**
    * Depth of parallax occlusion on level surfaces whose texture asks for parallax, in its own texture coordinates. It

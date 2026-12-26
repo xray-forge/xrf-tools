@@ -100,7 +100,7 @@ export const RENDER_PARALLAX_SETTINGS: TRenderSettings<TRenderParallaxSettings> 
   },
   cavity: {
     control: ERenderSettingControl.SLIDER,
-    description: "How much the low ground of the relief darkens.",
+    description: "How much the low ground and pores of the relief darken.",
     format: formatParallaxStrength,
     isInert: isEngineParallax,
     label: "Cavities",

@@ -546,7 +546,8 @@ fn steep_footprint(in: GBufferVarying, at: Footprint) -> Footprint {
 //
 // The heights are smoothed over `parallax_surface.z` of the depth. A height that falls at once is a cliff no texel of
 // the picture covers, so a look along it smears its edge into lobes and its grain into fur. Smoothed, it falls as a
-// slope the picture lies on, and a wider joint keeps its depth.
+// slope the picture lies on, and a wider joint keeps its depth. A narrower hole
+// darkens by the depth it lost.
 fn surface_relief(in: GBufferVarying, at: Footprint, position: vec3<f32>, plane: f32) -> Footprint {
   let range: f32 = camera.parallax_surface.y;
   let distance: f32 = -position.z;
@@ -560,13 +561,16 @@ fn surface_relief(in: GBufferVarying, at: Footprint, position: vec3<f32>, plane:
     min(camera.parallax_surface.x, RELIEF_DEEPEST / max(in.repeat_extent, 1e-6)), in.repeat_extent > 0.0);
   let rays: ReliefRays = relief_rays(in, position, deepest * fade);
   let slot: u32 = surfaces[in.surface].textures[SLOT_BUMP_COMPANION];
-  let lod: f32 = max(relief_lod(slot, at.dx, at.dy), relief_smooth_lod(slot, deepest * camera.parallax_surface.z));
+  let seen_lod: f32 = relief_lod(slot, at.dx, at.dy);
+  let lod: f32 = max(seen_lod, relief_smooth_lod(slot, deepest * camera.parallax_surface.z));
   let hit: vec3<f32> = relief_march(slot, at.uv, lod, 1.0, rays.reach, rays.steps, 3u, plane);
   let height: f32 = 1.0 - hit.z;
+  let pore: f32 = relief_pore(slot, hit, lod, seen_lod, 3u);
+  let hollow: f32 = (1.0 - height * height) * RELIEF_CAVITY + pore * RELIEF_PORE_CAVITY;
   var out: Footprint = at;
 
   out.uv = hit.xy;
-  out.cavity = (1.0 - height * height) * RELIEF_CAVITY * camera.parallax_mix.y * fade;
+  out.cavity = min(hollow * camera.parallax_mix.y * fade, RELIEF_CAVITY_MOST);
   out.sink = hit.z;
   out.clearance = relief_clearance(slot, hit.xy, lod, 1.0, rays.reach, 3u);
   out.is_relief = true;
@@ -716,13 +720,16 @@ struct TerrainTexel {
 // - fewest steps of a march, looking straight down;
 // - bias added to the eye's rise over the surface, which bounds the reach of a grazing look;
 // - halvings that settle a refined march;
-// - largest darkening of the lowest ground;
+// - darkening of the lowest ground, darkening of a pore the smoothing filled by a whole relief's depth, and the most the
+//   two darken together;
 // - steps of a shadow ray towards the sun, and its sharpness where it passes under the relief;
 // - height band within which a terrain's layers share a texel when they blend by height.
 const RELIEF_STEPS_LEAST: f32 = 3.0;
 const RELIEF_GRAZING: f32 = 0.41;
 const RELIEF_REFINES: u32 = 3u;
 const RELIEF_CAVITY: f32 = 0.125;
+const RELIEF_PORE_CAVITY: f32 = 2.0;
+const RELIEF_CAVITY_MOST: f32 = 0.6;
 const RELIEF_SHADOW_STEPS: u32 = 8u;
 const RELIEF_SHADOW_SHARPNESS: f32 = 8.0;
 const TERRAIN_BLEND_BAND: f32 = 0.25;
@@ -886,6 +893,18 @@ fn relief_smooth_lod(slot: u32, width: f32) -> f32 {
   let size: vec2<f32> = vec2<f32>(textureDimensions(textures[slot]));
 
   return ceil(log2(max(width * max(size.x, size.y), 1.0)));
+}
+
+// Returns how deep a hole that smoothing filled lies under a march's `hit`, its coordinate and depth, found at `lod`.
+//
+// It reads once at `seen_lod`, the level the eye sees there, and returns 0 where the march read that level itself. It
+// darkens the hole rather than moving its coordinate, which would smear the edges the smoothing mends.
+fn relief_pore(slot: u32, hit: vec3<f32>, lod: f32, seen_lod: f32, channel: u32) -> f32 {
+  if (lod <= seen_lod) {
+    return 0.0;
+  }
+
+  return max(relief_depth(slot, hit.xy, seen_lod, 1.0, channel) - hit.z, 0.0);
 }
 
 // Marches a view ray into a relief and returns the coordinate and the depth where it hits.
