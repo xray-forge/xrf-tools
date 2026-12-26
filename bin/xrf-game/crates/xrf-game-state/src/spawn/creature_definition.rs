@@ -9,7 +9,7 @@ use crate::spawn::creature_kind::CreatureKind;
 /// A creature: what it is made of, each part a definition that creatures alike in it share.
 #[derive(Clone, Debug, Definition)]
 #[definition(kind = CreatureKind)]
-pub(crate) struct CreatureDefinition {
+pub struct CreatureDefinition {
   /// How it takes hits, bleeds and heals; without it, nothing harms it.
   pub(crate) health: Option<DefinitionReference<CreatureHealthKind>>,
   /// What each kind of hit is multiplied by; without it, every kind is taken whole.

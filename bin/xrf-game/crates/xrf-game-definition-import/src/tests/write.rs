@@ -1,0 +1,55 @@
+use std::path::PathBuf;
+
+use xrf_ltx::Ltx;
+use xrf_testing::GeneratedTree;
+
+use crate::import::definition_import::DefinitionImport;
+
+#[test]
+fn replaces_a_file_already_there_only_when_forced() {
+  let root: PathBuf = GeneratedTree::fill(
+    "definition-import/written",
+    &[("items/consumables.ltx", "[item.bread]\n"), ("notes.txt", "kept")],
+  )
+  .expect("the tree is written");
+  let system: Ltx = Ltx::read_from_str("[bread]\nclass = S_FOOD\nuse_sound = eat\n").expect("the config");
+  let import: DefinitionImport = DefinitionImport::read(&system).expect("imported");
+  let read = || std::fs::read_to_string(root.join("items/consumables.ltx")).expect("the file");
+
+  assert!(import.write(&root, false).is_err());
+  assert_eq!(read(), "[item.bread]\n", "an edited file stays as it is");
+
+  import.write(&root, true).expect("replaced");
+
+  assert_eq!(read(), import.files[0].text);
+  assert_eq!(std::fs::read_to_string(root.join("notes.txt")).expect("kept"), "kept");
+}
+
+#[test]
+fn refuses_values_the_game_does_not_take_and_tells_each_of_every_file() {
+  let system: Ltx = Ltx::read_from_str(
+    "[vest]\nclass = E_STLK\ninv_weight = -1\nhit_fraction_actor = 2\nfire_wound_param_1 = 0.4\nfire_wound_param_2 = 0\n",
+  )
+  .expect("the config");
+  let error: String = DefinitionImport::read(&system).expect_err("refused").to_string();
+
+  for expected in [
+    "items/outfits.ltx: [item.vest] weight: is -1, and takes a number from 0",
+    "equipment/armor.ltx: [armor.vest] bullets.hit_fraction: is 2, and takes a number from 0 to 1",
+    "[armor.vest] bullets.piercing_bands.margin: is 0, and takes a number above 0",
+  ] {
+    assert!(error.contains(expected), "{expected}: {error}");
+  }
+}
+
+#[test]
+fn keeps_the_quotes_of_a_text_that_would_read_as_a_comment() {
+  let system: Ltx = Ltx::read_from_str("[bread]\nclass = S_FOOD\ndescription = \"one; two\"\n").expect("the config");
+  let import: DefinitionImport = DefinitionImport::read(&system).expect("the import");
+
+  assert!(
+    import.files[0].text.contains("description = \"one; two\""),
+    "{}",
+    import.files[0].text
+  );
+}

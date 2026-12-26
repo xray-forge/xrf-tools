@@ -14,7 +14,6 @@ impl GamedataGroup {
         crate::compare::CompareCommand::new_box(),
         crate::compile::CompileCommand::new_box(),
         crate::decompile::DecompileCommand::new_box(),
-        crate::import_definitions::ImportDefinitionsCommand::new_box(),
         crate::list::ListCommand::new_box(),
         crate::verify::VerifyCommand::new_box(),
       ],

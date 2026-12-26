@@ -3,10 +3,9 @@
 The `gamedata` commands of `xrf-cli`, over whole gamedata: a game's roots mounted as the engine mounts them. `list`
 lists the assets an installation or gamedata tree resolves, each with the container it comes from and, on request, the
 lower-priority copies it hides. `verify` runs the selected gamedata checks over a tree. `decompile` turns a
-gamedata into rawdata, `compile` builds it back, and `compare` holds one gamedata to another. `import-definitions`
-writes the native game's definition files from a tree's X-Ray configs. Mounting is `xrf-vfs`'s work, the checks
-`xrf-gamedata`'s, the round trip `xrf-asset-pipeline`'s and the import `xrf-definition-import`'s; this crate owns the
-arguments, the asset listing and the reports.
+gamedata into rawdata, `compile` builds it back, and `compare` holds one gamedata to another. Mounting is `xrf-vfs`'s
+work, the checks `xrf-gamedata`'s and the round trip `xrf-asset-pipeline`'s; this crate owns the arguments, the asset
+listing and the reports.
 
 ## Layout
 
@@ -16,7 +15,6 @@ arguments, the asset listing and the reports.
 - `verify/`: `command.rs` and `report.rs` with its nested shapes.
 - `decompile/`, `compile/`, `compare/`: one `command.rs` each, their reports being the pipeline's results. They share
   `AssetPatternArgument` and `FindingsPrinter`.
-- `import_definitions/`: `command.rs`, its report being the import itself.
 
 ## Checks
 

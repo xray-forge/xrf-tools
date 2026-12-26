@@ -1,5 +1,7 @@
+use xrf_math::glam::Vec3;
 use xrf_text::EditDistance;
 
+use crate::read::definition_value::DefinitionValue;
 use crate::schema::definition_choice_value::DefinitionChoiceValue;
 
 /// What one text of a definition holds.
@@ -28,6 +30,18 @@ impl DefinitionValueType {
     match self {
       Self::Choice(choices) | Self::NumberOrChoice(choices) => choices,
       _ => &[],
+    }
+  }
+
+  /// Returns whether `left` and `right` read into one value, a number however it is written.
+  pub(crate) fn is_same(&self, left: &str, right: &str) -> bool {
+    match self {
+      Self::Number | Self::Whole | Self::NumberOrChoice(_) => match (f32::parse(left), f32::parse(right)) {
+        (Ok(left), Ok(right)) => left == right,
+        _ => left == right,
+      },
+      Self::Vector => matches!((Vec3::parse(left), Vec3::parse(right)), (Ok(left), Ok(right)) if left == right),
+      Self::Flag | Self::Text | Self::Choice(_) | Self::Reference(_) => left == right,
     }
   }
 

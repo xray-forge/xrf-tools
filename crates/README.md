@@ -76,7 +76,6 @@ README is also its crate's rustdoc page.
 | [xrf-gamedata](xrf-gamedata/README.md)                   | Validate assembled game data and asset references           |
 | [xrf-icon-renderer](xrf-icon-renderer/README.md)         | Draw inventory icons from models, with no window            |
 | [xrf-item](xrf-item/README.md)                           | Read inventory items: their sort, icon, model and addons    |
-| [xrf-definition-import](xrf-definition-import/README.md) | Write the native game's definitions from X-Ray configs      |
 | [xrf-level-source](xrf-level-source/README.md)           | Open a compiled level for a host as data, part by part      |
 | [xrf-material](xrf-material/README.md)                   | Resolve THM dependencies and shader alpha behavior          |
 | [xrf-object-visual](xrf-object-visual/README.md)         | Compile SDK `.object` files into models a renderer draws    |

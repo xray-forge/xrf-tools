@@ -17,6 +17,8 @@ pub struct DefinitionFieldSchema {
   /// What its number counts, such as `metres`: nothing but a person can tell a number in the wrong unit.
   pub unit: Option<&'static str>,
   pub bounds: DefinitionBounds,
+  /// Reads a text as the field's own type does, returning why it does not read.
+  check: fn(&str) -> Result<(), String>,
 }
 
 impl DefinitionFieldSchema {
@@ -29,6 +31,7 @@ impl DefinitionFieldSchema {
       presence: T::PRESENCE,
       unit: None,
       bounds: DefinitionBounds::UNBOUNDED,
+      check: T::check_text,
     }
   }
 
@@ -58,6 +61,36 @@ impl DefinitionFieldSchema {
   #[must_use]
   pub fn with_bounds(self, bounds: DefinitionBounds) -> Self {
     Self { bounds, ..self }
+  }
+
+  /// Checks that `text` reads into the field's own type, within its bounds.
+  ///
+  /// # Errors
+  ///
+  /// Returns why it does not, said of the field.
+  pub(crate) fn check_text(&self, text: &str) -> Result<(), String> {
+    (self.check)(text).and_then(|()| self.check_bounds(text))
+  }
+
+  /// Checks that each number of `text`, a value or a list of them, is within the field's bounds.
+  ///
+  /// # Errors
+  ///
+  /// Returns why it is not, said of the field.
+  pub(crate) fn check_bounds(&self, text: &str) -> Result<(), String> {
+    // Compared as written: an `f32` nearest to 0.1 stands past a bound of 0.1. A vector's numbers each keep to them.
+    let is_inside: bool = self.bounds == DefinitionBounds::UNBOUNDED
+      || text
+        .split(',')
+        .all(|number| number.trim().parse().is_ok_and(|number| self.bounds.contains(number)));
+
+    if is_inside {
+      Ok(())
+    } else {
+      let unit: String = self.unit.map(|unit| format!(" {unit}")).unwrap_or_default();
+
+      Err(format!("is {text}, and takes a number {}{unit}", self.bounds))
+    }
   }
 
   /// Whether what holds it does not read without it: a value with no default, or a part holding one.

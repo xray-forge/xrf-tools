@@ -11,6 +11,7 @@ use crate::launch::game_launch_run::GameLaunchRun;
 use crate::logging::game_log::GameLog;
 use crate::run::game_exit::GameExit;
 use crate::run::headless::game_run_console::GameRunConsole;
+use crate::run::headless::game_run_import_definitions::GameRunImportDefinitions;
 use crate::run::headless::game_run_validate_configs::GameRunValidateConfigs;
 use crate::run::headless::game_run_verify::GameRunVerify;
 use crate::run::windowed::game_run_windowed::GameRunWindowed;
@@ -31,6 +32,11 @@ impl GameRun {
       GameLaunchRun::Verify { tree, replay } => GameRunVerify::run(tree, replay, directories),
       GameLaunchRun::Console(plan) => GameRunConsole::run_plan(plan, directories, log.levels),
       GameLaunchRun::ValidateConfigs { tree, is_json } => GameRunValidateConfigs::run(tree, *is_json),
+      GameLaunchRun::ImportDefinitions {
+        tree,
+        directory,
+        is_forced,
+      } => GameRunImportDefinitions::run(tree, directory, *is_forced),
     }
   }
 

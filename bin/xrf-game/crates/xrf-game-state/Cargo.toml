@@ -61,7 +61,6 @@ xrf-visual = { workspace = true }
 
 [dev-dependencies]
 xrf-bench = { workspace = true }
-xrf-definition-import = { workspace = true }
 xrf-game-body = { workspace = true, features = ["fixtures"] }
 xrf-game-collision = { workspace = true, features = ["fixtures"] }
 xrf-game-sound = { workspace = true, features = ["fixtures"] }

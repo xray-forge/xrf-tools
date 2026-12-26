@@ -9,3 +9,23 @@ pub(crate) enum DefinitionPathError {
   /// The field at `path` is written another way than it is declared.
   Misshapen { path: String, reason: &'static str },
 }
+
+impl DefinitionPathError {
+  /// Returns the path it speaks of: that of the first name no schema takes.
+  pub(crate) fn get_path(&self) -> &str {
+    match self {
+      Self::Unknown { path, .. } | Self::Misshapen { path, .. } => path,
+    }
+  }
+
+  /// Returns what is wrong with that path, said of it.
+  pub(crate) fn describe(&self) -> String {
+    match self {
+      Self::Unknown { closest: None, .. } => String::from("nothing reads it"),
+      Self::Unknown {
+        closest: Some(closest), ..
+      } => format!("nothing reads it; did you mean '{closest}'?"),
+      Self::Misshapen { reason, .. } => String::from(*reason),
+    }
+  }
+}

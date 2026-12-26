@@ -331,6 +331,14 @@ fn answers_the_help_verb_checks_configs_and_exports_shaders_and_docs_as_verbs_of
     }
   );
   assert_eq!(
+    run(&["xrf-game", "import-definitions", "out", "--force", "--root", "r"]),
+    GameLaunchRun::ImportDefinitions {
+      tree: tree(Some("r")),
+      directory: PathBuf::from("out"),
+      is_forced: true,
+    }
+  );
+  assert_eq!(
     plan(&["xrf-game", "help", "--json"]),
     GameLaunchPlan::Answer(GameLaunchAnswer::Help { is_json: true })
   );
@@ -613,6 +621,19 @@ fn takes_a_run_as_attended_unless_a_bridge_or_a_verb_with_no_person_watching_sta
     (vec!["xrf-game", "verify", "a.jsonl"], false),
   ] {
     assert_eq!(run(&words).is_attended(), is_attended, "{words:?}");
+  }
+}
+
+#[test]
+fn reports_an_error_as_a_crash_only_for_a_run_of_a_game() {
+  for (words, is_game) in [
+    (vec!["xrf-game"], true),
+    (vec!["xrf-game", "console"], true),
+    (vec!["xrf-game", "verify", "a.jsonl"], true),
+    (vec!["xrf-game", "validate-configs"], false),
+    (vec!["xrf-game", "import-definitions", "out"], false),
+  ] {
+    assert_eq!(run(&words).is_game(), is_game, "{words:?}");
   }
 }
 

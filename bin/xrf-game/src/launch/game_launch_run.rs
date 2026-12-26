@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use crate::launch::game_console_plan::GameConsolePlan;
 use crate::launch::game_replay_plan::GameReplayPlan;
 use crate::launch::game_tree_options::GameTreeOptions;
@@ -26,15 +28,33 @@ pub enum GameLaunchRun {
     /// Whether the report is printed as JSON in place of lines.
     is_json: bool,
   },
+  /// The tree's definition files are written from its configs with no game (`import-definitions`).
+  ImportDefinitions {
+    /// The tree whose configs are read.
+    tree: GameTreeOptions,
+    /// Directory written to.
+    directory: PathBuf,
+    /// Whether files already there are replaced.
+    is_forced: bool,
+  },
 }
 
 impl GameLaunchRun {
+  /// Returns whether the run is for a game, so an error ending it is a crash to report. One that only reads configs
+  /// refuses what it is given, and saves a report for a panic alone.
+  pub fn is_game(&self) -> bool {
+    match self {
+      Self::Windowed(_) | Self::Verify { .. } | Self::Console(_) => true,
+      Self::ValidateConfigs { .. } | Self::ImportDefinitions { .. } => false,
+    }
+  }
+
   /// Returns whether a person is taken to watch the run, so a dialog may wait for them: only for a window
   /// ([`GameWindowedPlan::is_attended`]), as a tool or a terminal starts any other.
   pub fn is_attended(&self) -> bool {
     match self {
       Self::Windowed(plan) => plan.is_attended(),
-      Self::Verify { .. } | Self::Console(_) | Self::ValidateConfigs { .. } => false,
+      Self::Verify { .. } | Self::Console(_) | Self::ValidateConfigs { .. } | Self::ImportDefinitions { .. } => false,
     }
   }
 }

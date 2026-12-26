@@ -166,7 +166,8 @@ by. It needs no tree:
 It writes over files of the same names. Keep `<dir>` out of a tree's `definitions`, where the game would read the
 templates.
 
-`xrf-cli gamedata import-definitions <gamedata> --dest <gamedata>/definitions` writes them from a tree's X-Ray configs.
+`xrf-game import-definitions <root>/definitions --root <root>` writes them from a tree's X-Ray configs
+([xrf-game-definition-import](crates/xrf-game-definition-import/README.md)), with `--force` over those already there.
 A tree without them has no items, armour or firing weapons, and its creatures neither move, attack nor take harm. The
 log warns of it at the start.
 
@@ -554,7 +555,7 @@ the user's local data directory (`com.xrf.game`). The editor shares `appdata/`.
 | `crashes/<UTC time>.<process>/` | Crash reports. The newest 10 are kept.                              |
 | `cache/game/`                   | The renderer's pipeline cache.                                      |
 
-A run that ends in an error or a panic saves a crash report: `report.txt` (version, system, command line, the error and
+A run that ends in a panic, or a game's run that ends in an error, saves a crash report: `report.txt` (version, system, command line, the error and
 the backtrace) plus copies of the log and `settings.ltx`. When someone is watching, the game also shows an error dialog
 with the report's directory. A panic exits with code 101.
 
@@ -695,6 +696,8 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 
 **Tools**, naming every tier but the root:
 
+- [xrf-game-definition-import](crates/xrf-game-definition-import/README.md): definition files written from a tree's
+  X-Ray configs.
 - [xrf-game-devtools](crates/xrf-game-devtools/README.md): readouts, the console drawer, the menu bar and panels.
 - [xrf-game-endpoint](crates/xrf-game-endpoint/README.md): the game side of the agent control endpoint.
 - [xrf-game-tools](crates/xrf-game-tools/README.md): the developer tools the game is assembled with: the control

@@ -6,7 +6,6 @@ pub(crate) mod compile;
 pub(crate) mod decompile;
 mod findings_printer;
 mod gamedata_group;
-pub(crate) mod import_definitions;
 pub(crate) mod list;
 pub(crate) mod verify;
 

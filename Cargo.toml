@@ -89,7 +89,6 @@ xrf-cli-translation = { path = "bin/xrf-cli/crates/xrf-cli-translation" }
 xrf-collections = { path = "crates/xrf-collections" }
 xrf-cpu-check = { path = "crates/xrf-cpu-check" }
 xrf-dds = { path = "crates/xrf-dds" }
-xrf-definition-import = { path = "crates/xrf-definition-import" }
 xrf-dialog = { path = "crates/xrf-dialog" }
 xrf-directories = { path = "crates/xrf-directories" }
 xrf-dlss = { path = "crates/xrf-dlss" }
@@ -137,6 +136,7 @@ xrf-game-console = { path = "bin/xrf-game/crates/xrf-game-console" }
 xrf-game-contract = { path = "bin/xrf-game/crates/xrf-game-contract" }
 xrf-game-definition = { path = "bin/xrf-game/crates/xrf-game-definition" }
 xrf-game-definition-derive = { path = "bin/xrf-game/crates/xrf-game-definition-derive" }
+xrf-game-definition-import = { path = "bin/xrf-game/crates/xrf-game-definition-import" }
 xrf-game-devtools = { path = "bin/xrf-game/crates/xrf-game-devtools" }
 xrf-game-effects = { path = "bin/xrf-game/crates/xrf-game-effects" }
 xrf-game-endpoint = { path = "bin/xrf-game/crates/xrf-game-endpoint" }

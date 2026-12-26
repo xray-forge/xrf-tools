@@ -2,5 +2,6 @@
 
 pub(crate) mod game_headless_server;
 pub(crate) mod game_run_console;
+pub(crate) mod game_run_import_definitions;
 pub(crate) mod game_run_validate_configs;
 pub(crate) mod game_run_verify;

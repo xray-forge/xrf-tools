@@ -1,0 +1,218 @@
+use xrf_collections::BTreeSet;
+use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
+use xrf_game_weapons::WeaponHudDefinition;
+use xrf_ltx::{Ltx, Section};
+
+use crate::import::config_vector::ConfigVector;
+use crate::import::definition_import_note::DefinitionImportNote;
+use crate::import::definition_text::DefinitionText;
+
+/// One hud section being read, as `hud_item_measures::load` and `player_hud_motion_container::load` read it.
+pub(crate) struct WeaponHudImport<'a> {
+  /// The section's name.
+  name: &'a str,
+  section: &'a Section,
+  hud: DefinitionWriter,
+  notes: &'a mut Vec<DefinitionImportNote>,
+}
+
+impl WeaponHudImport<'_> {
+  /// The file huds are written to, under a tree's `definitions`.
+  const PATH: &'static str = "weapons/huds.ltx";
+
+  /// The bone a `fire_bone` line naming none fires from.
+  const FIRE_BONE: &'static str = "wpn_body";
+
+  /// Each motion's field and the key it is read from.
+  const MOTIONS: [(&'static str, &'static str); 41] = [
+    ("draw", "anm_show"),
+    ("draw_empty", "anm_show_empty"),
+    ("draw_0", "anm_show_0"),
+    ("draw_1", "anm_show_1"),
+    ("draw_2", "anm_show_2"),
+    ("holster", "anm_hide"),
+    ("holster_empty", "anm_hide_empty"),
+    ("holster_0", "anm_hide_0"),
+    ("holster_1", "anm_hide_1"),
+    ("holster_2", "anm_hide_2"),
+    ("idle", "anm_idle"),
+    ("idle_empty", "anm_idle_empty"),
+    ("idle_0", "anm_idle_0"),
+    ("idle_1", "anm_idle_1"),
+    ("idle_2", "anm_idle_2"),
+    ("aim", "anm_idle_aim"),
+    ("aim_empty", "anm_idle_aim_empty"),
+    ("aim_0", "anm_idle_aim_0"),
+    ("aim_1", "anm_idle_aim_1"),
+    ("aim_2", "anm_idle_aim_2"),
+    ("aim_start", "anm_idle_aim_start"),
+    ("aim_start_empty", "anm_idle_aim_start_empty"),
+    ("aim_end", "anm_idle_aim_end"),
+    ("aim_end_empty", "anm_idle_aim_end_empty"),
+    ("shot", "anm_shots"),
+    ("shot_aimed", "anm_shots_aim"),
+    ("last_shot", "anm_shot_l"),
+    ("last_shot_aimed", "anm_shots_aim_l"),
+    ("shot_1", "anm_shot_1"),
+    ("shot_2", "anm_shot_2"),
+    ("reload", "anm_reload"),
+    ("reload_empty", "anm_reload_empty"),
+    ("reload_jammed", "anm_reload_misfire"),
+    ("reload_1", "anm_reload_1"),
+    ("reload_2", "anm_reload_2"),
+    ("switch_mode", "anm_switch_mode"),
+    ("switch_mode_empty", "anm_switch_mode_empty"),
+    ("open", "anm_open"),
+    ("add_cartridge", "anm_add_cartridge"),
+    ("close", "anm_close"),
+    ("close_empty", "anm_close_empty"),
+  ];
+
+  /// Reads each of the sections `huds` in the order of `system`; no file where there is none.
+  pub(crate) fn read_all(
+    system: &Ltx,
+    huds: &BTreeSet<String>,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) -> DefinitionText {
+    let mut text: DefinitionText = DefinitionText::new(Self::PATH);
+    let mut names: BTreeSet<String> = BTreeSet::new();
+
+    for (name, section) in system {
+      if !huds.contains(name) {
+        continue;
+      }
+
+      if names.insert(DefinitionText::get_name(name)) {
+        let hud: WrittenDefinition = WeaponHudImport {
+          name,
+          section,
+          hud: DefinitionWriter::new::<WeaponHudDefinition>(),
+          notes,
+        }
+        .read();
+
+        text.push(&DefinitionText::get_name(name), &hud);
+      } else {
+        notes.push(DefinitionImportNote::of_section(
+          name,
+          "takes the name of a hud written before it, so it is left out",
+        ));
+      }
+    }
+
+    text
+  }
+
+  fn read(mut self) -> WrittenDefinition {
+    match self.section.get("item_visual").filter(|visual| !visual.is_empty()) {
+      Some(visual) => self.hud.write("visual", visual),
+      None => self.note(
+        "item_visual",
+        "is missing, so the game refuses it until its `visual` is written",
+      ),
+    }
+
+    self.hud.write(
+      "is_full_shot_motion",
+      self.section.get_bool("rpm_anim_fix") != Some(false),
+    );
+    self.write_placement();
+
+    if let Some(bone) = self.section.get("fire_bone") {
+      let offset: ConfigVector = self.read_required("fire_point", "fire_point");
+
+      self.hud.start_part("fire_point");
+      self
+        .hud
+        .write("bone", if bone.is_empty() { Self::FIRE_BONE } else { bone });
+      self.hud.write("offset", offset);
+    }
+
+    self.write_motions();
+
+    self.hud.finish()
+  }
+
+  /// Writes where the hands and the weapon stand, by the widescreen lines where the section has them.
+  fn write_placement(&mut self) {
+    self.hud.start_part("placement");
+
+    for (field, key, is_required) in [
+      ("hands.position", "hands_position", true),
+      ("hands.orientation", "hands_orientation", true),
+      ("item.position", "item_position", true),
+      ("item.orientation", "item_orientation", true),
+      ("rest_offset.position", "base_hud_offset_pos", false),
+      ("rest_offset.rotation", "base_hud_offset_rot", false),
+      ("aim_offset.position", "aim_hud_offset_pos", true),
+      ("aim_offset.rotation", "aim_hud_offset_rot", true),
+    ] {
+      let widescreen: String = format!("{key}_16x9");
+      let source: &str = if self.section.get(&widescreen).is_some() {
+        &widescreen
+      } else {
+        key
+      };
+
+      if !is_required && self.section.get(source).is_none() {
+        continue;
+      }
+
+      let value: ConfigVector = self.read_required(source, key);
+
+      self.hud.write(field, value);
+    }
+
+    self
+      .hud
+      .write("anchor", self.section.get("attach_place_idx").unwrap_or("0"));
+  }
+
+  /// Writes each motion the game plays: the hands', the weapon's where it differs, and how fast and how early it ends.
+  fn write_motions(&mut self) {
+    self.hud.start_part("motions");
+
+    for (field, key) in Self::MOTIONS {
+      let Some(line) = self.section.get(key) else {
+        continue;
+      };
+      let items: Vec<&str> = line.split(',').map(str::trim).collect();
+      let motion: &str = items.first().copied().unwrap_or_default();
+
+      if motion.is_empty() {
+        self.note(key, "names no motion, so it is left out");
+
+        continue;
+      }
+
+      self.hud.write(&format!("{field}.motion"), motion);
+
+      if let Some(item_motion) = items.get(1).filter(|item| !item.is_empty() && **item != motion) {
+        self.hud.write(&format!("{field}.item_motion"), item_motion);
+      }
+
+      for (part, index, default) in [("speed", 2, 1.0), ("early_end", 3, 0.0)] {
+        let number: Option<f32> = items.get(index).and_then(|number| number.parse().ok());
+
+        // 0 leaves the motion as it is, for its speed as for its end.
+        self.hud.write(
+          &format!("{field}.{part}"),
+          number.filter(|number| *number != 0.0).unwrap_or(default),
+        );
+      }
+    }
+  }
+
+  /// Returns the numbers of `source`; none, noted as `key`, where they are missing.
+  fn read_required(&mut self, source: &str, key: &str) -> ConfigVector {
+    ConfigVector::read(self.section, source).unwrap_or_else(|| {
+      self.note(key, "is no three numbers, so it is written as nothing");
+
+      ConfigVector::default()
+    })
+  }
+
+  fn note(&mut self, key: &str, message: impl Into<String>) {
+    self.notes.push(DefinitionImportNote::of_key(self.name, key, message));
+  }
+}

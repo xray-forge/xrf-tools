@@ -10,6 +10,15 @@ pub trait DefinitionItem: Sized {
 
   fn describe_list() -> DefinitionShape;
 
+  /// Checks that `text` reads into one such item, as no part does.
+  ///
+  /// # Errors
+  ///
+  /// Returns why it does not, said of the field.
+  fn check_item(_text: &str) -> Result<(), String> {
+    Err(String::from("holds fields of its own, not one value"))
+  }
+
   /// Reads `field`; `None` where it is missing or wrong, told as an issue.
   fn read_item(reader: &mut DefinitionReader<'_>, field: &DefinitionFieldSchema) -> Option<Self>;
 
@@ -24,6 +33,10 @@ impl<T: DefinitionValue> DefinitionItem for T {
 
   fn describe_list() -> DefinitionShape {
     DefinitionShape::List(T::describe())
+  }
+
+  fn check_item(text: &str) -> Result<(), String> {
+    T::parse(text).map(drop)
   }
 
   fn read_item(reader: &mut DefinitionReader<'_>, field: &DefinitionFieldSchema) -> Option<Self> {

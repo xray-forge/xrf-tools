@@ -13,3 +13,14 @@ pub enum DefinitionShape {
   /// A list of parts numbered from 1: `changes.1.amount = 0.5`.
   Records(fn() -> &'static DefinitionSchema),
 }
+
+impl DefinitionShape {
+  /// Returns whether `left` and `right` read into one value; false for a shape holding fields, which no text does.
+  pub(crate) fn is_same(&self, left: &str, right: &str) -> bool {
+    match self {
+      Self::Value(value) => value.is_same(left, right),
+      Self::List(_) => left == right,
+      Self::Part(_) | Self::Records(_) => false,
+    }
+  }
+}

@@ -8349,7 +8349,6 @@ dependencies = [
  "xrf-asset-pipeline",
  "xrf-cli-core",
  "xrf-collections",
- "xrf-definition-import",
  "xrf-engine-target",
  "xrf-error",
  "xrf-fs",
@@ -8645,21 +8644,6 @@ dependencies = [
  "xrf-job",
  "xrf-math",
  "xrf-testing",
-]
-
-[[package]]
-name = "xrf-definition-import"
-version = "0.1.0"
-dependencies = [
- "serde",
- "xrf-collections",
- "xrf-error",
- "xrf-fs",
- "xrf-item",
- "xrf-ltx",
- "xrf-spawn",
- "xrf-testing",
- "xrf-weapon",
 ]
 
 [[package]]
@@ -9409,9 +9393,11 @@ dependencies = [
  "xrf-fs",
  "xrf-game-alife",
  "xrf-game-command",
+ "xrf-game-config",
  "xrf-game-console",
  "xrf-game-contract",
  "xrf-game-definition",
+ "xrf-game-definition-import",
  "xrf-game-devtools",
  "xrf-game-endpoint",
  "xrf-game-hooks",
@@ -9683,6 +9669,31 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "xrf-game-definition-import"
+version = "0.1.0"
+dependencies = [
+ "xrf-collections",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-game-behaviour",
+ "xrf-game-collision",
+ "xrf-game-config",
+ "xrf-game-definition",
+ "xrf-game-effects",
+ "xrf-game-health",
+ "xrf-game-inventory",
+ "xrf-game-navigation",
+ "xrf-game-state",
+ "xrf-game-weapons",
+ "xrf-item",
+ "xrf-ltx",
+ "xrf-math",
+ "xrf-spawn",
+ "xrf-testing",
+ "xrf-weapon",
 ]
 
 [[package]]
@@ -10131,7 +10142,6 @@ dependencies = [
  "xrf-bench",
  "xrf-character",
  "xrf-collections",
- "xrf-definition-import",
  "xrf-engine-target",
  "xrf-error",
  "xrf-game-alife",

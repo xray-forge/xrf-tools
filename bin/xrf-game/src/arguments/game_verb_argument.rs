@@ -3,6 +3,7 @@ use clap::Subcommand;
 use crate::arguments::verb::game_console_arguments::GameConsoleArguments;
 use crate::arguments::verb::game_export_definition_docs_arguments::GameExportDefinitionDocsArguments;
 use crate::arguments::verb::game_export_shaders_arguments::GameExportShadersArguments;
+use crate::arguments::verb::game_import_definitions_arguments::GameImportDefinitionsArguments;
 use crate::arguments::verb::game_load_arguments::GameLoadArguments;
 use crate::arguments::verb::game_replay_arguments::GameReplayArguments;
 use crate::arguments::verb::game_start_arguments::GameStartArguments;
@@ -36,6 +37,13 @@ pub enum GameVerbArgument {
   /// standard output with the file and line that write the value. Exits 0 when nothing fails, warnings aside, 3
   /// when something does, and 1 when the tree cannot be checked.
   ValidateConfigs(GameValidateConfigsArguments),
+  /// Writes the tree's definition files from its X-Ray configs
+  ///
+  /// Reads the tree's configs with no game, window or settings, and writes a definition file for each sort of thing
+  /// they say, telling on standard output what the definitions cannot hold. The files are what to edit from then on.
+  /// Refuses, writing nothing, when a file is already there without `--force`, or when the configs give a value the
+  /// game does not take.
+  ImportDefinitions(GameImportDefinitionsArguments),
   /// Writes the shaders compiled into the game as `.wgsl` files and quits
   ExportShaders(GameExportShadersArguments),
   /// Writes how to write definition files: a page and a commented template for each kind the game reads

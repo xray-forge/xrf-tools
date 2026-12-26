@@ -7,6 +7,7 @@ pub(crate) mod read;
 pub(crate) mod schema;
 pub(crate) mod source;
 pub(crate) mod tree;
+pub(crate) mod write;
 
 #[cfg(test)]
 mod tests;
@@ -41,3 +42,5 @@ pub use crate::schema::definition_value_type::DefinitionValueType;
 pub use crate::source::definition_layer::DefinitionLayer;
 pub use crate::source::definition_source::DefinitionSource;
 pub use crate::tree::definition_key::DefinitionKey;
+pub use crate::write::definition_writer::DefinitionWriter;
+pub use crate::write::written_definition::WrittenDefinition;

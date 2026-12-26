@@ -130,7 +130,10 @@ impl GameProcess {
       Ok(Err(error)) => {
         log::error!("The game cannot run: {error}");
         eprintln!("xrf-game: {error}");
-        crash.handle(Some(error.to_string()));
+
+        if run.is_game() {
+          crash.handle(Some(error.to_string()));
+        }
 
         ExitCode::FAILURE
       }

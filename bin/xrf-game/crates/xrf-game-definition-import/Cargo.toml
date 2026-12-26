@@ -1,0 +1,40 @@
+[package]
+name = "xrf-game-definition-import"
+version = "0.1.0"
+publish = false
+description = "XRF game: definition files written from a tree's X-Ray configs"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[package.metadata.xrf]
+tier = "tools"
+
+[dependencies]
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-game-behaviour = { workspace = true }
+xrf-game-collision = { workspace = true }
+xrf-game-definition = { workspace = true }
+xrf-game-effects = { workspace = true }
+xrf-game-health = { workspace = true }
+xrf-game-inventory = { workspace = true }
+xrf-game-navigation = { workspace = true }
+xrf-game-state = { workspace = true }
+xrf-game-weapons = { workspace = true }
+xrf-item = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-spawn = { workspace = true }
+xrf-weapon = { workspace = true }
+
+[dev-dependencies]
+xrf-game-config = { workspace = true }
+xrf-math = { workspace = true }
+xrf-testing = { workspace = true }
+
+[lints]
+workspace = true

@@ -3,6 +3,7 @@
 pub(crate) mod game_console_arguments;
 pub(crate) mod game_export_definition_docs_arguments;
 pub(crate) mod game_export_shaders_arguments;
+pub(crate) mod game_import_definitions_arguments;
 pub(crate) mod game_load_arguments;
 pub(crate) mod game_recording_arguments;
 pub(crate) mod game_replay_arguments;

@@ -113,6 +113,13 @@ field with no doc comment. `DefinitionDocumentation::write` turns the kinds a lo
 (`DefinitionLoader::list_kinds`) into an index, a Markdown page for each and a commented template for each. Write the
 comments for the people who write definitions.
 
+## Writing
+
+`DefinitionWriter` writes one definition by the schema of the type it reads into, a field at a time. A value at its
+default is left out, unless it is all that says an optional part or a list's record is there. A field nothing reads, and
+a value of another type or out of its bounds, are issues of the `WrittenDefinition` it finishes as, which is given its
+name last, so definitions alike in all but the name are equal.
+
 ## Checks
 
 Run `cargo test --locked -p xrf-game-definition -p xrf-game-definition-derive`.

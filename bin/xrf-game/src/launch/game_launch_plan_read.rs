@@ -48,6 +48,11 @@ impl GameLaunchPlan {
         tree: arguments.tree.into(),
         is_json: arguments.json,
       }),
+      Some(GameVerbArgument::ImportDefinitions(arguments)) => Self::Run(GameLaunchRun::ImportDefinitions {
+        tree: arguments.tree.into(),
+        directory: arguments.directory,
+        is_forced: arguments.force,
+      }),
       Some(GameVerbArgument::ExportShaders(arguments)) => Self::Answer(GameLaunchAnswer::ExportShaders {
         directory: arguments.directory,
         tree: arguments.tree.into(),

@@ -908,6 +908,64 @@
         ]
       },
       {
+        "name": "import-definitions",
+        "about": "Writes the tree's definition files from its X-Ray configs\n\nReads the tree's configs with no game, window or settings, and writes a definition file for each sort of thing they say, telling on standard output what the definitions cannot hold. The files are what to edit from then on. Refuses, writing nothing, when a file is already there without `--force`, or when the configs give a value the game does not take.",
+        "arguments": [
+          {
+            "name": "directory",
+            "help": "Directory the definition files are written to, such as the tree's `definitions`, which the game reads",
+            "value_name": "DIRECTORY",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
+            "required": true,
+            "availability": "release"
+          }
+        ],
+        "options": [
+          {
+            "name": "force",
+            "help": "Replaces definition files already there, with whatever was edited in them",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "root",
+            "help": "X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the directory holding the executable",
+            "value_name": "ROOT",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "no-cache",
+            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "help",
+            "help": "Print help (see a summary with '-h')",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          }
+        ]
+      },
+      {
         "name": "export-shaders",
         "about": "Writes the shaders compiled into the game as `.wgsl` files and quits",
         "arguments": [

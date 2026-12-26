@@ -7,7 +7,6 @@ use crate::read::definition_field::DefinitionField;
 use crate::read::definition_part::DefinitionPart;
 use crate::read::definition_reference_use::DefinitionReferenceUse;
 use crate::read::definition_value::DefinitionValue;
-use crate::schema::definition_bounds::DefinitionBounds;
 use crate::schema::definition_field_schema::DefinitionFieldSchema;
 use crate::schema::definition_path_error::DefinitionPathError;
 use crate::schema::definition_presence::DefinitionPresence;
@@ -150,21 +149,7 @@ impl<'a> DefinitionReader<'a> {
     path: &str,
     location: &DefinitionLocation,
   ) -> Option<T> {
-    let value: Result<T, String> = T::parse(text).and_then(|value| {
-      // Compared as written: an `f32` nearest to 0.1 stands past a bound of 0.1. A vector's numbers each keep to them.
-      let is_inside: bool = field.bounds == DefinitionBounds::UNBOUNDED
-        || text
-          .split(',')
-          .all(|number| number.trim().parse().is_ok_and(|number| field.bounds.contains(number)));
-
-      if is_inside {
-        Ok(value)
-      } else {
-        let unit: String = field.unit.map(|unit| format!(" {unit}")).unwrap_or_default();
-
-        Err(format!("is {text}, and takes a number {}{unit}", field.bounds))
-      }
-    });
+    let value: Result<T, String> = T::parse(text).and_then(|value| field.check_bounds(text).map(|()| value));
 
     match value {
       Ok(value) => {
@@ -195,19 +180,13 @@ impl<'a> DefinitionReader<'a> {
     let mut told: BTreeMap<String, DefinitionIssue> = BTreeMap::new();
 
     for (path, DefinitionText { location, .. }) in &self.entry.fields {
-      let issue: DefinitionIssue = match T::describe().check_path(path) {
-        Ok(()) => continue,
-        Err(DefinitionPathError::Misshapen { path, reason }) => {
-          DefinitionIssue::of_field(location, self.key, &path, reason)
-        }
-        Err(DefinitionPathError::Unknown { path, closest }) => {
-          let message: String = closest.map_or_else(
-            || String::from("nothing reads it"),
-            |closest| format!("nothing reads it; did you mean '{closest}'?"),
-          );
-
-          DefinitionIssue::of_field(location, self.key, &path, message).into_warning()
-        }
+      let Err(error) = T::describe().find_field(path) else {
+        continue;
+      };
+      let issue: DefinitionIssue = DefinitionIssue::of_field(location, self.key, error.get_path(), error.describe());
+      let issue: DefinitionIssue = match error {
+        DefinitionPathError::Misshapen { .. } => issue,
+        DefinitionPathError::Unknown { .. } => issue.into_warning(),
       };
 
       let first: &mut DefinitionIssue = told
