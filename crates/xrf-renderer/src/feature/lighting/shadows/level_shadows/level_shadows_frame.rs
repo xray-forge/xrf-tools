@@ -20,6 +20,7 @@ use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
+use crate::scene::level::level_time::LevelTime;
 
 impl LevelShadows {
   /// Fits the cascades, offers their draws to `scheduler` while the sun lights anything, and updates the uniform the
@@ -35,6 +36,7 @@ impl LevelShadows {
     let count: usize = settings.get_cascade_count();
 
     self.values.count = count as u32;
+    self.cadence.follow(frame.sway.time, settings.is_staggered);
 
     // A cascade past those asked for is released, and drawn afresh when asked for again.
     for (index, cascade) in self.cascades.iter_mut().enumerate().skip(count) {
@@ -169,26 +171,36 @@ impl LevelShadows {
       self.commit_band(encoder, frame, (scheduler, &mut *culls), index);
     }
 
-    self.commit_translucents(encoder);
+    self.commit_translucents(encoder, frame.sway.time);
   }
 
-  /// Readies the translucent layer of every cascade translucent casters land in, at the fit its map holds, since both
-  /// are sampled together.
-  fn commit_translucents(&mut self, encoder: &mut FrameEncoder) {
+  /// Readies the translucent layer of every cascade translucent casters land in and whose cadence is due at `time`.
+  ///
+  /// It is drawn at the fit the cascade's map holds, since both are sampled together, so a map drawn at a new fit makes
+  /// it due.
+  fn commit_translucents(&mut self, encoder: &mut FrameEncoder, time: LevelTime) {
     let resolution: u32 = self.maps.as_ref().map_or(1, |maps| maps.resolution);
 
     self.values.translucent_layers = UVec4::splat(ShadowUniform::NO_LAYER);
 
-    for (index, cascade) in self.cascades.iter().enumerate() {
+    for (index, cascade) in self.cascades.iter_mut().enumerate() {
       if cascade.drawn.is_none() || !self.dynamic.iter().any(|landed| landed.is_translucent_in(index)) {
+        cascade.drawn_translucent = None;
+
         continue;
       }
 
+      self.values.translucent_layers[index] = SunShadowMaps::TRANSLUCENT_FROM + index as u32;
+
+      if !self.cadence.is_due(index, cascade.drawn_translucent) {
+        continue;
+      }
+
+      cascade.drawn_translucent = Some(time);
       cascade.dynamic_view.write(
         encoder,
         &Self::create_camera(&cascade.drawn_fit.view, [0, 0, resolution, resolution]),
       );
-      self.values.translucent_layers[index] = SunShadowMaps::TRANSLUCENT_FROM + index as u32;
       self.translucents.push(index);
     }
   }

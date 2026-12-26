@@ -43,7 +43,8 @@ pub struct RenderShadowSettings {
   pub blend: f32,
   /// Whether cascade `n` is redrawn at most every `2^n` frames, with the far cascades on frames the near one skips.
   ///
-  /// The swaying trees of the farther cascades are then also redrawn in larger parts on frames of their own.
+  /// The swaying trees of the farther cascades are then also redrawn in larger parts on frames of their own, and the
+  /// grass's shadows skip the frames that still leave them redrawn 60 times a second.
   pub is_staggered: bool,
   /// Most redraws of each cascade's swaying trees a second, nearest first; the last value also covers any cascade after
   /// it.

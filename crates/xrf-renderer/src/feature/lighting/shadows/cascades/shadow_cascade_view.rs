@@ -16,7 +16,7 @@ pub(crate) struct ShadowCascadeView {
   pub view: ViewBinding,
   /// View of its dynamic casters over its whole map, at the fit that holds.
   ///
-  /// The translucent ones use it every frame, and the opaque ones when the cascade's own view covers only a band.
+  /// The translucent ones always use it, and the opaque ones when the cascade's own view covers only a band.
   pub dynamic_view: ViewBinding,
   /// Fit version and scene contents when its map was last drawn; `None` before the first draw.
   pub drawn: Option<(u64, usize)>,
@@ -24,6 +24,9 @@ pub(crate) struct ShadowCascadeView {
   pub drawn_at: LevelTime,
   /// Fit its map was last drawn at; straying too far from it redraws the map at once.
   pub drawn_fit: SunCascade,
+  /// Level time its translucent layer was last drawn at; `None` when it is not at `drawn_fit`, or lacks this frame's
+  /// casters.
+  pub drawn_translucent: Option<LevelTime>,
   /// Stray of its fit from `drawn_fit`, which predicts that redraw.
   pub stray: CascadeStray,
   /// Turn of the cascade at the draws it wants.
@@ -65,6 +68,7 @@ impl ShadowCascadeView {
       drawn: None,
       drawn_at: LevelTime::default(),
       drawn_fit: SunCascade::default(),
+      drawn_translucent: None,
       stray: CascadeStray::default(),
       turn: TimeSliceTurn::default(),
       has_drawn_moving: false,
@@ -122,6 +126,7 @@ impl ShadowCascadeView {
 
     if self.drawn_fit.version != fit.version {
       self.stray = CascadeStray::default();
+      self.drawn_translucent = None;
     }
 
     self.drawn_fit = fit;
@@ -155,7 +160,13 @@ impl ShadowCascadeView {
   /// Releases its band's view and forgets its draws, so it is drawn afresh when asked for again.
   pub(crate) fn release(&mut self, index: usize) {
     self.band = None;
+    self.forget_map(index);
+  }
+
+  /// Forgets what its map and layers hold, so all are drawn afresh.
+  pub(crate) fn forget_map(&mut self, index: usize) {
     self.drawn = None;
+    self.drawn_translucent = None;
     self.forget_static(index);
   }
 
@@ -163,6 +174,7 @@ impl ShadowCascadeView {
   /// casters.
   pub(crate) fn abandon(&mut self) {
     self.drawn = None;
+    self.drawn_translucent = None;
     self.drawn_static = None;
     self.shown_static = None;
     self.is_kept = false;

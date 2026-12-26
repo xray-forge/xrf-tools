@@ -111,13 +111,16 @@ impl LevelShadows {
         scheduler,
       );
 
-      // Opaque dynamic casters are drawn whenever the cascade they land in draws, and translucent ones every frame;
-      // each kind is offered as a job for its cost.
-      for landed in self
-        .dynamic
-        .iter()
-        .filter(|landed| landed.is_translucent_in(index) || offer.is_some() && landed.is_opaque_in(index))
-      {
+      // Opaque dynamic casters are drawn whenever the cascade they land in draws, and translucent ones on their cadence
+      // or once that draw is at a new fit; each kind is offered as a job for its cost.
+      let is_refitted: bool = offer
+        .as_ref()
+        .is_some_and(|offer| offer.fit.version != cascade.drawn_fit.version);
+      let is_translucent_drawn: bool = is_refitted || self.cadence.is_due(index, cascade.drawn_translucent);
+
+      for landed in self.dynamic.iter().filter(|landed| {
+        is_translucent_drawn && landed.is_translucent_in(index) || offer.is_some() && landed.is_opaque_in(index)
+      }) {
         scheduler.offer(TimeSliceJob::new_now(
           std::slice::from_ref(&landed.casters.passes[index]),
           landed.casters.seed,

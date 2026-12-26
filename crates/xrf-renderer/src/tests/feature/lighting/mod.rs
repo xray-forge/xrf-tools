@@ -10,4 +10,5 @@ mod light_tile_list;
 mod shadow_tile_allocator;
 mod sun_shadow;
 mod top_down_map;
+mod translucent_cadence;
 mod vbao;

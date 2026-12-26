@@ -4,8 +4,8 @@ pub(crate) enum ShadowCasterOpacity {
   /// All of it, as movable objects: drawn into the cascade's map over its kept layer, and again when the scene logs a
   /// change of them within its reach.
   Opaque,
-  /// `strength` of it, as grass cards: drawn every frame into a translucent layer of the cascade's own, since a map
-  /// holds depth alone.
+  /// `strength` of it, as grass cards: drawn on a cadence of their own (`TranslucentCadence`) into a translucent layer
+  /// of the cascade's own, since a map holds depth alone.
   Translucent { strength: f32 },
 }
 

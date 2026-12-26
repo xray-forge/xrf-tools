@@ -20,6 +20,7 @@ use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::drawable::movable::movable_shadow_casters::MovableShadowCasters;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
+use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -986,8 +987,8 @@ fn names_the_static_layer_its_map_was_drawn_over() {
 // each cascade they land in names its own translucent layer.
 #[test]
 fn draws_translucent_casters_beside_the_maps_they_shadow() {
-  let bare: Vec<Flown> = fly(&[]);
-  let grassy: Vec<Flown> = fly(&[grass()]);
+  let bare: Vec<Flown> = fly(&[], None);
+  let grassy: Vec<Flown> = fly(&[grass()], None);
 
   assert_eq!(bare.len(), grassy.len());
 
@@ -1009,7 +1010,7 @@ fn draws_translucent_casters_beside_the_maps_they_shadow() {
 // turn, so asking ahead would only draw it more often.
 #[test]
 fn the_nearest_cascade_is_drawn_again_only_once_its_map_holds_no_more() {
-  let flown: Vec<Flown> = fly(&[]);
+  let flown: Vec<Flown> = fly(&[], None);
   let moved: usize = flown
     .windows(2)
     .filter(|frames| frames[0].matrices[0] != frames[1].matrices[0])
@@ -1023,12 +1024,54 @@ fn the_nearest_cascade_is_drawn_again_only_once_its_map_holds_no_more() {
   assert!(flown.is_empty() || moved > 0);
 }
 
+// The layer is sampled by its map's matrix, so grass left at an old fit would stand beside its tufts.
+#[test]
+fn draws_a_translucent_layer_again_whenever_its_map_moves() {
+  let flown: Vec<Flown> = fly(&[grass()], None);
+  let mut rested: usize = 0;
+
+  for (frame, frames) in flown.windows(2).enumerate() {
+    let is_drawn: bool = frames[1].translucents.contains(&0);
+
+    assert!(
+      is_drawn || frames[0].matrices[0] == frames[1].matrices[0],
+      "frame {}: its map moved",
+      frame + 1
+    );
+    rested += usize::from(!is_drawn);
+  }
+
+  assert!(
+    flown.is_empty() || rested > flown.len() / 6,
+    "rested on {rested} frames"
+  );
+}
+
+#[test]
+fn draws_the_translucent_layers_of_an_abandoned_frame_again() {
+  // Neighbouring frames, so each cascade's turn is lost once.
+  for abandoned in [101, 102] {
+    let flown: Vec<Flown> = fly(&[grass()], Some(abandoned));
+
+    if let [lost, next] = flown.get(abandoned..abandoned + 2).unwrap_or_default() {
+      assert!(!lost.translucents.is_empty());
+      assert!(
+        lost.translucents.iter().all(|index| next.translucents.contains(index)),
+        "frame {abandoned}: lost {:?}, then drew {:?}",
+        lost.translucents,
+        next.translucents
+      );
+    }
+  }
+}
+
 struct Flown {
   matrices: [Mat4; RENDER_MAX_SHADOW_CASCADES],
   translucent_layers: [u32; RENDER_MAX_SHADOW_CASCADES],
+  translucents: Vec<usize>,
 }
 
-fn fly(casters: &[DynamicCasters]) -> Vec<Flown> {
+fn fly(casters: &[DynamicCasters], abandoned: Option<usize>) -> Vec<Flown> {
   let mut flown: Vec<Flown> = Vec::new();
 
   let Some(context) = create_test_context("to hold the cascades") else {
@@ -1073,7 +1116,12 @@ fn fly(casters: &[DynamicCasters]) -> Vec<Flown> {
     flown.push(Flown {
       matrices: shadows.get_values().matrices,
       translucent_layers: shadows.get_values().translucent_layers.to_array(),
+      translucents: shadows.get_drawn_translucents().to_vec(),
     });
+
+    if abandoned == Some(frame as usize) {
+      shadows.abandon_frame();
+    }
   }
 
   flown

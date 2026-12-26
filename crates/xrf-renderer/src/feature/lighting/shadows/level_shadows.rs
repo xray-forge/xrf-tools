@@ -7,6 +7,7 @@ use xrf_renderer_contract::{
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
+use crate::feature::lighting::shadows::cascades::translucent_cadence::TranslucentCadence;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
@@ -205,7 +206,8 @@ struct SeenPoint {
 /// - still casters go into the static layer;
 /// - trees are drawn over its copy at the sway's interval, and their leaves into the foliage layer;
 /// - opaque dynamic casters (movable objects) are drawn over a kept layer when they change;
-/// - translucent dynamic casters (the grass's cards) go into a layer of their own every frame.
+/// - translucent dynamic casters (the grass's cards) go into a layer of their own, skipping the frames that
+///   still leave it drawn 60 times a second.
 #[derive(Default)]
 pub(crate) struct LevelShadows {
   /// Maps, held while any cascade is drawn.
@@ -220,6 +222,8 @@ pub(crate) struct LevelShadows {
   values: ShadowUniform,
   /// Turn of the sun, which each cascade's map is drawn ahead of.
   sun: SunMotion,
+  /// Frames each cascade's translucent layer is drawn on.
+  cadence: TranslucentCadence,
   cascades: Vec<ShadowCascadeView>,
   /// Cascade draws offered this frame, and the cascades whose bands are.
   offers: Vec<CascadeOffer>,
@@ -307,6 +311,12 @@ impl LevelShadows {
       .map_or(count, |index| index + 1)
   }
 
+  /// Returns the cascades whose translucent layer this frame draws.
+  #[cfg(test)]
+  pub(crate) fn get_drawn_translucents(&self) -> &[usize] {
+    &self.translucents
+  }
+
   /// Returns the maps, held while any cascade is drawn.
   pub(crate) fn get_maps(&self) -> Option<&SunShadowMaps> {
     self.maps.as_ref()
@@ -350,8 +360,7 @@ impl LevelShadows {
     self.kept = None;
 
     for (index, cascade) in self.cascades.iter_mut().enumerate() {
-      cascade.drawn = None;
-      cascade.forget_static(index);
+      cascade.forget_map(index);
     }
   }
 
@@ -368,7 +377,7 @@ impl LevelShadows {
 }
 
 impl ViewFeature for LevelShadows {
-  /// Forgets the draws of this frame's cascades, and restarts the static layers drawn ahead.
+  /// Forgets the draws of this frame's cascades and translucent layers, and restarts the static layers drawn ahead.
   fn abandon_frame(&mut self) {
     for due in std::mem::take(&mut self.due) {
       self.cascades[due.index].abandon();
@@ -376,6 +385,10 @@ impl ViewFeature for LevelShadows {
 
     for band in std::mem::take(&mut self.bands) {
       self.cascades[band.index].prefetch = None;
+    }
+
+    for index in std::mem::take(&mut self.translucents) {
+      self.cascades[index].drawn_translucent = None;
     }
   }
 

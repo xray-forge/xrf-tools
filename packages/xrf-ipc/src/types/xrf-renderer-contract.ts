@@ -4352,7 +4352,8 @@ export type RenderShadowSettings = {
   /**
    * Whether cascade `n` is redrawn at most every `2^n` frames, with the far cascades on frames the near one skips.
    *
-   * The swaying trees of the farther cascades are then also redrawn in larger parts on frames of their own.
+   * The swaying trees of the farther cascades are then also redrawn in larger parts on frames of their own, and the
+   * grass's shadows skip the frames that still leave them redrawn 60 times a second.
    */
   isStaggered: boolean;
   /**

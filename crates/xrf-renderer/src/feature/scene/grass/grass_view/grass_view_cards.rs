@@ -110,7 +110,7 @@ impl GrassView {
       .map(|reach| self.values.card_reach.min(reach))
   }
 
-  /// Returns the cards as casters for the sun's cascades every frame, or `None` where they cast none there.
+  /// Returns the cards as casters for the sun's cascades this frame, or `None` where they cast none there.
   pub(crate) fn get_sun_casters(&self) -> Option<DynamicCasters> {
     self
       .get_cascade_reach()

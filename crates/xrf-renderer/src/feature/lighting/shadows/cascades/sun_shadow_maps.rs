@@ -22,7 +22,7 @@ impl SunShadowMaps {
   pub(crate) const FOLIAGE_FROM: u32 = RENDER_MAX_SHADOW_CASCADES as u32;
 
   /// First translucent layer, one for each of the nearest cascades: the casters that take a share of the sun, drawn
-  /// every frame at the fit the cascade's map holds.
+  /// at the fit the cascade's map holds.
   pub(crate) const TRANSLUCENT_FROM: u32 = Self::FOLIAGE_FROM + RENDER_MAX_SHADOW_CASCADES as u32;
 
   /// Creates the maps the sun samples, with a foliage layer for each cascade and a translucent one for each of the
