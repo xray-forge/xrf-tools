@@ -8,7 +8,6 @@ import { mockInvoke, mockIpcCommands } from "#/testing/index";
 
 const COMMAND: string = EConfigsCommand.READ_DOCUMENT;
 
-/** @returns What the recorder holds for the command under test, if anything. */
 function mockRecorded(): Optional<IIpcCommandMetrics> {
   return IPC_METRICS.read().commands.find((it: IIpcCommandMetrics) => it.command === "configs|read_document");
 }
@@ -24,8 +23,6 @@ describe("invoke", () => {
 
     await expect(invoke(COMMAND, { path: "system.ltx" })).resolves.toEqual({ text: "ok" });
 
-    // Forwarded as it arrived: forty-four tests assert the exact call the backend is handed, and a wrapper that
-    // added a trailing argument of its own would change what every one of them is looking at.
     expect(mockInvoke).toHaveBeenCalledWith(COMMAND, { path: "system.ltx" });
   });
 
@@ -35,7 +32,6 @@ describe("invoke", () => {
     await invoke(COMMAND, { path: "system.ltx" });
 
     expect(mockRecorded()?.calls).toBe(1);
-    // Nothing is serialized a second time to find this out, which is the whole reason counting is always on.
     expect(mockRecorded()?.weighed).toBe(0);
     expect(mockRecorded()?.received).toBe(0);
   });

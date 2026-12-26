@@ -10,13 +10,15 @@ import globals from "globals";
 import { configs as tsConfigs } from "typescript-eslint";
 
 /**
- * Layer failing on an import cycle among `files`, following the member's path aliases through its `tsconfig`. A
- * type-only import is no edge, since nothing of it runs.
+ * Creates a lint layer that reports import cycles among `files`, resolving path aliases through the member's
+ * `tsconfig`.
  *
- * @param {object} options - What the cycle check covers.
+ * Type-only imports do not count, since they do not exist at run time.
+ *
+ * @param {object} options - Scope of the check.
  * @param {Array<string>} options.files - Globs whose modules may not reach themselves again.
  * @param {Array<string>} [options.ignores] - Globs left out, such as tests.
- * @param {string} options.project - The `tsconfig` declaring the aliases.
+ * @param {string} options.project - `tsconfig` that declares the aliases.
  * @returns {import("eslint").Linter.Config} The layer.
  */
 export function createImportCycleLayer({ files, ignores = [], project }) {
@@ -25,7 +27,7 @@ export function createImportCycleLayer({ files, ignores = [], project }) {
     ignores,
     plugins: { "import-x": importXPlugin },
     settings: {
-      // Which extensions it parses and with what; without them no TypeScript module is followed.
+      // Extensions and parsers of TypeScript modules, which are not followed without them.
       ...importXConfigs.typescript.settings,
       "import-x/resolver-next": [createTypeScriptImportResolver({ project })],
     },
@@ -36,15 +38,17 @@ export function createImportCycleLayer({ files, ignores = [], project }) {
 }
 
 /**
- * Layer failing on an import that crosses one of `zones`, the import resolved through the member's `tsconfig`, so a path
- * alias and a relative path landing in the same module are held to the same boundary.
+ * Creates a lint layer that reports imports crossing one of `zones`.
  *
- * @param {object} options - What the boundaries cover.
- * @param {Array<string>} options.files - Globs it lints.
- * @param {string} options.project - The `tsconfig` declaring the aliases.
- * @param {string} options.basePath - The directory the zones' paths start at.
- * @param {Array<{ target: string, from: string, except?: Array<string>, message: string }>} options.zones - Each says
- *   that modules under `target` may not import from under `from`, but for its `except` paths, which are relative to
+ * Imports are resolved through the member's `tsconfig`, so an alias and a relative path to the same module follow the
+ * same rule.
+ *
+ * @param {object} options - Scope and boundaries of the check.
+ * @param {Array<string>} options.files - Globs to lint.
+ * @param {string} options.project - `tsconfig` that declares the aliases.
+ * @param {string} options.basePath - Directory the zones' paths start at.
+ * @param {Array<{ target: string, from: string, except?: Array<string>, message: string }>} options.zones - Boundaries:
+ *   modules under `target` may not import from under `from`, other than its `except` paths, which are relative to
  *   `from`.
  * @returns {import("eslint").Linter.Config} The layer.
  */
@@ -63,10 +67,10 @@ export function createRestrictedPathsLayer({ files, project, basePath, zones }) 
 }
 
 /**
- * Flat configuration every TypeScript member of the workspace is linted with.
+ * Creates the ESLint configuration of a TypeScript workspace member.
  *
- * @param {string} rootDir - The member's directory, which typescript-eslint cannot infer once the root lints two.
- * @param {...import("eslint").Linter.Config} layers - What the member adds on top of the shared rules.
+ * @param {string} rootDir - Member's directory, which typescript-eslint cannot infer once the root lints two members.
+ * @param {...import("eslint").Linter.Config} layers - Layers the member adds to the shared rules.
  * @returns {Array<import("eslint").Linter.Config>} The member's complete configuration.
  */
 export function createEslintConfig(rootDir, ...layers) {
@@ -166,12 +170,11 @@ export function createEslintConfig(rootDir, ...layers) {
           "error",
           {
             alphabetize: { caseInsensitive: true, order: "asc" },
-            // Relative specifiers share one rank, so they form a single block below everything else
-            // rather than three blocks separated by blank lines.
+            // Relative specifiers share one rank, so they form one block below everything else.
             groups: ["builtin", "external", ["parent", "sibling", "index"]],
             "newlines-between": "always",
-            // A member's own modules, by its `@/` alias or its `#/` package imports, sit between what it depends on
-            // and what sits beside the importing file.
+            // A member's own modules (its `@/` alias or `#/` package imports) sit between its dependencies and the
+            // relative imports.
             pathGroups: [
               { group: "external", pattern: "@/**", position: "after" },
               { group: "external", pattern: "#/**", position: "after" },

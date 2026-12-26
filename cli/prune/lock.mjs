@@ -3,18 +3,26 @@ import { once } from "node:events";
 import * as path from "node:path";
 import * as process from "node:process";
 
-/** The file in a profile's directory that Cargo holds locked for as long as a build of the profile runs. */
+/**
+ * File in a profile's directory that Cargo keeps locked while it builds the profile.
+ */
 export const BUILD_LOCK = ".cargo-build-lock";
 
-/** What a holder prints once the lock is its own. */
+/**
+ * Line a holder prints once it has the lock.
+ */
 const HELD = "held";
-/** What a holder exits with where another holds the lock: `lockf`'s own code for it. */
+/**
+ * Exit code of a holder when another process has the lock, as `lockf` defines it.
+ */
 const CONFLICT_EXIT_CODE = 75;
 
 /**
- * The command that takes a file's lock the way Cargo does (`LockFileEx` on Windows, `flock` elsewhere), which Node
- * cannot: it exits with `CONFLICT_EXIT_CODE` where another holds the lock, and otherwise prints `HELD` and keeps it
- * until its input ends, as it does when this process dies.
+ * Creates the command that locks a file as Cargo does (`LockFileEx` on Windows, `flock` elsewhere), which Node cannot
+ * do.
+ *
+ * The command exits with `CONFLICT_EXIT_CODE` when another process has the lock. Otherwise it prints `HELD` and keeps
+ * the lock until its input ends, which also happens when this process dies.
  *
  * @param {string} file - the file to lock
  * @returns {[string, Array<string>]} the command and its arguments
@@ -44,11 +52,11 @@ function createHolder(file) {
 }
 
 /**
- * Runs `action` while no build of a profile can start: Cargo waits until it is over.
+ * Runs `action` under a profile's build lock, so Cargo waits with any build of the profile.
  *
  * @param {string} profileDirectory - the profile's directory, such as `target/debug`
  * @param {() => void | Promise<void>} action - what to do under the lock
- * @returns {Promise<boolean>} whether it ran, which it does not while a build does
+ * @returns {Promise<boolean>} whether the action ran; false when a build holds the lock
  */
 export async function runUnderBuildLock(profileDirectory, action) {
   const file = path.join(profileDirectory, BUILD_LOCK);

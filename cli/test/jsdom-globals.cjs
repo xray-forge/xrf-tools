@@ -1,8 +1,7 @@
-// Gaps in jsdom, filled before any module is imported, for every member whose tests render React.
+// Fills gaps in jsdom before any module is imported, for every member whose tests render React.
 //
-// These are not mocks - nothing here stands in for application behaviour. They exist because jsdom
-// omits browser and node globals that dependencies reach for at import time, which is earlier than any
-// `setupFilesAfterEnv` hook could run. A member's own mocks are registered from its `setupFilesAfterEnv`.
+// Dependencies read these browser and Node globals at import time, before a `setupFilesAfterEnv` hook could run. A
+// member registers its own mocks from that hook.
 const { TextDecoder, TextEncoder } = require("node:util");
 
 if (typeof global.TextEncoder === "undefined") {
@@ -17,7 +16,7 @@ if (typeof global.structuredClone === "undefined") {
   global.structuredClone = (value) => JSON.parse(JSON.stringify(value));
 }
 
-// Used by the preview scene to track its container, and by the shell layout.
+// Element measuring in `@xrf/react` uses it.
 if (typeof global.ResizeObserver === "undefined") {
   global.ResizeObserver = class {
     observe() {}
@@ -26,8 +25,7 @@ if (typeof global.ResizeObserver === "undefined") {
   };
 }
 
-// jsdom implements neither, so anything holding an object url is untestable without them. Counting
-// rather than no-oping, so a test can assert that what was created was also released.
+// jsdom implements neither. Each URL is unique, so a test can check that the one created was also revoked.
 if (typeof URL.createObjectURL === "undefined") {
   let nextObjectUrlId = 0;
 
@@ -49,9 +47,8 @@ if (typeof window !== "undefined" && !window.matchMedia) {
   });
 }
 
-// jsdom carries the canvas element but implements no drawing context, and it reports that by writing a
-// "Not implemented" error through its virtual console rather than by answering the call - once per render, with a
-// full React stack under it. Answered from here rather than from a spy, which a test's `restoreAllMocks` undoes.
+// jsdom has no drawing context and logs a "Not implemented" error with a full React stack on every `getContext` call.
+// This is an assignment rather than a spy, since a test's `restoreAllMocks` would undo a spy.
 if (typeof HTMLCanvasElement !== "undefined") {
   HTMLCanvasElement.prototype.getContext = () => null;
 }

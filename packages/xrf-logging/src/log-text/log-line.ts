@@ -1,40 +1,43 @@
 /**
- * One logged line's text as it is written, never longer than its maximum length: what does not fit is cut, and the
- * finished text then ends with a marker saying so.
+ * Text of one logged line, cut at a maximum length and then ended with a marker.
  */
 export class LogLine {
   private readonly maxLength: number;
 
-  /** The text written so far, in order; together never longer than the maximum length. */
+  /** Text written so far, in order, never longer than the maximum length in all. */
   private readonly chunks: Array<string> = [];
 
-  /** How many characters the chunks hold. */
+  /** Number of characters the chunks hold. */
   private written: number = 0;
 
-  /** Whether text was lost to the maximum length; once it was, nothing more is kept. */
+  /** Whether text was cut, after which nothing more is kept. */
   private cut: boolean = false;
 
   /**
-   * @param maxLength - How many characters the line keeps.
+   * @param maxLength - Number of characters the line keeps.
    */
   public constructor(maxLength: number) {
     this.maxLength = maxLength;
   }
 
-  /** Whether text was lost to the maximum length, after which writing more only costs time. */
+  /**
+   * Returns whether text was cut, after which writing more is wasted work.
+   */
   public get isCut(): boolean {
     return this.cut;
   }
 
-  /** How many more characters the line keeps. */
+  /**
+   * Returns the number of characters the line can still take.
+   */
   public get room(): number {
     return Math.max(this.maxLength - this.written, 0);
   }
 
   /**
-   * Adds text to the line, keeping what fits and noting a cut where it does not all fit.
+   * Adds text to the line, cutting what does not fit.
    *
-   * @param text - The next piece of the line.
+   * @param text - Next piece of the line.
    */
   public emit(text: string): void {
     const room: number = this.room;
@@ -50,10 +53,10 @@ export class LogLine {
   }
 
   /**
-   * Runs a write that may throw midway, putting a fallback in place of whatever it had written when it does.
+   * Runs a write, replacing its partial output with a fallback when it throws.
    *
    * @param write - Writes one value into this line.
-   * @param fallback - What the value is written as when its write throws.
+   * @param fallback - Text written when it throws.
    */
   public emitOrFallBack(write: () => void, fallback: string): void {
     const chunkCount: number = this.chunks.length;
@@ -71,7 +74,7 @@ export class LogLine {
   }
 
   /**
-   * @returns The line's text, ending with a marker when anything was cut.
+   * Returns the line's text, ending with a marker when anything was cut.
    */
   public toText(): string {
     const text: string = this.chunks.join("");

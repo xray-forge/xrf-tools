@@ -22,7 +22,7 @@ describe("findLastSeparator", () => {
   });
 
   it("finds the last separator of a path written in both", () => {
-    // Windows hands back either, so a path can carry both: what matters is where it stops being a directory.
+    // Windows can return a path that mixes both separators.
     expect(getPathName("C:/gamedata\\textures/act.dds")).toBe("act.dds");
   });
 
@@ -62,8 +62,6 @@ describe("splitAfterSeparators", () => {
 
 describe("LOGICAL_PATH_SEPARATOR", () => {
   it("is the engine's own, which is never the host's forward slash", () => {
-    // An engine reference is a name the game data carries rather than a path a filesystem resolved, so it is spelled
-    // the same way on every platform.
     expect(LOGICAL_PATH_SEPARATOR).toBe("\\");
   });
 });

@@ -1,34 +1,32 @@
 import { Edge, Node } from "@xyflow/react";
 
 /**
- * A node on any of this application's graphs.
- *
- * Aliased so surfaces name one type rather than importing the graph library directly, and so the
- * data payload stays the caller's business.
+ * Node of an application graph, with a payload defined by the caller.
  */
 export type TGraphNode<TData extends Record<string, unknown> = Record<string, unknown>> = Node<TData>;
 
 export type TGraphEdge = Edge;
 
-/** Rank direction a layout flows in. `TB` reads as a conversation, `LR` as a pipeline. */
+/**
+ * Direction the ranks flow in: `TB` top to bottom, `LR` left to right.
+ */
 export type TGraphDirection = "TB" | "LR";
 
 export interface IGraphLayoutOptions {
   direction?: TGraphDirection;
-  /** Stand-in size for a node the canvas has not measured yet. */
+  /** Fallback size of a node the canvas has not measured yet, in pixels. */
   nodeWidth?: number;
   nodeHeight?: number;
-  /** Gap between ranks, along the flow direction. */
+  /** Gap between ranks along the flow direction, in pixels. */
   rankSeparation?: number;
-  /** Gap between nodes sharing a rank. */
+  /** Gap between nodes of one rank, in pixels. */
   nodeSeparation?: number;
 }
 
 /**
- * Layout defaults.
+ * Default layout options, sized for nodes with a line or two of text.
  *
- * Sized for nodes that hold a line or two of text, which is what every graph surface here draws so
- * far. A caller whose nodes are larger passes its own measurements rather than nudging these.
+ * Larger nodes should carry their own measured or declared size.
  */
 export const GRAPH_LAYOUT_DEFAULTS: Required<IGraphLayoutOptions> = {
   direction: "TB",

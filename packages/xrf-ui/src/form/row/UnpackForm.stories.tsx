@@ -110,7 +110,9 @@ export default meta;
 type TStory = StoryObj<typeof meta>;
 
 /**
- * A form somebody sits down and fills, composed from the form rows on a card that applies `FORM_SURFACE_SX`: controls
- * take the form's height and corner, inline rows are drawn as bordered wells. Clear the directory to see the error.
+ * Whole form composed of form rows on a card with `FORM_SURFACE_SX`.
+ *
+ * Controls take the form's height and corners, and inline rows become bordered wells. Clear the directory to see the
+ * error.
  */
 export const Unpack: TStory = {};

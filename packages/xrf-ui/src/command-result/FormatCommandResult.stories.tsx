@@ -50,10 +50,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** In check mode a file needing formatting is a failure, listed by path. */
+/**
+ * Check mode, where a file needing formatting is a failure.
+ */
 export const Check: TStory = {};
 
-/** The same files rewritten: work done, in the warning's tone rather than the error's. */
+/**
+ * Write mode, where the same files were rewritten and take the warning tone.
+ */
 export const Write: TStory = {
   args: { isCheck: false },
 };

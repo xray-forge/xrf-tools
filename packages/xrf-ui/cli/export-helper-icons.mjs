@@ -25,7 +25,7 @@ const out = dirname(resolve(manifestPath));
 for (const { icon, material, picture } of manifest.icons) {
   const { default: Icon } = await import(`@mui/icons-material/${material}`);
   const markup = renderToStaticMarkup(createElement(Icon));
-  // The drawing inside the icon's own `svg`, whatever styling the component lays round it.
+  // Drawing inside the icon's own `svg`, without the wrapper's styling.
   const inner = markup.match(/<svg[^>]*>([\s\S]*)<\/svg>/)?.[1];
 
   if (!inner) {

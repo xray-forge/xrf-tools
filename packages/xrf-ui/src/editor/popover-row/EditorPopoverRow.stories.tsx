@@ -5,7 +5,9 @@ import { withPopoverSurface } from "#/testing/stories";
 
 import { EditorPopoverRow, IEditorPopoverRowControlProps } from "./EditorPopoverRow";
 
-/** A plain control, handed the attributes the row names and describes it by. */
+/**
+ * Renders a plain input with the row's naming attributes.
+ */
 function renderFieldControl(control: IEditorPopoverRowControlProps): ReactNode {
   return <input {...control} className={"w-full rounded-control border border-divider bg-inset px-2 py-0.5 text-xs"} />;
 }
@@ -25,10 +27,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The label in the column every popover row shares, the control beside it; the description reads on hover. */
+/**
+ * Label in the shared column with the control beside it; the description shows on hover.
+ */
 export const Inline: TStory = {};
 
-/** For a control too wide to share the row. */
+/**
+ * Control under the label, for one too wide to share the row.
+ */
 export const Stacked: TStory = {
   args: { isStacked: true },
 };

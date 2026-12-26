@@ -4,11 +4,11 @@ import { Nullable } from "@xrf/types";
 import { IPC_METRICS, IpcCallMeasurement, weighIpcPayload } from "#/metrics/index";
 
 /**
- * Calls a command, counting what it cost.
+ * Invokes a Tauri command and counts the call in `IPC_METRICS`.
  *
  * @param command - Fully qualified command name, such as `plugin:configs|read_document`.
- * @param rest - Arguments for the command, and Tauri's own invoke options.
- * @returns Whatever the command answered.
+ * @param rest - Command arguments, then Tauri's invoke options.
+ * @returns The command's result.
  */
 export function invoke<T>(command: string, ...rest: [args?: InvokeArgs, options?: InvokeOptions]): Promise<T> {
   const call: IpcCallMeasurement = IPC_METRICS.measure(command);

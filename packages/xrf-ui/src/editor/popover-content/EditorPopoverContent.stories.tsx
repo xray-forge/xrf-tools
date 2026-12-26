@@ -29,14 +29,18 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** What a toolbar popover holds, at the one width every popover takes so their rows line up. */
+/**
+ * Popover at the default width, which lines its rows up with other popovers.
+ */
 export const Default: TStory = {};
 
 export const WithReset: TStory = {
   args: { onReset: fn(), resetLabel: "Reset the grid" },
 };
 
-/** For rows of several named choices. */
+/**
+ * Wider popover for rows of several named choices.
+ */
 export const Wide: TStory = {
   args: { isWide: true },
 };

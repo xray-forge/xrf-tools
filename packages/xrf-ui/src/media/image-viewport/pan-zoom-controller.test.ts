@@ -19,8 +19,7 @@ describe("PanZoomController", () => {
 
     controller.set(PLACED);
 
-    // Both, and with the camera already moved: a comparison's two panes read the controller back rather than being
-    // handed anything, so neither can be told before it is true.
+    // Both listeners read the camera back, so it must already be moved when they are called.
     expect(seen).toEqual([PLACED, PLACED]);
   });
 

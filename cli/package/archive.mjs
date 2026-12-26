@@ -7,35 +7,42 @@ import { parseArgs } from "node:util";
 import { REPOSITORY_ROOT } from "./licenses.mjs";
 
 /**
- * How a shipped binary becomes its archive under `target/package/`: an install's top level, staged and packed with no
- * directory around it, so it extracts straight into a game install; a zip on Windows and a gzipped tarball elsewhere,
- * which keeps the executable bit.
+ * Packs a shipped binary into its archive under `target/package/`.
+ *
+ * The archive holds an install's top level with no directory around it, so it extracts straight into a game install. It
+ * is a zip on Windows and a gzipped tarball elsewhere, which keeps the executable bit.
  */
 const WINDOWS = process.platform === "win32";
 
-/** The install's native libraries directory, flat, as `xrf-directories`' `InstallLayout` reads it. */
+/**
+ * Flat directory of an install's native libraries, as `InstallLayout` in `xrf-directories` reads it.
+ */
 export const BINARIES_DIRECTORY = "bin";
-/** The install's licence and notice directory. */
+/**
+ * Directory of an install's licences and notices.
+ */
 export const LICENSES_DIRECTORY = "licenses";
 /**
- * Where the install holds the renderer's shader sources, which the game and editor read through the tree before their
- * embedded copies (`ShaderOverrides` in `xrf-renderer-host`).
+ * Directory of an install's renderer shader sources, which the game and editor read before their embedded copies
+ * (`ShaderOverrides` in `xrf-renderer-host`).
  */
 const SHADERS_DIRECTORY = path.join("gamedata", "shaders", "xrf");
-// The modules the renderer embeds, as its build script lists them.
+// Modules the renderer embeds, as its build script lists them.
 const SHADER_SOURCES = path.join(REPOSITORY_ROOT, "crates", "xrf-renderer", "shaders");
 const SHADER_EXTENSION = ".wgsl";
-// What a Git LFS pointer starts with: a checkout without `git lfs pull` leaves one in place of each binary.
+// First bytes of a Git LFS pointer, which a checkout without `git lfs pull` holds in place of each binary.
 const LFS_POINTER = Buffer.from("version https://git-lfs.github.com/spec/v1");
 
 /**
  * @typedef {object} PackageArguments
- * @property {string} profile - The Cargo profile whose `target/<profile>/` holds the build.
- * @property {string} name - The archive's name, without its extension.
+ * @property {string} profile - Cargo profile whose `target/<profile>/` holds the build.
+ * @property {string} name - Archive's name, without its extension.
  */
 
 /**
- * @returns {PackageArguments} What a packaging script was asked for: `[--profile release] --name <archive>`.
+ * Parses a packaging script's arguments: `[--profile release] --name <archive>`.
+ *
+ * @returns {PackageArguments} The arguments.
  */
 export function parsePackageArguments() {
   const { values } = parseArgs({
@@ -53,9 +60,9 @@ export function parsePackageArguments() {
 }
 
 /**
- * Refuses to pack a resource tree where Git LFS pointers stand in for the files they name.
+ * Throws when a resource tree holds Git LFS pointers instead of the files they name.
  *
- * @param {string} directory - A resource tree about to be packed.
+ * @param {string} directory - Resource tree about to be packed.
  */
 export function requireNoLfsPointers(directory) {
   const pointers = fs
@@ -74,11 +81,13 @@ export function requireNoLfsPointers(directory) {
 }
 
 /**
- * Copies the renderer's shader sources into an install's `gamedata/shaders/xrf/`, mirroring the embedded module paths,
- * so a modder sees what can be overridden; each matches the copy the build embedded, so none overrides it.
+ * Copies the renderer's shader sources into an install's `gamedata/shaders/xrf/`, so modders see what they can
+ * override.
  *
- * @param {string} install - The install's top level being packed.
- * @returns {number} How many sources were copied.
+ * The paths mirror the embedded modules, and each file matches its embedded copy, so none changes the picture.
+ *
+ * @param {string} install - Top level of the install being packed.
+ * @returns {number} The number of sources copied.
  */
 export function copyShaderSources(install) {
   const target = path.join(install, SHADERS_DIRECTORY);
@@ -100,10 +109,11 @@ export function copyShaderSources(install) {
 }
 
 /**
- * Packs an install's top level into `target/package/<name>.zip` on Windows or `<name>.tar.gz` elsewhere, replacing an
- * earlier one, and reports its size. The install is staged beside the archive and removed once packed or failed.
+ * Packs an install into `target/package/<name>.zip` on Windows or `<name>.tar.gz` elsewhere, and prints its size.
  *
- * @param {string} name - The archive's name, without its extension.
+ * An earlier archive is replaced. The install is staged beside the archive and removed afterwards, also on failure.
+ *
+ * @param {string} name - Archive's name, without its extension.
  * @param {(directory: string) => void} fill - Writes the install's top level into `directory`.
  * @returns {string} The archive's path.
  */
@@ -119,7 +129,7 @@ export function packArchive(name, fill) {
   try {
     fill(staging);
 
-    // Each top-level entry is named, so the archive holds them with no directory of the staging's around them.
+    // Each top-level entry is named, so the archive has no staging directory around them.
     const entries = fs.readdirSync(staging).sort();
 
     if (WINDOWS) {
@@ -145,7 +155,7 @@ export function packArchive(name, fill) {
 
 /**
  * @param {string} file - A packed resource.
- * @returns {boolean} Whether it is a Git LFS pointer rather than the file it names.
+ * @returns {boolean} Whether the file is a Git LFS pointer.
  */
 function isLfsPointer(file) {
   const head = Buffer.alloc(LFS_POINTER.length);

@@ -5,16 +5,16 @@ import { BaseComponentProps } from "#/element-types";
 import { cn } from "#/theme";
 
 export interface IStatBarProps extends BaseComponentProps {
-  /** What this row holds, against {@link total}. */
+  /** Value of this row, as a part of {@link total}. */
   value: number;
-  /** What every row holds together. A zero total draws an empty track rather than dividing by it. */
+  /** Sum over all rows; zero draws an empty track. */
   total: number;
-  /** Named for a reader who cannot see the bar, since the figure beside it is already in the row. */
+  /** Text for assistive technology. */
   label?: string;
 }
 
 /**
- * One row's share of a total, drawn as a proportion of a track.
+ * Bar showing one row's share of a total.
  */
 export function StatBar({
   "data-testid": dataTestId = "stat-bar",

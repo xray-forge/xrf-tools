@@ -1,24 +1,24 @@
 import { Nullable, Optional } from "@xrf/types";
 
-/** One encoder for the process: constructing one per call would cost more than the measurement it serves. */
+/**
+ * Encoder shared by all calls, since creating one per call costs more than the measurement.
+ */
 const ENCODER: TextEncoder = new TextEncoder();
 
 /**
- * Weighs a value as the bytes it crosses as.
+ * Returns the size of a payload as JSON.
  *
  * @param value - Payload to weigh.
- * @returns Its size in bytes, or null when it cannot be serialized.
+ * @returns Size in bytes, zero for an absent payload, or null when it cannot be serialized.
  */
 export function weighIpcPayload(value: unknown): Nullable<number> {
   try {
     const json: Optional<string> = JSON.stringify(value);
 
-    // An absent payload crosses as nothing rather than as unknown, which is a different statement.
     return json === undefined ? 0 : ENCODER.encode(json).length;
   } catch (error: unknown) {
-    // A channel is a transport handle rather than data, and nothing here is worth failing a command over. The console
-    // rather than a `Logger`: the UI log's batches are sent through a weighed command, and a logged line would be
-    // forwarded through it again.
+    // A failed measurement must not fail the command. It is reported to the console, since the UI log sends `Logger`
+    // lines through a weighed command, which would warn again.
     console.warn("Cannot weigh IPC payload:", error);
 
     return null;

@@ -10,7 +10,7 @@ type SxArray = Extract<SxProps<Theme>, ReadonlyArray<unknown>>;
  * Flattens `sx` arrays without evaluating callbacks or merging style objects.
  *
  * @param styles - Style entries in override order; `undefined` entries are omitted.
- * @returns A flat style array for MUI to resolve.
+ * @returns Flat style array for MUI to resolve.
  */
 export function mergeSx(...styles: Array<Optional<SxProps<Theme>>>): SxProps<Theme> {
   return styles.flatMap<SxArray[number]>((sx) => (sx === undefined ? [] : sx));

@@ -22,7 +22,9 @@ type TStory = StoryObj<typeof meta>;
 
 export const Info: TStory = {};
 
-/** What the rows near it hold will not do what it seems to. */
+/**
+ * Warning that the rows near it will not have their apparent effect.
+ */
 export const Warning: TStory = {
   args: { tone: "warning", children: "The engine caps this at 4; higher values draw the same." },
 };

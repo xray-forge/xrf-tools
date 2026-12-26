@@ -5,10 +5,10 @@ import { GRAPH_LAYOUT_DEFAULTS, IGraphLayoutOptions, TGraphEdge, TGraphNode } fr
 /**
  * Positions nodes as a layered graph, in one pass.
  *
- * @param nodes - Nodes to place. Their existing positions are ignored.
- * @param edges - Edges deciding the ranking. Edges naming an absent node are skipped.
- * @param options - Direction, separation, and the fallback size for unmeasured nodes.
- * @returns The same nodes, in the same order, carrying computed positions.
+ * @param nodes - Nodes to place; their existing positions are ignored.
+ * @param edges - Edges that decide the ranks; one naming an absent node is skipped.
+ * @param options - Direction, gaps and the fallback size of unmeasured nodes.
+ * @returns Copies of the nodes, in the same order, with computed positions.
  */
 export function layoutGraphNodes<TNode extends TGraphNode>(
   nodes: ReadonlyArray<TNode>,
@@ -30,16 +30,14 @@ export function layoutGraphNodes<TNode extends TGraphNode>(
   graph.setDefaultEdgeLabel(() => ({}));
 
   for (const node of nodes) {
-    // `measured` is what the canvas rendered; `width`/`height` is what the caller declared. Either
-    // beats the fallback, because a rank sized from the fallback overlaps once a node is taller.
+    // Prefers the measured size, then the declared one: with the fallback, a taller node would overlap the next rank.
     graph.setNode(node.id, {
       height: node.measured?.height ?? node.height ?? nodeHeight,
       width: node.measured?.width ?? node.width ?? nodeWidth,
     });
   }
 
-  // An edge naming a node nobody passed would make dagre invent one, and the invented node takes a
-  // rank of its own and pushes every real node sideways.
+  // Skips an edge to an absent node, for which dagre would invent a node with its own rank and shift the real ones.
   for (const edge of edges) {
     if (graph.hasNode(edge.source) && graph.hasNode(edge.target)) {
       graph.setEdge(edge.source, edge.target);
@@ -51,7 +49,7 @@ export function layoutGraphNodes<TNode extends TGraphNode>(
   return nodes.map((node: TNode) => {
     const placed: NodeLabel = graph.node(node.id);
 
-    // Dagre reports a node's center; the canvas positions by its top-left corner.
+    // Dagre positions a node by its centre, the canvas by its top-left corner.
     return {
       ...node,
       position: {

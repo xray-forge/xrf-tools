@@ -79,7 +79,6 @@ describe("VirtualizedTree", () => {
     expect(rows.map((it: HTMLElement) => it.getAttribute("aria-level"))).toEqual(["1", "2", "2", "1"]);
     expect(rows.map((it: HTMLElement) => it.getAttribute("aria-posinset"))).toEqual(["1", "1", "2", "2"]);
     expect(rows[0]).toHaveAttribute("aria-expanded", "true");
-    // A leaf must not claim it can be opened.
     expect(rows[1]).not.toHaveAttribute("aria-expanded");
   });
 
@@ -97,7 +96,7 @@ describe("VirtualizedTree", () => {
     expect(getAllByRole("treeitem")[0]).toHaveAttribute("aria-selected", "true");
   });
 
-  // The two states answer different questions, and they part company the moment somebody arrows past what is open.
+  // The open row and the keyboard cursor differ once the cursor moves on.
   it("marks the open row apart from where the keyboard stands", async () => {
     const { getAllByRole, getByText } = render({
       activeId: toFileItemId("readme.txt"),
@@ -135,8 +134,7 @@ describe("VirtualizedTree", () => {
   });
 
   it("both opens and reports a directory on a double click", async () => {
-    // Reporting it matters: the archive explorer selects a directory to extract it, and decides that
-    // from the id rather than from a flag this component would have to carry.
+    // The archive explorer selects a directory to extract it, so a directory click must be reported too.
     const onToggleExpanded = jest.fn();
     const onActivate = jest.fn();
     const { findByText, getByText } = render({ onToggleExpanded, onActivate });
@@ -171,7 +169,7 @@ describe("VirtualizedTree", () => {
 
     expect(onToggleExpanded).toHaveBeenCalledWith(toDirectoryItemId("meshes"));
     expect(onSelect).not.toHaveBeenCalled();
-    // The leaf clicked first is still the selected row, now below the two the directory revealed.
+    // The clicked leaf is still selected, now below the two rows the directory revealed.
     expect(getAllByRole("treeitem")[3]).toHaveAttribute("aria-selected", "true");
   });
 
@@ -184,7 +182,7 @@ describe("VirtualizedTree", () => {
     treeElement.focus();
     await userEvent.keyboard("{ArrowDown}{ArrowDown}");
 
-    // Focus stays put, which is the property that survives a row scrolling out of the rendered window.
+    // Focus stays on the tree, so a row can scroll out of the rendered window.
     expect(treeElement).toHaveFocus();
     expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ label: "readme.txt" }));
     expect(onActivate).not.toHaveBeenCalled();
@@ -204,7 +202,7 @@ describe("VirtualizedTree", () => {
     await userEvent.keyboard("{ArrowDown}");
     await userEvent.keyboard(" ");
 
-    // Space is unbound on purpose: it is what toggles membership once a tree selects more than one row.
+    // Space is deliberately unbound, reserved for toggling a row in a multiple selection.
     expect(onActivate).not.toHaveBeenCalled();
     expect(onToggleExpanded).not.toHaveBeenCalled();
 
@@ -247,7 +245,6 @@ describe("VirtualizedTree", () => {
     expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ label: "readme.txt" }));
   });
 
-  // A row's own control, such as a visibility eye, is the control's: neither the row's selection nor its opening.
   it("draws each row's actions at its end, their clicks neither selecting nor opening the row", async () => {
     const onPress = jest.fn();
     const onSelect = jest.fn();
@@ -278,7 +275,7 @@ describe("VirtualizedTree", () => {
     expect(onToggleExpanded).not.toHaveBeenCalled();
   });
 
-  // The tree reads its keys where they bubble to: Enter on a row's control opened the row as well as pressing it.
+  // Keys bubble from a row's control to the tree, which must ignore them.
   it("leaves the keys of a row's action to the action, the tree neither opening nor moving for them", async () => {
     const onPress = jest.fn();
     const onSelect = jest.fn();
@@ -310,8 +307,7 @@ describe("VirtualizedTree", () => {
     expect(onToggleExpanded).not.toHaveBeenCalled();
   });
 
-  // A row chosen from outside in the same change that opens its directory lies past the content until the
-  // virtualizer has grown it, and a browser clamps a scroll to the content it has.
+  // The new row lies past the content until the virtualizer grows it, and a browser clamps the scroll to the content.
   it("scrolls to a row chosen as its directory opens, once the content reaches it", async () => {
     function Revealing(): ReactElement {
       const state: IUseTreeState = useTreeState();
@@ -354,12 +350,10 @@ describe("VirtualizedTree", () => {
 
     await userEvent.click(view.getByRole("button", { name: "Reveal" }));
 
-    // The third row of four: its bottom three rows down, one row visible.
+    // The third of four rows, with one row visible.
     expect(scrollTop).toBe(2 * 44);
   });
 
-  // Windowing itself is not asserted here on purpose: jsdom lays nothing out, and the virtualizer's
-  // measurement runs through a throttled ResizeObserver, so every row renders no matter what the
-  // element is told its size is. Row count, the focus ring, and the chevron column are verified
-  // against the running app instead.
+  // Windowing is not tested here: jsdom has no layout and the virtualizer measures through a throttled ResizeObserver,
+  // so every row renders.
 });

@@ -35,15 +35,21 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The value, drawn by the caller. */
+/**
+ * Value drawn by the caller.
+ */
 export const Content: TStory = {};
 
-/** A value held through a reload stays on screen; progress shows only while there is none. */
+/**
+ * Pending read without a value; a value held through a reload stays on screen instead.
+ */
 export const Loading: TStory = {
   args: { value: null, isLoading: true },
 };
 
-/** A failure replaces everything else, a held value included. */
+/**
+ * Failed read, which replaces even a held value.
+ */
 export const Failed: TStory = {
   args: { error: new Error("all.spawn ends 312 bytes into its graph chunk."), onRetry: fn() },
 };

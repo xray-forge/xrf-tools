@@ -3,7 +3,7 @@ import { Fragment, ReactNode } from "react";
 import { Box } from "#/layout/stack";
 
 /**
- * Renders a line of prose with its backticked spans as inline code, as help and descriptions write identifiers.
+ * Renders a line of prose with its backticked spans as inline code.
  *
  * @returns The text unchanged when it holds no backtick.
  */

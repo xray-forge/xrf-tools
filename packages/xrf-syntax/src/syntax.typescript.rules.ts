@@ -11,7 +11,7 @@ const TYPESCRIPT_TYPES: string =
   "Array|Record|Promise|Partial|Readonly|Map|Set";
 
 /**
- * TypeScript, which is what the engine's extern declarations are written in.
+ * Rules of TypeScript, the language of the engine's extern declarations.
  */
 export const TYPESCRIPT_RULES: Array<ISyntaxRule> = [
   { token: ESyntaxToken.COMMENT, pattern: "/\\*[\\s\\S]*?\\*/|//[^\\n]*" },
@@ -22,7 +22,7 @@ export const TYPESCRIPT_RULES: Array<ISyntaxRule> = [
   { token: ESyntaxToken.NUMBER, pattern: "\\b0[xX][0-9a-fA-F]+\\b|\\b\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?\\b" },
   { token: ESyntaxToken.KEYWORD, pattern: `\\b(?:${TYPESCRIPT_KEYWORDS})\\b` },
   { token: ESyntaxToken.TYPE, pattern: `\\b(?:${TYPESCRIPT_TYPES})\\b` },
-  // The call every declaration is built from, worth spotting at a glance in a body.
+  // Call that every extern declaration is built from.
   { token: ESyntaxToken.DIRECTIVE, pattern: "\\bextern\\b" },
   { token: ESyntaxToken.KEY, pattern: "[A-Za-z_$][\\w$]*(?=\\s*\\()" },
   { token: ESyntaxToken.OPERATOR, pattern: "=>|\\.\\.\\.|[+\\-*/%=<>!&|^~?:;,.(){}\\[\\]]" },

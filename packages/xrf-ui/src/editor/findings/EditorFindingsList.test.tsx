@@ -62,7 +62,6 @@ describe("EditorFindingsList", () => {
     expect(queryByRole("list")).not.toBeInTheDocument();
   });
 
-  // Findings still being read are not a clean verdict, with or without some already in.
   it("says the findings are not all in, in place of the verdict that there are none", () => {
     const { getByTestId, queryByText, rerender } = renderWithTheme(
       <EditorFindingsList findings={[]} emptyDescription={EMPTY_DESCRIPTION} status={"Reading the rest…"} />

@@ -44,7 +44,6 @@ describe("FileToast", () => {
     expect(queryByRole("status")).toBeNull();
   });
 
-  // A keyboard user tabbing to an action would otherwise have the toast taken from under the focus.
   it("stays while focus is on one of its actions, and disarms a delete as focus leaves", () => {
     jest.useFakeTimers();
 

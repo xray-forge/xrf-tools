@@ -25,7 +25,6 @@ describe("EditorPopoverVectorRow", () => {
     expect(onChange).toHaveBeenLastCalledWith([1, 2, 0.5]);
   });
 
-  // A colour brighter than one, which no picker holds: the intensity scales the colour past it.
   it("types a colour's intensity, which scales its channels and keeps its alpha", async () => {
     const onChange = jest.fn<(value: Array<number>) => void>();
     const { getByRole } = renderWithTheme(

@@ -70,5 +70,7 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The bare modal the kit's dialogs compose; `ConfirmDialog` is the one most surfaces want. */
+/**
+ * Bare modal that the kit's dialogs compose; most surfaces want `ConfirmDialog`.
+ */
 export const Open: TStory = {};

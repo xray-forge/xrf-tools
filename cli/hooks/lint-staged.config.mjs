@@ -1,5 +1,5 @@
 /**
- * Tasks the commit hook runs over the staged TypeScript sources of every workspace member.
+ * ESLint command the commit hook runs over the staged sources of every TypeScript member.
  */
 const ESLINT = [
   "eslint",

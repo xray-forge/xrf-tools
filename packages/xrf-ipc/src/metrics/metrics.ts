@@ -4,11 +4,13 @@ import { IpcCallMeasurement } from "#/metrics/metrics.measurement";
 import { isIpcProfilingEnabled } from "#/metrics/metrics.profiling";
 import { IIpcCallSink, IIpcCommandMetrics, IIpcMetricsSnapshot } from "#/metrics/metrics.types";
 
-/** How a command names itself on the wire, which is not how it is counted. */
+/**
+ * Prefix of a command's name on the wire, removed from the name it is counted under.
+ */
 const WIRE_PREFIX: string = "plugin:";
 
 /**
- * What the frontend has asked of the backend, since this window loaded or since it was last reset.
+ * Recorder of the frontend's backend calls since the window loaded or since the last reset.
  */
 export class IpcMetricsRecorder implements IIpcCallSink {
   private readonly commands: Map<string, IIpcCommandMetrics> = new Map();
@@ -18,11 +20,11 @@ export class IpcMetricsRecorder implements IIpcCallSink {
   private peakInFlight: number = 0;
 
   /**
-   * Begins counting one command call.
+   * Starts measuring one call.
    *
-   * @param command - Fully qualified command name, such as `plugin:configs|read_document`, or a bulk route's
-   *   name, such as `levels|read_sector`.
-   * @returns The measurement, to be settled exactly once.
+   * @param command - Fully qualified command name, such as `plugin:configs|read_document`, or a bulk route's name, such
+   *   as `levels|read_sector`.
+   * @returns Measurement to settle exactly once.
    */
   public measure(command: string): IpcCallMeasurement {
     return new IpcCallMeasurement(this, command);
@@ -46,7 +48,7 @@ export class IpcMetricsRecorder implements IIpcCallSink {
       entry.slowest = duration;
     }
 
-    // Counted apart from the call, because a size is known for every byte command and only for a weighed JSON one.
+    // A response size is known for every byte command, but for a JSON one only when it is weighed.
     if (received !== null) {
       entry.received += received;
       entry.weighed += 1;
@@ -65,11 +67,11 @@ export class IpcMetricsRecorder implements IIpcCallSink {
   }
 
   /**
-   * Reads what has been counted.
+   * Returns the counts so far.
    *
-   * Entries are copied, so a render cannot see a counter move underneath it.
+   * Entries are copies, so later calls do not change them.
    *
-   * @returns Every command called at least once, and the totals over them.
+   * @returns Every command with a settled call, and the totals over them.
    */
   public read(): IIpcMetricsSnapshot {
     const snapshot: IIpcMetricsSnapshot = {
@@ -86,8 +88,7 @@ export class IpcMetricsRecorder implements IIpcCallSink {
       commands: [],
     };
 
-    // Summed here rather than kept alongside: two sets of counters are two things that can disagree, and a hundred
-    // entries add up once a second.
+    // Summed on each read, so the totals always match the entries.
     for (const entry of this.commands.values()) {
       snapshot.calls += entry.calls;
       snapshot.failures += entry.failures;
@@ -102,10 +103,9 @@ export class IpcMetricsRecorder implements IIpcCallSink {
   }
 
   /**
-   * Forgets everything counted so far and restarts the clock.
+   * Clears the counts and restarts the clock.
    *
-   * Peak concurrency restarts at what is in flight right now rather than at zero, which is already true of this
-   * instant.
+   * Peak concurrency restarts at the number of calls now in flight.
    */
   public reset(): void {
     this.commands.clear();
@@ -115,8 +115,9 @@ export class IpcMetricsRecorder implements IIpcCallSink {
   }
 
   /**
-   * @param command - Fully qualified command name of the call that is over.
-   * @returns The entry it is counted in, with the call no longer in flight.
+   * Takes a settled call out of flight and returns the entry to count it in.
+   *
+   * @param command - Fully qualified command name of the call.
    */
   private leaveFlightInto(command: string): IIpcCommandMetrics {
     this.inFlight -= 1;
@@ -147,9 +148,8 @@ export class IpcMetricsRecorder implements IIpcCallSink {
 }
 
 /**
- * The recorder every seam reports to.
+ * Recorder every backend call reports to.
  *
- * One instance rather than a bound service, because the generated bindings reach it on import, before any container
- * exists: a call made while the application is still starting is still a call.
+ * It is a constant rather than a bound service, since calls start before any container exists.
  */
 export const IPC_METRICS: IpcMetricsRecorder = new IpcMetricsRecorder();

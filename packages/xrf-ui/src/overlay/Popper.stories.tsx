@@ -8,7 +8,9 @@ import { Popper } from ".";
 
 type TPopperProps = ComponentProps<typeof Popper>;
 
-/** A point on the page to float from, so the story needs no element of its own to anchor to. */
+/**
+ * Point on the page to anchor to, so the story needs no anchor element.
+ */
 const VIRTUAL_ANCHOR: NonNullable<TPopperProps["anchorEl"]> = {
   getBoundingClientRect: () => new DOMRect(160, 64, 0, 0),
 };

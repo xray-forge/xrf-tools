@@ -17,17 +17,23 @@ function toDraggedArgs(_event: Event, value: number | Array<number>): Partial<IR
   return { value: Array.isArray(value) ? value[0] : value };
 }
 
-/** A double click returns to the reference, which the slider reports without a value. */
+/**
+ * Returns the args after a double click, which resets the slider to its reference.
+ */
 function toReferenceArgs({ reference, value }: IReferenceSliderProps): Partial<IReferenceSliderProps> {
   return { value: reference ?? value };
 }
 
-/** The slider with its readout beside it, as `SliderFormRow` and the popover rows lay them out. */
+/**
+ * Slider with its readout beside it, as `SliderFormRow` and the popover rows lay them out.
+ */
 function ReferenceSliderStory(args: IReferenceSliderProps): ReactElement {
   const onChange = useArgChange(args.onChange, toDraggedArgs);
   const onReset = useArgChange(args.onReset, toReferenceArgs);
 
-  /** The readout hands back the reference it returns to, which the args already hold. */
+  /**
+   * The readout passes the reference to its reset, but the args already hold it.
+   */
   const onReadoutReset = useCallback(() => onReset(), [onReset]);
 
   return (
@@ -70,25 +76,35 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The reference notched on the track, the recommended band on the rail, and a reset to it beside the readout. */
+/**
+ * Reference marked on the track, recommended band on the rail, and a reset beside the readout.
+ */
 export const Measured: TStory = {};
 
-/** Outside the recommended range: the slider and the readout take the warning colour, which says why on hover. */
+/**
+ * Value outside the recommended range, in the warning colour with the reason on hover.
+ */
 export const Outside: TStory = {
   args: { value: 1000 },
 };
 
-/** Past the measured useful end, drawn red on the rail and painted as an error. */
+/**
+ * Value past the measured useful end, in the error colour, with that part of the rail drawn red.
+ */
 export const Wasted: TStory = {
   args: { value: 1300, wastedAbove: 1200 },
 };
 
-/** At the reference the reset has nothing to return to and steps aside. */
+/**
+ * Value at the reference, where the reset is hidden.
+ */
 export const AtReference: TStory = {
   args: { value: 300 },
 };
 
-/** Nothing measured and nothing rated: a plain slider and its value. */
+/**
+ * Setting without a reference or a recommended range, drawn as a plain slider with its value.
+ */
 export const Unmeasured: TStory = {
   args: { reference: undefined, recommended: undefined, onReset: undefined },
 };

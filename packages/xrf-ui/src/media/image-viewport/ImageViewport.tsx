@@ -36,76 +36,91 @@ import { toCheckerboardSizing } from "./media.styles";
 import { PanZoomController } from "./pan-zoom-controller";
 
 /**
- * A drag a press over the picture was claimed for, in place of a pan. Told in content pixels; a release within the click
- * slop cancels it and is a click.
+ * Drag that claimed a press over the picture in place of a pan, called with points in content pixels.
+ *
+ * A release within the click slop cancels the drag and counts as a click.
  */
 export interface IImageViewportDrag {
   move(point: IPanZoomPoint): void;
   end(point: IPanZoomPoint): void;
-  /** Also told as Escape is pressed while it lasts. */
+  /**
+   * Also called on Escape and when the viewport unmounts during the drag.
+   */
   cancel(): void;
 }
 
-/** What an overlay needs to draw itself over the picture. */
+/**
+ * View state an overlay needs to draw over the picture.
+ */
 export interface IImageViewportView {
   controller: PanZoomController;
-  /** Content size in its own pixels. */
+  /** Content size in content pixels. */
   content: IPanZoomSize;
-  /** Viewport size in viewport pixels; zero on both axes until the pane has been measured. */
+  /** Viewport size in CSS pixels; zero until the pane is measured. */
   viewport: IPanZoomSize;
 }
 
-/** Stands in for the viewport until it has been measured, when there is nowhere to place anything anyway. */
+/**
+ * Viewport size used until the pane is measured.
+ */
 const UNMEASURED: IPanZoomSize = { width: 0, height: 0 };
 
-/** One wheel notch, as the direction the wheel reports it in. */
+/**
+ * Wheel deltas of one zoom step in and out; only the sign matters.
+ */
 const ZOOM_IN: number = -1;
 const ZOOM_OUT: number = 1;
 
-/** How far the pointer may travel between press and release and still be a click. */
+/**
+ * Longest pointer travel between press and release that still counts as a click, in CSS pixels.
+ */
 const CLICK_SLOP: number = 4;
 
-/** What a viewport shows no hole in. */
+/**
+ * Default for a viewport without holes, kept stable between renders.
+ */
 const NO_HOLES: ReadonlyArray<IPanZoomRect> = [];
 
 interface IImageViewportProps {
   src: string;
   alt: string;
-  /** The content's size, which the camera fits and every point is counted in. */
+  /** Content width in pixels; the camera fits the content, and every point is in its pixels. */
   width: number;
   height: number;
   /**
-   * The size the picture is laid at from the content's corner; the content's own without it. Content it leaves
-   * uncovered shows the backdrop, and picture past the content is cut off.
+   * Size the picture is laid out at from the content's corner, the content's own by default.
+   *
+   * Content the picture leaves uncovered shows the backdrop, and picture past the content is cut off.
    */
   imageWidth?: number;
   imageHeight?: number;
   /**
-   * The camera to look through, for two viewports that must show the same part of two pictures. A viewport given none
-   * keeps one of its own.
+   * Camera to look through, shared by viewports that must show the same part of two pictures. The viewport creates its
+   * own by default.
    */
   controller?: PanZoomController;
-  /** Whether this viewport draws the zoom controls. Off for the second of a pair, which the first one moves. */
+  /** Whether the zoom controls are drawn; turn them off for the second viewport of a pair. */
   hasControls?: boolean;
-  /** Drawn over the picture and under the controls, taking no pointer events of its own. */
+  /** Renders an overlay over the picture and under the controls; it takes no pointer events. */
   renderOverlay?: (view: IImageViewportView) => ReactNode;
-  /** Where the pointer is over the content, in content pixels, or null once it leaves. */
+  /** Called with the pointer's position in content pixels, or null when it leaves. */
   onContentPointerMove?: (point: Nullable<IPanZoomPoint>) => void;
-  /** A press and release that did not pan, in content pixels. */
+  /** Called on a press and release without a pan, with the point in content pixels. */
   onContentClick?: (point: IPanZoomPoint) => void;
   /**
-   * Asked as the main button goes down over the content, in content pixels, with the event telling the keys held: a
-   * drag claims the press, none pans.
+   * Called as the main button goes down, with the point in content pixels and the event for its modifier keys.
+   *
+   * A returned drag claims the press; null lets it pan.
    */
   onContentPress?: (point: IPanZoomPoint, event: MouseEvent<HTMLDivElement>) => Nullable<IImageViewportDrag>;
-  /** Parts of the picture shown empty, as the backdrop shows where it is transparent, in content pixels. */
+  /** Parts of the picture drawn as empty checkerboard, in content pixels. */
   holes?: ReadonlyArray<IPanZoomRect>;
-  /** The pointer over the content; the viewport's own without it. */
+  /** CSS cursor over the content, the viewport's own by default. */
   cursor?: string;
 }
 
 /**
- * Pannable, zoomable viewport for a single image.
+ * Viewport that pans and zooms one image.
  */
 export function ImageViewport({
   src,
@@ -130,15 +145,21 @@ export function ImageViewport({
   const imageRef = useRef<Nullable<HTMLImageElement>>(null);
   const holesRef = useRef<Nullable<HTMLDivElement>>(null);
   const dragOriginRef = useRef<Nullable<IPanZoomPoint>>(null);
-  /** How far the pointer has travelled since it went down, so a pan is not also a click. */
+  /**
+   * Distance the pointer has travelled since the press, which separates a pan from a click.
+   */
   const dragDistanceRef = useRef<number>(0);
-  /** Cancels the claimed drag the window follows, or null while none is followed. */
+  /**
+   * Cancels the claimed drag being followed, or null when there is none.
+   */
   const abandonRef = useRef<Nullable<() => void>>(null);
 
   const [ownController] = useState<PanZoomController>(() => new PanZoomController());
   const controller: PanZoomController = sharedController ?? ownController;
 
-  /** Puts the picture where the camera looks, which is everything a pan has to do. */
+  /**
+   * Applies the camera to the picture and its holes by writing their styles directly, without a render.
+   */
   const place = useCallback((): void => {
     const element: Nullable<HTMLImageElement> = imageRef.current;
 
@@ -168,7 +189,7 @@ export function ImageViewport({
     if (holesRef.current) {
       holesRef.current.style.transform = placed;
 
-      // Each lines its board up with the picture's, which starts at the content's corner rather than the hole's.
+      // Offsets each hole's checkerboard to line up with the picture's, which starts at the content's corner.
       holes.forEach((hole: IPanZoomRect, index: number) => {
         const board = toCheckerboardSizing(transform.scale, hole);
         const shown: Maybe<HTMLElement> = holesRef.current?.children[index] as Maybe<HTMLElement>;
@@ -180,8 +201,8 @@ export function ImageViewport({
       });
     }
 
-    // Nearest neighbour only above one to one, where the texels themselves are what is being looked at. Counted in the
-    // picture's own texels, which are finer than the content where that is laid out smaller than it.
+    // Uses nearest-neighbour filtering only above one screen pixel per texel. Texels are the picture's own, which are
+    // finer than content pixels when it is laid out smaller than its natural size.
     const texelScale: number = element.naturalWidth > 0 ? imageWidth / element.naturalWidth : 1;
 
     element.style.imageRendering = transform.scale * texelScale > 1 ? "pixelated" : "auto";
@@ -189,14 +210,15 @@ export function ImageViewport({
 
   const subscribe = useCallback((listener: () => void): (() => void) => controller.subscribe(listener), [controller]);
 
-  // Read rather than held in state: a pan leaves the magnification alone and so renders nothing at all, and a zoom
-  // changes one number and renders the bar that shows it.
+  // Reads the scale from the store, so a pan renders nothing and a zoom renders only the changed scale.
   const scale: number = useSyncExternalStore(
     subscribe,
     (): number => toPanZoomTransform(controller.get(), { width, height }, measured ?? UNMEASURED).scale
   );
 
-  /** Moves whichever camera the current state resolves to, and leaves the viewport looking through the result. */
+  /**
+   * Moves the camera from its currently resolved position, which turns a fitted view into a manual one.
+   */
   const moveCamera = useCallback(
     (move: (camera: IPanZoomCamera) => IPanZoomCamera): void => {
       controller.set((current: IPanZoomState) =>
@@ -208,8 +230,7 @@ export function ImageViewport({
 
   const onWheel = useCallback(
     (event: WheelEvent<HTMLDivElement>): void => {
-      // Measured here rather than read from the observer, because the rect is needed for the pointer's offset anyway
-      // and answers both questions from one layout.
+      // Measured here, because the pointer's offset needs the current rect anyway.
       const bounds: DOMRect = event.currentTarget.getBoundingClientRect();
       const point: IPanZoomPoint = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
 
@@ -218,7 +239,7 @@ export function ImageViewport({
     [moveCamera]
   );
 
-  // A button steps by exactly what a notch does, about the middle of what is on screen rather than the pointer.
+  // A button zooms by one wheel step about the middle of the view instead of the pointer.
   const onZoomIn = useCallback(
     (): void => moveCamera((camera: IPanZoomCamera) => zoomByWheel(camera, camera.center, ZOOM_IN)),
     [moveCamera]
@@ -236,7 +257,9 @@ export function ImageViewport({
 
   const onFit = useCallback((): void => controller.set(PAN_ZOOM_FIT), [controller]);
 
-  /** The content-space point under a pointer, which is what every caller outside this component wants. */
+  /**
+   * Converts a pointer event's position to content pixels.
+   */
   const toEventContentPoint = useCallback(
     (event: { clientX: number; clientY: number }): IPanZoomPoint => {
       const bounds: DOMRect = (boxRef.current as HTMLDivElement).getBoundingClientRect();
@@ -255,7 +278,9 @@ export function ImageViewport({
     [viewportRef]
   );
 
-  /** Follows a claimed drag through the window, so it lasts past the viewport's edges until the button is let go. */
+  /**
+   * Follows a claimed drag on the window, so it continues past the viewport's edges until the button is released.
+   */
   const follow = useCallback(
     (drag: IImageViewportDrag, origin: IPanZoomPoint): void => {
       let travelled: number = 0;
@@ -367,11 +392,10 @@ export function ImageViewport({
     return controller.subscribe(place);
   }, [controller, place]);
 
-  // A drag still followed when the viewport goes is cancelled, so the window keeps no listener of a gone picture.
+  // Cancels a drag still followed at unmount, which removes its window listeners.
   useEffect(() => () => abandonRef.current?.(), []);
 
-  // A picture this viewport places itself opens fitted, rather than inheriting the last one's camera and opening
-  // somewhere off screen. A shared camera is reset by whoever owns it, since it outlives either picture on it.
+  // A new picture opens fitted, unless the camera is shared; then its owner resets it.
   useEffect(() => {
     if (!sharedController) {
       ownController.set(PAN_ZOOM_FIT);
@@ -407,7 +431,7 @@ export function ImageViewport({
           >
             {holes.map((hole: IPanZoomRect, index: number) => (
               <div
-                // Placed by index, as the boards are; two holes may share their cells.
+                // Keyed by index like the checkerboards, since two holes may cover the same area.
                 key={index}
                 className={"absolute checkerboard"}
                 style={{ height: hole.height, left: hole.x, top: hole.y, width: hole.width }}

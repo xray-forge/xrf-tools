@@ -36,7 +36,9 @@ export const Text: TStory = {
   args: { variant: "text", children: "Cancel" },
 };
 
-/** What overwrites or deletes, as `ConfirmDialog` paints its confirming button. */
+/**
+ * Button that overwrites or deletes, as the confirming one of `ConfirmDialog`.
+ */
 export const Destructive: TStory = {
   args: { color: "error", children: "Overwrite" },
 };

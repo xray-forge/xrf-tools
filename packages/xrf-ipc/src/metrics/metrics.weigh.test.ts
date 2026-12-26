@@ -9,7 +9,7 @@ describe("weighIpcPayload", () => {
   });
 
   it("weighs a payload as the bytes it crosses as, not as the characters it is written with", () => {
-    // Windows-1251 names reach these commands, and a character that takes two bytes must be counted as two.
+    // The Cyrillic letter takes two bytes.
     expect(weighIpcPayload({ path: "a" })).toBe(JSON.stringify({ path: "a" }).length);
     expect(weighIpcPayload({ path: "ы" })).toBe(JSON.stringify({ path: "ы" }).length + 1);
     expect(weighIpcPayload(undefined)).toBe(0);
@@ -24,7 +24,7 @@ describe("weighIpcPayload", () => {
     const logged: jest.SpiedFunction<typeof Logger.warn> = jest.spyOn(Logger, "warn");
 
     expect(weighIpcPayload(circular)).toBeNull();
-    // The UI log's sender is weighed, so a line through a `Logger` would come back to it.
+    // The UI log sends its lines through a weighed command, so a `Logger` line would warn again.
     expect(reported).toHaveBeenCalledTimes(1);
     expect(logged).not.toHaveBeenCalled();
   });

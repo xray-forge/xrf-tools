@@ -1,9 +1,9 @@
 /**
- * How far back a camera stands for a sphere to fill its view.
+ * Computes the camera distance at which a sphere fills the view.
  *
- * @param radius - The sphere's radius.
- * @param fieldOfView - The camera's field of view, in radians.
- * @param margin - How much room to leave around the sphere, one for none.
+ * @param radius - Radius of the sphere.
+ * @param fieldOfView - Field of view of the camera, in radians.
+ * @param margin - Factor of room around the sphere, one for none.
  * @returns The distance from the sphere's centre.
  */
 export function toSphereFitDistance(radius: number, fieldOfView: number, margin: number): number {

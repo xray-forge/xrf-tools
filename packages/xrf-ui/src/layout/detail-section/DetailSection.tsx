@@ -7,18 +7,18 @@ import { Typography } from "#/typography";
 
 export interface IDetailSectionProps extends BaseComponentProps {
   title: string;
-  /** One sentence on what the section answers, and what it deliberately does not. Omit where the title says it. */
+  /** One sentence on what the section covers and leaves out; omit it when the title says enough. */
   description?: string;
-  /** What the section currently amounts to, stated opposite the title: a total, a ratio, a count. */
+  /** Current total, ratio or count of the section, shown opposite the title. */
   fact?: Nullable<string>;
-  /** A control belonging to this section, such as which measurement its rows are ordered by. */
+  /** Control of this section, such as a choice of the measurement that orders its rows. */
   action?: ReactNode;
-  /** What the heading introduces. A section that only announces the rows beneath it has none. */
+  /** Content under the heading; omit it when the heading only introduces the rows below. */
   children?: ReactNode;
 }
 
 /**
- * A titled block of detail: what it is, one sentence on why, whatever it currently amounts to, and its own control.
+ * Titled block of detail with an optional description, fact and control.
  */
 export function DetailSection({
   "data-testid": dataTestId = "detail-section",

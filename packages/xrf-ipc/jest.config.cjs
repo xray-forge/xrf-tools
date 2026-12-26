@@ -3,8 +3,8 @@ const path = require("node:path");
 const { createJestConfig } = require("@xrf/toolchain/jest");
 
 /**
- * The workspace base, compiled with decorators for the session layer's services, and the package's own IPC mocks
- * standing in for Tauri and the loopback transport.
+ * Jest configuration with decorators for the session services, and with the package's IPC mocks replacing Tauri and the
+ * loopback transport.
  */
 module.exports = createJestConfig({
   rootDir: __dirname,

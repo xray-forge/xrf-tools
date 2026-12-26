@@ -1,52 +1,51 @@
 import { findLastSeparator } from "@xrf/path";
 
 /**
- * Rank buckets, best first. The numbers are only compared to each other.
+ * Rank of a match, best first. The numbers are only compared with each other.
  */
 export enum ESearchRank {
   EXACT = 0,
-  /** The file name without its extension is exactly the query - typing "dialogs" for dialogs.xml. */
+  /** File name equal to the query without its extension, such as "dialogs" for `dialogs.xml`. */
   EXACT_LEAF = 1,
-  /** The file name starts with the query, which is what someone typing a partial name means. */
+  /** File name that starts with the query. */
   LEAF_PREFIX = 2,
-  /** Starts a directory, or a dot-separated word inside the name. */
+  /** Match at the start of a directory or of a dot-separated word. */
   SEGMENT = 3,
   SUBSTRING = 4,
-  /** Matched only in secondary text such as documentation, never in the name itself. */
+  /** Match only in secondary text, such as documentation. */
   SECONDARY = 5,
 }
 
 export interface ISearchIndexEntry<T> {
   item: T;
-  /** Lowercased once when the index is built, never per keystroke. */
+  /** Lower-case text the item is ranked by. */
   text: string;
-  /** Where the last path segment starts, so a file name match can outrank a directory match. */
+  /** Index where the last path segment starts. */
   leafAt: number;
-  /** Where the extension begins, so an exact stem can outrank a prefix of some longer name. */
+  /** Index where the extension's dot is, or the text's length without one. */
   stemEnd: number;
-  /** Also searched, but never ranked - documentation, descriptions, anything not the identity. */
+  /** Lower-case extra text, such as documentation, always ranked below a match in `text`. */
   secondary: string;
 }
 
 export interface IRankedSearchOutcome<T> {
   results: Array<T>;
-  /** Every match, not just the returned ones, so the caller can say how many were left out. */
+  /** Number of all matches, not only the returned ones. */
   total: number;
 }
 
-/** What ends a word inside a path; only a path separator also starts a new leaf, a dot never does. */
+/**
+ * Characters that end a word inside a path; only a path separator also starts a new leaf.
+ */
 const SEGMENT_SEPARATORS: string = "\\/.";
 
 /**
- * Prepare items for repeated searching.
+ * Prepares items for repeated searching, so lowercasing and path scanning run once per dataset.
  *
- * The whole point of the index is that `toLowerCase` and segment scanning happen once per dataset
- * rather than once per item per keystroke.
- *
- * @param items - Items to index for repeated searching.
- * @param toSearchText - Returns each item's searchable identity text.
- * @param toSecondaryText - Optionally returns searchable text that does not affect rank.
- * @returns Lowercased search entries with path metadata.
+ * @param items - Items to index.
+ * @param toSearchText - Returns the text an item is ranked by.
+ * @param toSecondaryText - Returns extra text to match, ranked below every match in the first.
+ * @returns One entry per item, in order.
  */
 export function buildSearchIndex<T>(
   items: ReadonlyArray<T>,
@@ -69,13 +68,12 @@ function getRank(entry: ISearchIndexEntry<unknown>, query: string, matchAt: numb
     return ESearchRank.EXACT;
   }
 
-  // A directory may match before the file name, but the file name still determines the stronger rank.
+  // A directory may match earlier in the text, but a match at the file name ranks higher.
   if (entry.text.startsWith(query, entry.leafAt)) {
     return entry.stemEnd - entry.leafAt === query.length ? ESearchRank.EXACT_LEAF : ESearchRank.LEAF_PREFIX;
   }
 
-  // Starting right after a separator reads as naming a directory or a word, which still beats landing in
-  // the middle of one - but never beats naming the file itself.
+  // A match right after a separator names a directory or a word, so it ranks above one in the middle of a word.
   for (let at: number = matchAt; at !== -1; at = entry.text.indexOf(query, at + 1)) {
     if (at === 0 || SEGMENT_SEPARATORS.includes(entry.text[at - 1])) {
       return ESearchRank.SEGMENT;
@@ -86,15 +84,14 @@ function getRank(entry: ISearchIndexEntry<unknown>, query: string, matchAt: numb
 }
 
 /**
- * Filter and rank in a single pass, returning at most `limit` results.
+ * Finds and ranks the entries that match a query.
  *
- * Everything is visited even though only `limit` come back: the count has to be truthful, and a result
- * cannot be known to be the best match until the rest have been looked at.
+ * Equal ranks are ordered by name. Every entry is visited, so the total is exact.
  *
- * @param index - Precomputed entries to search.
- * @param rawQuery - Search text before whitespace trimming and case normalization.
- * @param limit - Maximum number of ranked results to return.
- * @returns Ranked results and the total number of matches.
+ * @param index - Entries from {@link buildSearchIndex}.
+ * @param rawQuery - Query, trimmed and lowercased before matching; an empty one matches nothing.
+ * @param limit - Most results to return.
+ * @returns The best results and the number of all matches.
  */
 export function rankedSearch<T>(
   index: ReadonlyArray<ISearchIndexEntry<T>>,
@@ -115,8 +112,7 @@ export function rankedSearch<T>(
     if (matchAt !== -1) {
       matches.push({ entry, rank: getRank(entry, query, matchAt) });
     } else if (entry.secondary.includes(query)) {
-      // Found in documentation rather than in the name, so it sorts below every name match instead of
-      // competing with them on an offset that means nothing in the label.
+      // A match in the documentation only sorts below every name match.
       matches.push({ entry, rank: ESearchRank.SECONDARY });
     }
   }

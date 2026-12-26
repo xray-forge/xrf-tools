@@ -33,10 +33,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Fifty-one frames, numbered zero to fifty. */
+/**
+ * Motion of 51 frames, numbered 0 to 50.
+ */
 export const Motion: TStory = {};
 
-/** Nothing posed, so nothing to move. */
+/**
+ * Empty timeline, which disables the slider.
+ */
 export const Empty: TStory = {
   args: { frameCount: 0, frame: 0 },
 };

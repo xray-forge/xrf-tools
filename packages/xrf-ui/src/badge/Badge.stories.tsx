@@ -24,7 +24,9 @@ type TStory = StoryObj<typeof meta>;
 
 export const Count: TStory = {};
 
-/** Past `max` the count reads as a cap, `99+`. */
+/**
+ * Count capped at `max`, shown as `99+`.
+ */
 export const Capped: TStory = {
   args: { badgeContent: 120 },
 };

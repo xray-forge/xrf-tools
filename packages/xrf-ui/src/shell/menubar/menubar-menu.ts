@@ -1,48 +1,55 @@
 import { Nullable } from "@xrf/types";
 import { ReactNode } from "react";
 
-/** One row of a menubar's menu that does something when chosen. */
+/**
+ * Menu row that runs an action when chosen.
+ */
 export interface IMenubarItem {
   id: string;
   label: string;
-  /** Says more than the label in the row's tooltip, beside the menu. */
+  /** Longer text shown in the row's tooltip, beside the menu. */
   description?: string;
-  /** Drawn in the icon column; a switch draws its check there instead. */
+  /** Icon of the row; a switch draws its check mark there instead. */
   icon?: ReactNode;
-  /** Written at the row's end, such as the chord that does the same. */
+  /** Shortcut text at the row's end. */
   shortcut?: Nullable<string>;
   isDisabled?: boolean;
-  /** Draws the row as a switch in this state; unset for a plain action. */
+  /** State of a row drawn as a switch; unset for a plain action. */
   isChecked?: boolean;
-  /** Draws the switch as one of several exclusive choices, a dot rather than a check marking the chosen one. */
+  /** Whether the switch is one of several exclusive choices, marked by a dot instead of a check. */
   isExclusive?: boolean;
   onSelect: () => void;
 }
 
-/** One row of a menubar's menu opening a further menu beside it. */
+/**
+ * Menu row that opens a submenu beside it.
+ */
 export interface IMenubarSubmenu {
   id: string;
   label: string;
   icon?: ReactNode;
   isDisabled?: boolean;
-  /** The further menu's sections, a divider between each. */
+  /** Sections of the submenu, with a divider between each. */
   sections: ReadonlyArray<ReadonlyArray<TMenubarEntry>>;
 }
 
-/** Any row of a menubar's menu. */
+/**
+ * Row of a menubar's menu.
+ */
 export type TMenubarEntry = IMenubarItem | IMenubarSubmenu;
 
-/** One top-level menu of a menubar. */
+/**
+ * Top-level menu of a menubar.
+ */
 export interface IMenubarMenu {
   id: string;
   label: string;
-  /** Read when the menu opens, so what a row says and whether it can be chosen is asked then, not kept current. */
+  /** Returns the menu's sections; called while the menu is open, so its rows show the state of that moment. */
   getSections: () => ReadonlyArray<ReadonlyArray<TMenubarEntry>>;
 }
 
 /**
- * @param entry - A row of a menu.
- * @returns Whether the row opens a further menu rather than doing something.
+ * Returns whether a menu row opens a submenu.
  */
 export function isMenubarSubmenu(entry: TMenubarEntry): entry is IMenubarSubmenu {
   return "sections" in entry;

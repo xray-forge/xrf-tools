@@ -3,22 +3,23 @@ import { Nullable } from "@xrf/types";
 import { formatNumber } from "#/number";
 
 /**
- * Formats a measurement already taken in seconds, keeping an absent one visibly absent.
+ * Formats a measurement in seconds, to two decimal places.
  *
  * @param seconds - Seconds to render, possibly absent.
- * @returns The measurement with its unit, or the placeholder.
+ * @returns The measurement with its unit, or the placeholder with the unit when it is absent.
  */
 export function formatSeconds(seconds: Nullable<number>): string {
   return `${formatNumber(seconds, 2)} s`;
 }
 
 /**
- * Formats a millisecond duration for reports, in the largest unit its rounded value reaches: whole milliseconds, then
- * tenths of a second, then minutes and whole seconds, then hours and minutes. A value is rounded to a unit's precision
- * before the unit is chosen, so `59.96 s` reads `1 m 0 s`, never `60.0 s`.
+ * Formats a millisecond duration in the largest unit its rounded value reaches.
+ *
+ * The forms are whole milliseconds, tenths of a second, minutes with seconds, and hours with minutes. Rounding comes
+ * before the choice of unit, so `59.96 s` reads `1 m 0 s`, never `60.0 s`.
  *
  * @param durationMs - Duration in milliseconds.
- * @returns The duration in milliseconds, seconds, minutes and seconds, or hours and minutes.
+ * @returns The duration with its units.
  */
 export function formatDuration(durationMs: number): string {
   const milliseconds: number = Math.round(durationMs);
@@ -46,10 +47,10 @@ export function formatDuration(durationMs: number): string {
 }
 
 /**
- * Formats a short span, a frame's or a stage's, to a tenth of a millisecond: what `formatDuration` rounds away.
+ * Formats a short span, such as a frame's, to a tenth of a millisecond.
  *
  * @param durationMs - Duration in milliseconds.
- * @returns The duration in milliseconds.
+ * @returns The duration in milliseconds, with its unit.
  */
 export function formatMilliseconds(durationMs: number): string {
   return `${durationMs.toFixed(1)} ms`;
@@ -59,7 +60,7 @@ export function formatMilliseconds(durationMs: number): string {
  * Formats a playback position as `mm:ss`.
  *
  * @param seconds - Position or duration in seconds, as a media element reports it.
- * @returns Zero padded `mm:ss`, falling back to `00:00` for the `NaN` an unloaded element reports.
+ * @returns Zero-padded `mm:ss`, or `00:00` for a negative value or the `NaN` an unloaded element reports.
  */
 export function formatPlaybackTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) {

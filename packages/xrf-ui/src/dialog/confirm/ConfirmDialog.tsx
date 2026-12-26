@@ -7,26 +7,25 @@ import { Breakpoint } from "#/theme/styles";
 
 export interface IConfirmDialogProps {
   isOpen: boolean;
-  /** Paints the confirming button as destructive, for commands that overwrite or delete. */
+  /** Whether the command overwrites or deletes, which colours the confirming button red. */
   isDestructive?: boolean;
-  /** Holds the confirming button back while the description still asks the user for something. */
+  /** Whether confirming is blocked, as while the description still needs an answer. */
   isConfirmDisabled?: boolean;
   title: string;
-  /** What the command will do, in terms of what it touches rather than what it is called. */
+  /** Effect of the command on what it touches, rather than the command's name. */
   description: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
-  /** Widen it when the description is a summary to read rather than a sentence to acknowledge. */
+  /** Maximum width, `xs` by default; widen it for a description longer than a sentence. */
   maxWidth?: Breakpoint;
   onConfirm: () => void;
   onClose: () => void;
 }
 
 /**
- * Confirmation step for commands that cannot be undone.
+ * Confirmation dialog for a command that cannot be undone.
  *
- * Cancel is focused rather than confirm: the dialog exists because the action is consequential, so the
- * safe option is the one a stray return key should hit.
+ * Cancel has the initial focus, so a stray return key is safe.
  */
 export function ConfirmDialog({
   isOpen,

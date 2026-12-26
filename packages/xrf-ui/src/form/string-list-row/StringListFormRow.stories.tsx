@@ -41,7 +41,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Entries edit, add and remove in place; an empty one keeps its row. */
+/**
+ * Entries edited, added and removed in place; an empty entry keeps its row.
+ */
 export const Entries: TStory = {};
 
 export const Empty: TStory = {

@@ -51,7 +51,9 @@ type TStory = StoryObj<typeof meta>;
 
 export const Default: TStory = {};
 
-/** Names too long to share the row stand one under another, under the label. */
+/**
+ * Long names, stacked under the label.
+ */
 export const Stacked: TStory = {
   args: { options: LONG_QUALITY_OPTIONS, isStacked: true },
 };

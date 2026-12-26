@@ -15,16 +15,17 @@ export interface ISliderReadoutProps extends BaseComponentProps {
   reference: Nullable<ISliderReference>;
   recommended?: Nullable<readonly [number, number]>;
   wastedAbove?: Nullable<number>;
-  /** Whether it reads in the popovers' compact monospace rather than the settings' body text. */
+  /** Whether to use the popovers' small monospace text instead of the settings' body text. */
   isCompact?: boolean;
   isDisabled?: boolean;
   onReset: (value: number) => void;
 }
 
 /**
- * A slider's value as it reads: in the warning's colour outside the recommended range and the error's past the useful
- * end, saying why on hover, and a reset
- * to the reference beside it once the value has left it.
+ * Value of a slider, with a reset to the reference while the two read differently.
+ *
+ * It takes the warning colour outside the recommended range and the error colour past the useful end, with the reason
+ * in a tooltip.
  */
 export function SliderReadout({
   "data-testid": dataTestId = "slider-readout",

@@ -27,10 +27,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A screenshot, its thumbnail opening it whole. Delete asks for a second click. */
+/**
+ * Screenshot, whose thumbnail opens it at full size. Delete needs a second click.
+ */
 export const Screenshot: TStory = {};
 
-/** A recording that dropped frames: an icon in the well and a warning in the details. */
+/**
+ * Recording that dropped frames, with an icon as its preview and a warning in the details.
+ */
 export const WarnedRecording: TStory = {
   args: {
     file: "C:\\appdata\\level-viewer\\recordings\\zaton-20261104-231210.mp4",

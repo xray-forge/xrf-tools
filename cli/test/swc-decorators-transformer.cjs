@@ -1,9 +1,11 @@
 const swcJest = require("@swc/jest");
 
 /**
- * Compiles a workspace member's TypeScript for jest with TypeScript's `experimentalDecorators` semantics, as the app's
- * bundler compiles it: wirestate's `@Observable()` fields and decorated flow methods behave as they do in the app only
- * under these, not under the standard decorators.
+ * Jest transformer that compiles a member's TypeScript with `experimentalDecorators` semantics, as the app's bundler
+ * does.
+ *
+ * Wirestate's `@Observable()` fields and decorated flow methods work as in the app only with these, not with the
+ * standard decorators.
  */
 module.exports = swcJest.createTransformer({
   jsc: {

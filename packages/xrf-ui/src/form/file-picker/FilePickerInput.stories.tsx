@@ -57,8 +57,7 @@ export default meta;
 type TStory = StoryObj<typeof meta>;
 
 /**
- * The field alone: the directory button reports `onSelect`, where the application opens the native dialog, which a
- * story cannot.
+ * Field alone; the browse button calls `onSelect`, where the application opens the native dialog.
  */
 export const Default: TStory = {};
 
@@ -66,17 +65,23 @@ export const Empty: TStory = {
   args: { value: null },
 };
 
-/** Paths given before, offered from the history button at the field's end. */
+/**
+ * Field with recent paths, offered by its history button.
+ */
 export const WithRecents: TStory = {
   args: { recents: RECENTS },
 };
 
-/** Without `onChange` the field only reports what the dialog returned. */
+/**
+ * Field without `onChange`, which only shows the path the dialog returned.
+ */
 export const DialogOnly: TStory = {
   args: { onChange: undefined },
 };
 
-/** As a popover or panel row's field: that row's height, its buttons as small as the field. */
+/**
+ * Field at the height of a popover or panel row, with smaller buttons.
+ */
 export const Compact: TStory = {
   args: { isCompact: true },
 };

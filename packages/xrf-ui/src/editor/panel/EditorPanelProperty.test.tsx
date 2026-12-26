@@ -43,8 +43,8 @@ describe("EditorPanelProperty", () => {
   });
 
   it("offers a path its separators to break on", () => {
-    // `overflow-wrap` alone splits a name wherever the line runs out, which is how `act_aaz_svoboda4` ends up across
-    // two lines at no meaningful point. The separators come first, so a path folds where a reader would fold it.
+    // `overflow-wrap` alone would split a name such as `act_aaz_svoboda4` anywhere, so breaks after separators come
+    // first.
     const property: HTMLElement = renderProperty(REFERENCE, true);
 
     expect(property.querySelectorAll("wbr")).toHaveLength(3);
@@ -59,7 +59,7 @@ describe("EditorPanelProperty", () => {
   });
 
   it("renders a value that is not text at all", () => {
-    // Chips and badges go through here too, and they carry their own layout.
+    // Chips and badges are passed as values too, with a layout of their own.
     const render: RenderResult = renderWithTheme(
       <EditorPanelProperty label={"Bump"} value={<span data-testid={"chip"}>Flat</span>} isMonospace />
     );

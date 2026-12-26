@@ -36,7 +36,6 @@ describe("fetchBulk", () => {
     expect(Array.from(new Uint8Array(bytes))).toEqual([9, 8, 7]);
   });
 
-  // The same message an IPC command rejects with, so a caller's error handling needs no second shape.
   it("rejects with the route's own error for a failed route", async () => {
     mockIpcBulkRoutes({
       [EAssetsBulkRoute.READ_ASSET]: () => {

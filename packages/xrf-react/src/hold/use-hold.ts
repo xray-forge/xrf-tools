@@ -1,15 +1,21 @@
 import { DOMAttributes, KeyboardEvent, PointerEvent, useCallback, useEffect, useMemo, useRef } from "react";
 
-/** What a button takes to be held down by a pointer or the keyboard. */
+/**
+ * Button handlers that track a hold by pointer or keyboard.
+ */
 export type THoldHandlers = Required<
   Pick<DOMAttributes<HTMLButtonElement>, "onBlur" | "onKeyDown" | "onKeyUp" | "onLostPointerCapture" | "onPointerDown">
 >;
 
-/** Keys a button is pressed by. */
+/**
+ * Keys that press a button.
+ */
 const HOLD_KEYS: ReadonlyArray<string> = [" ", "Enter"];
 
 /**
- * @param onChange - Told whether the button is held, once for each change; it is let go where it unmounts held.
+ * Tracks whether a button is held, by the primary pointer button or the keyboard.
+ *
+ * @param onChange - Called once per change; a button unmounted while held is released.
  * @returns The handlers to give the button.
  */
 export function useHold(onChange: (isHeld: boolean) => void): THoldHandlers {
@@ -42,7 +48,7 @@ export function useHold(onChange: (isHeld: boolean) => void): THoldHandlers {
           onSet(false);
         }
       },
-      // Letting go, a cancel and a lost capture all end in this one.
+      // A release, a cancel and a lost capture all end here.
       onLostPointerCapture: () => onSet(false),
       onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
         if (event.button === 0) {

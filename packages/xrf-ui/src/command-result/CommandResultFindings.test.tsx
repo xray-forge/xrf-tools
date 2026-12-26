@@ -32,7 +32,6 @@ describe("CommandResultFindings", () => {
     const { getByText, queryByRole } = renderFindings([]);
 
     expect(getByText("Nothing to report.")).toBeInTheDocument();
-    // No grid and no filter box when there is nothing to look through.
     expect(queryByRole("textbox")).not.toBeInTheDocument();
   });
 

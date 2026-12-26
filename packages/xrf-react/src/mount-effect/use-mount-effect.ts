@@ -1,10 +1,9 @@
 import { EffectCallback, useEffect, useRef } from "react";
 
 /**
- * Runs an effect once when the component mounts.
+ * Runs an effect once, when the component mounts.
  *
- * It is not re-run when its closure changes, so it reads everything as of mount: right for a one-off such as
- * prefilling a form, wrong for anything that has to stay current.
+ * The effect sees the values of the first render only, so use it for one-off work such as prefilling a form.
  *
  * @param effect - Effect to run on mount, optionally returning a cleanup to run on unmount.
  */

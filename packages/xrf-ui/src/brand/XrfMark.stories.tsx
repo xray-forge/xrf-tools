@@ -22,20 +22,28 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A release build's core, at the caption's size. */
+/**
+ * Core of a release build, at the caption's size.
+ */
 export const Optimized: TStory = {};
 
-/** A continuous-integration build. */
+/**
+ * Core of a continuous-integration build.
+ */
 export const Development: TStory = {
   args: { core: "development" },
 };
 
-/** A developer machine's own build. */
+/**
+ * Core of a local build.
+ */
 export const Local: TStory = {
   args: { core: "local" },
 };
 
-/** Larger, and named for assistive technology where no label sits beside it. */
+/**
+ * Larger mark, named for assistive technology because no label sits beside it.
+ */
 export const Titled: TStory = {
   args: { size: 96, title: "xrf" },
 };

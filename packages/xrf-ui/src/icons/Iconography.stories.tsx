@@ -15,14 +15,18 @@ import { FoundationSection } from "#/testing/stories";
 
 type TIcon = ComponentType<{ className?: string }>;
 
-/** Every pass-through module, each re-exporting one MUI icon as `<MuiName>Icon`. */
+/**
+ * Icon modules of this folder, each re-exporting one MUI icon as `<MuiName>Icon`.
+ */
 const ICON_MODULES: Record<string, Record<string, TIcon>> = import.meta.glob("./*.ts", { eager: true });
 
 const ICONS: ReadonlyArray<[string, TIcon]> = Object.values(ICON_MODULES)
   .flatMap((module: Record<string, TIcon>) => Object.entries(module))
   .sort(([first], [second]) => first.localeCompare(second));
 
-/** What the rows inside the cue's popovers report; they only show what a popover holds. */
+/**
+ * Change handler of the sample rows in the cue's popovers.
+ */
 const ON_ROW_CHANGE: (isChecked: boolean) => void = fn();
 
 const ON_DISABLED_TOGGLE: () => void = fn();
@@ -41,7 +45,9 @@ function IconographyIcon({ name, Icon }: IIconographyIconProps): ReactElement {
   );
 }
 
-/** Left to right: a popover trigger, a toggle on, a toggle off, and a toggle that cannot turn over. */
+/**
+ * Icon cue in its four states: a popover trigger, a toggle on, a toggle off and a disabled toggle.
+ */
 function IconographyCue(): ReactElement {
   const [isGridOn, setGridOn] = useState<boolean>(true);
   const [isLayerOn, setLayerOn] = useState<boolean>(false);

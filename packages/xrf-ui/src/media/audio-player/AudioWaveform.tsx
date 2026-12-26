@@ -8,14 +8,18 @@ import { useForkRef } from "#/react/fork-ref";
 import { cn } from "#/theme";
 import { useColorScheme, useTheme } from "#/theme/styles";
 
-/** One peak per two pixels preserves short transients without crowding the strip. */
+/**
+ * Peaks drawn per pixel; one per two pixels keeps short transients without crowding the strip.
+ */
 const PEAKS_PER_PIXEL: number = 0.5;
 
-/** Arrow keys move by seconds, independent of the waveform's pixel width. */
+/**
+ * Time an arrow key seeks by, in seconds.
+ */
 const SEEK_STEP: number = 5;
 
 interface IAudioWaveformProps {
-  /** The sound's loudest sample per stretch, reduced here to the strip's width; null while unknown. */
+  /** Loudest sample of each equal stretch of the sound, reduced here to the strip's width; null while unknown. */
   peaks: Nullable<Float32Array>;
   position: number;
   duration: number;
@@ -23,7 +27,9 @@ interface IAudioWaveformProps {
   onTogglePlay: () => void;
 }
 
-/** Resizable waveform and keyboard-accessible seek surface for the current sound. */
+/**
+ * Resizable waveform that seeks by click or keyboard; Space and Enter toggle playback.
+ */
 export function AudioWaveform({
   peaks: soundPeaks,
   position,

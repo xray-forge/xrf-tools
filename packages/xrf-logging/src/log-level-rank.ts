@@ -1,6 +1,8 @@
 import { ELogLevel } from "#/logger.types";
 
-/** Each level's verbosity: a line is kept where its rank is at most the rank of the level asked for. */
+/**
+ * Verbosity of each level. A line is kept when its rank is at most the rank of the level set.
+ */
 export const LOG_LEVEL_RANK: Readonly<Record<ELogLevel, number>> = {
   [ELogLevel.ERROR]: 0,
   [ELogLevel.WARN]: 1,

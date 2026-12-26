@@ -6,8 +6,7 @@ import { ARCHIVED_CAPTION, TreeRowLabel } from "./TreeRowLabel";
 
 describe("TreeRowLabel", () => {
   it("should render the name, which the tree shows nowhere else", () => {
-    // `VirtualizedTree` renders a `renderLabel` result in place of the row's text rather than beside it, so a label
-    // answering only a caption leaves a tree of captions with no names.
+    // `VirtualizedTree` replaces the row's text with the `renderLabel` result, so the label must include the name.
     const { getByText } = renderWithTheme(<TreeRowLabel label={"w_ak74.ltx"} caption={ARCHIVED_CAPTION} />);
 
     expect(getByText("w_ak74.ltx")).toBeInTheDocument();
@@ -22,7 +21,6 @@ describe("TreeRowLabel", () => {
   });
 
   it("should spell the archive caption one way for every tree that says it", () => {
-    // Three trees mark the same fact; a second spelling of it is the drift this constant exists to prevent.
     expect(ARCHIVED_CAPTION).toBe("db");
   });
 });

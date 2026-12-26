@@ -17,7 +17,9 @@ export interface IChoiceFormRowProps<T extends string> extends BaseComponentProp
   onChange: (value: T) => void;
 }
 
-/** A labelled, controlled choice that keeps one option selected. */
+/**
+ * Labelled, controlled choice that always keeps one option selected.
+ */
 export function ChoiceFormRow<T extends string>({
   "data-testid": dataTestId = "choice-form-row",
   id,

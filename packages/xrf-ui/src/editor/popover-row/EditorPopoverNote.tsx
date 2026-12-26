@@ -7,16 +7,15 @@ import { cn } from "#/theme";
 
 export interface IEditorPopoverNoteProps extends BaseComponentProps {
   /**
-   * Information about the rows near it, or a warning that what they hold will not do what it seems to, such as a value
-   * the engine cannot reach. An error that stops the work is an `Alert`.
+   * Information about the rows near it, or a warning that they will not have their apparent effect, such as a value the
+   * engine cannot reach. Use an `Alert` for an error that stops the work.
    */
   tone?: "info" | "warning";
-  /** What the note says: what a mode draws, or why the rows near it change nothing. */
   children: ReactNode;
 }
 
 /**
- * A note among a toolbar popover's or panel's rows, set apart from them as a tinted inset.
+ * Note among the rows of a toolbar popover or a panel, drawn as a tinted inset.
  */
 export function EditorPopoverNote({
   "data-testid": dataTestId = "editor-popover-note",

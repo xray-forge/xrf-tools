@@ -39,12 +39,16 @@ export const Menu: TStory = {
   args: { label: "Application menu", children: <MenuGlyph /> },
 };
 
-/** Tinted red on hover in both schemes, as Windows does only the close button. */
+/**
+ * Close button, tinted red on hover in both schemes.
+ */
 export const Close: TStory = {
   args: { label: "Close", isDanger: true, children: <CloseGlyph /> },
 };
 
-/** The caption's three, as the window draws them at its right edge. */
+/**
+ * Caption's three buttons, as drawn at the window's right edge.
+ */
 export const Caption: TStory = {
   decorators: [
     (Story) => (

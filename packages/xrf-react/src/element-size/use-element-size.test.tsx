@@ -6,13 +6,14 @@ import { IElementSize, useElementSize } from "./use-element-size";
 
 const ORIGINAL_RESIZE_OBSERVER = globalThis.ResizeObserver;
 
-/** What every mounted element reports, since jsdom lays nothing out and answers zero for both dimensions. */
+/**
+ * Size every mounted element reports, since jsdom does no layout.
+ */
 let laidOut: IElementSize = { width: 0, height: 0 };
 
 let observers: Array<TestResizeObserver> = [];
 let sizes: WeakMap<HTMLElement, IElementSize> = new WeakMap();
 
-/** Every measurement the probe has been handed, so a test can tell a re-measure from a re-publish. */
 let published: Array<IElementSize> = [];
 
 class TestResizeObserver {
@@ -63,8 +64,7 @@ describe("useElementSize", () => {
   it("measures the element before anything is painted against it", () => {
     const { getByTestId }: RenderResult = render(<TestComponent />);
 
-    // Measured in a layout effect, so the size is there on the first painted frame rather than one frame late, which
-    // is a picture placed against a box it does not have.
+    // Measured in a layout effect, so the first painted frame already has the size.
     expect(getByTestId("probe").textContent).toBe("800x600");
   });
 
@@ -87,8 +87,7 @@ describe("useElementSize", () => {
       observers[0].notify();
     });
 
-    // A closed panel is still observed and reports zero. Publishing that would leave the caller with nothing to lay
-    // out against, and the element comes back the size it went away at.
+    // A hidden panel is still observed and reports zero, and it returns at the size it had.
     expect(getByTestId("probe").textContent).toBe("800x600");
   });
 
@@ -97,8 +96,7 @@ describe("useElementSize", () => {
 
     act(() => observers[0].notify());
 
-    // An observer fires for the observation itself and for either dimension. A fresh object each time would be a new
-    // dependency for everything derived from the size, so an unchanged box has to stay the value it already was.
+    // An unchanged size must keep its identity, since a new object would re-run everything derived from it.
     expect(published.length).toBeGreaterThan(0);
     expect(new Set(published).size).toBe(1);
   });

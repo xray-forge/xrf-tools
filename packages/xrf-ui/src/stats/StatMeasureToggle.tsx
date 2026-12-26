@@ -12,7 +12,7 @@ export interface IStatMeasureToggleProps extends BaseComponentProps {
 }
 
 /**
- * Chooses which measurement a breakdown is ordered and drawn by.
+ * Toggle for the measurement that orders and draws a breakdown.
  */
 export function StatMeasureToggle({
   "data-testid": dataTestId = "stat-measure-toggle",

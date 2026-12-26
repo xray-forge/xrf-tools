@@ -7,13 +7,13 @@ import { IPC_METRICS, IpcCallMeasurement, weighIpcPayload } from "#/metrics/inde
 import { TransportEndpoint } from "#/types/xrf-editor-core";
 
 /**
- * Fetches a bulk route over the loopback transport, counting what it cost the way an IPC call is counted.
+ * Fetches a bulk route over the loopback transport and counts the call in `IPC_METRICS`.
  *
- * The bytes never cross the window's thread, which is what Tauri's IPC answers every call on; a failed route rejects
- * with the message its command would have rejected with.
+ * The bytes bypass the window's thread, which answers every Tauri IPC call. A failed route rejects with the backend's
+ * error message, as an IPC command does.
  *
- * @param call - A route and its arguments.
- * @returns The bytes it answered.
+ * @param call - Route and its arguments.
+ * @returns The response bytes.
  */
 export async function fetchBulk(call: IBulkCall): Promise<ArrayBuffer> {
   const measurement: IpcCallMeasurement = IPC_METRICS.measure(toBulkCommandName(call.route));
@@ -48,16 +48,19 @@ export async function fetchBulk(call: IBulkCall): Promise<ArrayBuffer> {
 }
 
 /**
- * @param route - `<plugin>/<route>`.
- * @returns The name the metrics count it under, which is the one its IPC command had.
+ * Returns the name the metrics count a route under, such as `levels|read_sector`.
+ *
+ * @param route - Route as `<plugin>/<route>`.
  */
 function toBulkCommandName(route: string): string {
   return route.replace("/", "|");
 }
 
 /**
- * @param response - A route's refusal.
- * @returns Its message: the JSON string the backend answers with, or the status where the body is not one.
+ * Reads the error message of a failed response.
+ *
+ * @param response - Response of a failed route.
+ * @returns The JSON string the backend sent, or the status when the body is not one.
  */
 async function readBulkFailure(response: Response): Promise<string> {
   const text: string = await response.text().catch(() => "");
@@ -69,7 +72,7 @@ async function readBulkFailure(response: Response): Promise<string> {
       return message;
     }
   } catch {
-    // Not the backend's shape, so the status is all there is to say.
+    // The body is not the backend's JSON string, so only the status is known.
   }
 
   return `The transport answered ${response.status} ${response.statusText}`.trim();

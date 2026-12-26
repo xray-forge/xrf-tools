@@ -17,7 +17,7 @@ export interface IStringListFormRowProps {
 }
 
 /**
- * A labelled string list that preserves entry order without validating values.
+ * Labelled list of strings that keeps the entry order and does not validate values.
  */
 export function StringListFormRow({
   label,

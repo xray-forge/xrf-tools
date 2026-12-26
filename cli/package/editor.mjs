@@ -13,13 +13,19 @@ import {
 import { renderNpmLicenses, REPOSITORY_ROOT, writeBinaryLicenses, writeText } from "./licenses.mjs";
 
 /**
- * Packs a built desktop application into the archive it ships as, laid out as a game install's top level: the
- * executable, `bin/` with the native libraries Tauri copied beside it (the shader compiler, Steam Audio and, in DLSS
- * builds, NVIDIA's runtimes), `gamedata/shaders/xrf/` with the renderer's shader sources to override, and `licenses/`
- * with each library's licence and the notices of everything compiled into the executable: the repository's own, the Rust crates, the npm packages of the embedded page, and the credits
- * workspace crates keep for code they adapt.
+ * Packs a built desktop application into its release archive, laid out as a game install's top level.
+ *
+ * It holds:
+ *
+ * - the executable;
+ * - `bin/` with the native libraries Tauri copied beside it: the shader compiler, Steam Audio and, in DLSS builds,
+ *   NVIDIA's runtimes;
+ * - `gamedata/shaders/xrf/` with the renderer's shader sources to override;
+ * - `licenses/` with each library's licence, the repository's own, and the notices of the Rust crates, of the embedded
+ *   page's npm packages and of code that workspace crates adapt.
  *
  * Usage: node cli/package/editor.mjs [--profile release] --name xrf-editor-windows-x64
+ *
  * Writes `target/package/<name>.zip`.
  */
 const EXECUTABLE = "xrf-editor.exe";
@@ -43,7 +49,7 @@ for (const required of [executable, binaries, libraryLicenses]) {
 requireNoLfsPointers(binaries);
 
 const isDlss = fs.existsSync(path.join(binaries, "nvngx_dlss.dll"));
-// The page's packages, as the release UI build recorded them beside its bundle.
+// The page's npm packages, recorded beside its bundle by the release UI build.
 const npmPackages = path.join(REPOSITORY_ROOT, "packages", "xrf-editor-ui", "target", "licenses", "npm-packages.json");
 const graph = { binary: "xrf-editor", features: isDlss ? ["dlss"] : [] };
 

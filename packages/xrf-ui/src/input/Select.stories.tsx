@@ -9,7 +9,9 @@ import { Select, SelectChangeEvent } from ".";
 
 type TSelectProps = ComponentProps<typeof Select<string>>;
 
-/** An array rather than a fragment: the select reads its options as its direct children. */
+/**
+ * Array rather than a fragment, since the select reads its options as direct children.
+ */
 const RENDERER_OPTIONS: ReadonlyArray<ReactElement> = [
   <MenuItem key={"dx9"} value={"dx9"}>
     DirectX 9

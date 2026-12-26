@@ -10,7 +10,7 @@ type TSurfaceLevel = keyof typeof SURFACE;
 
 interface IElevationPaintLevel {
   level: TSurfaceLevel;
-  /** Whether the level carries the gradient: the two planes do, what floats over them does not. */
+  /** Whether the level carries the gradient, as the two planes do and the overlay does not. */
   hasGradient: boolean;
 }
 
@@ -61,7 +61,9 @@ interface IElevationSchemePaintProps {
   scheme: ColorScheme;
 }
 
-/** The scheme-dependent paints from `surface.ts` over each level of one scheme, whatever the toolbar says. */
+/**
+ * Scheme-dependent paints from `surface.ts` over each level of one scheme, regardless of the toolbar's scheme.
+ */
 function ElevationSchemePaint({ scheme }: IElevationSchemePaintProps): ReactElement {
   return (
     <div className={"flex flex-col gap-2"} style={{ color: TEXT.primary[scheme] }}>

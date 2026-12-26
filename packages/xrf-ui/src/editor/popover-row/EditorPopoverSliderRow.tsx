@@ -13,27 +13,26 @@ export interface IEditorPopoverSliderRowProps extends BaseComponentProps {
   min: number;
   max: number;
   step: number;
-  /** How the value reads beside its label and to a screen reader, which are the only places a unit is stated. */
+  /** Formats the value for the readout and a screen reader; the only place for its unit. */
   format: (value: number) => string;
-  /** What it does, read on hovering its label. */
+  /** Effect of the setting, shown in the label's tooltip. */
   description?: string;
-  /** Read on hovering its label after what it does: where the value comes from, such as the config key it is under. */
+  /** Source of the value, such as its config key, shown in the tooltip after the description. */
   hint?: string;
-  /** Whether it shows its value but cannot be moved, where the value has no effect. */
+  /** Whether the slider shows its value but cannot be moved. */
   isDisabled?: boolean;
-  /** The setting's place in the nearest `SliderReferenceContext` source, whose value is marked. */
+  /** Path of the setting in the nearest `SliderReferenceContext` source, whose value is marked on the rail. */
   referencePath?: ReadonlyArray<string>;
-  /** The recommended range, drawn on the rail; none where the setting is not rated. */
+  /** Recommended range, drawn on the rail; omit it when the setting is not rated. */
   recommended?: readonly [number, number];
-  /** Past it a higher value looks the same and only costs more, drawn red on the rail; none where not measured. */
+  /** Value past which a higher one only costs more, drawn red on the rail; omit it when not measured. */
   wastedAbove?: number;
-  /** Told the value while it is dragged at most once an interval, and at once when it is let go. */
+  /** Called at a limited rate during a drag, and at once when it ends. */
   onChange: (value: number) => void;
 }
 
 /**
- * One numeric value in a single row of a toolbar popover: the label in the column every row shares, the slider and its
- * readout beside it.
+ * Row of a toolbar popover with a numeric slider and its readout.
  */
 export function EditorPopoverSliderRow({
   "data-testid": dataTestId = "editor-popover-slider-row",

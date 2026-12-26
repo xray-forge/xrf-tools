@@ -21,15 +21,21 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A crumb that leads back to the tool, closing what is open. */
+/**
+ * Crumb that returns to the tool and closes the open subject.
+ */
 export const Interactive: TStory = {};
 
-/** Without `onClick` the crumb is the tool's name and nothing more. */
+/**
+ * Crumb without `onClick`, which is plain text.
+ */
 export const Inert: TStory = {
   args: { onClick: undefined, accessibleName: undefined, hint: undefined },
 };
 
-/** Held while the tool is busy, so a click cannot leave mid-run. */
+/**
+ * Disabled crumb of a busy tool.
+ */
 export const Busy: TStory = {
   args: { isDisabled: true },
 };

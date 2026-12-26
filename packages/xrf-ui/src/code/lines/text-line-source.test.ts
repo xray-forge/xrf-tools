@@ -21,8 +21,7 @@ describe("toTextLineSource", () => {
   it("lays a document out by its newlines, numbering from one", () => {
     const source: ICodeLineSource = toTextLineSource("[a]\nkey = 1\n", ESyntaxLanguage.LTX);
 
-    // Three, because the trailing newline opens a line the file has not written to yet - which is the line a
-    // gutter counts and an editor puts the caret on.
+    // The trailing newline opens a third, empty line.
     expect(source.count).toBe(3);
     expect(source.getLine(0).number).toBe(1);
     expect(source.widestNumber).toBe(3);
@@ -46,14 +45,13 @@ describe("toTextLineSource", () => {
   });
 
   it("leaves a carriage return where the file put it", () => {
-    // What the listing shows has to be what extracting the file writes, and a `\r` draws as nothing anyway.
     const source: ICodeLineSource = toTextLineSource("; comment\r\n[a]\r\n", ESyntaxLanguage.LTX);
 
     expect(getSpansOf(source, 0)).toEqual([`${ESyntaxToken.COMMENT}:; comment\r`]);
   });
 
   it("colours a line-local grammar a line at a time, however long the document is", () => {
-    // The case this exists for: the extended tree's `textures.ltx` is some 700 KB, past anything one pass is worth.
+    // Real configs are large: the extended tree's `textures.ltx` is about 700 KB.
     const content: string = new Array(80_000).fill("act\\act_lenin = detail\\detail_tile_det3, 6.000000").join("\n");
     const source: ICodeLineSource = toTextLineSource(content, ESyntaxLanguage.LTX);
 
@@ -63,8 +61,7 @@ describe("toTextLineSource", () => {
   });
 
   it("colours a line-local grammar the same one line at a time as it would whole", () => {
-    // The property the lazy path rests on. An unterminated quote and a stray bracket are where a grammar that
-    // only looks line-local stops being it.
+    // An unterminated quote and a stray bracket are where a grammar could depend on the lines before.
     const lines: Array<string> = ['key = "unterminated', "[section]:parent ; and a comment", "#include [not a header]"];
     const source: ICodeLineSource = toTextLineSource(lines.join("\n"), ESyntaxLanguage.LTX);
 
@@ -78,7 +75,6 @@ describe("toTextLineSource", () => {
   });
 
   it("reads a grammar that crosses lines over the whole document", () => {
-    // A long comment read a line at a time would end at the first newline and colour its body as code.
     const source: ICodeLineSource = toTextLineSource("--[[ first\nsecond ]]\nlocal a = 1", ESyntaxLanguage.LUA);
 
     expect(getSpansOf(source, 0)).toEqual([`${ESyntaxToken.COMMENT}:--[[ first`]);
@@ -87,8 +83,7 @@ describe("toTextLineSource", () => {
   });
 
   it("draws a document past the scan limit plainly rather than wrongly", () => {
-    // Only a grammar that has to be read whole can reach this, and there the spans of that pass are held for as
-    // long as the document is open.
+    // Only a grammar that is not line-local reaches the limit.
     const line: string = '<string id="ui_menu">text</string>';
     const content: string = new Array(Math.ceil(MAXIMUM_SCANNED_LENGTH / line.length) + 1).fill(line).join("\n");
     const source: ICodeLineSource = toTextLineSource(content, ESyntaxLanguage.XML);

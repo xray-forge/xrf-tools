@@ -8,27 +8,26 @@ import { EditorPopoverRow, IEditorPopoverRowControlProps } from "./EditorPopover
 
 export interface IEditorPopoverTextRowProps extends BaseComponentProps {
   label: string;
-  /** What it holds, read on hovering the label and by a screen reader. */
+  /** Description of the value, shown in the label's tooltip and read by a screen reader. */
   description?: string;
   /**
-   * A number field's value is given as a number, so React leaves a half-typed `0.0` alone rather than writing `0` back
-   * over it; an empty string shows it empty.
+   * Current value. In a number field, pass a number so React keeps a half-typed `0.0`; an empty string shows an empty
+   * field.
    */
   value: string | number;
-  /** A number field takes digits and steps by the arrows; the value still comes back as typed. */
+  /** Kind of field; a number field also steps by the arrow keys, but still returns the typed text. */
   type?: "text" | "number";
-  /** Shown and selectable but not edited, such as a value another file is the authority for. */
+  /** Whether the value can be selected but not edited, such as one that another file owns. */
   isReadOnly?: boolean;
   isDisabled?: boolean;
-  /** Absent for a value that is only shown, which reads it read-only. */
+  /** Called with the typed text; without it the row is read-only. */
   onChange?: (value: string) => void;
-  /** Told as the field loses focus, the edit done. */
+  /** Called when the field loses focus. */
   onBlur?: () => void;
 }
 
 /**
- * One typed value in a single row of a toolbar popover or panel: the label in the column every row shares, the field
- * beside it.
+ * Row of a toolbar popover or a panel with a typed value.
  */
 export function EditorPopoverTextRow({
   "data-testid": dataTestId = "editor-popover-text-row",

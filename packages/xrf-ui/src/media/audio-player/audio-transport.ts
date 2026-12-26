@@ -1,32 +1,39 @@
 import { Nullable } from "@xrf/types";
 
-/** Whether a transport plays, as a media element's states name it. */
+/**
+ * Playback state of a transport, named as for a media element.
+ */
 export type TAudioPlayback = "stopped" | "playing" | "paused" | "ended";
 
-/** Where the sound a transport plays stands, in seconds. */
+/**
+ * Playback state of a transport's sound.
+ */
 export interface IAudioTransportState {
   playback: TAudioPlayback;
-  /** Seconds into the sound it plays or holds at. */
+  /** Current position in seconds. */
   position: number;
-  /** Seconds the sound plays for. */
+  /** Length of the sound in seconds. */
   duration: number;
   isLooped: boolean;
-  /** Why playing failed, as the transport says it, or null. */
+  /** Message of a playback failure, or null. */
   failure: Nullable<string>;
 }
 
 /**
- * What a player plays one sound through: where it stands, its waveform, and what it can be asked. The player keeps no
- * playback state of its own; whatever plays the sound owns it.
+ * Transport of one sound: its state, its peaks and the playback actions.
+ *
+ * The transport owns the playback state; the player keeps none.
  */
 export interface IAudioTransport {
   state: IAudioTransportState;
-  /** The loudest sample of each equal stretch of the sound, from 0 to 1, or null while it is unknown. */
+  /** Loudest sample of each equal stretch of the sound, from 0 to 1, or null while unknown. */
   peaks: Nullable<Float32Array>;
   play(): void;
   pause(): void;
   /**
-   * @param position - Seconds into the sound.
+   * Moves the playback position.
+   *
+   * @param position - Position in seconds.
    */
   seek(position: number): void;
   setLooped(isLooped: boolean): void;

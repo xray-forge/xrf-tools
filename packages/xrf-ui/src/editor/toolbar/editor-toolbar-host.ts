@@ -2,14 +2,12 @@ import { Nullable } from "@xrf/types";
 import { createContext, useContext } from "react";
 
 /**
- * The element the active application's toolbar is rendered into.
+ * Element that receives the active application's toolbar.
  */
 export const EditorToolbarHostContext = createContext<Nullable<HTMLElement>>(null);
 
 /**
- * Resolves the host for the active editor toolbar.
- *
- * @returns The toolbar host, or `null` before the frame slot mounts.
+ * Returns the element that receives the active application's toolbar, or null before the frame mounts it.
  */
 export function useEditorToolbarHost(): Nullable<HTMLElement> {
   return useContext(EditorToolbarHostContext);

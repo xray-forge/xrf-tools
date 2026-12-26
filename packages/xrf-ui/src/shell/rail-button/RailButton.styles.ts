@@ -1,7 +1,9 @@
 import { LAYOUT } from "#/theme";
 import { svgIconClasses, SystemStyleObject, Theme } from "#/theme/styles";
 
-/** Shared rail metrics. State and feedback are `getControlStateSx`, which every chrome toggle composes. */
+/**
+ * Metrics shared by rail buttons; state and feedback styles come from `getControlStateSx`.
+ */
 export const RAIL_BUTTON_SX: SystemStyleObject<Theme> = {
   width: LAYOUT.railButtonSize,
   height: LAYOUT.railButtonSize,

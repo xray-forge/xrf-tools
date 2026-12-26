@@ -89,7 +89,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The compact grid with the kit's column kinds: identifiers, vectors, flags and a path taking the rest of the row. */
+/**
+ * Compact grid with the kit's column kinds: identifiers, vectors, flags and a path that fills the rest of the row.
+ */
 export const Spawns: TStory = {};
 
 export const WithoutFilter: TStory = {

@@ -18,27 +18,37 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The label stacked above a full-width value, as a narrow panel needs. */
+/**
+ * Label above a full-width value, for a narrow panel.
+ */
 export const Stacked: TStory = {};
 
-/** A path folds after its separators rather than mid-name. */
+/**
+ * Path that wraps after its separators rather than inside a name.
+ */
 export const Path: TStory = {
   args: { label: "Path", value: "meshes\\actors\\stalker_bandit\\stalker_bandit_1.ogf", isMonospace: true },
 };
 
-/** The label in a column of its own beside the value, as a description or a summary lists its facts. */
+/**
+ * Label in its own column beside the value.
+ */
 export const Inline: TStory = {
   decorators: [withReadingColumn],
   args: { label: "Geometry", value: "levels\\l01_escape\\level.geom", isMonospace: true, isInline: true },
 };
 
-/** What qualifies the value sits under it. */
+/**
+ * Note that qualifies the value, shown below it.
+ */
 export const WithCaption: TStory = {
   decorators: [withReadingColumn],
   args: { label: "Sectors", value: "38", caption: "Portals join the sectors into one level", isInline: true },
 };
 
-/** A value addressing something outside the application opens in the system browser. */
+/**
+ * Value that links outside the application and opens in the system browser.
+ */
 export const WithLink: TStory = {
   decorators: [withReadingColumn],
   args: {

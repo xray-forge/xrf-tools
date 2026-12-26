@@ -1,6 +1,10 @@
 import { useSyncExternalStore } from "react";
 
-/** Stable across renders; each hook instance owns a resize listener and its cleanup. */
+/**
+ * Subscribes to window resizes. It is declared outside the hook so its identity stays stable across renders.
+ *
+ * @returns The unsubscribe callback.
+ */
 function subscribe(onChange: () => void): () => void {
   window.addEventListener("resize", onChange);
 
@@ -14,7 +18,7 @@ function getSnapshot(): number {
 /**
  * Tracks the viewport width.
  *
- * @returns Current `window.innerWidth`, re-read on every resize.
+ * @returns `window.innerWidth` in CSS pixels, updated on every resize.
  */
 export function useWindowWidth(): number {
   return useSyncExternalStore(subscribe, getSnapshot);

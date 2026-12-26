@@ -7,14 +7,16 @@ import { EditorPopoverRow, IEditorPopoverRowControlProps } from "./EditorPopover
 
 export interface IEditorPopoverCheckboxRowProps extends BaseComponentProps {
   label: string;
-  /** What it does, read on hovering the label. */
+  /** Effect of the setting, shown in the label's tooltip. */
   description?: string;
   isChecked: boolean;
   isDisabled?: boolean;
   onChange: (isChecked: boolean) => void;
 }
 
-/** A setting of a toolbar popover that is on or off, its box in the column the other rows' controls start at. */
+/**
+ * Row of a toolbar popover with an on/off setting, its checkbox in the column of the other rows' controls.
+ */
 export function EditorPopoverCheckboxRow({
   "data-testid": dataTestId = "editor-popover-checkbox-row",
   id,
@@ -38,7 +40,7 @@ export function EditorPopoverCheckboxRow({
         <Checkbox
           data-testid={dataTestId}
           id={controlId}
-          // The box's own inset, taken back so it starts where a slider's rail does.
+          // Cancels the checkbox's padding, so it lines up with a slider's rail.
           className={"-ml-1 p-0.5"}
           size={"small"}
           checked={isChecked}

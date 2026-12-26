@@ -9,20 +9,19 @@ import { EditorPopoverRow, IEditorPopoverRowControlProps } from "./EditorPopover
 
 export interface IEditorPopoverSelectRowProps<T extends string> extends BaseComponentProps {
   label: string;
-  /** What it picks, read on hovering the label and by a screen reader. */
+  /** Description of the setting, shown in the label's tooltip and read by a screen reader. */
   description?: string;
   value: T;
-  /** What the closed select reads for a value, such as None for an empty one; the value itself by default. */
+  /** Renders the value in the closed select, such as None for an empty one; the chosen option by default. */
   renderValue?: (value: T) => ReactNode;
   isDisabled?: boolean;
-  /** The options, each a `MenuItem` whose value is one of `T`. */
+  /** Options, each a `MenuItem` whose value is one of `T`. */
   children: ReactNode;
   onChange: (value: T) => void;
 }
 
 /**
- * One of a list of named values in a single row of a toolbar popover: the label in the column every row shares, the
- * select beside it.
+ * Row of a toolbar popover that picks one value from a list.
  */
 export function EditorPopoverSelectRow<T extends string>({
   "data-testid": dataTestId = "editor-popover-select-row",

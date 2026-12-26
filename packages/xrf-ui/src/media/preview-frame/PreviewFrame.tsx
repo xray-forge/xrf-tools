@@ -5,16 +5,15 @@ import { cn } from "#/theme";
 import { Typography } from "#/typography";
 
 export interface IPreviewFrameProps extends BaseComponentProps {
-  /** What the picture is, or what is happening to it, on the bar beneath. */
+  /** Description or status of the picture, shown in the bar below it. */
   caption: string;
-  /** Whether the content area draws the alpha checkerboard behind whatever it holds. */
+  /** Whether the content area draws the alpha checkerboard instead of the viewport backdrop. */
   isCheckered?: boolean;
   children: ReactNode;
 }
 
 /**
- * The shell a preview keeps whatever it is showing in: a viewport body on its backdrop or the alpha checkerboard, and
- * a caption bar beneath.
+ * Frame of a preview, with a content area over a backdrop and a caption bar below.
  */
 export function PreviewFrame({
   "data-testid": dataTestId = "preview-frame",

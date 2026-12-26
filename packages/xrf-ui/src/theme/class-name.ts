@@ -2,7 +2,7 @@ import { ClassValue, default as clsx } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
 /**
- * The scales `tailwind.css` adds, named again so conflicts between them resolve.
+ * Class name merger that knows the custom scales of `tailwind.css`, so conflicts between them resolve.
  */
 const merge = extendTailwindMerge({
   extend: {
@@ -43,7 +43,7 @@ const merge = extendTailwindMerge({
 });
 
 /**
- * Combines class names, letting the last one win where two of them set the same property.
+ * Combines class names; the last one wins where two set the same property.
  *
  * @param values - Class name fragments; falsy values are skipped.
  * @returns The merged class list.

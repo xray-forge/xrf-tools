@@ -9,12 +9,14 @@ export interface ISwitchFormRowProps extends BaseComponentProps {
   description?: string;
   isChecked: boolean;
   isDisabled?: boolean;
-  /** Whether a run needs the choice: a row that does not is marked optional. */
+  /** Whether the choice is required; otherwise the row is marked optional. */
   isRequired?: boolean;
   onChange: (isChecked: boolean) => void;
 }
 
-/** A controlled switch with its label and explanation linked to the input. */
+/**
+ * Controlled switch row, with its label and description linked to the input.
+ */
 export function SwitchFormRow({
   "data-testid": dataTestId = "switch-form-row",
   id,

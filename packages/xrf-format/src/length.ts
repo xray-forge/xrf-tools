@@ -1,11 +1,11 @@
 import { formatNumber } from "#/number";
 
 /**
- * Formats a length too short to read in metres.
+ * Formats a short length in centimetres.
  *
- * @param metres - The length in metres, as the engine and the renderer hold every length.
- * @param digits - Fixed decimal places to render, none by default.
- * @returns The length in centimetres with its unit, ready to read.
+ * @param metres - Length in metres.
+ * @param digits - Fixed decimal places, none by default.
+ * @returns The length with its unit.
  */
 export function formatCentimetres(metres: number, digits: number = 0): string {
   return `${formatNumber(metres * 100, digits)} cm`;

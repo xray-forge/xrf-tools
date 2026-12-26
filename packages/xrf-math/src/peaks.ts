@@ -1,15 +1,13 @@
 import { clamp } from "#/clamp";
 
 /**
- * Reduces raw samples to one peak per horizontal pixel.
+ * Reduces samples to the peaks of a waveform.
  *
- * A sound is tens of thousands of samples wide and a strip is a few hundred pixels, so drawing every
- * sample would be both slow and meaningless. Taking the loudest magnitude in each bucket keeps
- * transients visible - averaging instead smears a gunshot into the noise floor around it.
+ * Each bucket keeps its loudest magnitude, because averaging would hide a short transient such as a gunshot.
  *
- * @param samples - Mono channel data, as decoded from the sound.
- * @param buckets - Number of peaks to produce, normally the pixel width of the strip.
- * @returns One peak per bucket, each the loudest magnitude within it, always `buckets` long.
+ * @param samples - Mono channel data.
+ * @param buckets - Number of peaks, normally the pixel width of the waveform.
+ * @returns One magnitude per bucket, all zero when there are no samples.
  */
 export function extractPeaks(samples: Float32Array, buckets: number): Float32Array {
   const peaks: Float32Array = new Float32Array(Math.max(0, buckets));

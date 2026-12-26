@@ -11,28 +11,28 @@ import { cn } from "#/theme";
 import { Typography } from "#/typography";
 
 export interface IEditorPopoverGroupSectionProps extends BaseComponentProps {
-  /** Names the section, and the toggle heading it where it has one. */
+  /** Name of the section and of its toggle. */
   label: string;
-  /** What it does, read on hovering its name; while it cannot be turned on, why, said under it. */
+  /** Effect of the section, shown in its name's tooltip; while disabled, the reason, shown under the name. */
   description?: string;
-  /** What the mode the toggle stands at draws, said under its heading whatever it stands at. */
+  /** Description of the current mode, always shown under the heading. */
   note?: string;
   isOn?: boolean;
   isDisabled?: boolean;
-  /** Turns the section over from a box before its name; a section with none is a titled run of rows. */
+  /** Flips the section, from a checkbox before its name; without it the section is a titled list of rows. */
   onToggle?: () => void;
-  /** What acts on the section as a whole, icon actions at the end of its heading, before its reset. */
+  /** Icon actions on the whole section, in its heading before the reset button. */
   actions?: ReactNode;
-  /** Sets the section's settings back, from a button at the end of its heading; none while nothing is to set back. */
+  /** Resets the section's settings, from a button in its heading; omit it while nothing differs from the default. */
   onReset?: () => void;
-  /** What the reset sets them back to, its tooltip. */
+  /** Tooltip of the reset button, naming the values it restores. */
   resetLabel?: string;
-  /** The section's settings, if it has any, each an `EditorPopoverRow`. */
+  /** Settings of the section, each an `EditorPopoverRow`. */
   children?: ReactNode;
 }
 
 /**
- * One headed section of a toolbar popover's settings, ruled off from the section before.
+ * Headed section of a toolbar popover's settings, divided from the one before it.
  */
 export function EditorPopoverGroupSection({
   "data-testid": dataTestId = "editor-popover-group-section",
@@ -68,7 +68,7 @@ export function EditorPopoverGroupSection({
         {onToggle ? (
           <Checkbox
             id={controlId}
-            // The box's own inset, taken back so it starts at the popover's edge.
+            // Cancels the checkbox's padding, so it starts at the popover's edge.
             className={"-ml-1 p-0.5"}
             size={"small"}
             checked={isOn}

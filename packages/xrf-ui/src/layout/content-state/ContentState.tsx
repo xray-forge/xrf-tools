@@ -7,26 +7,26 @@ import { EmptyState } from "#/layout/empty-state";
 import { ErrorState } from "#/layout/error-state";
 
 export interface IContentStateProps<T> extends BaseComponentProps {
-  /** What there is to show, or null while there is nothing. A value held through a reload stays on screen. */
+  /** Value to show, or null when there is none; a value held through a reload stays on screen. */
   value: Nullable<T>;
-  /** Whether a read is under way; shown only while there is no value to keep on screen. */
+  /** Whether a read is running, shown only while there is no value. */
   isLoading?: boolean;
-  /** Why the last read failed, which replaces everything else, a held value included. */
+  /** Failure of the last read, which replaces even a held value. */
   error?: Nullable<Error>;
-  /** Names the pending read. */
+  /** Label of the pending read. */
   loadingLabel?: string;
   errorTitle: string;
-  /** Repeats the failed read through its owner. Omit when the surface cannot retry. */
+  /** Repeats the failed read; omit it when the surface cannot retry. */
   onRetry?: () => void;
-  /** What a finished read that found nothing is called. */
+  /** Title shown when a finished read found nothing. */
   emptyTitle: string;
   emptyDescription: string;
-  /** Draws the value; the props above only reach the states standing in for it. */
+  /** Renders the value; `className`, `id` and the other element props apply only to the states shown without one. */
   children: (value: T) => ReactNode;
 }
 
 /**
- * One read's content, or what stands in for it: the failure, the pending read, or that there is nothing.
+ * Content of one read, or its failed, pending or empty state.
  */
 export function ContentState<T>({
   "data-testid": dataTestId,

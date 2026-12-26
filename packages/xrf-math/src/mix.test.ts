@@ -9,7 +9,7 @@ describe("mix", () => {
     expect(mix(2, 6, 0.5)).toBe(4);
   });
 
-  // A zoom about an anchor scales past the anchor's own reach.
+  // A zoom about an anchor extrapolates past it.
   it("carries on past either end", () => {
     expect(mix(2, 6, 2)).toBe(10);
     expect(mix(2, 6, -1)).toBe(-2);

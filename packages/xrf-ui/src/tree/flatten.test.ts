@@ -4,7 +4,6 @@ import { EPathEntryKind, LOGICAL_PATH_SEPARATOR } from "@xrf/path";
 import { flattenTree, IFlatTreeRow } from "./flatten";
 import { IPathTreeItem, parsePathTree, toDirectoryItemId } from "./path-tree";
 
-/** Joins segments with the engine separator, so no test carries an escaped literal of it. */
 function at(...segments: Array<string>): string {
   return segments.join(LOGICAL_PATH_SEPARATOR);
 }
@@ -45,7 +44,7 @@ describe("flattenTree", () => {
       new Set([toDirectoryItemId(at("meshes", "weapons"))])
     );
 
-    // The nested directory is expanded, but its parent is not, so nothing of it is on screen.
+    // The nested directory is expanded, but its parent is not.
     expect(labels(rows)).toEqual(["meshes", "readme.txt"]);
   });
 

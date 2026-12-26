@@ -1,13 +1,14 @@
 import { IPanZoomState, PAN_ZOOM_FIT } from "@xrf/math";
 
-/** What a viewport does when the camera it is looking through moves. */
+/**
+ * Callback for a camera move, without arguments.
+ */
 export type TPanZoomListener = () => void;
 
 /**
- * The camera one or more viewports look through, held outside React.
+ * Camera that one or more viewports look through, held outside React.
  *
- * Shared rather than owned by a viewport because a comparison is two pictures of the same texels: they can only move
- * together if neither of them owns the camera.
+ * Two viewports sharing a controller always show the same part of their pictures.
  */
 export class PanZoomController {
   private state: IPanZoomState = PAN_ZOOM_FIT;
@@ -15,16 +16,16 @@ export class PanZoomController {
   private readonly listeners: Set<TPanZoomListener> = new Set();
 
   /**
-   * @returns The camera every viewport on this controller is currently looking through.
+   * Returns the current camera.
    */
   public get(): IPanZoomState {
     return this.state;
   }
 
   /**
-   * Moves the camera and tells every viewport watching it.
+   * Moves the camera and notifies every listener; setting the same state does nothing.
    *
-   * @param next - The camera to look through, or how to derive it from the current one.
+   * @param next - New camera, or a function deriving it from the current one.
    */
   public set(next: IPanZoomState | ((current: IPanZoomState) => IPanZoomState)): void {
     const resolved: IPanZoomState = typeof next === "function" ? next(this.state) : next;
@@ -41,10 +42,10 @@ export class PanZoomController {
   }
 
   /**
-   * Watches the camera.
+   * Subscribes to camera moves.
    *
-   * @param listener - Called after every move, with nothing: a viewport reads the camera back itself.
-   * @returns The function that stops watching.
+   * @param listener - Called after every move; read the camera with `get`.
+   * @returns Function that unsubscribes.
    */
   public subscribe(listener: TPanZoomListener): () => void {
     this.listeners.add(listener);

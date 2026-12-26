@@ -40,14 +40,18 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Rows naming a place open it; the one without a location stays plain. */
+/**
+ * Rows with a location open it; the one without stays plain.
+ */
 export const Findings: TStory = {};
 
 export const Empty: TStory = {
   args: { findings: [] },
 };
 
-/** Findings still being read, said above whatever is already in. */
+/**
+ * Findings still loading, stated above those already read.
+ */
 export const Reading: TStory = {
   args: { status: "Reading the rest of the project…" },
 };

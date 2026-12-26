@@ -25,7 +25,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Toggle `in` in the Controls panel to watch it fold. */
+/**
+ * Folds when `in` is toggled in the Controls panel.
+ */
 export const Open: TStory = {};
 
 export const Closed: TStory = {

@@ -113,10 +113,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The headline in its tone, the stats in theirs, and the findings as a table that sorts and filters. */
+/**
+ * Headline and stats in their tones, with the findings as a sortable and filterable table.
+ */
 export const Findings: TStory = {};
 
-/** A clean run answers in its headline and stats and has nothing below them. */
+/**
+ * Clean run, with only its headline and stats.
+ */
 export const Clean: TStory = {
   args: {
     headline: "Every config is valid",

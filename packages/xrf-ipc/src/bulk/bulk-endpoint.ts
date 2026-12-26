@@ -4,22 +4,25 @@ import { transportCommands } from "#/commands/transport";
 import { TransportEndpoint } from "#/types/xrf-editor-core";
 
 /**
- * Where the transport listens, asked of the backend once and kept for as long as the page lives: the port and token
- * are the launch's, and a reload asks again.
+ * Address and token of the loopback transport, requested from the backend once per page load.
+ *
+ * The backend keeps both from its launch until it exits.
  */
 export class BulkEndpoint {
   private readonly ask: () => Promise<TransportEndpoint>;
   private endpoint: Nullable<Promise<TransportEndpoint>> = null;
 
   /**
-   * @param ask - Asks the backend where the transport listens.
+   * @param ask - Function that requests the endpoint from the backend.
    */
   public constructor(ask: () => Promise<TransportEndpoint>) {
     this.ask = ask;
   }
 
   /**
-   * @returns Where the transport listens; an ask that failed is forgotten, so the next call asks again.
+   * Returns the endpoint, requesting it on the first call.
+   *
+   * A failed request is forgotten, so the next call tries again.
    */
   public get(): Promise<TransportEndpoint> {
     if (this.endpoint) {
@@ -39,5 +42,7 @@ export class BulkEndpoint {
   }
 }
 
-/** The endpoint every bulk call is made against. */
+/**
+ * Endpoint every bulk call uses.
+ */
 export const BULK_ENDPOINT: BulkEndpoint = new BulkEndpoint(() => transportCommands.getEndpoint());

@@ -27,7 +27,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Edit the text: each backticked span becomes inline code. */
+/**
+ * Editable text, where each backticked span becomes inline code.
+ */
 export const Spans: TStory = {};
 
 export const Plain: TStory = {

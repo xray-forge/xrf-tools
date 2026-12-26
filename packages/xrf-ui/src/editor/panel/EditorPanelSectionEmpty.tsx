@@ -5,13 +5,12 @@ import { cn } from "#/theme";
 import { Typography } from "#/typography";
 
 interface IEditorPanelSectionEmptyProps extends BaseComponentProps {
-  /** What is absent from the section, and why: none in the file, or switched off elsewhere. */
+  /** Statement of what the section lacks and why, such as none in the file. */
   label: string;
 }
 
 /**
- * Explains why one section of a panel has nothing to show, in the type `EditorPanelEmpty` says it for a whole panel;
- * the section's own inset places it, so it adds none.
+ * Message that explains why a panel's section is empty, without padding because the section has its own.
  */
 export function EditorPanelSectionEmpty({
   "data-testid": dataTestId = "editor-panel-section-empty",

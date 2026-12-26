@@ -10,15 +10,17 @@ import { Typography } from "#/typography";
 
 export interface IDialogHeaderProps extends BaseComponentProps {
   title: string;
-  /** Identifies only the heading text for the dialog's aria-labelledby attribute. */
+  /** Id of the heading text, for the dialog's `aria-labelledby`. */
   titleId: string;
   icon?: ReactNode;
   closeLabel?: string;
-  /** Omit when dismissal is already offered by the dialog's actions. */
+  /** Omit when the dialog's actions already dismiss it. */
   onClose?: () => void;
 }
 
-/** Shared dialog heading, with an optional decorative icon and named close action. */
+/**
+ * Dialog heading with an optional decorative icon and a named close action.
+ */
 export function DialogHeader({
   "data-testid": dataTestId = "dialog-header",
   id,

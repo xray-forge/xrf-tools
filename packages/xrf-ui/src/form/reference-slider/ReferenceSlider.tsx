@@ -10,19 +10,20 @@ export interface IReferenceSliderProps extends Omit<SliderProps, "marks" | "colo
   value: number;
   min: number;
   max: number;
-  /** The value a reset returns to, marked on the track; none where nothing is measured. */
+  /** Value a reset returns to, marked on the track; omit it when there is none. */
   reference?: Nullable<number>;
-  /** The range xrf recommends, drawn on the rail; none where the setting is not rated. */
+  /** Recommended range, inclusive, drawn on the rail; omit it when the setting is not rated. */
   recommended?: Nullable<readonly [number, number]>;
-  /** Past it a higher value only costs more, drawn red on the rail; none where not measured. */
+  /** Value above which the setting only costs more, drawn red on the rail; omit it when not measured. */
   wastedAbove?: Nullable<number>;
-  /** Told on a double click, the reset sliders conventionally take. */
+  /** Called on a double click. */
   onReset?: () => void;
 }
 
 /**
- * MUI's slider measured by a reference, marked on its track, a recommended range, its band on the rail, and a wasted
- * end, red on the rail; painted as a warning outside the range and as an error past the useful end.
+ * MUI slider that marks a reference value, a recommended range and a wasted end.
+ *
+ * It takes the warning colour outside the range and the error colour past the useful end.
  */
 export function ReferenceSlider({
   value,

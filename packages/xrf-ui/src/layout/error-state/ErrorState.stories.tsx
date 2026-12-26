@@ -20,14 +20,18 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Announced as an alert, with a retry through the request's owner. */
+/**
+ * Failure announced as an alert, with a retry action.
+ */
 export const Retry: TStory = {};
 
 export const WithoutRetry: TStory = {
   args: { onRetry: undefined },
 };
 
-/** In a viewport's inks, over its backdrop, for a renderer that stopped drawing. */
+/**
+ * Failure in a viewport's colours, over its backdrop, as for a renderer that stopped drawing.
+ */
 export const OnViewport: TStory = {
   decorators: [withViewportPane],
   args: {

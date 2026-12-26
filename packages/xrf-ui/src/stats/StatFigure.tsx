@@ -8,11 +8,13 @@ import { Typography } from "#/typography";
 export interface IStatFigureProps extends BaseComponentProps {
   label: string;
   value: string;
-  /** What the figure is of, where the label cannot carry it: a unit, a denominator, a count behind a total. */
+  /** Context the label cannot carry: a unit, a denominator or a count behind a total. */
   hint?: Nullable<string>;
 }
 
-/** One figure of a summary, named. */
+/**
+ * Labelled figure of a summary.
+ */
 export function StatFigure({
   "data-testid": dataTestId = "stat-figure",
   className,

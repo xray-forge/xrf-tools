@@ -1,13 +1,10 @@
 /**
- * The entries of a collection whose name carries what was typed.
+ * Filters entries by a part of their name, ignoring case and spaces around the query.
  *
- * A plain substring fold rather than a matcher: a library or a bank is browsed by remembering part of a name, and
- * every one of these lists is filtered the same way.
- *
- * @param items - Entries in the order the collection carries them.
- * @param filter - What the filter field holds, already the user's whole query.
- * @param getName - Names one entry.
- * @returns The matching entries, or every entry for an empty query, as the same list.
+ * @param items - Entries to filter.
+ * @param filter - Text of the filter field.
+ * @param getName - Returns the name of one entry.
+ * @returns The matching entries in their order, or the same list for an empty query.
  */
 export function filterByName<T>(items: Array<T>, filter: string, getName: (item: T) => string): Array<T>;
 export function filterByName<T>(

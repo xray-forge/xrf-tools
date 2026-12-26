@@ -29,7 +29,6 @@ describe("byte sizes", () => {
   it("converts back to bytes", () => {
     expect(megabytesToBytes(1)).toBe(BYTES_PER_MEGABYTE);
     expect(megabytesToBytes(0)).toBe(0);
-    // Round trips, which is what the volume ceiling relies on.
     expect(bytesToMegabytes(megabytesToBytes(1900))).toBe(1900);
   });
 });

@@ -10,7 +10,7 @@ describe("Logger", () => {
   let Logger: typeof LoggerClass;
   let config: LoggerConfig;
 
-  // The logger takes the console's methods as its module loads, so they are silenced before it is imported.
+  // The logger takes the console's methods when its module loads, so they are silenced before the import.
   beforeAll(async () => {
     for (const method of ["log", "info", "warn", "error", "debug"] as const) {
       jest.spyOn(console, method).mockImplementation(() => {});

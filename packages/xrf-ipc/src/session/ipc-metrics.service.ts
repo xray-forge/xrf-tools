@@ -5,13 +5,13 @@ import { Logger } from "@xrf/logging";
 import { IIpcMetricsSnapshot, IPC_METRICS, isIpcProfilingEnabled, setIpcProfilingEnabled } from "#/metrics/index";
 
 /**
- * What the frontend has asked of the backend, as a surface can read it.
+ * Service that exposes the IPC metrics to views.
  */
 @Injectable()
 export class IpcMetricsService {
   public readonly log: Logger = new Logger("ipc-metrics.service");
 
-  /** Whether payloads are weighed, mirrored so a view can render the switch. */
+  /** Whether payloads are weighed, mirrored so views can observe it. */
   @Observable()
   public isProfilingEnabled: boolean = isIpcProfilingEnabled();
 
@@ -26,9 +26,9 @@ export class IpcMetricsService {
   }
 
   /**
-   * Turns payload weighing on or off; the application keeps the choice through `subscribeToIpcProfiling`.
+   * Turns payload weighing on or off for later calls.
    *
-   * @param isEnabled - Whether calls from here on weigh what they carry.
+   * The application saves the choice through `subscribeToIpcProfiling`.
    */
   @BoundAction()
   public setProfilingEnabled(isEnabled: boolean): void {
@@ -39,7 +39,9 @@ export class IpcMetricsService {
     setIpcProfilingEnabled(isEnabled);
   }
 
-  /** Forgets what has been counted and restarts the clock, leaving the switch as it stands. */
+  /**
+   * Clears the counts and restarts the clock, without changing payload weighing.
+   */
   @BoundAction()
   public reset(): void {
     this.log.info("Reset IPC metrics");
@@ -47,7 +49,9 @@ export class IpcMetricsService {
     IPC_METRICS.reset();
   }
 
-  /** @returns What has been counted since the window loaded, or since the last reset. */
+  /**
+   * Returns the counts since the window loaded or since the last reset.
+   */
   public read(): IIpcMetricsSnapshot {
     return IPC_METRICS.read();
   }

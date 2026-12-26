@@ -8,7 +8,9 @@ import { Checkbox } from ".";
 
 type TCheckboxProps = ComponentProps<typeof Checkbox>;
 
-/** A box ticked by hand is a definite choice, so it also clears the indeterminate state. */
+/**
+ * Returns the args after a click, which also clears the indeterminate state.
+ */
 function toCheckedArgs(_event: ChangeEvent<HTMLInputElement>, checked: boolean): Partial<TCheckboxProps> {
   return { checked, indeterminate: false };
 }

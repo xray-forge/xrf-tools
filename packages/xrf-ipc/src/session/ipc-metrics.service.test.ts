@@ -18,8 +18,7 @@ describe("IpcMetricsService", () => {
   });
 
   it("mirrors the recorder, which answered before any container existed", () => {
-    // The application restores the switch before anything calls, so a call made during startup already knows whether
-    // it weighs itself. The service follows that answer rather than asking for it again.
+    // The application restores the switch before any container exists.
     setIpcProfilingEnabled(true);
 
     const { service } = mockInjectedService(IpcMetricsService);

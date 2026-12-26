@@ -17,7 +17,6 @@ describe("BulkEndpoint", () => {
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
-  // A backend not ready yet is not a backend that never will be.
   it("forgets an ask that failed, so the next call asks again", async () => {
     const ask: jest.Mock<() => Promise<TransportEndpoint>> = jest
       .fn<() => Promise<TransportEndpoint>>()

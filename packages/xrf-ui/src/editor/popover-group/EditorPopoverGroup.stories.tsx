@@ -35,7 +35,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** One trigger over several toggles, painted on while any of them is; click it to open them. */
+/**
+ * One trigger over several toggles, drawn as on while any of them is on.
+ */
 export const Active: TStory = {};
 
 export const Inactive: TStory = {

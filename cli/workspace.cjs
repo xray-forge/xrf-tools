@@ -1,9 +1,13 @@
 const path = require("node:path");
 
-/** The workspace root, where the lockfile and `pnpm-workspace.yaml` live. */
+/**
+ * Workspace root, which holds the lockfile and `pnpm-workspace.yaml`.
+ */
 const WORKSPACE_ROOT = path.resolve(__dirname, "..");
 
-/** The workspace lockfile, which every transform cache key has to cover. */
+/**
+ * Workspace lockfile, which every transform cache key must cover.
+ */
 const LOCKFILE = path.join(WORKSPACE_ROOT, "pnpm-lock.yaml");
 
 module.exports = { LOCKFILE, WORKSPACE_ROOT };

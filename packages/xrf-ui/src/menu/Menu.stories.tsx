@@ -12,7 +12,9 @@ import { Menu, MenuItem } from ".";
 
 type TMenuProps = ComponentProps<typeof Menu>;
 
-/** An array rather than a fragment: the menu reads its rows as its direct children for keyboard focus. */
+/**
+ * Array rather than a fragment, since the menu reads its rows as direct children for keyboard focus.
+ */
 const ENTRY_ACTIONS: ReadonlyArray<ReactElement> = [
   <MenuItem key={"copy"} onClick={fn()}>
     <ListItemIcon>
@@ -59,5 +61,7 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The overlay level with its border and shadow; a chosen row takes the neutral `selected` scrim, not the accent. */
+/**
+ * Menu on the overlay level, where a selected row takes the neutral `selected` scrim, not the accent.
+ */
 export const Open: TStory = {};

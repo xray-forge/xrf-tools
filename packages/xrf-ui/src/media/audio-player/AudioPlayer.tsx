@@ -7,14 +7,16 @@ import { AudioPlayerControls } from "./AudioPlayerControls";
 import { AudioWaveform } from "./AudioWaveform";
 
 export interface IAudioPlayerProps {
-  /** What plays the sound: the player shows its state and asks it to play, pause, seek and loop. */
+  /** Transport that plays the sound and owns its playback state. */
   transport: IAudioTransport;
-  /** Level in `[0, 1]`, which the caller keeps and applies. */
+  /** Volume in `[0, 1]`, kept and applied by the caller. */
   volume: number;
   onVolumeChange: (volume: number) => void;
 }
 
-/** Transport controls, waveform and volume for a single sound, following whatever plays it. */
+/**
+ * Player of one sound with playback controls, a waveform and a volume slider.
+ */
 export function AudioPlayer({ transport, volume, onVolumeChange }: IAudioPlayerProps): ReactElement {
   const { state, peaks } = transport;
 

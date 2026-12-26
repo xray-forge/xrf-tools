@@ -11,18 +11,21 @@ import { LogTextWriter } from "#/log-text/log-text-writer";
 import { ELogLevel, ILogSink } from "#/logger.types";
 
 /**
- * Forwards logged lines in batches to a sender, a cheap sink for every logger to write into. Each line becomes a record
- * as it is written, serialized and stamped, and waits in a bounded queue; one send is in flight at a time.
+ * Forwards logged lines to a sender in batches.
  *
- * Until {@link LogForwarder.setLevel} is first called every line is kept and nothing is sent, so the lines logged before
- * the level is known are filtered and sent once it is. A batch goes when the flush interval passes, when a full batch
- * waits, at once for a warning or an error but at most once per interval, or on {@link LogForwarder.flush}. Past the
- * queue's bound the oldest records are dropped, and the next batch opens with a warning counting them; with nothing else
- * waiting, that warning is sent alone at the interval. A count is lost only where the warning's own send fails, which
- * goes to the console like any failed send, or where the level filters warnings out.
+ * Each line is serialized and stamped as it is written, then waits in a bounded queue. One send is in flight at a time.
+ * A batch is sent when the flush interval passes, when a full batch waits, on {@link LogForwarder.flush}, or at once
+ * for a warning or an error, at most once per interval.
+ *
+ * Every line is kept and nothing is sent until {@link LogForwarder.setLevel} is first called; the queue is then
+ * filtered and sent.
+ *
+ * Past the queue's bound the oldest records are dropped, and the next batch opens with a warning that counts them. With
+ * nothing else waiting, the warning is sent alone. The count is lost only when a warning sent alone fails, or when the
+ * level filters warnings out. A failed send is reported on the console.
  */
 export class LogForwarder implements ILogSink {
-  /** The limits used where the constructor is given none. */
+  /** Limits used where the constructor receives none. */
   public static readonly DEFAULT_LIMITS: Readonly<ILogForwarderLimits> = {
     batchSize: 512,
     queueSize: 8_192,
@@ -31,13 +34,13 @@ export class LogForwarder implements ILogSink {
     messageLength: LogTextWriter.MAX_LENGTH,
   };
 
-  /** The scope of the forwarder's own lines: the warning saying how many records were dropped, and a failed send. */
+  /** Scope of the forwarder's own lines: the dropped-records warning and a failed send. */
   public static readonly SCOPE: string = "log-forwarder";
 
   /**
-   * Whether a line just queued hurries a send rather than waiting for the interval: a warning or an error does.
+   * Returns whether a line hurries a send, which a warning or an error does.
    *
-   * @param level - The line's level.
+   * @param level - Severity of the line.
    */
   private static isUrgent(level: ELogLevel): boolean {
     return LOG_LEVEL_RANK[level] <= LOG_LEVEL_RANK[ELogLevel.WARN];
@@ -50,14 +53,14 @@ export class LogForwarder implements ILogSink {
   private readonly filter: LogLevelFilter = new LogLevelFilter();
   private readonly waiters: LogFlushWaiters = new LogFlushWaiters();
 
-  /** The number of the first record in the send in flight, or null when none is. */
+  /** Number of the first record in the send in flight, or null when none is. */
   private sendingFrom: Nullable<number> = null;
 
   /**
-   * @param send - Sends one batch; the forwarder awaits it before sending the next. It must not log through a
-   *   `Logger`, whose line would come back to this forwarder.
-   * @param limits - Overrides {@link LogForwarder.DEFAULT_LIMITS}.
-   * @throws {RangeError} Where the batch size is below one, since such a batch could carry nothing.
+   * @param send - Sends one batch, awaited before the next. It must not log through a `Logger`, whose line would come
+   *   back to this forwarder.
+   * @param limits - Overrides of {@link LogForwarder.DEFAULT_LIMITS}.
+   * @throws {RangeError} When the batch size is below one.
    */
   public constructor(send: TLogBatchSender, limits: Partial<ILogForwarderLimits> = {}) {
     this.send = send;
@@ -81,10 +84,11 @@ export class LogForwarder implements ILogSink {
   }
 
   /**
-   * Sets the most verbose level kept, removing what is queued below it, which is filtered rather than counted as
-   * dropped, and sending what is left.
+   * Sets the most verbose level kept, removes queued records below it and sends the rest.
    *
-   * @param level - The most verbose level kept, or null to keep nothing, from the queue or from now on.
+   * Removed records are not counted as dropped.
+   *
+   * @param level - Most verbose level kept, or null to keep nothing.
    */
   public setLevel(level: Nullable<ELogLevel>): void {
     this.filter.set(level);
@@ -93,10 +97,9 @@ export class LogForwarder implements ILogSink {
   }
 
   /**
-   * Sends everything queued now, without waiting for the flush interval.
+   * Sends everything queued without waiting for the flush interval.
    *
-   * @returns Settles once every record queued at the call has been sent or dropped; before the level is known, that
-   *   waits for it.
+   * @returns Resolves once every record queued at the call was sent or dropped, which needs the level to be set.
    */
   public flush(): Promise<void> {
     const flushed: Promise<void> = this.waiters.wait(this.queue.lastWritten);
@@ -111,13 +114,14 @@ export class LogForwarder implements ILogSink {
   }
 
   /**
-   * Settles the flushes whose records have left, then decides what happens next: nothing before the level is known,
-   * otherwise a send when one is due and none is in flight, the interval while anything waits, or a rest.
+   * Settles finished flushes, then sends a batch if one is due or starts the interval while anything waits.
    *
-   * @param queued - The most severe level just queued, which hurries a send when urgent; null when none was.
+   * Nothing is sent before the level is known.
+   *
+   * @param queued - Most severe level just queued, which hurries a send when urgent, or null when none was.
    */
   private scheduleSend(queued: Nullable<ELogLevel>): void {
-    // Every record before the oldest still pending has left; the send in flight holds that one, else the queue does.
+    // Every record before the oldest pending one has left. The send in flight holds that one, or else the queue does.
     this.waiters.settle((this.sendingFrom ?? this.queue.firstWaiting) - 1);
 
     if (!this.filter.isKnown) {
@@ -143,7 +147,9 @@ export class LogForwarder implements ILogSink {
     }
   }
 
-  /** Sends the next batch when one is due and none is in flight. */
+  /**
+   * Sends the next batch when one is due and none is in flight.
+   */
   private sendNextBatch(): void {
     if (this.sendingFrom !== null || !this.schedule.isDue) {
       return;
@@ -159,7 +165,7 @@ export class LogForwarder implements ILogSink {
 
     this.sendingFrom = batch.firstSequence;
 
-    // What a due send could not carry was due as well, so it follows as soon as this one settles.
+    // Records left over from a due send are due as well, so they follow once this one settles.
     if (this.queue.length > 0) {
       this.schedule.markDue();
     }

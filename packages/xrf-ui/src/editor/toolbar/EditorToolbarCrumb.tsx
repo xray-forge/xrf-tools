@@ -7,15 +7,15 @@ import { Typography } from "#/typography";
 interface IEditorToolbarCrumbProps {
   label: string;
   isDisabled?: boolean;
-  /** Says what following the segment does, for a name the label alone cannot carry. */
+  /** Accessible name, when the label does not say what a click does. */
   accessibleName?: string;
-  /** Describes what following the segment does. Only meaningful when it is interactive. */
+  /** Tooltip describing a click; ignored without `onClick`. */
   hint?: string;
   onClick?: () => void;
 }
 
 /**
- * One segment of the caption's breadcrumb.
+ * Segment of the caption's breadcrumb, a button when it has `onClick`.
  */
 export function EditorToolbarCrumb({
   isDisabled,

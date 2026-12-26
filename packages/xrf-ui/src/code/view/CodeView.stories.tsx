@@ -47,7 +47,9 @@ export const Lua: TStory = {
   args: { content: LUA_SOURCE, language: ESyntaxLanguage.LUA, label: "scripts\\bind_actor.script" },
 };
 
-/** An excerpt keeps the line numbers of the file it was lifted from. */
+/**
+ * Excerpt with the line numbers of its source file.
+ */
 export const Excerpt: TStory = {
   args: { firstLine: 412 },
 };

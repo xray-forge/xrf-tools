@@ -2,15 +2,17 @@ import { IPanZoomPoint } from "@xrf/math";
 
 import { VIEWPORT } from "#/theme";
 
-/** Where a board starts on the element it is drawn on: its own corner. */
+/**
+ * Default origin of a checkerboard: the element's own corner.
+ */
 const ORIGIN: IPanZoomPoint = { x: 0, y: 0 };
 
 /**
- * The checkerboard, sized so its squares stay the same size on screen whatever the content is scaled to.
+ * Computes a checkerboard background whose squares keep their screen size at any content scale.
  *
- * @param scale - Content scale the board is being drawn at.
- * @param origin - Where the element lies on the content, in content pixels, so its board lines up with the picture's.
- * @returns Background sizing to write onto the scaled element.
+ * @param scale - Scale the content is drawn at.
+ * @param origin - Position of the element on the content, in content pixels, which aligns its board with the picture's.
+ * @returns Background styles for the scaled element.
  */
 export function toCheckerboardSizing(
   scale: number,

@@ -7,7 +7,9 @@ import { ImageViewport } from "./ImageViewport";
 
 const TEXTURE_SIZE: number = 256;
 
-/** Four concrete slabs, one of them mostly alpha, so the checkerboard shows where a texture is transparent. */
+/**
+ * Texture of four concrete slabs, one mostly transparent to show the checkerboard.
+ */
 const CONCRETE_TEXTURE: string = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="${TEXTURE_SIZE}" height="${TEXTURE_SIZE}">
     <path d="M0 0H256V256H128V128H0Z" fill="#7d7a73"/>
@@ -35,10 +37,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Opens fitted; the wheel zooms about the pointer, a drag pans, and the bar steps about the middle. */
+/**
+ * Picture opened fitted: the wheel zooms about the pointer, a drag pans, and the buttons zoom about the middle.
+ */
 export const Texture: TStory = {};
 
-/** The second of a pair, which the first one's bar moves. */
+/**
+ * Second viewport of a pair, moved by the controls of the first.
+ */
 export const WithoutControls: TStory = {
   args: { hasControls: false },
 };

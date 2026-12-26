@@ -1,8 +1,10 @@
 import { ReactElement } from "react";
 
 /**
- * Three rounded lines on a 16x16 box, as desktop applications draw the button that shows their menu: a stroke and a half,
- * since a hairline thins to grey once scaled, and set half a pixel low, where the caption text's capitals centre.
+ * Menu glyph of three rounded lines in a 16x16 box.
+ *
+ * The stroke is 1.5 wide, since a hairline turns grey when scaled, and sits half a pixel low to align with the caption
+ * text's capitals.
  */
 export function MenuGlyph(): ReactElement {
   return (

@@ -12,24 +12,12 @@ import { VirtualizedLines } from "./VirtualizedLines";
 
 const VIEWPORT_HEIGHT: number = 400;
 
-/**
- * A line whose text is one plain span, for a case that is not about colouring.
- *
- * @param number - Number the gutter shows.
- * @param text - Line text.
- * @param mark - Mark drawn beside the number.
- * @returns One line.
- */
 function line(number: number, text: string, mark?: ECodeLineMark): ICodeLine {
   return { mark, number, spans: [{ token: ESyntaxToken.PLAIN, text }] };
 }
 
 /**
- * A source built by hand, for cases about what the listing does when the document behind it changes.
- *
- * @param text - Text every one of its lines shows.
- * @param layout - Identity of the document the lines belong to; two sources sharing it are one document.
- * @returns A source over 300 lines of that text.
+ * Two sources with the same `layout` are one document.
  */
 function sourceOf(text: string, layout: object): ICodeLineSource {
   return {
@@ -42,13 +30,7 @@ function sourceOf(text: string, layout: object): ICodeLineSource {
 }
 
 /**
- * Gives the listing a viewport and a scroll position it can actually keep.
- *
- * jsdom lays nothing out: it answers `clientHeight` with zero and drops every write to `scrollTop`, so a component
- * that scrolls by arithmetic has nowhere to write its answer until these are its own properties.
- *
- * @param list - The listing's scroller.
- * @returns The same element, now scrollable.
+ * jsdom reports a `clientHeight` of zero and drops writes to `scrollTop`, so both become own properties.
  */
 function asScrollable(list: HTMLElement): HTMLElement {
   Object.defineProperty(list, "clientHeight", { configurable: true, value: VIEWPORT_HEIGHT });
@@ -68,8 +50,6 @@ describe("VirtualizedLines", () => {
   });
 
   it("numbers the gutter from what a line says rather than from where it sits", () => {
-    // An excerpt keeps the numbering of the file it came from, and a resolved document is assembled
-    // rather than read off one, so the index is never the answer.
     const { getAllByTestId } = renderWithTheme(
       <VirtualizedLines ariaLabel={"Source"} source={toCodeLineSource([line(40, "a"), line(41, "b"), line(99, "c")])} />
     );
@@ -116,7 +96,6 @@ describe("VirtualizedLines", () => {
     const row: HTMLElement = getAllByRole("option")[0];
 
     expect(row).toHaveTextContent("1cost = 1000");
-    // Two coloured runs and the plain one left to inherit, which is most of a real file.
     expect(row.querySelectorAll("[data-syntax-token]")).toHaveLength(2);
   });
 
@@ -169,8 +148,7 @@ describe("VirtualizedLines", () => {
   });
 
   it("puts a line it was addressed to at the top of the viewport", () => {
-    // A section jumped to is read downwards from its header, so scrolling just far enough to make it visible is the
-    // wrong answer: it would sit against the bottom edge, showing its name and none of its body.
+    // A section is read down from its header, so scrolling only until the header shows is not enough.
     const lines: Array<ICodeLine> = Array.from({ length: 300 }, (_, index: number) => line(index + 1, "a"));
     const { getByRole, rerender } = renderWithTheme(
       <VirtualizedLines ariaLabel={"Source"} source={toCodeLineSource(lines)} />
@@ -187,9 +165,7 @@ describe("VirtualizedLines", () => {
   });
 
   it("opens a different document at its beginning, and leaves a filled-in one where it was", () => {
-    // Two sources sharing a layout are one document with more of its content in hand - a page of resolved section
-    // bodies landing - and throwing the reader back to the top for that would be unusable. Two documents are two
-    // documents, and the second one does not inherit where the reader had scrolled the first.
+    // Sources that share a layout are one document with more content loaded, which must keep the scroll position.
     const layout: object = {};
     const { getByRole, rerender } = renderWithTheme(
       <VirtualizedLines ariaLabel={"Source"} source={sourceOf("a", layout)} />
@@ -216,8 +192,6 @@ describe("VirtualizedLines", () => {
   });
 
   it("moves the listing as little as it can for a step of the selection", () => {
-    // The other half of the same decision: an arrow key that parked its line at the top would throw away the context
-    // the reader is looking at, so a step still scrolls by the least it can.
     const lines: Array<ICodeLine> = Array.from({ length: 300 }, (_, index: number) => line(index + 1, "a"));
     const { getByRole, rerender } = renderWithTheme(
       <VirtualizedLines ariaLabel={"Source"} source={toCodeLineSource(lines)} />
@@ -234,8 +208,6 @@ describe("VirtualizedLines", () => {
   });
 
   it("reports the stretch on screen by the numbers its lines show, not by their positions", () => {
-    // What a listing whose content is fetched as it scrolls asks for, and it asks in the same currency everything
-    // else here is addressed in.
     const onVisibleRangeChange = jest.fn();
 
     renderWithTheme(
@@ -251,7 +223,6 @@ describe("VirtualizedLines", () => {
   });
 
   it("stays quiet while the stretch on screen does not change", () => {
-    // A fetch driven by this callback would otherwise be asked for the same page on every scroll frame.
     const onVisibleRangeChange = jest.fn();
     const lines: Array<ICodeLine> = [line(1, "a"), line(2, "b")];
     const { rerender } = renderWithTheme(
@@ -262,15 +233,15 @@ describe("VirtualizedLines", () => {
       />
     );
 
-    // Re-wrapped exactly as `renderWithTheme` wraps the first render: a rerender that changes the shape of the
-    // tree above the subject remounts it, which would reset what it remembers reporting and prove nothing.
+    // Wrapped as `renderWithTheme` wraps the first render: another tree shape would remount the listing and reset its
+    // report.
     rerender(
       <>
         <VirtualizedLines
           ariaLabel={"Source"}
           source={toCodeLineSource(lines)}
           selectedLine={2}
-          // A fresh function every render, which is what a caller writing the handler inline hands over.
+          // A new function on every render, as an inline handler gives.
           onVisibleRangeChange={(range: ICodeLineRange) => onVisibleRangeChange(range)}
         />
       </>
@@ -304,8 +275,6 @@ describe("VirtualizedLines", () => {
   });
 
   it("measures its scroll height from the line count instead of laying the lines out", () => {
-    // The signature of a windowed listing: the scroller learns how tall the document is by arithmetic,
-    // so the rows it never rendered still take up the room they would have.
     const lines: Array<ICodeLine> = Array.from({ length: 4000 }, (_, index: number) => line(index + 1, "a"));
     const { getByRole } = renderWithTheme(<VirtualizedLines ariaLabel={"Source"} source={toCodeLineSource(lines)} />);
     const sizer: Nullable<HTMLElement> = getByRole("listbox").querySelector("div[role='presentation']");
@@ -314,12 +283,12 @@ describe("VirtualizedLines", () => {
   });
 });
 
-// A bounded window is the only reason this component exists: a rewrite into one `<pre>` would pass every other case.
+// Without these cases a rewrite into one `<pre>` would pass the suite.
 describe("VirtualizedLines with windowing on", () => {
   beforeEach(() => {
     setVirtualizationEnabled(true);
 
-    // jsdom lays nothing out, so the scroller would report no viewport and the window would be empty.
+    // jsdom lays nothing out, so without a size the window would be empty.
     jest.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: VIEWPORT_HEIGHT,
       height: VIEWPORT_HEIGHT,
@@ -342,16 +311,13 @@ describe("VirtualizedLines with windowing on", () => {
     );
     const rows: Array<HTMLElement> = getAllByRole("option");
 
-    // What is asserted is the shape of the cost, not an exact count: the window is the viewport plus
-    // the virtualizer's own scroll buffer, and it is a function of neither the 300,000 lines behind it
-    // nor of anything this component holds.
+    // The window is the viewport plus the virtualizer's scroll buffer, so only its bound is asserted.
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.length).toBeLessThan((3 * VIEWPORT_HEIGHT) / CODE.lineHeight);
     expect(getAllByTestId("virtualized-lines-gutter")[0]).toHaveTextContent("1");
   });
 
   it("reports the window it rendered rather than the document behind it", () => {
-    // The report is what a viewport-driven fetch is sized by, so it has to be the window and not the whole answer.
     const onVisibleRangeChange = jest.fn();
     const lines: Array<ICodeLine> = Array.from({ length: 300000 }, (_, index: number) => line(index + 1, "a"));
 
@@ -370,9 +336,7 @@ describe("VirtualizedLines with windowing on", () => {
   });
 
   it("reports again when the document changed under a window numbered the same", () => {
-    // Every resolved document is numbered from one, so selecting another config shows different content behind the
-    // same numbers. Staying quiet there leaves the new document's first screen blank until the reader scrolls, which
-    // is the one thing the report exists to prevent.
+    // Every resolved document is numbered from one, so equal line numbers can belong to another document.
     const onVisibleRangeChange = jest.fn();
     const first: Array<ICodeLine> = Array.from({ length: 300000 }, (_, index: number) => line(index + 1, "a"));
     const second: Array<ICodeLine> = Array.from({ length: 300000 }, (_, index: number) => line(index + 1, "b"));
@@ -398,9 +362,6 @@ describe("VirtualizedLines with windowing on", () => {
   });
 
   it("asks its source only for the lines it draws", () => {
-    // Why the listing takes a source instead of an array. The extended tree's resolved `system.ltx` is 551,000 lines,
-    // and every page of section bodies that lands changes what some of them say: a listing that materialised the
-    // document would rebuild half a million lines per page, for a screen that shows forty.
     const asked: Set<number> = new Set();
     const source: ICodeLineSource = {
       count: 300000,

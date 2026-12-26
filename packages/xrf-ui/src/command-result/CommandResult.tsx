@@ -10,7 +10,7 @@ export type TCommandResultTone = "success" | "warning" | "error" | "info";
 
 export interface ICommandResultStat {
   label: string;
-  /** What the stat measured; a number is a count, spelled through `formatCount` here so no caller forgets to. */
+  /** Measured value; a number is formatted as a count with `formatCount`. */
   value: ReactNode;
   tone?: TCommandResultTone;
 }
@@ -23,20 +23,17 @@ const TONE_COLORS: Record<TCommandResultTone, string> = {
 };
 
 interface ICommandResultProps extends BaseComponentProps {
-  /** The one sentence answer to "how did it go". */
+  /** One sentence saying how the run went. */
   headline: string;
   tone: TCommandResultTone;
   stats: Array<ICommandResultStat>;
-  /** Ways to act on what was produced, shown beside the headline. */
+  /** Actions on the produced result, shown beside the headline. */
   actions?: ReactNode;
   children?: ReactNode;
 }
 
 /**
- * Shared presentation for whatever a long running command produced.
- *
- * Tone comes from the palette, never a literal colour. The previous components printed their error
- * headings in hardcoded `green`.
+ * Result of a long-running command: a headline, stats and details, coloured from the palette by tone.
  */
 export function CommandResult({
   "data-testid": dataTestId,

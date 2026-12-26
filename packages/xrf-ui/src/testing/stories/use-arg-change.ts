@@ -4,14 +4,15 @@ import { useCallback } from "react";
 import { useArgs } from "storybook/preview-api";
 
 /**
- * A controlled component's change handler for a story: it writes the change back into the story's args, so the
- * component and the Controls panel show it, then calls the story's own action so the Actions panel logs it.
+ * Creates a controlled component's change handler that writes the change into the story's args.
  *
- * Call it only from a story function: a render component with React state of its own re-renders outside Storybook's
- * hook context, where `useArgs` throws. Keep such state in the args.
+ * The component and the Controls panel then show the change, and the story's own action logs it. Call the hook only
+ * from a story function: in a component with React state, a re-render leaves Storybook's hook context and `useArgs`
+ * throws.
  *
- * @param action - The story's handler from its args, usually `fn()`; absent when a story takes the handler away.
- * @param toArgs - The args the new value stands for, given the current args last.
+ * @param action - Handler from the story's args, usually `fn()`; undefined when a story removes it.
+ * @param toArgs - Returns the args to update from the new values, with the current args last.
+ * @returns The change handler.
  */
 export function useArgChange<TArgs extends Args, TValues extends Array<unknown>>(
   action: Optional<(...values: TValues) => void>,

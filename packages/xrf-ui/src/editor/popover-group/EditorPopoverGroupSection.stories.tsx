@@ -14,7 +14,9 @@ const FOG_ROWS: ReactElement = (
   </>
 );
 
-/** The handler is told only that a click happened, so the turn reads what it turns over from the args. */
+/**
+ * Returns the args with the toggle flipped, since the handler receives no value.
+ */
 function toToggledArgs({ isOn }: IEditorPopoverGroupSectionProps): Partial<IEditorPopoverGroupSectionProps> {
   return { isOn: !isOn };
 }
@@ -43,19 +45,25 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A toggle heading its settings, the box before the section's name. */
+/**
+ * Toggle that heads its settings, with the checkbox before the section's name.
+ */
 export const On: TStory = {};
 
 export const WithReset: TStory = {
   args: { onReset: fn(), resetLabel: "Reset the atmosphere" },
 };
 
-/** What the mode it stands at draws, said under the heading. */
+/**
+ * Note under the heading that describes the current mode.
+ */
 export const WithNote: TStory = {
   args: { note: "Drawn from the weather the level loads with." },
 };
 
-/** Without `onToggle` the section is a titled run of rows. */
+/**
+ * Section without `onToggle`, a titled list of rows.
+ */
 export const Titled: TStory = {
   args: { onToggle: undefined },
 };

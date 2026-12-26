@@ -10,7 +10,9 @@ import { EditableListItem } from "./EditableListItem";
 
 const EXCLUDED_ARCHIVES: ReadonlyArray<string> = ["resources.db0", "sounds.db1", "levels\\l12_stancia.db"];
 
-/** Uncontrolled fields: the list only lays its rows out, and `StringListFormRow` is what owns their values. */
+/**
+ * Uncontrolled fields, since the list only lays out its rows; `StringListFormRow` owns values.
+ */
 const ROWS: Array<ReactElement> = EXCLUDED_ARCHIVES.map((archive: string, index: number) => (
   <EditableListItem key={archive} removeLabel={`Remove ${archive}`} onRemove={fn()}>
     <TextField
@@ -47,14 +49,18 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Rows of fields, each with its remove action, and the add action under them. */
+/**
+ * Rows of fields, each with a remove action, above the add action.
+ */
 export const Rows: TStory = {};
 
 export const Empty: TStory = {
   args: { children: [] },
 };
 
-/** Held while an operation runs: the remove actions say to wait for it. */
+/**
+ * Disabled list, as during an operation; the remove actions say to wait for it.
+ */
 export const Disabled: TStory = {
   args: { children: DISABLED_ROWS, isDisabled: true },
 };

@@ -1,5 +1,5 @@
 /**
- * Grammars the preview can colour.
+ * Languages that can be coloured.
  */
 export enum ESyntaxLanguage {
   PLAIN = "plain",
@@ -11,11 +11,10 @@ export enum ESyntaxLanguage {
 }
 
 /**
- * What a run of characters is, as far as colouring is concerned.
+ * Role of a span of text, which selects its colour.
  *
- * Shared across every grammar so one palette covers all of them - `SECTION` is an LTX section header
- * and an XML tag name, `KEY` is an LTX key and an XML attribute. They are coloured alike because they
- * play the same role: the name of the thing whose value follows.
+ * All grammars share one palette: `SECTION` is an LTX section header or an XML tag name, and `KEY` is an LTX key or an
+ * XML attribute.
  */
 export enum ESyntaxToken {
   PLAIN = "plain",
@@ -31,7 +30,7 @@ export enum ESyntaxToken {
 }
 
 /**
- * One coloured run. Concatenating `text` across every span of a result reproduces the input exactly.
+ * Coloured span of text. The joined `text` of a result equals the input.
  */
 export interface ISyntaxSpan {
   token: ESyntaxToken;
@@ -39,11 +38,10 @@ export interface ISyntaxSpan {
 }
 
 /**
- * One grammar rule.
+ * Rule of a grammar.
  *
- * `pattern` is regex source rather than a `RegExp` because the rules of a language are combined into a
- * single expression - scanning with one pass instead of trying every rule at every position. It must
- * therefore contain no capturing groups, since group indices are what identify the matching rule.
+ * `pattern` is regex source, because the rules of a language are combined into one expression. It must hold no
+ * capturing groups, since the group index identifies the rule.
  */
 export interface ISyntaxRule {
   token: ESyntaxToken;

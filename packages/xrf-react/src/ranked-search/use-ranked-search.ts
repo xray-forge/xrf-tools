@@ -1,20 +1,24 @@
 import { buildSearchIndex, IRankedSearchOutcome, ISearchIndexEntry, rankedSearch } from "@xrf/search";
 import { KeyboardEvent, useCallback, useDeferredValue, useMemo, useState } from "react";
 
-/** Past a couple of screens nobody reads results, and the renderer pays for every one of them. */
+/**
+ * Default number of results returned, since rendering each one is expensive.
+ */
 export const DEFAULT_SEARCH_LIMIT: number = 200;
 
-/** Dataset size up to which filtering runs on the keystroke itself rather than behind a deferred value. */
+/**
+ * Largest number of items filtered on the keystroke itself; a larger list filters a deferred query.
+ */
 export const EAGER_SEARCH_LIMIT: number = 2000;
 
 export interface IUseRankedSearchOptions<T> {
   items: ReadonlyArray<T>;
-  /** The text an item is ranked by. Keep it cheap rather than clever. */
+  /** Returns the text an item is ranked by; runs for every item when the list changes. */
   toSearchText: (item: T) => string;
-  /** Optional extra text that should match but never outrank a name match. */
+  /** Returns extra text to match, always ranked below a name match. */
   toSecondaryText?: (item: T) => string;
   limit?: number;
-  /** Invoked when the active result is accepted with the enter key. */
+  /** Called when the Enter key accepts the active result. */
   onSelect?: (item: T) => void;
 }
 
@@ -23,10 +27,10 @@ export interface IUseRankedSearch<T> {
   setQuery: (query: string) => void;
   clear: () => void;
   results: Array<T>;
-  /** Matches found, which is not the same as results returned once the limit applies. */
+  /** Number of matches found, which can exceed the results returned. */
   total: number;
   isSearching: boolean;
-  /** True while the visible results belong to an older query than the one in the field. */
+  /** Whether the results belong to an older query than the one in the field. */
   isStale: boolean;
   activeIndex: number;
   setActiveIndex: (index: number) => void;
@@ -36,9 +40,9 @@ export interface IUseRankedSearch<T> {
 /**
  * Searches a large list without blocking the input field.
  *
- * The searchable text is lowercased once per dataset, a dataset past `EAGER_SEARCH_LIMIT` defers the query so React
- * can drop a filter a newer keystroke invalidated, and only `limit` results reach the renderer: filtering tens of
- * thousands of rows costs milliseconds, rendering them seconds.
+ * A list past {@link EAGER_SEARCH_LIMIT} filters a deferred query, so React can drop a filter that a newer keystroke
+ * made obsolete. Only `limit` results are returned, because rendering rows costs far more than filtering them. Keep
+ * `toSearchText` and `toSecondaryText` stable, since a new function rebuilds the index.
  */
 export function useRankedSearch<T>({
   items,
@@ -50,7 +54,7 @@ export function useRankedSearch<T>({
   const [query, setQueryValue] = useState<string>("");
   const [activeIndex, setActiveIndex] = useState<number>(0);
 
-  // Typing updates the field immediately; the filter runs against this at a lower priority.
+  // The field updates at once, and the filter follows at a lower priority.
   const deferredQuery: string = useDeferredValue(query);
 
   const index: Array<ISearchIndexEntry<T>> = useMemo(
@@ -58,7 +62,7 @@ export function useRankedSearch<T>({
     [items, toSearchText, toSecondaryText]
   );
 
-  // Small lists filter on the keystroke, so they never render a frame describing an older query.
+  // A small list never renders a frame of an older query.
   const searchedQuery: string = index.length > EAGER_SEARCH_LIMIT ? deferredQuery : query;
 
   const outcome: IRankedSearchOutcome<T> = useMemo(

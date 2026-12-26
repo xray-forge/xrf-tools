@@ -27,7 +27,6 @@ describe("EditorPanelSection", () => {
     );
     const heading: HTMLElement = getByRole("heading", { name: "Ambient effects" });
 
-    // The action shares the heading's line, after it.
     expect(heading.parentElement).toContainElement(getByRole("button", { name: "Play one now" }));
 
     await userEvent.click(getByRole("button", { name: "Play one now" }));

@@ -9,13 +9,15 @@ import { cn } from "#/theme";
 interface IErrorStateProps extends BaseComponentProps {
   title: string;
   description: string;
-  /** Repeats the failed request through its owner. Omit when the surface cannot retry. */
+  /** Repeats the failed request; omit it when the surface cannot retry. */
   onRetry?: () => void;
-  /** Draws in the viewport's inks, for a failure shown over a scene rather than on a panel. */
+  /** Whether to use the viewport's colours, for a failure shown over a scene rather than a panel. */
   isOnViewport?: boolean;
 }
 
-/** Announces failed content with consistent layout and an optional retry action. */
+/**
+ * Failure of a surface, announced as an alert, with an optional retry action.
+ */
 export function ErrorState({
   "data-testid": dataTestId,
   id,

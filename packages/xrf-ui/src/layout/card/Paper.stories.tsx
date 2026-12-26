@@ -30,7 +30,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Flat, with no dark-mode tint: elevations 1 to 4 take the raised shadow, everything above the overlay one. */
+/**
+ * Flat paper without the dark-mode tint: elevations 1 to 4 take the raised shadow, higher ones the overlay shadow.
+ */
 export const Elevated: TStory = {};
 
 export const Raised: TStory = {

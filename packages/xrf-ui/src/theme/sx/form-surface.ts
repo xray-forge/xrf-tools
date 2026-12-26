@@ -6,7 +6,9 @@ import { SystemStyleObject, Theme } from "#/theme/styles";
 const CONTROL_LINE_HEIGHT: number = FORM.controlHeight - CONTROL.smallInputPaddingY * 2;
 const CONTROL_RADIUS: string = `${FORM.controlRadius}px`;
 
-/** The paint a form takes where filling it is the whole point of the screen. */
+/**
+ * Styles of a form that is the main content of its screen.
+ */
 export const FORM_SURFACE_SX: SystemStyleObject<Theme> = {
   [`& .${outlinedInputClasses.root}`]: {
     borderRadius: CONTROL_RADIUS,

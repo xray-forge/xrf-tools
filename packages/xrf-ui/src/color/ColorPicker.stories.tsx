@@ -34,5 +34,7 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A saturation square over a hue bar; a drag reports at most once an interval, and once more when let go. */
+/**
+ * Saturation square over a hue bar, reporting a drag at most once per interval and once more on release.
+ */
 export const Default: TStory = {};

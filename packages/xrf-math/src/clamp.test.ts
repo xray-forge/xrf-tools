@@ -9,7 +9,7 @@ describe("clamp", () => {
     expect(clamp(15, 0, 10)).toBe(10);
   });
 
-  // An empty list's last index is below its first, and every caller that clamps into one relies on this.
+  // The last index of an empty list is below its first, and callers clamp into such lists.
   it("takes the upper bound when the bounds cross", () => {
     expect(clamp(0, 0, -1)).toBe(-1);
   });

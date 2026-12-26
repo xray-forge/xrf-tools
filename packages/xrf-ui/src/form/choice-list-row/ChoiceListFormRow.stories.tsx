@@ -83,10 +83,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Enough options for a filter, under their sections' headings, the chosen one described under the list. */
+/**
+ * Enough options for a filter, grouped under section headings, with the chosen one described below the list.
+ */
 export const Levels: TStory = {};
 
-/** Below `filterFrom` the list stands alone: a filter would be furniture. */
+/**
+ * Fewer options than `filterFrom`, so the list has no filter.
+ */
 export const Few: TStory = {
   args: { options: LEVELS.slice(0, 4) },
 };

@@ -7,10 +7,10 @@ import { IScopedSession, ISessionOpening } from "#/session/session.types";
 import { SessionId } from "#/types/xrf-session";
 
 /**
- * Owns native openings through completion and teardown, including cancelled frontend flows. Each opening is bound to
- * the scope of the tool that owns it before it opens, so the backend closes it with the tool or the window, and the
- * session is retired with that scope: a service closes its openings itself only when it lets them go while its tool
- * stays.
+ * Owner of the backend sessions a service opens, including those whose frontend flow was cancelled.
+ *
+ * Each session is bound to its tool's scope before it opens, so the backend closes it with the tool or the window. A
+ * service closes a session itself only when it ends while its tool stays open.
  */
 export class Session implements IScopedSession {
   private readonly owned: Set<SessionId> = new Set();
@@ -19,8 +19,8 @@ export class Session implements IScopedSession {
   private revision: number = 0;
 
   /**
-   * @param closeSessions - Backend command releasing the named openings, typically a generated `close` command.
-   * @param scopeService - The scope of the tool owning the openings.
+   * @param closeSessions - Backend command that closes the given sessions, typically a generated `close` command.
+   * @param scopeService - Scope of the tool that owns the sessions.
    */
   public constructor(
     private readonly closeSessions: (sessionIds: Array<SessionId>) => Promise<unknown>,
@@ -29,18 +29,19 @@ export class Session implements IScopedSession {
     scopeService.register(this);
   }
 
-  /** The tool the openings are held for, which a restore names to attach to what that tool holds. */
+  /**
+   * Tool that owns the sessions, which a restore passes to attach to what the tool holds.
+   */
   public get tool(): string {
     return this.scopeService.tool;
   }
 
   /**
-   * Takes responsibility for an opening this view did not allocate.
+   * Takes ownership of a session that `open` did not allocate.
    *
-   * Restoration reads the committed opening straight from the backend, and a settled job reports one that outlived a
-   * reload; neither passes through `open`, so neither is owned until it is adopted.
+   * A restore reads a session from the backend, and a settled job reports one that outlived a reload.
    *
-   * @param session - Identity to take over, or nothing when the backend holds none.
+   * @param session - Session to own, or nothing when the backend holds none.
    */
   public adopt(session: Maybe<ISessionOpening>): void {
     if (session?.sessionId) {
@@ -49,12 +50,14 @@ export class Session implements IScopedSession {
   }
 
   /**
-   * Allocates an identity before dispatch and releases superseded results. One that answers holding nothing supersedes
-   * none: what was held before it stays.
+   * Opens a session under a new id and closes the sessions it replaces.
    *
-   * @param command - Command taking the new identity first, or an adapter for a request object.
+   * A command that returns a null session id replaces nothing. A session closed while it opens is released once its
+   * command resolves.
+   *
+   * @param command - Command that takes the new id first, or an adapter for a request object.
    * @param args - Remaining command arguments.
-   * @returns The command result; the caller's flow controls whether it reaches the view.
+   * @returns The command's result; the caller decides whether to show it.
    */
   public async open<T extends ISessionOpening, Args extends Array<unknown>>(
     command: (sessionId: SessionId, ...args: Args) => Promise<T>,
@@ -72,7 +75,7 @@ export class Session implements IScopedSession {
       await this.scopeService.bind(sessionId);
       response = await command(sessionId, ...args);
     } catch (error) {
-      // Only the open is guarded here, so reaching this means the backend committed nothing there is to release.
+      // Only the bind and the open are guarded here, so the backend holds nothing to release.
       this.owned.delete(sessionId);
 
       throw error;
@@ -87,8 +90,8 @@ export class Session implements IScopedSession {
     }
 
     if (revision === this.revision) {
-      // The backend holds every opening apart, so the ones this publication replaces are closed rather than forgotten;
-      // unfinished calls retain their own identities, and one that fails to close is retried by the next close.
+      // The backend keeps every session, so the replaced ones are closed here. Those still opening are kept, and one
+      // that fails to close is retried by the next close.
       const replaced: Array<SessionId> = [...this.owned].filter((id) => id !== sessionId && !this.pending.has(id));
 
       if (replaced.length > 0) {
@@ -100,17 +103,17 @@ export class Session implements IScopedSession {
       return response;
     }
 
-    // A close finished before this publication reached us, so releasing it falls to this call; it stays owned, and so
-    // retryable, only where the release fails.
+    // A close or a newer open came first, so this call releases the session. It stays owned, for a retry, only when
+    // that fails.
     await this.closeOwned([sessionId]);
 
     return response;
   }
 
   /**
-   * Releases every owned opening, allocated or adopted. Failed releases remain retryable.
+   * Closes every owned session, opened or adopted; the next call retries those that fail.
    *
-   * @returns Resolves once the backend has dropped them.
+   * @returns Resolves once the backend has closed them.
    */
   public async close(): Promise<void> {
     this.revision += 1;
@@ -125,8 +128,10 @@ export class Session implements IScopedSession {
   }
 
   /**
-   * Releases openings, owned no longer while the release is under way so another close does not send them again, and
-   * owned again where it fails, so the next close retries them.
+   * Closes sessions on the backend.
+   *
+   * They are not owned meanwhile, so another close does not send them again. If it fails they are owned again, for a
+   * retry.
    */
   private async closeOwned(ids: Array<SessionId>): Promise<void> {
     for (const id of ids) {
@@ -145,8 +150,9 @@ export class Session implements IScopedSession {
   }
 
   /**
-   * Forgets every opening as the scope's release closes them on the backend, so nothing is sent for each; a publication
-   * landing later closes itself, as after any close.
+   * Forgets every owned session, since the scope's release closes them on the backend.
+   *
+   * A session whose open resolves later is closed then, as after `close`.
    */
   public retire(): void {
     this.revision += 1;
@@ -154,10 +160,9 @@ export class Session implements IScopedSession {
   }
 
   /**
-   * Starts the release that a teardown cannot wait for.
+   * Starts closing every owned session without waiting, for a synchronous teardown.
    *
-   * Deactivation is synchronous, so a failure is reported here rather than propagated: there is no longer a surface to
-   * report it to, and anything still owned is released again by the next close.
+   * A failure is logged, and the next `close` retries it. Outside the desktop shell it does nothing.
    */
   public release(): void {
     if (!isTauri()) {

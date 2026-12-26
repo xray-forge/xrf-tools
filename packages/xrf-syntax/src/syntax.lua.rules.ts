@@ -9,10 +9,10 @@ const LUA_BUILTINS: string =
   "getmetatable|tonumber|tostring|type|unpack|string|table|math|io|os|coroutine";
 
 /**
- * Lua, covering both `.script` game scripts and the `.s` shader scripts, which are Lua as well.
+ * Rules of Lua, for `.script` game scripts and `.s` shader scripts.
  */
 export const LUA_RULES: Array<ISyntaxRule> = [
-  // Long forms first: `--[[` also matches the line comment pattern, and would end at the first newline.
+  // Long forms come first, since `--[[` also matches the line comment, which would end at the first newline.
   { token: ESyntaxToken.COMMENT, pattern: "--\\[\\[[\\s\\S]*?\\]\\]|--\\[=\\[[\\s\\S]*?\\]=\\]|--[^\\n]*" },
   {
     token: ESyntaxToken.STRING,

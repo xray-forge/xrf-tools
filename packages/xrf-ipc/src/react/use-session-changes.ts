@@ -4,8 +4,9 @@ import { useEffect } from "react";
 import { SessionChangesService } from "#/session/session-changes.service";
 
 /**
- * Subscribes the window to committed changes for as long as the shell stands; the subscription is never closed, as
- * the backend drops it with the page.
+ * Subscribes the window to committed changes.
+ *
+ * The subscription is never closed, since the backend drops it with the page.
  */
 export function useSessionChanges(): void {
   const changes: SessionChangesService = useInjection(SessionChangesService);

@@ -5,17 +5,17 @@ import { swallowCancellation } from "#/cancellation";
 import { TCancellablePromise } from "#/types";
 
 /**
- * The run each flow decorated method currently has in flight, per instance.
+ * Run in flight on each lane, per instance.
  */
 const RUNNING: WeakMap<object, Map<PropertyKey, TCancellablePromise<any>>> = new WeakMap();
 
 /**
- * Replaces the running flow on a lane.
+ * Starts a flow on a lane, cancelling the one already running there.
  *
  * @param instance - Instance owning the lane.
  * @param slot - Lane shared by the participating methods.
- * @param start - Starts work only after the previous flow is cancelled.
- * @returns The replacement flow's result, with cancellation settled quietly.
+ * @param start - Starts the work, called after the previous flow is cancelled.
+ * @returns The new flow's result, or undefined when it is cancelled.
  */
 export function runLatestFlow<T>(
   instance: object,
@@ -28,12 +28,12 @@ export function runLatestFlow<T>(
 }
 
 /**
- * Joins an occupied lane or starts work when it is free.
+ * Joins the flow running on a lane, or starts one when the lane is free.
  *
  * @param instance - Instance owning the lane.
  * @param slot - Lane shared by the participating methods.
- * @param start - Starts work only when the lane is free.
- * @returns The running or newly started flow's result, with cancellation settled quietly.
+ * @param start - Starts the work, called only when the lane is free.
+ * @returns The running or new flow's result, or undefined when it is cancelled.
  */
 export function runLeadingFlow<T>(
   instance: object,
@@ -50,10 +50,10 @@ export function runLeadingFlow<T>(
 }
 
 /**
- * Cancels whatever a flow decorated method left running on one instance.
+ * Cancels the flow running on one lane of an instance.
  *
  * @param instance - Instance owning the run.
- * @param lane - Member the lane is named after: the field the run publishes to, or the method that owns it.
+ * @param lane - Member that names the lane: the field the run publishes to, or the decorated method.
  */
 export function cancelFlow<T extends object>(instance: T, lane: keyof T): void {
   Logger.info("Cancel flow:", lane);
@@ -61,9 +61,9 @@ export function cancelFlow<T extends object>(instance: T, lane: keyof T): void {
 }
 
 /**
- * Cancels every flow left running on one instance.
+ * Cancels every flow running on an instance.
  *
- * @param instance - Instance whose runs should be abandoned.
+ * @param instance - Instance whose runs are cancelled.
  */
 export function cancelFlows(instance: object): void {
   const slots = RUNNING.get(instance);
@@ -81,12 +81,12 @@ export function cancelFlows(instance: object): void {
 }
 
 /**
- * Tracks a lane until its flow settles, preserving its result for the caller.
+ * Tracks a flow on its lane until it settles.
  *
  * @param instance - Instance owning the flow.
  * @param lane - Lane shared by the participating methods.
- * @param promise - Flow to track until completion or cancellation.
- * @returns The flow's result, with cancellation settled quietly.
+ * @param promise - Flow to track.
+ * @returns The flow's result, or undefined when it is cancelled.
  */
 function trackFlow<T>(instance: object, lane: PropertyKey, promise: TCancellablePromise<T>): Promise<T | void> {
   const slots: Map<PropertyKey, TCancellablePromise<any>> = RUNNING.get(instance) ?? new Map();
@@ -115,10 +115,10 @@ function trackFlow<T>(instance: object, lane: PropertyKey, promise: TCancellable
 }
 
 /**
- * Cancels one lane without the caller having to name it as a member.
+ * Cancels and forgets the flow running on a lane, if any.
  *
  * @param instance - Instance owning the run.
- * @param lane - Lane to abandon.
+ * @param lane - Lane to cancel.
  */
 function cancelLane(instance: object, lane: PropertyKey): void {
   const running: Nullable<TCancellablePromise<any>> = RUNNING.get(instance)?.get(lane) ?? null;

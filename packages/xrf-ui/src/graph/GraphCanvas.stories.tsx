@@ -52,10 +52,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A conversation laid out top to bottom by `layoutGraphNodes`, in the scheme the toolbar picks. */
+/**
+ * Conversation laid out top to bottom by `layoutGraphNodes`, in the toolbar's scheme.
+ */
 export const Dialog: TStory = {};
 
-/** A read-only surface still draws its handles, and refuses new links. */
+/**
+ * Read-only canvas, which draws its handles but refuses new links.
+ */
 export const ReadOnly: TStory = {
   args: { isConnectable: false },
 };

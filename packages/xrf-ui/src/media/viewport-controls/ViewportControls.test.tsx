@@ -12,8 +12,6 @@ describe("ViewportControls", () => {
       <ViewportControls onZoomIn={jest.fn()} onZoomOut={jest.fn()} onReset={onReset} />
     );
 
-    // The pair this replaced was `Actual size` and `Fit to view`, one of which was a camera control and the other a
-    // magnification, drawn identically beside each other.
     expect(queryByLabelText("Fit to view")).not.toBeInTheDocument();
     expect(getByLabelText("Reset view")).toBeInTheDocument();
   });
@@ -23,8 +21,7 @@ describe("ViewportControls", () => {
       <ViewportControls onZoomIn={jest.fn()} onZoomOut={jest.fn()} onReset={jest.fn()} />
     );
 
-    // A share of the distance to what a camera orbits cannot see an orbit or a pan, so a scene reports no number at
-    // all rather than one that reads unchanged from a view nobody would recognise.
+    // A scene has no meaningful scale, so it shows no number.
     expect(queryByLabelText("Actual size")).not.toBeInTheDocument();
     expect(getByLabelText("Zoom in")).toBeInTheDocument();
     expect(getByLabelText("Zoom out")).toBeInTheDocument();

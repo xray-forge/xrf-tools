@@ -22,15 +22,21 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A decorative icon, the heading the dialog is labelled by, and a named close action. */
+/**
+ * Decorative icon, the heading that labels the dialog, and a named close action.
+ */
 export const Default: TStory = {};
 
-/** Dismissal already offered by the dialog's actions, so the heading carries none. */
+/**
+ * No close action, since the dialog's own actions already dismiss it.
+ */
 export const WithoutClose: TStory = {
   args: { icon: undefined, onClose: undefined },
 };
 
-/** A long title wraps anywhere rather than pushing the close action out. */
+/**
+ * Long title that wraps instead of pushing the close action out.
+ */
 export const LongTitle: TStory = {
   args: { title: "Replace textures\\act\\act_stalker_bandit_bump#.dds in resources.db1" },
 };

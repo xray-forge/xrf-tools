@@ -13,7 +13,7 @@ interface IChoiceListFormRowItemProps<T extends string> {
 }
 
 /**
- * One option of a choice list, its description as its tooltip.
+ * Option of a choice list, with its description as the tooltip.
  */
 export function ChoiceListFormRowItem<T extends string>({
   option,

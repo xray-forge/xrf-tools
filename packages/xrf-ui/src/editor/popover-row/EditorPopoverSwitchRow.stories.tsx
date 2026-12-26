@@ -33,10 +33,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** One of a show menu's switches: the box before its name, the name taking the row. */
+/**
+ * Switch of a visibility menu, with the checkbox before its name.
+ */
 export const Checked: TStory = {};
 
-/** A switch that only matters while the one before it is on, set in under it. */
+/**
+ * Indented switch that only matters while the one before it is on.
+ */
 export const Nested: TStory = {
   args: { label: "Minor lines", isNested: true },
 };

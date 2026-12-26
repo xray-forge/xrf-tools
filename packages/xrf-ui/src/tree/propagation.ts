@@ -5,13 +5,12 @@ export function stopPropagation(event: SyntheticEvent<HTMLElement>): void {
 }
 
 /**
- * Wraps an action so the click that runs it goes no further.
+ * Wraps an action so its click does not reach the elements around it.
  *
- * For a control sitting inside something clickable of its own, where letting the event through would run both: a
- * button inside a row that is itself a button, for instance.
+ * Use it for a control inside something clickable, such as a button inside a clickable row.
  *
- * @param action - What the control does.
- * @returns A handler that stops the event and then runs the action.
+ * @param action - Action of the control.
+ * @returns Handler that stops the event and then runs the action.
  */
 export function withStoppedPropagation(action: () => void): (event: MouseEvent<HTMLElement>) => void {
   return (event: MouseEvent<HTMLElement>) => {

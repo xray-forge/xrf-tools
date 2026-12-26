@@ -1,27 +1,33 @@
 import { ILogRecord } from "#/log-forwarder/log-forwarder.types";
 
-/** How much the queue keeps waiting before it drops its oldest records. */
+/**
+ * Limits on the waiting records, past which the oldest are dropped.
+ */
 export interface ILogQueueBound {
-  /** The most records. */
+  /** Most records. */
   records: number;
-  /** The most bytes of their text, two a UTF-16 unit. */
+  /** Most bytes of their text, at two per UTF-16 unit. */
   bytes: number;
 }
 
-/** A record waiting in the queue, numbered in the order it was written. */
+/**
+ * Record in the queue, numbered in the order it was written.
+ */
 export interface IQueuedLogRecord {
   sequence: number;
   record: ILogRecord;
 }
 
-/** Records taken from the queue to be sent together. */
+/**
+ * Records taken from the queue to be sent together.
+ */
 export interface ILogBatch {
-  /** Oldest first, opening with a warning when records were dropped since the last batch. */
+  /** Records, oldest first, after a warning when any were dropped since the last batch. */
   records: Array<ILogRecord>;
-  /** The number of the oldest queued record not sent before it: the first it carries, or the next after its warning. */
+  /** Number of the first queued record it carries, or of the next one when it carries only the warning. */
   firstSequence: number;
-  /** How many of the queue's records it carries, its warning apart. */
+  /** Number of queued records it carries, without the warning. */
   queued: number;
-  /** How many records are lost should its send fail: those it carries and those its warning counts. */
+  /** Number of records lost if its send fails: those it carries and those its warning counts. */
   lostOnFailure: number;
 }

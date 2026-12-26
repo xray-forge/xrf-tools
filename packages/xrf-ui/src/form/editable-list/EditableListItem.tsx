@@ -13,7 +13,7 @@ interface IEditableListItemProps extends BaseComponentProps {
 }
 
 /**
- * Editable fields with a remove action.
+ * Row of editable fields with a remove action.
  */
 export function EditableListItem({
   "data-testid": dataTestId,

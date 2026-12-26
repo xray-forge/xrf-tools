@@ -23,7 +23,9 @@ type TStory = StoryObj<typeof meta>;
 
 export const Windowed: TStory = {};
 
-/** Maximize turns to restore while the window fills the screen. */
+/**
+ * Maximized window, where maximize becomes restore.
+ */
 export const Maximized: TStory = {
   args: { isMaximized: true },
 };

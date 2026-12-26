@@ -8,7 +8,7 @@ import { renderWithTheme } from "#/testing/render";
 import { EditorPopoverAction } from "./EditorPopoverAction";
 
 describe("EditorPopoverAction", () => {
-  // Taller than the window allows, MUI moved a popover up over its trigger; capped, it scrolls under it instead.
+  // Without a height limit MUI moves a tall popover over its trigger.
   it("holds the popover to the room under its trigger, so a tall one scrolls rather than moves", async () => {
     const { getByRole, findByRole } = renderWithTheme(
       <EditorPopoverAction label={"Look"} description={"The look"} icon={<TuneIcon />}>
@@ -22,7 +22,7 @@ describe("EditorPopoverAction", () => {
 
     await userEvent.click(getByRole("button", { name: "Look" }));
 
-    // The window's height, less the trigger's bottom and the margin MUI keeps from the window's edge.
+    // Window height less the trigger's bottom and the window margin.
     expect(await findByRole("dialog", { name: "Look" })).toHaveStyle({
       maxHeight: `${window.innerHeight - 64 - 16}px`,
     });
@@ -77,8 +77,7 @@ describe("EditorPopoverAction", () => {
     expect(button).toHaveAccessibleDescription("Adjust the preview");
     expect(button).toHaveAttribute("aria-expanded", "false");
 
-    // The machine-readable half of the corner mark this action draws: both say a trigger opens something rather
-    // than acting, and the mark itself is a pseudo-element, which jsdom cannot compute.
+    // The corner mark is a pseudo-element, which jsdom cannot compute, so its ARIA counterpart is asserted.
     expect(button).toHaveAttribute("aria-haspopup", "dialog");
     expect(button).toHaveAttribute("data-cue", "popover");
 

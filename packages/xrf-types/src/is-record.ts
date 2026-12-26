@@ -1,9 +1,7 @@
 /**
- * Whether a value is a plain record read by key: an object, neither null nor an array. What a parser of stored or
- * hand-written JSON asks before reading a group's keys.
+ * Returns whether a value is an object that can be read by key, neither null nor an array.
  *
- * @param value - Any value.
- * @returns Whether it is such a record.
+ * @param value - Any value, such as parsed JSON.
  */
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

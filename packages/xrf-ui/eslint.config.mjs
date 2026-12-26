@@ -4,8 +4,9 @@ import { createEslintConfig } from "@xrf/toolchain/eslint";
 import { createReactLayers, TESTING_LIBRARY_RESTRICTED_IMPORTS } from "@xrf/toolchain/eslint-react";
 
 /**
- * The workspace rules, plus the React and Tailwind layers. MUI and Emotion are this package's to import, and raw colour
- * is its to state, so neither carries the restriction the application lints under.
+ * Workspace rules with the React and Tailwind layers.
+ *
+ * Unlike the application, this package may import MUI and Emotion and state raw colours.
  */
 export default createEslintConfig(
   import.meta.dirname,

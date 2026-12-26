@@ -23,13 +23,19 @@ interface IEditorPopoverVectorDraft {
   text: string;
 }
 
-/** What each component of a colour is called, the cover or the strength last. */
+/**
+ * Names of a colour's components; the last is its opacity or strength.
+ */
 const COLOR_COMPONENTS: ReadonlyArray<string> = ["red", "green", "blue", "alpha"];
 
-/** The draft index the intensity is typed under, past every component's. */
+/**
+ * Draft index of the intensity field, outside the components' indexes.
+ */
 const INTENSITY_DRAFT: number = -1;
 
-/** What each component of any other vector is called. */
+/**
+ * Names of the components of any other vector.
+ */
 const VECTOR_COMPONENTS: ReadonlyArray<string> = ["x", "y", "z", "w"];
 
 function toSwatch(value: ReadonlyArray<number>): string {
@@ -40,25 +46,26 @@ function toSwatch(value: ReadonlyArray<number>): string {
 
 export interface IEditorPopoverVectorRowProps extends BaseComponentProps {
   label: string;
-  /** What it holds, read on hovering the label and by a screen reader, such as the config key it is written under. */
+  /** Description of the value, such as its config key, shown in the label's tooltip and read by a screen reader. */
   description?: string;
   /** Two to four components. */
   value: ReadonlyArray<number>;
   /**
-   * Whether it is a colour: shown by a swatch of its first three components, clamped, which opens a picker of them, and
-   * typed with an intensity that scales them past one.
+   * Whether the value is a colour, which adds a clamped swatch that opens a picker, and an intensity field that can
+   * scale the first three components past one.
    */
   isColor?: boolean;
-  /** Sets the value back, from a button by the label; omit it while there is nothing to set back. */
+  /** Resets the value, from a button by the label; omit it while the value is the default. */
   onReset?: () => void;
-  /** What the reset sets it back to, its tooltip. */
+  /** Tooltip of the reset button, naming the value it restores. */
   resetLabel?: string;
   onChange: (value: Array<number>) => void;
 }
 
 /**
- * A few numbers in a stacked row of a toolbar popover or panel, each typed as it is held, unclamped. The owner is told
- * once a typed one is let go, and on every move of a colour's picker.
+ * Stacked row of a toolbar popover or a panel with a vector's components, typed without clamping.
+ *
+ * `onChange` is called when a changed field loses focus or takes Enter, and on every move of the colour picker.
  */
 export function EditorPopoverVectorRow({
   "data-testid": dataTestId = "editor-popover-vector-row",
@@ -72,14 +79,14 @@ export function EditorPopoverVectorRow({
   resetLabel,
   onChange,
 }: IEditorPopoverVectorRowProps): ReactElement {
-  // Only the component being typed in is a draft, so a value the owner moves meanwhile moves every other.
+  // Only the focused field is a draft, so the others keep following the owner's value.
   const [draft, setDraft] = useState<Nullable<IEditorPopoverVectorDraft>>(null);
   const [isPicking, togglePicking] = useOpenColorField(useId());
   const names: ReadonlyArray<string> = isColor ? COLOR_COMPONENTS : VECTOR_COMPONENTS;
   const channels: TColorChannels = useMemo(() => [value[0] ?? 0, value[1] ?? 0, value[2] ?? 0], [value]);
   const intensity: number = toColorIntensity(channels);
 
-  // A colour's first three components, set whole; any after them kept.
+  // Replaces the first three components and keeps the rest.
   const onChangeChannels = useCallback(
     (next: TColorChannels) => onChange(value.map((it: number, at: number) => (at < 3 ? next[at] : it))),
     [value, onChange]

@@ -7,7 +7,9 @@ import { mergeConfig, runnerImport } from "vite";
 
 import type * as PreviewHead from "./preview-head";
 
-/** Loaded through Vite's runner, as the application loads its own first-paint stylesheet: it reads the kit's TypeScript. */
+/**
+ * Preview head module, loaded through Vite's runner because it imports the kit's TypeScript.
+ */
 const PREVIEW_HEAD_ENTRY: string = path.resolve(import.meta.dirname, "preview-head.ts");
 
 let previewHead: Promise<string> | null = null;
@@ -24,11 +26,11 @@ const config: StorybookConfig = {
   addons: ["@storybook/addon-a11y"],
   core: {
     disableTelemetry: true,
-    // Also silences the notification that links the release-notes page; nothing else in the menus does.
+    // Also silences the release-notes notification, which nothing else in the menus does.
     disableWhatsNewNotifications: true,
   },
   features: {
-    // The sidebar's "Get started" checklist, and the guide page that holds the same checklist in the settings menu.
+    // Hides the sidebar's "Get started" checklist and its guide page in the settings menu.
     sidebarOnboardingChecklist: false,
     menuOnboardingChecklist: false,
   },

@@ -31,10 +31,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** On the overlay level rather than MUI's dark grey, after a 400 ms delay when not held open. */
+/**
+ * Tooltip held open, on the overlay level rather than MUI's dark grey.
+ */
 export const Open: TStory = {};
 
-/** Hover the button: the theme's enter delay applies. */
+/**
+ * Tooltip shown on hover, after the theme's delay of 400 ms.
+ */
 export const OnHover: TStory = {
   args: { open: undefined },
 };

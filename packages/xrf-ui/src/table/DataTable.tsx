@@ -12,14 +12,14 @@ export interface IDataTableProps<T extends GridValidRowModel> extends BaseCompon
   rows: Array<T>;
   columns: Array<GridColDef<T>>;
   getRowId: (row: T) => GridRowId;
-  /** Everything about a row a filter should match, flattened into one string. Omit for no filter. */
+  /** Returns all searchable text of a row as one string; omit it for a table without a filter. */
   getSearchText?: (row: T) => string;
   emptyLabel: string;
-  /** Noun the row count is phrased with, singularised by the caller. */
+  /** Singular noun for the row count, `row` by default. */
   countNoun?: string;
   searchPlaceholder?: string;
   searchLabel?: string;
-  /** Column visibility the caller wants off by default; the columns panel still offers them. */
+  /** Fields of the columns hidden by default; the columns panel still offers them. */
   hiddenColumns?: Array<string>;
   selectedRowId?: Nullable<GridRowId>;
   onRowSelect?: (row: T) => void;

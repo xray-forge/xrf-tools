@@ -36,10 +36,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Clear the field or type a lone `-`: the text is held and marked until it is a number again. */
+/**
+ * Field that keeps incomplete text, such as an empty one or a lone `-`, and marks it as an error.
+ */
 export const Field: TStory = {};
 
-/** A value set from outside, rounded to a tenth as a level map's distances are. */
+/**
+ * Field that rounds a value set from outside to a tenth, as for a level map's distances.
+ */
 export const Rounded: TStory = {
   args: { value: 12.3456, format: toTenths },
 };

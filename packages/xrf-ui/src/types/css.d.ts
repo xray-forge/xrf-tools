@@ -1,2 +1,2 @@
-// A stylesheet is imported for its side effect; the bundler, not TypeScript, reads it.
+// Stylesheets are imported for their side effects and read by the bundler.
 declare module "*.css" {}

@@ -11,20 +11,22 @@ import { useForkRef } from "#/react/fork-ref";
 
 export interface IEditorFilterInputProps extends BaseComponentProps {
   ariaLabel: string;
-  /** Lets an owner reach the input it does not render, to hand it the caret. */
+  /** Ref to the input, for an owner that focuses it. */
   inputRef?: RefObject<Nullable<HTMLInputElement>>;
   query: string;
   placeholder: string;
-  /** Chord that reaches this field, shown while it is empty. Omitted where no chord does. */
+  /** Keyboard shortcut that focuses the field, shown while it is empty. */
   chord?: string;
-  /** Clears owner-specific search state; defaults to requesting an empty query. */
+  /** Clears the owner's search state; by default the query is set empty. */
   onClear?: () => void;
-  /** Lets the input drive a result list without handling keys from the clear button. */
+  /** Receives keys pressed in the input, not on the clear button, to drive a result list. */
   onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
   onQueryChange: (query: string) => void;
 }
 
-/** A controlled editor filter that returns focus to its input after clearing. */
+/**
+ * Controlled filter field that returns focus to its input after clearing.
+ */
 export function EditorFilterInput({
   "data-testid": dataTestId = "editor-filter-input",
   id,
@@ -69,7 +71,7 @@ export function EditorFilterInput({
               <SearchIcon fontSize={"small"} />
             </InputAdornment>
           ),
-          // The hint stands where the clear button will be, so neither moves the field's width.
+          // The shortcut and the clear button share one place, so neither changes the field's width.
           endAdornment: query ? (
             <InputAdornment position={"end"}>
               <Tooltip title={"Clear filter"}>

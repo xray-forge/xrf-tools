@@ -103,7 +103,7 @@ describe("EditorSearchableNavList", () => {
 
     expect(view.getByText("Showing 2 of 3 matches")).toBeInTheDocument();
     expect(view.getByRole("button", { name: "Extra filter" })).toBeInTheDocument();
-    // The heading counts what the menu lists, not what the limit lets through.
+    // The heading counts every item, not the limited results.
     expect(view.getByRole("heading", { name: "Files (3)" })).toBeInTheDocument();
 
     fireEvent.change(input, { target: { value: "missing" } });

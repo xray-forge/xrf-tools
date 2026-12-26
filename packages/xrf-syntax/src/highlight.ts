@@ -6,10 +6,10 @@ import { ESyntaxLanguage, ESyntaxToken, ISyntaxRule, ISyntaxSpan } from "#/synta
 const SCANNERS: Map<ESyntaxLanguage, Nullable<RegExp>> = new Map();
 
 /**
- * Combine a language's rules into one expression, so the whole file is scanned in a single pass.
+ * Combines the rules of a language into one expression, so a file is scanned in one pass.
  *
  * @param rules - Ordered rules of one language.
- * @returns One expression whose capture group N corresponds to rule N, or null when there are none.
+ * @returns The expression, whose capture group N + 1 is rule N, or null when there are no rules.
  */
 function buildScanner(rules: Array<ISyntaxRule>): Nullable<RegExp> {
   if (!rules.length) {
@@ -20,10 +20,10 @@ function buildScanner(rules: Array<ISyntaxRule>): Nullable<RegExp> {
 }
 
 /**
- * The scanner for a language, built once and kept.
+ * Returns the scanner of a language, built on first use and cached.
  *
- * @param language - Language to scan with.
- * @returns Its expression, or null when the language has no rules.
+ * @param language - Language to scan.
+ * @returns The expression, or null when the language has no rules.
  */
 function getScanner(language: ESyntaxLanguage): Nullable<RegExp> {
   if (!SCANNERS.has(language)) {
@@ -34,14 +34,14 @@ function getScanner(language: ESyntaxLanguage): Nullable<RegExp> {
 }
 
 /**
- * Split source text into coloured runs.
+ * Splits source text into coloured spans.
  *
- * Order in the rule table is precedence: at any position the first rule that matches wins, which is why
- * comments and strings are declared before the operators and keywords they can contain.
+ * The first rule that matches at a position wins, so comments and strings come before the operators and keywords they
+ * can contain.
  *
- * @param content - File contents to colour.
+ * @param content - Text to colour.
  * @param language - Grammar to colour it with.
- * @returns Spans covering the input exactly, so joining their text reproduces `content`.
+ * @returns The spans in order; their joined text equals `content`.
  */
 export function highlightSyntax(content: string, language: ESyntaxLanguage): Array<ISyntaxSpan> {
   const scanner: Nullable<RegExp> = getScanner(language);
@@ -63,7 +63,7 @@ export function highlightSyntax(content: string, language: ESyntaxLanguage): Arr
   scanner.lastIndex = 0;
 
   while ((match = scanner.exec(content)) !== null) {
-    // A rule that can match nothing would otherwise spin on one position forever.
+    // An empty match would keep the scan at one position forever.
     if (!match[0]) {
       scanner.lastIndex += 1;
 
@@ -86,10 +86,10 @@ export function highlightSyntax(content: string, language: ESyntaxLanguage): Arr
 }
 
 /**
- * Work out which rule produced a match from the capture group that filled.
+ * Finds the rule that produced a match, by the capture group that filled.
  *
- * @param match - A match from a combined scanner.
- * @returns Index of the matching rule, falling back to the first when a group cannot be identified.
+ * @param match - Match of a combined scanner.
+ * @returns The index of the rule, or zero when no group filled.
  */
 function getMatchedRule(match: RegExpExecArray): number {
   for (let group = 1; group < match.length; group += 1) {

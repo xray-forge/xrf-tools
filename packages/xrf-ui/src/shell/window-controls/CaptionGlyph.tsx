@@ -5,10 +5,9 @@ interface ICaptionGlyphProps {
 }
 
 /**
- * Windows draws its caption glyphs on a 10x10 box with a hairline stroke, so these do too.
+ * Caption glyph drawn as Windows does, in a 10x10 box with a hairline stroke.
  *
- * Drawn rather than taken from an icon set: the icon fonts round their corners and thicken their
- * strokes, which reads as an application's own button instead of the window's.
+ * Icon sets round the corners and thicken the strokes, which looks unlike a window's own button.
  */
 export function CaptionGlyph({ children }: ICaptionGlyphProps): ReactElement {
   return (

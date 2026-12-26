@@ -18,15 +18,21 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A frame readout, where the level viewer keeps its timings. */
+/**
+ * Frame timings, in the level viewer's corner for them.
+ */
 export const TopLeft: TStory = {};
 
-/** The camera's coordinates, where the level viewer keeps them. */
+/**
+ * Camera coordinates, in the level viewer's corner for them.
+ */
 export const BottomRight: TStory = {
   args: { corner: "bottom-right", children: "x 112.4  y 3.1  z -48.0" },
 };
 
-/** Several lines, as a picked object's readout runs. */
+/**
+ * Readout of several lines, as for a picked object.
+ */
 export const Lines: TStory = {
   args: {
     corner: "bottom-left",

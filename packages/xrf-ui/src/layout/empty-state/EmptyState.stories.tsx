@@ -23,7 +23,9 @@ type TStory = StoryObj<typeof meta>;
 
 export const Default: TStory = {};
 
-/** A dead end the surface can undo offers the way out under the description. */
+/**
+ * Empty state with an action under the description that resolves it.
+ */
 export const WithAction: TStory = {
   args: {
     title: "Nothing matches",
@@ -37,7 +39,9 @@ export const WithAction: TStory = {
   },
 };
 
-/** In a viewport's inks, over its backdrop. */
+/**
+ * Empty state in a viewport's colours, over its backdrop.
+ */
 export const OnViewport: TStory = {
   decorators: [withViewportPane],
   args: {

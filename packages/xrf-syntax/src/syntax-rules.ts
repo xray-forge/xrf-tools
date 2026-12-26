@@ -15,7 +15,7 @@ const SYNTAX_RULES: Record<ESyntaxLanguage, Array<ISyntaxRule>> = {
 };
 
 /**
- * Whether a grammar answers the same for a line read alone as for that line inside its file.
+ * Whether each language colours a line the same alone as inside its file.
  */
 const LINE_LOCAL_SYNTAX: Readonly<Record<ESyntaxLanguage, boolean>> = {
   [ESyntaxLanguage.PLAIN]: true,
@@ -27,20 +27,19 @@ const LINE_LOCAL_SYNTAX: Readonly<Record<ESyntaxLanguage, boolean>> = {
 };
 
 /**
- * Rules colouring one language, in the order they take precedence at a given position.
+ * Returns the rules of a language, in order of precedence.
  *
- * @param language - Language to describe.
- * @returns Its ordered rules, empty for a language with nothing to colour.
+ * @param language - Language to colour.
+ * @returns The rules, empty for plain text.
  */
 export function getSyntaxRules(language: ESyntaxLanguage): Array<ISyntaxRule> {
   return SYNTAX_RULES[language] ?? [];
 }
 
 /**
- * Whether one language can be coloured a line at a time.
+ * Returns whether a language can be coloured line by line, since none of its rules crosses a newline.
  *
- * @param language - Language to describe.
- * @returns True when no rule of that language can match across a newline.
+ * @param language - Language to check.
  */
 export function isLineLocalSyntax(language: ESyntaxLanguage): boolean {
   return LINE_LOCAL_SYNTAX[language] ?? false;

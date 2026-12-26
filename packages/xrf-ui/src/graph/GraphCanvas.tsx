@@ -24,8 +24,7 @@ import "@xyflow/react/dist/style.css";
 
 const PRO_OPTIONS: ProOptions = { hideAttribution: true };
 
-// Middle button only. Left drag draws a selection box, and right stays free for a context menu,
-// which is how every node editor in this domain expects to be driven.
+// Middle button only: a left drag draws a selection box, and the right button stays free for a context menu.
 const PAN_MOUSE_BUTTONS: Array<number> = [1];
 
 interface IGraphCanvasProps extends BaseComponentProps {
@@ -33,25 +32,23 @@ interface IGraphCanvasProps extends BaseComponentProps {
   edges: Array<TGraphEdge>;
   nodeTypes?: NodeTypes;
   edgeTypes?: EdgeTypes;
-  /** Whether handles accept new links. A read-only surface still draws them, and refuses. */
+  /** Whether handles accept new links; a read-only canvas still draws them. */
   isConnectable?: boolean;
-  /** Frames the graph on first render. Off for a surface restoring a saved viewport. */
+  /** Whether the first render frames the graph; turn it off when restoring a saved viewport. */
   isFitToView?: boolean;
-  /** Overlays inside the viewport, such as a minimap or a legend panel. */
+  /** Overlays inside the viewport, such as a minimap or a legend. */
   children?: ReactNode;
   onNodesChange?: OnNodesChange;
   onEdgesChange?: OnEdgesChange;
   onConnect?: OnConnect;
-  /** What is selected now, reported rather than controlled. */
+  /** Reports the selection, which the canvas itself owns. */
   onSelectionChange?: OnSelectionChangeFunc;
 }
 
 /**
- * The node canvas every graph surface draws on.
+ * Node canvas shared by every graph surface.
  *
- * The wrapper carries `minWidth`/`minHeight` of zero because a flex item defaults to `min-width:
- * auto` and refuses to shrink below its content, which leaves the canvas drawing under whatever sits
- * beside it.
+ * The wrapper sets a zero minimum size so that, as a flex item, it can shrink below its content.
  */
 export function GraphCanvas({
   "data-testid": dataTestId = "graph-canvas",

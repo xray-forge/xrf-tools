@@ -29,14 +29,12 @@ describe("ChoiceListFormRow", () => {
     expect(getAllByRole("option")[0].getAttribute("aria-selected")).toBe("true");
   });
 
-  // A toggle group overflows its row past about half a dozen; the whole point of this control is the ones past the
-  // edge stay reachable.
+  // A toggle group overflows its row past about six options, which this list must keep reachable.
   it("offers a filter once there are more options than a row can show", () => {
     expect(renderRow(3).queryByLabelText("Filter level")).toBeNull();
     expect(renderRow(30).queryByLabelText("Filter level")).not.toBeNull();
   });
 
-  // The hint says how the filter matches, whatever the list holds.
   it("hints that the filter matches the options' names", () => {
     expect(renderRow(30).getByLabelText("Filter level")).toHaveAttribute("placeholder", "Filter by name");
   });
@@ -50,7 +48,6 @@ describe("ChoiceListFormRow", () => {
     expect(getAllByRole("option")).toHaveLength(11);
   });
 
-  // An empty list under a filter reads as a broken one.
   it("says so when a filter matches nothing", async () => {
     const { getByLabelText, queryAllByRole, getByText } = renderRow(30);
 

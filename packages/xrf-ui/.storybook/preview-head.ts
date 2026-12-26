@@ -1,16 +1,19 @@
 import { COLOR_SCHEME_ATTRIBUTE } from "#/theme";
 
-// The module itself rather than its family's index, which also carries `ThemeRoot` and the stylesheets it imports:
-// this runs in Node, ahead of the preview's bundle.
+// Imports the module directly, because the family's index also loads `ThemeRoot` and its stylesheets, and this runs in
+// Node.
 import { getPreloadThemeCss } from "../src/theme/root/preload";
 import { COLOR_SCHEME_STORAGE_KEY } from "./color-scheme-storage";
 
-/** The id `preview.tsx` finds this stylesheet by, so a hot update rewrites it rather than adding a second one. */
+/**
+ * Id of the preload stylesheet, by which `preview.tsx` rewrites it on a hot update.
+ */
 export const PRELOAD_STYLE_ID: string = "xrf-storybook-preload-theme";
 
 /**
- * Sets the scheme on the document before anything paints: the toolbar's, from the `globals` the manager hands the
- * iframe, else the one MUI last stored, else dark, as `ThemeRoot` defaults to.
+ * Returns the script that sets the colour scheme on the document before the first paint.
+ *
+ * The scheme comes from the toolbar's `globals` in the URL, then from the one MUI stored, then defaults to dark.
  */
 function getSchemeScript(): string {
   return `(() => {
@@ -30,8 +33,8 @@ function getSchemeScript(): string {
 }
 
 /**
- * Storybook's own preview states (preparing a story or docs, no preview, an error) and the bare page under them are
- * white by default. Painted here with the theme's variables instead, so they follow the scheme with everything else.
+ * Styles that paint Storybook's own preview states and the bare page with the theme's variables; they are white by
+ * default.
  */
 const PREVIEW_STATE_CSS: string = `
 html,
@@ -58,8 +61,7 @@ body,
 `;
 
 /**
- * What the preview iframe's head carries ahead of any module: the scheme, the application's first-paint stylesheet,
- * and Storybook's own states painted from it.
+ * Builds the markup for the preview iframe's head: the scheme, the first-paint stylesheet and Storybook's own states.
  *
  * @returns Markup appended to Storybook's preview head.
  */

@@ -12,32 +12,38 @@ import { Tooltip } from "#/overlay";
 import { cn } from "#/theme";
 import { Typography } from "#/typography";
 
-/** What a toast's preview opens, the toast put away as it does. */
+/**
+ * Action of a click on the preview, which also hides the toast.
+ */
 export interface IFileToastOpening {
   label: string;
   onOpen: () => void;
 }
 
-/** Milliseconds a toast stays once its pointer leaves it. */
+/**
+ * Time a toast stays once neither the pointer nor the focus is on it, in milliseconds.
+ */
 const TOAST_LIFETIME: number = 6000;
 
-/** An armed delete wears the error colour, so the second click is not taken for the first. */
+/**
+ * Style of an armed delete button, so the confirming click is not mistaken for the first.
+ */
 const ARMED_DELETE_SX = { color: "error.main" } as const;
 
 export interface IFileToastProps extends BaseComponentProps {
-  /** The file just written, which shows the toast again whenever it changes; null shows none. */
+  /** Path of the file just written, or null for none; a new path shows the toast again. */
   file: Nullable<string>;
-  /** What was written, as its toast is named. */
+  /** Title of the toast, naming what was written. */
   title: string;
-  /** The file's name, its path in the name's tooltip. */
+  /** File name; its tooltip shows the path. */
   name: string;
-  /** What the file holds. */
+  /** Description of the file's content. */
   details: string;
-  /** Whether the details warn, as of a recording that dropped something. */
+  /** Whether the details are a warning, as for a recording that dropped frames. */
   isWarned?: boolean;
-  /** Drawn at the toast's start, in a 96 by 56 well. */
+  /** Preview at the toast's start, in a well of 96 by 56 pixels. */
   preview: ReactNode;
-  /** What the preview opens when clicked, for a file the application shows itself. */
+  /** Action of a click on the preview, for a file the application can show. */
   opening?: IFileToastOpening;
   onReveal: () => void;
   onCopyPath: () => void;
@@ -45,8 +51,9 @@ export interface IFileToastProps extends BaseComponentProps {
 }
 
 /**
- * A file just written, in the viewport's corner for a few seconds and while the pointer is over it. Its delete takes a
- * second click to confirm.
+ * Toast for a file just written, in the viewport's corner.
+ *
+ * It hides after a few seconds unless the pointer or focus is on it, and its delete needs a second click.
  */
 export function FileToast({
   "data-testid": dataTestId = "file-toast",
@@ -90,7 +97,7 @@ export function FileToast({
     setDeleteArmed(false);
   }, []);
 
-  // The keyboard's hover: a toast its actions are focused in stays, and a delete armed by keys disarms as focus goes.
+  // Focus counts as hover: the toast stays while an action has the focus, and losing it disarms the delete.
   const onFocus = useCallback(() => setFocused(true), []);
 
   const onBlur = useCallback((event: FocusEvent<HTMLElement>) => {
@@ -109,8 +116,8 @@ export function FileToast({
 
   const isShown: boolean = file !== null && shownFile === file;
 
-  // A toast put away under the pointer or the focus, by its own Open or Delete, hears no leave or blur; the next one
-  // starts as nothing rests on it, or it would never time out.
+  // A toast hidden by its own action gets no leave or blur event, so these states are reset for the next one, which
+  // would otherwise never time out.
   useEffect(() => {
     if (!isShown) {
       setHovered(false);

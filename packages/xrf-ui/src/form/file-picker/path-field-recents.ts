@@ -1,18 +1,20 @@
-/** One path a field was given, and when. */
+/**
+ * Path used in a field, with the time of use.
+ */
 export interface IPathRecord {
   path: string;
-  /** Milliseconds since the epoch, for saying how old the entry is. Order is carried by position, not by this. */
+  /** Time of use in milliseconds since the epoch, shown as an age; it does not define the order. */
   at: number;
 }
 
 /**
- * A field's history as the surfaces that offer it see it.
+ * History of a path field, with the actions on it.
  */
 export interface IPathFieldRecents {
-  /** The remembered paths, newest first. */
+  /** Remembered paths, newest first. */
   records: ReadonlyArray<IPathRecord>;
-  /** Takes one of them. */
+  /** Fills the field with a remembered path. */
   pick: (path: string) => void;
-  /** Drops one of them. */
+  /** Removes a path from the history. */
   forget: (path: string) => void;
 }

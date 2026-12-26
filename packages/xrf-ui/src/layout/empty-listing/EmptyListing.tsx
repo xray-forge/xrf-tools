@@ -5,12 +5,12 @@ import { cn } from "#/theme";
 import { Typography } from "#/typography";
 
 interface IEmptyListingProps extends BaseComponentProps {
-  /** What is absent, and why, in one line. */
+  /** One line saying what is absent and why. */
   label: string;
 }
 
 /**
- * Stands in for the rows a searchable listing would hold, centred in the column they would have filled.
+ * Message shown in place of a searchable listing's rows, centred in their column.
  */
 export function EmptyListing({
   "data-testid": dataTestId = "empty-listing",

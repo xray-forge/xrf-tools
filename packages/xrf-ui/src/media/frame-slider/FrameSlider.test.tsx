@@ -13,7 +13,7 @@ describe("FrameSlider", () => {
     const input: HTMLElement = getByRole("slider", { name: "Motion frame" });
 
     expect(input).toHaveAttribute("min", "0");
-    // Fifty-one frames are numbered zero to fifty, and a slider reaching 51 would offer a frame nothing baked.
+    // The 51 frames are numbered 0 to 50.
     expect(input).toHaveAttribute("max", "50");
     expect(input).toHaveValue("20");
   });

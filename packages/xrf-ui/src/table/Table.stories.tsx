@@ -55,7 +55,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The plain MUI table, for a short fixed listing; a long or sortable one is a `DataTable`. */
+/**
+ * Plain MUI table for a short fixed listing; use `DataTable` for a long or sortable one.
+ */
 export const Small: TStory = {};
 
 export const Medium: TStory = {

@@ -23,7 +23,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Small by default: the theme makes `small` every icon button's size. */
+/**
+ * Small, the theme's default size for icon buttons.
+ */
 export const Default: TStory = {};
 
 export const Primary: TStory = {

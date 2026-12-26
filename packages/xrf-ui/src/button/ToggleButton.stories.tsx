@@ -8,7 +8,9 @@ import { ToggleButton, ToggleButtonGroup } from ".";
 
 type TToggleButtonGroupProps = ComponentProps<typeof ToggleButtonGroup>;
 
-/** An array rather than a fragment: the group reads its buttons as its direct children. */
+/**
+ * Array rather than a fragment, since the group reads its buttons as direct children.
+ */
 const QUALITY_BUTTONS: ReadonlyArray<ReactElement> = [
   <ToggleButton key={"low"} value={"low"}>
     Low
@@ -57,7 +59,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** One choice of several, as `ChoiceFormRow` draws it. */
+/**
+ * One choice of several, as in `ChoiceFormRow`.
+ */
 export const Exclusive: TStory = {};
 
 export const Standard: TStory = {

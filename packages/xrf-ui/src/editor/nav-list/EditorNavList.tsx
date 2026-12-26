@@ -29,14 +29,13 @@ interface IEditorNavListProps extends BaseComponentProps {
   header?: ReactNode;
   sections?: Array<IEditorNavListItem>;
   actions?: Array<IEditorNavListItem>;
-  /** Pinned directly above the actions, for whatever the last one of them has to report. */
+  /** Content pinned directly above the actions, such as the result of the last one. */
   footer?: ReactNode;
   children?: ReactNode;
 }
 
 /**
- * Body of a navigation panel: an optional header, a scrolling middle that is either a section list or
- * arbitrary content, and actions pinned to the bottom.
+ * Body of a navigation panel: a header, a scrolling section list or other content, and actions pinned to the bottom.
  */
 export function EditorNavList({
   "data-testid": dataTestId = "editor-nav-list",

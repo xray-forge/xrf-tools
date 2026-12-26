@@ -17,7 +17,9 @@ const EXTENSIONS: Array<IStatBreakdownRow> = [
   { id: "xml", label: "xml", files: 1_022, sizeReal: 21_000_000 },
 ];
 
-/** A second click on the selected row clears it, as the archives' statistics do. */
+/**
+ * Returns the args after a click; a second click on the selected row clears it.
+ */
 function toSelectedArgs(id: string, { selectedId }: IStatBreakdownTableProps): Partial<IStatBreakdownTableProps> {
   return { selectedId: selectedId === id ? null : id };
 }
@@ -49,7 +51,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Ordered and drawn by bytes; switch `measure` to see the rows reorder and the emphasis move. */
+/**
+ * Breakdown ordered and drawn by bytes; change `measure` to reorder the rows and move the emphasis.
+ */
 export const Breakdown: TStory = {};
 
 export const ByCount: TStory = {

@@ -23,7 +23,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** An error that stops the work; a note beside rows that only informs is an `EditorPopoverNote`. */
+/**
+ * Error that stops the work; use `EditorPopoverNote` for a note that only informs.
+ */
 export const Failure: TStory = {};
 
 export const Warning: TStory = {

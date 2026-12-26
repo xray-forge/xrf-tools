@@ -1,17 +1,19 @@
 import { EPS_S } from "#/math-constants";
 
-/** Where a direction points, as `Fvector::getHP` reads it and `Fvector::setHP` takes it, in radians. */
+/**
+ * Direction as the engine's `Fvector::getHP` and `Fvector::setHP` use it, in radians.
+ */
 export interface IHeadingPitch {
-  /** About the vertical, zero along `+z` and turning towards `-x`. */
+  /** Angle about the vertical, zero along `+z` and turning towards `-x`. */
   heading: number;
-  /** Up from the horizontal. */
+  /** Angle up from the horizontal. */
   pitch: number;
 }
 
 /**
- * `Fvector::setHP`.
+ * Builds a direction from its angles, as `Fvector::setHP` does.
  *
- * @param angles - Where the direction points.
+ * @param angles - Heading and pitch, in radians.
  * @returns The direction, of length one, in engine space.
  */
 export function toDirection(angles: IHeadingPitch): [number, number, number] {
@@ -21,10 +23,10 @@ export function toDirection(angles: IHeadingPitch): [number, number, number] {
 }
 
 /**
- * `Fvector::getHP`: a direction straight up or down has no heading, and reads as zero.
+ * Reads the angles of a direction, as `Fvector::getHP` does.
  *
- * @param direction - A direction in engine space, of any length.
- * @returns Where it points, the heading in `(-pi, pi]`.
+ * @param direction - Direction in engine space, of any length.
+ * @returns The angles, with the heading in `(-pi, pi]`, or zero for a direction straight up or down.
  */
 export function toHeadingPitch(direction: readonly [number, number, number]): IHeadingPitch {
   const [x, y, z] = direction;

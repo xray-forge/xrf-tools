@@ -6,22 +6,25 @@ import { findStaleUnits } from "./stale.mjs";
 import { readUnits } from "./units.mjs";
 
 /**
- * Finds and removes a profile's stale directories: its stale units' and their incremental ones. Both hold for as long
- * as no build of the profile runs, so call them under its build lock.
+ * Finds and removes a profile's stale directories: those of its stale units and the incremental ones.
+ *
+ * Call both functions under the profile's build lock, since a build changes what they read.
  */
 
 /**
  * @typedef {object} IStaleDirectory
- * @property {string} directory - a directory to remove
+ * @property {string} directory - the directory to remove
  * @property {string} crate - the package or crate it belongs to
- * @property {number} size - the bytes removing it frees
+ * @property {number} size - bytes freed by removing it
  */
 
 /**
+ * Finds the directories of a profile that no build uses any more.
+ *
  * @param {string} profileDirectory - a profile's directory, such as `target/debug`
- * @param {import("./stale.mjs").ILockedPackages} locked - the packages builds take now
- * @param {number} usedSince - when a directory must have been used last to stay, in milliseconds
- * @returns {{ stale: Array<IStaleDirectory>, total: number }} what to remove from it, out of how many directories
+ * @param {import("./stale.mjs").ILockedPackages} locked - the packages `Cargo.lock` holds
+ * @param {number} usedSince - earliest use time that keeps a directory, in milliseconds
+ * @returns {{ stale: Array<IStaleDirectory>, total: number }} the stale directories, and the number of all directories
  */
 export function findStaleDirectories(profileDirectory, locked, usedSince) {
   const units = readUnits(profileDirectory);
@@ -47,11 +50,12 @@ export function findStaleDirectories(profileDirectory, locked, usedSince) {
 }
 
 /**
- * Removes directories, passing over one a running program holds open. A unit's fingerprint goes last, so the next prune
- * finds a unit this one could not finish.
+ * Removes directories, skipping one that a running program holds open.
+ *
+ * A unit's fingerprint goes last, so the next prune finds a unit this one could not finish.
  *
  * @param {ReadonlyArray<IStaleDirectory>} stale - directories to remove
- * @returns {Array<IStaleDirectory>} those removed
+ * @returns {Array<IStaleDirectory>} the directories removed
  */
 export function removeDirectories(stale) {
   return stale.filter(({ directory, crate }) => {
@@ -70,7 +74,7 @@ export function removeDirectories(stale) {
 
 /**
  * @param {string} directory - a directory
- * @returns {number} the bytes removing it frees: a file linked from elsewhere too, as an executable is, frees none
+ * @returns {number} bytes freed by removing it; a file with another hard link, as an executable has, frees none
  */
 function measure(directory) {
   return fs

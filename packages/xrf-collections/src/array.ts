@@ -1,16 +1,15 @@
 /**
- * The one empty list, shared by everything that needs a stable "nothing here".
+ * Shared empty list, for a stable default that never changes identity.
  *
- * Typed `never` so it satisfies a `ReadonlyArray<T>` of any element type, and frozen so a caller that tries to push
- * to it fails loudly rather than quietly filling in everyone else's default.
+ * Fits a `ReadonlyArray<T>` of any element type. It is frozen, so adding to it throws.
  */
 export const EMPTY_ARRAY: ReadonlyArray<never> = Object.freeze([]);
 
 /**
- * The list without the entry at `index`.
+ * Copies a list without the entry at `index`.
  *
  * @param items - List to copy.
- * @param index - Position to drop; a position outside the list copies it unchanged.
+ * @param index - Position to drop; one outside the list drops nothing.
  * @returns A new list.
  */
 export function withoutAt<T>(items: Array<T>, index: number): Array<T> {
@@ -18,10 +17,10 @@ export function withoutAt<T>(items: Array<T>, index: number): Array<T> {
 }
 
 /**
- * The list with the entry at `index` replaced.
+ * Copies a list with the entry at `index` replaced.
  *
  * @param items - List to copy.
- * @param index - Position to replace; a position outside the list copies it unchanged.
+ * @param index - Position to replace; one outside the list replaces nothing.
  * @param value - Replacement value.
  * @returns A new list.
  */

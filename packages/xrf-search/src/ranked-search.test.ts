@@ -19,8 +19,7 @@ function getNamesOf(names: Array<string>, query: string, limit: number = 50): Ar
 
 describe("rankedSearch", () => {
   it("puts the closest match first rather than the alphabetically earliest", () => {
-    // Ordering is what makes capping safe: alphabetically, `aaa_dialogs_old` wins and the file the
-    // user actually named never appears once the limit bites.
+    // In alphabetical order `aaa_dialogs_old` would come first, and the limit could cut the file the user named.
     const ranked: Array<string> = getNamesOf(
       ["configs\\aaa_dialogs_old.xml", "dialogs.xml", "configs\\dialogs_zaton.xml", "st_dialogs_jupiter.json"],
       "dialogs"
@@ -54,7 +53,6 @@ describe("rankedSearch", () => {
     const outcome = rankedSearch(indexOf(names), "dialogs", 200);
 
     expect(outcome.results).toHaveLength(200);
-    // The count has to be truthful, or "showing 200 of N" lies about what was left out.
     expect(outcome.total).toBe(500);
   });
 
@@ -69,8 +67,7 @@ describe("rankedSearch", () => {
   });
 
   it("sorts a documentation-only match below every name match", () => {
-    // Exports search their descriptions too. Ranking those on the same footing as a name would let a
-    // word buried in a parameter doc outrank the declaration the user actually typed.
+    // A word in a description must not outrank a name.
     const index = buildSearchIndex<IFile>(
       [{ name: "unrelated.helper" }, { name: "xr_effects.play_sound" }],
       (file: IFile) => file.name,

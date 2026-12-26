@@ -2,18 +2,28 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 /**
- * Reads the units of a Cargo build directory: `build/<package>/<hash>/`, each holding what one compiler call or build
- * script run wrote, with Cargo's fingerprint of what went into it. Cargo hashes a unit's features, profile and
- * dependencies into its directory's name, so a change of any leaves the old directory beside the new one for good.
+ * Reads the units of a Cargo build directory.
+ *
+ * Each `build/<package>/<hash>/` holds the output of one compiler call or build script run, with Cargo's fingerprint of
+ * its inputs. The directory's hash covers the unit's features, profile and dependencies, so a change of any makes a new
+ * directory and leaves the old one.
  */
 
-/** Where a registry's crate is unpacked: `registry/src/<index>/<name>-<version>/`. */
+/**
+ * Path of an unpacked registry crate: `registry/src/<index>/<name>-<version>/`.
+ */
 const REGISTRY_SOURCE = /[\\/]registry[\\/]src[\\/][^\\/]+[\\/]([^\\/]+)[\\/]/;
-/** Where a Git dependency is checked out: `git/checkouts/<repository>-<hash>/<short commit>/`. */
+/**
+ * Path of a checked out Git dependency: `git/checkouts/<repository>-<hash>/<short commit>/`.
+ */
 const GIT_SOURCE = /[\\/]git[\\/]checkouts[\\/][^\\/]+[\\/]([0-9a-f]+)[\\/]/;
-/** A dep-info file's first dependency, its spaces escaped. */
+/**
+ * First dependency in a dep-info file, with its spaces escaped.
+ */
 const FIRST_DEPENDENCY = /: ((?:\\ |[^ \r\n])+)/;
-/** What a fingerprint's name puts before the target's own: `lib-xrf_math`, `build-script-build-script-build`. */
+/**
+ * Prefix of a fingerprint's name before the target's own, as in `lib-xrf_math` and `build-script-build-script-build`.
+ */
 const TARGET_KIND = /^(?:(?:run-)?build-script-|(?:doc-|test-)?(?:lib-|bin-|bench-|example-|integration-test-))/;
 
 /**
@@ -21,20 +31,20 @@ const TARGET_KIND = /^(?:(?:run-)?build-script-|(?:doc-|test-)?(?:lib-|bin-|benc
  * @property {string} directory - the unit's directory
  * @property {string} package - the package it belongs to
  * @property {string} target - Cargo's name for what it builds, such as `lib-xrf_math` or `test-lib-xrf_math`
- * @property {string} crate - the crate's name as rustc takes it, such as `xrf_math`
- * @property {string} variant - its profile, compiler flags and platform, as one text to compare
- * @property {string} features - the features it is built with, as Cargo lists them
- * @property {string} hash - its fingerprint's hash, empty where its build failed or is under way
- * @property {string | null} source - what it is compiled from: `<name>-<version>` for a registry's crate, a short
- *   commit for a Git one, empty for the workspace's own, or null where nothing tells
- * @property {ReadonlyArray<string>} dependencies - the fingerprint hashes of the very units it was built against
+ * @property {string} crate - the crate's name in rustc's form, such as `xrf_math`
+ * @property {string} variant - profile, compiler flags and platform, as one text to compare
+ * @property {string} features - features it is built with, as Cargo lists them
+ * @property {string} hash - hash of its fingerprint, empty when its build failed or is still running
+ * @property {string | null} source - `<name>-<version>` for a registry crate, a short commit for a Git one, empty for a
+ *   workspace crate, or null when unknown
+ * @property {ReadonlyArray<string>} dependencies - fingerprint hashes of the units it was built against
  * @property {number} startedAt - when its build started, in milliseconds
  * @property {number} builtAt - when its build ended, in milliseconds
  */
 
 /**
  * @param {string} profileDirectory - a profile's directory, such as `target/debug`
- * @returns {Array<IUnit>} its units; a directory Cargo's fingerprint cannot be read from is left out
+ * @returns {Array<IUnit>} its units, without those whose fingerprint cannot be read
  */
 export function readUnits(profileDirectory) {
   const build = path.join(profileDirectory, "build");
@@ -56,7 +66,7 @@ export function readUnits(profileDirectory) {
 /**
  * @param {string} name - the package's name
  * @param {string} directory - the unit's directory
- * @returns {IUnit | null} the unit, or null where it holds no readable fingerprint
+ * @returns {IUnit | null} the unit, or null when it holds no readable fingerprint
  */
 function readUnit(name, directory) {
   const fingerprints = path.join(directory, "fingerprint");
@@ -92,7 +102,7 @@ function readUnit(name, directory) {
       builtAt,
     };
   } catch {
-    // Written halfway, or by a Cargo laying it out another way: what cannot be read is never judged stale.
+    // Half-written, or laid out by another Cargo: a unit that cannot be read is never judged stale.
     return null;
   }
 }
@@ -110,8 +120,10 @@ function parseFingerprint(text) {
 }
 
 /**
- * @param {bigint | number} hash - a hash as a fingerprint's JSON lists it
- * @returns {string} the same hash as Cargo writes it into the unit's own hash file: its bytes in hex, lowest first
+ * Converts a hash from a fingerprint's JSON to the form in Cargo's hash files: its bytes in hex, lowest first.
+ *
+ * @param {bigint | number} hash - the hash as the JSON lists it
+ * @returns {string} the hash in hex
  */
 export function toFingerprintHash(hash) {
   const bytes = Buffer.alloc(8);
@@ -123,7 +135,7 @@ export function toFingerprintHash(hash) {
 
 /**
  * @param {string} output - a unit's output directory
- * @returns {string | null} what the unit is compiled from, as `IUnit.source` says it
+ * @returns {string | null} what the unit is compiled from, as `IUnit.source` describes it
  */
 function readSource(output) {
   const depInfo = readDirectory(output).find((file) => file.endsWith(".d"));
@@ -133,7 +145,7 @@ function readSource(output) {
 
 /**
  * @param {string} depInfo - a unit's dep-info, whose first dependency is the crate's root
- * @returns {string | null} what the unit is compiled from, as `IUnit.source` says it
+ * @returns {string | null} what the unit is compiled from, as `IUnit.source` describes it
  */
 export function parseSource(depInfo) {
   const root = FIRST_DEPENDENCY.exec(depInfo)?.[1];
@@ -147,7 +159,7 @@ export function parseSource(depInfo) {
 
 /**
  * @param {string} directory - a directory
- * @returns {Array<string>} its entries' names, none where it is not a directory
+ * @returns {Array<string>} names of its entries, empty when it is not a directory
  */
 function readDirectory(directory) {
   try {

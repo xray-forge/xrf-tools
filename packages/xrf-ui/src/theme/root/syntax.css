@@ -1,4 +1,4 @@
-/* Token markers scope the rules. Dark is the editor's first-paint fallback. */
+/* Colours of syntax tokens. The dark ones apply until a colour scheme is set. */
 [data-syntax-token="comment"] {
   color: #6a9955;
 }

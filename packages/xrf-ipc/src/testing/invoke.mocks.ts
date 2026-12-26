@@ -1,46 +1,52 @@
 import { jest } from "@jest/globals";
 import { Optional } from "@xrf/types";
 
-// Types only: a command module's runtime imports the real `invoke`, which would bind Tauri's own `invoke` before a test
-// setup's `jest.mock` of it takes effect.
+// Types only: a command module would load Tauri's real `invoke` before a test setup's `jest.mock` replaces it.
 import type { IIpcCommandSignatures } from "#/commands/signatures";
 import type { ETransportCommand } from "#/commands/transport";
 import { MOCK_TRANSPORT_ENDPOINT } from "#/testing/bulk.mocks";
 
-/** Answers one command of `K` with what it resolves to, given the arguments it was invoked with. */
+/**
+ * Function that answers a command of `K` from its arguments.
+ */
 export type IpcCommandAnswer<K extends keyof IIpcCommandSignatures> = (
   args: IIpcCommandSignatures[K]["args"]
 ) => IIpcCommandSignatures[K]["result"] | Promise<IIpcCommandSignatures[K]["result"]>;
 
 /**
- * What a test answers one command with: what it resolves to, or an answer given the arguments it was invoked with.
+ * Mocked answer of one command: its result, or a function of the command's arguments.
  *
- * An answer that throws or rejects is the command failing with that error, as the backend rejects one.
+ * A function that throws or rejects fails the command with that error, as the backend does.
  */
 export type IpcCommandMock<K extends keyof IIpcCommandSignatures> =
   IIpcCommandSignatures[K]["result"] | IpcCommandAnswer<K>;
 
 /**
- * Answers keyed by command member, each typed by what that command takes and resolves to.
+ * Mocked answers keyed by command member, each typed by its command.
  *
- * Anything not listed resolves to `null` rather than throwing, so a test only has to describe the commands it actually
- * cares about.
+ * A command not listed resolves to null, except `transport|get_endpoint`, which returns the mocked endpoint.
  */
 export type IpcCommandMocks = { [K in keyof IIpcCommandSignatures]?: IpcCommandMock<K> };
 
-/** Whether tests are running in the mocked desktop runtime. */
+/**
+ * Mock of Tauri's `isTauri`, true by default.
+ */
 export const mockIsTauri = jest.fn((): boolean => true);
 
 const state: { handlers: Partial<Record<string, unknown>> } = { handlers: {} };
 
-/** The transport's endpoint command, spelled out since its enum cannot be loaded here, and checked against it. */
+/**
+ * Transport's endpoint command, written out since its enum cannot be loaded here; the type checks the text.
+ */
 const GET_ENDPOINT: `${ETransportCommand.GET_ENDPOINT}` = "plugin:transport|get_endpoint";
 
-/** What a command answers when a test configures nothing for it, beside the null everything else answers. */
+/**
+ * Answers of the commands that do not default to null.
+ */
 const DEFAULT_RESPONSES: Partial<Record<string, unknown>> = { [GET_ENDPOINT]: MOCK_TRANSPORT_ENDPOINT };
 
 /**
- * Configures what mocked commands answer.
+ * Sets the mocked commands' answers, replacing the earlier ones.
  *
  * @param mocks - Answers keyed by command member, such as `EVisualsCommand.OPEN_MODEL`.
  */
@@ -49,25 +55,26 @@ export function mockIpcCommands(mocks: IpcCommandMocks): void {
 }
 
 /**
- * Clears all mocked Tauri command responses.
- *
+ * Clears the mocked commands' answers, but not the recorded calls.
  */
 export function resetMockInvoke(): void {
   state.handlers = {};
 }
 
-/** Restores the mocked runtime to the desktop default. */
+/**
+ * Restores the mocked runtime to the desktop default.
+ */
 export function resetMockIsTauri(): void {
   mockIsTauri.mockReset();
   mockIsTauri.mockReturnValue(true);
 }
 
 /**
- * Invokes a configured mocked Tauri command.
+ * Mock of Tauri's `invoke` that answers from `mockIpcCommands` and records the channels it is passed.
  *
  * @param command - Command name to invoke.
- * @param args - Arguments passed to the configured handler.
- * @returns A promise resolving to the configured response.
+ * @param args - Arguments passed to a configured function.
+ * @returns The configured answer, or the command's default.
  */
 export const mockInvoke = jest.fn(async (command: string, args?: Record<string, unknown>): Promise<unknown> => {
   const handler: unknown = state.handlers[command] ?? DEFAULT_RESPONSES[command];
@@ -86,8 +93,9 @@ export const mockInvoke = jest.fn(async (command: string, args?: Record<string, 
 });
 
 /**
- * @param command - A command member, such as `ERenderCommand.SET_CAMERA`.
- * @returns The arguments of every invoke of it since the last reset, in the order they were made.
+ * Lists the arguments of every call of a command since `mockInvoke` was last cleared, in call order.
+ *
+ * @param command - Command member, such as `ERenderCommand.SET_CAMERA`.
  */
 export function listMockInvokeCalls<K extends keyof IIpcCommandSignatures>(
   command: K
@@ -98,10 +106,9 @@ export function listMockInvokeCalls<K extends keyof IIpcCommandSignatures>(
 }
 
 /**
- * Channels constructed since the last reset, in creation order, and the command each was handed to.
+ * Channels constructed since the last reset, in creation order, and the command each was passed to.
  *
- * A test drives progress by taking the channel a command was handed and calling its `onmessage`, which is exactly what
- * the backend does through the real transport.
+ * A test delivers progress by calling the `onmessage` of a command's channel, as the backend does.
  */
 const channelState: { created: Array<MockChannel<unknown>>; handed: Map<MockChannel<unknown>, string> } = {
   created: [],
@@ -109,10 +116,7 @@ const channelState: { created: Array<MockChannel<unknown>>; handed: Map<MockChan
 };
 
 /**
- * Stand-in for the Tauri IPC channel.
- *
- * Carries the same two members production code touches - an id assigned on construction and a settable `onmessage` -
- * so a service that builds one, hands it over, and routes what arrives behaves here as it does in the editor.
+ * Mock of Tauri's `Channel` with the two members production code uses: `id` and `onmessage`.
  */
 export class MockChannel<T> {
   public static nextId: number = 0;
@@ -132,16 +136,18 @@ export class MockChannel<T> {
 }
 
 /**
- * @returns Channels constructed since the last reset, in creation order.
+ * Returns the channels constructed since the last reset, in creation order.
  */
 export function getMockChannels(): Array<MockChannel<unknown>> {
   return channelState.created;
 }
 
 /**
- * @param command - A command member, such as `ERenderCommand.ATTACH_VIEWPORT`.
- * @returns The channels handed to it since the last reset, in creation order, whatever other channels were built
- *   beside them and whatever calls a test cleared since.
+ * Returns the channels passed to a command since the last reset, in creation order.
+ *
+ * Clearing `mockInvoke` does not clear them.
+ *
+ * @param command - Command member, such as `ERenderCommand.ATTACH_VIEWPORT`.
  */
 export function getMockChannelsHandedTo(command: keyof IIpcCommandSignatures): Array<MockChannel<unknown>> {
   return channelState.created.filter((channel: MockChannel<unknown>) => channelState.handed.get(channel) === command);
@@ -162,7 +168,9 @@ export function emitMockChannelMessage(message: unknown): void {
   channel.onmessage(message);
 }
 
-/** Forgets every channel a test constructed. */
+/**
+ * Clears the recorded channels.
+ */
 export function resetMockChannels(): void {
   channelState.created = [];
   channelState.handed.clear();

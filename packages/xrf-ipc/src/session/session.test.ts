@@ -129,7 +129,6 @@ describe("Session", () => {
     expect(release).toHaveBeenCalledWith(["restored"]);
   });
 
-  // The backend holds each opening apart, so one replaced and only forgotten would stay open until its tool is left.
   it("closes an opening, adopted or opened, once a later open replaces it", async () => {
     const release = jest.fn<(ids: Array<string>) => Promise<void>>().mockResolvedValue(undefined);
     const session = new Session(release, new SessionScopeService("test"));
@@ -188,7 +187,6 @@ describe("Session", () => {
 
     session.adopt({ sessionId: "restored" });
 
-    // Nothing to reject into: deactivation has already returned by the time the release settles.
     expect(() => session.release()).not.toThrow();
 
     await Promise.resolve();

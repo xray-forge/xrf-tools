@@ -35,15 +35,21 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A corner triangle says a click opens it; click or right-click to open. */
+/**
+ * Trigger whose corner triangle shows that a click opens the popover; a right click opens it too.
+ */
 export const Popover: TStory = {};
 
-/** Painted as a toggle that is on: the value behind it differs from its default. */
+/**
+ * Trigger whose value differs from its default, drawn as a toggle that is on.
+ */
 export const Active: TStory = {
   args: { isActive: true },
 };
 
-/** A corner dot says a click switches it; a right click still opens its settings. */
+/**
+ * Trigger whose corner dot shows that a click switches it; a right click opens its settings.
+ */
 export const Toggle: TStory = {
   args: { kind: "toggle", onClick: fn() },
 };

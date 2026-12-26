@@ -1,6 +1,8 @@
 import { Nullable } from "@xrf/types";
 
-/** Lifecycle status, independent of whether a resource has a value. */
+/**
+ * Lifecycle status of a resource, independent of whether it has a value.
+ */
 export enum EAsyncStatus {
   IDLE = "idle",
   LOADING = "loading",
@@ -8,15 +10,17 @@ export enum EAsyncStatus {
   FAILED = "failed",
 }
 
-/** A failure is required only for the failed state. */
+/**
+ * Status with its error, which only the failed status carries.
+ */
 type TAsyncState<E> =
   | { readonly status: EAsyncStatus.IDLE | EAsyncStatus.LOADING | EAsyncStatus.READY }
   | { readonly status: EAsyncStatus.FAILED; readonly error: E };
 
 /**
- * Immutable lifecycle and value for an asynchronous resource.
+ * Immutable lifecycle and value of an asynchronous resource.
  *
- * Loading and failure can retain previous content. A ready value may be empty; an idle value may be a fallback.
+ * Loading and failed states can keep earlier content. A ready value may be empty, and an idle value may be a fallback.
  */
 export class AsyncState<T, E = Error> {
   /**
@@ -65,40 +69,52 @@ export class AsyncState<T, E = Error> {
     private readonly state: TAsyncState<E>
   ) {}
 
-  /** @returns The resource lifecycle, independent of its value. */
+  /**
+   * Returns the lifecycle status, independent of the value.
+   */
   public get status(): EAsyncStatus {
     return this.state.status;
   }
 
-  /** @returns Whether the resource has been initialized or reset without a completed request. */
+  /**
+   * Returns whether the resource was never requested, or was reset.
+   */
   public get isIdle(): boolean {
     return this.status === EAsyncStatus.IDLE;
   }
 
-  /** @returns Whether a request is in progress. */
+  /**
+   * Returns whether a request is in progress.
+   */
   public get isLoading(): boolean {
     return this.status === EAsyncStatus.LOADING;
   }
 
-  /** @returns Whether the request succeeded, including an empty result. */
+  /**
+   * Returns whether the request succeeded, including with an empty result.
+   */
   public get isReady(): boolean {
     return this.status === EAsyncStatus.READY;
   }
 
-  /** @returns Whether the request failed. */
+  /**
+   * Returns whether the request failed.
+   */
   public get isFailed(): boolean {
     return this.status === EAsyncStatus.FAILED;
   }
 
-  /** @returns The failure, or null outside the failed state. */
+  /**
+   * Returns the failure, or null outside the failed state.
+   */
   public get error(): Nullable<E> {
     return this.state.status === EAsyncStatus.FAILED ? this.state.error : null;
   }
 
   /**
-   * Projects an available value while preserving its lifecycle and failure.
+   * Projects the value, if present, keeping the lifecycle and failure.
    *
-   * @param project - Projection applied only when a value is present.
+   * @param project - Projection, called only when a value is present.
    * @returns The projected state.
    */
   public map<U>(project: (value: T) => U): AsyncState<U, E> {
@@ -136,7 +152,7 @@ export class AsyncState<T, E = Error> {
   }
 
   /**
-   * Marks the resource failed while optionally retaining the previous value.
+   * Marks the resource failed, keeping the current value by default.
    *
    * @param error - Failure to expose.
    * @param value - Value to retain after failure.

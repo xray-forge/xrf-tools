@@ -13,8 +13,7 @@ import { ChoiceListFormRowItem } from "./ChoiceListFormRowItem";
 import { ChoiceListFormRowSection } from "./ChoiceListFormRowSection";
 
 /**
- * What a filter is worth having for. The extended tree lists thirty five levels; a rifle's four submeshes do not need
- * one.
+ * Default option count from which the list has a filter.
  */
 const DEFAULT_FILTER_FROM: number = 8;
 
@@ -23,7 +22,7 @@ export interface IChoiceListFormRowProps<T extends string> extends BaseComponent
   description?: string;
   options: ReadonlyArray<IChoiceListFormRowOption<T>>;
   value: T;
-  /** Above this many options the row offers a filter; below it, one would be furniture. */
+  /** Option count from which the row has a filter, 8 by default. */
   filterFrom?: number;
   isRequired?: boolean;
   isDisabled?: boolean;
@@ -31,8 +30,8 @@ export interface IChoiceListFormRowProps<T extends string> extends BaseComponent
 }
 
 /**
- * A labelled choice among many, as a list that scrolls and filters, its options under their sections' headings and
- * the one chosen described under it.
+ * Labelled choice among many options, as a scrolling list with a filter, section headings and the chosen option's
+ * description below it.
  */
 export function ChoiceListFormRow<T extends string>({
   "data-testid": dataTestId = "choice-list-form-row",

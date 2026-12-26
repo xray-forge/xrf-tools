@@ -3,7 +3,9 @@ import { ReactElement, ReactNode } from "react";
 import { BaseComponentProps } from "#/element-types";
 import { cn } from "#/theme";
 
-/** Which corner of the viewport a readout sits in. */
+/**
+ * Corner of the viewport that holds a readout.
+ */
 export type TViewportOverlayCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
 const CORNER_POSITION: Record<TViewportOverlayCorner, string> = {
@@ -19,7 +21,7 @@ interface IViewportOverlayProps extends BaseComponentProps {
 }
 
 /**
- * A readout laid over a scene, which is there to be glanced at and nothing else.
+ * Readout laid over a scene, which ignores the pointer and is hidden from assistive technology.
  */
 export function ViewportOverlay({
   "data-testid": dataTestId = "viewport-overlay",

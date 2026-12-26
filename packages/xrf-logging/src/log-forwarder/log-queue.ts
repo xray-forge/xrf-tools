@@ -7,17 +7,16 @@ import { LOG_LEVEL_RANK } from "#/log-level-rank";
 import { ELogLevel } from "#/logger.types";
 
 /**
- * The records waiting to be sent, oldest first, numbered in the order they were written.
+ * Records waiting to be sent, oldest first, numbered in the order they were written.
  *
- * Bounded by count and by the bytes of their text: past either the oldest records are dropped and counted, and the next
- * batch taken opens with a warning saying how many were dropped. Dropping the oldest takes amortized constant time,
- * however full the queue is.
+ * The queue is bounded by record count and by the bytes of their text. Past either bound the oldest records are dropped
+ * in amortized constant time, and the next batch opens with a warning that counts them.
  */
 export class LogQueue {
   /**
-   * The bytes a record's text takes as the page holds it, two a UTF-16 unit.
+   * Returns the bytes a record's text takes, at two per UTF-16 unit.
    *
-   * @param record - The record.
+   * @param record - Record to weigh.
    */
   private static weigh(record: ILogRecord): number {
     return record.message.length * 2;
@@ -26,48 +25,58 @@ export class LogQueue {
   private readonly bound: ILogQueueBound;
   private readonly scope: string;
 
-  /** The records from {@link head} on are waiting; those before it were taken or dropped, kept until compacting pays. */
+  /** Records, waiting from {@link head} on; the ones before it have left and stay until compacted. */
   private entries: Array<IQueuedLogRecord> = [];
-  /** The index of the oldest record still waiting. */
+  /** Index of the oldest record still waiting. */
   private head: number = 0;
-  /** The bytes of the waiting records' text. */
+  /** Bytes of the waiting records' text. */
   private bytes: number = 0;
   private lastSequence: number = 0;
-  /** How many records were dropped since the last batch. */
+  /** Number of records dropped since the last batch. */
   private dropped: number = 0;
-  /** When the oldest of the dropped records was logged, or infinity while none is counted. */
+  /** Time the oldest dropped record was logged, or infinity when none was dropped. */
   private droppedSince: number = Infinity;
 
   /**
-   * @param bound - How much is kept waiting.
-   * @param scope - The scope of the warning saying how many records were dropped.
+   * @param bound - Limits on the waiting records.
+   * @param scope - Scope of the dropped-records warning.
    */
   public constructor(bound: ILogQueueBound, scope: string) {
     this.bound = bound;
     this.scope = scope;
   }
 
-  /** How many records are waiting. */
+  /**
+   * Returns the number of waiting records.
+   */
   public get length(): number {
     return this.entries.length - this.head;
   }
 
-  /** Whether nothing is left to send: no record waits and no dropped record is still to be reported. */
+  /**
+   * Returns whether nothing is left to send, neither a record nor a dropped-records warning.
+   */
   public get isEmpty(): boolean {
     return this.length === 0 && this.dropped === 0;
   }
 
-  /** The number of the last record written, sent or not. */
+  /**
+   * Returns the number of the last record written, sent or not.
+   */
   public get lastWritten(): number {
     return this.lastSequence;
   }
 
-  /** The number of the oldest record still waiting, or the next to be written when none is. */
+  /**
+   * Returns the number of the oldest waiting record, or of the next one written when none waits.
+   */
   public get firstWaiting(): number {
     return this.length > 0 ? this.entries[this.head].sequence : this.lastSequence + 1;
   }
 
-  /** The most severe level waiting, or null when nothing is. */
+  /**
+   * Returns the most severe level waiting, or null when no record waits.
+   */
   public get mostSevere(): Nullable<ELogLevel> {
     let level: Nullable<ELogLevel> = null;
 
@@ -83,10 +92,11 @@ export class LogQueue {
   }
 
   /**
-   * Adds a record, dropping the oldest while the queue is over its bound. The newest is always kept: a message is cut
-   * far below any byte bound the forwarder sets.
+   * Adds a record, dropping the oldest while the queue is over its bound.
    *
-   * @param record - The record to send.
+   * The newest record is always kept, even when it exceeds the byte bound alone.
+   *
+   * @param record - Record to send.
    */
   public push(record: ILogRecord): void {
     this.lastSequence += 1;
@@ -105,10 +115,11 @@ export class LogQueue {
   }
 
   /**
-   * Removes the records a filter does not pass, which are filtered rather than dropped. The count of dropped records is
-   * kept for its warning, unless the filter would remove that warning too.
+   * Removes the records a filter rejects, without counting them as dropped.
    *
-   * @param filter - The levels kept.
+   * The count of dropped records is cleared only when the filter rejects warnings too.
+   *
+   * @param filter - Levels to keep.
    */
   public keepPassing(filter: LogLevelFilter): void {
     this.entries = this.entries.filter(
@@ -124,10 +135,11 @@ export class LogQueue {
   }
 
   /**
-   * Takes the oldest records to send together. The warning about dropped records takes a place of its own, so a batch
-   * of one carries it alone and the records follow in the next; with no record waiting, the warning goes alone.
+   * Takes the oldest records to send together.
    *
-   * @param size - The most records the batch carries, the warning about dropped records included; at least one.
+   * The dropped-records warning takes one place in the batch, so a batch of one carries it alone.
+   *
+   * @param size - Most records the batch carries, the warning included; at least one.
    * @returns The batch, or null when nothing is left to send.
    */
   public take(size: number): Nullable<ILogBatch> {
@@ -155,10 +167,11 @@ export class LogQueue {
   }
 
   /**
-   * Counts a batch whose send failed as dropped, so the next batch's warning includes it. A lost batch that carried
-   * only the warning is not counted again: a sender failing for good would otherwise be sent that warning forever.
+   * Counts a batch whose send failed as dropped, so the next warning includes it.
    *
-   * @param batch - The batch that was lost.
+   * A batch that carried only the warning is not counted, or a sender that always fails would receive it forever.
+   *
+   * @param batch - Batch that was lost.
    */
   public countLost(batch: ILogBatch): void {
     if (batch.queued === 0) {
@@ -169,10 +182,10 @@ export class LogQueue {
   }
 
   /**
-   * Adds dropped records to the count the next batch's warning reports.
+   * Adds dropped records to the count the next warning reports.
    *
-   * @param count - How many records were dropped.
-   * @param since - When the oldest of them was logged.
+   * @param count - Number of records dropped.
+   * @param since - Time the oldest of them was logged.
    */
   private countDropped(count: number, since: number): void {
     this.dropped += count;
@@ -180,10 +193,11 @@ export class LogQueue {
   }
 
   /**
-   * The warning a batch opens with, saying how many records were dropped. It is stamped with the oldest dropped record's
-   * time, so what receives the batch stays in stamp order: every record still waiting was logged after it.
+   * Creates the warning that counts dropped records.
    *
-   * @param count - How many records were dropped since the last batch.
+   * It carries the oldest dropped record's time, so the batch stays in time order.
+   *
+   * @param count - Number of records dropped since the last batch.
    */
   private describeDropped(count: number): ILogRecord {
     return {
@@ -194,7 +208,10 @@ export class LogQueue {
     };
   }
 
-  /** Lets go of the records before the head once they outnumber those waiting, which keeps each drop's cost constant. */
+  /**
+   * Frees the records before the head once they are at least half of the entries, which keeps the cost per drop
+   * constant.
+   */
   private compact(): void {
     if (this.head * 2 >= this.entries.length) {
       this.entries = this.entries.slice(this.head);

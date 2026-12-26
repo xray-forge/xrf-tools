@@ -4,24 +4,24 @@ import { BaseComponentProps } from "#/element-types";
 import { Slider, sliderClasses } from "#/form/control";
 
 /**
- * Kills the easing MUI gives a slider's thumb and track.
+ * Style that removes MUI's easing from the slider's thumb and track.
  */
 const PLAYHEAD_TRANSITION = {
   [`& .${sliderClasses.thumb}, & .${sliderClasses.track}`]: { transition: "none" },
 } as const;
 
 export interface IFrameSliderProps extends BaseComponentProps {
-  /** Frames the timeline holds. Zero disables the control, because there is no frame to be on. */
+  /** Number of frames in the timeline; zero disables the slider. */
   frameCount: number;
-  /** Frame on screen, counted from zero. */
+  /** Current frame, counted from zero. */
   frame: number;
-  /** What the control is called, since one surface may play a single motion and another a track of them. */
+  /** Accessible name, saying what the timeline plays. */
   ariaLabel: string;
   onSeek: (frame: number) => void;
 }
 
 /**
- * The frame a timeline is showing, and the playhead that moves it.
+ * Slider that shows and moves the current frame of a timeline.
  */
 export function FrameSlider({
   "data-testid": dataTestId = "frame-slider",

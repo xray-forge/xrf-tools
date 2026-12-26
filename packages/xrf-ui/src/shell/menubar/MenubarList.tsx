@@ -9,7 +9,9 @@ import { MenubarPopup } from "./MenubarPopup";
 import { MenubarRow } from "./MenubarRow";
 import { IMenubarSubmenuOpenOptions, MenubarSubmenuRow } from "./MenubarSubmenuRow";
 
-/** What a list does with the keyboard as it appears: takes it on the list, on its first row, or leaves it. */
+/**
+ * Focus a list takes as it appears: the list itself, its first row or none.
+ */
 export type TMenubarListFocus = "list" | "first-row" | "none";
 
 interface ISubmenuOpening extends IMenubarSubmenuOpenOptions {
@@ -17,15 +19,18 @@ interface ISubmenuOpening extends IMenubarSubmenuOpenOptions {
 }
 
 /**
- * How long the pointer rests on a row before the submenu under it opens or the open one closes, so crossing a row on
- * the way into an open submenu leaves it open.
+ * Time the pointer rests on a row before its submenu opens or the open one closes, in milliseconds.
+ *
+ * The delay lets the pointer cross other rows on the way into an open submenu.
  */
 const SUBMENU_HOVER_DELAY_MS: number = 200;
 
 /**
- * @param sections - A list's sections.
- * @param id - The submenu row wanted.
- * @returns That row, or null once the list no longer holds it.
+ * Finds a submenu row by id.
+ *
+ * @param sections - Sections of the list.
+ * @param id - Id of the submenu row.
+ * @returns The row, or null when the list no longer holds it.
  */
 function findSubmenu(sections: ReadonlyArray<ReadonlyArray<TMenubarEntry>>, id: string): Nullable<IMenubarSubmenu> {
   for (const entries of sections) {
@@ -40,20 +45,22 @@ function findSubmenu(sections: ReadonlyArray<ReadonlyArray<TMenubarEntry>>, id: 
 }
 
 interface IMenubarListProps {
-  /** Names the list for assistive technology. */
+  /** Name of the list for assistive technology. */
   label: string;
   sections: ReadonlyArray<ReadonlyArray<TMenubarEntry>>;
   focus: TMenubarListFocus;
-  /** Puts this list away and hands the caret back to the row that opened it; unset for a menubar's own menu. */
+  /** Closes this list and returns the focus to the row that opened it; unset for a menubar's own menu. */
   onClose?: () => void;
-  /** Keys the list leaves to its menubar: the arrows across, Escape and Tab. */
+  /** Receives the keys the list leaves to its menubar: Left, Right, Escape and Tab. */
   onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
   onChoose: (item: IMenubarItem) => void;
 }
 
 /**
- * One open menu's rows, its sections set apart by dividers, with one row's submenu beside it. A submenu opens when the
- * pointer rests on its row, on a click or on the right arrow, and closes on the left arrow or Escape.
+ * Rows of an open menu, with dividers between sections and an open submenu beside its row.
+ *
+ * A submenu opens when the pointer rests on its row, on a click or on the right arrow. It closes on the left arrow or
+ * Escape.
  */
 export function MenubarList({ label, sections, focus, onClose, onKeyDown, onChoose }: IMenubarListProps): ReactElement {
   const list = useRef<Nullable<HTMLUListElement>>(null);
@@ -104,7 +111,7 @@ export function MenubarList({ label, sections, focus, onClose, onKeyDown, onChoo
     [cancelHover, opening]
   );
 
-  // The caret leaving the row whose submenu is open closes that submenu, so it never shows beside another row.
+  // Closes the submenu when the focus moves to another row of this list.
   const onFocus = useCallback(
     (event: FocusEvent<HTMLElement>) => {
       if (opening && list.current?.contains(event.target) && event.target !== rows.current.get(opening.id)) {
@@ -117,7 +124,7 @@ export function MenubarList({ label, sections, focus, onClose, onKeyDown, onChoo
 
   const onListKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
-      // A submenu's key reaches here through the tree it is drawn in, already answered or let pass by that submenu.
+      // A key from a submenu bubbles here through the React tree, already handled or passed on by that submenu.
       if (!list.current?.contains(event.target as Node)) {
         onKeyDown?.(event);
 
@@ -132,8 +139,8 @@ export function MenubarList({ label, sections, focus, onClose, onKeyDown, onChoo
         return;
       }
 
-      // The right arrow still steps to the menubar's next menu and Tab still puts the bar away; any other key is this
-      // submenu's alone, so the list that opened it neither moves its own caret nor searches its own rows by it.
+      // The right arrow still opens the menubar's next menu, and Tab still hides the bar. Any other key stays in this
+      // submenu, so the parent list neither moves its focus nor searches its rows.
       if (isSubmenu && event.key !== "ArrowRight" && event.key !== "Tab") {
         event.stopPropagation();
 
@@ -145,8 +152,7 @@ export function MenubarList({ label, sections, focus, onClose, onKeyDown, onChoo
     [isSubmenu, onClose, onKeyDown]
   );
 
-  // Rows and dividers as one flat list: `MenuList` walks its direct children to find the row to focus, and refuses a
-  // fragment among them.
+  // `MenuList` looks for the row to focus among its direct children and does not accept fragments.
   const children: Array<ReactElement> = sections.flatMap((entries: ReadonlyArray<TMenubarEntry>, index: number) => [
     ...(index > 0 ? [<Divider key={`divider-${index}`} className={"my-1"} />] : []),
     ...entries.map((entry: TMenubarEntry) =>
@@ -176,7 +182,7 @@ export function MenubarList({ label, sections, focus, onClose, onKeyDown, onChoo
   return (
     <MenuList
       ref={list}
-      // The list takes focus to hear the keys of a menu opened by pointing; the surface around it marks it, not a ring.
+      // The list takes the focus to receive keys when a menu is opened by pointing, so it draws no focus ring.
       className={"min-w-44 py-1 outline-none"}
       aria-label={label}
       autoFocus={focus === "list"}

@@ -37,7 +37,6 @@ describe("ipc metrics", () => {
 
     expect(entry.calls).toBe(1);
     expect(entry.failures).toBe(2);
-    // The refusals have their own time; what they took must not be mixed into what the answered call took.
     expect(entry.duration).toBeLessThanOrEqual(entry.duration + entry.failureDuration);
     expect(IPC_METRICS.read().calls).toBe(1);
     expect(IPC_METRICS.read().failures).toBe(2);
@@ -51,7 +50,6 @@ describe("ipc metrics", () => {
 
     expect(entry.calls).toBe(2);
     expect(entry.received).toBe(2048);
-    // The denominator the panel states rather than projects: half of these calls say nothing about their size.
     expect(entry.weighed).toBe(1);
   });
 

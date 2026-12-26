@@ -10,7 +10,7 @@ import { RestoreGlyph } from "./RestoreGlyph";
 import { WindowControlButton } from "./WindowControlButton";
 
 export interface IWindowControlsProps extends BaseComponentProps {
-  /** Swaps maximize for restore, as the system does while the window fills the screen. */
+  /** Whether the window is maximized, which replaces maximize with restore. */
   isMaximized: boolean;
   onMinimize: () => void;
   onToggleMaximize: () => void;
@@ -18,7 +18,7 @@ export interface IWindowControlsProps extends BaseComponentProps {
 }
 
 /**
- * The minimize, maximize and close group, in the order the system puts them.
+ * Minimize, maximize and close buttons, in the system's order.
  */
 export function WindowControls({
   "data-testid": dataTestId = "window-controls",

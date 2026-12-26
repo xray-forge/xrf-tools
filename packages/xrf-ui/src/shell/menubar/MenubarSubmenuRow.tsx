@@ -7,21 +7,25 @@ import { cn } from "#/theme";
 
 import { IMenubarSubmenu } from "./menubar-menu";
 
-/** How a submenu was asked to open, which decides whether its first row takes the caret. */
+/**
+ * Options of opening a submenu; one opened from the keyboard focuses its first row.
+ */
 export interface IMenubarSubmenuOpenOptions {
   isFromKeyboard: boolean;
 }
 
 interface IMenubarSubmenuRowProps {
   submenu: IMenubarSubmenu;
-  /** Given the row's element, which its submenu is placed beside and the caret comes back to as it closes. */
+  /** Receives the row's element, which anchors the submenu and takes the focus back as it closes. */
   rowRef: RefCallback<HTMLLIElement>;
   isOpen: boolean;
   onOpen: (options: IMenubarSubmenuOpenOptions) => void;
   onPointerEnter: PointerEventHandler<HTMLElement>;
 }
 
-/** A row opening a submenu: its icon, the label and an arrow at the end, marked while its submenu is open. */
+/**
+ * Row that opens a submenu, with an icon, a label and an arrow, marked while the submenu is open.
+ */
 export function MenubarSubmenuRow({
   submenu,
   rowRef,
@@ -38,7 +42,7 @@ export function MenubarSubmenuRow({
       dense={true}
       disabled={submenu.isDisabled}
       role={"menuitem"}
-      // Enter and Space click the row as well, and a click the keyboard raises carries no press count.
+      // Enter and Space also click the row, and such a click has a `detail` of zero.
       onClick={(event: MouseEvent<HTMLElement>) => onOpen({ isFromKeyboard: event.detail === 0 })}
       onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
         if (event.key === "ArrowRight") {

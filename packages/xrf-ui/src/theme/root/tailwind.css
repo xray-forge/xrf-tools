@@ -1,17 +1,18 @@
-/* Layer order, declared before the framework so MUI's own styles can be slotted between the base and the utilities. */
+/* Layer order, declared before the framework's imports. */
 @layer theme, base, components, utilities;
 
 /*
- * What `@import "tailwindcss"` expands to, minus the layer on the utilities.
+ * The imports of `@import "tailwindcss"`, but with unlayered utilities: MUI's styles are unlayered and would outrank a
+ * layer. Source order decides between the two, see `cache.ts`.
  */
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css";
 
-/* The page's bundler scans its own sources only; this package's components sit outside them. */
+/* Adds this package's components, since the page's bundler scans only its own sources. */
 @source "../..";
 
-/* The design vocabulary, aliased onto variables the theme already emits at build time. */
+/* Tailwind names of the design tokens, as aliases of the theme's variables. */
 @theme {
   --color-*: initial;
   --radius-*: initial;
@@ -43,10 +44,10 @@
   --color-surface-frame: var(--mui-palette-background-frame);
   --color-surface-overlay: var(--mui-palette-background-paper);
 
-  /* An inset holding input or a nested listing. Always bordered: fill alone is ~1.05:1 on the dark content plane. */
+  /* Inset holding input or a nested listing. Always add a border: the fill is only ~1.05:1 on the dark content plane. */
   --color-inset: var(--xrf-inset);
 
-  /* The plane a picture is judged against, deliberately outside the surface ramp, and the ink it carries. */
+  /* Backdrop of a picture, separate from the surface colours, with its text and accent. */
   --color-viewport-backdrop: var(--xrf-viewport-backdrop);
   --color-viewport-backdrop-grey: var(--xrf-viewport-backdrop-grey);
   --color-viewport-text: var(--xrf-viewport-text);
@@ -68,7 +69,7 @@
   --radius-control: var(--xrf-radius-control);
 
   --spacing-dialog: var(--xrf-dialog-padding-x);
-  /* A dialog's ceiling, so a tall one still leaves the window it floats over visible. */
+  /* Maximum height of a dialog, which leaves the window behind it visible. */
   --spacing-dialog-height: var(--xrf-dialog-max-height);
   --spacing-panel-property: var(--xrf-panel-property-padding);
   --spacing-panel-property-gap: var(--xrf-panel-property-gap);
@@ -88,25 +89,25 @@
   --spacing-toolbar-slider: var(--xrf-toolbar-slider-width);
   --spacing-status-bar: var(--xrf-status-bar-height);
 
-  /* Loaders reveal themselves rather than being timed: `invisible` holds them until the delay has run. */
+  /* Shows a loader after a delay without a timer; combine it with `invisible`, which hides the loader until then. */
   --animate-delayed-reveal: xrf-reveal 0s var(--xrf-progress-delay) forwards;
   --animate-delayed-reveal-short: xrf-reveal 0s var(--xrf-progress-delay-short) forwards;
 
-  /* The face on its own. `.monospace` also sets a size, which is wrong for a heading. */
+  /* Font family alone, for text such as a heading; `.monospace` also sets the size. */
   --font-monospace: var(--xrf-monospace-family);
   --leading-panel: var(--xrf-panel-line-height);
   --leading-code: var(--xrf-code-leading);
 
-  /* The width of a panel's section under which a row's control goes below its label. A query takes no variable. */
+  /* Section width below which a row's control goes under its label; a literal, since a query takes no variable. */
   --container-row: 240px;
 
-  /* `max-w-*` reads the container namespace in v4 rather than a spacing one. */
+  /* Tailwind 4 reads `max-w-*` from the container namespace. */
   --container-reading: var(--xrf-reading-column);
   --container-reading-label: var(--xrf-reading-label);
   --container-content-state-description: var(--xrf-content-state-description);
 }
 
-/* Declared at the top level rather than inside `@theme`, so it ships whether or not a candidate scan finds the name. */
+/* Declared outside `@theme`, so it ships even when the source scan does not find its name. */
 @keyframes xrf-reveal {
   from {
     visibility: hidden;
@@ -117,35 +118,32 @@
   }
 }
 
-/* Tailwind ships no `tab-size` utility, and a source listing must not render a tab as eight columns. */
+/* Tab of two columns for source listings, since Tailwind has no `tab-size` utility. */
 @utility tab-2 {
   tab-size: 2;
 }
 
-/* The reading plane and its gradient. `bg-surface-content` is the flat fill alone. */
+/* Reading plane with its gradient; `bg-surface-content` is the flat fill alone. */
 @utility surface-content {
   background-attachment: fixed;
   background-color: var(--mui-palette-background-default);
   background-image: var(--xrf-gradient);
 }
 
-/* The plane the application's chrome sits on, carrying the same gradient so the two planes read as one lit surface. */
+/* Plane of the window's frame, with the gradient of the reading plane so the two look like one surface. */
 @utility surface-frame {
   background-attachment: fixed;
   background-color: var(--mui-palette-background-frame);
   background-image: var(--xrf-gradient);
 }
 
-/* The band a surface names itself in: the file header over the body, and a panel's title row. */
+/* Band of a file header or a panel's title row. */
 @utility header-band {
   background-color: var(--mui-palette-background-frame);
   background-image: var(--xrf-header-highlight);
 }
 
-/*
- * A titled group of a panel's rows. One after anything else, the panel's title band among them, starts at the content
- * inset; one directly after another is ruled off from it, so no group is told whether it leads.
- */
+/* Titled section of a panel. A section directly after another gets a divider; any other starts at the content inset. */
 @utility panel-section {
   min-width: 0;
   padding: var(--xrf-panel-content-padding) var(--xrf-panel-content-padding) var(--xrf-panel-section-padding);
@@ -157,7 +155,7 @@
   }
 }
 
-/* Alpha checkerboard, so a transparent region reads as transparent rather than as black. */
+/* Checkerboard behind a picture's transparent areas. */
 @utility checkerboard {
   background-image:
     linear-gradient(45deg, var(--xrf-checkerboard-dark) 25%, transparent 25%),

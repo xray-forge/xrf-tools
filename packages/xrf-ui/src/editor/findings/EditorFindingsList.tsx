@@ -8,38 +8,43 @@ import { BaseComponentProps } from "#/element-types";
 import { List, ListItem, ListItemButton } from "#/list";
 import { Typography } from "#/typography";
 
-/** Where a problem can be opened, for a surface that can take a reader there. */
+/**
+ * Place a finding opens.
+ */
 export interface IEditorFindingLocation {
-  /** Engine identity of the file to open. */
+  /** Engine path of the file to open. */
   path: string;
-  /** One-based line inside it, where the finding reached one. */
+  /** Line from one, or null when the finding names only the file. */
   line: Nullable<number>;
 }
 
-/** A problem reported while reading a tool's project. */
+/**
+ * Problem found while reading a tool's project.
+ */
 export interface IEditorFinding {
   rule: string;
   subject: Nullable<string>;
   message: string;
-  /** Where opening this problem would take a reader, when anything can. */
+  /** Place the finding opens; absent when it has none. */
   location?: IEditorFindingLocation;
 }
 
 export interface IEditorFindingsListProps extends BaseComponentProps {
   findings: ReadonlyArray<IEditorFinding>;
-  /** Namespace to omit from the start of rule labels, including its separator. */
+  /** Prefix removed from rule labels, including its separator. */
   rulePrefix?: string;
-  /** Explains what was checked when no problems were found. */
+  /** Description of what was checked, shown when there are no problems. */
   emptyDescription: string;
-  /** Says the findings are not all in, shown above them and in place of the verdict that there are none. */
+  /** Notice that the findings are incomplete, shown above them and instead of the empty result. */
   status?: Nullable<string>;
-  /** A finding naming a place was chosen. Rows without a location never call it. */
+  /** Called when a finding with a location is chosen. */
   onSelect?: (location: IEditorFindingLocation) => void;
 }
 
 /**
- * Project findings with compact subjects and the original identifiers available in tooltips, or the verdict that
- * there are none.
+ * List of project findings, or a statement that there are none.
+ *
+ * Rules and subjects are shortened, with the full identifiers in tooltips.
  */
 export function EditorFindingsList({
   "data-testid": dataTestId = "editor-problems-list",

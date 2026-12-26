@@ -34,10 +34,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Empty, with the chord that reaches it standing where the clear button will be. */
+/**
+ * Empty field, with its keyboard shortcut in place of the clear button.
+ */
 export const Empty: TStory = {};
 
-/** A query replaces the chord with the clear button, which hands the caret back to the field. */
+/**
+ * Field with a query, whose clear button returns focus to it.
+ */
 export const Filtered: TStory = {
   args: { query: "stalker_bandit" },
 };

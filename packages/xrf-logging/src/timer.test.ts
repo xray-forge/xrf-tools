@@ -3,8 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals
 import { Timer } from "#/timer";
 
 describe("Timer", () => {
-  // Jest's modern fake timers fake `performance` as well as the scheduler, so advancing the clock is what
-  // moves `performance.now()`. Restored per test rather than left on, as nothing else in the suite fakes.
+  // Jest's modern fake timers fake `performance` too, so advancing them moves `performance.now()`.
   beforeEach(() => {
     jest.useFakeTimers();
   });

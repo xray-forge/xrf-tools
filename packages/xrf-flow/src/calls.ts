@@ -1,16 +1,13 @@
 import { TFlow } from "#/types";
 
 /**
- * Awaits several promises inside a flow at once, keeping each one's type.
+ * Awaits several promises at once inside a flow, as `Promise.all` does, keeping each one's type.
  *
- * What `Promise.all` is to `await`, this is to {@link call}: the reads go out together rather than one after the
- * other, and the results come back as a tuple rather than an array of unions.
- *
- * One suspension point, so a cancellation lands either before all of them or after all of them - the same granularity
- * `Promise.all` gives, and the reason independent reads belong in one of these rather than in a chain of `call`s.
+ * The flow suspends once, so a cancellation lands before all of them or after all of them. Use it for independent reads
+ * instead of a chain of {@link call}s.
  *
  * @param promises - Promises to await together.
- * @returns Their resolved values, positionally typed.
+ * @returns Their resolved values, as a tuple in the same order.
  */
 export function* all<T extends ReadonlyArray<unknown>>(
   promises: readonly [...T]
@@ -19,14 +16,13 @@ export function* all<T extends ReadonlyArray<unknown>>(
 }
 
 /**
- * Awaits a promise inside a flow while keeping its type.
+ * Awaits a promise inside a flow, keeping its type.
  *
- * A bare `yield` is typed `any`, because a generator cannot describe what is sent back into it. Delegating with
- * `yield*` through this does describe it, so `const value: TValue = yield* call(readValue(name))` checks exactly as
- * the `await` it replaces did.
+ * A bare `yield` is typed `any`. Delegating with `const value: TValue = yield* call(readValue(name))` is checked as the
+ * matching `await` would be.
  *
  * @param promise - Promise to await inside the flow.
- * @returns The resolved value, typed.
+ * @returns The resolved value.
  */
 export function* call<T>(promise: Promise<T>): Generator<Promise<T>, T, T> {
   return yield promise;

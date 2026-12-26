@@ -1,6 +1,7 @@
 /**
- * Tells which units of a build directory no build takes any more. It needs no build to tell: every unit's fingerprint
- * names the exact units it was built against, so when one was last used follows from those built on it.
+ * Finds the units of a build directory that no build uses any more, without running a build.
+ *
+ * A unit's fingerprint names the exact units it was built against, so its last use follows from the units built on it.
  */
 
 /**
@@ -40,14 +41,15 @@ export function parseLockfile(lockfile) {
 }
 
 /**
- * Finds the stale units: those compiled from a package `Cargo.lock` no longer holds, those a later copy of the same
- * variant replaced, those not used since `usedSince`, and those built against any of these, which Cargo would build
- * anew.
+ * Finds the stale units, and every unit built against one, which Cargo would build anew.
+ *
+ * A unit is stale when `Cargo.lock` no longer holds its package, when a later copy of the same variant replaced it, or
+ * when it was not used since `usedSince`.
  *
  * @param {ReadonlyArray<IUnit>} units - a build directory's units
- * @param {ILockedPackages} locked - the packages builds take now
- * @param {number} usedSince - when a unit must have been used last to stay, in milliseconds
- * @returns {Set<IUnit>} the stale ones
+ * @param {ILockedPackages} locked - the packages `Cargo.lock` holds
+ * @param {number} usedSince - earliest use time that keeps a unit, in milliseconds
+ * @returns {Set<IUnit>} the stale units
  */
 export function findStaleUnits(units, locked, usedSince) {
   const graph = createUnitGraph(units);
@@ -70,16 +72,18 @@ export function findStaleUnits(units, locked, usedSince) {
 
 /**
  * @typedef {object} IUnitGraph
- * @property {ReadonlyMap<IUnit, ReadonlyArray<IUnit>>} dependents - the units built against each
- * @property {ReadonlyMap<IUnit, number>} usedAt - when each was last built or built against, in milliseconds
- * @property {ReadonlyMap<string, ReadonlyArray<IUnit>>} copies - the units building the same thing, by what that is
- * @property {(unit: IUnit) => ReadonlyMap<string, ReadonlySet<string>>} getFeatures - the features of every crate a
- *   unit reaches, its own among them
+ * @property {ReadonlyMap<IUnit, ReadonlyArray<IUnit>>} dependents - units built against each unit
+ * @property {ReadonlyMap<IUnit, number>} usedAt - time each unit was last built or built against, in milliseconds
+ * @property {ReadonlyMap<string, ReadonlyArray<IUnit>>} copies - units that build the same thing, by `getCopyKey`
+ * @property {(unit: IUnit) => ReadonlyMap<string, ReadonlySet<string>>} getFeatures - features of every crate a unit
+ *   reaches, its own included
  */
 
 /**
+ * Links units to those they were built against.
+ *
  * @param {ReadonlyArray<IUnit>} units - a build directory's units
- * @returns {IUnitGraph} how they were built against one another
+ * @returns {IUnitGraph} the graph
  */
 function createUnitGraph(units) {
   const byHash = new Map(units.filter((unit) => unit.hash !== "").map((unit) => [unit.hash, unit]));
@@ -131,7 +135,7 @@ function createUnitGraph(units) {
 
 /**
  * @param {IUnit} unit - a unit
- * @returns {string} what it builds and how, but for its features and what it is built against
+ * @returns {string} key of what it builds and how, without its features and dependencies
  */
 function getCopyKey(unit) {
   return JSON.stringify([unit.package, unit.target, unit.variant, unit.source]);
@@ -139,8 +143,8 @@ function getCopyKey(unit) {
 
 /**
  * @param {IUnit} unit - a unit
- * @param {ILockedPackages} locked - the packages builds take now
- * @returns {boolean} whether the package it is compiled from is among them; one that does not tell is taken to be
+ * @param {ILockedPackages} locked - the packages `Cargo.lock` holds
+ * @returns {boolean} whether its package is among them, checked by name alone when it has no registry or Git source
  */
 function isLocked(unit, locked) {
   return (
@@ -152,16 +156,18 @@ function isLocked(unit, locked) {
 }
 
 /**
- * Whether a later copy took a unit's place. Selecting other packages builds a crate with other features somewhere
- * beneath it, and both copies stay in use, so a copy replaces only one that agrees with it on the features of every
- * crate both reach: what is left to tell them apart is a dependency added, dropped or moved.
+ * Returns whether a later copy replaced a unit.
+ *
+ * Building another selection of packages can build a crate against dependencies with other features, and both copies
+ * stay in use. A copy therefore replaces only a unit that has the same features in every crate both reach. The two then
+ * differ only by a dependency that was added, dropped or moved.
  *
  * @param {IUnit} unit - a unit
- * @param {IUnitGraph} graph - the units it is among
+ * @param {IUnitGraph} graph - graph of the units it is among
  * @returns {boolean} whether one of them replaced it
  */
 function isReplaced(unit, graph) {
-  // A build script's run names no source, and goes with the script it ran.
+  // The run of a build script has no source, and is removed with the script it ran.
   if (unit.source === null) {
     return false;
   }
@@ -178,9 +184,9 @@ function isReplaced(unit, graph) {
 }
 
 /**
- * @param {ReadonlyMap<string, ReadonlySet<string>>} left - the features of the crates one unit reaches
- * @param {ReadonlyMap<string, ReadonlySet<string>>} right - those of another's
- * @returns {boolean} whether every crate both reach has the same features in both
+ * @param {ReadonlyMap<string, ReadonlySet<string>>} left - features of the crates one unit reaches
+ * @param {ReadonlyMap<string, ReadonlySet<string>>} right - features of the crates another unit reaches
+ * @returns {boolean} whether every crate that both reach has the same features in both
  */
 function areFeaturesAlike(left, right) {
   return [...left].every(([crate, features]) => {

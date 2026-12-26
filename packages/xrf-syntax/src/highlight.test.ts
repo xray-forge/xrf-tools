@@ -12,20 +12,13 @@ const LANGUAGES: Array<ESyntaxLanguage> = [
   ESyntaxLanguage.XML,
 ];
 
-/**
- * Text of the first span carrying a token, which is how these tests ask "was this coloured".
- *
- * @param spans - Result of a highlight pass.
- * @param token - Token to look for.
- * @returns Every matching span's text, in order.
- */
 function textOf(spans: Array<ISyntaxSpan>, token: ESyntaxToken): Array<string> {
   return spans.filter((span: ISyntaxSpan) => span.token === token).map((span: ISyntaxSpan) => span.text);
 }
 
 describe("highlightSyntax", () => {
   it.each(LANGUAGES)("reproduces the input exactly for %s", (language: ESyntaxLanguage) => {
-    // The single property everything else rests on: colouring may not add, drop or reorder a character.
+    // Colouring must not add, drop or reorder a character.
     const content: string =
       '; comment\n[section]:parent\nkey = "value", 12.5\n<tag attr="x"/>\n--[[ lua ]]\n/* c */ #include "a.h"\n';
 
@@ -49,8 +42,7 @@ describe("highlightSyntax", () => {
 
 describe("highlightSyntax over ltx", () => {
   it("colours a section apart from the parents it inherits", () => {
-    // The inheritance suffix is what a stock ini grammar has no concept of, and it is the first thing
-    // worth seeing when reading a weapon or npc config.
+    // A stock ini grammar has no parent sections.
     const spans: Array<ISyntaxSpan> = highlightSyntax("[wpn_ak74]:wpn_base, wpn_shared\n", ESyntaxLanguage.LTX);
 
     expect(textOf(spans, ESyntaxToken.SECTION)).toEqual(["[wpn_ak74]"]);
@@ -81,7 +73,7 @@ describe("highlightSyntax over ltx", () => {
 
 describe("highlightSyntax over lua", () => {
   it("keeps a long comment whole rather than ending it at the first newline", () => {
-    // `--[[` also matches the line comment rule, so this only works while the long form is tried first.
+    // `--[[` also matches the line comment rule, so the long form must be tried first.
     const spans: Array<ISyntaxSpan> = highlightSyntax("--[[ first\nsecond ]]\nlocal a = 1\n", ESyntaxLanguage.LUA);
 
     expect(textOf(spans, ESyntaxToken.COMMENT)).toEqual(["--[[ first\nsecond ]]"]);
@@ -114,7 +106,7 @@ describe("highlightSyntax over lua", () => {
 
 describe("highlightSyntax over shaders", () => {
   it("colours a preprocessor line that is spaced out", () => {
-    // These files are full of `# ifndef`, which a pattern demanding `#ifndef` would miss.
+    // Shader files often write `# ifndef` with a space.
     const spans: Array<ISyntaxSpan> = highlightSyntax(
       '# ifndef USE_SHADOW\n#include "common.h"\n',
       ESyntaxLanguage.SHADER
@@ -159,8 +151,8 @@ describe("highlightSyntax over xml", () => {
 
 describe("syntax rules", () => {
   it.each(LANGUAGES)("declares no capturing groups in %s", (language: ESyntaxLanguage) => {
-    // The combined scanner identifies a rule by capture group index, so an inner group in any pattern
-    // would silently shift every rule after it and mislabel their tokens.
+    // The scanner identifies a rule by its capture group index, so a group inside a pattern would shift every later
+    // rule.
     for (const rule of getSyntaxRules(language)) {
       const groups: number = (new RegExp(`${rule.pattern}|`).exec("") as RegExpExecArray).length - 1;
 
@@ -169,9 +161,8 @@ describe("syntax rules", () => {
   });
 
   it.each(LANGUAGES)("agrees with what its rules do to a newline in %s", (language: ESyntaxLanguage) => {
-    // A listing colours a line at a time only where this holds, so a rule added without moving the language
-    // out of the line-local set would silently mis-colour every window drawn after the one it opens.
-    // Every construct that reaches past a newline in any of these grammars, opened and closed a line apart.
+    // The probe holds every construct that spans lines in any grammar, opened and closed a line apart. A rule that
+    // crosses a newline in a line-local language would miscolour a listing that is coloured line by line.
     const probe: string = [
       "; comment",
       "[section]:parent",
@@ -193,7 +184,7 @@ describe("syntax rules", () => {
   });
 
   it.each(LANGUAGES)("declares no rule that can match nothing in %s", (language: ESyntaxLanguage) => {
-    // A zero-length match would stall the scan, and the loop only survives it by stepping over it.
+    // The scan has to step over a zero-length match, or it would stall.
     for (const rule of getSyntaxRules(language) as Array<ISyntaxRule>) {
       expect({ pattern: rule.pattern, empty: new RegExp(`^(?:${rule.pattern})$`).test("") }).toEqual({
         pattern: rule.pattern,

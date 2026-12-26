@@ -6,7 +6,9 @@ import { useArgChange, withReadingColumn } from "#/testing/stories";
 
 import { CheckboxFormRow, ICheckboxFormRowProps } from "./CheckboxFormRow";
 
-/** A choice made by hand is a definite one, so it also clears the indeterminate state. */
+/**
+ * Returns the args after a click, which also clears the indeterminate state.
+ */
 function toCheckedArgs(isChecked: boolean): Partial<ICheckboxFormRowProps> {
   return { isChecked, isIndeterminate: false };
 }

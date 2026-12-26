@@ -138,7 +138,7 @@ describe("SessionPartResource", () => {
     expect(resource.error?.message).toBe("cannot read");
   });
 
-  // An open's first read overtaken by its catch-up: whoever waits on the attach finds the part read, not dropped.
+  // A change right after an open overtakes the first read, and the attach waits for the newer one.
   it("settles an attach once the read overtaking its own lands", async () => {
     const bus: EventBus = mockContainer().get(EventBus);
     const answers: Array<(answer: SessionSnapshot<string>) => void> = [];
@@ -209,7 +209,6 @@ describe("SessionPartResource", () => {
     expect(resource.value).toBe("object 3 moved");
   });
 
-  // One object's description never stands for another's while the other's is read.
   it("lets one key's answer go as it is attached with another, and drops that key's answer landing late", async () => {
     const bus: EventBus = mockContainer().get(EventBus);
     const answers: Array<(answer: SessionSnapshot<string>) => void> = [];

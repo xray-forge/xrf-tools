@@ -8,7 +8,6 @@ function HoldButton({ onChange }: { onChange: (isHeld: boolean) => void }): Reac
   return <button {...useHold(onChange)} />;
 }
 
-/** A press of a pointer, whose button jsdom leaves out. */
 function press(element: HTMLElement, button: number): void {
   const event: Event = createEvent.pointerDown(element);
 

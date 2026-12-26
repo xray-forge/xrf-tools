@@ -13,7 +13,9 @@ const SPECIMEN_TEXT: string = "Gamedata archive, 1,204 entries";
 
 const RULER_TEXT: string = "meshes\\actors\\stalker_bandit\\";
 
-/** How many characters the ruler measures, past the end of its text. */
+/**
+ * Length of the ruler in characters, longer than its text.
+ */
 const RULER_CHARACTERS: number = 40;
 
 interface ITypographySpecimenProps {
@@ -52,7 +54,9 @@ export const Scale: TStory = {
   ),
 };
 
-/** The ruler is `MONOSPACE_CHARACTER_WIDTH` per character, so it ends with the text when the face matches the token. */
+/**
+ * Ruler of `MONOSPACE_CHARACTER_WIDTH` per character, which ends with the text when the font matches the token.
+ */
 export const Monospace: TStory = {
   render: () => (
     <FoundationSection

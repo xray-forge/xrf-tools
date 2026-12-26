@@ -32,8 +32,7 @@ describe("useMountEffect", () => {
   });
 
   it("runs the closure as it stood at mount", () => {
-    // Stale by design: a later render's closure is never the one that runs, which is what makes the
-    // empty dependency list honest rather than a lie the linter is told to ignore.
+    // Stale by design: the closure of a later render never runs.
     const seen: Array<number> = [];
     const { rerender } = renderHook((value: number) => useMountEffect(() => void seen.push(value)), {
       initialProps: 1,

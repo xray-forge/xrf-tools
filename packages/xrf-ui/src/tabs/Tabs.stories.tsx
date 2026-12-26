@@ -8,7 +8,9 @@ import { Tab, Tabs } from ".";
 
 type TTabsProps = ComponentProps<typeof Tabs>;
 
-/** An array rather than a fragment: the tabs read their tabs as their direct children. */
+/**
+ * Array rather than a fragment, since the tabs component reads its tabs as direct children.
+ */
 const VIEW_TABS: ReadonlyArray<ReactElement> = [
   <Tab key={"source"} value={"source"} label={"Source"} />,
   <Tab key={"sections"} value={"sections"} label={"Sections"} />,
@@ -43,5 +45,7 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** At the toolbar's height, in sentence case at the list text's size. */
+/**
+ * Tabs at the toolbar's height, in sentence case at the list text's size.
+ */
 export const Default: TStory = {};

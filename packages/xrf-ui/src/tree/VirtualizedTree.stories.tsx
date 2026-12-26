@@ -60,7 +60,12 @@ function toSelectedArgs(item: ITreeNode<IGameDataEntry>): Partial<IVirtualizedTr
   return { selectedId: item.id };
 }
 
-/** Expansion is held in the args rather than by `useTreeState`, whose React state would re-render past `useArgs`. */
+/**
+ * Returns the args after a row is toggled.
+ *
+ * Expansion lives in the args instead of `useTreeState`, because a component with React state re-renders outside
+ * `useArgs`.
+ */
 function toToggledArgs(
   id: string,
   { expandedIds }: IVirtualizedTreeProps<IGameDataEntry>
@@ -108,10 +113,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Directories, files and the archive caption; the open file is marked apart from the keyboard cursor. */
+/**
+ * Directories, files and an archive caption, with the open file marked apart from the keyboard cursor.
+ */
 export const PathTree: TStory = {};
 
-/** A tree whose rows are all one kind of thing draws the chevron alone. */
+/**
+ * Tree without icons, whose rows draw only the chevron.
+ */
 export const Plain: TStory = {
   args: { icons: undefined, renderLabel: undefined },
 };

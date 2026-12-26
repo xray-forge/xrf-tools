@@ -50,5 +50,7 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A chosen row takes the shared `selected` scrim rather than MUI's accent tint, and its text sizes are the theme's. */
+/**
+ * Rows with one selected, which takes the shared `selected` scrim rather than MUI's accent tint.
+ */
 export const Rows: TStory = {};

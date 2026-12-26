@@ -8,19 +8,19 @@ import { CircularProgress } from "#/feedback";
 
 export interface IUnsavedChangesDialogProps {
   isOpen: boolean;
-  /** Whether a save asked for from here is still running, which holds every button until it answers. */
+  /** Whether a save started here is still running, which disables every button. */
   isSaving?: boolean;
   title?: string;
-  /** What would be lost, said in terms of what is holding it rather than what the buttons are called. */
+  /** Work that would be lost, named by what holds it. */
   description: ReactNode;
-  /** Writes the pending work and then leaves. */
+  /** Saves the pending work and then leaves; null hides the save button. */
   onSave: Nullable<() => void>;
   onDiscard: () => void;
   onClose: () => void;
 }
 
 /**
- * The question asked when leaving would abandon work that is not on disk.
+ * Dialog shown when leaving would lose unsaved work.
  */
 export function UnsavedChangesDialog({
   isOpen,

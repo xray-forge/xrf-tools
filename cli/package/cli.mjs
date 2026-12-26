@@ -7,16 +7,18 @@ import { copyBundledFiles, listBundledFiles } from "./bundles.mjs";
 import { REPOSITORY_ROOT, writeBinaryLicenses } from "./licenses.mjs";
 
 /**
- * Packs a built CLI into the archive it ships as, laid out as a game install's top level: the executable, on Windows
- * `bin/` with the shader compiler its GPU commands use on D3D12, and `licenses/` with that library's licences, the
- * repository's own and the notices of every crate compiled into the executable.
+ * Packs a built CLI into its release archive, laid out as a game install's top level.
+ *
+ * It holds the executable and `licenses/` with the repository's licence and the notices of every crate compiled in. On
+ * Windows it adds `bin/` with the shader compiler that the GPU commands use on D3D12, and that library's licences.
  *
  * Usage: node cli/package/cli.mjs [--profile release] --name xrf-cli-windows-x64
+ *
  * Writes `target/package/<name>.zip` on Windows and `target/package/<name>.tar.gz` on Linux.
  */
 const EXECUTABLE = process.platform === "win32" ? "xrf-cli.exe" : "xrf-cli";
 const DXC = path.join(REPOSITORY_ROOT, ".sdks", "dxc");
-// What the CLI loads from its install (`BundledLibrary`, `RendererLibraries`), checked in the packed install.
+// Library the CLI loads from its install (`BundledLibrary`, `RendererLibraries`), checked in the packed install.
 const DXC_LIBRARY = path.join(BINARIES_DIRECTORY, "dxcompiler.dll");
 
 if (process.platform !== "win32" && process.platform !== "linux") {

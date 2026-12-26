@@ -51,5 +51,7 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Rows of switches under icon columns; a disabled box says why on hover, a row without a cell leaves it blank. */
+/**
+ * Checkboxes under icon columns; a disabled one gives its reason on hover, and a missing cell stays blank.
+ */
 export const Default: TStory = {};

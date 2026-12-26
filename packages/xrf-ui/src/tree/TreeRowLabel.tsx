@@ -5,20 +5,22 @@ import { BaseComponentProps } from "#/element-types";
 import { Tooltip } from "#/overlay";
 import { Typography } from "#/typography";
 
-/** The one word a tree says after a name when the engine reads that file out of a volume. */
+/**
+ * Caption of a file the engine reads from an archive volume.
+ */
 export const ARCHIVED_CAPTION: string = "db";
 
 interface ITreeRowLabelProps extends BaseComponentProps {
-  /** The row's own text, which the caption never replaces. */
+  /** Name of the row, always shown. */
   label: string;
-  /** Short word said after the name, or null for a row with nothing to add. */
+  /** Short word after the name, or null for none. */
   caption?: Nullable<string>;
-  /** What the caption means, shown on hover. */
+  /** Meaning of the caption, shown on hover. */
   captionTitle?: string;
 }
 
 /**
- * A row's name, with a dim word after it where the row has something short to say.
+ * Name of a tree row with an optional dim caption after it.
  */
 export function TreeRowLabel({ label, caption = null, captionTitle }: ITreeRowLabelProps): ReactElement {
   return caption ? (

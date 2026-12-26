@@ -1,7 +1,9 @@
 import { ESyntaxLanguage, ESyntaxToken, highlightSyntax, ISyntaxSpan } from "@xrf/syntax";
 import { Fragment, ReactElement, useMemo } from "react";
 
-/** Size past which text is shown uncoloured. */
+/**
+ * Longest text, in characters, that is coloured.
+ */
 export const MAXIMUM_HIGHLIGHT_LENGTH: number = 512 * 1024;
 
 interface ISyntaxContentProps {
@@ -10,7 +12,7 @@ interface ISyntaxContentProps {
 }
 
 /**
- * Source text, coloured by its grammar.
+ * Source text coloured by its grammar, or plain past {@link MAXIMUM_HIGHLIGHT_LENGTH}.
  */
 export function SyntaxContent({ content, language }: ISyntaxContentProps): Array<ReactElement> {
   const spans: Array<ISyntaxSpan> = useMemo(

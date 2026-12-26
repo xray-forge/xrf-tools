@@ -9,7 +9,9 @@ import { AudioPlayer, IAudioPlayerProps } from "./AudioPlayer";
 
 const PEAK_COUNT: number = 400;
 
-/** A sound's envelope: a struck attack decaying under a slow swell, so the waveform reads as one. */
+/**
+ * Peaks of a sample sound: a struck attack that decays under a slow swell.
+ */
 const PEAKS: Float32Array = Float32Array.from({ length: PEAK_COUNT }, (_, index: number) => {
   const time: number = index / PEAK_COUNT;
 
@@ -24,7 +26,9 @@ const STOPPED: IAudioTransportState = {
   failure: null,
 };
 
-/** A transport that only reports what it is asked: the story shows each state, nothing plays. */
+/**
+ * Creates a transport that only logs its calls and plays nothing.
+ */
 function toTransport(state: IAudioTransportState): IAudioTransport {
   return { state, peaks: PEAKS, play: fn(), pause: fn(), seek: fn(), setLooped: fn() };
 }
@@ -69,12 +73,16 @@ export const Looped: TStory = {
   args: { transport: toTransport({ ...STOPPED, playback: "paused", position: 8.9, isLooped: true }) },
 };
 
-/** What the transport says when playing failed, above the waveform. */
+/**
+ * Failed playback, with the transport's message above the waveform.
+ */
 export const Failed: TStory = {
   args: { transport: toTransport({ ...STOPPED, failure: "The sound is not an Ogg Vorbis stream." }) },
 };
 
-/** Peaks not known yet: the waveform waits for them. */
+/**
+ * Sound whose peaks are not known yet.
+ */
 export const Decoding: TStory = {
   args: { transport: { ...toTransport(STOPPED), peaks: null } },
 };

@@ -1,14 +1,18 @@
 import { SxProps, Theme } from "#/theme/styles";
 
-/** Identity for a component's rendered surface. */
+/**
+ * Identifying props of a component's rendered element.
+ */
 export interface BaseComponentProps {
   ["data-testid"]?: string;
   id?: string;
   className?: string;
 }
 
-/** Opt-in style customization for components that forward caller styles. */
+/**
+ * Base props of a component that also accepts caller styles.
+ */
 export interface StyledComponentProps extends BaseComponentProps {
-  /** Applied after default styles, supporting objects, theme callbacks, and ordered arrays. */
+  /** Styles applied after the defaults: an object, a theme callback or an ordered array. */
   sx?: SxProps<Theme>;
 }

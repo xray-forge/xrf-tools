@@ -3,16 +3,19 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 /**
- * The third-party notices a shipped binary owes, gathered from what it actually links: the registry crates through
- * `cargo about` (the accepted licences are in `about.toml`), and the credits a workspace crate keeps in its own
- * directory for code it adapts, as `THIRD_PARTY_NOTICES.md` or `LICENSE-*` files.
+ * Collects the third-party notices a shipped binary must carry, from what it links.
+ *
+ * `cargo about` covers the registry crates, with the accepted licences in `about.toml`. A workspace crate keeps the
+ * credits of code it adapts in its own directory, as `THIRD_PARTY_NOTICES.md` or `LICENSE-*` files.
  */
 export const REPOSITORY_ROOT = path.resolve(import.meta.dirname, "..", "..");
 
 const RULE = "=".repeat(80);
 const THIN_RULE = "-".repeat(80);
 const LINE_WIDTH = 120;
-/** @type {Record<string, string>} */
+/**
+ * @type {Record<string, string>}
+ */
 const MANIFESTS = {
   "xrf-editor": "bin/xrf-editor/Cargo.toml",
   "xrf-cli": "bin/xrf-cli/Cargo.toml",
@@ -25,24 +28,26 @@ const LOCAL_PACKAGE = /^(\S+) v\S+(?: \(proc-macro\))? \(([A-Za-z]:\\[^)]+|\/[^)
 
 /**
  * @typedef {object} BinaryGraph
- * @property {string} binary - The workspace package that builds the binary.
- * @property {Array<string>} [features] - The features the shipped build enables.
+ * @property {string} binary - Workspace package that builds the binary.
+ * @property {Array<string>} [features] - Features the shipped build enables.
  */
 
 /**
  * @typedef {object} CrateNotice
- * @property {string} crate - The workspace crate that keeps the file.
+ * @property {string} crate - Workspace crate that keeps the file.
  * @property {string} file - The file's path.
- * @property {string} name - The name it ships under: the crate's name, then the file's, with `.txt` added to a bare
+ * @property {string} name - Name it ships under: the crate's name, then the file's, with `.txt` added to a bare
  *   `LICENSE-*`.
  */
 
 /**
+ * Renders the licences of the registry crates a binary links, grouped by licence text.
+ *
  * @param {BinaryGraph} graph - The binary and its features.
- * @returns {string} Every registry crate the binary links, grouped by licence text, with each text in full.
+ * @returns {string} The notices.
  */
 export function renderCrateLicenses({ binary, features = [] }) {
-  // A file, not stdout: under PowerShell, the CI shell on Windows, cargo-about refuses to write to a pipe.
+  // Written to a file, since cargo-about refuses to write to a pipe under PowerShell, the CI shell on Windows.
   const output = path.join(REPOSITORY_ROOT, "target", "licenses", `${binary}-crates.json`);
 
   fs.mkdirSync(path.dirname(output), { recursive: true });
@@ -80,8 +85,10 @@ export function renderCrateLicenses({ binary, features = [] }) {
 }
 
 /**
+ * Lists the credits that the linked workspace crates keep for code they adapt.
+ *
  * @param {BinaryGraph} graph - The binary and its features.
- * @returns {Array<CrateNotice>} The credits each linked workspace crate keeps for code it adapts.
+ * @returns {Array<CrateNotice>} The credits, ordered by crate, then by file.
  */
 export function findCrateNotices({ binary, features = [] }) {
   const tree = cp.execFileSync(
@@ -104,7 +111,9 @@ export function findCrateNotices({ binary, features = [] }) {
     { cwd: REPOSITORY_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }
   );
 
-  /** @type {Map<string, string>} */
+  /**
+   * @type {Map<string, string>}
+   */
   const members = new Map();
 
   for (const line of tree.split(/\r?\n/)) {
@@ -131,16 +140,20 @@ export function findCrateNotices({ binary, features = [] }) {
 }
 
 /**
- * @param {string} file - The JSON the UI build writes beside its bundle
+ * Renders the licence files of every npm package in the UI bundle.
+ *
+ * @param {string} file - JSON file the UI build writes beside its bundle
  *   (`packages/xrf-editor-ui/cli/build/licenses.ts`).
- * @returns {string} Every npm package the UI bundle includes, with its licence files in full.
+ * @returns {string} The notices.
  */
 export function renderNpmLicenses(file) {
   if (!fs.existsSync(file)) {
     throw new Error(`'${path.relative(REPOSITORY_ROOT, file)}' is missing: build the user interface first`);
   }
 
-  /** @type {Array<{ name: string, version: string, license: string, files: Array<{ name: string, text: string }> }>} */
+  /**
+   * @type {Array<{ name: string, version: string, license: string, files: Array<{ name: string, text: string }> }>}
+   */
   const packages = JSON.parse(readText(file));
 
   const sections = packages.map((it) =>
@@ -156,9 +169,10 @@ export function renderNpmLicenses(file) {
 }
 
 /**
- * Writes a binary's notices into an install's `licenses/`: the repository's own licence, the registry crates' licences
- * and the workspace crates' credits, each named for what it covers, so archives extracted into one install never
- * overwrite each other's differing files.
+ * Writes a binary's notices into an install's `licenses/`: the repository's licence, the registry crates' licences and
+ * the workspace crates' credits.
+ *
+ * Each file is named for what it covers, so archives extracted into one install do not overwrite each other's files.
  *
  * @param {string} licenses - The install's `licenses/` directory.
  * @param {BinaryGraph} graph - The binary and its features.
@@ -174,8 +188,10 @@ export function writeBinaryLicenses(licenses, graph) {
 }
 
 /**
- * @param {string} file - A text file.
- * @param {string} text - Its contents.
+ * Writes a text file with LF line endings, creating its directory.
+ *
+ * @param {string} file - The file's path.
+ * @param {string} text - The file's contents.
  */
 export function writeText(file, text) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -184,15 +200,15 @@ export function writeText(file, text) {
 
 /**
  * @param {string} file - A text file.
- * @returns {string} Its contents, without a byte-order mark.
+ * @returns {string} The file's contents, without a byte-order mark.
  */
 function readText(file) {
   return fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "");
 }
 
 /**
- * @param {string} binary - A workspace package that builds a binary.
- * @returns {string} Its manifest.
+ * @param {string} binary - Workspace package that builds a shipped binary.
+ * @returns {string} The path of its manifest.
  */
 function getManifest(binary) {
   const manifest = MANIFESTS[binary];
@@ -204,11 +220,13 @@ function getManifest(binary) {
   return path.join(REPOSITORY_ROOT, manifest);
 }
 
-/** @type {string | null} */
+/**
+ * @type {string | null}
+ */
 let hostTarget = null;
 
 /**
- * @returns {string} The target triple of the toolchain, which the binary is built for.
+ * @returns {string} The toolchain's host target triple, which the binary is built for.
  */
 function getHostTarget() {
   if (hostTarget === null) {
@@ -229,10 +247,12 @@ function getHostTarget() {
 
 /**
  * @param {string} text - One line of prose.
- * @returns {Array<string>} It broken at spaces into lines no wider than the notices' width.
+ * @returns {Array<string>} The text broken at spaces into lines no wider than the notices.
  */
 function wrap(text) {
-  /** @type {Array<string>} */
+  /**
+   * @type {Array<string>}
+   */
   const lines = [];
   let line = "";
 

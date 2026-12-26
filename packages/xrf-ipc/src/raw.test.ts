@@ -7,7 +7,6 @@ import { mockInvoke, mockIpcCommands } from "#/testing/index";
 
 const COMMAND: string = "plugin:fixture|read_bytes";
 
-/** @returns What the recorder holds for the command under test, if anything. */
 function recorded(): Optional<IIpcCommandMetrics> {
   return IPC_METRICS.read().commands.find((it: IIpcCommandMetrics) => it.command === "fixture|read_bytes");
 }
@@ -41,8 +40,7 @@ describe("invokeRaw", () => {
   });
 
   it("converts a typed array to the buffer it views", async () => {
-    // The postMessage fallback can deliver bytes as a view rather than a buffer. Usable, but only by
-    // accident, so it is converted explicitly instead of being handed on as the wrong type.
+    // Tauri's `postMessage` fallback can deliver bytes as a view.
     mockIpcCommands({ [COMMAND]: new Uint8Array([9, 8, 7]) });
 
     const result: ArrayBuffer = await invokeRaw(COMMAND, {});
@@ -52,7 +50,6 @@ describe("invokeRaw", () => {
   });
 
   it("copies only the region a typed array views, not its whole buffer", async () => {
-    // A view over part of a larger buffer must not leak the bytes around it.
     const backing: Uint8Array = new Uint8Array([0, 0, 5, 6, 0]);
 
     mockIpcCommands({ [COMMAND]: backing.subarray(2, 4) });
@@ -64,8 +61,6 @@ describe("invokeRaw", () => {
   });
 
   it("rejects anything that is not bytes rather than returning a plausible value", async () => {
-    // The transport falls back silently, so an unexpected shape must fail loudly: the alternative is a
-    // caller building typed array views over nonsense and rendering the result.
     mockIpcCommands({ [COMMAND]: { unexpected: true } });
 
     await expect(invokeRaw(COMMAND, {})).rejects.toThrow(/Expected raw bytes from 'plugin:fixture\|read_bytes'/);
@@ -92,8 +87,6 @@ describe("invokeRaw", () => {
   });
 
   it("counts the bytes it answered with, without being asked to weigh anything", async () => {
-    // These are the commands whose size costs nothing to know, which is why they are measured whether or not
-    // payload weighing is on.
     mockIpcCommands({ [COMMAND]: bytes([1, 2, 3, 4, 5]) });
 
     await invokeRaw(COMMAND, {});

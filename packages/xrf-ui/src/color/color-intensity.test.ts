@@ -9,7 +9,7 @@ describe("color intensity", () => {
     expect(toPickedColor([2, 1, 0.5], 2)).toEqual({ b: 64, g: 128, r: 255 });
   });
 
-  // An engine sun is often brighter than one: a pick keeps its brightness, and only the hue and shade change.
+  // Engine suns are often brighter than one, and a pick changes only the hue and shade.
   it("gives a pick back at the colour's own brightness", () => {
     const [r, g, b] = fromPickedColor({ b: 0, g: 255, r: 255 }, 2);
 

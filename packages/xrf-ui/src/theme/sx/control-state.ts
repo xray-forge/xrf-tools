@@ -2,7 +2,7 @@ import { iconButtonClasses } from "#/button";
 import { SystemStyleObject, Theme } from "#/theme/styles";
 
 /**
- * The paint a compact control takes in each of the three states it can be in.
+ * Returns the styles of a compact control when idle, active or disabled.
  */
 export function getControlStateSx(isActive: boolean): SystemStyleObject<Theme> {
   return {
@@ -11,14 +11,14 @@ export function getControlStateSx(isActive: boolean): SystemStyleObject<Theme> {
     [`&:hover:not(.${iconButtonClasses.disabled})`]: {
       backgroundColor: "action.hover",
     },
-    // These carry no border of their own, so without a ring a keyboard user has nothing marking where they are.
+    // These controls have no border, so the ring is the only mark of keyboard focus.
     "&:focus-visible": {
       outline: 1,
       outlineStyle: "solid",
       outlineColor: "primary.main",
       outlineOffset: -2,
     },
-    // Terminal, and outranks active: a control that cannot be acted on must not advertise the state it would have had.
+    // Disabled outranks active, so an unusable control does not look switched on.
     [`&.${iconButtonClasses.disabled}`]: {
       color: "action.disabled",
       backgroundColor: "transparent",

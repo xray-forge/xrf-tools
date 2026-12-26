@@ -42,5 +42,7 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Both levels hold white in light, so the theme's border and overlay shadow are the whole of what says "above". */
+/**
+ * Popover separated by the theme's border and shadow, since in light both levels are white.
+ */
 export const Open: TStory = {};

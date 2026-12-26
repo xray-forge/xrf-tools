@@ -5,23 +5,23 @@ import { EditorPopoverContent } from "#/editor/popover-content";
 import { BaseComponentProps } from "#/element-types";
 
 export interface IEditorPopoverGroupProps extends BaseComponentProps {
-  /** Stable accessible name of the trigger and the popover. */
+  /** Accessible name of the trigger and the popover, the same in every state. */
   label: string;
-  /** What the toggles behind it are at now, said in the tooltip. */
+  /** Current state of the toggles, shown in the tooltip. */
   description: string;
   icon: ReactNode;
-  /** Whether any toggle behind it is on, which is painted as a toggle that is on. */
+  /** Whether any of the toggles is on. */
   isActive: boolean;
-  /** Sets back what every section sets, from a button at the end of the popover's heading; none while nothing is to. */
+  /** Resets every section, from a button in the popover's heading; omit it while nothing differs from the default. */
   onReset?: () => void;
-  /** What the reset sets them back to, its tooltip. */
+  /** Tooltip of the reset button, naming the values it restores. */
   resetLabel?: string;
-  /** The toggles, each an `EditorPopoverGroupSection`. */
+  /** Toggles, each an `EditorPopoverGroupSection`. */
   children: ReactNode;
 }
 
 /**
- * A few related view toggles behind one trigger: a click opens them.
+ * Trigger that opens a popover of related view toggles.
  */
 export function EditorPopoverGroup({
   "data-testid": dataTestId = "editor-popover-group",

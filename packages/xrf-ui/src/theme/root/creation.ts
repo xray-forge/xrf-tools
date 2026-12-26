@@ -1,5 +1,4 @@
-// Type-only, side-effect import: it pulls in `@mui/x-data-grid`'s module augmentation,
-// which registers the `MuiDataGrid` slot on MUI's `Components` type.
+// Type-only imports that augment MUI's types with `theme.vars` and the `MuiDataGrid` component slot.
 import type {} from "@mui/material/themeCssVarsAugmentation";
 import type {} from "@mui/x-data-grid/themeAugmentation";
 
@@ -33,32 +32,36 @@ import { createTheme, PaletteOptions, Theme } from "#/theme/styles";
 
 declare module "@mui/material/styles" {
   interface TypeBackground {
-    /** The window's furniture: title bar, status bar, rails, and the docked panels welded to them. */
+    /** Plane of the window's title bar, status bar, rails and docked panels. */
     frame: string;
   }
 
   interface TypeAction {
-    /** What the editor has open, as opposed to where the keyboard stands. */
+    /** Fill of the item the editor has open, as opposed to the keyboard selection. */
     current: string;
-    /** Authored rather than derived, see {@link toChannel}. Optional: MUI derives it when it is absent. */
+    /** Channels of the selection tone, see {@link toChannel}; MUI derives them when absent. */
     selectedChannel?: string;
   }
 }
 
-/** Shadows flip per scheme, which MUI's flat `shadows` tuple cannot express, so the tuple holds variables. */
+/**
+ * Shadow variables, since MUI's flat `shadows` tuple cannot hold a value per colour scheme.
+ */
 const SHADOW_RAISED: string = "var(--xrf-shadow-raised)";
 const SHADOW_OVERLAY: string = "var(--xrf-shadow-overlay)";
 
-/** A neutral state scrim, translucent so it composites over whichever level hosts it. */
+/**
+ * Returns a translucent neutral fill of a state, which composites over any level.
+ */
 function toScrim(scheme: ColorScheme, share: number): string {
   return `color-mix(in srgb, ${STATE_TONE[scheme]} ${toSharePercent(share)}, transparent)`;
 }
 
 /**
- * Splits an opaque `#rrggbb` tone into the channels a MUI `<key>Channel` token carries.
+ * Splits an opaque tone into the channels of a MUI `<key>Channel` token.
  *
  * @param tone - Opaque colour in `#rrggbb` form.
- * @returns The tone's red, green, and blue channels, space separated.
+ * @returns Red, green and blue channels from 0 to 255, separated by spaces.
  */
 function toChannel(tone: string): string {
   const value: number = Number.parseInt(tone.slice(1), 16);
@@ -67,10 +70,7 @@ function toChannel(tone: string): string {
 }
 
 /**
- * Maps the design tokens onto a MUI palette for one color scheme.
- *
- * @param scheme - Color scheme whose token values populate the palette.
- * @returns Palette options for the requested color scheme.
+ * Creates the MUI palette of one colour scheme from the design tokens.
  */
 function createColorSchemePalette(scheme: ColorScheme): PaletteOptions {
   return {
@@ -101,7 +101,9 @@ function createColorSchemePalette(scheme: ColorScheme): PaletteOptions {
   };
 }
 
-/** Twenty-five slots, three authored values: nothing between `raised` and `overlay` is a distinction we draw. */
+/**
+ * Creates MUI's 25 shadow slots from three values: none, `raised` for 1 to 4 and `overlay` for the rest.
+ */
 function createShadows(): Theme["shadows"] {
   return [
     "none",
@@ -110,6 +112,9 @@ function createShadows(): Theme["shadows"] {
   ] as Theme["shadows"];
 }
 
+/**
+ * Creates the application's MUI theme with both colour schemes and the component overrides.
+ */
 export function createApplicationTheme(): Theme {
   return createTheme({
     cssVariables: {
@@ -121,8 +126,7 @@ export function createApplicationTheme(): Theme {
     },
     shadows: createShadows(),
     typography: {
-      // Segoe first: it is the strongest native signal on windows and covers cyrillic on its own.
-      // Roboto stays as a bundled fallback for platforms without segoe.
+      // Segoe is the native font of Windows and covers Cyrillic; Roboto is the bundled fallback for other platforms.
       fontFamily: ["'Segoe UI Variable Text'", "'Segoe UI'", "'Roboto'", "system-ui", "sans-serif"].join(", "),
       fontSize: 13,
       h5: { fontWeight: 600 },
@@ -137,11 +141,11 @@ export function createApplicationTheme(): Theme {
       dark: { palette: createColorSchemePalette("dark") },
     },
     components: {
-      // Thin, unobtrusive scrollbars. The default chromium ones are wide enough to read as a web page.
+      // Scrollbars are thinner than Chromium's default ones.
       MuiCssBaseline: {
         styleOverrides: (theme) => ({
-          // Written as explicit selectors rather than through `applyStyles`: the scheme attribute sits on `html`
-          // itself, so a descendant selector would never match it. `dark` is the default scheme, hence bare `:root`.
+          // Explicit selectors rather than `applyStyles`, whose descendant selector never matches `html`, which carries
+          // the scheme attribute. Dark is the default scheme, hence the bare `:root`.
           ":root": {
             "--xrf-shadow-raised": SHADOW.raised.dark,
             "--xrf-shadow-overlay": SHADOW.overlay.dark,
@@ -150,7 +154,7 @@ export function createApplicationTheme(): Theme {
             "--xrf-shadow-raised": SHADOW.raised.light,
             "--xrf-shadow-overlay": SHADOW.overlay.light,
           },
-          // Outrank MUI typography defaults regardless of style injection order.
+          // The doubled class outranks MUI's typography defaults regardless of injection order.
           ".monospace.monospace": MONOSPACE,
           "*::-webkit-scrollbar": { width: 10, height: 10 },
           "*::-webkit-scrollbar-track": { backgroundColor: "transparent" },
@@ -163,25 +167,24 @@ export function createApplicationTheme(): Theme {
           },
         }),
       },
-      // Flat surfaces: MUI's dark elevation overlay tints `paper`.
+      // Removes MUI's dark elevation overlay, which tints `paper`.
       MuiPaper: {
         styleOverrides: {
           root: { backgroundImage: "none" },
         },
       },
-      // `caption`, `button` and `overline` render as a span, and MUI's own `noWrap` rules do nothing to an inline
-      // box: such a line ran past its container and was clipped by an ancestor instead of ending in an ellipsis.
+      // `caption`, `button` and `overline` render as an inline span, where MUI's `noWrap` has no effect and a long line
+      // gets no ellipsis.
       MuiTypography: {
         styleOverrides: {
           noWrap: { display: "block" },
         },
       },
-      // Neutral command bar instead of material's filled accent bar.
+      // Neutral command bar instead of Material's accent bar.
       MuiAppBar: {
         defaultProps: { color: "default", elevation: 0 },
         styleOverrides: {
-          // No rule beneath it: the caption, the rails and the status bar are one continuous frame, and a divider
-          // between two pieces of the same level reads as a seam that is not there.
+          // No divider beneath: the title bar, the rails and the status bar form one continuous frame.
           root: ({ theme }) => ({ backgroundColor: (theme.vars ?? theme).palette.background.frame }),
         },
       },
@@ -189,8 +192,7 @@ export function createApplicationTheme(): Theme {
         defaultProps: { variant: "dense" },
         styleOverrides: {
           dense: { minHeight: LAYOUT.toolbarHeight },
-          // Tight enough that the leading control sits close to the window edge, like a desktop
-          // command bar rather than a web header.
+          // Keeps the first control close to the window's edge, as a desktop command bar does.
           gutters: ({ theme }) => ({
             paddingLeft: 4,
             paddingRight: 4,
@@ -200,8 +202,7 @@ export function createApplicationTheme(): Theme {
       },
       MuiListItemButton: {
         styleOverrides: {
-          // MUI tints `primary.main` here by default, which made a chosen list row the only selection in the
-          // application that was not the shared `selected` tint.
+          // Replaces MUI's `primary.main` tint with the shared `selected` one.
           root: ({ theme }) => ({
             paddingTop: 4,
             paddingBottom: 4,
@@ -214,8 +215,7 @@ export function createApplicationTheme(): Theme {
           }),
         },
       },
-      // An accordion is a `Paper`, so it inherited the overlay level while sitting inline on a page. It is an
-      // inset in whatever hosts it, not something floating above one.
+      // An accordion is a `Paper` but sits inline on a page, so it takes the inset fill rather than the overlay level.
       MuiAccordion: {
         defaultProps: { elevation: 0, disableGutters: true },
         styleOverrides: {
@@ -264,8 +264,7 @@ export function createApplicationTheme(): Theme {
           }),
         },
       },
-      // Glass is permitted here because both consumers sit on the application background, so the backdrop is a
-      // known range rather than arbitrary content. The inset bevels are card-only and must not become general.
+      // Glass is safe here because cards sit only on the application background. The inset bevels are for cards alone.
       MuiCard: {
         defaultProps: { variant: "outlined" },
         styleOverrides: {
@@ -310,14 +309,14 @@ export function createApplicationTheme(): Theme {
           }),
         },
       },
-      // The thumb's hit area held inside the 16px panels and popovers pad their content by: MUI's own, 42px across, reached
-      // past it at either end of a rail and scrolled its container sideways.
+      // Keeps the thumb's hit area inside the 16px padding of panels and popovers. MUI's own is 42px wide and made the
+      // container scroll sideways.
       MuiSlider: {
         styleOverrides: {
           thumb: { "&::after": { height: 24, width: 24 } },
         },
       },
-      // In light both hold `#ffffff`, so the border and the shadow are the whole of what says "above".
+      // In light the overlay and the content are both `#ffffff`, so only the border and the shadow show the elevation.
       MuiPopover: {
         styleOverrides: {
           paper: ({ theme }) => ({
@@ -348,8 +347,7 @@ export function createApplicationTheme(): Theme {
           }),
         },
       },
-      // The body reads like a file open in an explorer, so it takes the reading plane while the title and the
-      // actions keep the overlay they float on. In light the two levels hold one value and the dividers separate them.
+      // The body takes the reading plane with its gradient, while the title and the actions take the frame.
       MuiDialogContent: {
         defaultProps: { dividers: true },
         styleOverrides: {
@@ -377,8 +375,8 @@ export function createApplicationTheme(): Theme {
       MuiTextField: {
         defaultProps: { size: "small" },
       },
-      // A field is an inset: translucent so the host's gradient shows through, and bordered because on the dark content
-      // plane there is no room left beneath it for fill to say anything.
+      // A field is an inset: translucent to show the host's gradient, and bordered because the fill alone barely shows
+      // on the dark content plane.
       MuiOutlinedInput: {
         styleOverrides: {
           root: ({ theme }) => ({
@@ -387,7 +385,7 @@ export function createApplicationTheme(): Theme {
             [`& .${outlinedInputClasses.notchedOutline}`]: {
               borderColor: (theme.vars ?? theme).palette.divider,
             },
-            // One height for every small control, whatever type it renders.
+            // Gives every small control one height, regardless of its input type.
             [`&.${inputBaseClasses.sizeSmall}:not(.${inputBaseClasses.multiline}) .${outlinedInputClasses.input}`]: {
               height: CONTROL.smallHeight - CONTROL.smallInputPaddingY * 2,
               minHeight: CONTROL.smallHeight - CONTROL.smallInputPaddingY * 2,

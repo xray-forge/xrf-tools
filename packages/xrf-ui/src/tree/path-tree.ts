@@ -4,58 +4,55 @@ import { Nullable, Optional } from "@xrf/types";
 import { ITreeNode } from "./tree-node";
 
 /**
- * Prefixes the node ids carry, so a selection says which kind of node it is.
+ * Prefixes of node ids, which tell directories from files.
  *
- * Owned here because this module mints the ids: a consumer that spelled them itself would be re-deriving a format it
- * does not control, which is how the archive menu ended up matching `"file:"` in four places.
+ * Build and read ids with the functions of this module instead of spelling the prefixes.
  */
 export const TREE_ITEM_ID = {
   directory: "directory:",
   file: "file:",
 } as const;
 
-/** Id of the synthetic root, which stands for the whole tree rather than for a path. */
+/**
+ * Id of the synthetic root, which represents the whole tree.
+ */
 export const TREE_ROOT_ID: string = `${TREE_ITEM_ID.directory}~`;
 
 /**
- * The id a leaf carries for a path.
+ * Builds the node id of a file.
  *
- * @param path - Path the leaf was built from.
- * @returns The node id, matching what `parsePathTree` produced.
+ * @param path - Path of the file.
+ * @returns Node id, as `parsePathTree` assigns it.
  */
 export function toFileItemId(path: string): string {
   return `${TREE_ITEM_ID.file}${path}`;
 }
 
 /**
- * The id a directory node carries for a path.
+ * Builds the node id of a directory.
  *
- * An empty path is the synthetic root, which is how the whole tree is spelled.
- *
- * @param path - Path the directory was built from, or an empty string for the root.
- * @returns The node id, matching what `parsePathTree` produced.
+ * @param path - Path of the directory, or an empty string for the synthetic root.
+ * @returns Node id, as `parsePathTree` assigns it.
  */
 export function toDirectoryItemId(path: string): string {
   return path ? `${TREE_ITEM_ID.directory}${path}` : TREE_ROOT_ID;
 }
 
 /**
- * The path a node id names, when the id belongs to a leaf.
+ * Returns the path of a file node.
  *
- * @param itemId - Node id reported by a selection, or null when nothing is selected.
- * @returns The path, or null when the id names a directory rather than a file.
+ * @param itemId - Selected node id, or null when nothing is selected.
+ * @returns The path, or null when the id is not a file's.
  */
 export function getFileItemPath(itemId: Nullable<string>): Nullable<string> {
   return itemId?.startsWith(TREE_ITEM_ID.file) ? itemId.slice(TREE_ITEM_ID.file.length) : null;
 }
 
 /**
- * The path a node id names, when the id belongs to a directory.
+ * Returns the path of a directory node.
  *
- * The synthetic root answers an empty path, which is how the whole tree is spelled.
- *
- * @param itemId - Node id reported by a selection, or null when nothing is selected.
- * @returns The path, or null when the id names a file rather than a directory.
+ * @param itemId - Selected node id, or null when nothing is selected.
+ * @returns The path, empty for the synthetic root, or null when the id is not a directory's.
  */
 export function getDirectoryItemPath(itemId: Nullable<string>): Nullable<string> {
   if (!itemId?.startsWith(TREE_ITEM_ID.directory)) {
@@ -68,13 +65,11 @@ export function getDirectoryItemPath(itemId: Nullable<string>): Nullable<string>
 }
 
 /**
- * The ids of every directory standing above a node, outermost first.
+ * Lists the directories above a node, which must be expanded to reveal it.
  *
- * What a reveal has to expand before a node it did not choose by hand can be seen. A node whose id encodes no path -
- * a bone, say - stands under nothing this can name, and answers an empty list.
- *
- * @param itemId - Node id to walk up from.
- * @returns Directory node ids from the root down to the immediate parent.
+ * @param itemId - Node id to start from.
+ * @returns Directory node ids from the outermost to the parent, without the synthetic root. Empty when the id holds no
+ *   path, such as a bone's.
  */
 export function getAncestorDirectoryIds(itemId: Nullable<string>): Array<string> {
   const path: Nullable<string> = getFileItemPath(itemId) ?? getDirectoryItemPath(itemId);
@@ -85,13 +80,15 @@ export function getAncestorDirectoryIds(itemId: Nullable<string>): Array<string>
 
   const segments: Array<string> = path.split(LOGICAL_PATH_SEPARATOR);
 
-  // The node itself is not its own ancestor, so the last segment never forms an id.
+  // Drops the last segment, which is the node itself.
   return segments
     .slice(0, -1)
     .map((_: string, index: number) => toDirectoryItemId(segments.slice(0, index + 1).join(LOGICAL_PATH_SEPARATOR)));
 }
 
-/** A directory node, holding whatever the caller's leaves carry. */
+/**
+ * Directory node of a path tree.
+ */
 export interface IPathDirectoryTreeItem<T> extends ITreeNode<T> {
   id: string;
   label: string;
@@ -100,7 +97,9 @@ export interface IPathDirectoryTreeItem<T> extends ITreeNode<T> {
   children: Array<IPathTreeItem<T>>;
 }
 
-/** A leaf node, paired with the payload the caller identified it by. */
+/**
+ * File node of a path tree, with the caller's payload.
+ */
 export interface IPathFileTreeItem<T> extends ITreeNode<T> {
   id: string;
   label: string;
@@ -112,14 +111,11 @@ export interface IPathFileTreeItem<T> extends ITreeNode<T> {
 export type IPathTreeItem<T> = IPathDirectoryTreeItem<T> | IPathFileTreeItem<T>;
 
 /**
- * Build a directory-first explorer tree from separated paths.
+ * Builds a tree of directories and files from separated paths.
  *
- * Generic over the leaf payload because two surfaces build the same tree out of different things — archive entries and
- * roots assets — and the splitting, the canonical node paths and the sort order are the parts neither should own.
- *
- * @param entries - Paths to attach, each with the payload its leaf carries.
- * @param separator - Separator used by the paths, and used to rebuild each canonical node path.
- * @returns Sorted root-level tree items, directories before files.
+ * @param entries - Paths to add, each with the payload of its file node.
+ * @param separator - Separator of the paths, also used in the node paths.
+ * @returns Sorted root-level nodes, directories before files.
  */
 export function parsePathTree<T>(
   entries: Array<{ path: string; payload: T }>,
@@ -143,12 +139,12 @@ export function parsePathTree<T>(
 }
 
 /**
- * Append one path to a mutable directory tree.
+ * Appends one path to a mutable directory tree.
  *
  * @param parent - Directory node that receives the next path segment.
- * @param remainingPath - Mutable path segments still to consume.
- * @param payload - Payload attached to the resulting leaf node.
- * @param separator - Separator used to reconstruct each canonical node path.
+ * @param remainingPath - Path segments still to add, consumed by the call.
+ * @param payload - Payload of the resulting file node.
+ * @param separator - Separator that joins the node paths.
  */
 function appendPath<T>(
   parent: IPathDirectoryTreeItem<T>,
@@ -186,7 +182,7 @@ function appendPath<T>(
 }
 
 /**
- * Sort a mutable tree recursively with directories before files and labels in locale order.
+ * Sorts a mutable tree recursively, with directories before files and labels in locale order.
  *
  * @param items - Tree items to sort in place.
  */

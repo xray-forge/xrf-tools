@@ -20,7 +20,7 @@ describe("toChoiceListFormRowSections", () => {
     ]);
   });
 
-  // The list keeps the order offered: a section listed apart from its run is headed again rather than regrouped.
+  // The offered order stays, so a section that recurs apart from its run gets its heading again.
   it("starts another run where a section recurs apart from its first", () => {
     const sections = toChoiceListFormRowSections([
       { label: "a", value: "a", section: "One" },

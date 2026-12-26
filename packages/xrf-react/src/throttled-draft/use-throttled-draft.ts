@@ -3,31 +3,36 @@ import { SyntheticEvent, useCallback } from "react";
 
 import { DEFAULT_DRAFT_INTERVAL, IThrottledValue, useThrottledValue } from "#/throttled-value";
 
-/** What a slider reports its value as: one thumb, or several. */
+/**
+ * Value a slider reports, for one thumb or several.
+ */
 export type TSliderValue = number | ReadonlyArray<number>;
 
-/** Commits a slider reports for one discrete step rather than for letting go: a key, or its hidden input changing. */
+/**
+ * Events that commit one discrete step rather than a release: a key, or a change of the slider's hidden input.
+ */
 const STEP_COMMIT_EVENTS: ReadonlySet<string> = new Set(["keydown", "change"]);
 
-/** What a slider shows as it is dragged, and the handlers a MUI `Slider` takes to say so. */
+/**
+ * Value and handlers for a MUI `Slider`.
+ */
 export interface IThrottledDraft {
-  /** The value to show: the one being dragged to, or the owner's. */
+  /** Value to show: the dragged one, or the owner's. */
   value: number;
-  /** A value dragged to, which the owner is told at most once an interval, the latest last. */
+  /** Records a dragged value, reported to the owner at most once per interval. */
   onChange: (event: Event, value: TSliderValue) => void;
-  /** The gesture ended: what it dragged to is told at once. The value passed is ignored, since MUI's can be stale. */
+  /** Ends the gesture and reports its last value. The value passed is ignored, since MUI's can be stale. */
   onChangeCommitted: (event: Event | SyntheticEvent, value: TSliderValue) => void;
 }
 
 /**
- * {@link useThrottledValue} for a MUI `Slider`: its value follows the hand at once, its owner is told at most once an
- * interval, and always the last.
+ * Applies {@link useThrottledValue} to a MUI `Slider` with one thumb.
  *
- * @param value - The owner's value.
- * @param step - The slider's step. Values within half of one are one position, since an owner storing a mapping of the
- *   value hands back a float round trip; a step of none compares exactly.
- * @param onChange - Told what the value became.
- * @param intervalMs - The least time between two tellings.
+ * @param value - Value the owner holds.
+ * @param step - Step of the slider. Values less than half a step apart count as equal, since the owner may return a
+ *   rounded value; without a positive step they compare exactly.
+ * @param onChange - Called with the new value.
+ * @param intervalMs - Least time between two calls, in milliseconds.
  */
 export function useThrottledDraft(
   value: number,
@@ -35,7 +40,7 @@ export function useThrottledDraft(
   onChange: (value: number) => void,
   intervalMs: number = DEFAULT_DRAFT_INTERVAL
 ): IThrottledDraft {
-  // A step that is not a positive number has no half to be within: every value would read as an override.
+  // Only a positive, finite step gives a tolerance; any other compares exactly.
   const tolerance: number = step > 0 && Number.isFinite(step) ? step / 2 : 0;
   const isSame = useCallback(
     (left: number, right: Nullable<number>): boolean =>

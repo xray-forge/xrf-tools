@@ -4,8 +4,10 @@ import reactHooksPlugin from "eslint-plugin-react-hooks";
 import tailwindPlugin from "eslint-plugin-tailwindcss";
 
 /**
- * Imports a React member's tests may not use, for its own `no-restricted-imports` paths: a later block setting that
- * rule replaces an earlier one whole, so each member lists them where it lists its own.
+ * Imports a React member's tests may not use.
+ *
+ * Each member adds them to its own `no-restricted-imports` paths, since a later block that sets the rule replaces an
+ * earlier one whole.
  */
 export const TESTING_LIBRARY_RESTRICTED_IMPORTS = [
   {
@@ -18,11 +20,11 @@ export const TESTING_LIBRARY_RESTRICTED_IMPORTS = [
 ];
 
 /**
- * What every React member of the workspace adds to the shared rules, and the Tailwind rules for one that styles.
+ * Creates the lint layers of a React member, with the Tailwind rules when it has a stylesheet.
  *
- * @param {{ tailwindStylesheet?: string, customClassNames?: Array<string>, effectHooks?: string }} [options] - The
- *   stylesheet declaring the Tailwind theme, absent for a member that draws no styles, the plain class names the
- *   member declares itself, and a pattern naming its own hooks that take dependency lists.
+ * @param {{ tailwindStylesheet?: string, customClassNames?: Array<string>, effectHooks?: string }} [options] -
+ *   Stylesheet that declares the Tailwind theme, plain class names the member declares itself, and a pattern of its own
+ *   hooks that take dependency lists.
  * @returns {Array<import("eslint").Linter.Config>} The layers, to pass to `createEslintConfig`.
  */
 export function createReactLayers({ tailwindStylesheet, customClassNames = [], effectHooks } = {}) {
@@ -63,8 +65,7 @@ export function createReactLayers({ tailwindStylesheet, customClassNames = [], e
   return [
     ...reactLayers,
     {
-      // A name absent from `@theme` generates no CSS and fails silently, which is the one way Tailwind can
-      // break a screen without anything reporting it.
+      // A class name absent from `@theme` generates no CSS, and nothing else reports it.
       files: ["src/**/*.tsx"],
       plugins: { tailwindcss: tailwindPlugin },
       settings: { tailwindcss: { cssConfigPath: tailwindStylesheet } },
@@ -75,7 +76,7 @@ export function createReactLayers({ tailwindStylesheet, customClassNames = [], e
       },
     },
     {
-      // A test names a class to prove the prop reaches the DOM; the name is the assertion, not styling.
+      // A test names a class to check that the prop reaches the DOM, not to style anything.
       files: ["src/**/*.test.tsx"],
       rules: {
         "tailwindcss/no-custom-classname": "off",

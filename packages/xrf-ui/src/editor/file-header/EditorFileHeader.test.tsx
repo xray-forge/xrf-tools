@@ -48,7 +48,6 @@ describe("EditorFileHeader", () => {
     expect(queryByRole("button", { name: "Close file" })).not.toBeInTheDocument();
   });
 
-  // A declaration is not a file, and the row says so rather than every surface drawing its own header to get an icon.
   it("lets a surface mark what kind of thing is open", () => {
     const { getByTestId } = renderWithTheme(
       <EditorFileHeader name={"xr_effects.give_info"} icon={<span data-testid={"export-icon"} />} onClose={jest.fn()} />

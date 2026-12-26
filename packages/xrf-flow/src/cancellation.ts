@@ -1,17 +1,16 @@
 import { isFlowCancellationError } from "@wirestate/mobx";
 
 /**
- * Reports whether a rejection is a flow that was cancelled rather than a failure.
+ * Returns whether a rejection is a cancelled flow rather than a failure.
  *
  * @param error - Rejection to classify.
- * @returns Whether the flow was cancelled.
  */
 export function isCancellation(error: unknown): boolean {
   return isFlowCancellationError(error as Error);
 }
 
 /**
- * Lets a cancellation settle quietly while a real failure still reaches the caller.
+ * Ignores the rejection of a cancelled flow and rethrows any other.
  *
  * @param error - Rejection the flow produced.
  */

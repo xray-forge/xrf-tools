@@ -2,7 +2,9 @@ import { ReactElement } from "react";
 
 import { CaptionGlyph } from "./CaptionGlyph";
 
-/** Two offset squares, the same way the system draws a window that can be put back where it was. */
+/**
+ * Restore glyph of two offset squares, as Windows draws it.
+ */
 export function RestoreGlyph(): ReactElement {
   return (
     <CaptionGlyph>

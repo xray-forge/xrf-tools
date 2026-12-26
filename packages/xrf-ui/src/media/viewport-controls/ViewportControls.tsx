@@ -11,7 +11,7 @@ import { Typography } from "#/typography";
 
 interface IViewportControlsProps {
   /**
-   * Current magnification and how to return to one to one, for a viewport where that means something.
+   * Current scale and the action that returns it to one to one; omit it for a scene, where a scale means nothing.
    */
   zoom?: {
     scale: number;
@@ -23,7 +23,7 @@ interface IViewportControlsProps {
 }
 
 /**
- * The camera bar in the corner of a viewport, shared by the picture and by both scenes.
+ * Zoom and reset buttons in the corner of a picture or scene viewport.
  */
 export function ViewportControls({ zoom, onZoomIn, onZoomOut, onReset }: IViewportControlsProps): ReactElement {
   return (

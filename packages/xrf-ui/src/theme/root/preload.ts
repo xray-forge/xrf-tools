@@ -4,7 +4,9 @@ import { Theme } from "#/theme/styles";
 import { createApplicationTheme } from "./creation";
 import { getSchemeVariables, getThemeVariables } from "./variables";
 
-/** Serializes one of MUI's generated style objects, which arrive as selector-keyed rule trees rather than as text. */
+/**
+ * Serializes one of MUI's generated style objects, a tree of rules keyed by selector, to CSS text.
+ */
 function toCssRules(rule: Record<string, unknown>, selector?: string): string {
   const declarations: Array<string> = [];
   const nested: Array<string> = [];
@@ -22,6 +24,9 @@ function toCssRules(rule: Record<string, unknown>, selector?: string): string {
   return [body, ...nested].filter(Boolean).join("\n");
 }
 
+/**
+ * Formats custom properties as CSS declarations.
+ */
 function toDeclarations(variables: Record<string, string>): string {
   return Object.entries(variables)
     .map(([name, value]) => `${name}: ${value};`)
@@ -29,12 +34,10 @@ function toDeclarations(variables: Record<string, string>): string {
 }
 
 /**
- * Resolves the theme at build time so the first paint does not wait for React or MUI.
+ * Returns the theme's CSS for the page's head, so the first paint does not wait for React or MUI.
  *
- * Emits the application's own stylesheet rather than a parallel vocabulary of its own, so a level that exists in React
- * cannot fail to exist here. Three things land: MUI's generated palette sheets, the design tokens from
- * `getThemeVariables`, and the scheme-dependent paints from `getSchemeVariables`, which are declared twice because a
- * single declaration cannot hold two values.
+ * It holds MUI's palette sheets, the design tokens of `getThemeVariables`, and the paints of `getSchemeVariables` for
+ * each colour scheme.
  */
 export function getPreloadThemeCss(): string {
   const theme: Theme = createApplicationTheme();

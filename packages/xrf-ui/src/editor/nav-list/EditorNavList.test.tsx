@@ -52,8 +52,8 @@ describe("EditorNavList", () => {
 
     const action: Element = getByText("Save").closest("[role='button']")!;
 
-    // Asserted rather than clicked on purpose: the element carries `pointer-events: none`, so
-    // `userEvent` refuses to click it at all - which is the behaviour being checked.
+    // The disabled item has `pointer-events: none`, which `userEvent` refuses to click, so the class is asserted
+    // instead.
     expect(action).toHaveClass(listItemButtonClasses.disabled);
     expect(action).toHaveAttribute("aria-disabled", "true");
   });

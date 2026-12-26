@@ -2,12 +2,14 @@ import { ReactElement, ReactNode } from "react";
 
 interface IFoundationSectionProps {
   title: string;
-  /** What the section's values are for, and the rule they keep. */
+  /** Purpose of the section's values and the rule they follow. */
   description: string;
   children: ReactNode;
 }
 
-/** One block of a foundation page: a heading, the rule it shows, and the specimens. */
+/**
+ * Section of a foundation page: a heading, a description and the specimens.
+ */
 export function FoundationSection({ title, description, children }: IFoundationSectionProps): ReactElement {
   return (
     <section className={"flex max-w-reading flex-col gap-3"}>

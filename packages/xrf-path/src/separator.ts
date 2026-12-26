@@ -1,79 +1,73 @@
 import { Nullable } from "@xrf/types";
 
 /**
- * The separator every X-Ray logical path and engine reference is written with.
- *
- * The engine's own convention rather than the host's: a reference like `ston\ston_beton05` is spelled this way on
- * every platform, because it is a name the game data carries rather than a path the filesystem resolved.
+ * Separator of X-Ray logical paths and engine references, such as `ston\ston_beton05`, on every platform.
  */
 export const LOGICAL_PATH_SEPARATOR: string = "\\";
 
 /**
- * Both separators a path from the host may be written with.
+ * Separators a host path may use, even mixed, since Windows accepts and returns both.
  *
- * Windows accepts either and hands back either, depending on who built the string - a native dialog, a configuration
- * file, or a join done here - so anything reading a filesystem path has to accept both. This is the distinction worth
- * keeping from {@link LOGICAL_PATH_SEPARATOR}: an engine reference is never `/`-separated, and a host path may be.
+ * An engine reference uses only {@link LOGICAL_PATH_SEPARATOR}.
  */
 export const PATH_SEPARATORS: ReadonlyArray<string> = ["\\", "/"];
 
-/** Matches every position just after a separator of either kind, which is where a path may be broken. */
+/**
+ * Matches every position just after a separator of either kind.
+ */
 const AFTER_SEPARATOR: RegExp = /(?<=[\\/])/;
 
-/** The separator a comparison key is written with. */
+/**
+ * Separator of the keys {@link toComparablePath} returns.
+ */
 const COMPARISON_SEPARATOR: string = "\\";
 
 /**
- * Where a host path's last separator is, whichever kind it is written with.
+ * Finds the last separator of a host path.
  *
- * @param path - A path from the host, in either separator style.
- * @returns The index of the last separator, or -1 when the path carries none.
+ * @param path - Path from the host, in either separator style.
+ * @returns The index of the separator, or -1 when the path has none.
  */
 export function findLastSeparator(path: string): number {
   return Math.max(...PATH_SEPARATORS.map((separator: string) => path.lastIndexOf(separator)));
 }
 
 /**
- * The separator to extend a host path with in its own style: a backslash where it carries one, else a forward slash.
+ * Returns the separator to extend a host path with: a backslash when the path has one, else a forward slash.
  *
- * @param path - A path from the host, in either separator style.
- * @returns The separator it is written with.
+ * @param path - Path from the host, in either separator style.
  */
 export function getPathSeparator(path: string): string {
   return path.includes("\\") ? "\\" : "/";
 }
 
 /**
- * The last segment of a path: the file's own name, whichever separator style placed it.
+ * Returns the last segment of a path, which is the file name.
  *
- * @param path - A path from the host, in either separator style.
- * @returns The segment after the last separator, or the whole path when it carries none.
+ * @param path - Path from the host, in either separator style.
+ * @returns The segment after the last separator, or the whole path when it has none.
  */
 export function getPathName(path: string): string {
   return path.slice(findLastSeparator(path) + 1);
 }
 
 /**
- * A path cut after each separator, so a surface can offer those points as places to break it.
+ * Splits a path after each separator, so a narrow column can break it between names.
  *
- * Keeps every character, separators included: the segments joined back together are the path that went in. It exists
- * because a long path rendered in a narrow column otherwise breaks mid-name, which reads as a different name.
- *
- * @param path - A path or engine reference, in either separator style.
- * @returns Its segments, each ending in the separator that closed it, or one segment when it has none.
+ * @param path - Path or engine reference, in either separator style.
+ * @returns The segments with their closing separators; joined, they give the path back.
  */
 export function splitAfterSeparators(path: string): Array<string> {
   return path.split(AFTER_SEPARATOR);
 }
 
 /**
- * The directory a path sits in, whichever separator style placed it.
+ * Returns the directory of a path.
  *
- * Keeps the separator that closes a root, because `C:` names the current directory of a drive rather than its root.
- * Answers an empty string for a path with no separator at all, which is a name rather than a location.
+ * A root keeps its separator, because `C:` alone names the current directory of a drive.
  *
- * @param path - A path from the host, in either separator style.
- * @returns The directory above it, or an empty string when the path names no directory.
+ * @param path - Path from the host, in either separator style.
+ * @returns The directory above it, or an empty string when the path has no separator.
  */
 export function getPathDirectory(path: string): string {
   const separator: number = findLastSeparator(path);
@@ -88,12 +82,13 @@ export function getPathDirectory(path: string): string {
 }
 
 /**
- * One spelling of a host path, for deciding whether two paths name the same thing: either separator, a trailing one or
- * not, and any casing fold together, while repeated separators stay for the `\\` a UNC path opens with. Only ever a
- * key: what is stored and shown stays the string that arrived.
+ * Returns the key under which two spellings of one host path are equal.
  *
- * @param path - A path from the host, in either separator style.
- * @returns Its comparison key.
+ * Separator style, trailing separators and case are folded. Repeated separators stay, since a UNC path opens with `\\`.
+ * Use it only to compare, never to store or show.
+ *
+ * @param path - Path from the host, in either separator style.
+ * @returns The comparison key.
  */
 export function toComparablePath(path: string): string {
   const unified: string = path.split("/").join(COMPARISON_SEPARATOR);
@@ -106,8 +101,7 @@ export function toComparablePath(path: string): string {
 
   const trimmed: string = unified.slice(0, end);
 
-  // A root is all separator, or all drive letter and separator, so trimming would name something else entirely:
-  // `C:` is the current directory of a drive, not its root.
+  // A root keeps its separator, because `C:` alone names the current directory of a drive.
   if (!trimmed || trimmed.endsWith(":")) {
     return (trimmed + COMPARISON_SEPARATOR).toLowerCase();
   }
@@ -116,28 +110,24 @@ export function toComparablePath(path: string): string {
 }
 
 /**
- * Whether two host paths name the same thing.
+ * Returns whether two host paths name the same thing, compared by {@link toComparablePath}.
  *
- * The comparison {@link toComparablePath} exists for, given a name so callers do not each remember to fold before
- * comparing - and inherit its two accepted Linux mistakes along with its Windows correctness.
+ * On Linux, two different paths that vary only in case, or in `\` against `/`, also compare equal.
  *
- * @param left - A path from the host.
+ * @param left - Path from the host.
  * @param right - Another path from the host.
- * @returns Whether they name one thing.
  */
 export function isSamePath(left: string, right: string): boolean {
   return toComparablePath(left) === toComparablePath(right);
 }
 
 /**
- * A path shortened from the front, so that what identifies it survives.
+ * Shortens a path from the front, keeping the tail that tells paths apart.
  *
- * The opposite end from the usual ellipsis, and for the reason {@link getPathName} exists: the tail of a path is what
- * tells two of them apart, and a column of paths cut at the right hand end reads as the same path repeated. Whole
- * segments are kept where they fit, because a name cut in half reads as a different name.
+ * Whole segments are kept. Only a last segment longer than the limit is cut mid-name.
  *
- * @param path - A path from the host, in either separator style.
- * @param limit - The most characters the result may occupy, ellipsis included.
+ * @param path - Path from the host, in either separator style.
+ * @param limit - Most characters of the result, ellipsis included; below two the path is returned whole.
  * @returns The path, or its tail behind an ellipsis.
  */
 export function truncatePathHead(path: string, limit: number): string {
@@ -159,23 +149,25 @@ export function truncatePathHead(path: string, limit: number): string {
     tail = candidate;
   }
 
-  // A single segment longer than the budget has no separator to break at, so it is cut mid-name after all.
+  // A last segment longer than the limit has no separator to break at, so it is cut mid-name.
   return `…${tail || path.slice(path.length - (limit - 1))}`;
 }
 
-/** A logical path split where a reader needs it: the file's own name, and the directories standing above it. */
+/**
+ * Logical path split into its file name and directory.
+ */
 export interface ILogicalPathParts {
-  /** The last segment, which is the file name. */
+  /** Last segment, which is the file name. */
   name: string;
-  /** Everything above it, or null when the path names a file at the root. */
+  /** Directories above it, or null when the path names a file at the root. */
   directory: Nullable<string>;
 }
 
 /**
- * Splits a logical path into the part a reader identifies it by and the part that only places it.
+ * Splits a logical path into its file name and directory.
  *
  * @param path - Engine logical path, `\`-separated.
- * @returns The file name, and the directories above it when there are any.
+ * @returns The file name and directory.
  */
 export function splitLogicalPath(path: string): ILogicalPathParts {
   const separatorAt: number = path.lastIndexOf(LOGICAL_PATH_SEPARATOR);
@@ -186,25 +178,25 @@ export function splitLogicalPath(path: string): ILogicalPathParts {
 }
 
 /**
- * One spelling of a logical path, for deciding whether two references name the same file.
+ * Returns the key under which two spellings of one logical path are equal.
  *
- * The engine folds case and reads either separator, so `textures/Act/act_stalker` and `textures\act\act_stalker`
- * are one file to it. This is only ever a key: what gets stored and shown stays the string that arrived.
+ * The engine folds case and reads either separator, so `textures/Act/act_stalker` and `textures\act\act_stalker` name
+ * one file. Use it only to compare, never to store or show.
  *
  * @param path - Engine logical path or reference, in either separator style.
- * @returns Its key: lower case, `\`-separated.
+ * @returns The key, lower case and `\`-separated.
  */
 export function toLogicalKey(path: string): string {
   return path.replaceAll("/", LOGICAL_PATH_SEPARATOR).toLowerCase();
 }
 
 /**
- * Whether a path sits under a directory, matched without case and only at a segment boundary.
+ * Returns whether a path lies below a directory, ignoring case and matching whole segments.
  *
- * A plain `startsWith` would let `configs` swallow `configs_backup`; a trailing separator on the directory is ignored.
+ * Separators inside the directory are compared as written, so a nested one must use the path's own style.
  *
  * @param path - Path to test, in either separator style.
- * @param directory - Directory to match, in either separator style; an empty one holds every path.
+ * @param directory - Directory to match, its trailing separators ignored; an empty one holds every path.
  * @returns Whether the path is strictly below the directory.
  */
 export function isUnderPathPrefix(path: string, directory: string): boolean {

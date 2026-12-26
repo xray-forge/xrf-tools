@@ -1,6 +1,5 @@
 /**
- * The MUI X virtualizer names the application windows its long lists with, passed through unchanged; a missing one is
- * added here.
+ * Names the application uses from the MUI X virtualizer, re-exported unchanged; add a missing one here.
  */
 export { LayoutList, useVirtualizer, Virtualization } from "@mui/x-virtualizer";
 export type { RenderContext } from "@mui/x-virtualizer";

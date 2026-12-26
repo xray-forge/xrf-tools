@@ -31,10 +31,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Glass on the frame level with the card-only inset bevels, as the home and the picker screens draw it. */
+/**
+ * Glass on the frame level with the inset bevels only cards have, as on the home and picker screens.
+ */
 export const Default: TStory = {};
 
-/** With an action area: hovering it thins the glass and turns the border to the accent. */
+/**
+ * Card with an action area; hovering it thins the glass and gives the border the accent colour.
+ */
 export const Actionable: TStory = {
   args: { children: ACTION_BODY },
 };

@@ -10,9 +10,9 @@ import { RAIL_BUTTON_SX } from "./RailButton.styles";
 interface IRailButtonProps {
   isSelected?: boolean;
   isDisabled?: boolean;
-  /** Stable accessible name, independent of what the control can do right now. */
+  /** Stable accessible name, regardless of the button's current state. */
   label: string;
-  /** Tooltip text; defaults to the label. Say here why a disabled control is disabled. */
+  /** Tooltip text, the label by default; give the reason here when the button is disabled. */
   description?: string;
   tooltipPlacement?: "left" | "right";
   icon: ReactNode;
@@ -21,7 +21,7 @@ interface IRailButtonProps {
 }
 
 /**
- * A shell control on either rail, with the shared gradient and optional selected state.
+ * Button of either shell rail, with the shared gradient and an optional selected state.
  */
 export function RailButton({
   isSelected,

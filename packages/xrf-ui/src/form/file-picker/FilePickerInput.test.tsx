@@ -28,7 +28,7 @@ describe("FilePickerInput", () => {
 
     await userEvent.click(getByRole("textbox"));
 
-    // Clicking the text used to reopen the dialog, which made the value impossible to select by hand.
+    // Clicking the text only selects it.
     expect(onSelect).not.toHaveBeenCalled();
   });
 
@@ -68,8 +68,7 @@ describe("FilePickerInput", () => {
 
     await userEvent.click(getByLabelText("Clear"));
 
-    // The clear control sits inside the field, whose click opens the picker. Without the guard in the
-    // component, clearing would immediately reopen the dialog it just cleared for.
+    // The clear control sits inside the field, and its click must not open the dialog.
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(onSelect).not.toHaveBeenCalled();
   });
@@ -113,7 +112,6 @@ describe("FilePickerInput", () => {
       { at: Date.now() - 60_000, path: "C:\\Projects\\stalker\\gamedata\\configs" },
     ];
 
-    /** A history as a field offers one, with the actions this control is expected to call. */
     function offered(records: Array<IPathRecord>, actions: Partial<IPathFieldRecents> = {}): IPathFieldRecents {
       return { forget: jest.fn(), pick: jest.fn(), records, ...actions };
     }
@@ -121,7 +119,6 @@ describe("FilePickerInput", () => {
     it("offers nothing at all when there is no history", () => {
       const { queryByLabelText } = renderWithTheme(<FilePickerInput onSelect={jest.fn()} recents={offered([])} />);
 
-      // A button that opens an empty menu reads as broken rather than as unused.
       expect(queryByLabelText("Recent paths")).not.toBeInTheDocument();
     });
 
@@ -132,8 +129,8 @@ describe("FilePickerInput", () => {
 
       await userEvent.click(getByLabelText("Recent paths"));
 
-      // Both fit at this width, so both are shown whole. Two directories called `configs` are told apart by what is
-      // above them, which is why a row that has to be cut is cut from the front.
+      // Both paths fit at this width. Longer ones are cut from the front, since `configs` directories differ by their
+      // parents.
       expect(getByText(RECORDS[0].path)).toBeInTheDocument();
       expect(getByText(RECORDS[1].path)).toBeInTheDocument();
     });
@@ -151,7 +148,6 @@ describe("FilePickerInput", () => {
 
       expect(row.textContent?.startsWith("…")).toBe(true);
       expect(row.textContent).toContain("gamedata\\configs");
-      // The whole path is still reachable, so nothing is lost by shortening the row.
       expect(getByLabelText(`Forget ${long}`)).toBeInTheDocument();
     });
 
@@ -183,7 +179,7 @@ describe("FilePickerInput", () => {
       await userEvent.click(getByLabelText("Forget C:\\Projects\\stalker\\gamedata\\configs"));
 
       expect(onForgetRecent).toHaveBeenCalledWith("C:\\Projects\\stalker\\gamedata\\configs");
-      // Otherwise the row underneath answers the same click and the field fills with what was just discarded.
+      // The click must not reach the row underneath, which would fill the field with the forgotten path.
       expect(onPickRecent).not.toHaveBeenCalled();
     });
   });

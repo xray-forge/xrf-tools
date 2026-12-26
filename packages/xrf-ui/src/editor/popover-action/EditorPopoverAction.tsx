@@ -17,7 +17,9 @@ import { Popover } from "#/overlay";
 
 import { TEditorPopoverKind } from "./editor-popover-kind";
 
-/** The corner cue a trigger of each kind draws: a triangle where a click opens, a dot where it switches. */
+/**
+ * Corner mark of each trigger kind: a triangle when a click opens the popover, a dot when it switches.
+ */
 const CUE_SX: Readonly<Record<TEditorPopoverKind, CSSProperties>> = {
   popover: {
     width: 0,
@@ -33,14 +35,17 @@ const CUE_SX: Readonly<Record<TEditorPopoverKind, CSSProperties>> = {
   },
 };
 
-/** How close to the window's edge a popover comes, MUI's `marginThreshold`, kept apart from its height too. */
+/**
+ * Minimum distance between a popover and the window's edge, in pixels.
+ */
 const WINDOW_MARGIN: number = 16;
 
 /**
- * @param anchor - The trigger a popover opens from.
- * @param placement - The side of it the popover opens on.
- * @returns The height the popover may take on that side before it scrolls, so a tall one stays at its trigger rather
- *   than being moved over it to fit the window.
+ * Returns the maximum height of a popover in pixels, so a tall one scrolls instead of moving over its trigger.
+ *
+ * @param anchor - Trigger the popover opens from.
+ * @param placement - Side of the trigger the popover opens on.
+ * @returns Room between the trigger and the window's margin on that side.
  */
 function toPopoverMaxHeight(anchor: HTMLElement, placement: "top" | "bottom"): number {
   const rect: DOMRect = anchor.getBoundingClientRect();
@@ -53,20 +58,20 @@ interface IEditorPopoverActionProps extends BaseComponentProps {
   description: string;
   icon: ReactNode;
   isDisabled?: boolean;
-  /** The value behind the popover differs from its default, which is painted the same as a toggle that is on. */
+  /** Whether the value behind the popover differs from its default, drawn as a toggle that is on. */
   isActive?: boolean;
-  /** Side of the trigger on which the content opens. */
+  /** Side of the trigger on which the popover opens. */
   placement?: "top" | "bottom";
-  /** What a click does, which its corner cue says: opens it, or switches it (`onClick`). */
+  /** Effect of a click, shown by the corner mark; `toggle` needs an `onClick`. */
   kind?: TEditorPopoverKind;
-  /** What a click on the trigger does instead of opening it; a right click opens it either way. */
+  /** Replaces opening the popover on a click; a right click still opens it. */
   onClick?: MouseEventHandler<HTMLButtonElement>;
-  /** What it opens; as a function, handed what closes it, as a list of actions closes once one is taken. */
+  /** Popover content, or a function that receives a callback closing the popover. */
   children: ReactNode | ((close: () => void) => ReactNode);
 }
 
 /**
- * Compact editor trigger that owns a named popover dialog and its open state.
+ * Compact icon trigger that owns a named popover dialog and its open state.
  */
 export function EditorPopoverAction({
   "data-testid": dataTestId = "editor-popover-action",
@@ -111,7 +116,7 @@ export function EditorPopoverAction({
     }
   }, [isDisabled]);
 
-  // The room beside the trigger changes with the window, so an open popover is held to what is left of it.
+  // The room beside the trigger changes with the window's size.
   useEffect(() => {
     if (!isOpen || anchor === null) {
       return;
@@ -144,7 +149,7 @@ export function EditorPopoverAction({
         icon={icon}
         isActive={isActive}
         isDisabled={isDisabled}
-        // Says there is something behind this one and what a click does, which is a kind rather than a state.
+        // Corner mark of the trigger's kind.
         sx={{
           position: "relative",
           "&::after": {

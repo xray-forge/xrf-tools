@@ -1,15 +1,11 @@
 import { format, isSameDay } from "date-fns";
 
 /**
- * Formats a wall-clock moment, spelling its date only when it is not the reader's own day.
+ * Formats a moment as local clock time, with its date when it falls on another day than `now`.
  *
- * A bare clock time is the most readable form and the right one almost always, because what is being timestamped is
- * usually minutes old. It becomes a lie the moment it is not: `23:58` on a window that has been open since yesterday
- * reads as two minutes ago.
- *
- * @param at - Milliseconds since the epoch.
- * @param now - Moment to read it against, passed by the caller so this can be tested.
- * @returns The clock time, prefixed with the date when the two fall on different days.
+ * @param at - Milliseconds since the Unix epoch.
+ * @param now - Moment to compare the day with, in milliseconds since the Unix epoch.
+ * @returns The clock time, such as `23:58:04` or `4 Mar 23:58:04`.
  */
 export function formatInstant(at: number, now: number = Date.now()): string {
   return isSameDay(at, now) ? format(at, "HH:mm:ss") : format(at, "d MMM HH:mm:ss");

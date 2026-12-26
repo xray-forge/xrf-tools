@@ -1,29 +1,35 @@
 import { useCallback, useEffect, useState } from "react";
 
-/** Milliseconds a copy is said to be done, counted from the latest copy. */
+/**
+ * Milliseconds a copy is reported as done, counted from the latest copy.
+ */
 export const COPIED_FOR: number = 1500;
 
-/** Text copied to the clipboard, and whether it was a moment ago. */
+/**
+ * Clipboard copy with its recent success.
+ */
 export interface ICopiedText {
-  /** Whether the last copy succeeded within the last moment, for a control to say so. */
+  /** Whether a copy succeeded within the last {@link COPIED_FOR} milliseconds. */
   isCopied: boolean;
-  /** Copies the text, at once or as it comes, failing to the given handler where there is none or it is refused. */
+  /** Copies text, given now or as a promise; without a clipboard it does nothing. */
   copy: (text: string | Promise<string>) => void;
 }
 
 /**
- * @param onFailure - Told why the clipboard refused a copy.
- * @returns What copies text, and whether it just did.
+ * Copies text to the clipboard and reports a recent success.
+ *
+ * @param onFailure - Called with the reason when the clipboard refuses a copy or the text's promise rejects.
+ * @returns The copy callback, and whether it just succeeded.
  */
 export function useCopiedText(onFailure: (error: unknown) => void): ICopiedText {
-  // Counts successful copies within the current window, so each one restarts it; zero is no window.
+  // Number of successful copies in the current window, so each one restarts it; zero means no window.
   const [copies, setCopies] = useState<number>(0);
 
   const copy = useCallback(
     (text: string | Promise<string>) => {
       const { clipboard } = navigator;
 
-      // Handed over as a promise: a browser lets a page write only as the click is answered, not once the text has come.
+      // The clipboard receives the promise itself, because a browser allows a write only while it handles the click.
       (typeof text === "string"
         ? clipboard?.writeText(text)
         : clipboard?.write([

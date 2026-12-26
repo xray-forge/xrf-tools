@@ -3,7 +3,9 @@ import { ReactElement } from "react";
 
 import { PANEL } from "#/theme";
 
-/** A form row or a short block at the width the application reads it, so lines wrap where they do there. */
+/**
+ * Wraps a form row or short block in a column of the application's reading width.
+ */
 export function withReadingColumn(...[Story]: Parameters<Decorator>): ReactElement {
   return (
     <div className={"max-w-reading"}>
@@ -12,7 +14,9 @@ export function withReadingColumn(...[Story]: Parameters<Decorator>): ReactEleme
   );
 }
 
-/** A bordered card of the reading plane at the reading width, as an open file's view sits in the workspace. */
+/**
+ * Wraps the story in a bordered card at the reading width, as an open file's view in the workspace.
+ */
 export function withReadingCard(...[Story]: Parameters<Decorator>): ReactElement {
   return (
     <div className={"max-w-reading rounded-surface border border-divider surface-content"}>
@@ -21,7 +25,9 @@ export function withReadingCard(...[Story]: Parameters<Decorator>): ReactElement
   );
 }
 
-/** A pane of fixed height for a listing that grows to fill what it is given, as a grid fills an editor's body. */
+/**
+ * Wraps a listing that grows to fill its container in a pane of fixed height.
+ */
 export function withListingPane(...[Story]: Parameters<Decorator>): ReactElement {
   return (
     <div className={"flex h-140 max-w-full"}>
@@ -30,7 +36,9 @@ export function withListingPane(...[Story]: Parameters<Decorator>): ReactElement
   );
 }
 
-/** One tile's width, as the home and the picker screens lay their cards out side by side. */
+/**
+ * Wraps the story in a slot of one tile's width, as on the home and picker screens.
+ */
 export function withTileSlot(...[Story]: Parameters<Decorator>): ReactElement {
   return (
     <div className={"w-72"}>
@@ -39,7 +47,9 @@ export function withTileSlot(...[Story]: Parameters<Decorator>): ReactElement {
   );
 }
 
-/** Room above and beside a small subject, for what it floats over itself: a tooltip, a popper. */
+/**
+ * Leaves room above and beside a small subject for its tooltip or popper.
+ */
 export function withOverlayRoom(...[Story]: Parameters<Decorator>): ReactElement {
   return (
     <div className={"px-24 pt-16"}>
@@ -48,7 +58,9 @@ export function withOverlayRoom(...[Story]: Parameters<Decorator>): ReactElement
   );
 }
 
-/** A toolbar popover's paper at its one width, for what sits inside one: a section, a row, a note. */
+/**
+ * Wraps the story in the paper of a toolbar popover, at its fixed width.
+ */
 export function withPopoverSurface(...[Story]: Parameters<Decorator>): ReactElement {
   return (
     <div
@@ -60,7 +72,9 @@ export function withPopoverSurface(...[Story]: Parameters<Decorator>): ReactElem
   );
 }
 
-/** A docked panel's slot: the frame level at the panel's default width, ruled off from the reading plane. */
+/**
+ * Wraps the story in a docked panel's slot, at the panel's default width on the frame level.
+ */
 export function withPanelSlot(...[Story]: Parameters<Decorator>): ReactElement {
   return (
     <div className={"h-80 border border-divider surface-frame"} style={{ width: PANEL.defaultWidth }}>
@@ -69,7 +83,9 @@ export function withPanelSlot(...[Story]: Parameters<Decorator>): ReactElement {
   );
 }
 
-/** A viewport's pane on its backdrop, for a picture or a scene and what sits in its corner. */
+/**
+ * Wraps a picture or scene and its corner overlays in a viewport pane with its backdrop.
+ */
 export function withViewportPane(...[Story]: Parameters<Decorator>): ReactElement {
   return (
     <div className={"relative flex h-100 w-full max-w-full bg-viewport-backdrop"}>
@@ -78,7 +94,9 @@ export function withViewportPane(...[Story]: Parameters<Decorator>): ReactElemen
   );
 }
 
-/** A strip of the frame level, as a toolbar or the caption carries its actions. */
+/**
+ * Wraps the story in a strip of the frame level, as for the actions of a toolbar or the caption.
+ */
 export function withFrameStrip(...[Story]: Parameters<Decorator>): ReactElement {
   return (
     <div className={"flex w-fit items-center gap-0.5 surface-frame p-1"}>

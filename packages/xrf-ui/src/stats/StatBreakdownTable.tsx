@@ -10,10 +10,10 @@ import { EStatMeasure } from "./stat-measure";
 import { StatBar } from "./StatBar";
 
 export interface IStatBreakdownRow {
-  /** Identifies the row, and is what a click reports.  */
+  /** Identity of the row, passed to `onSelect`. */
   id: string;
   label: string;
-  /** Said beside the label where the key alone does not carry it: a ratio, a mount kind, an unknown spelling. */
+  /** Note beside the label, such as a ratio, a mount kind or an unknown spelling. */
   note?: ReactNode;
   files: number;
   sizeReal: number;
@@ -21,18 +21,18 @@ export interface IStatBreakdownRow {
 
 export interface IStatBreakdownTableProps extends BaseComponentProps {
   rows: Array<IStatBreakdownRow>;
-  /** Which measurement orders the rows, draws the bars, and takes the emphasis. */
+  /** Measurement that orders the rows, sizes the bars and takes the emphasis. */
   measure: EStatMeasure;
-  /** Keeps the rows in the order given instead of ordering them by `measure`. */
+  /** Whether to keep the given row order instead of ordering by `measure`. */
   isPreordered?: boolean;
-  /** The row a listing below is scoped to, drawn as chosen. Only a selectable table has one. */
+  /** Id of the selected row, for a selectable table. */
   selectedId?: Nullable<string>;
-  /** A row was chosen, by its id. Given the row already chosen, so a second click can clear it. */
+  /** Called with the id of the clicked row, also when it is already selected, so a second click can clear it. */
   onSelect?: (id: string) => void;
 }
 
 /**
- * A breakdown as rows of label, proportion, and both measurements.
+ * Breakdown as rows with a label, a share bar, a file count and a size.
  */
 export function StatBreakdownTable({
   "data-testid": dataTestId = "stat-breakdown-table",
@@ -63,8 +63,7 @@ export function StatBreakdownTable({
       return rows;
     }
 
-    // Copied before sorting, because the rows belong to whatever derived them. The label breaks ties so two readings
-    // of one report put equal rows in the same place.
+    // Sorts a copy, since the caller owns the rows. The label breaks ties, so equal rows keep a stable order.
     return [...rows].sort((first: IStatBreakdownRow, second: IStatBreakdownRow) => {
       const difference: number = isBytes ? second.sizeReal - first.sizeReal : second.files - first.files;
 

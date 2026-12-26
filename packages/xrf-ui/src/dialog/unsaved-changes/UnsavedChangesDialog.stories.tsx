@@ -47,17 +47,23 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Stay keeps the focus; discarding takes the error colour, saving the primary one. */
+/**
+ * Stay has the focus, discard takes the error colour and save the primary one.
+ */
 export const Default: TStory = {
   args: { onSave: fn() },
 };
 
-/** A save asked for from here holds every button until it answers. */
+/**
+ * Save in progress, with every button disabled until it finishes.
+ */
 export const Saving: TStory = {
   args: { isSaving: true, onSave: fn() },
 };
 
-/** Where the work cannot be saved from here, only kept or thrown away. */
+/**
+ * Work that cannot be saved from here, only kept or discarded.
+ */
 export const WithoutSave: TStory = {
   args: {
     title: "Close the translation?",

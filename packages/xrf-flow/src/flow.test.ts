@@ -6,7 +6,7 @@ import { LatestFlow, LeadingFlow } from "#/decorators";
 import { TFlow } from "#/types";
 
 function deferred() {
-  // The executor runs before the constructor returns, so this is always assigned by the time it is read.
+  // The promise executor runs synchronously, so this is assigned before it is read.
   let resolve!: (result: number) => void;
   const promise = new Promise<number>((settle) => {
     resolve = settle;

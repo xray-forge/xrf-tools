@@ -14,10 +14,12 @@ interface IMenubarRowProps {
   onPointerEnter?: PointerEventHandler<HTMLElement>;
 }
 
-/** One row of an open menu: its icon or a switch's mark, the label, its shortcut at the end, its description beside. */
+/**
+ * Row of an open menu: an icon or a switch's mark, the label, the shortcut and a tooltip with the description.
+ */
 export function MenubarRow({ item, onChoose, onPointerEnter }: IMenubarRowProps): ReactElement {
   const isSwitch: boolean = item.isChecked !== undefined;
-  // One of exclusive choices is marked by a dot, as a radio button is; any other switch by a check.
+  // A dot marks one of several exclusive choices, a check any other switch.
   const mark: ReactNode = item.isExclusive ? <span className={"size-1.5 rounded-full bg-current"} /> : <CheckIcon />;
 
   return (

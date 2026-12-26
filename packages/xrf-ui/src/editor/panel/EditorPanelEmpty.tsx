@@ -5,12 +5,12 @@ import { cn } from "#/theme";
 import { Typography } from "#/typography";
 
 interface IEditorPanelEmptyProps extends BaseComponentProps {
-  /** What is absent, and where it would come from once it is not. */
+  /** Statement of what is absent and how it would appear. */
   label: string;
 }
 
 /**
- * Explains why a panel has no content to show.
+ * Message that explains why a panel has no content.
  */
 export function EditorPanelEmpty({
   "data-testid": dataTestId = "editor-panel-empty",

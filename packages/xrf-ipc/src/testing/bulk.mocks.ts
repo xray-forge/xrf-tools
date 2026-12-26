@@ -4,60 +4,72 @@ import { jest } from "@jest/globals";
 import type { IIpcBulkRouteSignatures } from "#/commands/signatures";
 import type { TransportEndpoint } from "#/types/xrf-editor-core";
 
-/** What a route answers: bytes, as a buffer or a view of one. */
+/**
+ * Bytes a route returns, as a buffer or a view.
+ */
 export type IpcBulkBytes = ArrayBuffer | ArrayBufferView;
 
-/** Answers one route of `K` with bytes, given the arguments it was fetched with. */
+/**
+ * Function that answers a route of `K` from its arguments.
+ */
 export type IpcBulkRouteRead<K extends keyof IIpcBulkRouteSignatures> = (
   args: IIpcBulkRouteSignatures[K]["args"]
 ) => IpcBulkBytes | Promise<IpcBulkBytes>;
 
-/** An asynchronous reader of one route of `K`, the shape a `jest.fn` driving it takes. */
+/**
+ * Asynchronous form of `IpcBulkRouteRead`, which a `jest.fn` can implement.
+ */
 export type IpcBulkRouteFetch<K extends keyof IIpcBulkRouteSignatures> = (
   args: IIpcBulkRouteSignatures[K]["args"]
 ) => Promise<ArrayBuffer>;
 
 /**
- * What a test answers one bulk route with: bytes, or a reader given the arguments the route was fetched with.
+ * Mocked answer of one bulk route: bytes, or a function of the route's arguments.
  *
- * A reader that throws or rejects is the route failing with that message, as the backend answers a failed command.
+ * A function that throws or rejects fails the route with that message, as the backend does.
  */
 export type IpcBulkRouteMock<K extends keyof IIpcBulkRouteSignatures> = IpcBulkBytes | IpcBulkRouteRead<K>;
 
-/** Answers keyed by bulk route member, each typed by what that route takes. */
+/**
+ * Mocked answers keyed by bulk route member, each typed by its route.
+ */
 export type IpcBulkRouteMocks = { [K in keyof IIpcBulkRouteSignatures]?: IpcBulkRouteMock<K> };
 
-/** Where the mocked transport listens, which `transport|get_endpoint` answers unless a test says otherwise. */
+/**
+ * Endpoint of the mocked transport, which `transport|get_endpoint` returns by default.
+ */
 export const MOCK_TRANSPORT_ENDPOINT: TransportEndpoint = { origin: "http://127.0.0.1:1", token: "token" };
 
 const state: { handlers: Partial<Record<string, unknown>> } = { handlers: {} };
 
 /**
- * Configures what the mocked transport answers.
+ * Sets the mocked transport's answers, replacing the earlier ones.
  *
- * @param mocks - Answers or readers keyed by route member, such as `ELevelsBulkRoute.READ_SCREENSHOT`.
+ * @param mocks - Answers keyed by route member, such as `ELevelsBulkRoute.READ_SCREENSHOT`.
  */
 export function mockIpcBulkRoutes(mocks: IpcBulkRouteMocks): void {
   state.handlers = mocks;
 }
 
-/** Clears every mocked transport answer. */
+/**
+ * Clears the mocked transport's answers and recorded calls.
+ */
 export function resetMockBulk(): void {
   state.handlers = {};
   mockFetch.mockClear();
 }
 
 /**
- * @param url - A bulk request's url.
- * @returns The route it names.
+ * Returns the route a bulk request's URL names.
  */
 function toMockBulkRoute(url: string): string {
   return url.startsWith(MOCK_TRANSPORT_ENDPOINT.origin) ? url.slice(MOCK_TRANSPORT_ENDPOINT.origin.length + 1) : url;
 }
 
 /**
- * @param route - A bulk route member, such as `EAssetsBulkRoute.READ_ASSET`.
- * @returns The arguments of every fetch of it since the last reset, in the order they were made.
+ * Lists the arguments of every fetch of a route since the last reset, in call order.
+ *
+ * @param route - Bulk route member, such as `EAssetsBulkRoute.READ_ASSET`.
  */
 export function listMockBulkCalls<K extends keyof IIpcBulkRouteSignatures>(
   route: K
@@ -68,8 +80,7 @@ export function listMockBulkCalls<K extends keyof IIpcBulkRouteSignatures>(
 }
 
 /**
- * @param bytes - What a route answered.
- * @returns It as the buffer a response body reads as: a view's own region, never the buffer around it.
+ * Returns a route's answer as a buffer, copying only the region a view covers.
  */
 function toBuffer(bytes: unknown): ArrayBuffer {
   if (bytes instanceof ArrayBuffer) {
@@ -83,7 +94,9 @@ function toBuffer(bytes: unknown): ArrayBuffer {
   throw new Error(`A mocked bulk route answered ${typeof bytes}, not bytes`);
 }
 
-/** A response as much as the transport's callers read of one. */
+/**
+ * Creates a response with the members the transport's callers read.
+ */
 function toResponse(status: number, body: ArrayBuffer | string): Response {
   const isText: boolean = typeof body === "string";
 
@@ -98,8 +111,7 @@ function toResponse(status: number, body: ArrayBuffer | string): Response {
 }
 
 /**
- * The page's `fetch`, answering a bulk route from the configured map; a route nobody configured fails as the backend
- * does for a command it does not know.
+ * Mock of the page's `fetch` that answers bulk routes from `mockIpcBulkRoutes`; a route not configured gets a 404.
  */
 export const mockFetch = jest.fn(async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
   const route: string = toMockBulkRoute(String(input));

@@ -4,29 +4,32 @@ import { LOG_LEVEL_RANK } from "#/log-level-rank";
 import { ELogLevel } from "#/logger.types";
 
 /**
- * Which levels are kept: every level until the filter is told one, then that level and the more severe ones, or none.
+ * Filter of the levels kept: all of them until a level is set, then that level and the more severe ones, or none.
  */
 export class LogLevelFilter {
-  /** The most verbose level kept: undefined until told, null once told nothing is kept. */
+  /** Most verbose level kept: undefined until set, null when nothing is kept. */
   private level: Optional<Nullable<ELogLevel>> = undefined;
 
-  /** Whether the filter has been told which levels are kept. */
+  /**
+   * Returns whether a level was set.
+   */
   public get isKnown(): boolean {
     return this.level !== undefined;
   }
 
   /**
-   * Keeps a level and the more severe ones from now on.
+   * Sets the most verbose level kept.
    *
-   * @param level - The most verbose level kept, or null to keep nothing.
+   * @param level - Most verbose level kept, or null to keep nothing.
    */
   public set(level: Nullable<ELogLevel>): void {
     this.level = level;
   }
 
   /**
-   * @param level - A line's level.
-   * @returns Whether a line at that level is kept.
+   * Returns whether a line at a level is kept.
+   *
+   * @param level - Severity of the line.
    */
   public passes(level: ELogLevel): boolean {
     if (this.level === undefined) {

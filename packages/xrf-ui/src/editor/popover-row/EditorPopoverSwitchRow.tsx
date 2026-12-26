@@ -8,17 +8,17 @@ import { cn } from "#/theme";
 
 export interface IEditorPopoverSwitchRowProps extends BaseComponentProps {
   label: string;
-  /** What it switches, read on hovering the label and by a screen reader. */
+  /** Description of the switch, shown in the label's tooltip and read by a screen reader. */
   description?: string;
   isChecked: boolean;
   isDisabled?: boolean;
-  /** Sets the row in under the one before, as a switch that only matters while that one is on. */
+  /** Whether the row is indented, for a switch that only matters while the one before it is on. */
   isNested?: boolean;
   onChange: (isChecked: boolean) => void;
 }
 
 /**
- * One of a list of switches, as an editor's show menu lists them: the box before its name, the name taking the row.
+ * Row of a list of switches, such as a visibility menu, with the checkbox before its name.
  */
 export function EditorPopoverSwitchRow({
   "data-testid": dataTestId = "editor-popover-switch-row",
@@ -40,7 +40,7 @@ export function EditorPopoverSwitchRow({
       <Checkbox
         data-testid={dataTestId}
         id={controlId}
-        // The box's own inset, taken back so it starts at the popover's edge.
+        // Cancels the checkbox's padding, so it starts at the popover's edge.
         className={"-ml-1 p-0.5"}
         size={"small"}
         checked={isChecked}

@@ -9,23 +9,22 @@ import { EditorPopoverRow, IEditorPopoverRowControlProps } from "./EditorPopover
 
 export interface IEditorPopoverChoiceRowProps<T extends string> extends BaseComponentProps {
   label: string;
-  /** What it does, read on hovering its label. */
+  /** Effect of the setting, shown in the label's tooltip. */
   description?: string;
   options: ReadonlyArray<IChoiceFormRowOption<T>>;
   value: T;
-  /** Whether the values stack one under another, under the label, for names too long to share a row. */
+  /** Whether the values stack under the label, for names too long to share a row. */
   isStacked?: boolean;
   isDisabled?: boolean;
-  /** Sets the value back, from a button by the label; omit it while there is nothing to set back. */
+  /** Resets the value, from a button by the label; omit it while the value is the default. */
   onReset?: () => void;
-  /** What the reset sets it back to, its tooltip. */
+  /** Tooltip of the reset button, naming the value it restores. */
   resetLabel?: string;
   onChange: (value: T) => void;
 }
 
 /**
- * One of a few values in a single row of a toolbar popover: the label in the column every row shares and the values
- * beside it, one kept selected.
+ * Row of a toolbar popover that picks one of a few values, all shown as buttons beside the label.
  */
 export function EditorPopoverChoiceRow<T extends string>({
   "data-testid": dataTestId = "editor-popover-choice-row",

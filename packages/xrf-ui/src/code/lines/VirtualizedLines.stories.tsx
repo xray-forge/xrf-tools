@@ -30,7 +30,9 @@ wound_incarnation_v     = 0.003
 min_wound_size          = 0.025
 `;
 
-/** Lines a validator flagged, numbered as in the file they were lifted from. */
+/**
+ * Lines a validator flagged, numbered as in their source file.
+ */
 const FLAGGED_LINES: ReadonlyArray<ICodeLine> = [
   { number: 211, spans: [{ token: ESyntaxToken.SECTION, text: "[wpn_ak74]" }] },
   {
@@ -63,7 +65,9 @@ const FLAGGED_LINES: ReadonlyArray<ICodeLine> = [
 
 const RESOLVED_LINE_COUNT: number = 551_000;
 
-/** A resolved `system.ltx` as large as the extended tree's, built only as the listing asks for lines. */
+/**
+ * Resolved `system.ltx` as long as the extended tree's, with each line built on request.
+ */
 const RESOLVED_SYSTEM_LTX: ICodeLineSource = {
   count: RESOLVED_LINE_COUNT,
   layout: {},
@@ -111,15 +115,21 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A coloured config; a click or the arrow keys move the selection. */
+/**
+ * Coloured config; a click or the arrow keys move the selection.
+ */
 export const Config: TStory = {};
 
-/** Error and warning marks beside the numbers of the lines that carry them. */
+/**
+ * Error and warning marks beside the line numbers.
+ */
 export const Marked: TStory = {
   args: { source: toCodeLineSource(FLAGGED_LINES), ariaLabel: "weapons\\w_ak74.ltx", selectedLine: 214 },
 };
 
-/** Over half a million lines, drawn a window at a time and addressed to one near the end. */
+/**
+ * Over half a million lines, scrolled to one near the end.
+ */
 export const Resolved: TStory = {
   args: { source: RESOLVED_SYSTEM_LTX, ariaLabel: "system.ltx", selectedLine: null, scrollToLine: 548_120 },
 };

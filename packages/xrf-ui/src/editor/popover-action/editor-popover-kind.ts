@@ -1,2 +1,5 @@
-/** What a click on a trigger does: opens what is behind it, or switches it, its settings behind a right click. */
+/**
+ * Effect of a click on a trigger: `popover` opens its content, and `toggle` switches it, with the settings behind a
+ * right click.
+ */
 export type TEditorPopoverKind = "popover" | "toggle";

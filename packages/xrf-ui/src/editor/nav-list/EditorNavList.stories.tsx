@@ -66,15 +66,21 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Sections in the scrolling middle, actions pinned under a rule at the bottom. */
+/**
+ * Scrolling sections with actions pinned below them.
+ */
 export const Sections: TStory = {};
 
-/** What the last action has to report, pinned directly above the actions. */
+/**
+ * Result of the last action, pinned directly above the actions.
+ */
 export const WithFooter: TStory = {
   args: { footer: FOOTER },
 };
 
-/** Arbitrary content in place of the section list. */
+/**
+ * Arbitrary content instead of the section list.
+ */
 export const WithContent: TStory = {
   args: {
     sections: undefined,

@@ -7,25 +7,28 @@ import { EditorPopoverTextRow } from "./EditorPopoverTextRow";
 
 export interface IEditorPopoverNumberRowProps extends BaseComponentProps {
   label: string;
-  /** What it holds, read on hovering the label and by a screen reader. */
+  /** Description of the value, shown in the label's tooltip and read by a screen reader. */
   description?: string;
-  /** Null for a value there is no number for, such as a non-finite one a file held; it shows empty. */
+  /** Current number; null shows an empty field, as for a non-finite value from a file. */
   value: Nullable<number>;
-  /** Shown and selectable but not edited, such as a value another file is the authority for. */
+  /** Whether the value can be selected but not edited, such as one that another file owns. */
   isReadOnly?: boolean;
   isDisabled?: boolean;
-  /** Told each finite number typed; absent for a value that is only shown, which reads it read-only. */
+  /** Called with each finite number typed; without it the row is read-only. */
   onChange?: (value: number) => void;
 }
 
-/** A number as the field spells it: empty for none. */
+/**
+ * Formats a number for the field, empty for null.
+ */
 function toText(value: Nullable<number>): string {
   return value === null ? "" : String(value);
 }
 
 /**
- * One typed number in a row of a toolbar popover or panel, laid out as `EditorPopoverTextRow`. A field mid-edit that
- * reads empty or as a lone minus sign tells the owner nothing.
+ * Row of a toolbar popover or a panel with a typed number, laid out as `EditorPopoverTextRow`.
+ *
+ * An empty field or a lone minus sign does not call `onChange`.
  */
 export function EditorPopoverNumberRow({
   "data-testid": dataTestId = "editor-popover-number-row",
@@ -38,17 +41,16 @@ export function EditorPopoverNumberRow({
   isDisabled = false,
   onChange,
 }: IEditorPopoverNumberRowProps): ReactElement {
-  // The field shows what the hand typed, not the owner's number: a controlled input whose value did not change would be
-  // set back to it after each keystroke, so an emptied field or a lone minus sign could never be typed.
+  // Holds the typed text, because a field controlled by the number would revert an empty text or a lone minus sign on
+  // each keystroke.
   const [text, setText] = useState<string>(() => toText(value));
 
-  // The owner's number over what was typed, unless what was typed spells it.
+  // Shows the owner's number, unless the typed text already spells it.
   const reconcile = useCallback(
     () => setText((current: string) => (current.trim() && Number(current) === value ? current : toText(value))),
     [value]
   );
 
-  // A value set from elsewhere replaces what was typed; the one just typed keeps its spelling.
   useEffect(reconcile, [reconcile]);
 
   const onTextChange = useCallback(
@@ -57,8 +59,7 @@ export function EditorPopoverNumberRow({
 
       setText(typed);
 
-      // An empty field parses to zero and a lone minus sign to NaN: neither is a number the hand has finished typing,
-      // and either would be written into the owner's value.
+      // An empty text parses to zero, so it is checked before the number.
       if (onChange && typed.trim() && Number.isFinite(parsed)) {
         onChange(parsed);
       }
@@ -78,7 +79,7 @@ export function EditorPopoverNumberRow({
       isReadOnly={isReadOnly}
       isDisabled={isDisabled}
       onChange={onChange ? onTextChange : undefined}
-      // An edit left empty, half typed, or at a number the owner refused shows the owner's value again.
+      // An unfinished or refused edit shows the owner's value again.
       onBlur={reconcile}
     />
   );

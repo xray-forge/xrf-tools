@@ -17,10 +17,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Revealed only after a delay, so a fast read never flashes it. */
+/**
+ * Progress shown only after a delay, so a fast read never flashes it.
+ */
 export const Default: TStory = {};
 
-/** In a viewport's colours, over its backdrop. */
+/**
+ * Progress in a viewport's colours, over its backdrop.
+ */
 export const OnViewport: TStory = {
   decorators: [withViewportPane],
   args: { label: "Loading l01_escape geometry", isOnViewport: true },

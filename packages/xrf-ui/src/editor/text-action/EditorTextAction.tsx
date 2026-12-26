@@ -14,7 +14,9 @@ interface IEditorTextActionProps extends BaseComponentProps {
   onClick: MouseEventHandler<HTMLButtonElement>;
 }
 
-/** Compact labeled editor action with a tooltip that also works while disabled. */
+/**
+ * Compact labelled button with a tooltip that also works while disabled.
+ */
 export function EditorTextAction({
   "data-testid": dataTestId,
   id,

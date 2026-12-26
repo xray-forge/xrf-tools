@@ -31,7 +31,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** `Box`, `Stack` and `Divider` together: spacing in theme units, children drawn as boxes. */
+/**
+ * `Box`, `Stack` and `Divider` together, with spacing in theme units and children drawn as boxes.
+ */
 export const Column: TStory = {};
 
 export const RowWithDividers: TStory = {

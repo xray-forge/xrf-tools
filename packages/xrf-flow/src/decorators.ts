@@ -4,7 +4,7 @@ import { runLatestFlow, runLeadingFlow } from "#/lanes";
 import { TCancellablePromise } from "#/types";
 
 /**
- * A flow decorator, with the decorated class in an inference position.
+ * Flow decorator, with the decorated class in an inference position.
  */
 type TFlowDecorator<T> = (
   target: T,
@@ -12,19 +12,19 @@ type TFlowDecorator<T> = (
   descriptor: TypedPropertyDescriptor<any>
 ) => TypedPropertyDescriptor<any>;
 
-/** Generator shape a flow decorated method has. */
+/**
+ * Generator method a flow decorator wraps.
+ */
 type TFlowGenerator = (...args: Array<any>) => Generator<any, any, any>;
 
 /**
- * Runs a generator method as a flow, cancelling whatever the previous call left running.
+ * Runs a generator method as a flow, cancelling the previous run on the same lane.
  *
- * Cancelling resumes the generator with a return completion, so the lines after the `yield` in flight never execute -
- * a superseded run cannot publish, rather than publishing and being compared away afterwards. `finally` blocks still
- * run, which is where a lane releases anything it had already taken.
+ * A cancelled run never executes the lines after its pending `yield`, so it cannot publish a late result. Its `finally`
+ * blocks still run and can release what it had taken.
  *
- * @param lane - Name shared by every method feeding one lane, so they supersede each other. Defaults to the method's
- *   own name, which is right when a lane has a single entry point. A `load` and a `restore` filling the same field name
- *   that field's lane instead: a restore that lands after a load must not publish over it.
+ * @param lane - Name shared by the methods that supersede each other, by default the method's own name. A `load` and a
+ *   `restore` that fill the same field both name that field.
  * @returns The method decorator that wraps the generator.
  */
 export function LatestFlow<T = object>(lane?: keyof T): TFlowDecorator<T> {
@@ -45,14 +45,12 @@ export function LatestFlow<T = object>(lane?: keyof T): TFlowDecorator<T> {
 }
 
 /**
- * Runs a generator method as a flow, ignoring the call entirely while one is already running.
+ * Runs a generator method as a flow, joining the run already in flight on the same lane.
  *
- * The other half of {@link LatestFlow}, and not interchangeable with it. Supersede is right when a newer request
- * replaces an older one - a different file, a different motion. Ignore is right when every call asks for the same
- * thing, which is what a view asking for its chunk on mount does: superseding there would cancel a run that had
- * already published a loading state, leaving the lane loading with nothing left to finish it.
+ * Use it when every call requests the same thing, such as a view loading its chunk on mount. Use {@link LatestFlow}
+ * when a newer request replaces an older one, such as another file.
  *
- * @param lane - Name shared by every method feeding one lane. Defaults to the method's own name.
+ * @param lane - Name shared by the methods on one lane, by default the method's own name.
  * @returns The method decorator that wraps the generator.
  */
 export function LeadingFlow<T = object>(lane?: keyof T): TFlowDecorator<T> {
@@ -73,10 +71,9 @@ export function LeadingFlow<T = object>(lane?: keyof T): TFlowDecorator<T> {
 }
 
 /**
- * Publishes a wrapped flow as a method bound to its instance on first read.
+ * Publishes a wrapped flow as a method bound to its instance on first read, as `action.bound` does.
  *
- * Bound the way `action.bound` binds, because these are handed to React as callbacks: a component passing
- * `onLoad={service.load}` detaches the method from its instance, and an unbound one would run with no `this`.
+ * React receives these methods as callbacks, such as `onLoad={service.load}`, which would lose an unbound `this`.
  *
  * @param key - Method name being replaced.
  * @param run - Wrapped implementation to bind.

@@ -7,19 +7,19 @@ import { cn } from "#/theme";
 import { Typography } from "#/typography";
 
 export interface IEditorPopoverContentProps extends BaseComponentProps {
-  /** The popover's name, its heading. */
+  /** Heading of the popover. */
   label: string;
-  /** Whether it takes the wider width, for rows of several named choices. */
+  /** Whether the popover takes the wider width, for rows of several named choices. */
   isWide?: boolean;
-  /** Sets back every section from one button at the end of the heading; omit it while nothing is to set back. */
+  /** Resets every section, from a button in the heading; omit it while nothing differs from the default. */
   onReset?: () => void;
-  /** What the reset sets them back to, its tooltip. */
+  /** Tooltip of the reset button, naming the values it restores. */
   resetLabel?: string;
   children: ReactNode;
 }
 
 /**
- * What a toolbar popover holds, under its name: every popover takes one width, so its rows line up with the next one's.
+ * Content of a toolbar popover under its heading, at one of two shared widths so rows line up between popovers.
  */
 export function EditorPopoverContent({
   "data-testid": dataTestId = "editor-popover-content",

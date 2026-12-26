@@ -7,7 +7,7 @@ export interface ILogger {
 }
 
 /**
- * How severe a logged line is, most severe first.
+ * Severity of a logged line, most severe first.
  */
 export enum ELogLevel {
   ERROR = "error",
@@ -17,15 +17,15 @@ export enum ELogLevel {
 }
 
 /**
- * Where logged lines go besides the console.
+ * Destination of logged lines besides the console.
  */
 export interface ILogSink {
   /**
-   * Takes one logged line. Called inside the logging call, so it must be cheap and must not throw or log.
+   * Takes one logged line. It runs inside the logging call, so it must be cheap and must not throw or log.
    *
-   * @param level - The line's severity.
-   * @param scope - The prefix of the logger that wrote it.
-   * @param args - The values it was called with, not yet serialized.
+   * @param level - Severity of the line.
+   * @param scope - Prefix of the logger that wrote it.
+   * @param args - Values of the line, not yet serialized.
    */
   write(level: ELogLevel, scope: string, args: ReadonlyArray<unknown>): void;
 }

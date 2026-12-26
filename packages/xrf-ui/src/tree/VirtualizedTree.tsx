@@ -12,67 +12,68 @@ import { ITreeNode } from "./tree-node";
 import { VirtualizedTreeRow } from "./VirtualizedTreeRow";
 
 /**
- * How one row's icon is tinted, and what the tint says.
+ * Tint of a row's icon and its meaning.
  */
 export interface ITreeIconDecoration {
-  /** Theme colour path the icon inherits, such as `primary.main`. */
+  /** Theme colour path of the icon, such as `primary.main`. */
   color: string;
-  /** What the tint means, shown on hover. */
+  /** Meaning of the tint, shown on hover. */
   title: string;
 }
 
-/** How a row was chosen by pointer: what a tree selecting more than one row tells a toggle and a range by. */
+/**
+ * Modifier keys held while a row was clicked, for a tree with multiple selection.
+ */
 export interface ITreeSelectGesture {
-  /** Ctrl (Cmd on macOS) was held: the row joins the selection, or leaves it. */
+  /** Whether Ctrl (Cmd on macOS) was held, which adds the row to the selection or removes it. */
   isToggling: boolean;
-  /** Shift was held: the rows from the last chosen to this one are the selection. */
+  /** Whether Shift was held, which selects the rows from the last chosen one to this one. */
   isExtending: boolean;
 }
 
-/** Icons the tree draws beside the chevron, chosen per row by what the row is. */
+/**
+ * Icons drawn beside the chevron, chosen by the kind of row.
+ */
 export interface IVirtualizedTreeIcons {
-  /** A node with children that is closed. */
+  /** Icon of a closed node with children. */
   collapsed: ReactNode;
-  /** A node with children that is open. */
+  /** Icon of an open node with children. */
   expanded: ReactNode;
-  /** A leaf. */
+  /** Icon of a leaf. */
   leaf: ReactNode;
 }
 
 export interface IVirtualizedTreeProps<T> extends BaseComponentProps {
   items: ReadonlyArray<ITreeNode<T>>;
   expandedIds: ReadonlySet<string>;
-  /** Where the keyboard stands. Moving it opens nothing, so it is safe to move on every arrow key. */
+  /** Row under the keyboard cursor; moving it opens nothing. */
   selectedId: Nullable<string>;
-  /** The row whose subject the editor has open, marked apart from the cursor. */
+  /** Row whose content is open in the editor, marked apart from the cursor. */
   activeId?: Nullable<string>;
-  /** Rows selected beside the cursor, for a tree selecting more than one; drawn as selected, the cursor ringed. */
+  /** Rows selected besides the cursor row, for a tree with multiple selection. */
   markedIds?: ReadonlySet<string>;
   ariaLabel: string;
-  /** Height of every row in pixels, for a tree whose labels are taller than a line of text. */
+  /** Height of every row in pixels. */
   rowHeight?: number;
-  /** Omitted by a tree whose rows are all one kind of thing, which then draws the chevron alone. */
+  /** Omit for a tree whose rows are all of one kind, which then draws only the chevron. */
   icons?: IVirtualizedTreeIcons;
-  /** Decorates a row's label, for a consumer that marks where the entry came from. */
+  /** Renders a row's label in place of its text. */
   renderLabel?: (item: ITreeNode<T>) => ReactNode;
-  /** Tints a row's icon, for a tree whose rows come from sources worth telling apart. */
+  /** Returns the tint of a row's icon, or null for the neutral colour. */
   decorateIcon?: (item: ITreeNode<T>) => Nullable<ITreeIconDecoration>;
-  /** Controls drawn at a row's end, such as a visibility toggle; their clicks neither select nor open the row. */
+  /** Renders controls at a row's end, such as a visibility toggle; their clicks and keys do not reach the row. */
   renderActions?: (item: ITreeNode<T>) => ReactNode;
   onToggleExpanded: (id: string) => void;
-  /** A row was chosen for inspection, by click, with how it was clicked, or by arrow key, with no gesture. */
+  /** Called when a row is selected, by click with its gesture or by keyboard without one. */
   onSelect: (item: ITreeNode<T>, gesture?: ITreeSelectGesture) => void;
-  /** A row was activated, by double click or by `Enter`. */
+  /** Called when a row is activated, by double click or `Enter`. */
   onActivate: (item: ITreeNode<T>) => void;
 }
 
 /**
- * A tree that renders only the rows on screen.
+ * Tree that renders only the rows on screen, so its cost does not grow with the number of revealed rows.
  *
- * Cost is the size of the viewport rather than the size of the directory, which is the whole point: MUI's
- * `RichTreeView` renders every revealed row, and a directory of two thousand entries costs a third of a
- * second to open. Virtualizing requires a flat DOM - a window of rows cannot be sliced out of nested
- * lists - so this owns the tree semantics that nesting used to provide.
+ * Virtualization needs a flat DOM, so the rows state the tree semantics through ARIA attributes instead of nesting.
  */
 export function VirtualizedTree<T>({
   "data-testid": dataTestId = "virtualized-tree",
@@ -101,8 +102,8 @@ export function VirtualizedTree<T>({
   const layoutRef = useRef<Nullable<LayoutList>>(null);
 
   if (!layoutRef.current) {
-    // The constructor takes these, but `LayoutList.use` reads the refs it is handed in `layoutParams`
-    // instead, so nothing ever writes to them. The scroller node is captured below rather than here.
+    // The constructor requires these refs but never writes to them: `LayoutList.use` reads the ones in `layoutParams`.
+    // The scroller node is captured below.
     layoutRef.current = new LayoutList({ container: { current: null }, scroller: { current: null } });
   }
 
@@ -112,8 +113,7 @@ export function VirtualizedTree<T>({
 
   const rowIdOf = useCallback((index: number) => `${treeId}-row-${index}`, [treeId]);
 
-  // A selection that no longer exists - its directory closed, its listing replaced - simply draws nothing, and
-  // the first arrow key lands on the first row.
+  // A selected row that is no longer visible draws nothing, and the next Up or Down press selects the first row.
   const selectedIndex: number = useMemo(
     () => (selectedId ? rows.findIndex((row: IFlatTreeRow<T>) => row.item.id === selectedId) : -1),
     [rows, selectedId]
@@ -142,8 +142,8 @@ export function VirtualizedTree<T>({
 
   const activate = useCallback(
     (row: IFlatTreeRow<T>) => {
-      // Opening a node with children is opening the node: the consumer hears about it either way, and decides
-      // for itself whether standing on a directory means anything.
+      // A node with children is toggled and still reported, so the consumer decides whether activating it means
+      // anything.
       if (row.hasChildren) {
         onToggleExpanded(row.item.id);
       }
@@ -195,13 +195,13 @@ export function VirtualizedTree<T>({
   const contentProps = virtualizer.store.use(LayoutList.selectors.contentProps);
   const positionerProps = virtualizer.store.use(LayoutList.selectors.positionerProps);
 
-  // Both the virtualizer's listeners and keyboard scrolling need the scroller node.
+  // Both the virtualizer and keyboard scrolling need the scroller node.
   const handleScrollerRef = useForkRef(scrollerRef, containerProps.ref);
 
   /**
-   * Scrolls a row into view by arithmetic, since every row is exactly `rowHeight` tall.
+   * Scrolls a row into view, computing its position from the fixed row height.
    *
-   * @returns Whether the scroller could reach it: not while its content is shorter than the rows ending with it.
+   * @returns Whether the row could be reached; false while the content is still shorter than the row's end.
    */
   const revealRow = useCallback(
     (index: number): boolean => {
@@ -224,7 +224,9 @@ export function VirtualizedTree<T>({
     },
     [rowHeight]
   );
-  /** A row chosen past the content's end, which the virtualizer grows a render later: revealed once it has. */
+  /**
+   * Index of a selected row past the content's end, revealed once the virtualizer has grown the content; -1 for none.
+   */
   const pendingRevealRef = useRef<number>(-1);
 
   const moveTo = useCallback(
@@ -272,8 +274,7 @@ export function VirtualizedTree<T>({
             return;
           }
 
-          // Open what is closed; everything else steps to the next visible row - into the first child of a
-          // directory already open, and past a leaf, which has nothing of its own to open.
+          // Opens a closed node; otherwise moves to the next visible row, which is the first child of an open node.
           if (row.hasChildren && !row.isExpanded) {
             return onToggleExpanded(row.item.id);
           }
@@ -292,7 +293,7 @@ export function VirtualizedTree<T>({
             return onToggleExpanded(row.item.id);
           }
 
-          // Otherwise leave the directory, which is the row the flattening recorded as the parent.
+          // Otherwise moves to the parent row.
           if (row.parentId) {
             const parentIndex: number = rows.findIndex((it: IFlatTreeRow<T>) => it.item.id === row.parentId);
 
@@ -321,13 +322,12 @@ export function VirtualizedTree<T>({
     [activate, moveTo, onToggleExpanded, rows, selectedIndex]
   );
 
-  // Covers a selection the tree did not make: a filter result, or a session restored into a directory that had
-  // to be opened before the row existed at all.
+  // Reveals a selection made outside the tree, such as a filter result or a restored session.
   useEffect(() => {
     pendingRevealRef.current = revealRow(selectedIndex) ? -1 : selectedIndex;
   }, [revealRow, selectedIndex]);
 
-  // A row opened in the same change that chose it lies past the content until the virtualizer has sized it.
+  // Reveals the pending row once the virtualizer has sized the content.
   useEffect(() => {
     if (pendingRevealRef.current !== -1 && revealRow(pendingRevealRef.current)) {
       pendingRevealRef.current = -1;

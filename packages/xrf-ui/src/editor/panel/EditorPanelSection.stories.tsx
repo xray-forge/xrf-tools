@@ -92,7 +92,9 @@ export const WithActions: TStory = {
   },
 };
 
-/** After another group, the theme's `panel-section` rules it off from the one before. */
+/**
+ * Section after another one, divided from it by the theme's `panel-section`.
+ */
 export const Stacked: TStory = {
   decorators: [
     (Story) => (
@@ -109,12 +111,16 @@ export const Stacked: TStory = {
   },
 };
 
-/** Rows of settings, the control beside its label. */
+/**
+ * Rows of settings with each control beside its label.
+ */
 export const Settings: TStory = {
   args: { title: "Turn", caption: undefined, children: SETTING_ROWS },
 };
 
-/** The same rows in the narrowest panel: a control that needs the width goes under its label. */
+/**
+ * Same rows in the narrowest panel, where a wide control goes under its label.
+ */
 export const NarrowSettings: TStory = {
   args: Settings.args,
   decorators: [

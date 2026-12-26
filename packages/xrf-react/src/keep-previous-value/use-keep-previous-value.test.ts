@@ -23,8 +23,7 @@ describe("useKeepPreviousValue", () => {
   it("holds the previous value while the next one loads", () => {
     const { result, rerender } = renderKeepPreviousValue({ current: "first", isStale: false });
 
-    // What a selection actually does: clears the value, then fills it a few milliseconds later. Without this the
-    // view unmounts in between and loses whatever it was holding.
+    // A new selection clears the value first and fills it a few milliseconds later.
     rerender({ current: null, isStale: true });
     expect(result.current).toBe("first");
 
@@ -35,7 +34,7 @@ describe("useKeepPreviousValue", () => {
   it("forgets the previous value once the load settles on nothing", () => {
     const { result, rerender } = renderKeepPreviousValue({ current: "first", isStale: false });
 
-    // An empty result is an answer, not a gap. Keeping the old value here would report it as the current selection.
+    // An empty result is an answer, so the old value must go.
     rerender({ current: null, isStale: false });
 
     expect(result.current).toBeNull();

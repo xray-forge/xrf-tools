@@ -3,12 +3,13 @@ import { RESULT_WHATS_NEW_DATA } from "storybook/internal/core-events";
 import { addons } from "storybook/manager-api";
 import { create } from "storybook/theming";
 
-// The token module itself: the manager is bundled apart from the preview and needs nothing of the theme but its values.
+// Imports the token module directly: the manager is bundled apart from the preview and needs only the token values.
 import { ACCENT, DIVIDER, MONOSPACE, RADIUS, STATE, STATE_TONE, SURFACE, TEXT } from "../src/theme/tokens";
 
 /**
- * A state scrim as `rgba()`: Storybook derives shades from some theme colours with `polished`, which cannot read the
- * `color-mix()` the kit's own scrims are written in.
+ * Formats a state scrim as `rgba()`.
+ *
+ * Storybook derives shades with `polished`, which cannot read the `color-mix()` of the kit's own scrims.
  */
 function toScrim(tone: string, share: number): string {
   const value: number = parseHexColor(tone);
@@ -17,14 +18,15 @@ function toScrim(tone: string, share: number): string {
 }
 
 /**
- * `core.disableWhatsNewNotifications` stops the release-notes notification, but 10.6's settings button still draws an
- * unread dot from a flag nothing writes. Marking each post read once the manager has stored it clears the dot.
+ * Clears the unread dot that Storybook 10.6 still draws on the settings button, by marking each post read.
+ *
+ * `core.disableWhatsNewNotifications` stops only the notification. The timeout lets the manager store the post first.
  */
 addons.register("xrf/quiet-whats-new", (api) => {
   api.on(RESULT_WHATS_NEW_DATA, () => setTimeout(() => api.whatsNewHasBeenRead(), 0));
 });
 
-/** The manager drawn as the application's dark frame: the frame around, the reading plane inside, amber for selection. */
+/** The manager takes the application's dark frame, with the reading plane inside and amber for selection. */
 addons.setConfig({
   theme: create({
     base: "dark",

@@ -10,30 +10,32 @@ import { stopPropagation } from "./propagation";
 import { ITreeNode } from "./tree-node";
 import { ITreeIconDecoration, ITreeSelectGesture } from "./VirtualizedTree";
 
-/** A theme colour path as the variable the theme emits for it, since a plain element has no `sx` to resolve it. */
+/**
+ * Converts a theme colour path to its CSS variable, since a plain element has no `sx`.
+ */
 function toPaletteColor(path: string): string {
   return `var(--mui-palette-${path.replaceAll(".", "-")})`;
 }
 
 interface IVirtualizedTreeRowProps<T> {
   row: IFlatTreeRow<T>;
-  /** Element id, so the tree can point `aria-activedescendant` at the selected row. */
+  /** Element id, which the tree's `aria-activedescendant` points at when the row is selected. */
   rowId: string;
-  /** In pixels, the same for every row of the tree. */
+  /** Height in pixels, the same for every row. */
   height: number;
-  /** Whether the keyboard stands here, which is where a selection moves and what a focus ring surrounds. */
+  /** Whether the keyboard cursor is on this row, which draws the focus ring. */
   isSelected: boolean;
-  /** Whether it is selected beside the cursor, in a tree selecting more than one row. */
+  /** Whether the row is selected besides the cursor row, in a tree with multiple selection. */
   isMarked: boolean;
-  /** Whether the editor has this row's subject open, which outlasts wherever the keyboard wandered since. */
+  /** Whether the row's content is open in the editor, regardless of the cursor. */
   isActive: boolean;
-  /** Drawn beside the chevron: open, closed, or leaf, chosen by the tree. Null for a tree that types nothing. */
+  /** Icon beside the chevron, or null for a tree without icons. */
   icon: Nullable<ReactNode>;
-  /** How to tint that icon and what the tint says. Null leaves it in the neutral colour every other row uses. */
+  /** Tint of the icon, or null for the neutral colour. */
   iconDecoration: Nullable<ITreeIconDecoration>;
-  /** Overrides the plain label, for a consumer that decorates its rows. */
+  /** Label shown in place of the item's own. */
   label?: ReactNode;
-  /** Controls at the row's end, whose clicks stay theirs. */
+  /** Controls at the row's end, whose clicks and keys do not reach the row. */
   actions?: ReactNode;
   onSelect: (row: IFlatTreeRow<T>, gesture: ITreeSelectGesture) => void;
   onActivate: (row: IFlatTreeRow<T>) => void;
@@ -41,12 +43,10 @@ interface IVirtualizedTreeRowProps<T> {
 }
 
 /**
- * One row of a virtualized tree.
+ * Row of a virtualized tree.
  *
- * A sibling of every other row rather than a nested list item, because a window of rows is what can be
- * virtualized at all. Everything nesting used to say is stated instead: `aria-level` for the depth the
- * indentation shows, and `aria-setsize` with `aria-posinset` for the position among siblings that a
- * flat DOM no longer implies.
+ * Rows are siblings in a flat DOM, so `aria-level`, `aria-setsize` and `aria-posinset` state the depth and position
+ * that nesting would imply.
  */
 export function VirtualizedTreeRow<T>({
   row,

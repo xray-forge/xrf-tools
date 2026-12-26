@@ -14,23 +14,26 @@ import { Typography } from "#/typography";
 
 import { IPathFieldRecents, IPathRecord } from "./path-field-recents";
 
-/** Room a row spends on things that are not the path: the mark, the age, the control that forgets it, the padding. */
+/**
+ * Row width in pixels taken by everything but the path: the check mark, the age, the forget button and padding.
+ */
 const ROW_FURNITURE_WIDTH: number = 190;
 
-/** Below this there is no point shortening further, so a path is cut mid-name instead. */
+/**
+ * Fewest characters a path is shortened to; in a narrower row the text is clipped.
+ */
 const MINIMUM_LABEL_LIMIT: number = 16;
 
-/** Used until the field has been measured, and when it reports nothing. */
+/**
+ * Menu width in pixels while the field is unmeasured or reports no width.
+ */
 const FALLBACK_MENU_WIDTH: number = 560;
 
 /**
- * How many characters of a path one row can show.
- *
- * Derived rather than fixed because the same control is a few hundred pixels wide in a side panel and over a thousand
- * in a picker form, and a budget chosen for one of those cuts paths that had room in the other.
+ * Computes how many characters of a path fit in one row.
  *
  * @param width - Width of the menu, in pixels.
- * @returns The most characters a row may show.
+ * @returns The character limit, never below the minimum.
  */
 function resolveLabelLimit(width: number): number {
   return Math.max(MINIMUM_LABEL_LIMIT, Math.floor((width - ROW_FURNITURE_WIDTH) / MONOSPACE_CHARACTER_WIDTH));
@@ -39,17 +42,17 @@ function resolveLabelLimit(width: number): number {
 interface IFilePickerRecentsMenuProps {
   isOpen: boolean;
   /**
-   * The field itself, not the control that opens this.
+   * Field the menu opens under and whose width it takes.
    */
   anchor: Nullable<HTMLElement>;
   recents: IPathFieldRecents;
-  /** Marked rather than hidden, so the list does not shift between openings. */
+  /** Path now in the field, marked in the list rather than hidden so the rows do not shift. */
   currentPath?: Nullable<string>;
   onClose: () => void;
 }
 
 /**
- * The paths this field was given before.
+ * Menu of the paths this field used before.
  */
 export function FilePickerRecentsMenu({
   isOpen,
@@ -103,7 +106,7 @@ export function FilePickerRecentsMenu({
                 aria-label={`Forget ${it.path}`}
                 className={"shrink-0"}
                 size={"small"}
-                // Stops the row underneath from also being picked, which would fill the field with what was forgotten.
+                // Keeps the click from the row underneath, which would fill the field with the forgotten path.
                 onClick={(event: MouseEvent<HTMLElement>) => {
                   event.stopPropagation();
                   recents.forget(it.path);

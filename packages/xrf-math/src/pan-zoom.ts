@@ -1,31 +1,34 @@
 import { clamp } from "#/clamp";
 import { mix } from "#/mix";
 
-/** A point, in whichever space the function taking it names. */
+/**
+ * Point in content or viewport space, as each use states.
+ */
 export interface IPanZoomPoint {
   x: number;
   y: number;
 }
 
-/** An extent in pixels - the content's own, or the viewport it is shown in. */
+/**
+ * Size in pixels, of the content or of its viewport.
+ */
 export interface IPanZoomSize {
   width: number;
   height: number;
 }
 
-/** A rectangle in whichever space the function taking it names. */
+/**
+ * Rectangle in content or viewport space, as each use states.
+ */
 export interface IPanZoomRect extends IPanZoomSize {
   x: number;
   y: number;
 }
 
 /**
- * Where a viewport is looking, and how magnified.
+ * Camera of a viewport, as a content point and a scale.
  *
- * A camera rather than a corner offset on purpose. An offset is a distance from the top left of a box, so it only means
- * what it meant while that box keeps its size: resize the box and the same numbers put the content somewhere else,
- * which is how a maximised window loses the picture. A content-space centre and a scale mean the same thing at every
- * size, so resizing is nothing to handle - the offset is derived again from whatever the box is now.
+ * It holds a centre rather than a corner offset, so the same camera stays valid when the viewport is resized.
  */
 export interface IPanZoomCamera {
   /** Content-space point held at the centre of the viewport. */
@@ -34,11 +37,13 @@ export interface IPanZoomCamera {
   scale: number;
 }
 
-/** Whether a viewport places its content itself, or shows it the way someone left it. */
+/**
+ * Source of a viewport's camera.
+ */
 export enum EPanZoomMode {
-  /** Centred and scaled to whatever the viewport currently is, so it stays fitted as the viewport changes. */
+  /** Content centred and scaled to fit, following the viewport as it changes size. */
   FIT = "fit",
-  /** A camera someone set by panning or zooming, kept until they fit or open something else. */
+  /** Camera set by panning or zooming, kept until the content is fitted again or replaced. */
   MANUAL = "manual",
 }
 
@@ -49,50 +54,57 @@ export type IPanZoomState =
       camera: IPanZoomCamera;
     };
 
-/** What a viewport shows before anyone has moved it, and what the fit control puts it back to. */
+/**
+ * Initial state of a viewport, which the fit control restores.
+ */
 export const PAN_ZOOM_FIT: IPanZoomState = { mode: EPanZoomMode.FIT };
 
-/** Where the content goes, as the css transform `translate(offset) scale(scale)` with an origin of `0 0`. */
+/**
+ * Placement of the content as the CSS transform `translate(offset) scale(scale)`, with an origin of `0 0`.
+ */
 export interface IPanZoomTransform {
   scale: number;
   offsetX: number;
   offsetY: number;
 }
 
-/** What an unmeasured viewport places its content by: nothing is known yet, so nothing is moved. */
+/**
+ * Identity transform, used while a size is unknown.
+ */
 const PAN_ZOOM_UNPLACED: IPanZoomTransform = { scale: 1, offsetX: 0, offsetY: 0 };
 
 export const PAN_ZOOM_MINIMUM_SCALE: number = 0.1;
 export const PAN_ZOOM_MAXIMUM_SCALE: number = 32;
 
-/** One wheel notch, as a multiplier rather than an addend so each step feels the same at any zoom. */
+/**
+ * Scale factor of one wheel notch.
+ */
 const WHEEL_STEP: number = 1.2;
 
 /**
- * Clamps a scale to the supported viewport range.
+ * Limits a scale to the supported range.
  *
  * @param scale - Desired scale, where 1 is one content pixel per viewport pixel.
- * @returns The scale, bounded by the minimum and maximum this module allows.
+ * @returns The scale, within {@link PAN_ZOOM_MINIMUM_SCALE} and {@link PAN_ZOOM_MAXIMUM_SCALE}.
  */
 export function clampScale(scale: number): number {
   return clamp(scale, PAN_ZOOM_MINIMUM_SCALE, PAN_ZOOM_MAXIMUM_SCALE);
 }
 
 /**
- * Puts a camera under someone's control, at wherever it currently looks.
+ * Creates the state of a viewport the user has moved.
  *
  * @param camera - Camera the gesture produced.
- * @returns The state a viewport keeps until it is fitted again.
+ * @returns The manual state holding that camera.
  */
 export function toManualPanZoom(camera: IPanZoomCamera): IPanZoomState {
   return { mode: EPanZoomMode.MANUAL, camera };
 }
 
 /**
- * The camera that centres content in a viewport and scales it to fit.
+ * Creates the camera that centres content in a viewport and scales it down to fit.
  *
- * Never enlarges: something smaller than the viewport is shown at its own size, because blowing a 16px icon up to fill
- * a pane tells you less about it than seeing how small it really is.
+ * Content smaller than the viewport is never enlarged. The scale is 1 while either size is unknown.
  *
  * @param content - Content size in its own pixels.
  * @param viewport - Viewport size in viewport pixels.
@@ -112,9 +124,9 @@ export function toFitCamera(content: IPanZoomSize, viewport: IPanZoomSize): IPan
 }
 
 /**
- * The camera a state is looking through, working out the fit if it has none of its own.
+ * Returns the camera of a state, computing the fit when it holds none.
  *
- * @param state - What the viewport is showing.
+ * @param state - State of the viewport.
  * @param content - Content size in its own pixels.
  * @param viewport - Viewport size in viewport pixels.
  * @returns The camera, ready for a gesture to move.
@@ -128,12 +140,12 @@ export function resolvePanZoomCamera(
 }
 
 /**
- * Where the content sits for a viewport of this size.
+ * Computes the transform that places content in a viewport.
  *
- * @param state - What the viewport is showing.
+ * @param state - State of the viewport.
  * @param content - Content size in its own pixels.
  * @param viewport - Viewport size in viewport pixels.
- * @returns The transform placing the content, or the identity while either size is still unknown.
+ * @returns The transform, or the identity while either size is unknown.
  */
 export function toPanZoomTransform(
   state: IPanZoomState,
@@ -146,7 +158,7 @@ export function toPanZoomTransform(
 
   const camera: IPanZoomCamera = resolvePanZoomCamera(state, content, viewport);
 
-  // The camera's centre lands on the viewport's, and the transform origin is the content's top left corner.
+  // The camera's centre lands on the viewport's centre; the transform origin is the content's top left corner.
   return {
     scale: camera.scale,
     offsetX: viewport.width / 2 - camera.center.x * camera.scale,
@@ -155,12 +167,12 @@ export function toPanZoomTransform(
 }
 
 /**
- * What the content-space coordinate under a viewport coordinate is.
+ * Converts a viewport point to content space.
  *
- * @param camera - Camera the viewport is looking through.
+ * @param camera - Camera of the viewport.
  * @param viewport - Viewport size in viewport pixels.
- * @param point - Point in viewport coordinates, measured from the viewport's top left corner.
- * @returns The content-space point beneath it.
+ * @param point - Viewport point, measured from its top left corner.
+ * @returns The content-space point under it.
  */
 export function toContentPoint(camera: IPanZoomCamera, viewport: IPanZoomSize, point: IPanZoomPoint): IPanZoomPoint {
   return {
@@ -170,11 +182,11 @@ export function toContentPoint(camera: IPanZoomCamera, viewport: IPanZoomSize, p
 }
 
 /**
- * Where a content-space rectangle lands in the viewport.
+ * Converts a content rectangle to viewport space.
  *
- * @param transform - Where the content sits, from `toPanZoomTransform`.
+ * @param transform - Placement of the content, from {@link toPanZoomTransform}.
  * @param rect - Rectangle in content pixels.
- * @returns The same rectangle in viewport pixels.
+ * @returns The rectangle in viewport pixels.
  */
 export function toViewportRect(transform: IPanZoomTransform, rect: IPanZoomRect): IPanZoomRect {
   return {
@@ -186,12 +198,12 @@ export function toViewportRect(transform: IPanZoomTransform, rect: IPanZoomRect)
 }
 
 /**
- * Shifts the content without changing its scale.
+ * Moves the content without changing its scale.
  *
- * @param camera - Camera the viewport is looking through.
+ * @param camera - Camera of the viewport.
  * @param deltaX - Horizontal movement in viewport pixels.
  * @param deltaY - Vertical movement in viewport pixels.
- * @returns The camera moved against the drag, since dragging the content right looks left.
+ * @returns The camera, moved against the drag so the content follows it.
  */
 export function panBy(camera: IPanZoomCamera, deltaX: number, deltaY: number): IPanZoomCamera {
   return {
@@ -201,15 +213,12 @@ export function panBy(camera: IPanZoomCamera, deltaX: number, deltaY: number): I
 }
 
 /**
- * Rescales while keeping one content point where it is on screen.
+ * Changes the scale, keeping one content point at the same place on screen.
  *
- * Zooming about the viewport centre instead makes the thing being inspected drift off screen at high magnification,
- * which is when it matters most.
- *
- * @param camera - Camera the viewport is looking through.
- * @param anchor - Content-space point to hold still, from `toContentPoint` for a pointer.
+ * @param camera - Camera of the viewport.
+ * @param anchor - Content-space point to hold still, from {@link toContentPoint} for a pointer.
  * @param nextScale - Desired scale, clamped before use.
- * @returns The camera at the new scale, with the anchor over the same pixel.
+ * @returns The camera at the new scale.
  */
 export function zoomAround(camera: IPanZoomCamera, anchor: IPanZoomPoint, nextScale: number): IPanZoomCamera {
   const scale: number = clampScale(nextScale);
@@ -226,11 +235,11 @@ export function zoomAround(camera: IPanZoomCamera, anchor: IPanZoomPoint, nextSc
 }
 
 /**
- * Applies one wheel zoom step at the pointer.
+ * Zooms by one wheel notch at the pointer.
  *
- * @param camera - Camera the viewport is looking through.
- * @param anchor - Content-space point under the pointer, from `toContentPoint`.
- * @param delta - Wheel delta, where positive scrolls down and so zooms out.
+ * @param camera - Camera of the viewport.
+ * @param anchor - Content-space point under the pointer, from {@link toContentPoint}.
+ * @param delta - Wheel delta; a positive one zooms out.
  * @returns The camera one notch away, anchored on the pointer.
  */
 export function zoomByWheel(camera: IPanZoomCamera, anchor: IPanZoomPoint, delta: number): IPanZoomCamera {
@@ -238,10 +247,9 @@ export function zoomByWheel(camera: IPanZoomCamera, anchor: IPanZoomPoint, delta
 }
 
 /**
- * Whether a size is one anything can be laid out against.
+ * Returns whether both dimensions of a size are above zero.
  *
  * @param size - Size to check.
- * @returns Whether both of its dimensions are known and non-zero.
  */
 function hasArea(size: IPanZoomSize): boolean {
   return size.width > 0 && size.height > 0;

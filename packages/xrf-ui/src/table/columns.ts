@@ -2,10 +2,14 @@ import { formatHex } from "@xrf/format";
 
 import { GridColDef } from "#/data-grid";
 
-/** Applied by the theme to render a cell in monospace. */
+/**
+ * Class by which the theme renders a cell in monospace.
+ */
 const MONOSPACE_CLASS: string = "monospace";
 
-/** Vector components are read for magnitude and sign, not for their tail digits. */
+/**
+ * Decimal places of a vector component.
+ */
 const VECTOR_PRECISION: number = 2;
 
 interface IVectorLike {
@@ -55,11 +59,11 @@ export function identifierColumn(field: string, headerName: string, width?: numb
 }
 
 /**
- * Creates a monospace column that takes the rest of the row, for paths and names of any length.
+ * Creates a monospace column that fills the rest of the row, for paths and names of any length.
  *
  * @param field - Field name read from each row.
  * @param headerName - Label shown in the column header.
- * @param minWidth - The width it never shrinks below, in pixels.
+ * @param minWidth - Smallest width in pixels.
  * @returns Grid column definition.
  */
 export function pathColumn(field: string, headerName: string, minWidth: number = 320): GridColDef {

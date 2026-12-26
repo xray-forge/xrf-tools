@@ -9,8 +9,7 @@ import { COLOR_SCHEME_STORAGE_KEY } from "./color-scheme-storage";
 import { PRELOAD_STYLE_ID } from "./preview-head";
 
 /**
- * The preview head already carries this stylesheet from the server's start; written again here, into the same element,
- * so a hot update to the theme reaches the page without restarting Storybook.
+ * Writes the preload stylesheet into the element the preview head created, so a hot theme update needs no restart.
  */
 function installPreloadTheme(): void {
   const style: HTMLStyleElement =
@@ -28,7 +27,9 @@ interface IColorSchemeSyncProps {
   children: ReactNode;
 }
 
-/** Hands the toolbar's scheme to MUI, which writes the document attribute every scheme-dependent rule reads. */
+/**
+ * Passes the toolbar's scheme to MUI, which writes the document attribute that scheme-dependent rules read.
+ */
 function ColorSchemeSync({ scheme, children }: IColorSchemeSyncProps): ReactNode {
   const { setMode } = useColorScheme();
 
@@ -39,7 +40,9 @@ function ColorSchemeSync({ scheme, children }: IColorSchemeSyncProps): ReactNode
   return children;
 }
 
-/** Every story under the kit's theme on the reading plane, in the scheme the toolbar picks. */
+/**
+ * Wraps every story in the kit's theme on the reading plane, in the toolbar's scheme.
+ */
 function withThemeRoot(...[Story, context]: Parameters<Decorator>): ReactElement {
   return (
     <ThemeRoot colorSchemeStorageKey={COLOR_SCHEME_STORAGE_KEY}>

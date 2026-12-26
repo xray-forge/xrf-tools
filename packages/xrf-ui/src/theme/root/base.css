@@ -1,4 +1,4 @@
-/* Unlayered so the frame outranks Tailwind's preflight and MUI's baseline, whatever the layer order. */
+/* Unlayered, so these rules outrank Tailwind's preflight layer. */
 html,
 body,
 #root {

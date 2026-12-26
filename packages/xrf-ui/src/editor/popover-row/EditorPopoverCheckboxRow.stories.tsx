@@ -33,7 +33,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A setting in the popover's label column, its box beside it where a value would be. */
+/**
+ * Setting with its checkbox in the column of the other rows' controls.
+ */
 export const Checked: TStory = {};
 
 export const Clear: TStory = {

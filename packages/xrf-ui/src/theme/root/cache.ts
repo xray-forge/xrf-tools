@@ -3,21 +3,20 @@ import { Nullable, Optional } from "@xrf/types";
 
 const INSERTION_POINT_NAME: string = "emotion-insertion-point";
 
-/** One style cache per document: a cache never removes the rules it inserted, so a second one would duplicate them. */
+/**
+ * Style caches by document; a cache never removes its rules, so a second one would duplicate them.
+ */
 const DOCUMENT_STYLE_CACHES: WeakMap<Document, EmotionCache> = new WeakMap();
 
 /**
- * Puts MUI's styles at the top of `<head>`, ahead of the application's own stylesheet.
+ * Returns the element after which Emotion inserts its rules, created at the top of `<head>` when absent.
  *
- * Emotion appends to `<head>` by default, which lands its rules after the bundled stylesheet; a utility
- * would then lose to a component's own `sx` on the same property. Both sides are unlayered - MUI's
- * `enableCssLayer` cannot be used because jsdom does not implement cascade layers, and every
- * `getComputedStyle` assertion in the suite would read empty - so source order is what decides, and this
- * is what sets it. `tailwind.css` beside it keeps Tailwind's utilities out of a layer for the same
- * reason: an unlayered rule outranks every layer however the layers are ordered.
+ * MUI's styles and Tailwind's utilities are both unlayered, so source order decides between them. By default Emotion
+ * appends to `<head>`, after the application's stylesheet, and a utility would lose to a component's own `sx`. MUI's
+ * `enableCssLayer` is not an option: jsdom has no cascade layers, so `getComputedStyle` would read empty in tests.
  *
- * @param document - The document the styles go into.
- * @returns The element emotion inserts its rules after.
+ * @param document - Document that receives the styles.
+ * @returns The insertion point.
  */
 function getInsertionPoint(document: Document): HTMLElement {
   const existing: Nullable<HTMLElement> = document.querySelector(`meta[name="${INSERTION_POINT_NAME}"]`);
@@ -36,13 +35,13 @@ function getInsertionPoint(document: Document): HTMLElement {
 }
 
 /**
- * The style cache every MUI component in a document injects through, made on first use.
+ * Returns the style cache shared by every theme root of a document, created on first use.
  *
- * Shared by every theme root the document mounts: a cache per root would leave each unmounted root's copy of the
- * styles in `<head>`, and every later `getComputedStyle` would match all of those copies.
+ * A cache per root would leave the styles of each unmounted root in `<head>`, where `getComputedStyle` still matches
+ * them.
  *
- * @param document - The document the styles go into.
- * @returns That document's Emotion style cache.
+ * @param document - Document that receives the styles.
+ * @returns The document's Emotion style cache.
  */
 export function getDocumentStyleCache(document: Document): EmotionCache {
   const existing: Optional<EmotionCache> = DOCUMENT_STYLE_CACHES.get(document);

@@ -4,16 +4,16 @@ import { Component, ComponentType, ErrorInfo, ReactNode } from "react";
 
 export interface IErrorBoundaryFallbackProps {
   error: Error;
-  /** Re-renders the subtree that threw, without reloading the window. */
+  /** Renders the subtree again, without reloading the window. */
   onRetry: () => void;
 }
 
 export interface IErrorBoundaryProps {
   children: ReactNode;
   fallback: ComponentType<IErrorBoundaryFallbackProps>;
-  /** Clears a caught error whenever it changes, such as on navigation; otherwise only the fallback's retry does. */
+  /** Key that clears a caught error when it changes, such as the current route; without it only a retry does. */
   resetKey?: string;
-  /** Reports a caught crash to whoever wants a durable record of it. */
+  /** Called with a caught error and its component stack. */
   onCaught?: (error: Error, componentStack: Nullable<string>) => void;
 }
 
@@ -22,7 +22,7 @@ interface IErrorBoundaryState {
 }
 
 /**
- * Catches render and lifecycle failures in the subtree below it.
+ * Error boundary that shows a fallback when the subtree below it fails to render.
  */
 export class ErrorBoundary extends Component<IErrorBoundaryProps, IErrorBoundaryState> {
   public static getDerivedStateFromError(error: Error): IErrorBoundaryState {
@@ -38,7 +38,7 @@ export class ErrorBoundary extends Component<IErrorBoundaryProps, IErrorBoundary
   }
 
   public componentDidCatch(error: Error, info: ErrorInfo): void {
-    // The component stack is the only part that says *where* it broke, and it exists nowhere else.
+    // Only the component stack says where the render failed.
     this.log.error("Render failed:", error, info.componentStack);
 
     this.props.onCaught?.(error, info.componentStack ?? null);

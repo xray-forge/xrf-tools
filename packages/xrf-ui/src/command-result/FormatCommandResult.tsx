@@ -6,24 +6,28 @@ import { BaseComponentProps } from "#/element-types";
 import { CommandResult, ICommandResultStat, TCommandResultTone } from "./CommandResult";
 import { CommandResultPathList } from "./CommandResultPathList";
 
-/** What a formatting command over a tree answers, whichever format the tree holds. */
+/**
+ * Result of a formatting command over a tree, for any format.
+ */
 export interface IFormatCommandOutcome {
   totalFiles: number;
   validFiles: number;
   invalidFiles: number;
-  /** Every item that was, or would be, rewritten. */
+  /** Items that were rewritten, or would be in check mode. */
   toFormat: Array<string>;
   duration: number;
   startupDuration: number;
 }
 
-/** What the items a formatter reads are called, so one view reads right for each tool. */
+/**
+ * Nouns for the formatted items, so one view suits every tool.
+ */
 export interface IFormatCommandNouns {
-  /** One item, in lower case, such as `file`. */
+  /** Singular in lower case, such as `file`. */
   item: string;
-  /** The column header over the list, such as `File`. */
+  /** Column header of the list, such as `File`. */
   column: string;
-  /** Every item at once, for the headline of a clean run, such as `files`. */
+  /** Plural for the headline of a clean run, such as `files`. */
   everything: string;
 }
 
@@ -34,7 +38,7 @@ interface IFormatCommandResultProps extends BaseComponentProps {
 }
 
 /**
- * How a formatting run over a tree went: what it read, what it found or rewrote, and each item it names.
+ * Result of a formatting run: its counts, timings and each item needing or given formatting.
  */
 export function FormatCommandResult({
   "data-testid": dataTestId = "format-command-result",
@@ -44,7 +48,7 @@ export function FormatCommandResult({
   nouns,
   result,
 }: IFormatCommandResultProps): ReactElement {
-  // In check mode an item that needs formatting is a failure; in write mode the same number is work done.
+  // An item needing formatting is a failure in check mode and finished work in write mode.
   const tone: TCommandResultTone = result.invalidFiles ? (isCheck ? "error" : "warning") : "success";
 
   const stats: Array<ICommandResultStat> = useMemo(

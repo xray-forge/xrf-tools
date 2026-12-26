@@ -2,7 +2,7 @@ import { ISyntaxSpan } from "@xrf/syntax";
 import { Nullable } from "@xrf/types";
 
 /**
- * What a gutter mark says about the line it sits beside.
+ * Severity shown by a gutter mark.
  */
 export enum ECodeLineMark {
   ERROR = "error",
@@ -10,14 +10,10 @@ export enum ECodeLineMark {
 }
 
 /**
- * One rendered source line.
+ * Source line of a listing.
  *
- * Its own module so a producer can build lines without pulling the list component in, which is what
- * lets a document be turned into lines by a worker, a service, or a test.
- *
- * `number` is what the gutter shows and what the list is addressed by, and it is deliberately not the
- * array index plus one: an excerpt keeps the numbering of the file it came from, and a resolved
- * document is assembled out of sections rather than read off one.
+ * `number` is shown in the gutter and addresses the line. It is not the position plus one: an excerpt keeps the
+ * numbering of its file, and a resolved document is assembled from sections.
  */
 export interface ICodeLine {
   number: number;
@@ -26,50 +22,43 @@ export interface ICodeLine {
 }
 
 /**
- * A document a listing can draw, which answers for a line only when one is asked for.
+ * Document of a listing, which builds a line only on request.
  *
- * A source rather than an array because the documents this listing exists for are too large to hold as one: the
- * extended tree's `system.ltx` resolves to 551,000 lines, and materialising them costs about a million objects that the
- * next answer throws away. A screen shows forty of them. Every number here is a fact about the whole document - the
- * count decides the scroll height, the widest number decides the gutter - and only `getLine` is per line, so nothing
- * about laying the document out depends on how much of it has been built.
+ * A resolved document can hold over half a million lines, too many to keep as objects while a screen shows about forty.
  *
- * A source is immutable in shape and may be mutable in content: a page arriving changes what `getLine` answers and
- * never how many lines there are or where one sits. A consumer that needs the listing redrawn when content lands hands
- * over a new source rather than mutating this one, which is what React re-renders on.
+ * The line count and positions of a source never change, but `getLine` may answer with new content as pages arrive.
+ * Pass a new source with the same `layout` to redraw the listing then.
  */
 export interface ICodeLineSource {
-  /** Which document this is a view of, compared by identity. */
+  /** Identity of the document; two sources with the same object show the same document. */
   layout: object;
-  /** How many lines the document holds. */
+  /** Number of lines in the document. */
   count: number;
-  /** The widest number the gutter has to hold, which is what its width is measured from. */
+  /** Widest number the gutter has to fit. */
   widestNumber: number;
   /**
-   * The line at a position, built on demand.
+   * Returns the line at a position.
    *
    * @param index - Position in the document, from zero.
-   * @returns The line, which a source is free to build fresh on every ask.
+   * @returns The line, possibly a new object on every call.
    */
   getLine(index: number): ICodeLine;
   /**
-   * Where the line displaying a number sits.
+   * Finds the position of the line that displays a number.
    *
-   * @param number - Number as the gutter shows it.
-   * @returns Its position, or -1 when this document does not display it.
+   * @param number - Number shown in the gutter.
+   * @returns The position from zero, or -1 when no line displays the number.
    */
   indexOfLine(number: number): number;
 }
 
 /**
- * A source over lines that are already in hand.
+ * Creates a source over lines already in memory, for documents small enough to hold whole.
  *
- * For documents small enough to hold whole - a config as authored is thousands of lines, not hundreds of thousands.
- * The number index is built on the first ask rather than up front, because most listings are never addressed by number
- * at all.
+ * The number index is built on the first lookup.
  *
- * @param lines - The lines, in the order they are displayed.
- * @returns A source over them.
+ * @param lines - Lines in display order; the array is also the document's identity.
+ * @returns Source over the lines.
  */
 export function toCodeLineSource(lines: ReadonlyArray<ICodeLine>): ICodeLineSource {
   let indexOfNumber: Nullable<Map<number, number>> = null;
@@ -84,7 +73,6 @@ export function toCodeLineSource(lines: ReadonlyArray<ICodeLine>): ICodeLineSour
   return {
     count: lines.length,
     getLine: (index: number): ICodeLine => lines[index],
-    // The lines themselves: a caller holding an array holds the whole document, so the array is the document.
     layout: lines,
     indexOfLine: (number: number): number => {
       indexOfNumber ??= new Map(lines.map((line: ICodeLine, at: number) => [line.number, at]));
@@ -96,14 +84,7 @@ export function toCodeLineSource(lines: ReadonlyArray<ICodeLine>): ICodeLineSour
 }
 
 /**
- * The stretch of a listing that is currently on screen, by the numbers its lines display.
- *
- * Beside {@link ICodeLine} rather than on the component, for the same reason: what a viewport is showing is what
- * decides which section bodies a service has to fetch, and a service naming that range should not have to import a
- * React component to do it.
- *
- * Both ends are inclusive, and both are line numbers rather than positions - a listing addressed by index at its edges
- * and by number everywhere else would be two addressing schemes for one document.
+ * Range of lines on screen, by the numbers they display; both ends are inclusive.
  */
 export interface ICodeLineRange {
   firstLine: number;

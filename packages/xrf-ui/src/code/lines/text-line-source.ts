@@ -4,24 +4,27 @@ import { Nullable } from "@xrf/types";
 
 import { ICodeLine, ICodeLineSource } from "./code-line";
 
-/** Most text a grammar that is not line-local is coloured over. */
+/**
+ * Longest text, in characters, that is coloured by a grammar that is not line-local.
+ */
 export const MAXIMUM_SCANNED_LENGTH: number = 4 * 1024 * 1024;
 
 /**
- * A source over one document held as a single string, coloured as the listing asks for lines.
+ * Creates a source over a document held as one string, coloured when lines are requested.
  *
- * @param content - The document's text, exactly as it was read.
- * @param language - Grammar to colour it with.
- * @param firstLine - Number the first line displays, for an excerpt lifted out of a larger file.
- * @returns A source over its lines.
+ * Text over {@link MAXIMUM_SCANNED_LENGTH} stays plain when its grammar is not line-local.
+ *
+ * @param content - Text of the document, exactly as read.
+ * @param language - Grammar that colours it.
+ * @param firstLine - Number of the first line, for an excerpt of a larger file.
+ * @returns Source over the text's lines.
  */
 export function toTextLineSource(content: string, language: ESyntaxLanguage, firstLine: number = 1): ICodeLineSource {
-  // Split verbatim. A `\r` left by a Windows-authored file draws as nothing in a `pre` run, and stripping it would
-  // make what the listing shows differ from what the file holds and from what extracting it writes.
+  // Keeps a `\r` before the newline: it draws as nothing, and the listing stays equal to the file's text.
   const lines: Array<string> = content.split("\n");
   const isLineLocal: boolean = isLineLocalSyntax(language);
 
-  // Scanned on the first line asked for rather than here, so a document opened and left alone costs nothing.
+  // Filled on the first line request, so a document that is never drawn costs no scan.
   let scanned: Nullable<Array<Array<ISyntaxSpan>>> = null;
 
   function getSpans(index: number): ReadonlyArray<ISyntaxSpan> {
@@ -47,7 +50,6 @@ export function toTextLineSource(content: string, language: ESyntaxLanguage, fir
   return {
     count: lines.length,
     getLine: (index: number): ICodeLine => ({ number: firstLine + index, spans: getSpans(index) }),
-    // The lines themselves: a caller holding them holds the whole document, as `toCodeLineSource` does.
     layout: lines,
     indexOfLine: (number: number): number => {
       const at: number = number - firstLine;
@@ -59,12 +61,12 @@ export function toTextLineSource(content: string, language: ESyntaxLanguage, fir
 }
 
 /**
- * Colour a document whose grammar crosses lines, and deal its spans out to the lines they cover.
+ * Colours a document whose grammar crosses lines and splits the spans by line.
  *
- * @param content - The document's text.
- * @param count - How many lines it was split into.
- * @param language - Grammar to colour it with.
- * @returns Spans per line, positionally matching that split.
+ * @param content - Text of the document.
+ * @param count - Number of its lines.
+ * @param language - Grammar that colours it.
+ * @returns Spans of each line, by position.
  */
 function toScannedLines(content: string, count: number, language: ESyntaxLanguage): Array<Array<ISyntaxSpan>> {
   const lines: Array<Array<ISyntaxSpan>> = Array.from({ length: count }, () => []);
@@ -75,7 +77,7 @@ function toScannedLines(content: string, count: number, language: ESyntaxLanguag
     const parts: Array<string> = span.text.split("\n");
 
     for (let index: number = 0; index < parts.length; index += 1) {
-      // Every part after the first begins where a newline ended the line before it.
+      // Every part after the first starts a new line.
       if (index > 0) {
         at += 1;
       }

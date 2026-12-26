@@ -4,10 +4,10 @@ Run every task with `cargo make <task>` from the repository root. The root `Make
 task runs once for the whole workspace. List them with `cargo make --list-all-steps`.
 
 CI's Windows jobs run the same tasks, so a passing `cargo make verify` means their checks pass too. The desktop tasks
-use the Tauri CLI version locked in `packages/xrf-editor-ui`, so the only tools to install globally are `cargo-make`
-and, for the `package-*` tasks, `cargo-about`, at the versions `.github/actions/cargo-tools` pins for CI.
+use the Tauri CLI version locked in `packages/xrf-editor-ui`. Besides the toolchains, install only `cargo-make` and, for
+the `package-*` tasks, `cargo-about`. `.github/actions/cargo-tools` pins the versions CI uses.
 
-[ENVIRONMENT.md](./ENVIRONMENT.md) lists every environment variable the binaries and the build read.
+[ENVIRONMENT.md](./ENVIRONMENT.md) describes the environment variables of the binaries and the build.
 `crates/xrf-env-flags` generates it. To add a variable, add it to that crate's table instead of reading it with
 `std::env`.
 
@@ -19,32 +19,43 @@ and, for the `package-*` tasks, `cargo-about`, at the versions `.github/actions/
 | Develop the editor with optimized Rust | `cargo make dev-editor-optimized` |
 | Build the CLI for local use            | `cargo make build-cli`            |
 | Build the editor for local use         | `cargo make build-editor`         |
+| Build the native game for local use    | `cargo make build-game`           |
 | Run the complete pre-push check suite  | `cargo make verify`               |
 
 `dev-editor` starts the Tauri backend and the Vite UI in watch mode. Use `serve-backend` or `serve-ui` to work on one
 layer alone or to attach a debugger.
 
-Local development and tests use Rust optimization level 0 and line tables only for faster builds: panics and backtraces
-name files and lines, but a debugger cannot inspect variables. `serve-backend` and the IDE run configuration
-`tauri: debug` build the `debugging` profile, with full debug information, in its own `target/debugging` directory.
+Each kind of development build has its own Cargo profile:
 
-Use `cargo make dev-editor-optimized` for renderer and viewer work or expensive asset operations: it runs Tauri with the
-`dev-optimized` profile (workspace crates at level 1, dependencies at level 3) in its own `target/dev-optimized`
-directory, so it never rebuilds what `dev-editor` built. The IDE run configuration `tauri: dev-optimized` does the same.
-Profile with `cargo make dev-editor-profiling`: the `profiling` profile builds release code with line tables,
-unstripped, in `target/profiling`, so a profiler measures and names the code that ships.
+- `dev` is the default for local builds and tests. It uses optimization level 0 and line tables only, for faster builds:
+  panics and backtraces name files and lines, but a debugger cannot inspect variables.
+- `debugging` adds full debug information, in `target/debugging`. `serve-backend` and the IDE run configuration
+  `tauri: debug` use it.
+- `dev-optimized` builds workspace crates at level 1 and dependencies at level 3, in `target/dev-optimized`, so it never
+  rebuilds what `dev-editor` built. Use it for renderer and viewer work and for expensive asset operations.
+  `dev-editor-optimized`, the IDE run configuration `tauri: dev-optimized` and the game's `build-game` and `run-game`
+  use it.
+- `profiling` builds release code with line tables, unstripped, in `target/profiling`, so a profiler measures and names
+  the code that ships. `dev-editor-profiling` uses it.
+- `tracy` is `profiling` in `target/tracy`, for [Tracy](#tracy) captures.
 
 ## Task reference
 
 ### Development
 
-| Task                   | What it does                                                         |
-| ---------------------- | -------------------------------------------------------------------- |
-| `dev-editor`           | Runs the editor's backend and UI in watch mode.                      |
-| `dev-editor-optimized` | Runs the same watch mode with DLSS and the `dev-optimized` profile.  |
-| `dev-editor-profiling` | Runs the same watch mode with DLSS and the `profiling` profile.      |
-| `serve-backend`        | Runs the editor's backend without the UI dev server, for a debugger. |
-| `serve-ui`             | Runs the Vite UI dev server without the backend.                     |
+| Task                    | What it does                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `dev-editor`            | Runs the editor's backend and UI in watch mode.                                                 |
+| `dev-editor-optimized`  | Runs the same watch mode with DLSS and the `dev-optimized` profile.                             |
+| `dev-editor-profiling`  | Runs the same watch mode with DLSS and the `profiling` profile.                                 |
+| `serve-backend`         | Runs the editor's backend without the UI dev server, for a debugger.                            |
+| `serve-ui`              | Runs the Vite UI dev server without the backend.                                                |
+| `run-game`              | Runs the native game with the `dev-optimized` profile, passing it the arguments after the task. |
+| `run-game-tracy`        | Runs the native game for a Tracy capture, with the same arguments.                              |
+| `run-game-tracy-memory` | Runs it with every allocation and its call stack in the capture. Never use it for timing.       |
+
+For example, `cargo make run-game start all --root <game tree>` starts a new game. With no arguments the game opens on
+its menu. See the [game's README](./bin/xrf-game/README.md) for its command line.
 
 ### Build
 
@@ -52,22 +63,33 @@ unstripped, in `target/profiling`, so a profiler measures and names the code tha
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `build-cli`            | Builds the CLI in debug mode.                                                                                           |
 | `build-cli-release`    | Builds the CLI in release mode.                                                                                         |
-| `build-editor`         | Builds the editor in debug mode, without DLSS.                                                                          |
+| `build-editor`         | Builds the editor in debug mode, without DLSS. Sets `XRF_BUILD_KIND=development` unless set.                            |
 | `build-editor-release` | Builds the editor in release mode, with DLSS, from cleared bundled files. Sets `XRF_BUILD_KIND=optimized` unless set.   |
+| `clear-editor-bundle`  | Removes the libraries and licences an earlier release build copied beside the editor. `build-editor-release` runs it.   |
+| `build-game`           | Builds the native game and its MCP bridge with the `dev-optimized` profile, with DLSS.                                  |
+| `build-game-tracy`     | Builds the native game for a Tracy capture, into `target/tracy`.                                                        |
 | `build-game-release`   | Builds the native game and its MCP bridge in release mode, with DLSS.                                                   |
 | `package-cli`          | Builds the release CLI and packs it into `target/package/<PACKAGE_NAME>`, a `.zip` on Windows and a `.tar.gz` on Linux. |
-| `package-editor`       | Builds the release editor and packs it into `target/package/<PACKAGE_NAME>.zip`.                                        |
-| `package-game`         | Builds the release game and its MCP bridge and packs them into `target/package/<PACKAGE_NAME>.zip`.                     |
-| `fetch-sdks`           | Fetches the pinned DLSS SDK, Vulkan headers, libclang, DXC, Steam Audio, SDL and Jolt into `.sdks/`.                    |
+| `package-editor`       | Builds the release editor and packs it into `target/package/<PACKAGE_NAME>.zip`. Windows only.                          |
+| `package-game`         | Builds the release game and its MCP bridge and packs them into `target/package/<PACKAGE_NAME>.zip`. Windows only.       |
+| `fetch-sdks`           | Fetches the pinned DLSS SDK, NVAPI and Vulkan headers, libclang, DXC, Steam Audio, SDL and Jolt into `.sdks/`.          |
 
-`package-cli` names the archive `xrf-cli-<os>-x64`, `package-editor` `xrf-editor-windows-x64` and `package-game`
-`xrf-game-windows-x64` unless `PACKAGE_NAME` is set. Each archive is laid out as a game install's top level, with no
-directory around it, so it extracts straight into a game directory and the three merge there: the executables, native
-libraries flat in `bin/`, and every licence and notice in `licenses/`, each named for what it covers (`xrf-LICENSE.txt`,
-`<library>-LICENSE*`, `<binary>-rust-crates.txt`). The game and editor archives also ship the renderer's shader
-sources in `gamedata/shaders/xrf/`, which modders may override. `package-game` reads the application's Tauri maps for
-the libraries it shares and adds `SDL3.dll`; it ships no other game data.
-`fetch-sdks` skips anything already at its pinned version, so repeated runs fetch nothing.
+`PACKAGE_NAME` defaults to `xrf-cli-<os>-x64`, `xrf-editor-windows-x64` or `xrf-game-windows-x64`.
+
+Each archive is laid out as a game install's top level, with no directory around it. It extracts straight into a game
+directory, and the three archives merge there:
+
+- the executables at the top level;
+- native libraries flat in `bin/`;
+- licences and notices in `licenses/`, each named for what it covers (`xrf-LICENSE.txt`, `<library>-LICENSE*`,
+  `<binary>-rust-crates.txt`);
+- in the game and editor archives, the renderer's shader sources in `gamedata/shaders/xrf/`, which modders may override.
+
+`package-game` reads the application's Tauri maps for the libraries the two share and adds `SDL3.dll`. It ships no other
+game data.
+
+`fetch-sdks` skips anything already at its pinned version, so repeated runs fetch nothing. What it fetches depends on
+the platform; see [Native libraries](#native-libraries).
 
 ### Verification
 
@@ -75,7 +97,7 @@ the libraries it shares and adds `SDL3.dll`; it ships no other game data.
 | ----------------- | --------------------------------------------------------------------------------------------------- |
 | `format`          | Formats the Rust codebase.                                                                          |
 | `check-format`    | Checks Rust formatting without writing files.                                                       |
-| `lint`            | Runs Clippy on every target of the host's check packages. Fetches the SDKs first.                   |
+| `lint`            | Runs Clippy on every target of the host's check packages.                                           |
 | `test`            | Runs the check packages' library and binary tests and checks the generated frontend bindings.       |
 | `test-derive`     | Runs every derive crate's UI diagnostic snapshots (each crate's `tests/ui.rs`).                     |
 | `test-doc`        | Runs the documentation examples of the check packages, READMEs included.                            |
@@ -85,12 +107,20 @@ the libraries it shares and adds `SDL3.dll`; it ships no other game data.
 | `verify-ui`       | Installs locked TypeScript dependencies, then typechecks, tests, and lints every workspace member.  |
 | `verify`          | Runs the CI-gated suite: format check, lint, workspace tests, derive diagnostics, doc examples, UI. |
 
-The Cargo check tasks build the host's check packages, `CHECK_PACKAGES`, with the features in `CHECK_FEATURES`.
-`Makefile.toml` chooses both by host. Every host but Linux checks the whole workspace with DLSS. Linux leaves out the
-desktop application, its frontend bindings, the game and the physics, and their features, because it lacks their native
-libraries.
+To check one application while you work on it, use its own tasks. They do not replace `verify` before a push.
 
-Change the scope in `Makefile.toml`. CI follows, because every job runs these tasks: Windows runs `lint`, `test` and
+| Task           | What it does                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| `check-cli`    | Runs `test-cli` and `lint-cli`: the tests and Clippy of the `xrf-cli` crates.              |
+| `check-editor` | Runs `test-editor` and `lint-editor`: the same for the `xrf-editor` crates, with DLSS.     |
+| `check-game`   | Runs `test-game` and `lint-game`: the same for the `xrf-game` crates, MCP bridge and wire. |
+
+The Cargo check tasks fetch the SDKs first. They build the host's check packages, `CHECK_PACKAGES`, with the features in
+`CHECK_FEATURES`. `Makefile.toml` chooses both by host. Every host but Linux checks the whole workspace with DLSS. Linux
+leaves out the desktop application, its frontend bindings, the game and the physics, and their features, because it
+lacks their native libraries.
+
+Change the scope in `Makefile.toml`. CI follows, because its Rust jobs run these tasks: Windows runs `lint`, `test` and
 `test-doc-native`, and Linux runs `check-format`, `test`, `test-derive` and `test-doc`.
 
 ### Documentation and generated code
@@ -102,94 +132,125 @@ Change the scope in `Makefile.toml`. CI follows, because every job runs these ta
 | `generate-typescript-bindings` | Emits the generated TypeScript mirrors and Tauri command bindings.                            |
 | `format-typescript-bindings`   | Formats and lints the generated TypeScript bindings.                                          |
 | `generate-typescript`          | Regenerates and formats the TypeScript bindings. Use it after changing IPC types or commands. |
+| `export-helper-icons`          | Exports the Material icons that the renderer's helper icon manifest names.                    |
+| `generate-helper-icons`        | Exports the helper icons and rasterizes them into the renderer's bundled atlas.               |
 
 ### Maintenance
 
-| Task    | What it does                                                          |
-| ------- | --------------------------------------------------------------------- |
-| `prune` | Removes build output no build takes any more, keeping what is in use. |
-| `clean` | Removes workspace build artifacts.                                    |
+| Task    | What it does                                      |
+| ------- | ------------------------------------------------- |
+| `prune` | Removes build output that no build uses any more. |
+| `clean` | Removes workspace build artifacts.                |
 
 Cargo keeps every copy of a crate it has built, and a changed dependency or feature set makes new copies of everything
-above it, so `target/` grows without end. Run `cargo make prune` when it does: it removes copies a later build replaced
-or that need a dependency `Cargo.lock` no longer holds, and output no build has written or built against for 3 days
-(`--days <n>` changes that), so a profile left alone that long is built whole again. Add `--dry-run` to list what would
-go. A profile being built is left alone.
+above it, so `target/` keeps growing. Run `cargo make prune` when it does. It removes:
+
+- copies that a later build replaced;
+- copies that need a dependency `Cargo.lock` no longer holds;
+- output that no build has written or built against for 3 days, or for `--days <n>`. A profile left alone that long is
+  built whole again.
+
+Add `--dry-run` to list what would go. A profile being built is left alone.
 
 ## Prerequisites
 
-See the [build requirements](./README.md#build-from-source). The editor needs the Rust toolchain, Node.js and
-pnpm; the Tauri CLI comes locked with `packages/xrf-editor-ui`. The CLI-only tasks need Rust and Cargo Make.
+See the [build requirements](./README.md#build-from-source). The editor needs the Rust toolchain, Node.js and pnpm; the
+Tauri CLI comes locked with `packages/xrf-editor-ui`. `build-cli` and `build-cli-release` need only Rust and Cargo Make.
+Every task that runs `fetch-sdks` or packs an archive also needs Node.js.
 
 The renderer's water and rain maps (`crates/xrf-renderer/assets/water`, `assets/rain`) are stored in Git LFS and
-compiled into the renderer. Install it before cloning (`git lfs install`), or run `git lfs pull` after: without it the
-tree holds pointer files in their place and the renderer's build refuses them.
+compiled into the renderer. Install Git LFS before cloning (`git lfs install`), or run `git lfs pull` after. Without it
+the tree holds pointer files in their place, and the renderer's build refuses them.
 
-On Windows the application ships DXC, which D3D12 compiles shader model 6 with: `cargo make fetch-sdks` places the
-pinned release in `.sdks/dxc`, and `tauri.windows.conf.json` copies it into `bin/`. Every task that
-builds the application fetches it first; a plain `cargo build -p xrf-editor` wants it fetched once.
+On Linux `xrf-audio` builds against the ALSA headers (`libasound2-dev` on Debian and Ubuntu), and `fetch-sdks` unpacks
+archives with `unzip`. Install both.
 
-Every build of the application links Valve's Steam Audio (Apache-2.0, through the `audionimbus` crate) for its
-acoustics:
+## Native libraries
 
-- `cargo make fetch-sdks` places the pinned 4.8.1 library for the platform in `.sdks/steam-audio` (`phonon.dll` and
-  `phonon.lib`, `libphonon.dylib` or `libphonon.so`) with Valve's `LICENSE.md` and `THIRDPARTY.md`.
-  `.cargo/config.toml` points `STEAMAUDIO_LIB_DIR` there.
-- Its bindings need libclang: `.cargo/config.toml` points `LIBCLANG_PATH` at `.sdks/libclang`, the fetched one on
-  Windows and a link to the system's elsewhere (Xcode's command line tools, libclang-dev or LLVM).
+`cargo make fetch-sdks` places the pinned native libraries in `.sdks/`, and `.cargo/config.toml` points the build there
+through environment variables. A value set in the environment wins.
+
+Binaries load native libraries from the install's `bin/` alone; no checkout path is compiled into a binary. A
+development build stages them into `target/<profile>/bin/`, copying what `fetch-sdks` placed in `.sdks/`. The editor
+does this through its Tauri maps, the game through its build script (SDL, DXC, Steam Audio and, with `dlss`, the DLSS
+runtimes).
+
+### DXC
+
+On Windows the application ships DXC, with which D3D12 compiles shader model 6. `fetch-sdks` places the pinned release
+in `.sdks/dxc`, and `tauri.windows.conf.json` copies it into `bin/`. Every task that builds the application fetches it
+first; before a plain `cargo build -p xrf-editor`, run `fetch-sdks` once.
+
+### Steam Audio
+
+Every build of the application and the game links Valve's Steam Audio (Apache-2.0, through the `audionimbus` crate) for
+its acoustics:
+
+- `fetch-sdks` places the pinned 4.8.1 library for the platform in `.sdks/steam-audio` (`phonon.dll` and `phonon.lib`,
+  `libphonon.dylib` or `libphonon.so`) with Valve's `LICENSE.md` and `THIRDPARTY.md`. `STEAMAUDIO_LIB_DIR` points there.
+- Its bindings need libclang. `LIBCLANG_PATH` points at `.sdks/libclang`: the fetched one on Windows, and elsewhere a
+  link to the system's (Xcode's command line tools, libclang-dev or LLVM). `fetch-sdks` relinks it only when the link is
+  missing or points at another library.
 - The library loads when audio starts. If it is missing or broken, sound plays dry and the Sound panel says why.
-  - On Windows every binary delay-loads `phonon.dll`, set in `.cargo/config.toml`. When a `RUSTFLAGS` variable
-    replaces those flags, the editor's and the game's build scripts add them back.
+  - On Windows every binary delay-loads `phonon.dll`, set in `.cargo/config.toml`. When a `RUSTFLAGS` variable replaces
+    those flags, the editor's and the game's build scripts add them back.
   - On macOS those build scripts link it weakly.
   - On Linux the game needs it to start and loads it from the `bin/` directory beside the executable.
-  - `tauri.windows.conf.json` and `tauri.macos.conf.json` copy it into `bin/` and its notices into `licenses/`.
+- `tauri.windows.conf.json` and `tauri.macos.conf.json` copy it into `bin/` and its notices into `licenses/`.
 - `xrf-audio` builds without it when its `steam-audio` feature is off, playing dry; Linux CI tests it that way.
 
-The native game uses SDL 3 (zlib licence, through the `sdl3` crate) for its window and input, linked against SDL's own
-release build, so no C compiler is needed.
+### SDL
 
-- On Windows, `cargo make fetch-sdks` places the pinned 3.4.20 release in `.sdks/sdl3` (`SDL3.dll`, `SDL3.lib` and
-  `LICENSE.txt`). `.cargo/config.toml` points `SDL3_LIB_DIR` there for `xrf-game-platform`'s build script. Binaries
-  delay-load `SDL3.dll` from the install's `bin/`.
+The native game uses SDL 3 (zlib licence, through the `sdl3` crate) for its window and input. It links SDL's own release
+build, so no C compiler is needed.
 
-Native libraries load from the install's `bin/` alone; no checkout path is compiled into a binary. A development build
-stages them into `target/<profile>/bin/`: the editor through its Tauri maps, the game through its build script (SDL,
-DXC, Steam Audio and, with `dlss`, the DLSS runtimes), each copying what `cargo make fetch-sdks` placed in `.sdks/`.
-
+- On Windows, `fetch-sdks` places the pinned 3.4.20 release in `.sdks/sdl3` (`SDL3.dll`, `SDL3.lib` and `LICENSE.txt`).
+  `SDL3_LIB_DIR` points there for `xrf-game-platform`'s build script. Binaries delay-load `SDL3.dll` from the install's
+  `bin/`.
 - On macOS SDL comes from the system through pkg-config (`brew install sdl3`, ideally the pinned release).
-- Nothing is fetched on Linux, so its CI job skips the `xrf-game` crates.
+- On Linux no SDL is fetched, so the CI job skips the `xrf-game` crates.
 
-The game's physics is Jolt through `oxijolt`, linked from its static release libraries. `cargo make fetch-sdks` places
-them in `.sdks/jolt` on Windows and Apple silicon, where `.cargo/config.toml` points `JOLTC_LIB_DIR`. Intel Macs and
-Linux have none.
+### Jolt
+
+The game's physics is Jolt through `oxijolt`, linked from its static release libraries. `fetch-sdks` places them in
+`.sdks/jolt` on Windows and Apple silicon, and `JOLTC_LIB_DIR` points there. Intel Macs and Linux have none.
 
 ### DLSS
 
 The editor upscales with NVIDIA DLSS when built with the `dlss` feature (`cargo build -p xrf-editor --features dlss`),
-on an RTX GPU, with either graphics API. NVIDIA ships the SDK only for x86-64 Windows and Linux; on other targets,
-including macOS, the feature builds as if off. `dev-editor` and `build-editor` build without it and need none of the
-setup below. `build-editor-release`, `dev-editor-optimized`, `dev-editor-profiling`, `lint` and `test` build with it.
+on an RTX GPU, with either graphics API. The game has the feature on by default. NVIDIA ships the SDK only for x86-64
+Windows and Linux; on other targets, including macOS, the feature builds as if off.
 
-- `cargo make fetch-sdks` checks the DLSS SDK and Vulkan's C headers out into `.sdks/`, each pinned to a commit, only
-  the files the build reads, and on Windows places LLVM's libclang there for bindgen. Whatever is already there at the
-  pinned commit or hash is left alone and said to be up to date, so it fetches nothing on a second run. Every task that
-  builds with DLSS runs it first. `.cargo/config.toml` points `DLSS_SDK`, `VULKAN_SDK` and `LIBCLANG_PATH` there; a
-  value set in the environment wins.
-- Elsewhere than Windows, `.sdks/libclang` links the system's libclang (libclang-dev or LLVM), relinked only when it is
-  missing or points at another library, or set `LIBCLANG_PATH`. On Linux the archives are unpacked with `unzip`, which
-  must be installed.
+`dev-editor` and `build-editor` build without it. `build-editor-release`, `dev-editor-optimized`,
+`dev-editor-profiling`, the editor's own check tasks and, on every host but Linux, `lint` and `test` build with it.
+
+- `fetch-sdks` checks the DLSS SDK and Vulkan's C headers out into `.sdks/`, each pinned to a commit, with only the
+  files the build reads. bindgen generates the bindings with the same libclang as for [Steam Audio](#steam-audio). Every
+  task that builds with DLSS runs it first. `DLSS_SDK`, `VULKAN_SDK` and `LIBCLANG_PATH` point there.
 - A build with the feature copies `nvngx_dlss.dll` and `nvngx_dlssd.dll` into its profile's `bin/` and NVIDIA's
   `LICENSE.txt` into its `licenses/` (`bin/xrf-editor/tauri.dlss.conf.json`). NVIDIA's licence lets them ship only
   inside the application, under terms as protective as its own, so they are never committed.
-- wgpu and naga come from the `xray-forge/xrf-wgpu` fork (`[patch.crates-io]` in `Cargo.toml`): a wgpu release with
-  its commits on top: the D3D12 command list a HAL encoder records into exposed, which NGX records DLSS into, with the
-  conditions it is safe under; and bottom-level acceleration structures refit in place where they allow and ask for it,
-  only from a build laid out as their last one (`blas_refit_shrunk` in its GPU tests). Moving to a newer wgpu means
-  rebasing those commits onto its tag in the fork and pinning the new one.
 
-### Tracy
+### The wgpu fork
 
-A capture build for [Tracy](https://github.com/wolfpld/tracy) is the `profiling` profile (release code with line
-tables) with the editor's `tracy` feature, the renderer's zones, GPU zones and frame marks, built with the `tracy`
-profile into a target directory of its own, so switching never rebuilds the others:
-`cargo build -p xrf-editor --profile tracy --features tracy,dlss`. Tracy's profiler connects to the running editor.
+wgpu and naga come from the `xray-forge/xrf-wgpu` fork (`[patch.crates-io]` in `Cargo.toml`), which adds these commits
+to a wgpu release:
+
+- The D3D12 command list that a HAL encoder records is exposed, with the conditions for using it safely. NGX records
+  DLSS into it.
+- Bottom-level acceleration structures that allow it can be refit in place on request, but only from a build with the
+  same layout as their last one (`blas_refit_shrunk` in the fork's GPU tests).
+
+To move to a newer wgpu, rebase those commits onto its tag in the fork and pin the new commit.
+
+## Tracy
+
+A capture build for [Tracy](https://github.com/wolfpld/tracy) uses the `tracy` profile and the `tracy` feature, which
+records every crate's zones, the renderer's GPU zones and frame marks. The profile has its own target directory, so
+switching never rebuilds the others.
+
+- For the editor, run `cargo build -p xrf-editor --profile tracy --features tracy,dlss`.
+- For the game, run `cargo make build-game-tracy` or `cargo make run-game-tracy`.
+
+Connect Tracy's profiler to the running program. The `tracy-memory` feature also records every allocation with its call
+stack, to find what holds memory.

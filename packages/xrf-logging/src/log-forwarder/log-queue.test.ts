@@ -11,7 +11,6 @@ function createRecord(index: number, level: ELogLevel = ELogLevel.INFO): ILogRec
   return { level, scope: "scope", time: 1_000 + index, message: `line ${index}` };
 }
 
-/** A queue bounded by `records` alone, its byte bound out of reach. */
 function createQueue(records: number, bytes: number = Number.MAX_SAFE_INTEGER): LogQueue {
   return new LogQueue({ records, bytes }, "forwarder");
 }
@@ -174,7 +173,7 @@ describe("LogQueue", () => {
   });
 
   it("drops the oldest records while their text is over the byte bound, keeping the newest however long", () => {
-    // "line N" is six UTF-16 units, twelve bytes: three fit in 40 bytes, a fourth does not.
+    // "line N" takes twelve bytes, so three fit in 40 bytes and a fourth does not.
     const queue: LogQueue = createQueue(10, 40);
 
     fill(queue, 4);

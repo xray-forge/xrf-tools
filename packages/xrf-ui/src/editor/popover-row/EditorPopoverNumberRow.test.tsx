@@ -21,7 +21,6 @@ describe("EditorPopoverNumberRow", () => {
     expect(onChange).toHaveBeenCalledWith(-1.25);
   });
 
-  // A field mid-edit would otherwise write zero for a cleared field into the owner's value.
   it("tells nothing for a field cleared to be typed again", () => {
     const onChange = jest.fn();
     const { getByRole } = renderWithTheme(<EditorPopoverNumberRow label={"Scale"} value={2} onChange={onChange} />);
@@ -31,7 +30,7 @@ describe("EditorPopoverNumberRow", () => {
     fireEvent.change(field, { target: { value: "" } });
 
     expect(onChange).not.toHaveBeenCalled();
-    // The owner's number is not written back over what the hand typed.
+    // The owner's number does not overwrite the typed text.
     expect(field).toHaveValue(null);
   });
 
@@ -48,7 +47,7 @@ describe("EditorPopoverNumberRow", () => {
   });
 
   it("shows the owner's value again once an edit it refused or left empty loses focus", () => {
-    // The owner keeps 2 whatever is typed, as one clamping to a range would.
+    // The owner keeps 2 for any input, as one that clamps to a range would.
     const { getByRole } = renderWithTheme(<EditorPopoverNumberRow label={"Scale"} value={2} onChange={jest.fn()} />);
     const field: HTMLElement = getByRole("spinbutton", { name: "Scale" });
 

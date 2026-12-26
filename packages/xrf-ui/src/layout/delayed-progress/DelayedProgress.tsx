@@ -7,12 +7,14 @@ import { cn } from "#/theme";
 import { Typography } from "#/typography";
 
 interface IDelayedProgressProps extends BaseComponentProps {
-  /** Describes the pending read both visibly and to assistive technology. */
+  /** Text describing the pending read, visible and announced to assistive technology. */
   label?: string;
   isOnViewport?: boolean;
 }
 
-/** Named progress and status text that stay hidden during fast operations. */
+/**
+ * Progress indicator with a label that stays hidden during fast operations.
+ */
 export function DelayedProgress({
   "data-testid": dataTestId,
   id,

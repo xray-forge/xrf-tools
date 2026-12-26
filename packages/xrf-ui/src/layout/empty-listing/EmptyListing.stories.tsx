@@ -17,5 +17,7 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Stands where the rows of a searchable listing would be. */
+/**
+ * Empty state shown in place of a searchable listing's rows.
+ */
 export const Default: TStory = {};

@@ -1,35 +1,31 @@
 import { ITreeNode } from "./tree-node";
 
 /**
- * One visible row of a flattened tree.
- *
- * Virtualization renders a window of siblings rather than nested lists, so everything the nesting used to
- * convey - depth, whether a node opens, and its position among its siblings - has to travel on the row.
+ * Visible row of a flattened tree, carrying the depth and position that nesting would imply.
  */
 export interface IFlatTreeRow<T> {
   item: ITreeNode<T>;
-  /** Nesting level, zero at the root, used for indentation and `aria-level`. */
+  /** Nesting level, zero at the root. */
   depth: number;
-  /** Whether the node has children to reveal, which is what earns it a chevron. */
+  /** Whether the node has children, which gives it a chevron. */
   hasChildren: boolean;
-  /** Whether those children are currently revealed. */
+  /** Whether the children are revealed. */
   isExpanded: boolean;
   /** Number of siblings at this level, for `aria-setsize`. */
   setSize: number;
-  /** One-based position among those siblings, for `aria-posinset`. */
+  /** One-based position among the siblings, for `aria-posinset`. */
   posInSet: number;
-  /** Id of the enclosing node, so a collapse can move selection to the parent. */
+  /** Id of the enclosing node, or null at the root level. */
   parentId: string | null;
 }
 
 /**
- * Flatten the visible part of a tree, depth first, in the order rows appear on screen.
+ * Flattens the visible part of a tree, depth first, in display order.
  *
- * Only expanded nodes contribute children, so the result is exactly the rows a fully rendered tree
- * would show, and its length is the row count the virtualizer scrolls through.
+ * Only expanded nodes contribute their children.
  *
  * @param items - Root level tree nodes.
- * @param expandedIds - Ids of the nodes whose children are revealed.
+ * @param expandedIds - Ids of the expanded nodes.
  * @returns Visible rows in display order.
  */
 export function flattenTree<T>(

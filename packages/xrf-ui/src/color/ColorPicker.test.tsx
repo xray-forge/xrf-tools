@@ -5,7 +5,7 @@ import { IPickedColor } from "./color-intensity";
 import { ColorPicker } from "./ColorPicker";
 
 describe("ColorPicker", () => {
-  // A drag moves the colour every frame; its owner writes the weather and its memory, so it is told at most an interval.
+  // A drag moves the colour every frame, but its owner hears it at most once per interval.
   it("tells a colour moved quickly once at first, then the last once it is let go", () => {
     const onChange = jest.fn<(value: IPickedColor) => void>();
     const { getByRole } = render(<ColorPicker value={{ b: 0, g: 0, r: 255 }} onChange={onChange} />);
@@ -23,7 +23,6 @@ describe("ColorPicker", () => {
     expect(onChange.mock.calls[1]?.[0]).not.toEqual(onChange.mock.calls[0]?.[0]);
   });
 
-  // The picker tracks a drag across the window, so the pointer can be let go anywhere; the owner's colour then shows.
   it("shows its owner's colour again once a drag is let go outside it", () => {
     const onChange = jest.fn<(value: IPickedColor) => void>();
     const { getByRole } = render(<ColorPicker value={{ b: 0, g: 0, r: 255 }} onChange={onChange} />);

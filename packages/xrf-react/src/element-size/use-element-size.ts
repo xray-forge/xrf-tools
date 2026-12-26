@@ -1,16 +1,20 @@
 import { Nullable } from "@xrf/types";
 import { RefCallback, useLayoutEffect, useState } from "react";
 
-/** The measured content box of an element, in css pixels. */
+/**
+ * Inner size of an element in CSS pixels, padding included, without its border and scrollbars.
+ */
 export interface IElementSize {
   width: number;
   height: number;
 }
 
 /**
- * Tracks how large an element is.
+ * Tracks the size of an element.
  *
- * @returns A ref to put on the element, and its size, or null until it has been measured.
+ * A zero width or height, as of a hidden element, is ignored and the last size stays.
+ *
+ * @returns A ref for the element, and its size, or null until it is measured.
  */
 export function useElementSize<T extends HTMLElement>(): [RefCallback<T>, Nullable<IElementSize>] {
   const [element, setElement] = useState<Nullable<T>>(null);
@@ -30,8 +34,7 @@ export function useElementSize<T extends HTMLElement>(): [RefCallback<T>, Nullab
         return;
       }
 
-      // Compared rather than stored blindly, because a `ResizeObserver` fires for changes in either dimension and for
-      // the observation itself, and a fresh object every time would re-render everything reading the size.
+      // A `ResizeObserver` also fires for an unchanged size, and a new object would re-render every reader.
       setSize((current: Nullable<IElementSize>) =>
         current && current.width === next.width && current.height === next.height ? current : next
       );

@@ -1,9 +1,9 @@
 /**
- * The value held within its bounds.
+ * Limits a value to a range.
  *
- * @param value - The value.
- * @param min - The lowest it may be.
- * @param max - The highest it may be, which wins over `min` when the two cross.
+ * @param value - Value to limit.
+ * @param min - Lower bound.
+ * @param max - Upper bound, which wins when the two cross.
  * @returns The value, or the bound it passed.
  */
 export function clamp(value: number, min: number, max: number): number {
@@ -11,9 +11,9 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 /**
- * The value held within zero and one, as a share, a weight or a colour channel is.
+ * Limits a value to the range from zero to one.
  *
- * @param value - The value.
+ * @param value - Value to limit.
  * @returns The value, or the bound it passed.
  */
 export function saturate(value: number): number {

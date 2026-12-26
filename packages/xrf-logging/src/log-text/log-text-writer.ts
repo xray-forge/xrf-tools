@@ -4,34 +4,36 @@ import { LogLine } from "#/log-text/log-line";
 import { ILogValuePlace } from "#/log-text/log-text-writer.types";
 
 /**
- * Writes a logged line's values as one text, joined by a space as the console shows them.
+ * Writes the values of a logged line as one text, joined by spaces as the console shows them.
  *
- * A string the line was logged with is kept as it is, and an `Error` is written as its stack. Any other value is
- * written as JSON to {@link LogTextWriter.MAX_DEPTH}, with a deeper object or array written as `[Object]` or `[Array]`
- * and a reference back to one of its own containers as `[Circular]`. Inside a value, an `Error` is written as its name
- * and message, a `Map` or `Set` as its size and items, and what JSON has no form for (`undefined`, a BigInt, a symbol, a
- * function, a DOM node, a binary buffer) as a readable marker. Nothing it is handed makes it throw: a value that cannot
- * be read, such as a property whose getter throws, is written as `[Unreadable]`. Walking stops once the line is cut, so
- * a huge value costs no more than the text it can show.
+ * - A top-level string is kept as it is, and a top-level `Error` is written as its stack.
+ * - Any other value is written as JSON, down to {@link LogTextWriter.MAX_DEPTH}. Deeper containers become `[Object]` or
+ *   `[Array]`, and a reference back to an enclosing container becomes `[Circular]`.
+ * - A nested `Error` is written as its name and message, and a `Map` or `Set` as its size and items.
+ * - A value JSON has no form for, such as `undefined`, a BigInt, a function, a DOM node or a buffer, becomes a readable
+ *   marker.
+ *
+ * No value makes it throw: one that cannot be read, such as a throwing getter, becomes `[Unreadable]`. Walking stops
+ * once the line is cut, so a huge value costs no more than the text shown.
  */
 export class LogTextWriter {
-  /** How many characters a line's text keeps before it is cut and marked as cut. */
+  /** Number of characters a line's text keeps before it is cut and marked as cut. */
   public static readonly MAX_LENGTH: number = 8_192;
 
-  /** How deep into nested objects and arrays a value is written before the rest is replaced by a marker. */
+  /** Depth of nested objects and arrays written before a marker replaces the rest. */
   public static readonly MAX_DEPTH: number = 5;
 
   private static readonly UNREADABLE: string = "[Unreadable]";
 
   /**
-   * Writes one line's values.
+   * Writes the values of one line.
    *
-   * @param args - The values the line was logged with.
-   * @param maxLength - How many characters the text keeps; past it the text is cut and ends with a marker saying so.
+   * @param args - Values the line was logged with.
+   * @param maxLength - Number of characters kept; longer text is cut and ends with a marker.
    * @returns The line's text.
    */
   public static write(args: ReadonlyArray<unknown>, maxLength: number = LogTextWriter.MAX_LENGTH): string {
-    // A writer per line: a getter or `toJSON` that logs re-enters here, and must not share the line being written.
+    // A getter or `toJSON` that logs re-enters here, so each line needs its own writer.
     const writer: LogTextWriter = new LogTextWriter(new LogLine(maxLength));
 
     writer.writeLine(args);
@@ -40,9 +42,10 @@ export class LogTextWriter {
   }
 
   /**
-   * @param error - The error to write.
-   * @returns Its stack, which carries its message; its name and message where it has no stack, or a stack that
-   *   leaves the message out.
+   * Formats an error as its stack, with its name and message added when the stack lacks the message.
+   *
+   * @param error - Error to write.
+   * @returns The stack, or the name and message when there is none.
    */
   private static formatError(error: Error): string {
     const head: string = Error.prototype.toString.call(error);
@@ -56,9 +59,10 @@ export class LogTextWriter {
   }
 
   /**
-   * @param value - An object inside the line.
-   * @returns The marker it is written as without walking it, for an object whose fields say nothing or cost too
-   *   much; null for a container to walk.
+   * Returns the marker for an object not worth walking.
+   *
+   * @param value - Object inside the line.
+   * @returns The marker, or null for a container to walk.
    */
   private static markerOf(value: object): Nullable<string> {
     if (value instanceof Error) {
@@ -79,8 +83,9 @@ export class LogTextWriter {
   }
 
   /**
-   * @param value - An object inside the line.
-   * @returns Whether it says how JSON writes it, as `JSON.stringify` asks.
+   * Returns whether the object defines `toJSON`, which `JSON.stringify` would call.
+   *
+   * @param value - Object inside the line.
    */
   private static hasToJson(value: object): value is { toJSON: () => unknown } {
     return typeof (value as { toJSON?: unknown }).toJSON === "function";
@@ -93,7 +98,9 @@ export class LogTextWriter {
   }
 
   /**
-   * @param args - The values the line was logged with.
+   * Writes the values, separated by spaces, until the line is cut.
+   *
+   * @param args - Values the line was logged with.
    */
   private writeLine(args: ReadonlyArray<unknown>): void {
     for (let index: number = 0; index < args.length && !this.line.isCut; index += 1) {
@@ -106,9 +113,9 @@ export class LogTextWriter {
   }
 
   /**
-   * Writes one of the line's values as the console would show it at the top of a line.
+   * Writes a top-level value: a string or an error as text, anything else as JSON.
    *
-   * @param value - The value.
+   * @param value - Value to write.
    */
   private writeTopValue(value: unknown): void {
     this.line.emitOrFallBack(() => {
@@ -123,23 +130,23 @@ export class LogTextWriter {
   }
 
   /**
-   * Writes a string, never copying more of it than the line has room for.
+   * Writes a string, copying no more of it than the line has room for.
    *
-   * @param text - The raw string.
-   * @param isQuoted - Whether it is written as a JSON string, as it is inside a value.
+   * @param text - Raw string.
+   * @param isQuoted - Whether it is written as a JSON string, as inside a value.
    */
   private writeString(text: string, isQuoted: boolean): void {
-    // One character past the room is enough for the cut to be seen: quoting and escaping only lengthen it.
+    // One character past the room is enough to mark the cut, since quoting and escaping only lengthen the text.
     const kept: string = text.slice(0, this.line.room + 1);
 
     this.line.emit(isQuoted ? JSON.stringify(kept) : kept);
   }
 
   /**
-   * Writes a value inside the line as JSON, or as a marker where JSON has no form for it.
+   * Writes a value inside the line as JSON, or as a marker when JSON has no form for it.
    *
-   * @param value - The value, at any depth.
-   * @param place - Where it sits.
+   * @param value - Value at any depth.
+   * @param place - Position of the value.
    */
   private writeValue(value: unknown, place: ILogValuePlace): void {
     switch (typeof value) {
@@ -161,17 +168,16 @@ export class LogTextWriter {
           return this.line.emit("null");
         }
 
-        // A proxy can throw from any trap, so one unreadable object must not cost the rest of the line.
+        // A proxy can throw from any trap, and one unreadable object must not lose the rest of the line.
         return this.line.emitOrFallBack(() => this.writeObject(value, place), LogTextWriter.UNREADABLE);
     }
   }
 
   /**
-   * Writes an object inside the line as a marker where it is circular, says nothing worth walking or sits too deep,
-   * and otherwise walks it as a container.
+   * Writes an object as a marker when it is circular, too deep or not worth walking, and otherwise walks it.
    *
-   * @param value - The object.
-   * @param place - Where it sits.
+   * @param value - Object to write.
+   * @param place - Position of the object.
    */
   private writeObject(value: object, place: ILogValuePlace): void {
     if (place.ancestors.includes(value)) {
@@ -197,7 +203,7 @@ export class LogTextWriter {
     } else if (Array.isArray(value)) {
       this.writeArray(value, inside);
     } else if (LogTextWriter.hasToJson(value)) {
-      // One level deeper, so a `toJSON` answering a fresh object with its own `toJSON` still ends.
+      // One level deeper, so a `toJSON` that returns an object with its own `toJSON` still ends.
       this.writeValue(value.toJSON(), inside);
     } else {
       this.writeRecord(value as Record<string, unknown>, inside);
@@ -205,11 +211,10 @@ export class LogTextWriter {
   }
 
   /**
-   * Writes what an iterator yields as a JSON array, taking no item once the line is cut, so a huge map or set costs
-   * no more than the text it can show.
+   * Writes the items of an iterator as a JSON array, taking none once the line is cut.
    *
    * @param items - A map's entries, each written as a key and value pair, or a set's values.
-   * @param place - Where each item sits.
+   * @param place - Position of each item.
    */
   private writeItems(items: Iterator<unknown>, place: ILogValuePlace): void {
     this.line.emit("[");
@@ -232,8 +237,8 @@ export class LogTextWriter {
   /**
    * Writes an array as JSON.
    *
-   * @param value - The array.
-   * @param place - Where each element sits.
+   * @param value - Array to write.
+   * @param place - Position of each element.
    */
   private writeArray(value: ReadonlyArray<unknown>, place: ILogValuePlace): void {
     const count: number = value.length;
@@ -252,10 +257,10 @@ export class LogTextWriter {
   }
 
   /**
-   * Writes a plain object's own enumerable properties as JSON.
+   * Writes an object's own enumerable properties as JSON.
    *
-   * @param value - The object.
-   * @param place - Where each property's value sits.
+   * @param value - Object to write.
+   * @param place - Position of each property's value.
    */
   private writeRecord(value: Record<string, unknown>, place: ILogValuePlace): void {
     const keys: ReadonlyArray<string> = Object.keys(value);
@@ -275,11 +280,11 @@ export class LogTextWriter {
   }
 
   /**
-   * Writes a property's value as JSON, or the unreadable marker where reading it runs a getter that throws.
+   * Writes a property's value as JSON, or the unreadable marker when its getter throws.
    *
-   * @param owner - The object or array holding the property.
-   * @param key - The property's name, or an array's index.
-   * @param place - Where the property's value sits.
+   * @param owner - Object or array holding the property.
+   * @param key - Property name or array index.
+   * @param place - Position of the property's value.
    */
   private writeProperty(owner: Record<string, unknown>, key: string, place: ILogValuePlace): void {
     let item: unknown;

@@ -20,7 +20,7 @@ describe("toHeadingPitch", () => {
     expect(read.pitch).toBeCloseTo(0.4, 10);
   });
 
-  // `getHP` takes `fis_zero` of both across components, which compares against `EPS_S`.
+  // `getHP` tests both components with `fis_zero`, which compares against `EPS_S`.
   it("reads no heading for a direction straight up or down, of any length", () => {
     expect(toHeadingPitch([0, 5, 0])).toEqual({ heading: 0, pitch: Math.PI / 2 });
     expect(toHeadingPitch([0, -1, 0])).toEqual({ heading: 0, pitch: -Math.PI / 2 });

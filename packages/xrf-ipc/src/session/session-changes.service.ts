@@ -9,22 +9,25 @@ import { SESSION_CHANGE_EVENT } from "#/session/session.types";
 import { AssetChangeEvent, SessionChange } from "#/types/xrf-editor-core";
 
 /**
- * The window's one subscription to committed changes: each change's sessions go out one at a time as
- * `SESSION_CHANGE_EVENT`, which the service holding that session's snapshot acts on and every other ignores.
+ * Subscription of the window to committed changes.
+ *
+ * Each session of a change is emitted as its own `SESSION_CHANGE_EVENT`.
  */
 @Injectable()
 export class SessionChangesService {
   public readonly log: Logger = new Logger("session-changes.service");
 
-  /** The subscription once asked for, which the backend keeps until the page goes. */
+  /** Pending or active subscription, or null before the first request and after a failed one. */
   private subscription: Nullable<Promise<void>> = null;
 
   public constructor(private readonly eventBus: EventBus = inject(EventBus)) {}
 
   /**
-   * Subscribes the window, once however often it is asked; one that failed is asked for again by the next call.
+   * Subscribes the window once; later calls return the same subscription.
    *
-   * @returns Resolves once the backend holds the subscription, or once it refused it.
+   * A failure is logged, and the next call tries again. Outside the desktop shell it does nothing.
+   *
+   * @returns Resolves once the backend accepts or refuses the subscription.
    */
   public listen(): Promise<void> {
     if (!isTauri()) {

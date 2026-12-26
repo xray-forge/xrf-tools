@@ -6,20 +6,21 @@ import { Typography } from "#/typography";
 
 interface IEditorPanelSectionProps extends BaseComponentProps {
   title: ReactNode;
-  /** What distinguishes this group from a similar one beside it. */
+  /** Note that tells this section from a similar one. */
   caption?: ReactNode;
-  /** What acts on the group as a whole, icon actions at the end of its title line. */
+  /** Icon actions on the whole section, at the end of its title line. */
   actions?: ReactNode;
   children: ReactNode;
   /**
-   * Takes the height the panel has left over, for content that scrolls on its own rather than flowing.
+   * Whether the section takes the panel's remaining height, for content that scrolls on its own.
    */
   isFilling?: boolean;
 }
 
 /**
- * A titled group of rows, laid out by the theme's `panel-section`: ruled off from a group directly before it, and at
- * the panel's content inset after anything else. Its rows lay themselves out by the width it has (`@max-row/section`).
+ * Titled section of a panel's rows, divided from a section directly before it.
+ *
+ * Rows adapt to the section's width through the `@max-row/section` container query.
  */
 export function EditorPanelSection({
   "data-testid": dataTestId = "editor-panel-section",

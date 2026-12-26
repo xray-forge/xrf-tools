@@ -1,33 +1,45 @@
 import { Maybe, Nullable, Optional } from "@xrf/types";
 import { createContext, useContext } from "react";
 
-/** Where a slider's value stands against what it is measured by. */
+/**
+ * Reference value of one slider and its source.
+ */
 export interface ISliderReference {
-  /** What the slider returns to on a reset: the settings' value in a popover, the preset's in the settings. */
+  /** Value a reset returns to, or null when the source has none for this setting. */
   value: Nullable<number>;
-  /** Names where that value comes from, such as "Settings" or "Base preset". */
+  /** Name of the source, such as "Settings" or "Base preset". */
   label: string;
 }
 
-/** What the sliders within read their reference from: the source's name, and its number at a setting's place. */
+/**
+ * Source of reference values for the sliders inside it, looked up by a setting's path.
+ */
 export interface ISliderReferenceSource {
   label: string;
   resolve: (path: ReadonlyArray<string>) => Nullable<number>;
 }
 
-/** The source the sliders within measure themselves by; none outside a provider, where they show no reference. */
+/**
+ * Source used by the sliders inside a provider; null outside one, where sliders show no reference.
+ */
 export const SliderReferenceContext = createContext<Nullable<ISliderReferenceSource>>(null);
 
-/** What a value outside the recommended range says, below it and above it. */
+/**
+ * Warnings for a value below and above the recommended range.
+ */
 export const SLIDER_BELOW_RECOMMENDED: string = "Below the recommended range: visible misses or artefacts";
 export const SLIDER_ABOVE_RECOMMENDED: string = "Past the recommended range: costs more for little visible gain";
 
-/** What a value past the measured useful end says. */
+/**
+ * Warning for a value past the measured useful end.
+ */
 export const SLIDER_WASTED: string = "Wasted: measured to look the same as lower values while costing more";
 
 /**
- * @param path - The setting's place in what the nearest source holds, if the slider has one.
- * @returns What the slider is measured by there, or none outside a source or without a place.
+ * Finds a slider's reference in the nearest source.
+ *
+ * @param path - Path of the setting in the source; undefined for a slider without one.
+ * @returns The reference, or null without a source or a path.
  */
 export function useSliderReference(path: Optional<ReadonlyArray<string>>): Nullable<ISliderReference> {
   const source: Nullable<ISliderReferenceSource> = useContext(SliderReferenceContext);
@@ -36,10 +48,12 @@ export function useSliderReference(path: Optional<ReadonlyArray<string>>): Nulla
 }
 
 /**
- * @param value - A slider's value.
- * @param recommended - The range xrf recommends, if it rates the setting.
- * @param wastedAbove - The value past which a higher one only costs more, if measured.
- * @returns What a value outside the range or past the useful end says, or none within the range.
+ * Describes why a slider's value is not recommended.
+ *
+ * @param value - Slider's value.
+ * @param recommended - Recommended range, inclusive, if the setting is rated.
+ * @param wastedAbove - Value above which the setting only costs more, if measured.
+ * @returns The warning, or null when there is none. A wasted value is reported first.
  */
 export function describeSliderRecommendation(
   value: number,
@@ -62,9 +76,10 @@ export function describeSliderRecommendation(
 }
 
 /**
- * @param value - A slider's value.
- * @param wastedAbove - The value past which a higher one only costs more, if measured.
- * @returns Whether the value stands past it.
+ * Returns whether a value is past the measured useful end.
+ *
+ * @param value - Slider's value.
+ * @param wastedAbove - Value above which the setting only costs more; without one no value is wasted.
  */
 export function isSliderWasted(value: number, wastedAbove: Maybe<number>): boolean {
   return wastedAbove !== null && wastedAbove !== undefined && value > wastedAbove;

@@ -2,13 +2,13 @@ import { describe, expect, it } from "@jest/globals";
 
 import { IIpcBulkRouteSignature, IIpcCommandSignature, IpcArguments } from "#/signature";
 
-/** Whether two types are the same both ways, so a test fails to compile where a signature reads a wrapper wrong. */
+/**
+ * True when both types are the same; any other case fails to compile where a test expects `true`.
+ */
 type IsSame<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 
-/** A wrapper of two parameters, as the generator writes one. */
 type Open = (sessionId: string, index: number) => Promise<{ name: string }>;
 
-/** A wrapper of none. */
 type List = () => Promise<Array<string>>;
 
 describe("IPC signatures", () => {

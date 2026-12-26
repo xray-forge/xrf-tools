@@ -4,36 +4,35 @@ import { TVector3 } from "#/vector";
 import { wrap } from "#/wrap";
 
 /**
- * A direction or a point the engine states, in renderer space: its `z` negated, leaving zero as zero.
+ * Converts a vector between engine and renderer space by negating `z`. The conversion is its own inverse.
  *
- * @param vector - The vector in engine space.
- * @returns The same vector in renderer space.
+ * @param vector - Vector in either space.
+ * @returns The vector in the other space.
  */
 function toRendererVector(vector: TVector3): TVector3 {
   const [x, y, z] = vector;
 
-  // So a readout at the origin says `0.0` rather than `-0.0`.
+  // Zero stays positive, so a readout never shows `-0.0`.
   return [x, y, z === 0 ? 0 : -z];
 }
 
 /**
- * Turns a point the renderer holds into the point the engine would state.
+ * Converts a point from renderer space to engine space.
  *
- * @param point - A point in renderer space.
- * @returns The same place, as the engine states it.
+ * @param point - Point in renderer space.
+ * @returns The point in engine space.
  */
 export function toXraySpace(point: IPoint3): IPoint3 {
-  // The flip is its own inverse.
   const [x, y, z] = toRendererVector([point.x, point.y, point.z]);
 
   return { x, y, z };
 }
 
 /**
- * The inverse of {@link toXraySpace}, for a coordinate that arrives the way the engine states it.
+ * Converts a point from engine space to renderer space, the inverse of {@link toXraySpace}.
  *
- * @param point - A point as the engine states it.
- * @returns The same place in renderer space.
+ * @param point - Point in engine space.
+ * @returns The point in renderer space.
  */
 export function toRendererSpace(point: IPoint3): IPoint3 {
   const [x, y, z] = toRendererVector([point.x, point.y, point.z]);
@@ -42,24 +41,23 @@ export function toRendererSpace(point: IPoint3): IPoint3 {
 }
 
 /**
- * Reads a direction the way `Fvector::getHP` does, from a direction the renderer holds.
+ * Reads the engine heading and pitch of a renderer-space direction, as `Fvector::getHP` does.
  *
- * @param direction - Which way something faces, in renderer space; need not be normalized.
- * @returns Its heading and pitch, as the engine states them, the heading normalized to `[0, 2pi)`.
+ * @param direction - Direction in renderer space, of any length.
+ * @returns The angles in radians, with the heading in `[0, 2pi)`.
  */
 export function toXrayHeading(direction: IPoint3): IHeadingPitch {
   const { x, y, z } = toXraySpace(direction);
   const { heading, pitch } = toHeadingPitch([x, y, z]);
 
-  // Counted from zero round one turn, so a bearing never arrives negative.
   return { heading: wrap(heading, Math.PI * 2), pitch };
 }
 
 /**
- * Builds a direction the way `Fvector::setHP` does, the inverse of {@link toXrayHeading}.
+ * Builds a renderer-space direction from an engine heading and pitch, the inverse of {@link toXrayHeading}.
  *
- * @param heading - Where something faces, as the engine states it.
- * @returns Which way it faces, normalized, in renderer space.
+ * @param heading - Engine heading and pitch, in radians.
+ * @returns The direction, of length one, in renderer space.
  */
 export function toRendererFacing(heading: IHeadingPitch): IPoint3 {
   const [x, y, z] = toDirection(heading);

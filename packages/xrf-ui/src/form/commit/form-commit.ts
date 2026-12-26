@@ -1,28 +1,25 @@
 import { Nullable } from "@xrf/types";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
 
-/** What a form offers its fields: a way to be told when the form was actually run. */
+/**
+ * Registry through which a form tells its fields that it was submitted.
+ */
 export interface IFormCommitRegistry {
-  /** Joins the form. Returns leaving it. */
+  /** Registers a field's callback and returns the function that removes it. */
   join: (commit: () => void) => () => void;
-  /** Tells every field that joined that the form was submitted. */
+  /** Calls every registered callback. */
   commit: () => void;
 }
 
 /**
- * The enclosing form, or `null` for a field that is not in one.
- *
- * Absent rather than required, because a path field is also used in side panels and toolbars where there is no
- * submission to speak of.
+ * Registry of the enclosing form, or `null` for a field outside a form, as in a side panel or toolbar.
  */
 export const FormCommitContext = createContext<Nullable<IFormCommitRegistry>>(null);
 
 /**
- * A registry for a form to own and hand to its fields.
+ * Creates the registry a form provides to its fields through `FormCommitContext`.
  *
- * Submission is the one moment a form knows a value was meant, and the fields cannot see it. Rather than asking each
- * of them to be told by name - which is a call site that compiles perfectly while doing nothing - the fields say they
- * are interested and the form tells all of them at once.
+ * Fields register themselves with `useCommitOnSubmit`, so the form need not list them.
  *
  * @returns The registry, stable for the life of the form.
  */
@@ -47,10 +44,9 @@ export function useFormCommitRegistry(): IFormCommitRegistry {
 }
 
 /**
- * Asks to be told when the enclosing form is submitted.
+ * Calls back when the enclosing form is submitted; does nothing outside a form.
  *
- * Does nothing outside a form. The callback is read at the moment it is needed rather than captured, so a caller may
- * pass a fresh one every render without rejoining.
+ * The latest callback is always used, so it need not be memoized.
  *
  * @param onCommit - Called on submission.
  */

@@ -8,13 +8,15 @@ export interface ICheckboxFormRowProps extends BaseComponentProps {
   label: string;
   description?: string;
   isChecked: boolean;
-  /** Shows neither checked nor clear, for a switch over several of which only some are on. */
+  /** Whether to show neither checked nor clear, as for a group with only some items on. */
   isIndeterminate?: boolean;
   isDisabled?: boolean;
   onChange: (isChecked: boolean) => void;
 }
 
-/** A controlled checkbox with its label and explanation linked to the input. */
+/**
+ * Controlled checkbox row, with its label and description linked to the input.
+ */
 export function CheckboxFormRow({
   "data-testid": dataTestId = "checkbox-form-row",
   id,

@@ -26,10 +26,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The icon filled with the primary-to-secondary gradient. */
+/**
+ * Icon filled with the gradient from the primary to the secondary colour.
+ */
 export const Rest: TStory = {};
 
-/** Selected drops the gradient for the selected state's colour. */
+/**
+ * Selected button, in the selected state's colour instead of the gradient.
+ */
 export const Selected: TStory = {
   args: { isSelected: true },
 };
@@ -38,7 +42,9 @@ export const Primary: TStory = {
   args: { appearance: "primary" },
 };
 
-/** The tooltip says why it is disabled. */
+/**
+ * Disabled button, whose tooltip gives the reason.
+ */
 export const Disabled: TStory = {
   args: { isDisabled: true, description: "Open a game folder first" },
 };

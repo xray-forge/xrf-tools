@@ -7,7 +7,7 @@ import { LOGGER_CONFIG } from "@xrf/logging";
 // jsdom has no layout or native scrolling.
 Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: jest.fn() });
 
-// What a family logs as it swallows a failure is not what its tests assert.
+// Silences the failures that components log and handle.
 LOGGER_CONFIG.setEnabled(false);
 
 afterEach(async () => {

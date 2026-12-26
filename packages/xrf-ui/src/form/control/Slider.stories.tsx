@@ -45,7 +45,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The thumb's hit area held to 24px by the theme, so it stays inside a padded panel at either end. */
+/**
+ * Slider whose thumb has a 24px hit area from the theme, so it stays inside a padded panel at either end.
+ */
 export const Default: TStory = {};
 
 export const WithMarks: TStory = {

@@ -5,9 +5,6 @@ import { describe, expect, it } from "@jest/globals";
 
 import { cn } from "./class-name";
 
-/**
- * Namespaces whose custom names a merger has to be told about; colours it matches generically.
- */
 const MERGED_NAMESPACES: Record<string, { prefix: string; rival: string }> = {
   container: { prefix: "max-w-", rival: "max-w-prose" },
   font: { prefix: "font-", rival: "font-sans" },
@@ -17,9 +14,6 @@ const MERGED_NAMESPACES: Record<string, { prefix: string; rival: string }> = {
   text: { prefix: "text-", rival: "text-sm" },
 };
 
-/**
- * The custom names `root/tailwind.css` declares, so the merger's list cannot quietly fall behind the theme.
- */
 function readThemeNames(namespace: string): Array<string> {
   const css: string = readFileSync(resolve(__dirname, "root", "tailwind.css"), "utf8");
   const declaration: RegExp = new RegExp(`^\\s*--${namespace}-([a-z0-9-]+):`, "gm");
@@ -48,7 +42,7 @@ describe("cn", () => {
   it("knows every custom scale the theme declares, so a later class can win", () => {
     for (const [namespace, { prefix, rival }] of Object.entries(MERGED_NAMESPACES)) {
       for (const name of readThemeNames(namespace)) {
-        // A name the merger does not know leaves both classes in place, which is the silent failure.
+        // A name the merger does not know leaves both classes in place, without an error.
         expect({ name, merged: cn(`${prefix}${name}`, rival) }).toEqual({ name, merged: rival });
       }
     }

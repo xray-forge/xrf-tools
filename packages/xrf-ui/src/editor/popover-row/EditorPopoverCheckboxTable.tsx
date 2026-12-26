@@ -6,28 +6,34 @@ import { Checkbox } from "#/form/control";
 import { Tooltip } from "#/overlay";
 import { cn } from "#/theme";
 
-/** One column of switches, headed by its icon. */
+/**
+ * Column of checkboxes, headed by an icon.
+ */
 export interface IEditorPopoverCheckboxColumn {
   id: string;
-  /** Names the column in its icon's tooltip, and each of its boxes after the row's name. */
+  /** Name of the column, shown in the icon's tooltip and appended to each checkbox's accessible name. */
   label: string;
   icon: ReactNode;
 }
 
-/** One box of a row, under its column. */
+/**
+ * Checkbox of a row in one column.
+ */
 export interface IEditorPopoverCheckboxCell {
   isChecked: boolean;
   isDisabled?: boolean;
-  /** Why it cannot be switched, read on hovering it while disabled. */
+  /** Reason the checkbox is disabled, shown in its tooltip. */
   reason?: string;
   onChange: (isChecked: boolean) => void;
 }
 
-/** One row of switches: its name, and a box under each column, or none where the row has nothing there. */
+/**
+ * Row of checkboxes, with one cell per column in the same order; a null cell stays blank.
+ */
 export interface IEditorPopoverCheckboxTableRow {
   id: string;
   label: string;
-  /** What the row stands for, read on hovering its name. */
+  /** Description of the row, shown in its name's tooltip. */
   description?: string;
   cells: ReadonlyArray<Nullable<IEditorPopoverCheckboxCell>>;
 }
@@ -38,7 +44,7 @@ export interface IEditorPopoverCheckboxTableProps extends BaseComponentProps {
 }
 
 /**
- * A dense table of switches, as a gizmo or visibility menu lists object kinds: a row a thing, a column a switch.
+ * Dense table of checkboxes, such as a visibility menu with a row per object kind and a column per switch.
  */
 export function EditorPopoverCheckboxTable({
   "data-testid": dataTestId = "editor-popover-checkbox-table",

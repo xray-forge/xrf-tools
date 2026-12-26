@@ -15,7 +15,9 @@ const GRID_SETTINGS: ReactElement = (
   </>
 );
 
-/** The handler is told only that a click happened, so the turn reads what it turns over from the args. */
+/**
+ * Returns the args with the toggle flipped, since the handler receives no value.
+ */
 function toToggledArgs({ isOn }: IEditorPopoverToggleProps): Partial<IEditorPopoverToggleProps> {
   return { isOn: !isOn };
 }
@@ -46,19 +48,25 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A click turns it over, a right click opens its settings under the toggle heading them. */
+/**
+ * Toggle that flips on a click and opens its settings on a right click.
+ */
 export const On: TStory = {};
 
 export const Off: TStory = {
   args: { isOn: false },
 };
 
-/** The settings change nothing now, which the popover says in their place; the toggle still turns over. */
+/**
+ * Toggle whose settings have no effect now, with the reason in their place.
+ */
 export const Locked: TStory = {
   args: { lockedReason: "The grid draws only in the top view." },
 };
 
-/** It cannot turn over: a click opens its settings, where the description says why. */
+/**
+ * Toggle that cannot be flipped; a click opens the popover, which gives the reason.
+ */
 export const Disabled: TStory = {
   args: { isDisabled: true, description: "Nothing is loaded to draw a grid under" },
 };

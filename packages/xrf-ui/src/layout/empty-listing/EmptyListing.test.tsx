@@ -23,7 +23,7 @@ describe("EmptyListing", () => {
   });
 
   it("lets a caller's class win, which is the whole reason it takes one", () => {
-    // `cn` is merge-backed, so a caller that wants different padding gets it rather than getting both.
+    // `cn` merges Tailwind classes, so the caller's padding replaces the default one.
     const { getByTestId } = renderWithTheme(<EmptyListing data-testid={"tight"} className={"p-0"} label={"—"} />);
 
     expect(getByTestId("tight")).toHaveClass("p-0");

@@ -1,6 +1,8 @@
 const { createJestConfig } = require("./test/jest.base.cjs");
 
-/** The scripts here are ES modules Node runs as they are, so jest loads them so too: `test` passes Node's flag for it. */
+/**
+ * Jest configuration of these scripts, loaded as native ES modules; the `test` script passes the Node flag that needs.
+ */
 module.exports = createJestConfig({
   rootDir: __dirname,
   testMatch: ["<rootDir>/**/*.test.mjs"],

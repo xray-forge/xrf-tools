@@ -9,16 +9,16 @@ import { Typography } from "#/typography";
 interface IEmptyStateProps extends BaseComponentProps {
   title: string;
   description: string;
-  /** Overrides the default document glyph where a surface has a better one. */
+  /** Icon that replaces the default document one. */
   icon?: ReactNode;
-  /** The way out, for a dead end the surface can undo. Omit where there is nothing to offer. */
+  /** Action that resolves the empty state; omit it when there is none. */
   action?: ReactNode;
-  /** Draws in the viewport's inks, for a state shown over a scene rather than on a panel. */
+  /** Whether to use the viewport's colours, for a state shown over a scene rather than a panel. */
   isOnViewport?: boolean;
 }
 
 /**
- * What a surface shows when it has nothing to show.
+ * State of a surface with nothing to show.
  */
 export function EmptyState({
   "data-testid": dataTestId,

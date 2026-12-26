@@ -7,7 +7,9 @@ import { useArgChange, withFrameStrip } from "#/testing/stories";
 
 import { EditorViewToggle, IEditorViewToggleProps } from "./EditorViewToggle";
 
-/** The handler is told only that a click happened, so the turn reads what it turns over from the args. */
+/**
+ * Returns the args with the toggle flipped, since the handler receives no value.
+ */
 function toToggledArgs({ isOn }: IEditorViewToggleProps): Partial<IEditorViewToggleProps> {
   return { isOn: !isOn };
 }
@@ -36,14 +38,18 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Lit while on; the accessible name stays the same either way. */
+/**
+ * Toggle that is on; its accessible name is the same when off.
+ */
 export const On: TStory = {};
 
 export const Off: TStory = {
   args: { isOn: false },
 };
 
-/** The tooltip says why the toggle is not offered in place of what it does. */
+/**
+ * Unavailable toggle whose tooltip gives the reason.
+ */
 export const Unavailable: TStory = {
   args: { isOn: false, isDisabled: true, unavailableTitle: "ston_beton05.dds has no alpha channel" },
 };

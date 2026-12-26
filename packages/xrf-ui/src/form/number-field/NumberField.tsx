@@ -3,7 +3,9 @@ import { ChangeEvent, ReactElement, useCallback, useEffect, useState } from "rea
 import { BaseComponentProps } from "#/element-types";
 import { TextField } from "#/input";
 
-/** Whether the text is a whole number already, rather than one on its way, such as `-` or `1e`. */
+/**
+ * Returns whether the text is a complete finite number, unlike `-` or `1e`.
+ */
 function isNumberText(text: string): boolean {
   return text.trim() !== "" && Number.isFinite(Number(text));
 }
@@ -12,14 +14,14 @@ export interface INumberFieldProps extends BaseComponentProps {
   label: string;
   value: number;
   isDisabled?: boolean;
-  /** Spells a value set from outside; `String` unless the field rounds what it shows. */
+  /** Formats a value set from outside; `String` by default. */
   format?: (value: number) => string;
-  /** Told each number typed in whole; what is not one yet is held as typed. */
+  /** Called with each complete number as it is typed. */
   onCommit: (value: number) => void;
 }
 
 /**
- * A number typed in, held as text while it is not a number yet, such as `-`, and marked as an error until it is one.
+ * Number field that keeps incomplete text, such as `-`, and marks it as an error until it is a number.
  */
 export function NumberField({
   "data-testid": dataTestId = "number-field",
@@ -47,7 +49,7 @@ export function NumberField({
     [onCommit]
   );
 
-  // A value set from elsewhere replaces what was typed; the one just typed keeps its spelling.
+  // A value set from outside replaces the text, while a number just typed keeps its spelling.
   useEffect(() => {
     setText((current: string) => (Number(current) === value ? current : format(value)));
   }, [format, value]);

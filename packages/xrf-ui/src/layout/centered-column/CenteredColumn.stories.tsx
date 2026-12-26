@@ -30,5 +30,7 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Fills what it is given and centres its children on both axes, a small gap between them. */
+/**
+ * Fills the available space and centres its children on both axes, with a small gap between them.
+ */
 export const Default: TStory = {};

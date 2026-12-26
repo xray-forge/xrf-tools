@@ -25,10 +25,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The viewport backdrop, as behind a picture that is still being read. */
+/**
+ * Frame with the viewport backdrop, as while a picture is being read.
+ */
 export const Backdrop: TStory = {};
 
-/** The alpha checkerboard, as behind a picture with transparency. */
+/**
+ * Frame with the alpha checkerboard, as behind a transparent picture.
+ */
 export const Checkered: TStory = {
   args: { isCheckered: true },
 };

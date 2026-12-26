@@ -3,26 +3,10 @@ import { describe, expect, it } from "@jest/globals";
 import { layoutGraphNodes } from "./graph-layout";
 import { GRAPH_LAYOUT_DEFAULTS, TGraphEdge, TGraphNode } from "./graph.types";
 
-/**
- * Builds a node with no position, which is what the layout is for.
- *
- * @param id - Node identity.
- * @param measured - Rendered size, when the canvas has reported one.
- * @param measured.width - Rendered width.
- * @param measured.height - Rendered height.
- * @returns A node the layout can place.
- */
 function createNode(id: string, measured?: { width: number; height: number }): TGraphNode {
   return { data: {}, id, measured, position: { x: 0, y: 0 } };
 }
 
-/**
- * Builds an edge between two node ids.
- *
- * @param source - Edge origin.
- * @param target - Edge destination.
- * @returns An edge the layout can rank by.
- */
 function createEdge(source: string, target: string): TGraphEdge {
   return { id: `${source}-${target}`, source, target };
 }
@@ -64,7 +48,7 @@ describe("layoutGraphNodes", () => {
   it("positions by the top-left corner rather than the center dagre reports", () => {
     const [only]: Array<TGraphNode> = layoutGraphNodes([createNode("only", { width: 200, height: 100 })], []);
 
-    // A lone node is centered in its own graph, so its corner sits at half its size from the origin.
+    // A lone node is centred in its own graph, so its corner sits at half its size from the origin.
     expect(only.position).toEqual({ x: 0, y: 0 });
   });
 
@@ -78,8 +62,7 @@ describe("layoutGraphNodes", () => {
       [createEdge("root", "first"), createEdge("root", "second")]
     );
 
-    // Distance, not order: which sibling dagre puts on the left is its own business, but they must
-    // not overlap, which they would if both were sized from the 220px fallback.
+    // Only the distance matters: dagre picks the order, but siblings sized from the 220px fallback would overlap.
     expect(Math.abs(second.position.x - first.position.x)).toBeGreaterThanOrEqual(400);
   });
 
@@ -91,8 +74,7 @@ describe("layoutGraphNodes", () => {
   });
 
   it("terminates on a cycle", () => {
-    // The force-directed layouter this replaces hung on exactly this shape, and dialogs loop back to
-    // their root constantly.
+    // Dialogs often loop back to their root.
     const placed: Array<TGraphNode> = layoutGraphNodes(
       [createNode("a"), createNode("b"), createNode("c")],
       [createEdge("a", "b"), createEdge("b", "c"), createEdge("c", "a")]
@@ -113,7 +95,7 @@ describe("layoutGraphNodes", () => {
   });
 
   it("skips an edge naming a node it was not given", () => {
-    // Left in, dagre invents the missing node and gives it a rank, which shifts every real node.
+    // Without the filter dagre invents the missing node and ranks it, which shifts every real node.
     const withDangling: Array<TGraphNode> = layoutGraphNodes(
       [createNode("a"), createNode("b")],
       [createEdge("a", "b"), createEdge("b", "missing")]

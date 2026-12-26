@@ -1,6 +1,5 @@
 /**
- * A set that stays empty: `Object.freeze` guards an object's own properties, not a set's entries, so its mutators
- * refuse instead.
+ * Set that stays empty. `Object.freeze` does not protect a set's entries, so the mutators are overridden.
  */
 class EmptySet extends Set<never> {
   public override add(): never {
@@ -15,8 +14,8 @@ class EmptySet extends Set<never> {
 }
 
 /**
- * The one empty set, shared wherever a stable "nothing here" is needed.
+ * Shared empty set, for a stable default that never changes identity.
  *
- * Typed `never` so it fits a `ReadonlySet<T>` of any element type. Adding to it throws, since it is everyone's default.
+ * Fits a `ReadonlySet<T>` of any element type. Adding to it throws.
  */
 export const EMPTY_SET: ReadonlySet<never> = Object.freeze(new EmptySet());

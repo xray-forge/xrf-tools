@@ -9,7 +9,9 @@ import { EditorPopoverSelectRow, IEditorPopoverSelectRowProps } from "./EditorPo
 
 type TShading = "shaded" | "wireframe" | "normals";
 
-/** An array rather than a fragment: the row's select reads its options as its direct children. */
+/**
+ * Options as an array, since the select reads only direct children and a fragment would hide them.
+ */
 const SHADING_OPTIONS: ReadonlyArray<ReactElement> = [
   <MenuItem key={"shaded"} value={"shaded"}>
     Shaded

@@ -35,12 +35,16 @@ type TStory = StoryObj<typeof meta>;
 
 export const Default: TStory = {};
 
-/** A value there is no number for, such as a non-finite one a file held, shows empty. */
+/**
+ * Value that is not a number, such as a non-finite one from a file, shown as an empty field.
+ */
 export const NoNumber: TStory = {
   args: { value: null },
 };
 
-/** Without a handler the value is only shown, read-only. */
+/**
+ * Row without a handler, which is read-only.
+ */
 export const ReadOnly: TStory = {
   args: { onChange: undefined },
 };

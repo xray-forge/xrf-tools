@@ -69,10 +69,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Shown from the keyboard: the first menu marked, none open. Arrows and Enter walk it. */
+/**
+ * Bar shown from the keyboard: the first menu is marked but closed, and the arrows and Enter navigate it.
+ */
 export const Closed: TStory = {};
 
-/** Shown by a click: the first menu open, with a disabled row, a submenu, switches and an exclusive pair. */
+/**
+ * Bar shown by a click: the first menu is open, with a disabled row, a submenu, switches and an exclusive pair.
+ */
 export const Open: TStory = {
   args: { isFirstMenuOpen: true },
 };

@@ -5,12 +5,12 @@ import { cn } from "#/theme";
 import { Typography } from "#/typography";
 
 export interface IStatusPillProps extends BaseComponentProps {
-  /** The status, in a word or two: "Planned", "Read only". */
+  /** Status in a word or two, such as "Planned" or "Read only". */
   label: string;
 }
 
 /**
- * An outlined caption naming the state of what it sits beside, quieter than a chip and never interactive.
+ * Outlined caption with the state of the item beside it, quieter than a chip and never interactive.
  */
 export function StatusPill({
   "data-testid": dataTestId = "status-pill",

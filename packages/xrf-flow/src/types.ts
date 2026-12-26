@@ -1,12 +1,11 @@
 /**
- * A flow's promise, which can be told the answer is no longer wanted.
+ * Promise of a flow, which can be cancelled.
  */
 export type TCancellablePromise<T> = Promise<T> & { cancel: () => void };
 
 /**
  * Return type of a flow decorated method.
  *
- * The sent-in type has to stay permissive so `yield* call(...)` can delegate: the outer generator cannot know what a
- * delegated one will be handed back, and a narrower declaration refuses the delegation rather than checking it.
+ * The sent-in type stays `any`, because a narrower one rejects delegation with `yield* call(...)`.
  */
 export type TFlow<R = void> = Generator<any, R, any>;

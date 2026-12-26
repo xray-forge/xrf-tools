@@ -6,13 +6,16 @@ import { SLIDER_REFERENCE } from "#/theme";
 import { SystemStyleObject, Theme } from "#/theme/styles";
 
 /**
- * @param recommended - The range xrf recommends, none where the setting is not rated.
- * @param min - The slider's least value.
- * @param max - The slider's most value.
- * @param wastedAbove - The value past which a higher one only costs more, none where not measured.
- * @returns A slider's reference notch standing out of its track, the recommended range as a band on a rail taller
- *   than the track, the rail neutral outside it, and red past the useful end: the warning is the slider's own colour,
- *   never the amber accent's. All fade as the rest of the slider does while it is disabled.
+ * Returns the styles of a slider's reference notch and its rated rail.
+ *
+ * The recommended range is a band on a rail taller than the track. The rail is neutral outside the band and red past
+ * the useful end, and fades while the slider is disabled.
+ *
+ * @param recommended - Recommended range, or null when the setting is not rated.
+ * @param min - Lowest value of the slider.
+ * @param max - Highest value of the slider.
+ * @param wastedAbove - Value past which a higher one only costs more, or null when not measured.
+ * @returns Style callback for the slider's `sx`.
  */
 export function getSliderReferenceSx(
   recommended: Nullable<readonly [number, number]> | undefined,
@@ -44,7 +47,7 @@ export function getSliderReferenceSx(
     const inside: string = `color-mix(in srgb, ${palette.success.main} ${SLIDER_REFERENCE.bandShare * 100}%, transparent)`;
     const wasted: string = `color-mix(in srgb, ${palette.error.main} ${SLIDER_REFERENCE.wastedShare * 100}%, transparent)`;
     const low: string = toTrackShare(recommended?.[0] ?? min, min, max);
-    // The band ends where the wasted end starts, should the two meet.
+    // The band ends at the start of the wasted range when the two overlap.
     const high: string = toTrackShare(Math.min(recommended?.[1] ?? min, wastedAbove ?? max), min, max);
     const end: string = isWasted ? toTrackShare(wastedAbove as number, min, max) : "100%";
     const band: string = recommended ? `${inside} ${low} ${high}, ` : "";
@@ -64,7 +67,9 @@ export function getSliderReferenceSx(
   };
 }
 
-/** Where a value stands along a track from `min` to `max`, as a CSS percentage held to the track. */
+/**
+ * Returns the position of a value between `min` and `max` as a CSS percentage, clamped to the track.
+ */
 function toTrackShare(at: number, min: number, max: number): string {
   return `${(saturate((at - min) / (max - min)) * 100).toFixed(2)}%`;
 }

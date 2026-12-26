@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 
 /**
- * Renders the component again on demand.
+ * Re-renders the component on demand.
  *
  * @returns A callback that schedules one re-render.
  */

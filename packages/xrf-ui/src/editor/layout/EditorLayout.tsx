@@ -7,16 +7,16 @@ import { BaseComponentProps } from "#/element-types";
 import { cn } from "#/theme";
 
 interface IEditorLayoutProps extends BaseComponentProps {
-  /** Portaled into the window caption, so it must stay one row of controls. */
+  /** Single row of controls, portaled into the window caption when it has a host. */
   toolbar?: ReactNode;
-  /** Full-width notices between the caption and the content. */
+  /** Full-width notices above the content. */
   banner?: ReactNode;
   footer?: ReactNode;
   children?: ReactNode;
 }
 
 /**
- * Workspace shell shared by every application.
+ * Workspace layout shared by every application.
  */
 export function EditorLayout({
   "data-testid": dataTestId,

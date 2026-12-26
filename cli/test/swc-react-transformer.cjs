@@ -1,8 +1,10 @@
 const swcJest = require("@swc/jest");
 
 /**
- * Compiles a workspace member's TypeScript and TSX for jest, the way its bundler would: JSX through React's automatic
- * runtime, and a `.ts` file parsed without JSX, so its generic arrows and angle-bracket casts keep their meaning.
+ * Creates the options that compile a member's TypeScript or TSX for jest as its bundler does.
+ *
+ * JSX uses React's automatic runtime. A `.ts` file is parsed without JSX, so its generic arrows and angle-bracket casts
+ * keep their meaning.
  *
  * @param {boolean} isTsx - Whether the file may hold JSX.
  * @returns {import("@swc/core").Options} The compile options.

@@ -15,7 +15,7 @@ interface IEditableListProps extends BaseComponentProps {
 }
 
 /**
- * Editable rows with an empty state and an add action.
+ * List of editable rows with an empty state and an add action.
  */
 export function EditableList({
   "data-testid": dataTestId,

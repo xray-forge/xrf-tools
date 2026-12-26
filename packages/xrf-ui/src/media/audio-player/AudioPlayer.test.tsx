@@ -15,7 +15,6 @@ const STOPPED: IAudioTransportState = {
   failure: null,
 };
 
-/** A transport that records what the player asks and plays nothing: the state is whatever a case hands it. */
 function mockTransport(state: Partial<IAudioTransportState> = {}): IAudioTransport {
   return {
     state: { ...STOPPED, ...state },
@@ -65,7 +64,7 @@ describe("AudioPlayer", () => {
 
     expect(getByLabelText("Pause")).toBeInTheDocument();
 
-    // A sound that ends on its own must leave the button offering to play it again.
+    // The sound ends on its own.
     rerender(
       <>
         <AudioPlayer
@@ -106,7 +105,7 @@ describe("AudioPlayer", () => {
     );
     const waveform: HTMLElement = getByLabelText("Seek");
 
-    // jsdom lays nothing out, so the strip has to be given a width to click within.
+    // jsdom has no layout, so the waveform needs a width to click within.
     jest.spyOn(waveform, "getBoundingClientRect").mockReturnValue({ left: 20, width: 200 } as DOMRect);
 
     fireEvent.click(waveform, { clientX: 70 });

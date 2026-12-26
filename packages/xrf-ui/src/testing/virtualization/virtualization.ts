@@ -1,12 +1,12 @@
 import { dirname } from "node:path";
 
 /**
- * Lifts `@mui/x-virtualizer`'s own opt-out, which turns windowing off under a test runner.
+ * Turns the windowing of `@mui/x-virtualizer` on or off; by default it is off under a test runner.
  *
- * It reads `platform.env.jsdom` once, when a virtualizer's store is created. The flag's module is resolved from the
- * virtualizer's own location, so the instance flipped is the one it reads, whatever the package manager hoists.
+ * The virtualizer reads the flag once, when it creates its store, so call this before rendering. The flag's module is
+ * resolved from the virtualizer's own location, so it is the same instance.
  *
- * @param isEnabled - Whether the virtualizer should behave as it does in a browser.
+ * @param isEnabled - Whether the virtualizer renders only visible rows, as in a browser.
  */
 export function setVirtualizationEnabled(isEnabled: boolean): void {
   const path: string = require.resolve("@base-ui/utils/platform", {

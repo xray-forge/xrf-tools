@@ -42,12 +42,16 @@ export const Disabled: TStory = {
   args: { isDisabled: true, description: "Nothing is loaded to draw a grid under" },
 };
 
-/** The tooltip heads the description with the title, naming what the action is before what it stands at. */
+/**
+ * Tooltip with the title above the description.
+ */
 export const WithTitle: TStory = {
   args: { label: "Save", title: "Save", description: "Write the changes to gamedata", icon: <SaveIcon /> },
 };
 
-/** Between an active and a disabled action on the frame, as a toolbar carries them. */
+/**
+ * Active, plain and disabled actions on the frame, as in a toolbar.
+ */
 export const Toolbar: TStory = {
   decorators: [
     (Story) => (

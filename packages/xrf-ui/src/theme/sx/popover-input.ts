@@ -3,13 +3,16 @@ import { POPOVER } from "#/theme";
 import { SystemStyleObject, Theme } from "#/theme/styles";
 
 const LINE_HEIGHT: number = POPOVER.inputHeight - POPOVER.inputPaddingY * 2;
-// In `sx` a bare number pads in theme spacing units, so the padding is spelt in pixels.
+/**
+ * Padding in pixels, since a bare number in `sx` counts theme spacing units.
+ */
 const PADDING_Y: string = `${POPOVER.inputPaddingY}px`;
 
 /**
- * A small outlined field sized for a popover row rather than a form, given to the field's own root (a `Select`, or an
- * `Autocomplete`'s input through its `input` slot). Tripled `&` outranks the theme's small height and the
- * autocomplete's own padding.
+ * Styles of a small outlined field in a popover row, applied to the field's root: a `Select`, or the `input` slot of an
+ * `Autocomplete`.
+ *
+ * The tripled `&` outranks the theme's small height and the autocomplete's own padding.
  */
 export const POPOVER_INPUT_SX: SystemStyleObject<Theme> = {
   "&&&": {

@@ -21,10 +21,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A picture's bar: the magnification between the zoom steps, a click on it back to one to one. */
+/**
+ * Controls of a picture, with the scale between the zoom buttons; a click on it returns to one to one.
+ */
 export const Picture: TStory = {};
 
-/** A scene's bar, where one to one means nothing. */
+/**
+ * Controls of a scene, without a scale.
+ */
 export const Scene: TStory = {
   args: { zoom: undefined },
 };

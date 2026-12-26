@@ -1,9 +1,11 @@
 import { IChoiceFormRowOption } from "#/form/choice-row";
 
-/** One value a choice list offers, which may name the section it is listed under and say what it is. */
+/**
+ * Option of a choice list, with an optional section and description.
+ */
 export interface IChoiceListFormRowOption<T extends string> extends IChoiceFormRowOption<T> {
-  /** The heading it is listed under, drawn once over a run of neighbours sharing it. */
+  /** Section heading, drawn once over neighbouring options that share it. */
   section?: string;
-  /** One line on what it is, its tooltip in the list and said under the list while it is chosen. */
+  /** One-line description, shown as the option's tooltip and below the list while it is chosen. */
   description?: string;
 }

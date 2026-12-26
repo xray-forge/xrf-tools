@@ -21,13 +21,15 @@ import {
 type TSchemeColor = Readonly<Record<ColorScheme, string>>;
 
 interface IColorToken {
-  /** Its path in `tokens.ts`. */
+  /** Path of the token in `tokens.ts`. */
   name: string;
-  /** A pair for a scheme-dependent token, or one value both schemes share. */
+  /** Pair for a scheme-dependent token, or one value both schemes share. */
   value: TSchemeColor | string;
 }
 
-/** The Tailwind utilities the tokens reach components by. */
+/**
+ * Tailwind utilities that carry the tokens to components.
+ */
 const PALETTE_CLASSES: ReadonlyArray<string> = [
   "bg-primary",
   "bg-secondary",
@@ -46,7 +48,9 @@ function isSchemeColor(value: unknown): value is TSchemeColor {
   return isRecord(value) && typeof value.light === "string" && typeof value.dark === "string";
 }
 
-/** Walks a token object down to its colours, naming each by its path in `tokens.ts`. */
+/**
+ * Lists the colours inside a token object, each named by its path in `tokens.ts`.
+ */
 function toColorTokens(name: string, value: unknown): Array<IColorToken> {
   if (typeof value === "string" || isSchemeColor(value)) {
     return [{ name, value }];
@@ -68,7 +72,9 @@ interface IColorSwatchProps {
   color: string;
 }
 
-/** A colour on its own scheme's reading plane, so each value is judged where it is used, whatever the toolbar says. */
+/**
+ * Colour on the reading plane of its own scheme, regardless of the toolbar's scheme.
+ */
 function ColorSwatch({ scheme, color }: IColorSwatchProps): ReactElement {
   return (
     <div
@@ -185,7 +191,9 @@ export const Viewport: TStory = {
   ),
 };
 
-/** The Tailwind names the tokens reach the application by, drawn in whichever scheme the toolbar picks. */
+/**
+ * Tailwind names of the tokens, drawn in the scheme the toolbar picks.
+ */
 export const ThemePalette: TStory = {
   render: () => (
     <FoundationSection

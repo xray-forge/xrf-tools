@@ -6,15 +6,17 @@ import { pathColumn } from "#/table";
 import { CommandResultFindings } from "./CommandResultFindings";
 
 interface ICommandResultPathListProps {
-  /** Every path the run names, each its own row, id and search text. */
+  /** Paths named by the run; each serves as its row's id and search text. */
   paths: ReadonlyArray<string>;
-  /** The column header over them. */
+  /** Header of the path column. */
   column: string;
   emptyLabel: string;
   searchPlaceholder: string;
 }
 
-/** The paths a command produced or found, as one searchable column. */
+/**
+ * Paths a command produced or found, as one searchable column.
+ */
 export function CommandResultPathList({
   paths,
   column,

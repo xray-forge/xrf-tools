@@ -6,7 +6,9 @@ import { ValueReset } from "#/form/value-reset";
 import { Tooltip } from "#/overlay";
 import { cn } from "#/theme";
 
-/** Attributes that name a row's control by its label and describe it by its description. */
+/**
+ * Attributes that link a row's control to its label and description.
+ */
 export interface IEditorPopoverRowControlProps {
   id: string;
   "aria-labelledby": string;
@@ -15,25 +17,26 @@ export interface IEditorPopoverRowControlProps {
 
 export interface IEditorPopoverRowProps extends BaseComponentProps {
   label: string;
-  /** What it does, read on hovering the label and by a screen reader, never taking a line of its own. */
+  /** Description of the setting, shown in the label's tooltip and read by a screen reader. */
   description?: string;
-  /** Mutes the label beside a control that changes nothing now. */
+  /** Whether the label is muted, for a control without effect. */
   isDisabled?: boolean;
-  /** Puts the control under the label at any width, for one too wide to share the row. */
+  /** Whether the control is under the label at any width. */
   isStacked?: boolean;
-  /** Keeps the control beside the label however narrow the panel's section is, for one that needs no width. */
+  /** Whether the control stays beside the label at any width, for a narrow control. */
   isInline?: boolean;
-  /** Sets the value back, from a button by the label; omit it while there is nothing to set back. */
+  /** Resets the value, from a button by the label; omit it while the value is the default. */
   onReset?: () => void;
-  /** What the reset sets it back to, its tooltip. */
+  /** Tooltip of the reset button, naming the value it restores. */
   resetLabel?: string;
-  /** The control, handed the attributes that name and describe it. */
+  /** Renders the control, which must take the given attributes. */
   children: (props: IEditorPopoverRowControlProps) => ReactNode;
 }
 
 /**
- * One setting of a toolbar popover or a panel in a single row: the label in a column every row shares, the control
- * beside it. In a panel's section too narrow for both, the control goes under its label.
+ * Row of a toolbar popover or a panel with one setting: a label in a shared column and a control beside it.
+ *
+ * In a panel section too narrow for both, the control goes under the label.
  */
 export function EditorPopoverRow({
   "data-testid": dataTestId = "editor-popover-row",

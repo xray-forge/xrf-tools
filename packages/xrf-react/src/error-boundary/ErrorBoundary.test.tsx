@@ -18,12 +18,6 @@ function RenderFallback({ error, onRetry }: IErrorBoundaryFallbackProps): ReactE
   );
 }
 
-/**
- * Runs a render while silencing React's expected error log.
- *
- * @param run - Render operation that triggers React's expected error log.
- * @returns Result returned by the render operation.
- */
 function withSilencedConsole(run: () => RenderResult): RenderResult {
   const spy = jest.spyOn(console, "error").mockImplementation(() => {});
 
@@ -46,7 +40,7 @@ describe("ErrorBoundary", () => {
       )
     );
 
-    // React does not rethrow what a boundary caught, so no global handler ever sees this.
+    // React does not rethrow what a boundary caught, so no global handler sees it.
     expect(onCaught).toHaveBeenCalledTimes(1);
 
     const [error, componentStack] = onCaught.mock.calls[0] as [Error, string];
@@ -123,8 +117,7 @@ describe("ErrorBoundary", () => {
 
     expect(getByText("Fallback: render exploded")).toBeInTheDocument();
 
-    // Without the reset the fallback outlives the route that caused it, and the next tool never
-    // renders - the crash follows the user around the application.
+    // Without the reset the fallback would stay after navigation.
     await userEvent.click(getByText("navigate"));
 
     expect(getByText("next tool")).toBeInTheDocument();

@@ -7,11 +7,9 @@ import { cn } from "#/theme";
 import { Link, Typography } from "#/typography";
 
 /**
- * A path rendered so it breaks after a separator rather than mid-name.
+ * Renders a path with a line break opportunity after each separator, so it does not wrap inside a name.
  *
- * `overflow-wrap` alone breaks wherever the line runs out, which turns `act\actor\act_stalker` into a name split
- * across two lines at no meaningful point. Offering the separators as break opportunities first means a path folds
- * where a reader would fold it; the wrap rule stays behind it for a single name longer than the panel.
+ * A single name longer than the panel still wraps by `overflow-wrap`.
  */
 function toBreakableSegments(value: string): ReactNode {
   const segments: Array<string> = splitAfterSeparators(value);
@@ -31,19 +29,18 @@ function toBreakableSegments(value: string): ReactNode {
 export interface IEditorPanelPropertyProps extends BaseComponentProps {
   label: string;
   value: ReactNode;
-  /** What qualifies the value: where a number came from, what a flag switches on. */
+  /** Note that qualifies the value, such as the source of a number. */
   caption?: ReactNode;
-  /** Where the value leads outside the application, opened in the system browser. */
+  /** Address outside the application that the value links to, opened in the system browser. */
   href?: Nullable<string>;
-  /** Uses the shared identifier and path typography for the value. */
+  /** Whether the value uses the font of identifiers and paths; a string then wraps after its separators. */
   isMonospace?: boolean;
-  /** Sets the label in its own column beside the value once the window is wide enough; stacked otherwise. */
+  /** Whether the label takes its own column beside the value once the window is wide enough. */
   isInline?: boolean;
 }
 
 /**
- * A muted label and its full-width value: stacked to keep room for paths and descriptions in narrow panels, or side
- * by side in a reading column.
+ * Muted label with its value, stacked for narrow panels or side by side in a reading column.
  */
 export function EditorPanelProperty({
   "data-testid": dataTestId = "editor-panel-property",

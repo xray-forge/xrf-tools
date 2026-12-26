@@ -17,8 +17,7 @@ describe("EditorToolbarLocation", () => {
   });
 
   it("names the archive a packed session was opened on, and nothing inside it", () => {
-    // What is open inside the volume is the editor's own header. The crumb stays on the volume, so it does not move as
-    // a person clicks through the tree.
+    // The editor's own header names the open file, so the crumb stays the same as files are chosen in the tree.
     const render: RenderResult = renderWithTheme(
       <EditorToolbarLocation location={{ path: "D:\\game\\db\\gamedata.db0" }} />
     );

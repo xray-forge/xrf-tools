@@ -6,35 +6,40 @@ import * as path from "node:path";
 import * as process from "node:process";
 
 /**
- * Fetches the SDKs the native features build against into `.sdks/`, where `.cargo/config.toml` points the builds. Each
- * is pinned to a commit and checked out sparsely, only the headers and libraries a build reads. Pinned archives add
- * Steam Audio wherever Valve builds it, Jolt on Windows and on Apple silicon, and libclang, DXC and SDL3 on Windows;
- * elsewhere `.sdks/libclang` links the system's one and SDL is the system's. What a target gets is listed under its
- * key, so a new target is a new key beside the others and one with no key is fetched nothing.
+ * Fetches the SDKs that the native features build against into `.sdks/`, where `.cargo/config.toml` points the builds.
+ *
+ * Each SDK is pinned to a commit and checked out sparsely, with only the headers and libraries a build reads. Pinned
+ * archives add Steam Audio wherever Valve builds it, Jolt on Windows and Apple silicon, and libclang, DXC and SDL3 on
+ * Windows. Elsewhere `.sdks/libclang` links the system's libclang, and SDL is the system's.
+ *
+ * The tables list each target's files under its key. A target without a key gets nothing.
  */
 const REPOSITORY_ROOT = path.resolve(import.meta.dirname, "..", "..");
 const SDKS_ROOT = path.join(REPOSITORY_ROOT, ".sdks");
 
 /**
- * The target the SDKs are fetched for, as its key in the tables below (`win32-x64`, `darwin-arm64`): the host's own,
- * as every build here is native. A library is one architecture's, so the platform alone does not name it.
+ * Key of the host in the tables below, such as `win32-x64` or `darwin-arm64`; every build here is native.
+ *
+ * It names the architecture too, since a library is built for one.
  */
 const TARGET = `${process.platform}-${process.arch}`;
 
 /**
  * @typedef {object} ISdk
- * @property {string} name - its directory under `.sdks/`
- * @property {string} repository - where it is fetched from
- * @property {string} commit - the commit it is pinned to
- * @property {Record<string, ReadonlyArray<string>>} paths - what is checked out, on every target (`common`) and on
- *   each one by its key
+ * @property {string} name - directory under `.sdks/`
+ * @property {string} repository - URL of the Git repository
+ * @property {string} commit - pinned commit
+ * @property {Record<string, ReadonlyArray<string>>} paths - paths checked out on every target (`common`) and on each
+ *   one by its key
  */
 
-/** @type {ReadonlyArray<ISdk>} */
+/**
+ * @type {ReadonlyArray<ISdk>}
+ */
 const SDKS = [
   {
-    // DLSS 310.9.16: the NGX headers, the static libraries the `dlss` feature links, and the runtime libraries a build
-    // places beside its executable: super resolution's and ray reconstruction's.
+    // DLSS 310.9.16: the NGX headers, the static libraries the `dlss` feature links, and the runtime libraries of super
+    // resolution and ray reconstruction, which a build copies into its `bin/`.
     name: "dlss",
     repository: "https://github.com/NVIDIA/DLSS.git",
     commit: "9981c6350dc58c0ce21f024fd65e31e851c31689",
@@ -55,15 +60,15 @@ const SDKS = [
   },
   {
     // NVAPI's headers, which the renderer's Reflex bindings are written against and checked by: the struct layouts,
-    // their version words and the interface ids `nvapi64.dll`, installed with NVIDIA's driver, answers. No library is
-    // linked or shipped.
+    // their version words and the interface ids. NVIDIA's driver installs `nvapi64.dll`, so no library is linked or
+    // shipped.
     name: "nvapi",
     repository: "https://github.com/NVIDIA/nvapi.git",
     commit: "51e5aae4bc40c3ccd3fb7d4dfd94256e7bfc496e",
     paths: { common: ["/*.h", "/License.txt", "/LICENSE*"] },
   },
   {
-    // Vulkan's C headers 1.4.365, which the NGX headers include: what of the Vulkan SDK the `dlss` feature needs.
+    // Vulkan's C headers 1.4.365, which the NGX headers include: all the `dlss` feature needs of the Vulkan SDK.
     name: "vulkan-headers",
     repository: "https://github.com/KhronosGroup/Vulkan-Headers.git",
     commit: "c46850864f4661461b0f6cb9922c058ffea4915e",
@@ -84,7 +89,7 @@ function git(dir, args) {
 
 /**
  * @param {string} dir - a repository
- * @returns {string | null} the commit checked out, or null where none is
+ * @returns {string | null} the checked out commit, or null when there is none
  */
 function readHead(dir) {
   try {
@@ -97,8 +102,10 @@ function readHead(dir) {
 }
 
 /**
- * Checks an SDK out at its commit, fetching only the blobs its paths need; one already there is left as it is, and one
- * at another commit is fetched afresh, so no older commit's files ride along in a cache saved from it.
+ * Checks an SDK out at its pinned commit, fetching only the blobs its paths need.
+ *
+ * A checkout already at that commit is kept. One at another commit is removed first, so a cache saved from it holds no
+ * older files.
  *
  * @param {ISdk} sdk - the SDK
  */
@@ -137,32 +144,33 @@ function fetchSdk(sdk) {
 
 /**
  * @typedef {object} IArchivedFile
- * @property {string} member - where the archive holds it
- * @property {string} file - its name under the tool's directory
- * @property {string} hash - its pinned SHA-256
+ * @property {string} member - path inside the archive
+ * @property {string} file - path under the tool's directory
+ * @property {string} hash - pinned SHA-256
  */
 
 /**
  * @typedef {object} IDownloadedFile
- * @property {string} url - where it is downloaded from as it is
- * @property {string} file - its name under the tool's directory
- * @property {string} hash - its pinned SHA-256
+ * @property {string} url - URL of the file itself
+ * @property {string} file - path under the tool's directory
+ * @property {string} hash - pinned SHA-256
  */
 
 /**
  * @typedef {object} IArchive
- * @property {string} url - where it is downloaded from
- * @property {string} hash - its pinned SHA-256
- * @property {Partial<Record<string, ReadonlyArray<IArchivedFile>>>} files - what is taken out of it for each target, by
- *   the target's key
+ * @property {string} url - URL of the archive
+ * @property {string} hash - pinned SHA-256
+ * @property {Partial<Record<string, ReadonlyArray<IArchivedFile>>>} files - files taken from it for each target, by the
+ *   target's key
  */
 
 /**
  * @typedef {object} IArchivedTool
- * @property {string} name - its directory under `.sdks/`, which is this tool's alone
- * @property {ReadonlyArray<IArchive>} archives - where its files come from: one archive holding several targets' files,
- *   or one for each target; a target is in one archive at most, and a tool with none for the target is not fetched
- * @property {ReadonlyArray<IDownloadedFile>} [downloads] - files fetched beside the archive's on every target it is
+ * @property {string} name - directory under `.sdks/`, used by this tool alone
+ * @property {ReadonlyArray<IArchive>} archives - one archive for several targets, or one for each; a target is in one
+ *   at most, and a tool with none for the target is not fetched
+ * @property {ReadonlyArray<IDownloadedFile>} [downloads] - files fetched beside the archive's, on every target that has
+ *   an archive
  */
 
 /**
@@ -184,13 +192,15 @@ const STEAM_AUDIO_MACOS_FILES = [
 ];
 
 /**
- * One of `oxijolt-sys`'s release archives, which holds one target's files under a directory of its own name: the
- * static libraries with the debug renderer, the headers, the manifest its build script checks against its features,
- * and the licences.
+ * Describes one of `oxijolt-sys`'s release archives, which holds one target's files under a directory of the archive's
+ * name.
+ *
+ * The files are the static libraries with the debug renderer, the headers, the licences and the manifest that the
+ * crate's build script checks against its features.
  *
  * @param {string} name - the archive's name, without its extension
  * @param {string} hash - the archive's pinned SHA-256, as the crate's `prebuilt.txt` lists it
- * @param {string} target - the target it is built for, by its key
+ * @param {string} target - key of the target it is built for
  * @param {ReadonlyArray<[string, string]>} files - each file's path in the archive's directory and its pinned SHA-256
  * @returns {IArchive} the archive
  */
@@ -202,11 +212,13 @@ function createJoltArchive(name, hash, target, files) {
   };
 }
 
-/** @type {ReadonlyArray<IArchivedTool>} */
+/**
+ * @type {ReadonlyArray<IArchivedTool>}
+ */
 const ARCHIVED_TOOLS = [
   {
-    // libclang for Windows as LLVM builds it, from its Python package: bindgen loads it to generate the NGX and Steam
-    // Audio bindings, and `.cargo/config.toml` points `LIBCLANG_PATH` at it, so no LLVM install is needed.
+    // libclang for Windows from LLVM's Python package. bindgen loads it to generate the NGX and Steam Audio bindings,
+    // through `LIBCLANG_PATH` in `.cargo/config.toml`, so no LLVM install is needed.
     name: "libclang",
     archives: [
       {
@@ -227,9 +239,8 @@ const ARCHIVED_TOOLS = [
     ],
   },
   {
-    // DXC 1.9.2609 (September 2026), which the renderer's D3D12 compiles shader model 6 with, ray queries among it; the
-    // application ships it beside its executable, as `bin/xrf-editor/tauri.windows.conf.json` maps it, with its
-    // licences.
+    // DXC 1.9.2609 (September 2026), with which the renderer compiles shader model 6 on D3D12, ray queries included.
+    // The application ships it in `bin/` with its licences, as `bin/xrf-editor/tauri.windows.conf.json` maps them.
     name: "dxc",
     archives: [
       {
@@ -263,9 +274,9 @@ const ARCHIVED_TOOLS = [
     ],
   },
   {
-    // Steam Audio 4.8.1 (February 2026), the audio's acoustics: `audionimbus-sys` links the library (`STEAMAUDIO_LIB_DIR`
-    // in `.cargo/config.toml`), and the application ships it with Valve's licence and its third-party notices, as
-    // `bin/xrf-editor/tauri.windows.conf.json` and `tauri.macos.conf.json` map them.
+    // Steam Audio 4.8.1 (February 2026), for the acoustics. `audionimbus-sys` links the library through
+    // `STEAMAUDIO_LIB_DIR` in `.cargo/config.toml`. The application ships it with Valve's licence and third-party
+    // notices, as `tauri.windows.conf.json` and `tauri.macos.conf.json` in `bin/xrf-editor` map them.
     name: "steam-audio",
     archives: [
       {
@@ -315,10 +326,10 @@ const ARCHIVED_TOOLS = [
     ],
   },
   {
-    // SDL 3.4.20 (November 2026), the game's window and input, as SDL builds it for Visual C++, so no C build is
-    // needed. It moves in step with `sdl3-sys`, whose 0.7.3 targets this release. A crate linking it finds `SDL3.lib`
-    // through `SDL3_LIB_DIR` (`.cargo/config.toml`), and its binary needs `SDL3.dll` at run time. Windows only:
-    // elsewhere the game links the system's SDL.
+    // SDL 3.4.20 (November 2026), the game's window and input, in SDL's own Visual C++ build, so no C build is needed.
+    // Update it together with `sdl3-sys`, whose 0.7.3 targets this release. A crate linking SDL finds `SDL3.lib`
+    // through `SDL3_LIB_DIR` in `.cargo/config.toml`, and its binary needs `SDL3.dll` at run time. Outside Windows the
+    // game links the system's SDL.
     name: "sdl3",
     archives: [
       {
@@ -347,11 +358,10 @@ const ARCHIVED_TOOLS = [
     ],
   },
   {
-    // Jolt Physics 5.7.0 through joltc, as `oxijolt-sys` 2.0.1's release builds them, an archive for each target (its
-    // prebuilt list, `prebuilt.txt`, pins their hashes). `JOLTC_LIB_DIR` (`.cargo/config.toml`) points the build here,
-    // so it neither downloads nor runs CMake, and refuses to build where nothing is fetched. The Visual C++ one is
-    // built with AVX2 and FMA, so it needs a CPU with them. They move in step with `oxijolt`'s version in
-    // `crates/xrf-physics`.
+    // Jolt Physics 5.7.0 through joltc, one archive for each target from the release of `oxijolt-sys` 2.0.1, whose
+    // `prebuilt.txt` pins their hashes. `JOLTC_LIB_DIR` in `.cargo/config.toml` points the build here, so it neither
+    // downloads nor runs CMake, and fails when nothing is fetched. The Visual C++ archive needs a CPU with AVX2 and
+    // FMA. Update them together with `oxijolt` in `crates/xrf-physics`.
     name: "jolt",
     archives: [
       createJoltArchive(
@@ -394,7 +404,7 @@ const ARCHIVED_TOOLS = [
 
 /**
  * @param {Buffer | string} data - bytes, or a file's path
- * @returns {string} their SHA-256, in hex
+ * @returns {string} the SHA-256 in hex
  */
 function hash(data) {
   return crypto
@@ -404,9 +414,9 @@ function hash(data) {
 }
 
 /**
- * @param {string} url - what to download
- * @param {string} what - what it is, for an error
- * @returns {Promise<Buffer>} its bytes
+ * @param {string} url - URL to download
+ * @param {string} what - name used in an error
+ * @returns {Promise<Buffer>} the bytes
  */
 async function download(url, what) {
   const response = await fetch(url);
@@ -419,12 +429,13 @@ async function download(url, what) {
 }
 
 /**
- * Takes `members` out of `archive`, a gzipped tarball or a zip (a wheel is one), into `into`. Windows' own tar and
- * macOS's bsdtar read both; on Linux GNU tar reads the tarball and unzip the zip, which GNU tar cannot.
+ * Extracts files from a gzipped tarball or a zip, which a Python wheel also is.
+ *
+ * The tar of Windows and of macOS reads both. On Linux, GNU tar reads the tarball and `unzip` the zip.
  *
  * @param {string} archive - the archive, named with its extension
- * @param {string} into - the directory the members land in, by their paths
- * @param {ReadonlyArray<string>} members - what to take out
+ * @param {string} into - directory to extract into, keeping the members' paths
+ * @param {ReadonlyArray<string>} members - paths to extract
  */
 function extract(archive, into, members) {
   if (process.platform !== "linux" || archive.endsWith(".tar.gz")) {
@@ -454,8 +465,10 @@ function extract(archive, into, members) {
 }
 
 /**
- * Places a tool's files for the target in `.sdks/<name>/`, downloading its archive only where a file there is
- * missing or not the pinned one; a tool with no archive for the target is left alone.
+ * Places a tool's files for the target in `.sdks/<name>/`, downloading only when a file is missing or differs from its
+ * pin.
+ *
+ * A tool with no archive for the target is skipped.
  *
  * @param {IArchivedTool} tool - the tool
  */
@@ -513,7 +526,7 @@ async function fetchArchived(tool) {
     fs.writeFileSync(path.join(dir, file.file), await download(file.url, `${tool.name}'s ${file.file}`));
   }
 
-  // What was just written is checked against its pin; what was already in place passed that check above.
+  // Only the files just written are checked here; the others matched their pins above.
   for (const file of [...(isArchiveCurrent ? [] : files), ...staleDownloads]) {
     if (!isPlaced(file)) {
       throw new Error(`${tool.name}'s ${file.file} is not the pinned one`);
@@ -524,9 +537,9 @@ async function fetchArchived(tool) {
 }
 
 /**
- * The system's libclang, which bindgen loads to generate the NGX and Steam Audio bindings where no libclang is fetched.
+ * Finds the system's libclang, which bindgen loads where no libclang is fetched.
  *
- * @returns {string | null} the library's path, or null where none is installed
+ * @returns {string | null} the library's path, or null when none is installed
  */
 function findSystemLibclang() {
   const versioned = fs.existsSync("/usr/lib")
@@ -563,8 +576,9 @@ function findSystemLibclang() {
 }
 
 /**
- * Links the system's libclang into `.sdks/libclang`, where `.cargo/config.toml` points `LIBCLANG_PATH` on every
- * platform; one set in the environment wins over both. A link already there to the same library is left alone.
+ * Links the system's libclang into `.sdks/libclang`, where `.cargo/config.toml` points `LIBCLANG_PATH`.
+ *
+ * A link that already points at the same library is kept. A `LIBCLANG_PATH` set in the environment wins over the link.
  */
 function linkSystemLibclang() {
   const dir = path.join(SDKS_ROOT, "libclang");
@@ -595,7 +609,7 @@ function linkSystemLibclang() {
 
 /**
  * @param {string} link - a path
- * @returns {string | null} what the symbolic link there points at, or null where none is
+ * @returns {string | null} target of the symbolic link there, or null when there is none
  */
 function readLink(link) {
   try {
@@ -606,9 +620,9 @@ function readLink(link) {
 }
 
 /**
- * @param {string} command - a command
+ * @param {string} command - the command
  * @param {ReadonlyArray<string>} args - its arguments
- * @returns {string | null} what it printed, trimmed, or null where it is not installed or fails
+ * @returns {string | null} its trimmed output, or null when it is not installed or fails
  */
 function readCommand(command, args) {
   try {

@@ -22,12 +22,15 @@ interface IAudioPlayerControlsProps {
   onVolumeChange: (value: number) => void;
 }
 
-/** The volume slider's step. */
+/**
+ * Step of the volume slider.
+ */
 const VOLUME_STEP: number = 0.01;
 
 /**
- * Playback, looping, and volume controls for a single sound. A dragged volume tells its owner at most once an interval,
- * since an owner may keep it on disk.
+ * Playback, looping and volume controls of one sound.
+ *
+ * A volume drag is reported at most once per interval, since an owner may save it to disk.
  */
 export function AudioPlayerControls({
   isPlaying,

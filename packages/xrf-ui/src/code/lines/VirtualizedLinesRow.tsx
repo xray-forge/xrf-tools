@@ -7,7 +7,9 @@ import { CODE } from "#/theme";
 
 import { ECodeLineMark, ICodeLine } from "./code-line";
 
-/** Titled so the mark is announced and can be found by name; the icon alone says nothing. */
+/**
+ * Icons of the gutter marks, titled so a screen reader announces them.
+ */
 const MARK_ICONS: Record<ECodeLineMark, ReactNode> = {
   [ECodeLineMark.ERROR]: <ErrorOutlineIcon className={"text-error"} titleAccess={"Error"} />,
   [ECodeLineMark.WARNING]: <WarningAmberIcon className={"text-warning"} titleAccess={"Warning"} />,
@@ -15,16 +17,16 @@ const MARK_ICONS: Record<ECodeLineMark, ReactNode> = {
 
 interface IVirtualizedLinesRowProps {
   line: ICodeLine;
-  /** Element id, so the list can point `aria-activedescendant` at the selected line. */
+  /** Element id, which the list's `aria-activedescendant` names for the selected line. */
   rowId: string;
   isSelected: boolean;
-  /** Measured once by the list, since every gutter in one document has to draw the same column. */
+  /** Width in pixels, the same for every row of a document. */
   gutterWidth: number;
   onSelect: (line: ICodeLine) => void;
 }
 
 /**
- * One line of a virtualized listing: its gutter cell and its coloured text.
+ * Row of a virtualized listing: its gutter cell and its coloured text.
  */
 export function VirtualizedLinesRow({
   line,

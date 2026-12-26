@@ -5,31 +5,29 @@ import { getAncestorDirectoryIds } from "./path-tree";
 
 export interface IUseTreeState {
   expandedIds: ReadonlySet<string>;
-  /** The row the tree draws as chosen, which is also where the keyboard stands. */
+  /** Selected row, which is also the keyboard cursor. */
   selectedId: Nullable<string>;
   toggleExpanded: (id: string) => void;
   expand: (id: string) => void;
   expandAll: (ids: Iterable<string>) => void;
   select: (id: Nullable<string>) => void;
-  /** Selects a node and opens whatever stands above it. */
+  /** Selects a node and expands the directories above it. */
   reveal: (id: string) => void;
 }
 
 export interface IUseTreeStateOptions {
-  /** Ids open before anything is touched, for a tree that starts partly unfolded. */
+  /** Ids expanded on the first render. */
   initialExpandedIds?: Iterable<string>;
 }
 
 /**
- * Expansion and selection for one tree.
+ * Holds the expansion and selection of one tree, so its owner can select and reveal rows.
  *
- * Held here rather than in `VirtualizedTree` so a consumer can select and reveal a row it opened elsewhere, and
- * held once rather than in four menus that were each spelling the same toggle. Selection is inert by contract:
- * moving it never opens anything, which is what makes it safe to move on every arrow key.
+ * Selecting a node never expands anything; only `reveal` does both.
  *
  * @param options - Starting expansion.
- * @param options.initialExpandedIds - Ids open before anything is touched.
- * @returns The state the tree renders from, and the operations that move it.
+ * @param options.initialExpandedIds - Ids expanded on the first render.
+ * @returns The tree's state and the operations that change it.
  */
 export function useTreeState({ initialExpandedIds }: IUseTreeStateOptions = {}): IUseTreeState {
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set(initialExpandedIds));
@@ -51,7 +49,7 @@ export function useTreeState({ initialExpandedIds }: IUseTreeStateOptions = {}):
     setExpandedIds((current: ReadonlySet<string>) => {
       const missing: Array<string> = [...ids].filter((id: string) => !current.has(id));
 
-      // Additive, and identical when nothing is missing, so collapsing by hand afterwards stays collapsed.
+      // Returns the same set when nothing is missing, so no render follows.
       return missing.length ? new Set([...current, ...missing]) : current;
     });
   }, []);

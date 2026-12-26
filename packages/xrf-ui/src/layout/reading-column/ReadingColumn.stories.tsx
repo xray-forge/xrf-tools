@@ -29,5 +29,7 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Fills its pane, scrolls from the top, and centres a column no wider than the reading width. */
+/**
+ * Fills its pane, scrolls from the top and centres a column no wider than the reading width.
+ */
 export const Default: TStory = {};

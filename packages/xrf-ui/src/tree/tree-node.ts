@@ -1,10 +1,10 @@
 /**
- * One node of a tree, whatever the tree is built from.
+ * Node of a tree, regardless of the source of its data.
  */
 export interface ITreeNode<T> {
   id: string;
   label: string;
-  /** What the consumer identified this node by, where it stands for something. */
+  /** Consumer's data for the node, if it has any. */
   payload?: T;
   children?: ReadonlyArray<ITreeNode<T>>;
 }

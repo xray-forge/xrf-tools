@@ -35,10 +35,14 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The title with its fact opposite, one sentence on why beside the section's own control, then its rows. */
+/**
+ * Title with its fact opposite, a one-sentence description beside the section's control, then the rows.
+ */
 export const Default: TStory = {};
 
-/** A heading announcing the rows beneath it, holding none of its own. */
+/**
+ * Heading for the rows below it, without content.
+ */
 export const Heading: TStory = {
   args: { action: undefined, children: undefined },
 };
@@ -47,7 +51,9 @@ export const WithoutFact: TStory = {
   args: { fact: null },
 };
 
-/** A title that says what the section is needs no sentence under it; its content follows the title directly. */
+/**
+ * Title clear enough to need no description, followed directly by the content.
+ */
 export const WithoutDescription: TStory = {
   args: { description: undefined, fact: null, action: undefined },
 };

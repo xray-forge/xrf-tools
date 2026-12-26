@@ -4,35 +4,42 @@ import { Nullable } from "@xrf/types";
 import { SessionId } from "#/types/xrf-session";
 import { XrayRevision } from "#/types/xrf-vfs";
 
-/** Identifies the native opening that owns a value. */
+/**
+ * Identity of an open session.
+ */
 export interface ISessionIdentity {
   sessionId: SessionId;
 }
 
-/** What opening answers: the identity it holds, or none where it was stopped and holds nothing. */
+/**
+ * Result of opening a session: its id, or null when the open was stopped and holds nothing.
+ */
 export interface ISessionOpening {
   sessionId: Nullable<SessionId>;
 }
 
-/** Identifies an opening and the project revision a value was read from it at, as every snapshot does. */
+/**
+ * Session and the project revision a value was read at, as every snapshot carries them.
+ */
 export interface ISessionRevision extends ISessionIdentity {
   revision: XrayRevision;
 }
 
 /**
- * What a scope's release retires: what one service holds for its tool, the openings the backend closes with the scope,
- * or a following of the backend that ends with the tool, such as a job operation's.
+ * Object that a scope's release retires: a service's sessions, or a follower of backend state such as a job operation.
  */
 export interface IScopedSession {
   /**
-   * Forgets every opening without closing it one by one, so a publication landing later closes itself, and stops
-   * following what the tool no longer shows.
+   * Forgets every session without closing it, and stops following backend state.
+   *
+   * A session whose open resolves later is closed then.
    */
   retire(): void;
 }
 
 /**
- * What one committed change did to one open session, a `SessionChange`, told to every service: the one holding that
- * session's snapshot reads again what went stale.
+ * Event that carries one session's `SessionChange` to every service.
+ *
+ * The service that holds the session's snapshot reads the stale parts again.
  */
 export const SESSION_CHANGE_EVENT: EventType = Symbol("@/ipc/session/change");

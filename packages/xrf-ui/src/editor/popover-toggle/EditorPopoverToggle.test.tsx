@@ -53,7 +53,6 @@ describe("EditorPopoverToggle", () => {
     expect(queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  // The corner cue tells a toggle from a trigger a click opens, as long as a click turns it over.
   it("cues a click that turns it over, and one that opens it while it cannot", () => {
     const active = renderToggle(true);
 
@@ -72,7 +71,7 @@ describe("EditorPopoverToggle", () => {
     );
   });
 
-  // A click opens it then, so the hint would name the wrong button.
+  // A left click opens the popover then, so the hint would name the wrong button.
   it("offers no right click while it cannot turn over", () => {
     expect(renderToggle(true, () => {}, true).getByRole("button", { name: "Fog" })).toHaveAccessibleDescription(
       "Fog total at 350 m"

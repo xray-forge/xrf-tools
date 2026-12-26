@@ -42,15 +42,21 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Nothing rated: the slider and what it reads. */
+/**
+ * Slider without a rating, with its readout.
+ */
 export const Plain: TStory = {};
 
-/** The recommended band on the rail; outside it the slider and the readout take the warning colour. */
+/**
+ * Recommended band on the rail; outside it the slider and the readout take the warning colour.
+ */
 export const Recommended: TStory = {
   args: { recommended: [200, 800], value: 1000 },
 };
 
-/** Past the measured useful end, drawn red on the rail. */
+/**
+ * Value past the measured useful end, which is red on the rail.
+ */
 export const Wasted: TStory = {
   args: { recommended: [200, 800], wastedAbove: 1200, value: 1300 },
 };

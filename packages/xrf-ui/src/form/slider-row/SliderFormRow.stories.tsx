@@ -7,7 +7,9 @@ import { useArgChange, withReadingColumn } from "#/testing/stories";
 
 import { ISliderFormRowProps, SliderFormRow } from "./SliderFormRow";
 
-/** A source answering one number for every place, the way the settings answer a popover's sliders. */
+/**
+ * Reference source that returns one number for every path.
+ */
 const PRESET_REFERENCE: ISliderReferenceSource = { label: "Base preset", resolve: () => 300 };
 
 function toValueArgs(value: number): Partial<ISliderFormRowProps> {
@@ -43,12 +45,16 @@ type TStory = StoryObj<typeof meta>;
 
 export const Default: TStory = {};
 
-/** The recommended band on the rail, and the wasted range past the measured useful end drawn red. */
+/**
+ * Recommended band on the rail, with the part past the measured useful end drawn red.
+ */
 export const Recommended: TStory = {
   args: { recommended: [200, 800], wastedAbove: 1200, value: 1300 },
 };
 
-/** Measured by a reference source: its value notched on the track, and a reset back to it beside the readout. */
+/**
+ * Reference value marked on the track, with a reset beside the readout.
+ */
 export const WithReference: TStory = {
   decorators: [
     (Story) => (

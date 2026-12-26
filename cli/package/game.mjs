@@ -14,21 +14,28 @@ import { copyBundledFiles, listBundledFiles } from "./bundles.mjs";
 import { REPOSITORY_ROOT, writeBinaryLicenses } from "./licenses.mjs";
 
 /**
- * Packs a built native game into the archive it ships as, laid out as a game install's top level: the game and the MCP
- * bridge that drives it, `bin/` with the native libraries the desktop application ships (the shader compiler, NVIDIA's
- * DLSS runtimes and Steam Audio) and SDL's, `gamedata/shaders/xrf/` with the renderer's shader sources to override, and
- * `licenses/` with each library's licence and the notices of everything compiled into the executables. Other game data
- * is not included: the game plays the install it is extracted into.
+ * Packs a built native game into its release archive, laid out as a game install's top level.
+ *
+ * It holds:
+ *
+ * - the game and the MCP bridge that drives it;
+ * - `bin/` with the native libraries the desktop application ships (the shader compiler, NVIDIA's DLSS runtimes and
+ *   Steam Audio) and SDL's;
+ * - `gamedata/shaders/xrf/` with the renderer's shader sources to override;
+ * - `licenses/` with each library's licence and the notices of everything compiled into the executables.
+ *
+ * It ships no other game data: the game plays the install it is extracted into.
  *
  * Usage: node cli/package/game.mjs [--profile release] --name xrf-game-windows-x64
+ *
  * Writes `target/package/<name>.zip`.
  */
 const EXECUTABLES = ["xrf-game.exe", "xrf-game-mcp.exe"];
 const SDL = path.join(REPOSITORY_ROOT, ".sdks", "sdl3");
-// The application's bundled files on Windows with DLSS: the game ships the libraries the application does.
+// Configurations of the application's Windows build with DLSS, which ships the libraries the game shares.
 const BUNDLE_MAPS = ["tauri.conf.json", "tauri.windows.conf.json", "tauri.dlss.conf.json"];
-// What the game loads from its install (`RendererLibraries`, `AudioAcoustics`, `PlatformLibrary`), checked in the packed
-// install so a map moved for the application cannot ship a game that falls back to the checkout.
+// Libraries the game loads from its install (`RendererLibraries`, `AudioAcoustics`, `PlatformLibrary`). The packed
+// install is checked for them, so a change of the application's maps cannot drop one unnoticed.
 const LOADED_LIBRARIES = ["SDL3.dll", "dxcompiler.dll", "nvngx_dlss.dll", "nvngx_dlssd.dll", "phonon.dll"];
 
 if (process.platform !== "win32") {
@@ -45,7 +52,7 @@ for (const required of [...EXECUTABLES.map((it) => path.join(built, it)), ...bun
   }
 }
 
-// The game's default features, as `cargo make build-game-release` builds it, DLSS among them.
+// Default features, DLSS among them, as `cargo make build-game-release` builds the game.
 const graph = { binary: "xrf-game" };
 
 packArchive(name, (install) => {

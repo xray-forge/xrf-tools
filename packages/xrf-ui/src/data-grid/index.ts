@@ -1,5 +1,5 @@
 /**
- * The MUI X data grid names the application uses, passed through unchanged; a missing one is added here.
+ * Names the application uses from the MUI X data grid, re-exported unchanged; add a missing one here.
  */
 export { DataGrid, gridClasses, useGridApiRef } from "@mui/x-data-grid";
 export type {

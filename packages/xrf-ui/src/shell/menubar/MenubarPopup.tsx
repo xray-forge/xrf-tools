@@ -3,21 +3,31 @@ import { PointerEventHandler, ReactElement, ReactNode, useMemo } from "react";
 import { Paper } from "#/layout/card";
 import { Popper } from "#/overlay";
 
-/** Where an open menu stands: under its menubar button, or beside the row opening it as a submenu. */
+/**
+ * Placement of an open menu: under its menubar button, or beside its row for a submenu.
+ */
 export type TMenubarPopupPlacement = "bottom-start" | "right-start";
 
-/** How far an open menu keeps from the window's edges. */
+/**
+ * Gap between an open menu and the window's edges, in pixels.
+ */
 const POPUP_EDGE_GAP: number = 8;
 
-/** How far a menu stands below its menubar button, as a popover keeps clear of what opened it. */
+/**
+ * Gap between a menu and its menubar button, in pixels.
+ */
 const POPUP_MENU_OFFSET: number = 4;
 
-/** Keeps a menu inside the window, moved along the row or button that opened it rather than off the edge. */
+/**
+ * Popper modifier that shifts a menu to keep it inside the window.
+ */
 const POPUP_OVERFLOW_MODIFIER = { name: "preventOverflow", options: { padding: POPUP_EDGE_GAP } } as const;
 
 /**
- * Sets a menu a little below its button and a submenu's first row level with the row opening it, past the list's
- * padding and the surface's border.
+ * Popper modifiers of each placement.
+ *
+ * A submenu's offset cancels the list's padding and the surface's border, so its first row aligns with the row opening
+ * it.
  */
 const POPUP_MODIFIERS: Record<TMenubarPopupPlacement, Array<{ name: string; options: object }>> = {
   "bottom-start": [{ name: "offset", options: { offset: [0, POPUP_MENU_OFFSET] } }, POPUP_OVERFLOW_MODIFIER],
@@ -32,12 +42,13 @@ interface IMenubarPopupProps {
 }
 
 /**
- * The surface an open menu is drawn on, over everything and beside what opened it, scrolling a menu taller than the
- * window rather than running past it. A submenu draws in a layer of its own, so the scroll never clips one.
+ * Surface of an open menu, placed beside its opener above everything else.
+ *
+ * A menu taller than the window scrolls. Each submenu has a surface of its own, so the scrolling never clips it.
  */
 export function MenubarPopup({ anchor, placement, children, onPointerEnter }: IMenubarPopupProps): ReactElement {
-  // The tallest the menu draws before it scrolls: to the window's foot for a menubar's menu, which cannot move up past
-  // its button, or the window's height for a submenu, which moves up to fit. Measured once, as its opener stays put.
+  // Largest height before the menu scrolls: down to the window's bottom for a menubar's menu, which cannot move above
+  // its button, or the window's height for a submenu. Measured once, since the opener does not move.
   const maxHeight: string = useMemo(() => {
     const top: number =
       placement === "bottom-start" ? anchor.getBoundingClientRect().bottom + POPUP_MENU_OFFSET : POPUP_EDGE_GAP;
@@ -47,7 +58,7 @@ export function MenubarPopup({ anchor, placement, children, onPointerEnter }: IM
 
   return (
     <Popper
-      // The list inside is the menu; a popper is a tooltip to assistive technology unless told otherwise.
+      // The list inside has the menu role; without this the popper would be announced as a tooltip.
       role={"presentation"}
       open={true}
       anchorEl={anchor}

@@ -42,7 +42,9 @@ export const NumberField: TStory = {
   args: { label: "Exposure", type: "number", value: 1.25 },
 };
 
-/** Without a handler the value is only shown, read-only. */
+/**
+ * Row without a handler, which is read-only.
+ */
 export const ReadOnly: TStory = {
   args: { onChange: undefined },
 };

@@ -4,11 +4,13 @@ import { createElement, Fragment, PropsWithChildren, ReactElement, ReactNode } f
 import { ThemeRoot } from "#/theme/root";
 
 export interface IRenderWithThemeOptions {
-  /** Mount everything twice, the way a development build does, for subjects that hold something across a remount. */
+  /** Whether to mount everything twice, as a development build does, to test state held across a remount. */
   isStrict?: boolean;
 }
 
-/** The key a test's colour scheme is kept under, apart from the application's own. */
+/**
+ * Storage key of a test's colour scheme, separate from the application's key.
+ */
 const TEST_COLOR_SCHEME_STORAGE_KEY: string = "xrf-ui-test-color-scheme";
 
 function ThemeWrapper({ children }: PropsWithChildren): ReactElement {
@@ -16,8 +18,7 @@ function ThemeWrapper({ children }: PropsWithChildren): ReactElement {
 }
 
 /**
- * Renders a kit component the way it draws in any tree: under `ThemeRoot` and nothing else, so a component that
- * needs more than the theme fails here rather than in the application.
+ * Renders a kit component under `ThemeRoot` alone, so one that needs more than the theme fails in its test.
  *
  * @param ui - Content to render.
  * @param options - Render options.
@@ -30,7 +31,6 @@ export function renderWithTheme(ui: ReactNode, { isStrict = false }: IRenderWith
     reactStrictMode: isStrict,
   });
 
-  // Re-wrapped the way the first render was: handed the subject bare, React would see a different element in that
-  // position and remount it, losing whatever the subject was keeping across the update being tested.
+  // Wraps the content in a fragment as the first render did; otherwise React would remount it and lose its state.
   return { ...result, rerender: (next: ReactNode): void => result.rerender(createElement(Fragment, null, next)) };
 }

@@ -13,22 +13,21 @@ export interface ISliderFormRowProps extends BaseComponentProps {
   min: number;
   max: number;
   step: number;
-  /** How the value reads beside the slider, and to a screen reader. */
+  /** Formats the value for the readout and for screen readers; `String` by default. */
   format?: (value: number) => string;
   isDisabled?: boolean;
-  /** The setting's place in the reference source about it, whose value is marked and reset to. */
+  /** Path of the setting in the enclosing reference source, which gives the reference value. */
   referencePath?: ReadonlyArray<string>;
-  /** The range xrf recommends, drawn on the rail; none where the setting is not rated. */
+  /** Recommended range, inclusive, drawn on the rail; omit it when the setting is not rated. */
   recommended?: readonly [number, number];
-  /** Past it a higher value looks the same and only costs more, drawn red on the rail; none where not measured. */
+  /** Value above which the setting looks the same but costs more, drawn red on the rail; omit it when not measured. */
   wastedAbove?: number;
-  /** Told the value while it is dragged at most once an interval, and at once when it is let go. */
+  /** Called at most once per interval during a drag, and once more on release. */
   onChange: (value: number) => void;
 }
 
 /**
- * A labelled, controlled number within a range, its value read out beside it, measured by the reference source about
- * it and the range xrf recommends.
+ * Labelled, controlled slider with its value, a reset to the reference and the recommended range.
  */
 export function SliderFormRow({
   "data-testid": dataTestId = "slider-form-row",

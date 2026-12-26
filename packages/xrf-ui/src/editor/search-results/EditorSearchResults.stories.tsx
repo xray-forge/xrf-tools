@@ -56,20 +56,28 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The hovered row is the active one, as the arrow keys move it in the panel's field. */
+/**
+ * Results with the hovered row active, as the arrow keys would make it.
+ */
 export const Results: TStory = {};
 
-/** More matches than the limit lets through, said above the rows. */
+/**
+ * More matches than the limit, counted above the rows.
+ */
 export const Limited: TStory = {
   args: { total: 1_204 },
 };
 
-/** The list belongs to an older query than the field: a bar runs above the rows it still shows. */
+/**
+ * Results of an older query, with a progress bar above them.
+ */
 export const Stale: TStory = {
   args: { isStale: true },
 };
 
-/** Stale and empty is "not filtered yet", drawn as the bar alone rather than "nothing matches". */
+/**
+ * Empty list of an older query, which shows only the progress bar.
+ */
 export const StaleEmpty: TStory = {
   args: { rows: [], total: 0, isStale: true },
 };
@@ -78,7 +86,9 @@ export const Empty: TStory = {
   args: { rows: [], total: 0 },
 };
 
-/** A read is in flight, so no second selection can outrun it. */
+/**
+ * Results that cannot be chosen while a read is running.
+ */
 export const Disabled: TStory = {
   args: { isDisabled: true },
 };

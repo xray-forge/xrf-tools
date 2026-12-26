@@ -24,7 +24,7 @@ describe("formatDuration", () => {
     expect(formatDuration(3_599_000)).toBe("59 m 59 s");
   });
 
-  // Rounded to a unit before the unit is chosen: a value that rounds up carries into the next unit.
+  // A value that rounds up carries into the next unit.
   it("never reads a unit at its own carry", () => {
     expect(formatDuration(999.6)).toBe("1.0 s");
     expect(formatDuration(59_960)).toBe("1 m 0 s");
@@ -51,7 +51,7 @@ describe("formatSeconds", () => {
   });
 
   it("keeps an absent measurement visibly absent", () => {
-    // A rust `f32` arrives as `number | null`, and a non-finite one rendered as a number reads as a measured result.
+    // A Rust `f32` arrives as `number | null`, null when it is not finite.
     expect(formatSeconds(null)).toBe("— s");
     expect(formatSeconds(Number.NaN)).toBe("— s");
     expect(formatSeconds(Number.POSITIVE_INFINITY)).toBe("— s");
@@ -67,7 +67,7 @@ describe("formatPlaybackTime", () => {
   });
 
   it("falls back for a duration the element has not reported yet", () => {
-    // An unloaded media element reports NaN, and `NaN:NaN` on screen looks like a crash.
+    // An unloaded media element reports NaN.
     expect(formatPlaybackTime(Number.NaN)).toBe("00:00");
     expect(formatPlaybackTime(Number.POSITIVE_INFINITY)).toBe("00:00");
     expect(formatPlaybackTime(-1)).toBe("00:00");

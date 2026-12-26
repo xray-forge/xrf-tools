@@ -10,9 +10,6 @@ interface IDeferred<T> {
 
 function noop(): void {}
 
-/**
- * @returns A promise settled from outside, for a read that lands when the test says.
- */
 function deferred<T>(): IDeferred<T> {
   let resolve: (value: T) => void = noop;
   const promise: Promise<T> = new Promise<T>((settle) => {

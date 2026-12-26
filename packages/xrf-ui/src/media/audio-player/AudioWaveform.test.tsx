@@ -6,12 +6,10 @@ import { renderWithTheme } from "#/testing/render";
 
 import { AudioWaveform } from "./AudioWaveform";
 
-/** Stands in for the callbacks and observers a case does not watch. */
 function noop(): void {}
 
 const ORIGINAL_RESIZE_OBSERVER = global.ResizeObserver;
 
-/** A sound's peak table, each stretch at `value`. */
 function peaks(value: number): Float32Array {
   return new Float32Array([value, value, value, value]);
 }

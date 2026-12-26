@@ -12,13 +12,6 @@ import {
   vectorColumn,
 } from "./columns";
 
-/**
- * Reads a value through a column's value getter.
- *
- * @param column - Column whose value getter to invoke.
- * @param value - Cell value passed as the getter's first argument.
- * @returns Value returned by the getter, if present.
- */
 function readCell(column: GridColDef, value: unknown): unknown {
   return column.valueGetter?.(value as never, {} as never, column, {} as never);
 }
@@ -47,7 +40,6 @@ describe("table columns", () => {
   it("renders a vector as its components rather than as JSON", () => {
     const column: GridColDef = vectorColumn("position", "Position");
 
-    // Was `{"x":12.5,"y":1.25,"z":-30}` in every cell, spending the width on punctuation.
     expect(readCell(column, { x: 12.5, y: 1.25, z: -30 })).toBe("12.50, 1.25, -30.00");
   });
 

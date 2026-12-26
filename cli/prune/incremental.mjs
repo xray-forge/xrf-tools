@@ -2,9 +2,10 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 /**
- * Matches rustc's incremental directories, `incremental/<crate>-<hash>/`, to the units they belong to. Their hash is
- * rustc's own and Cargo records it nowhere, but rustc closes a directory's session while the unit's build runs, so the
- * unit is the one of that crate being built then.
+ * Matches rustc's incremental directories, `incremental/<crate>-<hash>/`, to the units they belong to.
+ *
+ * The hash is rustc's own, and Cargo does not record it. Rustc closes a directory's session while the unit builds, so
+ * the directory belongs to the unit of that crate being built then.
  */
 
 /**
@@ -18,12 +19,14 @@ import * as path from "node:path";
  * @property {number} writtenAt - when its last session was closed, in milliseconds
  */
 
-/** How far a file's time may lie outside the build that wrote it, in milliseconds. */
+/**
+ * Tolerance for a file's time outside the build that wrote it, in milliseconds.
+ */
 const TIME_TOLERANCE = 50;
 
 /**
  * @param {string} profileDirectory - a profile's directory, such as `target/debug`
- * @returns {Array<IIncrementalDirectory>} its incremental directories, none where the profile builds without them
+ * @returns {Array<IIncrementalDirectory>} its incremental directories, empty when the profile builds without them
  */
 export function readIncrementalDirectories(profileDirectory) {
   const incremental = path.join(profileDirectory, "incremental");
@@ -45,11 +48,13 @@ export function readIncrementalDirectories(profileDirectory) {
 }
 
 /**
+ * Finds the incremental directories that belong to stale units alone, and old ones that no unit claims.
+ *
  * @param {ReadonlyArray<IIncrementalDirectory>} directories - a profile's incremental directories
- * @param {ReadonlyArray<IUnit>} units - its units
- * @param {ReadonlySet<IUnit>} stale - the stale ones among them
- * @param {number} usedSince - when a directory no unit claims must have been written last to stay, in milliseconds
- * @returns {Array<IIncrementalDirectory>} the directories of stale units alone
+ * @param {ReadonlyArray<IUnit>} units - the profile's units
+ * @param {ReadonlySet<IUnit>} stale - the stale units among them
+ * @param {number} usedSince - earliest write time that keeps a directory no unit claims, in milliseconds
+ * @returns {Array<IIncrementalDirectory>} the stale directories
  */
 export function findStaleIncrementalDirectories(directories, units, stale, usedSince) {
   const byCrate = Map.groupBy(units, (unit) => unit.crate);

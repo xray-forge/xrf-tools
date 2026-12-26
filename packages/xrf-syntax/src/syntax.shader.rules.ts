@@ -12,11 +12,11 @@ const SHADER_TYPES: string =
   "PointStream|LineStream|TriangleStream";
 
 /**
- * HLSL, as used by `.ps`, `.vs`, `.hs`, `.ds` and the `.h` headers they include.
+ * Rules of HLSL, for `.ps`, `.vs`, `.hs` and `.ds` shaders and the `.h` headers they include.
  */
 export const SHADER_RULES: Array<ISyntaxRule> = [
   { token: ESyntaxToken.COMMENT, pattern: "/\\*[\\s\\S]*?\\*/|//[^\\n]*" },
-  // The space is real: these files are full of `# ifndef` and `#  define`.
+  // Game shaders write directives with spaces, as in `# ifndef` and `#  define`.
   { token: ESyntaxToken.DIRECTIVE, pattern: "^[ \\t]*#[ \\t]*[A-Za-z_]+" },
   { token: ESyntaxToken.STRING, pattern: '"[^"\\n]*"' },
   {

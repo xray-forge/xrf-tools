@@ -8,7 +8,7 @@ import { Typography } from "#/typography";
 export interface IEditorSearchResultRow {
   id: string;
   label: string;
-  /** Shown muted beneath the label, for the directory a match came from. */
+  /** Muted text beneath the label, such as the directory of a match. */
   description?: string;
   icon?: ReactNode;
 }
@@ -17,18 +17,18 @@ export interface IEditorSearchResultsProps<T extends IEditorSearchResultRow> {
   ariaLabel: string;
   emptyLabel: string;
   rows: Array<T>;
-  /** Matches found, which exceeds `rows.length` once the limit applies. */
+  /** Number of matches, more than `rows.length` once the limit applies. */
   total: number;
   activeIndex: number;
   isStale?: boolean;
-  /** Set while a read or write is in flight, so a second selection cannot outrun the first. */
+  /** Whether rows cannot be chosen, as while a read or write is running. */
   isDisabled?: boolean;
   onHoverIndex: (index: number) => void;
   onSelect: (row: T) => void;
 }
 
 /**
- * Flat result list for filter-as-you-type panels.
+ * Flat result list of a filter-as-you-type panel.
  */
 export function EditorSearchResults<T extends IEditorSearchResultRow>({
   ariaLabel,
@@ -43,14 +43,13 @@ export function EditorSearchResults<T extends IEditorSearchResultRow>({
 }: IEditorSearchResultsProps<T>): ReactElement {
   const activeRef = useRef<HTMLDivElement>(null);
 
-  // Keyboard selection is useless if the row it lands on is below the fold.
+  // Keeps the row chosen by keyboard in view.
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: "nearest" });
   }, [activeIndex, rows]);
 
   if (!rows.length) {
-    // While stale the list belongs to an older query, so an empty one means "not filtered yet", not
-    // "nothing matches". Claiming the latter makes every first keystroke flash a false negative.
+    // A stale list belongs to an older query, so an empty one does not mean that nothing matches yet.
     return isStale ? (
       <div className={"h-0.5 shrink-0"}>
         <LinearProgress className={"h-0.5"} />

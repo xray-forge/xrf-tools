@@ -10,7 +10,7 @@ describe("formatNumber", () => {
   });
 
   it("marks an absent value rather than showing a zero", () => {
-    // A non-finite rust float serialises to null, so this is the ipc contract rather than a defensive check.
+    // A Rust float that is not finite serialises to null.
     expect(formatNumber(null, 3)).toBe(ABSENT_VALUE);
   });
 
@@ -32,7 +32,7 @@ describe("formatNumber", () => {
   });
 
   it("accepts an empty placeholder, for a surface that wants the value simply gone", () => {
-    // Distinct from the default: a table cell may prefer blank to a dash, and `""` must not fall back to it.
+    // An empty fallback must not turn into the default one.
     expect(formatNumber(null, 2, "")).toBe("");
   });
 

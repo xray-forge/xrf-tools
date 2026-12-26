@@ -5,7 +5,9 @@ import { BaseComponentProps } from "#/element-types";
 import { cn } from "#/theme";
 import { Typography } from "#/typography";
 
-/** Attributes that associate a control or group with its row's label and visible messages. */
+/**
+ * Attributes that link a control or group to its row's label and messages.
+ */
 export interface IFormRowControlProps {
   "aria-describedby": Optional<string>;
   "aria-invalid": boolean;
@@ -19,26 +21,25 @@ interface IFormRowProps extends BaseComponentProps {
   isRequired?: boolean;
   error?: Nullable<string>;
   /**
-   * What the value currently amounts to, said under the control.
+   * Neutral fact about the current value, shown under the control, such as that a directory is a game installation.
    *
-   * Neutral rather than wrong, which is why it is not an `error`: a row reporting that a directory is a game
-   * installation is answering the person, not correcting them. An error wins the line when both are present.
+   * An error replaces it when both are present.
    */
   fact?: Nullable<string>;
-  /** Overrides the generated ID for a rendered control, or identifies a manually composed control. */
+  /** Id that replaces the generated one, or names a control composed by hand. */
   controlId?: string;
   /**
-   * Puts the control beside the label instead of under it.
+   * Whether the control sits beside the label instead of under it.
    */
   isInline?: boolean;
-  /** Labels a group through ARIA instead of pointing a native label at one input. */
+  /** Whether the row labels a group through ARIA instead of one input through a native label. */
   isGroup?: boolean;
-  /** Supplies accessibility attributes to a control or group, or renders ordinary content. */
+  /** Content, or a function that receives the accessibility attributes for the control. */
   children: ReactNode | ((props: IFormRowControlProps) => ReactNode);
 }
 
 /**
- * One labelled row of a form.
+ * Labelled form row with an optional description and a message.
  */
 export function FormRow({
   "data-testid": dataTestId = "form-row",

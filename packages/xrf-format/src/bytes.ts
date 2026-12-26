@@ -3,10 +3,10 @@ import { BYTES_PER_KILOBYTE } from "#/byte-size";
 const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
 
 /**
- * Formats a byte count with an adaptive binary unit.
+ * Formats a byte count in the largest binary unit it fills.
  *
  * @param bytes - Byte count to format. Negative values are treated as zero.
- * @returns The byte count formatted with an adaptive binary unit.
+ * @returns The byte count with its unit, such as `20 MB`.
  */
 export function formatBytes(bytes: number): string {
   const safeBytes: number = Math.max(0, bytes);
@@ -15,7 +15,7 @@ export function formatBytes(bytes: number): string {
 }
 
 /**
- * Formats a byte count as {@link formatBytes} does, its unit written against the number, as a status bar reads it.
+ * Formats a byte count as {@link formatBytes} does, without the space before the unit.
  *
  * @param bytes - Byte count to format. Negative values are treated as zero.
  * @returns The byte count, such as `20MB`.
@@ -25,14 +25,11 @@ export function formatBytesCompact(bytes: number): string {
 }
 
 /**
- * Formats two byte counts that are meant to be compared, both in the larger value's unit.
- *
- * A pack summary reads `1.17 GB source, 0.78 GB written`: with each size picking its own unit the ratio
- * between them stops being visible at a glance.
+ * Formats two byte counts in the larger one's unit, so they compare at a glance: `1.17 GB source, 0.78 GB written`.
  *
  * @param first - First byte count of the pair. Negative values are treated as zero.
  * @param second - Second byte count of the pair. Negative values are treated as zero.
- * @returns Both counts formatted in the unit of the larger one.
+ * @returns Both counts, in the order given.
  */
 export function formatBytesPair(first: number, second: number): [string, string] {
   const safeFirst: number = Math.max(0, first);
@@ -42,7 +39,9 @@ export function formatBytesPair(first: number, second: number): [string, string]
   return [formatBytesAs(safeFirst, unitIndex), formatBytesAs(safeSecond, unitIndex)];
 }
 
-/** Index into {@link BYTE_UNITS} of the largest binary unit a byte count fills. */
+/**
+ * Returns the index into {@link BYTE_UNITS} of the largest binary unit a byte count fills.
+ */
 function byteUnitIndex(bytes: number): number {
   if (bytes < BYTES_PER_KILOBYTE) {
     return 0;

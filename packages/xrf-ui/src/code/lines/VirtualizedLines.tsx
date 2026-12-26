@@ -11,65 +11,56 @@ import { ICodeLine, ICodeLineRange, ICodeLineSource } from "./code-line";
 import { VirtualizedLinesRow } from "./VirtualizedLinesRow";
 
 /**
- * Where a reveal leaves the line it was handed.
+ * Position of a revealed line in the viewport.
  *
- * A step of the selection moves the listing as little as it can, because the line beside the one just left has to
- * stay where the eye already is. An address into the document is the opposite: a section is read downwards from its
- * header, and one revealed against the bottom edge shows its name with none of its body.
+ * `NEAREST` scrolls as little as possible, for a step of the selection. `START` puts the line at the top, so a section
+ * is shown with its body.
  */
 enum ECodeLineReveal {
   NEAREST,
   START,
 }
 
-/** The last window handed to `onVisibleRangeChange`, and the document it was a window into. */
+/**
+ * Last window passed to `onVisibleRangeChange`, with the identity of its document.
+ */
 interface IReportedWindow {
   layout: object;
   range: ICodeLineRange;
 }
 
 /**
- * What every row entry the virtualizer holds points at.
+ * Model shared by every virtualizer row.
  *
- * The virtualizer wants an entry per row, and it hands the entry's `id` back to `renderRow` - which is all this
- * listing needs, since the line itself comes from the source. One shared model for every row rather than a line each:
- * the entries exist to be counted and identified, not read, and there are as many of them as the document has lines.
+ * The virtualizer needs an entry per row but `renderRow` uses only its `id`, since the line itself comes from the
+ * source.
  */
 const ROW_MODEL: Readonly<Record<string, never>> = Object.freeze({});
 
 export interface IVirtualizedLinesProps extends BaseComponentProps {
   /**
-   * The document to draw.
-   *
-   * A source rather than an array so a document of hundreds of thousands of lines is never held as one - see
-   * {@link ICodeLineSource}. Hand over a new source to redraw what is on screen after its content changed.
+   * Document to draw; pass a new source to redraw after its content changed.
    */
   source: ICodeLineSource;
   ariaLabel: string;
-  /**
-   * Line drawn as selected, by the number it displays.
-   */
+  /** Displayed number of the selected line. */
   selectedLine?: Nullable<number>;
-  /**
-   * Line to bring into view without selecting it, placed at the top of the listing.
-   */
+  /** Displayed number of a line to scroll to the top without selecting it. */
   scrollToLine?: Nullable<number>;
-  /** A line was chosen, by click or by arrow key. */
+  /** Called when a click or a key chooses a line. */
   onSelectLine?: (line: ICodeLine) => void;
   /**
-   * The stretch of lines on screen changed, reported by the numbers they display.
+   * Called with the rendered lines, scroll buffer included, by their displayed numbers.
    *
-   * Fired for the window as it is rendered, buffer included, and only when that window moves - a listing whose
-   * content is fetched as it scrolls would otherwise ask for the same page on every scroll frame.
+   * Called only when that range or the document changes, not on every scroll frame.
    */
   onVisibleRangeChange?: (range: ICodeLineRange) => void;
 }
 
 /**
- * Source lines with a gutter, rendering only the window on screen.
+ * List of source lines with a gutter, rendering only the window on screen.
  *
- * The listing owns no text. It is addressed by the number a line displays rather than by its position,
- * because that number is what a finding, a section index or a cross-file jump names.
+ * Lines are addressed by the number they display, not by their position.
  */
 export function VirtualizedLines({
   "data-testid": dataTestId = "virtualized-lines",
@@ -89,19 +80,15 @@ export function VirtualizedLines({
   const listLayoutRef = useRef<Nullable<LayoutList>>(null);
 
   if (!listLayoutRef.current) {
-    // The virtualizer's own layout strategy, named apart from `source.layout` - which is the document being drawn.
-    // The constructor takes these refs, but `LayoutList.use` reads the ones it is handed in `layoutParams` instead, so
-    // nothing ever writes to them. The scroller node is captured below rather than here.
+    // Layout strategy of the virtualizer, unrelated to `source.layout`. `LayoutList.use` reads the refs in
+    // `layoutParams`, so nothing writes to these; the scroller node is captured below.
     listLayoutRef.current = new LayoutList({ container: { current: null }, scroller: { current: null } });
   }
 
   const count: number = source.count;
 
-  // Rows are identified by position rather than by the number they show: a resolved document is
-  // assembled out of sections, and nothing stops two of its lines from carrying the same number.
-  // Kept for as long as the document is that tall, because content arriving changes what the lines
-  // say and not how many there are - and rebuilding an entry per line is the cost this listing exists
-  // to avoid.
+  // Rows are identified by position, because two lines of a resolved document may show the same number. The entries
+  // depend on the line count alone, so arriving content does not rebuild them.
   const virtualizerRows = useMemo(
     () => Array.from({ length: count }, (_, index: number) => ({ id: index, model: ROW_MODEL })),
     [count]
@@ -112,10 +99,7 @@ export function VirtualizedLines({
   const rowIdOf = useCallback((index: number) => `${listId}-line-${index}`, [listId]);
 
   /**
-   * Width of the gutter column, from the widest number it has to hold.
-   *
-   * Asked of the source rather than searched for, since a listing is not obliged to number its lines in
-   * order and a source large enough to matter knows its own widest without walking anything.
+   * Width of the gutter column in pixels, from the widest number the source reports.
    */
   const gutterWidth: number = useMemo(() => {
     const digits: number = Math.max(CODE.minimumGutterDigits, String(source.widestNumber).length);
@@ -123,8 +107,7 @@ export function VirtualizedLines({
     return Math.ceil(digits * MONOSPACE_CHARACTER_WIDTH) + CODE.markIconSize + CODE.gutterGap + CODE.gutterPaddingX * 2;
   }, [source]);
 
-  // A selection naming a line this document does not have simply draws nothing, and the first arrow
-  // key lands on the first line.
+  // A selection missing from this document draws nothing, and the first arrow key selects the first line.
   const selectedIndex: number = selectedLine === null ? -1 : source.indexOfLine(selectedLine);
 
   const select = useCallback((line: ICodeLine) => onSelectLine?.(line), [onSelectLine]);
@@ -137,8 +120,7 @@ export function VirtualizedLines({
     range,
     rowCount: count,
     renderRow: (params) => {
-      // The entry's own id, which is the position this listing gave it: `rowIndex` counts from the page
-      // the virtualizer was handed, and this listing hands it the whole document as one page.
+      // The entry's id is its position in the document, while `rowIndex` counts from the virtualizer's page.
       const index: number = params.id as number;
 
       return (
@@ -155,7 +137,7 @@ export function VirtualizedLines({
   });
 
   /**
-   * The rows the virtualizer decided to render, as it decided them.
+   * Range of rows the virtualizer renders.
    */
   const renderContext: RenderContext = virtualizer.store.use(Virtualization.selectors.renderContext);
 
@@ -166,7 +148,9 @@ export function VirtualizedLines({
   // Both the virtualizer's listeners and line reveals need the scroller node.
   const handleScrollerRef = useForkRef(scrollerRef, containerProps.ref);
 
-  /** Scrolls a line into view by arithmetic, since every line is exactly one `CODE.lineHeight` tall. */
+  /**
+   * Scrolls a line into view by its position, since every line is `CODE.lineHeight` tall.
+   */
   const revealLine = useCallback((index: number, reveal: ECodeLineReveal): void => {
     const scroller: Nullable<HTMLElement> = scrollerRef.current;
 
@@ -176,8 +160,7 @@ export function VirtualizedLines({
 
     const top: number = index * CODE.lineHeight;
 
-    // Asked for unconditionally rather than only when the line is off screen: a section revealed is a section about
-    // to be read, and the scroller clamps this itself for the last screenful of the document.
+    // Scrolls even when the line is already visible; the scroller clamps the last screenful itself.
     if (reveal === ECodeLineReveal.START) {
       scroller.scrollTop = top;
 
@@ -236,7 +219,7 @@ export function VirtualizedLines({
     [count, moveTo, selectedIndex]
   );
 
-  // A different document starts at its beginning
+  // A different document starts at its beginning.
   useEffect(() => {
     if (scrollerRef.current) {
       scrollerRef.current.scrollTop = 0;
@@ -256,8 +239,7 @@ export function VirtualizedLines({
       return;
     }
 
-    // The interval is clamped the way the rows themselves are: the virtualizer's last position is exclusive and may
-    // sit past the end of a document that just got shorter.
+    // The virtualizer's last position is exclusive and may lie past the end of a document that just got shorter.
     const first: number = Math.max(renderContext.firstRowIndex, 0);
     const last: number = Math.min(renderContext.lastRowIndex, count) - 1;
 
@@ -271,9 +253,8 @@ export function VirtualizedLines({
     };
     const reported: Nullable<IReportedWindow> = reportedWindowRef.current;
 
-    // A scroll that lands on the same window has nothing new to say, and a page of content arriving is not a scroll.
-    // The document has to be part of the comparison and its line numbers cannot stand in for it: a resolved document
-    // is numbered from one, so the first screen of every one of them is the same forty numbers over different content.
+    // The layout is compared too, because every resolved document is numbered from one and shows the same numbers over
+    // different content.
     if (
       reported &&
       reported.layout === source.layout &&
@@ -291,8 +272,7 @@ export function VirtualizedLines({
     <div
       {...containerProps}
       ref={handleScrollerRef}
-      // `LayoutList` pins `overflowX` to hidden for a listing with no columns declared, which is right
-      // for a tree of ellipsized labels and wrong here: a config line is read to its end or not at all.
+      // `LayoutList` hides horizontal overflow when no columns are declared, but a long line must scroll.
       style={{ ...containerProps.style, overflowX: "auto" }}
       aria-activedescendant={selectedIndex === -1 ? undefined : rowIdOf(selectedIndex)}
       aria-label={ariaLabel}

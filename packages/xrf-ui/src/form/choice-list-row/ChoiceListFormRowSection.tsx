@@ -4,13 +4,13 @@ import { ReactElement, ReactNode, useId } from "react";
 import { ListSubheader } from "#/list";
 
 interface IChoiceListFormRowSectionProps {
-  /** The heading over the options, which none leaves bare. */
+  /** Heading over the options; undefined draws none. */
   label: Optional<string>;
   children: ReactNode;
 }
 
 /**
- * A run of a choice list's options as one group under its heading, or the options alone where they have none.
+ * Run of a choice list's options, grouped under its heading if it has one.
  */
 export function ChoiceListFormRowSection({ label, children }: IChoiceListFormRowSectionProps): ReactElement {
   const headingId: string = useId();
@@ -20,7 +20,8 @@ export function ChoiceListFormRowSection({ label, children }: IChoiceListFormRow
   }
 
   return (
-    // A rule above every group but the first, apart from the heading's own so it scrolls away while the heading sticks.
+    // The divider above every group but the first is separate from the heading, so it scrolls away while the heading
+    // sticks.
     <li role={"presentation"} className={"border-divider [&:not(:first-child)]:border-t"}>
       <ul role={"group"} aria-labelledby={headingId} className={"p-0"}>
         <ListSubheader

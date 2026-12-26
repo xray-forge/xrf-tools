@@ -58,13 +58,11 @@ describe("EditorViewToggle", () => {
       return paint;
     }
 
-    // Off used to be a 0.45 fade over a 0.38 one, which is the whole of what separated a view option somebody
-    // had turned off from one this model could not offer at all.
+    // A toggle that is off must not look like an unavailable one.
     expect(paintOf(false, false)).not.toBe(paintOf(false, true));
     expect(paintOf(true, false)).not.toBe(paintOf(false, false));
 
-    // Alpha, bump and skeleton each default on while being unavailable whenever the model carries neither, so a
-    // disabled toggle that is nominally on is the ordinary case rather than the corner one.
+    // Alpha, bump and skeleton are on by default, also for a model without them, so a disabled toggle is often on.
     expect(paintOf(true, true)).toBe(paintOf(false, true));
   });
 

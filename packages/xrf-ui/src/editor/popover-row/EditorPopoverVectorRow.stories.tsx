@@ -33,20 +33,28 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Each component typed as it is held, unclamped. */
+/**
+ * Vector whose components are typed without clamping.
+ */
 export const Vector: TStory = {};
 
-/** A colour brighter than one: its swatch clamps, its intensity scales it, and the swatch opens a picker. */
+/**
+ * Colour brighter than one: the swatch clamps it, the intensity scales it, and the swatch opens a picker.
+ */
 export const Color: TStory = {
   args: { label: "Sun colour", description: "sun_color", value: [2.4, 1.9, 1.2], isColor: true },
 };
 
-/** A value that has left its default, with the way back by its label. */
+/**
+ * Value that differs from its default, with a reset button by the label.
+ */
 export const Resettable: TStory = {
   args: { label: "Colour", value: [1, 0.7, 0.4], isColor: true, onReset: fn(), resetLabel: "Reset to default" },
 };
 
-/** A colour with a fourth component, kept as it is when the picker or the intensity moves the rest. */
+/**
+ * Colour with a fourth component, which the picker and the intensity leave unchanged.
+ */
 export const ColorWithAlpha: TStory = {
   args: { label: "Fog colour", description: "fog_color", value: [0.42, 0.45, 0.5, 1], isColor: true },
 };

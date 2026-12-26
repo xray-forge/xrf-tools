@@ -3,37 +3,39 @@ import { Nullable } from "@xrf/types";
 import { ILogSink } from "#/logger.types";
 
 /**
- * What every logger of the page reads at each line: whether loggers write at all, and the sink their lines also go to.
- * One instance, {@link LOGGER_CONFIG}, owns both, so the application installs its sink and a test setup silences
- * logging through it rather than by assigning to `Logger`.
+ * Settings every logger reads at each line: whether logging is on, and the sink that also receives the lines.
  */
 export class LoggerConfig {
   private currentSink: Nullable<ILogSink> = null;
   private isOn: boolean = true;
 
-  /** Where every logger's lines also go; none until the application installs one. */
+  /**
+   * Returns the sink that also receives every line, or null when none is installed.
+   */
   public get sink(): Nullable<ILogSink> {
     return this.currentSink;
   }
 
-  /** Whether loggers write anything, to the console or the sink. */
+  /**
+   * Returns whether loggers write anything, to the console or the sink.
+   */
   public get isEnabled(): boolean {
     return this.isOn;
   }
 
   /**
-   * Sends every logger's lines to `sink` too, in place of any sink installed before.
+   * Installs the sink that also receives every line, replacing any earlier one.
    *
-   * @param sink - Where lines also go.
+   * @param sink - Sink to install.
    */
   public install(sink: ILogSink): void {
     this.currentSink = sink;
   }
 
   /**
-   * Stops sending lines to `sink`, leaving a sink installed since in place.
+   * Removes a sink, unless another one has replaced it.
    *
-   * @param sink - The sink its owner installed.
+   * @param sink - Sink its owner installed.
    */
   public release(sink: ILogSink): void {
     if (this.currentSink === sink) {
@@ -42,7 +44,7 @@ export class LoggerConfig {
   }
 
   /**
-   * Switches every logger, those already made included, on or off from the next line.
+   * Switches every logger, existing ones included, on or off from the next line.
    *
    * @param isEnabled - Whether loggers write anything.
    */
@@ -50,12 +52,16 @@ export class LoggerConfig {
     this.isOn = isEnabled;
   }
 
-  /** Returns to how the page starts: logging on, no sink. */
+  /**
+   * Restores the initial state: logging on, no sink.
+   */
   public reset(): void {
     this.currentSink = null;
     this.isOn = true;
   }
 }
 
-/** The page's logger configuration. */
+/**
+ * Logger settings shared by the whole page.
+ */
 export const LOGGER_CONFIG: LoggerConfig = new LoggerConfig();

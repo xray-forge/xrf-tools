@@ -36,7 +36,9 @@ export const Text: TStory = {
   args: { variant: "text", icon: undefined },
 };
 
-/** The tooltip still answers while disabled, saying why. */
+/**
+ * Disabled action whose tooltip still gives the reason.
+ */
 export const Disabled: TStory = {
   args: { isDisabled: true, description: "Select an archive to unpack" },
 };

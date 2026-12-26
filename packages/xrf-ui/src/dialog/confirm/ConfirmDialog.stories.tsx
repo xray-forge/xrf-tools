@@ -50,7 +50,9 @@ type TStory = StoryObj<typeof meta>;
 
 export const Default: TStory = {};
 
-/** Overwrites or deletes: the confirming button takes the error colour, and cancel keeps the focus. */
+/**
+ * Overwriting or deleting command: the confirming button is red and cancel keeps the focus.
+ */
 export const Destructive: TStory = {
   args: {
     title: "Overwrite output",

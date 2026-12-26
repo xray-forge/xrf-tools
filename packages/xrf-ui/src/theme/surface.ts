@@ -2,10 +2,14 @@ import { parseHexColor, toRawColor } from "@xrf/math";
 
 import { ACCENT, ColorScheme, GRADIENT, HEADER_HIGHLIGHT, INSET_TONE, STATE, toSharePercent } from "./tokens";
 
-/** A gradient's colour stop: sRGB channels and alpha, each from 0 to 1. */
+/**
+ * Colour stop of a gradient: sRGB channels and alpha, each from 0 to 1.
+ */
 export type TGradientStop = [number, number, number, number];
 
-/** The gradient as numbers, for a painter that is not CSS: its angle in degrees and its two stops. */
+/**
+ * Gradient as numbers, for a painter other than CSS: an angle in degrees and two stops.
+ */
 export interface IGradientStops {
   angle: number;
   first: TGradientStop;
@@ -13,8 +17,7 @@ export interface IGradientStops {
 }
 
 /**
- * @param scheme - The colour scheme shown.
- * @returns The same gradient `getGradientImage` paints, as its angle and stops.
+ * Returns the gradient of `getGradientImage` as an angle and stops.
  */
 export function getGradientStops(scheme: ColorScheme): IGradientStops {
   return {
@@ -24,11 +27,16 @@ export function getGradientStops(scheme: ColorScheme): IGradientStops {
   };
 }
 
+/**
+ * Creates a colour stop from a hex colour and its alpha.
+ */
 function toGradientStop(hex: string, share: number): TGradientStop {
   return [...toRawColor(parseHexColor(hex)), share];
 }
 
-/** Diagonal accent gradient over the frame and the reading plane. */
+/**
+ * Returns the diagonal accent gradient of the frame and the reading plane as a CSS image.
+ */
 export function getGradientImage(scheme: ColorScheme): string {
   return (
     `linear-gradient(${GRADIENT.angle}deg, ` +
@@ -38,18 +46,20 @@ export function getGradientImage(scheme: ColorScheme): string {
   );
 }
 
-/** An inset's own fill, published per scheme by `variables.ts`. It is an inset on a level, not a level of its own. */
+/**
+ * Fill of an inset on any level, published per scheme by `variables.ts`.
+ */
 export const INSET_FILL: string = "var(--xrf-inset)";
 
 /**
- * An inset holding input or a nested listing, as a translucent scrim so it composites over whichever level hosts it.
+ * Returns the translucent fill of an inset that holds input or a nested listing.
  */
 export function getInsetFill(scheme: ColorScheme): string {
   return `color-mix(in srgb, ${INSET_TONE} ${toSharePercent(STATE.inset[scheme])}, transparent)`;
 }
 
 /**
- * The highlight over the band a surface names itself in: the file header over the body, and a panel's title row.
+ * Returns the highlight of a header band as a CSS image: a file header or a panel's title row.
  */
 export function getHeaderHighlightImage(scheme: ColorScheme): string {
   return (

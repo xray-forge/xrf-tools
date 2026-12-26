@@ -3,7 +3,7 @@ const path = require("node:path");
 const { createJestConfig } = require("@xrf/toolchain/jest");
 
 /**
- * The workspace base, compiling the kit's TSX under jsdom with the gaps jsdom leaves filled, and the kit's own setup.
+ * Workspace base for TSX under jsdom, with the jsdom polyfills and the kit's own setup.
  */
 module.exports = createJestConfig({
   rootDir: __dirname,

@@ -4,7 +4,7 @@ import { BaseComponentProps } from "#/element-types";
 import { cn } from "#/theme";
 
 /**
- * The one vertical rule of a toolbar, between control groups and between the application and the window.
+ * Vertical divider between a toolbar's control groups.
  */
 export function EditorToolbarSeparator({
   "data-testid": dataTestId = "editor-toolbar-separator",

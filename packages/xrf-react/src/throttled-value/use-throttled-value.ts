@@ -1,34 +1,39 @@
 import { Nullable } from "@xrf/types";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/** Milliseconds between a hand-dragged control's tellings: about every third frame, which reads as live. */
+/**
+ * Default milliseconds between two reports of a dragged value, about every third frame.
+ */
 export const DEFAULT_DRAFT_INTERVAL: number = 50;
 
-/** What a control shows as it is dragged, and how it reports the drag. */
+/**
+ * Value of a dragged control, and the callbacks that report the drag.
+ */
 export interface IThrottledValue<T> {
-  /** The value to show: the one being dragged to, or the owner's. */
+  /** Value to show: the dragged one, or the owner's. */
   value: T;
-  /** Whether a drag's value is shown over the owner's. */
+  /** Whether a dragged value is shown instead of the owner's. */
   isDrafted: boolean;
-  /** A value dragged to, which the owner is told at most once an interval, the latest last. */
+  /** Records a dragged value, reported to the owner at most once per interval. */
   change: (value: T) => void;
   /**
-   * The gesture ended: what it dragged to is told at once, or, for one discrete step (`isStep`) with a telling pending,
-   * when its interval is up.
+   * Ends the gesture and reports its last value at once. For a discrete step (`isStep`), a report already pending keeps
+   * its interval.
    */
   end: (isStep?: boolean) => void;
 }
 
 /**
- * A value that follows the hand at once but tells its owner at most once an interval, and always the last.
+ * Shows a dragged value at once, but reports it to the owner at most once per interval, always including the last.
  *
- * Only what this gesture dragged to is told, never what the owner holds or was last told. The owner holding anything
- * else drops the draft, which also ends a gesture the browser cancelled.
+ * A value the owner already holds, or was last sent, is not reported. When the owner's value becomes anything other
+ * than the last one sent, the drag is dropped, which also ends a gesture the browser cancelled.
  *
- * @param value - The owner's value.
- * @param isSame - Whether two values are one position of the control, a value told before against one held.
- * @param onChange - Told what the value became.
- * @param intervalMs - The least time between two tellings.
+ * @param value - Value the owner holds.
+ * @param isSame - Returns whether two values are one position of the control; the second is null when none was sent
+ *   yet.
+ * @param onChange - Called with the new value.
+ * @param intervalMs - Least time between two calls, in milliseconds.
  */
 export function useThrottledValue<T>(
   value: T,
@@ -105,7 +110,7 @@ export function useThrottledValue<T>(
     (isStep: boolean = false): void => {
       isEnding.current = true;
 
-      // A step waits for its interval like any change; letting go tells at once.
+      // A discrete step waits for its interval like any change; a release reports at once.
       if (timer.current === null || !isStep) {
         cancel();
         flush();
@@ -114,7 +119,7 @@ export function useThrottledValue<T>(
     [cancel, flush]
   );
 
-  // The owner holding something this hook did not send overrides whatever was being dragged.
+  // A value this hook did not send overrides the drag.
   useEffect(() => {
     if (!isSameRef.current(value, sent.current)) {
       cancel();
@@ -125,7 +130,7 @@ export function useThrottledValue<T>(
     }
   }, [value, cancel]);
 
-  // A control taken down mid-drag still tells what it was dragged to.
+  // A control unmounted mid-drag still reports its last value.
   useEffect(
     () => () => {
       if (timer.current !== null) {

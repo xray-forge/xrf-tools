@@ -3,13 +3,15 @@ import { ReactElement, ReactNode } from "react";
 import { ButtonBase } from "#/button";
 import { LAYOUT } from "#/theme";
 
-/** Windows tints only the close button, and keeps the same red in both schemes. */
+/**
+ * Hover colour of the close button, the same red in both schemes as on Windows.
+ */
 const CLOSE_HOVER: string = "#c42b1c";
 const CLOSE_ACTIVE: string = "#b7291b";
 
 interface IWindowControlButtonProps {
   label: string;
-  /** Marks the button that ends the session, which the system paints differently for that reason. */
+  /** Whether the button closes the window, which gives it the red hover colour. */
   isDanger?: boolean;
   children: ReactNode;
   onClick: () => void;
@@ -25,8 +27,7 @@ export function WindowControlButton({ label, isDanger, children, onClick }: IWin
         height: LAYOUT.windowControlHeight,
         flexShrink: 0,
         color: "text.primary",
-        // A caption button lights up the instant it is entered. Easing it makes the window feel slow
-        // before anything inside it has even been asked to do work.
+        // A caption button must light up at once, because easing makes the window feel slow.
         transition: "none",
         "&:hover": {
           backgroundColor: isDanger ? CLOSE_HOVER : "action.hover",
@@ -35,8 +36,7 @@ export function WindowControlButton({ label, isDanger, children, onClick }: IWin
         "&:active": {
           backgroundColor: isDanger ? CLOSE_ACTIVE : "action.selected",
         },
-        // These carry no border of their own, so hover colour is the only thing marking them - which
-        // leaves a keyboard user with nothing.
+        // The buttons have no border, so keyboard focus needs a visible style of its own.
         "&:focus-visible": {
           outline: 1,
           outlineStyle: "solid",

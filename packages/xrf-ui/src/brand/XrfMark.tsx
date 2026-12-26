@@ -3,10 +3,14 @@ import { ReactElement } from "react";
 import { BaseComponentProps } from "#/element-types";
 import { cn } from "#/theme";
 
-/** The build a mark's core names: a release, a continuous-integration artifact, or a developer machine's own. */
+/**
+ * Build shown by the mark's core: a release, a continuous-integration artifact or a local build.
+ */
 export type XrfMarkCore = "optimized" | "development" | "local";
 
-/** Core colour per build, matching the application icons in `bin/xrf-editor/icons`. */
+/**
+ * Core colour of each build, matching the application icons in `bin/xrf-editor/icons`.
+ */
 const CORE_COLORS: Readonly<Record<XrfMarkCore, string>> = {
   optimized: "#FFA200",
   development: "#8B9AFF",
@@ -14,11 +18,11 @@ const CORE_COLORS: Readonly<Record<XrfMarkCore, string>> = {
 };
 
 interface IXrfMarkProps extends BaseComponentProps {
-  /** The build the core is coloured for; the ink and geometry never change. */
+  /** Build that colours the core; the ink and geometry never change. */
   core: XrfMarkCore;
-  /** Rendered edge in pixels. The drawing is tuned for small sizes, the caption's 16 first. */
+  /** Edge in pixels; the drawing is tuned for small sizes, first for the caption's 16. */
   size?: number;
-  /** Names the mark for assistive technology. Omit where a label already sits beside it. */
+  /** Name for assistive technology; omit it when a label already sits beside the mark. */
   title?: string;
 }
 

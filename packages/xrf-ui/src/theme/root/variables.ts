@@ -20,15 +20,17 @@ import {
 } from "#/theme";
 import { Theme } from "#/theme/styles";
 
-/** A measurement declared as a number of pixels, which is how `tokens.ts` states every length. */
+/**
+ * Formats a length from `tokens.ts` in pixels.
+ */
 function px(value: number): string {
   return `${value}px`;
 }
 
 /**
- * The values CSS can read, projected from the modules that own them.
+ * Returns the CSS variables that do not depend on the colour scheme.
  *
- * @param theme - Resolved application theme, for the values MUI owns rather than `tokens.ts`.
+ * @param theme - Application theme, which owns the spacing unit.
  * @returns Custom property names mapped to their CSS values.
  */
 export function getThemeVariables(theme: Theme) {
@@ -83,10 +85,10 @@ export function getThemeVariables(theme: Theme) {
 }
 
 /**
- * The values that differ per colour scheme, and so cannot be a single declaration like the rest.
+ * Returns the CSS variables that differ per colour scheme.
  *
- * @param scheme - Colour scheme the values are wanted for.
- * @returns Custom property names mapped to their CSS values in that scheme.
+ * @param scheme - Colour scheme of the values.
+ * @returns Custom property names mapped to their CSS values.
  */
 export function getSchemeVariables(scheme: ColorScheme) {
   return {

@@ -8,34 +8,37 @@ import { EditorPopoverNote } from "#/editor/popover-row";
 import { BaseComponentProps } from "#/element-types";
 
 export interface IEditorPopoverToggleProps extends BaseComponentProps {
-  /** Stable accessible name, independent of whether the toggle is on. */
+  /** Accessible name, the same whether the toggle is on or off. */
   label: string;
-  /** What the settings behind it are at now, said in the tooltip ahead of the right click hint while enabled. */
+  /** Current state of the settings, shown in the tooltip; while disabled, the reason. */
   description: string;
   icon: ReactNode;
   isOn: boolean;
-  /** Names the checkbox at the head of the popover, which is the toggle for a keyboard. */
+  /** Name of the checkbox in the popover, which flips the toggle from the keyboard. */
   toggleLabel: string;
-  /** The toggle cannot turn over: a click opens its settings, where `description` says why in their place. */
+  /**
+   * Whether the toggle cannot be flipped; a click then opens the popover, with `description` in place of the settings.
+   */
   isDisabled?: boolean;
-  /** Whether its settings take a wider popover, for rows of several named choices. */
+  /** Whether the popover takes the wider width, for rows of several named choices. */
   isWide?: boolean;
-  /** What the popover sets ahead of the toggle, whether the toggle is on or not. */
+  /** Popover content above the toggle, shown whether it is on or off. */
   header?: ReactNode;
-  /** Why the settings behind it do nothing now, said in their place; the toggle still turns over. */
+  /** Reason the settings have no effect now, shown in their place; the toggle still works. */
   lockedReason?: Nullable<string>;
   onToggle: () => void;
-  /** Sets what the toggle heads back, from a button at the end of its heading; none while nothing is to set back. */
+  /** Resets the settings, from a button in the toggle's heading; omit it while nothing differs from the default. */
   onReset?: () => void;
-  /** What the reset sets them back to, its tooltip. */
+  /** Tooltip of the reset button, naming the values it restores. */
   resetLabel?: string;
-  /** The settings the toggle turns on and off, under its heading; a further section of them heads its own. */
+  /** Settings under the toggle; a further section brings its own heading. */
   children: ReactNode;
 }
 
 /**
- * A view toggle with settings behind it: a click turns it over, a right click opens them; a click opens them too while
- * it cannot turn over.
+ * View toggle with settings behind it: a click flips it and a right click opens the settings.
+ *
+ * While disabled, a click opens the popover too.
  */
 export function EditorPopoverToggle({
   "data-testid": dataTestId = "editor-popover-toggle",
@@ -68,7 +71,7 @@ export function EditorPopoverToggle({
       description={isDisabled ? description : `${description}. Right-click for its settings`}
       icon={icon}
       isActive={isOn && !isDisabled}
-      // A click opens it while it cannot turn over, which its cue then says.
+      // A click on a disabled toggle opens the popover, so the corner mark says so.
       kind={isDisabled ? "popover" : "toggle"}
       onClick={isDisabled ? undefined : onClick}
     >

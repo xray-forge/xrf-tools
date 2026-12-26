@@ -9,12 +9,14 @@ import { CONTROL, STATE } from "#/theme";
 
 import { getControlStateSx } from "./control-state";
 
-/** The states drawn as a scrim over a level; the rest of `STATE` are MUI's own opacities. */
+/**
+ * States drawn as a translucent fill over a level; the rest of `STATE` are MUI's own opacities.
+ */
 type TStateLadderName = "hover" | "current" | "selected" | "inset";
 
 interface IStateLadderRung {
   name: TStateLadderName;
-  /** The utility the state paints through. */
+  /** Utility that paints the state. */
   className: string;
   note: string;
 }
@@ -122,7 +124,9 @@ export const Ladder: TStory = {
   ),
 };
 
-/** Hover and tab through the controls: hover and the focus ring are the same feedback in every state. */
+/**
+ * Controls to hover and tab through: hover and the focus ring look the same in every enabled state.
+ */
 export const ControlPaint: TStory = {
   render: () => (
     <FoundationSection

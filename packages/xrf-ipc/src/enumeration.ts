@@ -2,11 +2,12 @@ import { XrfApplicationError } from "@xrf/errors";
 import { Optional } from "@xrf/types";
 
 /**
- * The member of `enumeration` that `value` spells.
+ * Returns the member of a generated enum that has the given value.
  *
- * @param enumeration - A generated enum object, such as `ETextureCatalogMode`.
- * @param value - The spelling to narrow, as it crossed IPC.
- * @returns The member carrying that spelling.
+ * @param enumeration - Generated enum object, such as `ETextureCatalogMode`.
+ * @param value - Value received over IPC.
+ * @returns The matching member.
+ * @throws {XrfApplicationError} When no member has the value.
  */
 export function toEnumMember<T extends string>(enumeration: Record<string, T>, value: `${T}`): T {
   const member: Optional<T> = Object.values(enumeration).find((candidate) => candidate === value);

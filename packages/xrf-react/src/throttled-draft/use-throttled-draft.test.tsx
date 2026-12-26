@@ -81,7 +81,7 @@ describe("useThrottledDraft", () => {
     act(() => result.current.onChangeCommitted(RELEASE, 4));
     rerender({ value: 4 });
     rerender({ value: 0 });
-    // MUI reports the last value it changed to, which is no longer what the owner holds.
+    // MUI reports the last value it changed to, which the owner no longer holds.
     act(() => result.current.onChangeCommitted(RELEASE, 4));
 
     expect(onChange.mock.calls).toEqual([[4]]);
@@ -122,7 +122,7 @@ describe("useThrottledDraft", () => {
     expect(onChange.mock.calls).toEqual([[1]]);
   });
 
-  // The grass density slider shows a scale the settings store as a spacing, and 0.85 comes back 0.8500000000000001.
+  // A slider can show a mapping of the stored value, and 0.85 then comes back as 0.8500000000000001.
   it("keeps the gesture when the owner hands back an inexact round trip of what it was told", () => {
     function roundTrip(scale: number): number {
       return 0.6 / (0.6 / scale);
@@ -143,7 +143,7 @@ describe("useThrottledDraft", () => {
     expect(onChange.mock.calls).toEqual([[0.85], [0.9]]);
   });
 
-  // Nothing is within half of no step, so every value the owner took back used to read as an override of it.
+  // Without a step there is no tolerance, so the values must compare exactly.
   it("keeps the gesture of a slider without a step while the owner follows it exactly", () => {
     const onChange = jest.fn();
     const { result, rerender } = renderHook(({ value }) => useThrottledDraft(value, 0, onChange, 200), {

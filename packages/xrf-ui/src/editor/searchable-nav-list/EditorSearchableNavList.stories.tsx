@@ -43,7 +43,9 @@ function toRow(texture: IStoryTexture): IEditorSearchResultRow {
   };
 }
 
-/** A bare stand-in for the panel band the application draws the heading in. */
+/**
+ * Renders a plain heading in place of the application's panel header.
+ */
 function renderHeading(heading: IEditorSearchableNavListHeading): ReactElement {
   return (
     <div className={"flex flex-col gap-2 border-b border-divider px-3 py-2"}>
@@ -94,15 +96,21 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Type into the field to rank the textures; the arrow keys and Enter drive the results. */
+/**
+ * Textures ranked by the typed query; the arrow keys and Enter drive the results.
+ */
 export const Menu: TStory = {};
 
-/** Filtering and navigation stay while a read is in flight, but no result opens. */
+/**
+ * Filtering and navigation without opening a result, as while a read is running.
+ */
 export const ActivationDisabled: TStory = {
   args: { isActivationDisabled: true },
 };
 
-/** At most three results reach the list, the rest counted above it. */
+/**
+ * Three results at most, with the total counted above them.
+ */
 export const Limited: TStory = {
   args: { limit: 3 },
 };

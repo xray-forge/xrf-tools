@@ -18,7 +18,6 @@ function menu(label: string, sections: ReadonlyArray<ReadonlyArray<TMenubarEntry
   return { id: `test/${label.toLowerCase()}`, label, getSections: () => sections };
 }
 
-/** Mounts the bar on demand the way the caption does, with somewhere to hand the keyboard back to. */
 function Host({ menus, onCollapse }: { menus: ReadonlyArray<IMenubarMenu>; onCollapse?: () => void }): ReactElement {
   const [isExpanded, setExpanded] = useState(false);
 
@@ -73,7 +72,7 @@ describe("Menubar", () => {
     await userEvent.keyboard("{ArrowRight}");
     expect(getByRole("menu", { name: "Help" })).toBeInTheDocument();
     expect(getByRole("menuitem", { name: "About" })).toHaveFocus();
-    // Sections draw apart, and the divider between them is not a stop for the caret.
+    // The keyboard skips the divider between sections.
     expect(getByRole("separator")).toBeInTheDocument();
   });
 
@@ -110,7 +109,7 @@ describe("Menubar", () => {
     const { getByRole } = await renderExpanded([menu("File", [[item("Exit")]])], onCollapse);
     const viewport: HTMLElement = document.createElement("div");
 
-    // The viewport cancels its pointer presses, so the browser raises no mousedown for them.
+    // The viewport cancels its pointer presses, so the browser sends no mousedown for them.
     viewport.addEventListener("pointerdown", (event: Event) => event.preventDefault());
     document.body.appendChild(viewport);
 
@@ -143,7 +142,7 @@ describe("Menubar", () => {
     await userEvent.keyboard("{ArrowRight}");
     expect(getByRole("menuitem", { name: "Sprite" })).toHaveFocus();
 
-    // The tool publishing Sprite went away, and its button with it.
+    // The tool that published the Sprite menu closed, and its button went with it.
     rerender(<Host menus={[file]} />);
 
     expect(getByRole("menuitem", { name: "File" })).toHaveFocus();

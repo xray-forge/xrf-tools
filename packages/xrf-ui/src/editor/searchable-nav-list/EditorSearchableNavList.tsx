@@ -5,18 +5,20 @@ import { EditorNavList, IEditorNavListItem } from "#/editor/nav-list";
 import { EditorSearchResults, IEditorSearchResultRow } from "#/editor/search-results";
 import { BaseComponentProps } from "#/element-types";
 
-/** What a searchable nav list's heading draws: what it lists, and the field that filters it. */
+/**
+ * Content of the list's heading: a title and the filter field.
+ */
 export interface IEditorSearchableNavListHeading {
-  /** What the menu lists. */
+  /** Name of the listed items. */
   title: string;
-  /** Items listed before any filtering. */
+  /** Number of items before filtering. */
   count: number;
   query: string;
   placeholder: string;
-  /** Names the field for a screen reader, which the placeholder alone does not. */
+  /** Accessible name of the field. */
   ariaLabel: string;
   onClear: () => void;
-  /** Drives the result list from the field, set only while there are results to drive. */
+  /** Drives the result list from the field; absent while the query is empty. */
   onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
   onQueryChange: (query: string) => void;
 }
@@ -28,23 +30,24 @@ export interface IEditorSearchableNavListProps<T> extends BaseComponentProps, IU
   searchLabel: string;
   resultsLabel: string;
   placeholder?: string;
-  /** Blocks keyboard and pointer activation of search results while keeping filtering and navigation available. */
+  /** Whether results cannot be opened; filtering and navigation still work. */
   isActivationDisabled?: boolean;
-  /** Describes a result without discarding the item that activation opens. */
+  /** Creates the result row of an item. */
   toRow: (item: T) => IEditorSearchResultRow;
   onSelect: (item: T) => void;
-  /** Draws the heading band and its filter field, which the owner places in its own panel chrome. */
+  /** Renders the heading and its filter field in the owner's panel header. */
   renderHeading: (heading: IEditorSearchableNavListHeading) => ReactNode;
   /** Filters or controls beneath the heading. */
   header?: ReactNode;
-  /** Default list or content, displayed while the query is empty. */
+  /** Section list shown while the query is empty, as `children` are. */
   sections?: Array<IEditorNavListItem>;
   children?: ReactNode;
 }
 
 /**
- * A searchable nav list: its heading's field ranks the items, the arrow keys and Enter drive the results, and the
- * default content returns once the query is cleared.
+ * Navigation list with a filter field in its heading.
+ *
+ * A query replaces the default content with ranked results, driven by the arrow keys and Enter.
  */
 export function EditorSearchableNavList<T>({
   "data-testid": dataTestId,

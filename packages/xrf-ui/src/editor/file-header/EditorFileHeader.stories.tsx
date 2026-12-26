@@ -23,7 +23,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** The whole path as the engine names it, a caption beside it and the close action last. */
+/**
+ * Full engine path with a caption beside it and the close action last.
+ */
 export const Default: TStory = {};
 
 export const WithActions: TStory = {
@@ -39,7 +41,9 @@ export const WithActions: TStory = {
   },
 };
 
-/** A subject that is not a file: its own glyph and a close action named for it. */
+/**
+ * Subject that is not a file, with its own icon and close label.
+ */
 export const Level: TStory = {
   args: {
     name: "l01_escape",
@@ -50,7 +54,9 @@ export const Level: TStory = {
   },
 };
 
-/** A surface that opened one subject has nothing to return to, so no close action. */
+/**
+ * Surface that opened a single subject, so it has no close action.
+ */
 export const WithoutClose: TStory = {
   args: { onClose: undefined },
 };

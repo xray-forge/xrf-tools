@@ -8,7 +8,7 @@ interface ICenteredColumnProps extends BaseComponentProps {
 }
 
 /**
- * Full-size flex column that centers its children both axes.
+ * Full-size flex column that centres its children on both axes.
  */
 export function CenteredColumn({
   "data-testid": dataTestId,

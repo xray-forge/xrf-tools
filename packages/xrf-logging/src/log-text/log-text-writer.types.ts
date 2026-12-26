@@ -1,7 +1,9 @@
-/** Where a value inside a logged line sits while it is written. */
+/**
+ * Position of a value inside a logged line.
+ */
 export interface ILogValuePlace {
-  /** How many containers hold it. */
+  /** Number of containers around it. */
   depth: number;
-  /** The containers holding it, outermost first, which a reference back to is circular. */
+  /** Containers around it, outermost first; a reference back to one is circular. */
   ancestors: ReadonlyArray<object>;
 }

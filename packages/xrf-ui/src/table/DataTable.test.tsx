@@ -40,7 +40,6 @@ describe("DataTable", () => {
     const { getByText, queryByRole } = renderTable([]);
 
     expect(getByText("Nothing here.")).toBeInTheDocument();
-    // No grid and no filter when there is nothing to look through.
     expect(queryByRole("textbox")).not.toBeInTheDocument();
   });
 

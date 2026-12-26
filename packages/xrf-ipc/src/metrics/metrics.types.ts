@@ -1,28 +1,30 @@
 import { Nullable } from "@xrf/types";
 
+/** Counts of one command's calls. */
 export interface IIpcCommandMetrics {
-  /** Command as the panel names it, with the `plugin:` prefix stripped. */
+  /** Command name without the `plugin:` prefix. */
   command: string;
   /** Calls that resolved. */
   calls: number;
   /** Calls that rejected. */
   failures: number;
-  /** Milliseconds spent in resolved calls. Concurrent calls overlap, so this can exceed elapsed time. */
+  /** Milliseconds spent in resolved calls; concurrent calls overlap, so it can exceed the elapsed time. */
   duration: number;
   /** Milliseconds spent in rejected calls. */
   failureDuration: number;
-  /** The longest resolved call, in milliseconds. */
+  /** Longest resolved call, in milliseconds. */
   slowest: number;
-  /** Response bytes: exact for byte commands, and known for JSON ones only while profiling was on. */
+  /** Response bytes: always known for byte commands, for JSON ones only while profiling was on. */
   received: number;
   /** Request bytes, known only for calls made while profiling was on. */
   sent: number;
-  /** Resolved calls whose response size is known, which is the population `received` is true of. */
+  /** Resolved calls whose response size is known and counted in `received`. */
   weighed: number;
 }
 
+/** Copy of the recorder's counts, with totals over every command. */
 export interface IIpcMetricsSnapshot {
-  /** Milliseconds since the recorder started, which a reset restarts. */
+  /** Milliseconds since the window loaded or since the last reset. */
   elapsed: number;
   /** Resolved calls across every command. */
   calls: number;
@@ -38,37 +40,38 @@ export interface IIpcMetricsSnapshot {
   weighed: number;
   /** Calls started and not yet settled. */
   inFlight: number;
-  /** The most that were ever in flight at once, which is what lets `duration` exceed `elapsed`. */
+  /** Most calls in flight at once; above one, `duration` can exceed `elapsed`. */
   peakInFlight: number;
-  /** Whether payloads are being weighed right now. */
+  /** Whether payloads are weighed now. */
   isProfiling: boolean;
-  /** One entry per command called at least once, in no particular order. */
+  /** One entry per command with a settled call, in no particular order. */
   commands: Array<IIpcCommandMetrics>;
 }
 
 /**
- * What a call in flight reports itself to.
+ * Receiver of a call's start and outcome, implemented by the recorder.
  *
- * The measurement depends on this role rather than on the recorder, which keeps the two files free of a cycle and
- * says exactly what a call is allowed to do: enter the flight, and settle once.
+ * Measurements depend on it rather than on the recorder, which avoids an import cycle.
  */
 export interface IIpcCallSink {
-  /** Counts one more call in flight, and raises the peak when this is the most there have been. */
+  /**
+   * Counts a call as in flight and raises the peak when needed.
+   */
   enterFlight(): void;
   /**
-   * Records a call that answered.
+   * Records a resolved call.
    *
-   * @param command - Command name as the wire spells it.
-   * @param duration - How long it was in flight, in milliseconds.
+   * @param command - Command name as sent on the wire.
+   * @param duration - Time in flight, in milliseconds.
    * @param received - Response bytes, or null when the response was not weighed.
    * @param sent - Request bytes, or null when the request was not weighed.
    */
   recordAnswer(command: string, duration: number, received: Nullable<number>, sent: Nullable<number>): void;
   /**
-   * Records a call that rejected.
+   * Records a rejected call.
    *
-   * @param command - Command name as the wire spells it.
-   * @param duration - How long it was in flight, in milliseconds.
+   * @param command - Command name as sent on the wire.
+   * @param duration - Time in flight, in milliseconds.
    */
   recordFailure(command: string, duration: number): void;
 }

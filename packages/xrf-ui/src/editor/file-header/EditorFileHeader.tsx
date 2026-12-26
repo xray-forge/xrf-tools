@@ -8,23 +8,23 @@ import { cn } from "#/theme";
 import { Typography } from "#/typography";
 
 interface IEditorFileHeaderProps extends BaseComponentProps {
-  /** What is open, as the engine names it, which is the whole path rather than the last segment of it. */
+  /** Full engine path or name of the open subject. */
   name: string;
-  /** A short note the name does not carry - a size, a count - beside it. */
+  /** Short note beside the name, such as a size or a count. */
   caption?: ReactNode;
-  /** Marks what kind of thing is open, for a surface whose subject is not a file on disk. */
+  /** Icon of the subject's kind; a file by default. */
   icon?: ReactNode;
-  /** Actions belonging to what is open, drawn before the close action. */
+  /** Actions on the subject, drawn before the close action. */
   actions?: ReactNode;
-  /** Names the close action for a surface whose subject is not called a file. */
+  /** Name of the close action, for a subject that is not a file. */
   closeLabel?: string;
   closeDescription?: string;
-  /** Clears the selection. Absent for a surface that opened one subject and has nothing to return to. */
+  /** Clears the selection; omit it when there is nothing to return to. */
   onClose?: () => void;
 }
 
 /**
- * What is open, above the view showing it, with the way to close it again.
+ * Header naming the open subject above its view, with its actions and a close button.
  */
 export function EditorFileHeader({
   "data-testid": dataTestId = "editor-file-header",

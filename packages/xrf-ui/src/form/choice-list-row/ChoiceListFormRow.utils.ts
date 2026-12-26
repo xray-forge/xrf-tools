@@ -2,15 +2,19 @@ import { Optional } from "@xrf/types";
 
 import { IChoiceListFormRowOption } from "./choice-list-form-row-option";
 
-/** A run of neighbouring options under one heading, or under none. */
+/**
+ * Run of neighbouring options that share a heading or have none.
+ */
 export interface IChoiceListFormRowSection<T extends string> {
   label: Optional<string>;
   options: Array<IChoiceListFormRowOption<T>>;
 }
 
 /**
- * @param options - The options shown, in the order offered.
- * @returns Them in runs of neighbours sharing a section, a section recurring apart from its run starting another.
+ * Groups options into runs of neighbours that share a section.
+ *
+ * @param options - Options to show, in display order.
+ * @returns Runs in the same order; a section that recurs later starts another run.
  */
 export function toChoiceListFormRowSections<T extends string>(
   options: ReadonlyArray<IChoiceListFormRowOption<T>>

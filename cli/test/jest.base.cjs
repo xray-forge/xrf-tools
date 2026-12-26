@@ -1,29 +1,31 @@
 const path = require("node:path");
 
 /**
- * Patterns for package scopes or names published only as ES modules, which jest compiles to CommonJS as it does the
- * workspace's own source: `@xyflow` and the d3 modules its system layer loads. Everything else under `node_modules`
- * is left as published.
+ * Patterns of the packages published only as ES modules, which jest compiles to CommonJS: `@xyflow` and the d3 modules
+ * it loads.
  */
 const ESM_ONLY_PACKAGES = ["@xyflow", "d3-[^/]+"];
 
 /**
- * Skips `node_modules` except the ESM-only packages, matched both in pnpm's store (`.pnpm/<name>@<version>/...`) and
- * at the package's own directory inside it.
+ * Pattern of the `node_modules` files left uncompiled: all but the ESM-only packages.
+ *
+ * It matches both pnpm's store (`.pnpm/<name>@<version>/...`) and the package's own directory inside it.
  */
 const TRANSFORM_IGNORE_PATTERN = `/node_modules/(?!\\.pnpm/|(?:${ESM_ONLY_PACKAGES.join("|")})/)`;
 
 /**
- * The files a member's transformer compiles: its TypeScript and TSX, and the `.js` and `.mjs` of the ESM-only packages.
- * A member replacing the transformer keys its own with this, so those packages still compile.
+ * Pattern of the files a member's transformer compiles: its TypeScript and TSX, and the `.js` and `.mjs` of the
+ * ESM-only packages.
+ *
+ * A member with its own transformer uses this pattern as its key, so those packages still compile.
  */
 const SOURCE_PATTERN = "^.+\\.m?[jt]sx?$";
 
 /**
- * Picks the compile a member's source needs.
+ * Returns the path of the transformer that a member's source needs.
  *
- * @param {boolean} hasDecorators - Whether its source uses TypeScript's legacy decorators.
- * @param {boolean} hasJsx - Whether its source holds TSX components.
+ * @param {boolean} hasDecorators - Whether the source uses TypeScript's legacy decorators.
+ * @param {boolean} hasJsx - Whether the source holds TSX components.
  * @returns {string} The transformer's path.
  */
 function getTransformer(hasDecorators, hasJsx) {
@@ -39,10 +41,10 @@ function getTransformer(hasDecorators, hasJsx) {
 }
 
 /**
- * Jest configuration every TypeScript member of the workspace starts from.
+ * Creates the Jest configuration of a TypeScript workspace member.
  *
- * @param {{ rootDir: string, hasDecorators?: boolean, hasJsx?: boolean } & import("jest").Config} options - The
- *   member's root, whether its source uses TypeScript's legacy decorators or holds TSX components, and its overrides.
+ * @param {{ rootDir: string, hasDecorators?: boolean, hasJsx?: boolean } & import("jest").Config} options - Member's
+ *   root, whether its source uses legacy decorators or holds TSX components, and overrides of the configuration.
  * @returns {import("jest").Config} The member's configuration.
  */
 function createJestConfig({ rootDir, hasDecorators = false, hasJsx = false, ...overrides }) {

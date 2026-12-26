@@ -17,21 +17,20 @@ interface IEditorIconActionProps
     > {
   label: string;
   description: string;
-  /** Heads the tooltip above the description, naming what the action is before what it stands at. */
+  /** Name of the action, shown in the tooltip above the description. */
   title?: string;
   icon: ReactNode;
   isDisabled?: boolean;
-  /** The control is doing something: a toggle that is on, or a value that differs from its default. */
+  /** Whether the control is on, or its value differs from the default. */
   isActive?: boolean;
-  /** Left out by an action that lasts while it is held down. */
+  /** Omitted by an action that lasts while it is held down. */
   onClick?: MouseEventHandler<HTMLButtonElement>;
-  /** The secondary action, from a right click or the context menu key; the browser's own menu is the caller's. */
+  /** Secondary action, from a right click or the context menu key. The caller must prevent the browser's menu. */
   onContextMenu?: MouseEventHandler<HTMLButtonElement>;
 }
 
 /**
- * Compact editor action with an accessible name and a tooltip that remains available while disabled, headed by its
- * title where it has one.
+ * Compact icon button with an accessible name and a tooltip that also works while disabled.
  */
 export function EditorIconAction({
   "data-testid": dataTestId = "editor-icon-action",

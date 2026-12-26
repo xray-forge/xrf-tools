@@ -10,52 +10,53 @@ import { ESessionRootChange, SessionChange } from "#/types/xrf-editor-core";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
 
 /**
- * Reads one part of an open session: what its `describe_<part>` query answers.
+ * Query that reads one part of an open session, such as a generated `describe_<part>` command.
  *
- * @param sessionId - The opening the part belongs to.
- * @param key - What of the part to read, for a part read by a key beside its opening (one object by its id); none for
- *   a part read whole.
- * @returns The part at the revision the backend read it at.
+ * @param sessionId - Session the part belongs to.
+ * @param key - Key within the part, such as an object's id; absent for a part read whole.
+ * @returns The part and the revision it was read at.
  */
 export type TSessionPartQuery<T, K = void> = (sessionId: SessionId, key: K) => Promise<SessionSnapshot<T>>;
 
-/** The opening a resource follows, and the key it reads its part by. */
+/**
+ * Session a resource follows, and the key it reads the part by.
+ */
 interface ISessionPartSubject<K> {
   sessionId: SessionId;
   key: K;
 }
 
 /**
- * One part of an open session as the page shows it, kept with the revision it was read at.
+ * One part of an open session, kept with the revision it was read at.
  *
- * A part read by a key (`K`) is attached with it, and attached again with another key to read another: what was held
- * for the previous key is let go at once, so the part never shows one key's answer for another's.
+ * The part is read on attach, and again when a newer change marks one of `parts` stale or derives the session anew. An
+ * answer older than the held one, or for a session or key no longer followed, is dropped. A failed read keeps the held
+ * value.
  *
- * Attached to an opening, it reads its part and reads it again once a change names one of the parts it is read from
- * stale or derives the opening anew, past what it holds; an answer older than the one held, or for an opening it no
- * longer follows, is dropped. A change it cannot read past yet (`deriving`, `stale`, `failed`) leaves what it holds as
- * it is: whoever holds the opening's root says it is stale (`LevelLoadService.isStale` for a level). A failed read
- * keeps what was shown.
+ * Attaching with another key (`K`) clears the value at once, so one key's value never shows for another.
+ *
+ * A `deriving`, `stale` or `failed` change keeps the value as it is. The service that holds the session's root reports
+ * that state, such as `LevelLoadService.isStale` for a level.
  */
 export class SessionPartResource<T, K = void> {
-  /** The part's last answer, with its opening and revision. */
+  /** Last answer, with its session and revision. */
   @Observable()
   private answer: AsyncState<SessionSnapshot<T>> = AsyncState.idle<SessionSnapshot<T>>();
 
-  /** The opening followed and the key read, or none. */
+  /** Session followed and key read, or null when detached. */
   private subject: Nullable<ISessionPartSubject<K>> = null;
 
-  /** Reads begun, so one overtaken by a later read, or by another opening, is dropped. */
+  /** Number of the latest read, so an answer overtaken by another read or a detach is dropped. */
   private reads: number = 0;
 
-  /** The latest read begun, which an attach waits for through any that overtake it. */
+  /** Latest read started, which an attach waits for. */
   private pending: Promise<void> = Promise.resolve();
 
   private unsubscribe: Nullable<EventUnsubscribe> = null;
 
   /**
-   * @param eventBus - The bus the session changes are told on.
-   * @param parts - The names of the parts it is read from, generated `*_PART` constants: what a change names stale.
+   * @param eventBus - Event bus that carries session changes.
+   * @param parts - Names of the parts the value is read from, as generated `*_PART` constants.
    * @param query - The part's `describe_<part>` query.
    */
   public constructor(
@@ -67,19 +68,25 @@ export class SessionPartResource<T, K = void> {
     makeObservable(this);
   }
 
-  /** The part's read as a view shows its lifecycle: what is held kept while a read goes on, or where one fails. */
+  /**
+   * Loading state of the part, which keeps the held value during a read and after a failed one.
+   */
   @Computed()
   public get state(): AsyncState<T> {
     return this.answer.map((snapshot: SessionSnapshot<T>) => snapshot.value);
   }
 
-  /** The part as last read, or none before it is. */
+  /**
+   * Last value read, or null before the first answer.
+   */
   @Computed()
   public get value(): Nullable<T> {
     return this.answer.value?.value ?? null;
   }
 
-  /** The part's snapshot as last read: the value, its opening and the revision it was read at. */
+  /**
+   * Last value read with its session and revision, or null before the first answer.
+   */
   @Computed()
   public get snapshot(): Nullable<SessionSnapshot<T>> {
     return this.answer.value;
@@ -90,20 +97,22 @@ export class SessionPartResource<T, K = void> {
     return this.answer.isLoading;
   }
 
-  /** Why the last read failed, or none. */
+  /**
+   * Error of the last read, or null.
+   */
   @Computed()
   public get error(): Nullable<Error> {
     return this.answer.error;
   }
 
   /**
-   * Follows `sessionId`'s part, reading it now; another opening followed before is let go, and so is what was read by
-   * another key.
+   * Follows a session's part and reads it now.
    *
-   * @param sessionId - The opening whose part to read.
-   * @param key - What of the part to read; none for a part read whole.
-   * @returns Resolves once the latest read settles: a change overtaking this one is waited for too, so the part is
-   *   read, or has failed, by then.
+   * A session followed before is detached, and a value read by another key is cleared.
+   *
+   * @param sessionId - Session whose part to read.
+   * @param key - Key within the part; absent for a part read whole.
+   * @returns Resolves once the latest read settles, including any that overtakes this one.
    */
   @BoundAction()
   public attach(sessionId: SessionId, key: K): Promise<void> {
@@ -121,7 +130,9 @@ export class SessionPartResource<T, K = void> {
     return this.settle();
   }
 
-  /** Waits for the latest read, and for each that overtakes it meanwhile. */
+  /**
+   * Waits for the latest read, and for any that overtakes it meanwhile.
+   */
   private async settle(): Promise<void> {
     let pending: Promise<void>;
 
@@ -131,7 +142,9 @@ export class SessionPartResource<T, K = void> {
     } while (pending !== this.pending);
   }
 
-  /** Lets the opening go, and what was read of it. */
+  /**
+   * Stops following the session and clears the value.
+   */
   @BoundAction()
   public detach(): void {
     this.unsubscribe?.();
@@ -140,16 +153,18 @@ export class SessionPartResource<T, K = void> {
     this.forget();
   }
 
-  /** Lets what was read go, dropping any read still to land. */
+  /**
+   * Clears the value and drops any read in progress.
+   */
   private forget(): void {
     this.reads += 1;
     this.answer = this.answer.asIdle(null);
   }
 
   /**
-   * Reads the part again where `change` names it stale or derived its opening anew past what is held.
+   * Reads the part again when a newer change affects it.
    *
-   * @param event - A change to some open session.
+   * @param event - Change to any open session.
    */
   @BoundAction()
   private onSessionChange(event: WireEvent<SessionChange>): void {
@@ -178,7 +193,9 @@ export class SessionPartResource<T, K = void> {
     }
   }
 
-  /** Reads the part of the opening followed by its key, keeping what was shown until the answer lands. */
+  /**
+   * Starts a read, keeping the held value until the answer arrives.
+   */
   private fetch(): Promise<void> {
     const subject: Nullable<ISessionPartSubject<K>> = this.subject;
     const read: number = ++this.reads;
@@ -188,7 +205,7 @@ export class SessionPartResource<T, K = void> {
     }
 
     this.noteLoading();
-    // An answer that cannot be taken fails the read as a query that failed does.
+    // An error while storing the answer fails the read, as a failed query does.
     this.pending = this.query(subject.sessionId, subject.key)
       .then((answer: SessionSnapshot<T>) => this.noteAnswer(read, answer))
       .catch((error: unknown) => this.noteFailure(read, transformError(error)));
@@ -223,7 +240,9 @@ export class SessionPartResource<T, K = void> {
     }
   }
 
-  /** Whether `change` names a part it is read from stale, or derived the opening anew, which lets every part go. */
+  /**
+   * Returns whether `change` marks one of the parts stale or derives the session anew, which makes every part stale.
+   */
   private isNamedBy(change: SessionChange): boolean {
     return (
       change.root.kind === ESessionRootChange.DERIVED ||
@@ -231,7 +250,9 @@ export class SessionPartResource<T, K = void> {
     );
   }
 
-  /** Whether `change` moved the opening past the revision the part was read at; anything does before it is read. */
+  /**
+   * Returns whether `change` is newer than the held value; any change is before the first answer.
+   */
   private isMovedPast(change: SessionChange): boolean {
     const held: Nullable<SessionSnapshot<T>> = this.answer.value;
 

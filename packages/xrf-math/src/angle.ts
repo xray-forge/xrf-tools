@@ -1,18 +1,18 @@
 /**
- * The angle in degrees.
+ * Converts an angle to degrees.
  *
- * @param radians - The angle, as every trigonometric function and every engine chunk states one.
- * @returns The same angle in the unit a person reads and sets.
+ * @param radians - Angle in radians.
+ * @returns The angle in degrees.
  */
 export function toDegrees(radians: number): number {
   return (radians * 180) / Math.PI;
 }
 
 /**
- * The angle in radians.
+ * Converts an angle to radians.
  *
- * @param degrees - The angle, as a control offers one.
- * @returns The same angle in the unit the maths takes.
+ * @param degrees - Angle in degrees.
+ * @returns The angle in radians.
  */
 export function toRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;

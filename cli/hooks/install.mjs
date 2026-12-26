@@ -5,12 +5,12 @@ import * as process from "node:process";
 import husky from "husky";
 
 /**
- * Installs the repository's git hooks, from the workspace root's `pnpm install`.
+ * Installs the repository's git hooks; the workspace root's `pnpm install` runs it.
  */
 const WORKSPACE_ROOT = path.resolve(import.meta.dirname, "..", "..");
 
 /**
- * @returns {string | null} absolute working tree root, or null when this is not a git checkout
+ * @returns {string | null} absolute working tree root, or null outside a git checkout
  */
 function resolveRepositoryRoot() {
   try {
@@ -28,7 +28,7 @@ function resolveRepositoryRoot() {
 
 const repositoryRoot = resolveRepositoryRoot();
 
-// Sources are also consumed unpacked from outside a checkout; that install must still succeed.
+// Sources unpacked outside a checkout have no hooks to install, and their install must still succeed.
 if (repositoryRoot) {
   process.chdir(repositoryRoot);
 
@@ -39,7 +39,7 @@ if (repositoryRoot) {
 
   const failure = husky(hooks);
 
-  // Never fail the install over this: a broken hook installation must not block CI or a first checkout.
+  // Only reported: a failed hook installation must not block CI or a first checkout.
   if (failure) {
     console.error(`xrf-tools: commit hooks are not installed (${failure}).`);
   }

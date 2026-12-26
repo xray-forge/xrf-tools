@@ -10,9 +10,7 @@ import { RADIUS } from "#/theme";
 import { IPickedColor } from "./color-intensity";
 
 /**
- * @param left - A colour told or shown.
- * @param right - Another, or none.
- * @returns Whether they are one colour of the picker.
+ * Returns whether two picked colours are equal; a null colour equals none.
  */
 function isSameColor(left: IPickedColor, right: Nullable<IPickedColor>): boolean {
   return right !== null && left.r === right.r && left.g === right.g && left.b === right.b;
@@ -20,12 +18,12 @@ function isSameColor(left: IPickedColor, right: Nullable<IPickedColor>): boolean
 
 export interface IColorPickerProps extends BaseComponentProps {
   value: IPickedColor;
-  /** Told the colour while it is dragged at most once an interval, and at once when it is let go. */
+  /** Called at most once per interval during a drag, and once more on release. */
   onChange: (value: IPickedColor) => void;
 }
 
 /**
- * A colour's hue and shade picked by pointer: a saturation square over a hue bar, drawn in the application's style.
+ * Colour picker with a saturation square over a hue bar, in the application's style.
  */
 export function ColorPicker({
   "data-testid": dataTestId = "color-picker",
@@ -34,11 +32,11 @@ export function ColorPicker({
   value,
   onChange,
 }: IColorPickerProps): ReactElement {
-  // The colour shown while it is dragged, ahead of what the owner was told.
+  // Colour shown during a drag, ahead of the one last reported.
   const { value: shown, isDrafted, change, end } = useThrottledValue(value, isSameColor, onChange);
   const endDrag = useCallback((): void => end(), [end]);
 
-  // The picker follows a drag across the whole window, so one let go outside it ends there too.
+  // A drag is tracked across the whole window, so a release outside the picker ends it too.
   useEffect(() => {
     if (!isDrafted) {
       return;

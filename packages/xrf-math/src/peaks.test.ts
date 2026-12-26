@@ -4,11 +4,10 @@ import { extractPeaks } from "#/peaks";
 
 describe("extractPeaks", () => {
   it("keeps the loudest magnitude in each bucket", () => {
-    // Averaging instead would smear a single transient into the quiet around it, which is exactly the
-    // thing someone opens a waveform to find.
+    // Averaging would hide the single loud sample.
     const samples: Float32Array = new Float32Array([0, 0, 0.9, 0, 0.1, 0.2, 0, 0]);
 
-    // Compared loosely because a Float32Array cannot hold 0.9 exactly.
+    // A Float32Array cannot hold 0.9 exactly.
     expect(Array.from(extractPeaks(samples, 2))).toEqual([expect.closeTo(0.9), expect.closeTo(0.2)]);
   });
 
@@ -20,7 +19,7 @@ describe("extractPeaks", () => {
     const samples: Float32Array = new Float32Array([0.1, 0.2, 0.3, 0.4, 0.5]);
     const peaks: Float32Array = extractPeaks(samples, 3);
 
-    // The last sample must land in some bucket rather than being dropped by rounding.
+    // Rounding must not drop the last sample.
     expect(peaks).toHaveLength(3);
     expect(Math.max(...Array.from(peaks))).toBeCloseTo(0.5);
   });

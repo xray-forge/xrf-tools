@@ -49,7 +49,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** A bordered inset, not paper: the theme keeps an inline accordion an inset in whatever hosts it. */
+/**
+ * Bordered inset rather than paper, as the theme draws every inline accordion.
+ */
 export const Expanded: TStory = {};
 
 export const Collapsed: TStory = {

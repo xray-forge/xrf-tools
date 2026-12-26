@@ -2,11 +2,14 @@ import { WirestatePlugin } from "@wirestate/core";
 
 import { cancelFlows } from "#/lanes";
 
-/** Cancels service flows when their owning instance is released. */
+/**
+ * Cancels a service's flows when its container releases it.
+ */
 export class FlowCancellationPlugin implements WirestatePlugin {
   /**
-   * Abandons pending flows after the service's own deactivation hook.
-   * Deprovision leaves them running because React can reprovision the same instance.
+   * Cancels pending flows after the service's own deactivation hook.
+   *
+   * Deprovision leaves them running, because React can reprovision the same instance.
    *
    * @param instance - Service being released by its container.
    */

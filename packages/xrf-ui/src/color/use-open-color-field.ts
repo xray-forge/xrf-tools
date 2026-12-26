@@ -1,7 +1,9 @@
 import { Nullable } from "@xrf/types";
 import { useCallback, useSyncExternalStore } from "react";
 
-/** The colour field whose picker is open, application wide: opening one closes the last. */
+/**
+ * Id of the colour field whose picker is open, across the whole application.
+ */
 let openField: Nullable<string> = null;
 const listeners: Set<() => void> = new Set();
 
@@ -17,8 +19,10 @@ function setOpenField(field: Nullable<string>): void {
 }
 
 /**
- * @param field - The field asking, by an id unique to it.
- * @returns Whether its picker is open, and what opens or closes it, closing any other open.
+ * Tracks whether a colour field's picker is open; opening one closes any other.
+ *
+ * @param field - Unique id of the field.
+ * @returns Whether the picker is open, and a function that toggles it.
  */
 export function useOpenColorField(field: string): [boolean, () => void] {
   const isOpen: boolean = useSyncExternalStore(subscribe, () => openField === field);

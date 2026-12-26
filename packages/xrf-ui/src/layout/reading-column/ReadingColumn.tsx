@@ -8,7 +8,7 @@ interface IReadingColumnProps extends BaseComponentProps {
 }
 
 /**
- * A pane that scrolls a centred column at the reading width, anchored to the top because what it holds is read down.
+ * Scrolling pane with a centred column at the reading width, starting at the top.
  */
 export function ReadingColumn({
   "data-testid": dataTestId,

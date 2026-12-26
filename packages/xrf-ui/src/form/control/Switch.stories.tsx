@@ -36,7 +36,9 @@ export default meta;
 
 type TStory = StoryObj<typeof meta>;
 
-/** Labelled through `FormControlLabel`, the family's other pass-through. */
+/**
+ * Switch labelled through `FormControlLabel`, also exported by this module.
+ */
 export const On: TStory = {};
 
 export const Off: TStory = {

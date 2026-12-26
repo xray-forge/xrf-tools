@@ -8,14 +8,19 @@ import { findStaleDirectories, removeDirectories } from "./profile.mjs";
 import { parseLockfile } from "./stale.mjs";
 
 /**
- * Removes what earlier builds left in Cargo's build directory and no build takes any more, which Cargo itself never
- * does: units replaced by a later copy, built from a dependency `Cargo.lock` has dropped, or neither built nor built
- * against for `--days`, and their incremental directories. Removing one a build does take costs that crate's rebuild
- * and nothing else. A profile being built is left alone, by a dry run too, as what it holds changes underneath.
+ * Removes build output that no build uses any more, which Cargo itself never does.
+ *
+ * A unit goes when a later copy replaced it, when it needs a dependency `Cargo.lock` has dropped, or when no build
+ * wrote it or built against it for `--days`. Its incremental directories go with it. A wrong removal costs only that
+ * crate's rebuild.
+ *
+ * A profile being built is skipped, in a dry run too, since its contents are changing.
  */
 const REPOSITORY_ROOT = path.resolve(import.meta.dirname, "..", "..");
 const DAY = 24 * 60 * 60 * 1000;
-/** How many crates a dry run lists for each profile, the largest first. */
+/**
+ * Number of crates a dry run lists for each profile, the largest first.
+ */
 const LISTED_CRATES = 15;
 
 /**
@@ -24,12 +29,14 @@ const LISTED_CRATES = 15;
 
 /**
  * @typedef {object} IPruneArguments
- * @property {boolean} isDryRun - whether to list what a prune would remove in place of removing it
- * @property {number} days - after how many days unused output goes
+ * @property {boolean} isDryRun - whether to list the stale directories instead of removing them
+ * @property {number} days - days after which unused output is removed
  */
 
 /**
- * @returns {IPruneArguments} what the script was asked for: `[--dry-run] [--days <n>]`
+ * Parses the script's arguments: `[--dry-run] [--days <n>]`.
+ *
+ * @returns {IPruneArguments} the arguments
  */
 function parsePruneArguments() {
   const { values } = parseArgs({
@@ -62,7 +69,7 @@ function readBuildDirectory() {
 
 /**
  * @param {ReadonlyArray<IStaleDirectory>} stale - directories to remove
- * @returns {number} the bytes removing them frees
+ * @returns {number} bytes freed by removing them
  */
 function sumSizes(stale) {
   return stale.reduce((total, { size }) => total + size, 0);
@@ -70,7 +77,7 @@ function sumSizes(stale) {
 
 /**
  * @param {number} bytes - a size
- * @returns {string} it in gigabytes
+ * @returns {string} the size in gigabytes
  */
 function formatSize(bytes) {
   return `${(bytes / 1024 ** 3).toFixed(2)} GB`;

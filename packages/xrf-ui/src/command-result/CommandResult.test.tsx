@@ -43,7 +43,6 @@ describe("CommandResult", () => {
 
     const color: string = getComputedStyle(getByText("Failed")).color;
 
-    // The components this replaced printed error headings in hardcoded `green`.
     expect(color).not.toBe("green");
     expect(color).toBeTruthy();
   });

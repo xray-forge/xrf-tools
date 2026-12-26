@@ -97,7 +97,7 @@ describe("useRankedSearch", () => {
 
     const { getByLabelText } = render(<Harness />);
 
-    // Nonsense, because a query that matches nothing is where a stale frame used to show the unfiltered list.
+    // A query without matches must not show the unfiltered list, even for one frame.
     await userEvent.type(getByLabelText("search"), "qqq");
 
     expect(rendered.filter((frame) => frame.isStale)).toHaveLength(0);
@@ -136,7 +136,6 @@ describe("useRankedSearch", () => {
 
     await userEvent.keyboard("{Enter}");
 
-    // Focus never leaves the field, which is the whole point of driving the list from the input.
     expect(input).toHaveFocus();
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith(FILES[2]);
@@ -212,7 +211,7 @@ describe("useRankedSearch", () => {
     await userEvent.keyboard("{ArrowDown}");
     expect(getByTestId("active")).toHaveTextContent("1");
 
-    // A new query means a new best match; keeping the old offset points at something unrelated.
+    // A new query has a new best match, so the old offset is meaningless.
     await userEvent.type(getByLabelText("search"), "_");
     expect(getByTestId("active")).toHaveTextContent("0");
   });

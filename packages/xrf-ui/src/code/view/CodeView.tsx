@@ -10,17 +10,14 @@ interface ICodeViewProps extends BaseComponentProps {
   content: string;
   language: ESyntaxLanguage;
   /**
-   * Number of the first rendered line.
-   *
-   * Not always 1: an excerpt lifted out of a file is far more useful when its gutter still says where
-   * in that file it came from.
+   * Number of the first line, 1 by default; an excerpt passes its place in the file.
    */
   firstLine?: number;
   label?: string;
 }
 
 /**
- * Source text with a line gutter, coloured by its grammar.
+ * View of source text with a line gutter, coloured by its grammar.
  */
 export function CodeView({
   "data-testid": dataTestId = "code-view",

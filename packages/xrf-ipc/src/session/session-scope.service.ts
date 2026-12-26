@@ -6,17 +6,24 @@ import { sessionsCommands } from "#/commands/sessions";
 import { IScopedSession } from "#/session/session.types";
 import { SessionId } from "#/types/xrf-session";
 
-/** The tool a container's services hold their openings for: an application's id, or the shell's. */
+/**
+ * Tool a container's services hold sessions for: an application's id, or `SHELL_SESSION_TOOL`.
+ */
 export const SESSION_TOOL: InjectionToken<string> = new InjectionToken<string>("SessionTool");
 
-/** What the shell itself holds open, beside every application. */
+/**
+ * Tool name of the sessions the shell itself holds.
+ */
 export const SHELL_SESSION_TOOL = "shell" as const;
 
 /**
- * The scope a container's openings are held in: its tool, named alike across the window's page loads, so a reloaded
- * page attaches to what its tool held; the backend reads the window from the call itself. Released as the container
- * goes, which is when its tool is left: one call closes what every service of the tool held, and each service's
- * sessions are retired with it. A page that reloads releases nothing, since the backend holds what it opened.
+ * Scope of the sessions that one tool's services hold.
+ *
+ * Leaving the tool deactivates its container and releases the scope: one call closes all of its sessions, and every
+ * registered object is retired.
+ *
+ * Reloading the page releases nothing. The tool keeps its name across page loads, so the reloaded page attaches to the
+ * sessions the backend still holds. The backend reads the window from the call itself.
  */
 @Injectable()
 export class SessionScopeService {
@@ -25,14 +32,14 @@ export class SessionScopeService {
   private readonly sessions: Set<IScopedSession> = new Set();
 
   /**
-   * @param tool - The tool the scope is held for.
+   * @param tool - Tool the scope belongs to.
    */
   public constructor(public readonly tool: string = inject(SESSION_TOOL)) {}
 
   /**
-   * Binds an opening to this scope before it opens, so a scope released while it opens closes it.
+   * Binds a session to the scope before it opens, so releasing the scope meanwhile still closes it.
    *
-   * @param sessionId - The opening's identity.
+   * @param sessionId - Id of the session about to open.
    * @returns Resolves once the backend holds the binding.
    */
   public async bind(sessionId: SessionId): Promise<void> {
@@ -42,15 +49,17 @@ export class SessionScopeService {
   }
 
   /**
-   * Takes what a service holds for its tool as what the scope's release retires; each registers itself as it is made.
+   * Registers an object to retire when the scope is released.
    *
-   * @param session - The session, or the follower, to retire with the scope.
+   * @param session - Sessions, or a follower of backend state, that a service holds for the tool.
    */
   public register(session: IScopedSession): void {
     this.sessions.add(session);
   }
 
-  /** Closes every opening the scope holds, in every domain, as its tool is left, and retires every session in it. */
+  /**
+   * Closes every session of the scope on the backend and retires every registered object.
+   */
   @OnDeactivation()
   public release(): void {
     for (const session of this.sessions) {

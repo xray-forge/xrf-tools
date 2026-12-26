@@ -66,7 +66,9 @@ const TREE_ICONS: IVirtualizedTreeIcons = {
   leaf: <DescriptionOutlinedIcon />,
 };
 
-/** What the chrome around the editor does on a click; the pattern shows it, the application acts on it. */
+/**
+ * Click handler of the chrome around the editor, which only the application implements.
+ */
 const ON_CHROME_CLICK: () => void = fn();
 
 const RELOAD_ACTION: ReactElement = (
@@ -181,7 +183,7 @@ export default meta;
 type TStory = StoryObj<typeof meta>;
 
 /**
- * The window from kit parts: caption and rails on the frame, one inset workspace holding an editor layout with a tree,
- * the open file and a properties panel. Double-click a file to open it.
+ * Window built from kit parts: caption and rails on the frame, and a workspace with a tree, the open file and a
+ * properties panel. Double-click a file to open it.
  */
 export const ArchiveEditor: TStory = {};

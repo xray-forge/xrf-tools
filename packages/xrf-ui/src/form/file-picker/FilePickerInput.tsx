@@ -14,26 +14,24 @@ import { FilePickerRecentsMenu } from "./FilePickerRecentsMenu";
 import { IPathFieldRecents } from "./path-field-recents";
 
 export interface IFilePickerInputProps extends BaseComponentProps {
-  /** IDs of the description and validation message rendered by the enclosing row. */
+  /** Ids of the description and validation message rendered by the enclosing row. */
   "aria-describedby"?: string;
   placeholder?: string;
   value?: Nullable<string>;
   isDisabled?: boolean;
   isInvalid?: boolean;
-  /** Sized as a popover or panel row's field: the row's height and type, its buttons as small as the field. */
+  /** Whether the field and its buttons take the height of a popover or panel row. */
   isCompact?: boolean;
   onSelect: () => void;
-  /** Enables typing and pasting a path. Without it the field only reports what the dialog returned. */
+  /** Enables typing and pasting; without it the field only shows the path the dialog returned. */
   onChange?: (value: string) => void;
   onClear?: () => void;
-  /** Paths this field was given before. Absent or empty, and the control offers no history at all. */
+  /** Paths used before; when absent or empty, the history button is hidden. */
   recents?: IPathFieldRecents;
 }
 
 /**
- * The control half of a path row.
- *
- * The value is monospaced because these are filesystem paths, compared by eye.
+ * Path field with clear, recent paths and browse buttons, in monospace.
  */
 export function FilePickerInput({
   "data-testid": dataTestId,
@@ -50,19 +48,17 @@ export function FilePickerInput({
   onClear,
   recents,
 }: IFilePickerInputProps): ReactElement {
-  // A compact field is lower than a form's buttons, so its own shrink to fit inside it.
+  // A compact field is lower than the default buttons, so its buttons shrink to fit.
   const buttonClassName: Optional<string> = isCompact ? "p-0.5 [&>svg]:text-base" : undefined;
 
   const generatedId: string = useId();
   const controlId: string = id ?? generatedId;
 
-  // The field itself anchors the history, not the button that opens it: a list of paths belongs under the control
-  // whose width it is measured against, the way any other combo box drops.
+  // The history menu is anchored to the field, whose width it takes, not to the button that opens it.
   const [field, setField] = useState<Nullable<HTMLElement>>(null);
   const [isRecentsOpen, setRecentsOpen] = useState<boolean>(false);
 
-  // An empty history offers nothing, so it says nothing: a permanent button that opens a permanently empty menu reads
-  // as a broken feature rather than as an unused one.
+  // The history button is hidden while there is nothing to show.
   const hasRecents: boolean = Boolean(recents?.records.length);
 
   const control: ReactElement = (
@@ -82,7 +78,6 @@ export function FilePickerInput({
           "aria-describedby": describedBy,
           className: "monospace",
           spellCheck: false,
-          // Paths are compared and edited from the end far more often than from the start.
           autoComplete: "off",
         },
         input: {
@@ -140,8 +135,7 @@ export function FilePickerInput({
     />
   );
 
-  // Beside the field rather than inside its adornment: the menu is a portal either way, and nesting a popover in the
-  // input put its own focus trap inside the control.
+  // The menu is kept out of the field's adornment, where its focus trap would sit inside the input.
   return (
     <>
       {control}
