@@ -100,6 +100,7 @@ export function LevelBuildResultView({
         className={className}
         headline={"Stopped before writing; nothing was written"}
         tone={"warning"}
+        isStopped={true}
         stats={[]}
       />
     );
@@ -112,6 +113,7 @@ export function LevelBuildResultView({
       className={className}
       headline={describeBuildHeadline(report, result.compile, isCompileStopped)}
       tone={report.findings.length > 0 || isCompileStopped || hasRayTraceFallback(uses) ? "warning" : "success"}
+      isStopped={isCompileStopped}
       stats={stats}
       actions={
         <>

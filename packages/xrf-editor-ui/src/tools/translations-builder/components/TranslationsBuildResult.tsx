@@ -1,3 +1,4 @@
+import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { TranslationBuildLanguageSummary, TranslationBuildResult } from "@xrf/ipc/types/xrf-translation";
 import { Nullable } from "@xrf/types";
 import { CommandResult, CommandResultFindings, ICommandResultStat } from "@xrf/ui/command-result";
@@ -47,13 +48,16 @@ export function TranslationsBuildResult({
     [result]
   );
 
+  const isStopped: boolean = result.outcome === EJobOutcome.CANCELLED;
+
   return (
     <CommandResult
       data-testid={dataTestId}
       id={id}
       className={className}
-      headline={`Built ${result.files} string table(s) from ${result.sources} source(s)`}
+      headline={`${isStopped ? "Stopped after building" : "Built"} ${result.files} string table(s) from ${result.sources} source(s)`}
       tone={"success"}
+      isStopped={isStopped}
       stats={stats}
       actions={<RevealPathButton tool={EToolId.TRANSLATIONS_BUILDER} path={outputPath} label={"Show output"} />}
     >
@@ -62,7 +66,9 @@ export function TranslationsBuildResult({
         columns={columns}
         getRowId={(row) => row.id}
         getSearchText={(row) => row.language}
-        emptyLabel={"No translation sources were found to build."}
+        emptyLabel={
+          isStopped ? "No source was built before the run stopped." : "No translation sources were found to build."
+        }
         searchPlaceholder={"Filter by language"}
       />
     </CommandResult>

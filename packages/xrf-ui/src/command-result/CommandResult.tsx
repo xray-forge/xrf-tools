@@ -22,10 +22,22 @@ const TONE_COLORS: Record<TCommandResultTone, string> = {
   info: "text.primary",
 };
 
+/**
+ * Returns the palette colour of a tone. A stopped run has no success to show, so it takes the neutral one.
+ */
+function getToneColor(tone: TCommandResultTone, isStopped: boolean): string {
+  return TONE_COLORS[isStopped && tone === "success" ? "info" : tone];
+}
+
 interface ICommandResultProps extends BaseComponentProps {
   /** One sentence saying how the run went. */
   headline: string;
   tone: TCommandResultTone;
+  /**
+   * Whether the run was cancelled, so the result is partial. The headline must then claim no more than was done, and
+   * nothing is shown in the success colour.
+   */
+  isStopped: boolean;
   stats: Array<ICommandResultStat>;
   /** Actions on the produced result, shown beside the headline. */
   actions?: ReactNode;
@@ -41,6 +53,7 @@ export function CommandResult({
   className,
   headline,
   tone,
+  isStopped,
   stats,
   actions,
   children,
@@ -48,7 +61,7 @@ export function CommandResult({
   return (
     <div data-testid={dataTestId} id={id} className={cn("flex min-h-0 w-full grow flex-col", className)}>
       <div className={"flex items-center justify-between gap-4"}>
-        <Typography variant={"subtitle2"} sx={{ color: TONE_COLORS[tone] }}>
+        <Typography variant={"subtitle2"} sx={{ color: getToneColor(tone, isStopped) }}>
           {headline}
         </Typography>
 
@@ -58,7 +71,10 @@ export function CommandResult({
       <div className={"mt-2 flex flex-wrap gap-x-6 gap-y-1"}>
         {stats.map((stat: ICommandResultStat) => (
           <div key={stat.label} className={"flex items-baseline gap-1.5"}>
-            <Typography variant={"body2"} sx={{ color: stat.tone ? TONE_COLORS[stat.tone] : "text.primary" }}>
+            <Typography
+              variant={"body2"}
+              sx={{ color: stat.tone ? getToneColor(stat.tone, isStopped) : "text.primary" }}
+            >
               {typeof stat.value === "number" ? formatCount(stat.value) : stat.value}
             </Typography>
 

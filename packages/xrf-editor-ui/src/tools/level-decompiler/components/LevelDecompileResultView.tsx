@@ -67,6 +67,7 @@ export function LevelDecompileResultView({
         className={className}
         headline={"Stopped before writing; nothing was written"}
         tone={"warning"}
+        isStopped={true}
         stats={[]}
       />
     );
@@ -79,6 +80,7 @@ export function LevelDecompileResultView({
       className={className}
       headline={`Decompiled ${report.source} into ${report.destination}`}
       tone={report.findings.length > 0 ? "warning" : "success"}
+      isStopped={false}
       stats={stats}
       actions={
         <>

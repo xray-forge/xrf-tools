@@ -2,6 +2,7 @@ import { useInjection } from "@wirestate/react";
 import { formatCount } from "@xrf/format";
 import { ArchivePatchConfig } from "@xrf/ipc/types/xrf-archive-pack";
 import { ArchivesPatchRequest } from "@xrf/ipc/types/xrf-editor-archives";
+import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { Logger } from "@xrf/logging";
 import { useLogger } from "@xrf/logging/react";
 import { Nullable } from "@xrf/types";
@@ -186,11 +187,12 @@ export function ArchivesPatcherTool(): ReactElement {
     panelId: "patcher-sections",
     sections: SECTIONS,
     isBusy,
-    resultStatus: patcherService.operation.result
-      ? [
-          `${formatCount(patcherService.operation.result.added.length + patcherService.operation.result.modified.length)} carried`,
-        ]
-      : [],
+    resultStatus:
+      patcherService.operation.result?.outcome === EJobOutcome.COMPLETED
+        ? [
+            `${formatCount(patcherService.operation.result.added.length + patcherService.operation.result.modified.length)} carried`,
+          ]
+        : [],
   });
 
   if (!config) {

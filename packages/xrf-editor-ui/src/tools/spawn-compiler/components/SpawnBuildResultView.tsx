@@ -67,6 +67,7 @@ export function SpawnBuildResultView({
         className={className}
         headline={"Stopped before writing; nothing was written"}
         tone={"warning"}
+        isStopped={true}
         stats={[]}
       />
     );
@@ -79,6 +80,7 @@ export function SpawnBuildResultView({
       className={className}
       headline={`Built ${spawn.path} from ${spawn.levels.join(", ")}`}
       tone={rows.length > 0 ? "warning" : "success"}
+      isStopped={false}
       stats={stats}
       actions={<RevealPathButton tool={EToolId.SPAWN_COMPILER} path={outputPath} label={"Show spawn"} />}
     >

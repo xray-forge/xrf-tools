@@ -2,6 +2,7 @@ import { flowResult } from "@wirestate/mobx";
 import { useInjection } from "@wirestate/react";
 import { formatBytes, formatCount } from "@xrf/format";
 import { ArchiveExtractDirectoryResult } from "@xrf/ipc/types/xrf-archive-pack";
+import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { Nullable } from "@xrf/types";
 import { Button } from "@xrf/ui/button";
 import { BaseComponentProps } from "@xrf/ui/element-types";
@@ -45,6 +46,7 @@ export function ArchiveDirectoryContent({
   const extraction: JobOperation<ArchiveExtractDirectoryResult> = archivesService.extraction;
   const isWriting: boolean = archivesService.isWriting;
   const extracted: Nullable<ArchiveExtractDirectoryResult> = extraction.result;
+  const isStopped: boolean = extracted?.outcome === EJobOutcome.CANCELLED;
 
   const summary = useMemo(() => {
     let count: number = 0;
@@ -127,9 +129,11 @@ export function ArchiveDirectoryContent({
 
       {extracted ? (
         <div className={"mt-4 max-w-120"}>
-          <Alert severity={"success"} variant={"outlined"} onClose={extraction.reset}>
+          <Alert severity={isStopped ? "info" : "success"} variant={"outlined"} onClose={extraction.reset}>
             <Typography className={"wrap-break-word"} variant={"caption"}>
-              {`Extracted ${formatCount(extracted.extractedCount)} files to ${extracted.destination}`}
+              {isStopped
+                ? `Stopped after ${formatCount(extracted.extractedCount)} files. What was written was left in ${extracted.destination}`
+                : `Extracted ${formatCount(extracted.extractedCount)} files to ${extracted.destination}`}
             </Typography>
           </Alert>
         </div>

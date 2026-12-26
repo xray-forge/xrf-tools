@@ -1,3 +1,4 @@
+import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { Finding } from "@xrf/ipc/types/xrf-report";
 import { TranslationParseResult } from "@xrf/ipc/types/xrf-translation";
 import { Nullable } from "@xrf/types";
@@ -10,6 +11,21 @@ import { ReactElement, useMemo } from "react";
 import { EToolId } from "@/core/routing/tool";
 import { RevealPathButton } from "@/core/ui/reveal/RevealPathButton";
 import { listTranslationParseFindings } from "@/tools/translations-parser/lib/parse-findings";
+
+/**
+ * Describes the run in one line. A dry run writes nothing, although its stats count created and updated files.
+ */
+function describeHeadline({ outcome, isDryRun, language, stats }: TranslationParseResult): string {
+  if (outcome === EJobOutcome.CANCELLED) {
+    return isDryRun
+      ? `Preview stopped after ${stats.filesRead} table(s)`
+      : `Stopped after importing ${stats.entriesRead} entries as '${language}'`;
+  }
+
+  return isDryRun
+    ? `Preview only — would import ${stats.entriesRead} entries as '${language}'`
+    : `Imported ${stats.entriesRead} entries as '${language}'`;
+}
 
 export interface ITranslationsParseResultProps extends BaseComponentProps {
   result: TranslationParseResult;
@@ -52,10 +68,7 @@ export function TranslationsParseResult({
     [result.stats]
   );
 
-  // The stats count created and updated files, and a dry run writes neither.
-  const headline: string = result.isDryRun
-    ? `Preview only — would import ${result.stats.entriesRead} entries as '${result.language}'`
-    : `Imported ${result.stats.entriesRead} entries as '${result.language}'`;
+  const isStopped: boolean = result.outcome === EJobOutcome.CANCELLED;
 
   // Findings outrank the mode, and a dry run without them is neutral.
   const tone: TCommandResultTone = rows.length > 0 ? "warning" : result.isDryRun ? "info" : "success";
@@ -65,8 +78,9 @@ export function TranslationsParseResult({
       data-testid={dataTestId}
       id={id}
       className={className}
-      headline={headline}
+      headline={describeHeadline(result)}
       tone={tone}
+      isStopped={isStopped}
       stats={stats}
       actions={
         outputPath && !result.isDryRun ? (
@@ -79,7 +93,9 @@ export function TranslationsParseResult({
         columns={columns}
         getRowId={(row) => row.id}
         getSearchText={(row) => `${row.subject ?? ""} ${row.ruleId} ${row.message}`}
-        emptyLabel={"Every string table was read without complaint."}
+        emptyLabel={
+          isStopped ? "Nothing was found before the run stopped." : "Every string table was read without complaint."
+        }
         searchPlaceholder={"Filter findings"}
       />
     </CommandResult>

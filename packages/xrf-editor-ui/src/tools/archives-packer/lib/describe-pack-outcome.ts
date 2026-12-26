@@ -1,6 +1,7 @@
 import { ArchivePackConfig, ArchivePackResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 
+import { describeIncompleteVolumes } from "@/core/archive/lib/incomplete-volumes";
 import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
@@ -23,10 +24,7 @@ export function describePackOutcome(config: ArchivePackConfig, outcome: IJobOutc
     // because the same paths may have held a working archive, and the notice lists them.
     return {
       details: result.volumesOpened.length
-        ? [
-            `Stopped after ${result.volumesOpened.length} volume(s). These files are incomplete and were not removed:`,
-            ...result.volumesOpened,
-          ].join("\n")
+        ? describeIncompleteVolumes(result.volumesOpened)
         : [config.destination, "Nothing was published: the output directory is as it was."].join("\n"),
       severity: ENotificationSeverity.WARNING,
       title: "Stopped packing archives",

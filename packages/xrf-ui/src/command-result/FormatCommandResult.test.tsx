@@ -20,7 +20,9 @@ function outcome(patch: Partial<IFormatCommandOutcome> = {}): IFormatCommandOutc
 
 describe("FormatCommandResult", () => {
   it("says a clean run found nothing, in the tool's own nouns", () => {
-    const { container } = renderWithTheme(<FormatCommandResult isCheck nouns={NOUNS} result={outcome()} />);
+    const { container } = renderWithTheme(
+      <FormatCommandResult isCheck isStopped={false} nouns={NOUNS} result={outcome()} />
+    );
 
     expect(container.textContent).toContain("All translation sources are correctly formatted");
     expect(container.textContent).toContain("sources");
@@ -30,10 +32,19 @@ describe("FormatCommandResult", () => {
     const found: IFormatCommandOutcome = outcome({ invalidFiles: 2, toFormat: ["a.json", "b.json"], validFiles: 32 });
 
     expect(
-      renderWithTheme(<FormatCommandResult isCheck nouns={NOUNS} result={found} />).container.textContent
+      renderWithTheme(<FormatCommandResult isCheck isStopped={false} nouns={NOUNS} result={found} />).container
+        .textContent
     ).toContain("2 source(s) are not correctly formatted");
     expect(
-      renderWithTheme(<FormatCommandResult isCheck={false} nouns={NOUNS} result={found} />).container.textContent
+      renderWithTheme(<FormatCommandResult isCheck={false} isStopped={false} nouns={NOUNS} result={found} />).container
+        .textContent
     ).toContain("Formatted 2 source(s)");
+  });
+
+  it("says how far a stopped run got rather than that everything is formatted", () => {
+    const { container } = renderWithTheme(<FormatCommandResult isCheck isStopped nouns={NOUNS} result={outcome()} />);
+
+    expect(container.textContent).toContain("Stopped after 34 source(s), 0 not correctly formatted");
+    expect(container.textContent).not.toContain("are correctly formatted");
   });
 });

@@ -1,4 +1,5 @@
 import { formatCount, formatDuration } from "@xrf/format";
+import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { LtxFinding, LtxProjectVerifyResult } from "@xrf/ipc/types/xrf-ltx-project";
 import { CommandResult, CommandResultFindings, ICommandResultStat } from "@xrf/ui/command-result";
 import { GridColDef } from "@xrf/ui/data-grid";
@@ -13,6 +14,17 @@ import { toFindingMessage } from "@/core/ltx/lib/findings";
  */
 interface IConfigsVerifyFindingRow extends LtxFinding {
   index: number;
+}
+
+/**
+ * Describes the result in one line. A stopped run claims nothing about the files it did not read.
+ */
+function describeHeadline({ outcome, findings, totalFiles }: LtxProjectVerifyResult): string {
+  if (outcome === EJobOutcome.CANCELLED) {
+    return `Stopped after ${formatCount(totalFiles)} file(s), ${formatCount(findings.length)} problem(s) found so far`;
+  }
+
+  return findings.length ? `${formatCount(findings.length)} problem(s) found` : "All sections passed validation";
 }
 
 interface IConfigsVerifyResultProps extends BaseComponentProps {
@@ -67,13 +79,16 @@ export function ConfigsVerifyResult({
     [result]
   );
 
+  const isStopped: boolean = result.outcome === EJobOutcome.CANCELLED;
+
   return (
     <CommandResult
       data-testid={dataTestId}
       id={id}
       className={className}
-      headline={findings.length ? `${formatCount(findings.length)} problem(s) found` : "All sections passed validation"}
-      tone={findings.length ? "error" : "success"}
+      headline={describeHeadline(result)}
+      tone={isStopped ? "info" : findings.length ? "error" : "success"}
+      isStopped={isStopped}
       stats={stats}
     >
       <CommandResultFindings<IConfigsVerifyFindingRow>
@@ -83,7 +98,7 @@ export function ConfigsVerifyResult({
         getSearchText={(row) =>
           `${row.kind} ${row.section ?? ""} ${row.field ?? ""} ${row.message} ${row.file ?? ""} ${row.entry}`
         }
-        emptyLabel={"Nothing to report."}
+        emptyLabel={isStopped ? "Nothing was found before the run stopped." : "Nothing to report."}
         searchPlaceholder={"Filter by section, field or file"}
       />
     </CommandResult>

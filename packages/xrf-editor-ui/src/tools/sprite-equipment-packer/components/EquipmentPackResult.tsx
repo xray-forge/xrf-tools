@@ -27,6 +27,7 @@ export function EquipmentPackResult({
         className={className}
         headline={"Stopped before writing. The sprite was left unchanged."}
         tone={"info"}
+        isStopped={true}
         stats={[{ label: "elapsed", value: formatDuration(result.duration) }]}
       />
     );
@@ -43,6 +44,7 @@ export function EquipmentPackResult({
           : `Packed ${formatCount(result.packedCount)} icon(s)`
       }
       tone={result.skippedCount ? "warning" : "success"}
+      isStopped={false}
       stats={[
         { label: "packed", value: result.packedCount },
         { label: "skipped", value: result.skippedCount, tone: result.skippedCount ? "warning" : undefined },

@@ -1,4 +1,5 @@
 import { useInjection } from "@wirestate/react";
+import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { Logger } from "@xrf/logging";
 import { useLogger } from "@xrf/logging/react";
 import { Nullable } from "@xrf/types";
@@ -70,6 +71,7 @@ export function ConfigsFormatterTool(): ReactElement {
         <FormatCommandResult
           data-testid={"configs-format-result"}
           isCheck={isCheck}
+          isStopped={result.outcome === EJobOutcome.CANCELLED}
           nouns={CONFIGS_FORMAT_NOUNS}
           result={result}
         />

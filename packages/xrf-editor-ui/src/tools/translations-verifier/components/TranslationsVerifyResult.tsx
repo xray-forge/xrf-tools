@@ -1,4 +1,5 @@
 import { formatCount } from "@xrf/format";
+import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import {
   TranslationFinding,
   TranslationVerifyLanguageSummary,
@@ -18,13 +19,20 @@ type TLanguageRow = TranslationVerifyLanguageSummary & { id: string; complete: n
 type TFindingRow = TranslationFinding & { index: number };
 
 /**
- * Describes the result in one line, problems in the game first, then missing translations.
+ * Describes the result in one line, problems in the game first, then missing translations. A stopped run claims
+ * nothing about the sources it did not check.
  *
  * @param result - Result of the run.
  * @param incomplete - Number of languages missing at least one translation.
  * @returns The headline.
  */
 function describeHeadline(result: TranslationVerifyResult, incomplete: number): string {
+  if (result.outcome === EJobOutcome.CANCELLED) {
+    const problems: number = result.engineFindings.length + result.missingTranslationsCount;
+
+    return `Stopped after ${formatCount(result.checkedTranslationsCount)} id(s), ${formatCount(problems)} problem(s) found so far`;
+  }
+
   if (result.engineFindings.length) {
     return `${formatCount(result.engineFindings.length)} problem(s) the game would refuse or show wrong`;
   }
@@ -114,13 +122,16 @@ export function TranslationsVerifyResult({
     [result, incompleteLanguages]
   );
 
+  const isStopped: boolean = result.outcome === EJobOutcome.CANCELLED;
+
   return (
     <CommandResult
       data-testid={dataTestId}
       id={id}
       className={className}
       headline={describeHeadline(result, incompleteLanguages.length)}
-      tone={result.engineFindings.length || result.missingTranslationsCount ? "error" : "success"}
+      tone={isStopped ? "info" : result.engineFindings.length || result.missingTranslationsCount ? "error" : "success"}
+      isStopped={isStopped}
       stats={stats}
     >
       {findings.length ? (
@@ -139,7 +150,9 @@ export function TranslationsVerifyResult({
         columns={columns}
         getRowId={(row) => row.id}
         getSearchText={(row) => `${row.file} ${row.language}`}
-        emptyLabel={"No translation sources were found to check."}
+        emptyLabel={
+          isStopped ? "No source was checked before the run stopped." : "No translation sources were found to check."
+        }
         searchPlaceholder={"Filter by file or language"}
       />
     </CommandResult>

@@ -1,4 +1,5 @@
 import { useInjection } from "@wirestate/react";
+import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { Logger } from "@xrf/logging";
 import { useLogger } from "@xrf/logging/react";
 import { Nullable } from "@xrf/types";
@@ -71,7 +72,12 @@ export function TranslationsFormatterTool(): ReactElement {
       }
       submitLabel={isCheck ? "Check" : "Format"}
       renderResult={(result) => (
-        <FormatCommandResult isCheck={isCheck} nouns={TRANSLATIONS_FORMAT_NOUNS} result={result} />
+        <FormatCommandResult
+          isCheck={isCheck}
+          isStopped={result.outcome === EJobOutcome.CANCELLED}
+          nouns={TRANSLATIONS_FORMAT_NOUNS}
+          result={result}
+        />
       )}
       onSubmit={onFormat}
     >

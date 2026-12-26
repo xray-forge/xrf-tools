@@ -99,6 +99,7 @@ const meta = {
   args: {
     headline: "2 errors and 2 warnings in 1,460 configs",
     tone: "error",
+    isStopped: false,
     stats: STATS,
     actions: (
       <Button size={"small"} variant={"outlined"} onClick={fn()}>
@@ -125,6 +126,20 @@ export const Clean: TStory = {
   args: {
     headline: "Every config is valid",
     tone: "success",
+    stats: CLEAN_STATS,
+    actions: undefined,
+    children: undefined,
+  },
+};
+
+/**
+ * Cancelled run, which shows nothing in the success colour.
+ */
+export const Stopped: TStory = {
+  args: {
+    headline: "Stopped after 412 configs",
+    tone: "success",
+    isStopped: true,
     stats: CLEAN_STATS,
     actions: undefined,
     children: undefined,

@@ -85,4 +85,20 @@ describe("describePatchOutcome", () => {
     expect(notification.severity).toBe(ENotificationSeverity.INFO);
     expect(notification.details).toContain("left as it was found");
   });
+
+  it("warns about a cancelled forced patch and names every volume it left behind", () => {
+    // A run allowed to replace a set cannot tell its volumes from the ones it replaced, so it deletes nothing.
+    const notification: IJobNotice = describePatchOutcome(
+      CONFIG,
+      outcome({
+        result: result({
+          outcome: "cancelled",
+          publication: { kind: "published", volumesOpened: ["C:\\work\\patches\\patch_02.db0"] } as never,
+        }),
+      })
+    );
+
+    expect(notification.severity).toBe(ENotificationSeverity.WARNING);
+    expect(notification.details).toContain("C:\\work\\patches\\patch_02.db0");
+  });
 });

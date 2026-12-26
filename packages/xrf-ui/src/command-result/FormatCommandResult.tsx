@@ -1,4 +1,4 @@
-import { formatDuration } from "@xrf/format";
+import { formatCount, formatDuration } from "@xrf/format";
 import { ReactElement, useMemo } from "react";
 
 import { BaseComponentProps } from "#/element-types";
@@ -31,8 +31,34 @@ export interface IFormatCommandNouns {
   everything: string;
 }
 
+/**
+ * Describes the run in one line.
+ */
+function describeHeadline(
+  { totalFiles, invalidFiles }: IFormatCommandOutcome,
+  nouns: IFormatCommandNouns,
+  isCheck: boolean,
+  isStopped: boolean
+): string {
+  if (isStopped) {
+    const invalid: string = `${formatCount(invalidFiles)} ${isCheck ? "not correctly formatted" : "rewritten"}`;
+
+    return `Stopped after ${formatCount(totalFiles)} ${nouns.item}(s), ${invalid}`;
+  }
+
+  if (!invalidFiles) {
+    return `All ${nouns.everything} are correctly formatted`;
+  }
+
+  return isCheck
+    ? `${invalidFiles} ${nouns.item}(s) are not correctly formatted`
+    : `Formatted ${invalidFiles} ${nouns.item}(s)`;
+}
+
 interface IFormatCommandResultProps extends BaseComponentProps {
   isCheck: boolean;
+  /** Whether the run was cancelled, so the result covers only the items read before that. */
+  isStopped: boolean;
   nouns: IFormatCommandNouns;
   result: IFormatCommandOutcome;
 }
@@ -45,6 +71,7 @@ export function FormatCommandResult({
   id,
   className,
   isCheck,
+  isStopped,
   nouns,
   result,
 }: IFormatCommandResultProps): ReactElement {
@@ -67,20 +94,15 @@ export function FormatCommandResult({
       data-testid={dataTestId}
       id={id}
       className={className}
-      headline={
-        result.invalidFiles
-          ? isCheck
-            ? `${result.invalidFiles} ${nouns.item}(s) are not correctly formatted`
-            : `Formatted ${result.invalidFiles} ${nouns.item}(s)`
-          : `All ${nouns.everything} are correctly formatted`
-      }
-      tone={tone}
+      headline={describeHeadline(result, nouns, isCheck, isStopped)}
+      tone={isStopped ? "info" : tone}
+      isStopped={isStopped}
       stats={stats}
     >
       <CommandResultPathList
         paths={result.toFormat}
         column={nouns.column}
-        emptyLabel={"Nothing to format."}
+        emptyLabel={isStopped ? "Nothing was found before the run stopped." : "Nothing to format."}
         searchPlaceholder={`Filter by ${nouns.item}`}
       />
     </CommandResult>

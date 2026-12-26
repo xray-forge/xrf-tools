@@ -85,6 +85,7 @@ export function GamedataCompileResultView({
         className={className}
         headline={"Stopped before writing; the gamedata is as it was"}
         tone={"warning"}
+        isStopped={true}
         stats={[]}
       />
     );
@@ -101,6 +102,7 @@ export function GamedataCompileResultView({
           ? "warning"
           : "success"
       }
+      isStopped={false}
       stats={stats}
       actions={<RevealPathButton tool={EToolId.GAMEDATA_COMPILER} path={outputPath} label={"Show gamedata"} />}
     >

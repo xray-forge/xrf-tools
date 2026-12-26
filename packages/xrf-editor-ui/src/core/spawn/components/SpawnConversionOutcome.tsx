@@ -20,7 +20,8 @@ export function SpawnConversionOutcome({ result }: ISpawnConversionOutcomeProps)
           ? "Stopped before writing. Output was left unchanged."
           : `${result.operation === ESpawnConversion.PACK ? "Packed" : "Unpacked"} spawn to ${result.destination}`
       }
-      tone={isCancelled ? "info" : "success"}
+      tone={"success"}
+      isStopped={isCancelled}
       stats={[]}
     />
   );

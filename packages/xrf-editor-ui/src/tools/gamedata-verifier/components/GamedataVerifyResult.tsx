@@ -107,6 +107,7 @@ export function GamedataVerifyResult({
       }
       // A stopped run has no verdict, even when some of its checks finished.
       tone={isCancelled ? "info" : STATUS_TONES[result.status]}
+      isStopped={isCancelled}
       stats={stats}
     >
       <CommandResultFindings

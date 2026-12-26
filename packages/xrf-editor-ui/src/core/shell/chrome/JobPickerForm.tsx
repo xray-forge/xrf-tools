@@ -18,7 +18,7 @@ export interface IJobPickerFormProps<TRequest, TResult> extends Omit<
    * Memoise it over exactly the values the run reads, since a new identity clears the previous result.
    */
   request: Nullable<TRequest>;
-  /** Renders the result of a finished run. */
+  /** Renders the result of a run, which is partial when the run was cancelled. */
   renderResult: (result: TResult) => ReactNode;
   onSubmit: (request: TRequest) => void;
 }

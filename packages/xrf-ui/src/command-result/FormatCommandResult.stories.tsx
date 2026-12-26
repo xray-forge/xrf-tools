@@ -41,6 +41,7 @@ const meta = {
   },
   args: {
     isCheck: true,
+    isStopped: false,
     nouns: LTX_NOUNS,
     result: CHECKED,
   },

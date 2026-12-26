@@ -2,8 +2,10 @@ import { formatCount } from "@xrf/format";
 import { ArchivePatchConfig, ArchivePatchResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 
+import { describeIncompleteVolumes } from "@/core/archive/lib/incomplete-volumes";
 import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
+import { listIncompletePatchVolumes } from "@/tools/archives-patcher/lib/incomplete-patch-volumes";
 
 /**
  * Describes how a comparison or a patch ended, for the notification centre.
@@ -28,9 +30,13 @@ export function describePatchOutcome(config: ArchivePatchConfig, outcome: IJobOu
   const carried: number = result.added.length + result.modified.length;
 
   if (result.outcome === EJobOutcome.CANCELLED) {
+    const incomplete: Array<string> = listIncompletePatchVolumes(result);
+
     return {
-      details: "Nothing was published; the destination was left as it was found.",
-      severity: ENotificationSeverity.INFO,
+      details: incomplete.length
+        ? describeIncompleteVolumes(incomplete)
+        : "Nothing was published; the destination was left as it was found.",
+      severity: incomplete.length ? ENotificationSeverity.WARNING : ENotificationSeverity.INFO,
       title: "Stopped building patch",
     };
   }

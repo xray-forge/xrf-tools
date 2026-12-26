@@ -1,5 +1,6 @@
-import { formatBytes, formatDuration } from "@xrf/format";
+import { formatBytes, formatCount, formatDuration } from "@xrf/format";
 import { ArchiveUnpackResult } from "@xrf/ipc/types/xrf-archive-pack";
+import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { Nullable } from "@xrf/types";
 import { CommandResult, CommandResultPathList, ICommandResultStat } from "@xrf/ui/command-result";
 import { BaseComponentProps } from "@xrf/ui/element-types";
@@ -32,13 +33,20 @@ export function ArchivesUnpackResult({
     [result]
   );
 
+  const isStopped: boolean = result.outcome === EJobOutcome.CANCELLED;
+
   return (
     <CommandResult
       data-testid={dataTestId}
       id={id}
       className={className}
-      headline={`Unpacked ${result.archives.length} archive(s) to ${result.destination}`}
+      headline={
+        isStopped
+          ? `Stopped after ${formatCount(result.filesUnpacked)} of ${formatCount(result.filesTotal)} entries. What was written was left in ${result.destination}`
+          : `Unpacked ${result.archives.length} archive(s) to ${result.destination}`
+      }
       tone={"success"}
+      isStopped={isStopped}
       stats={stats}
       actions={<RevealPathButton tool={EToolId.ARCHIVES_UNPACKER} path={outputPath} label={"Show output"} />}
     >

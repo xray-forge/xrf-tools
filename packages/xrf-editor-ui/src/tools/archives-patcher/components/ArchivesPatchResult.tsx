@@ -1,5 +1,6 @@
 import { formatBytes, formatDuration } from "@xrf/format";
 import { ArchivePatchClass, ArchivePatchResult } from "@xrf/ipc/types/xrf-archive-pack";
+import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { Nullable } from "@xrf/types";
 import { CommandResult, CommandResultFindings, ICommandResultStat } from "@xrf/ui/command-result";
 import { GridColDef, GridRenderCellParams } from "@xrf/ui/data-grid";
@@ -11,6 +12,7 @@ import { ReactElement, useMemo } from "react";
 import { EToolId } from "@/core/routing/tool";
 import { RevealPathButton } from "@/core/ui/reveal/RevealPathButton";
 import { describePatchHeadline } from "@/tools/archives-patcher/lib/describe-patch-headline";
+import { listIncompletePatchVolumes } from "@/tools/archives-patcher/lib/incomplete-patch-volumes";
 import { type IPatchChangeRow, toPatchChangeRows } from "@/tools/archives-patcher/lib/patch-change-rows";
 
 const CHANGE_LABELS: Record<ArchivePatchClass, string> = {
@@ -67,7 +69,8 @@ export function ArchivesPatchResult({
     []
   );
 
-  const isPublished: boolean = result.publication.kind === "published";
+  const isStopped: boolean = result.outcome === EJobOutcome.CANCELLED;
+  const isPublished: boolean = result.publication.kind === "published" && !isStopped;
 
   const stats: Array<ICommandResultStat> = useMemo(
     () => [
@@ -89,7 +92,8 @@ export function ArchivesPatchResult({
       id={id}
       className={className}
       headline={describePatchHeadline(result)}
-      tone={"success"}
+      tone={listIncompletePatchVolumes(result).length ? "warning" : "success"}
+      isStopped={isStopped}
       stats={stats}
       actions={
         isPublished ? <RevealPathButton tool={EToolId.ARCHIVES_PATCHER} path={outputPath} label={"Show patch"} /> : null
@@ -101,7 +105,9 @@ export function ArchivesPatchResult({
         getRowId={(row) => `${row.class}:${row.name}`}
         getSearchText={(row) => row.name}
         hiddenColumns={HIDDEN_COLUMNS}
-        emptyLabel={"Nothing differs between the two sides."}
+        emptyLabel={
+          isStopped ? "No difference was found before the run stopped." : "Nothing differs between the two sides."
+        }
         searchPlaceholder={"Filter by entry"}
       />
     </CommandResult>

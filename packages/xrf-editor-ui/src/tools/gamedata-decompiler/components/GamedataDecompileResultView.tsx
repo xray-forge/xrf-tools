@@ -77,6 +77,7 @@ export function GamedataDecompileResultView({
         className={className}
         headline={"Stopped before writing; the rawdata is as it was"}
         tone={"warning"}
+        isStopped={true}
         stats={[]}
       />
     );
@@ -89,6 +90,7 @@ export function GamedataDecompileResultView({
       className={className}
       headline={`Decompiled into ${outputPath ?? "the rawdata"}`}
       tone={countDecompileFindings(decompiled) > 0 ? "warning" : "success"}
+      isStopped={false}
       stats={stats}
       actions={<RevealPathButton tool={EToolId.GAMEDATA_DECOMPILER} path={outputPath} label={"Show rawdata"} />}
     >
