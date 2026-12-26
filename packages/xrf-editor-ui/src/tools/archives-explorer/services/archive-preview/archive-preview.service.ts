@@ -21,46 +21,55 @@ import { ArchivesService } from "@/tools/archives-explorer/services/archives";
 
 import { ArchiveContentReader } from "./archive-preview.service.content";
 
-/** What nothing selected is, which a subject opened or closed since the selection was made shows. */
+/**
+ * Empty selection, also shown when the subject changed after a selection was made.
+ */
 const NOTHING_SELECTED: TArchiveSelection = { kind: "none" };
 
-/** What the explorer points at, in the subject it was chosen in. */
+/**
+ * Selection of the explorer, with the subject it was made in.
+ */
 interface IArchivePreviewView {
-  /** The opening of the subject it was chosen in; another subject shows a view of its own. */
+  /** Session of the subject the selection was made in. The selection does not show in any other session. */
   sessionId: Nullable<SessionId>;
   selection: TArchiveSelection;
 }
 
 /**
- * Which file or directory of the open subject the explorer points at, and what was read of a file to preview it. Kept
- * with the subject it was chosen in, so a subject opened or closed since shows none of it.
+ * Selected file or directory of the open subject, and the content read for its preview.
+ *
+ * Both belong to the session they were made in, so opening or closing a subject hides them.
  */
 @Injectable()
 export class ArchivePreviewService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The selected file as a preview draws it: text, or a decoded texture or sound with its description. */
+  /** Content of the selected file, as its preview draws it. */
   private readonly read: CommandOperation<TArchiveContent> = new CommandOperation(this.log);
 
-  /** What each previewable kind has to be asked for, which is a table rather than state. */
+  /** Stateless reader of every kind of content. */
   private readonly reader: ArchiveContentReader = new ArchiveContentReader();
 
   @Observable()
   private view: IArchivePreviewView = { selection: NOTHING_SELECTED, sessionId: null };
 
-  /** The opening the read was asked of. */
+  /** Session the content was read from. */
   @Observable()
   private readFor: Nullable<SessionId> = null;
 
   public constructor(private readonly archivesService: ArchivesService = inject(ArchivesService)) {}
 
-  /** What the explorer points at: one file, one directory, or nothing. */
+  /**
+   * Selected file or directory, or none.
+   */
   @Computed()
   public get selection(): TArchiveSelection {
     return this.held.selection;
   }
 
-  /** What was read of the selected file for its preview. */
+  /**
+   * Content of the selected file; idle when it was read from another session.
+   */
   @Computed()
   public get content(): AsyncState<TArchiveContent> {
     return this.readFor !== null && this.readFor === this.archivesService.subject.sessionId
@@ -69,7 +78,7 @@ export class ArchivePreviewService {
   }
 
   /**
-   * @returns The selected file, or null.
+   * Selected file, or null.
    */
   @Computed()
   public get selectedEntry(): Nullable<IArchiveEntry> {
@@ -77,12 +86,9 @@ export class ArchivePreviewService {
   }
 
   /**
-   * The name-table descriptor of the selected file, which only a volume set has.
+   * Name-table descriptor of the selected file, or null when a world is open or no file is selected.
    *
-   * Looked up rather than carried on the selection: a selection is the one shape both subjects share, and widening it
-   * to a union would make every surface that only shows a name narrow it first.
-   *
-   * @returns The descriptor, or null when a world is open or nothing is selected.
+   * It is looked up here, so that a selection has one shape for both kinds of subject.
    */
   @Computed()
   public get selectedDescriptor(): Nullable<ArchiveFileDescriptor> {
@@ -97,9 +103,8 @@ export class ArchivePreviewService {
   }
 
   /**
-   * The mounted-world entry selected, which carries where its bytes are and what it hides.
-   *
-   * @returns The entry, or null when a volume set is open or nothing is selected.
+   * World entry of the selected file, with its container and shadowed copies, or null when a volume set is open or no
+   * file is selected.
    */
   @Computed()
   public get selectedWorldEntry(): Nullable<ArchiveWorldEntry> {
@@ -114,9 +119,8 @@ export class ArchivePreviewService {
   }
 
   /**
-   * Where the selected file's bytes come from, and which copies that decision hides.
-   *
-   * @returns The origin of the selection, or null when nothing is selected.
+   * Location of the selected file's bytes and the copies it hides, or null when no file is selected or its volume is
+   * not found.
    */
   @Computed()
   public get selectedOrigin(): Nullable<ArchiveWorldEntry> {
@@ -147,7 +151,9 @@ export class ArchivePreviewService {
     };
   }
 
-  /** The view of the subject held now, empty for one it was not chosen in. */
+  /**
+   * View of the open subject; empty when the selection was made in another session.
+   */
   @Computed()
   private get held(): IArchivePreviewView {
     const sessionId: Nullable<SessionId> = this.archivesService.subject.sessionId;
@@ -156,8 +162,9 @@ export class ArchivePreviewService {
   }
 
   /**
-   * Selects a file and reads it for its preview; the latest pick wins. Refused while the explorer writes to disk,
-   * since a write cannot be abandoned the way a read can.
+   * Selects a file and reads it for its preview; a later selection cancels the read.
+   *
+   * Does nothing while the explorer writes to disk, because a write cannot be abandoned as a read can.
    *
    * @param entry - File to select.
    */
@@ -175,7 +182,7 @@ export class ArchivePreviewService {
   }
 
   /**
-   * Selects the file a description named, by the name the open subject lists it under.
+   * Selects a file by name; does nothing when the open subject no longer lists it.
    *
    * @param name - Entry name as the open subject lists it.
    */
@@ -193,9 +200,9 @@ export class ArchivePreviewService {
   }
 
   /**
-   * Selects a directory and forgets how the last writes ended. Refused while the explorer writes to disk.
+   * Selects a directory and clears the outcomes of the last writes. Does nothing while the explorer writes to disk.
    *
-   * @param path - Engine directory path; an empty string selects the tree root.
+   * @param path - Engine path of the directory; empty for the tree root.
    */
   @BoundAction()
   public selectDirectory(path: string): void {
@@ -213,14 +220,16 @@ export class ArchivePreviewService {
   /**
    * Opens a previewed sound in the application's audio.
    *
-   * @param audio - The sound as its preview was read.
-   * @returns The transport it plays through, which the caller closes.
+   * @param audio - Content of the sound's preview.
+   * @returns Transport that plays it, which the caller must close.
    */
   public openAudio(audio: TArchiveContent & { kind: "audio" }): Promise<AudioTransportId> {
     return archivesCommands.openAudioPreview(audio.sessionId, audio.name);
   }
 
-  /** Reads the selected file again, after a read of it failed. */
+  /**
+   * Reads the selected file again after a failure.
+   */
   @LatestFlow("content")
   public *retry(): TFlow {
     const entry: Nullable<IArchiveEntry> = this.selectedEntry;
@@ -230,7 +239,9 @@ export class ArchivePreviewService {
     }
   }
 
-  /** Selects nothing, forgetting how the last writes ended, as they named what was selected. */
+  /**
+   * Clears the selection and the outcomes of the last writes.
+   */
   @BoundAction()
   public clearSelection(): void {
     cancelFlow(this, "content");
@@ -241,9 +252,9 @@ export class ArchivePreviewService {
   }
 
   /**
-   * Reads a selected file as its preview draws it; one no preview draws is not read.
+   * Reads a file for its preview. A model or a file over the size limit is not read here.
    *
-   * @param entry - Selected file to read.
+   * @param entry - Selected file.
    */
   private *readSelected(entry: IArchiveEntry): TFlow {
     const sessionId: Nullable<SessionId> = this.held.sessionId;
@@ -271,9 +282,11 @@ export class ArchivePreviewService {
   }
 
   /**
-   * @param sessionId - The open subject's session.
+   * Reads the content of a file into the preview.
+   *
+   * @param sessionId - Session of the open subject.
    * @param entry - File to read.
-   * @param kind - Preview representation to request from the backend.
+   * @param kind - Kind of content to read.
    */
   private *readContent(sessionId: SessionId, entry: IArchiveEntry, kind: TArchiveContent["kind"]): TFlow {
     this.readFor = sessionId;

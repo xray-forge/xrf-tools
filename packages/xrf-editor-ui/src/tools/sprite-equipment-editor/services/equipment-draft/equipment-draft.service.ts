@@ -33,38 +33,46 @@ import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/se
 
 import { EquipmentDraftImages } from "./equipment-draft-images";
 
-/** A new sheet, the handle the backend holds it under, and how its items were drawn. */
+/**
+ * New sheet with the session that holds it, and the edits it was drawn with.
+ */
 interface IHeldEquipmentDraft {
   sessionId: SessionId;
   metadata: EquipmentSheetDraftMetadata;
-  /** How each item read was drawn, by section. */
+  /** Render settings each read item was drawn with, by section. */
   looks: ReadonlyMap<string, IconRenderConfig>;
-  /** The unsaved renders it was drawn with, which decide how an item read only since was drawn. */
+  /** Unsaved render settings it was drawn with, which tell how an item read only later was drawn. */
   unsaved: Readonly<Partial<TEquipmentRenders>>;
-  /** Why items could not be drawn again, by section; each is tried again as it next changes. */
+  /** Reasons items could not be redrawn, by section; each is tried again when it next changes. */
   failures: ReadonlyMap<string, string>;
-  /** Where items lie and which each shared slot shows as it was last drawn, or tried to be: tried again as they change. */
+  /** Slot edits of the last drawing, also of a failed one, which is tried again when they change. */
   edits: EquipmentSlotEdits;
 }
 
-/** What the new sheet held shows otherwise than the document says: the items, and where every item lies. */
+/**
+ * Differences between the new sheet and the document: the items to redraw, and the slot edits to apply.
+ */
 interface IEquipmentDraftOutdated {
   sections: ReadonlyArray<string>;
   edits: EquipmentSlotEdits;
 }
 
-/** How items are to be drawn, as the document said when a drawing was asked for. */
+/**
+ * Render settings of the document when a drawing was requested.
+ */
 interface IEquipmentDraftLooks {
   looks: ReadonlyMap<string, IconRenderConfig>;
   unsaved: Readonly<Partial<TEquipmentRenders>>;
 }
 
 /**
- * The sheet made anew from the items of the open one. Making it is a step of the document, whose Save then writes its
- * pictures; undoing that step shows the file's own again. The last one made is kept while it is not shown, so a redo
- * shows it again as it was; one the document asks for and that is not kept is made again, as no step. A run that is
- * stopped or fails leaves things as they were. Items are drawn, laid and picked as the document says, saved or not, and
- * the slots that changes drawn again while the new sheet is shown.
+ * Service that makes a new sheet from the open one's items and redraws it as the document changes.
+ *
+ * Making a sheet is a step of the document, and its Save writes the pictures. Undoing the step shows the file's own
+ * pictures again, while the last sheet made is kept for a redo. A sheet the document needs but that is no longer kept
+ * is made again without a step. A cancelled or failed run changes nothing.
+ *
+ * While the new sheet is shown, the slots affected by an edit are redrawn.
  */
 @Injectable()
 export class EquipmentDraftService {
@@ -72,7 +80,7 @@ export class EquipmentDraftService {
 
   private readonly session: Session = new Session(spriteEquipmentCommands.closeDraft, inject(SessionScopeService));
 
-  /** The last run making a sheet. */
+  /** Last run that made a sheet. */
   public readonly compose: JobOperation<EquipmentSheetDrafting> = new JobOperation(this.log, {
     kinds: [SPRITE_EQUIPMENT_JOB_COMPOSE],
     adopted: (drafting: Nullable<EquipmentSheetDrafting>) => {
@@ -81,17 +89,17 @@ export class EquipmentDraftService {
     },
   });
 
-  /** The new sheet's picture, the last one's until every image of the next is decoded. */
+  /** Picture of the new sheet; the previous one stays until every image of the next is decoded. */
   public readonly picture: CommandOperation<IEquipmentSheetPicture> = new CommandOperation(this.log);
 
-  /** Drawing items of the new sheet again. */
+  /** Last redraw of items on the new sheet. */
   public readonly redrawing: CommandOperation<IHeldEquipmentDraft> = new CommandOperation(this.log);
 
-  /** Pixels a person chose a cell to have, or none for as many as on the open sheet. */
+  /** Pixels per cell the user chose, or null for the open sheet's. */
   @Observable()
   private chosenDensity: Nullable<number> = null;
 
-  /** The last sheet made, kept while another is and while the document shows the file's own pictures. */
+  /** Last sheet made, kept while the next is made and while the file's own pictures are shown. */
   @RefObservable()
   private held: Nullable<IHeldEquipmentDraft> = null;
 
@@ -106,13 +114,17 @@ export class EquipmentDraftService {
     this.images = new EquipmentDraftImages(assetService);
   }
 
-  /** Pixels a cell of the next sheet made has. */
+  /**
+   * Pixels per cell of the next sheet to make.
+   */
   @Computed()
   public get density(): number {
     return this.chosenDensity ?? this.editorService.cellSize;
   }
 
-  /** The densities offered, the open sheet's among them. */
+  /**
+   * Densities to choose from, ascending, including the open sheet's.
+   */
   @Computed()
   public get densities(): Array<number> {
     return [...new Set([...ICON_DENSITIES, this.editorService.cellSize])].sort(
@@ -120,7 +132,9 @@ export class EquipmentDraftService {
     );
   }
 
-  /** The new sheet the document takes its pictures from, or null while it takes the file's own or it is being made. */
+  /**
+   * New sheet the document takes its pictures from, or null while it uses the file's own or the sheet is not made yet.
+   */
   @Computed()
   public get draft(): Nullable<EquipmentSheetDraftMetadata> {
     const draft: Nullable<EquipmentSheetDraftMetadata> = this.held?.metadata ?? null;
@@ -131,25 +145,34 @@ export class EquipmentDraftService {
       : null;
   }
 
-  /** The handle of the new sheet shown. */
+  /**
+   * Session of that new sheet, or null.
+   */
   @Computed()
   public get draftId(): Nullable<SessionId> {
     return this.draft && (this.held?.sessionId ?? null);
   }
 
-  /** Whether the new sheet can be neither let go nor made again for now. */
+  /**
+   * Whether a sheet is being made or redrawn or the document is being saved, so the new sheet cannot be discarded or
+   * remade.
+   */
   @Computed()
   public get isBusy(): boolean {
     return this.isRedrawHeld || this.redrawing.isLoading;
   }
 
-  /** Whether the new sheet shown is drawn as the document says, so it can be written. */
+  /**
+   * Whether the new sheet is drawn with every edit of the document, so it can be saved.
+   */
   @Computed()
   public get isReady(): boolean {
     return this.draft !== null && !this.isBusy && !this.isOutdated;
   }
 
-  /** Every item of the open sheet, where the new sheet shown lays it. */
+  /**
+   * Every item of the open sheet, at the cells the new sheet draws it in.
+   */
   @Computed()
   public get laid(): ReadonlyArray<EquipmentSprite> {
     const sprites: ReadonlyArray<EquipmentSprite> = this.editorService.sprite.value?.sprites ?? [];
@@ -162,13 +185,17 @@ export class EquipmentDraftService {
     });
   }
 
-  /** Whether items wait to be drawn again: the next sheet is being made, or the document written. */
+  /**
+   * Whether redrawing has to wait: a sheet is being made or the document saved.
+   */
   @Computed()
   private get isRedrawHeld(): boolean {
     return this.compose.isRunning || this.documentService.document.isSaving;
   }
 
-  /** The density of the new sheet the document asks for and none is kept of, or null while it asks for none. */
+  /**
+   * Density of the new sheet the document needs but that is not kept, or null when none is missing.
+   */
   @Computed()
   private get missing(): Nullable<number> {
     const made: Nullable<IEquipmentMadeSheet> = this.documentService.made;
@@ -178,7 +205,9 @@ export class EquipmentDraftService {
       : null;
   }
 
-  /** Items read that the new sheet shows otherwise than the document says, by section. */
+  /**
+   * Sections of the read items whose render settings differ from those the new sheet was drawn with.
+   */
   @Computed()
   private get outdated(): Array<string> {
     const { held } = this;
@@ -195,7 +224,9 @@ export class EquipmentDraftService {
       .map(([section]: [string, IconRenderConfig]) => section);
   }
 
-  /** Whether the new sheet held shows items otherwise than the document says, or lays them otherwise. */
+  /**
+   * Whether the kept sheet differs from the document in render settings or slot edits.
+   */
   @Computed()
   private get isOutdated(): boolean {
     return (
@@ -204,7 +235,9 @@ export class EquipmentDraftService {
     );
   }
 
-  /** Whether the new sheet held was made for another sheet than the open one, or for it as it was read before. */
+  /**
+   * Whether the kept sheet was made for another sheet, or for an earlier read of the open one.
+   */
   @Computed()
   private get isLeftBehind(): boolean {
     const sheet: Nullable<SessionSnapshot<EquipmentSpriteMetadata>> = this.editorService.sprite.snapshot;
@@ -254,7 +287,9 @@ export class EquipmentDraftService {
   }
 
   /**
-   * @param density - Pixels a cell of the next sheet made is to have.
+   * Sets the density of the next sheet to make.
+   *
+   * @param density - Pixels per cell.
    */
   @BoundAction()
   public setDensity(density: number): void {
@@ -262,20 +297,26 @@ export class EquipmentDraftService {
   }
 
   /**
-   * @param section - An item.
-   * @returns Why the new sheet could not draw it again as it was last changed, or null.
+   * Returns why an item could not be redrawn on the new sheet after its last change.
+   *
+   * @param section - Section of the item.
+   * @returns The reason, or null when it did not fail.
    */
   public findFailure(section: string): Nullable<string> {
     return this.held?.failures.get(section) ?? null;
   }
 
-  /** Takes the file's own pictures again, as a step; the new sheet is kept for a redo. */
+  /**
+   * Returns to the file's own pictures as a step, keeping the new sheet for a redo.
+   */
   @BoundAction()
   public discard(): void {
     this.documentService.document.step("Discard new sheet", () => this.documentService.pictures.revert(["made"]));
   }
 
-  /** Lets the new sheet held go. */
+  /**
+   * Releases the kept sheet.
+   */
   @BoundAction()
   private release(): void {
     this.session.release();
@@ -284,11 +325,12 @@ export class EquipmentDraftService {
   }
 
   /**
-   * Takes what a run made in place of the last sheet made; one that made none changes nothing.
+   * Replaces the kept sheet with the result of a run; a run without a sheet changes nothing.
    *
-   * @param drafting - How the run ended, or nothing where it failed.
-   * @param drawn - How it drew the items; as their configs say for a run adopted after a reload, before any edit.
-   * @returns Whether it made one.
+   * @param drafting - Result of the run, or null when it failed.
+   * @param drawn - Settings the items were drawn with. A run adopted after a reload was made before any edit, so it has
+   *   none.
+   * @returns Whether the run made a sheet.
    */
   @BoundAction()
   private hold(
@@ -310,7 +352,9 @@ export class EquipmentDraftService {
     return true;
   }
 
-  /** Makes a sheet from the items of the open one, and takes its pictures as a step once it is made. */
+  /**
+   * Makes a new sheet, then takes its pictures as a step.
+   */
   @LeadingFlow("compose")
   public *make(): TFlow {
     const { density } = this;
@@ -325,9 +369,9 @@ export class EquipmentDraftService {
   }
 
   /**
-   * Makes again the new sheet the document asks for, as no step: the step that asked for it is already taken.
+   * Makes the sheet the document needs again, without a step, because the document already has one for it.
    *
-   * @param density - Pixels a cell of it has.
+   * @param density - Pixels per cell.
    */
   @LeadingFlow("compose")
   private *restore(density: number): TFlow {
@@ -335,9 +379,9 @@ export class EquipmentDraftService {
   }
 
   /**
-   * Makes a sheet from the items of the open one, in place of the last one made once it is done.
+   * Makes a new sheet and keeps it in place of the last one.
    *
-   * @param density - Pixels a cell of it has.
+   * @param density - Pixels per cell.
    * @returns Whether it was made.
    */
   private *draw(density: number): TFlow<boolean> {
@@ -375,10 +419,11 @@ export class EquipmentDraftService {
   }
 
   /**
-   * Draws the items the new sheet shows otherwise than the document says again, once its edits rest, in one call with
-   * those drawn alike, and lays every item as the document does; what changes meanwhile is drawn next, and only the
-   * latest of a slider's values ever is. A call that fails marks its items and goes on: each is tried again as it next
-   * changes, and so are where items lie.
+   * Redraws the changed items and applies the slot edits on the new sheet, once editing pauses.
+   *
+   * It repeats until the sheet matches the document, so changes made meanwhile are drawn next and intermediate values
+   * of a slider are skipped. After a failed call, each item is tried again when it next changes, and the slot edits
+   * when they do.
    */
   @LeadingFlow()
   private *redrawOutdated(): TFlow {
@@ -435,17 +480,16 @@ export class EquipmentDraftService {
   }
 
   /**
-   * @returns How the document says items are drawn now.
+   * Returns the document's current render settings.
    */
   private takeLooks(): IEquipmentDraftLooks {
     return { looks: this.documentService.looks, unsaved: { ...this.documentService.renders.changes } };
   }
 
   /**
-   * Decodes the images of the new sheet shown that no other had, then releases those only others did; every one of them
-   * while there is none.
+   * Decodes the shown new sheet, then releases the images only other sheets used.
    *
-   * @param draftId - The new sheet's handle.
+   * @param draftId - Session of the new sheet, or null to release every image.
    */
   @LatestFlow()
   private *decode(draftId: Nullable<SessionId>): TFlow {

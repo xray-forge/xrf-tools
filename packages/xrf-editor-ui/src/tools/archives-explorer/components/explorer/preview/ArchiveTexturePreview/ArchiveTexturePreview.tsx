@@ -16,7 +16,7 @@ import { useAssetUrl } from "@/core/assets/lib/use-asset-url";
 import { ArchivePreviewService } from "@/tools/archives-explorer/services/archive-preview";
 
 /**
- * Shows an archived texture the backend decoded into a PNG.
+ * Preview of an archived texture that the backend decoded into a PNG.
  */
 export function ArchiveTexturePreview({
   "data-testid": dataTestId = "archive-texture-preview",
@@ -26,14 +26,14 @@ export function ArchiveTexturePreview({
   const previewService: ArchivePreviewService = useInjection(ArchivePreviewService);
   const content: AsyncState<Nullable<TArchiveContent>> = previewService.content;
 
-  // The previous texture stays on screen while the next one decodes, rather than the panel blanking between clicks.
+  // The previous texture stays on screen while the next one decodes.
   const texture: Nullable<TArchiveContent & { kind: "texture" }> = useKeepPreviousValue(
     content.value?.kind === "texture" ? content.value : null,
     content.isLoading
   );
 
-  // The shape is the source DDS's rather than the png's, so the caption can name a format and a mip chain the transcode
-  // has already thrown away. A header that would not parse leaves nothing to lay the viewport out against.
+  // The shape describes the source DDS, whose format and mips the PNG has lost. It is null when the header is
+  // unreadable.
   const shape: Nullable<AssetTextureShape> = texture?.descriptor.shape ?? null;
   const bytes: Nullable<TArchiveBytes> = texture?.bytes ?? null;
 

@@ -1,23 +1,19 @@
 /**
- * Whether a flag bit is set in a descriptor's flag word.
+ * Returns whether a bit of the flag word is set.
  *
- * @param flags - The whole word as the descriptor stores it.
- * @param bit - The bit to read, as the backend's vocabulary reported it.
- * @returns Whether it is set.
+ * @param flags - Flag word as the descriptor stores it.
+ * @param bit - Mask of the bit, from the backend's vocabulary.
  */
 export function hasTextureFlag(flags: number, bit: number): boolean {
   return (flags & bit) !== 0;
 }
 
 /**
- * The flag word with one bit set or cleared, leaving every other bit alone.
+ * Sets or clears one bit of the flag word. Every other bit is kept, including those the SDK does not name.
  *
- * Every other bit includes the ones the SDK never named. A word a third-party tool wrote bits into keeps them, because
- * dropping a bit nobody here understands is exactly the silent rewrite this editor exists to avoid.
- *
- * @param flags - The whole word as the descriptor stores it.
- * @param bit - The bit to change.
- * @param isSet - What to set it to.
+ * @param flags - Flag word as the descriptor stores it.
+ * @param bit - Mask of the bit to change.
+ * @param isSet - Whether to set the bit.
  * @returns The new word, unsigned as the backend reads it.
  */
 export function withTextureFlag(flags: number, bit: number, isSet: boolean): number {

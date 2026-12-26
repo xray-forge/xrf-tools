@@ -45,8 +45,7 @@ describe("ArchiveCodePreview", () => {
   });
 
   it("marks the line a reader clicked, and drops it when another file opens", async () => {
-    // The preview writes nothing back, so the selection exists only to keep a place - and a line number outliving
-    // the file it belonged to would point at an unrelated line of the next one.
+    // A kept line number would point at an unrelated line of the next file.
     const { getAllByRole, rerender } = renderWithProviders(
       <ArchiveCodePreview file={getReadOf("a.ltx", "[a]\nkey = 1\n[b]")} />
     );
@@ -68,8 +67,7 @@ describe("ArchiveCodePreview", () => {
     afterEach(() => setVirtualizationEnabled(false));
 
     it("draws a window of a file far past what colouring one in a single pass would be worth", () => {
-      // The case this replaced `CodeView` for: the extended tree's `textures.ltx` is some 700 KB, which the old preview
-      // rendered as one `pre` of tens of thousands of nodes and gave up colouring entirely.
+      // The extended tree's `textures.ltx` is some 700 KB, too much to render as one `pre`.
       const content: string = new Array(60_000).fill("act\\act_lenin = detail\\detail_tile_det3, 6.000000").join("\n");
       const { container, getAllByRole, getByRole } = renderWithProviders(
         <ArchiveCodePreview file={getReadOf("textures.ltx", content)} />

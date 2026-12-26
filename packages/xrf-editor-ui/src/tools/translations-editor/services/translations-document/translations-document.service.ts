@@ -18,31 +18,37 @@ import {
 } from "@/tools/translations-editor/lib/translation-cell";
 import { TranslationsService } from "@/tools/translations-editor/services/translations";
 
-/** What the files say of the open project: the project as last read. */
+/**
+ * Content of the files: the open project as last read.
+ */
 export type TTranslationsSource = SessionSnapshot<TranslationProjectDescriptor>;
 
-/** The text of every cell, by its key: null for a cell with no text at all, which differs from an empty one. */
+/**
+ * Text of every cell by its key; null means no text at all, which differs from an empty one.
+ */
 export type TTranslationCells = Record<string, Nullable<string>>;
 
-/** The edits a save writes, by file and then language. */
+/**
+ * Edits a save writes, by file, then by language.
+ */
 export type TTranslationsEdits = Record<string, Record<string, Array<TranslationEdit>>>;
 
 /**
- * The text of every cell of the open project, as the files say and as edited. An entry holding several lines in a file
- * shows as one text joined by the engine's literal `\n`, and is written back as lines. It knows nothing of how it is
- * saved or shown.
+ * Service that holds the texts of the open project with their unsaved edits.
+ *
+ * An entry of several lines shows as one text joined by the engine's literal `\n`, and is saved as lines again.
  */
 @Injectable()
 export class TranslationsDocumentService {
-  /** The engine's literal line separator, which shows an entry of several lines as one editable text. */
+  /** Literal line separator of the engine, which joins the lines of an entry into one editable text. */
   public static readonly LINE_BREAK: string = "\\n";
 
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Saved while the project is open, as read or read again. */
+  /** Edited document over the project, open while the project is. */
   public readonly document: EditedDocument<TTranslationsSource> = new EditedDocument(this.log);
 
-  /** The text of each cell by its key, as the files say or as changed and not saved. */
+  /** Text of each cell by its key, edits included. */
   public readonly cells: IEditedPart<TTranslationCells> = this.document.part<TTranslationCells>({
     read: (source: TTranslationsSource, key: string) => this.read(source, parseTranslationCellKey(key)),
   });
@@ -51,7 +57,9 @@ export class TranslationsDocumentService {
 
   public constructor(private readonly translationsService: TranslationsService = inject(TranslationsService)) {}
 
-  /** Files with a changed cell, in the order the project lists them. */
+  /**
+   * Files with an edited cell, in the project's order.
+   */
   @Computed()
   public get changedFiles(): Array<string> {
     const changed: Set<string> = new Set(
@@ -75,27 +83,29 @@ export class TranslationsDocumentService {
   }
 
   /**
-   * @param cell - A cell of the open project.
-   * @returns Its text as edited, or null for one with none or while nothing is open.
+   * Returns the text of a cell, edits included.
+   *
+   * @param cell - Cell of the open project.
+   * @returns The text, or null when it has none or nothing is open.
    */
   public getText(cell: ITranslationCell): Nullable<string> {
     return this.document.source ? this.cells.get(toTranslationCellKey(cell)) : null;
   }
 
   /**
-   * @param cell - A cell of the open project.
-   * @returns Whether its text differs from what the files say.
+   * Returns whether the text of a cell differs from the files.
+   *
+   * @param cell - Cell of the open project.
    */
   public isEdited(cell: ITranslationCell): boolean {
     return this.cells.isEdited(toTranslationCellKey(cell));
   }
 
   /**
-   * Changes a cell's text as one step of its own: the table commits a cell's whole text at once, so two commits to one
-   * cell undo one at a time.
+   * Changes the text of a cell as a separate step, so two commits to one cell undo one at a time.
    *
-   * @param cell - The cell.
-   * @param text - Its text, or null for none at all.
+   * @param cell - Cell to change.
+   * @param text - New text, or null to remove it.
    */
   @BoundAction()
   public edit(cell: ITranslationCell, text: Nullable<string>): void {
@@ -103,8 +113,11 @@ export class TranslationsDocumentService {
   }
 
   /**
-   * @param source - What the files said as the save began.
-   * @returns Every changed cell as an edit, by file and then language: lines where the files hold lines.
+   * Lists the edits a save writes.
+   *
+   * @param source - Content of the files when the save began.
+   * @returns Edit of every changed cell, by file, then by language; a text is split into lines where the file holds
+   *   lines.
    */
   public listSavedEdits(source: TTranslationsSource): TTranslationsEdits {
     const edits: TTranslationsEdits = {};
@@ -127,7 +140,9 @@ export class TranslationsDocumentService {
     return edits;
   }
 
-  /** Follows the project: another reading of the same opening is the same subject read again, any other a new one. */
+  /**
+   * Follows the project: a new read of the same session keeps the edits, and another session starts without them.
+   */
   @BoundAction()
   private follow(snapshot: Nullable<TTranslationsSource>): void {
     const source: Nullable<TTranslationsSource> = this.document.source;
@@ -142,9 +157,11 @@ export class TranslationsDocumentService {
   }
 
   /**
-   * @param source - What the files say.
-   * @param cell - A cell.
-   * @returns Its text as they say it, lines joined, or null for none.
+   * Reads the text of a cell from the files, its lines joined.
+   *
+   * @param source - Content of the files.
+   * @param cell - Cell to read.
+   * @returns The text, or null when it has none.
    */
   private read(source: TTranslationsSource, cell: ITranslationCell): Nullable<string> {
     const variant: Nullable<TranslationVariant> = this.find(source, cell);
@@ -153,9 +170,11 @@ export class TranslationsDocumentService {
   }
 
   /**
-   * @param source - What the files say.
-   * @param cell - A cell.
-   * @returns What they hold for it, or null for nothing.
+   * Finds the value the files hold for a cell.
+   *
+   * @param source - Content of the files.
+   * @param cell - Cell to find.
+   * @returns One text or its lines, or null when there is none.
    */
   private find(source: TTranslationsSource, cell: ITranslationCell): Nullable<TranslationVariant> {
     return source.value.files[cell.file]?.entries[cell.id]?.[cell.language] ?? null;

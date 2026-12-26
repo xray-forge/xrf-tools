@@ -49,7 +49,7 @@ describe("VisualsBrowseService", () => {
 
     await service.open("C:\\gamedata");
 
-    // No subject asset: a browsed root is the roots itself, not a neighbourhood around one model.
+    // A browsed root has no asset to centre on.
     expect(listParameters).toEqual({ kind: "ogf", roots: createRoots(["C:\\gamedata"]) });
     expect(service.visuals.value ?? []).toHaveLength(1);
     expect(service.isBrowsing).toBe(true);
@@ -138,8 +138,7 @@ describe("VisualsBrowseService", () => {
   });
 
   it("comes back to the roots the backend is still browsing after a reload", async () => {
-    // The session lives where every other tool's does; a reload asks for it and derives the listing again, which
-    // is cheap because the mounts that listing reads are already cached.
+    // A reload restores the session and lists its visuals again.
     mockIpcCommands({
       [EVisualsCommand.OPEN_BROWSE]: mockSessionResponse(({ roots }: { roots: XrayRoots }) => roots),
       [EVisualsCommand.RESTORE_BROWSE]: mockSessionResponse(createRoots(["C:\\gamedata"])),
@@ -155,8 +154,8 @@ describe("VisualsBrowseService", () => {
   });
 
   it("forgets the browsed roots as its tool is left, and the tool's scope closes them in place", async () => {
-    // The selection is dropped on the way out, so a session left open would come back beside a model the backend no
-    // longer has. A reload releases no scope, which is what keeps the restore above working.
+    // A session left open would come back without its model, which the backend closes on leaving. A reload releases no
+    // scope, so it can still restore.
     const released: Array<string> = [];
 
     mockIpcCommands({
@@ -190,7 +189,7 @@ describe("VisualsBrowseService", () => {
       [EVisualsCommand.CLOSE_BROWSE]: () => {
         closed.push("closed");
       },
-      // A session the backend no longer holds is what a later provisioning must find.
+      // The next provisioning must find no session in the backend.
       [EVisualsCommand.RESTORE_BROWSE]: mockSessionResponse(null),
     });
 

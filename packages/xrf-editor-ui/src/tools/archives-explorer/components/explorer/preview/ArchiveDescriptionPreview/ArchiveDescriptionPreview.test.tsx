@@ -39,7 +39,7 @@ describe("ArchiveDescriptionPreview", () => {
   });
 
   it("explains a cube map's declared strip rather than presenting it as a disagreement", () => {
-    // 53 of vanilla's 54 declared-size differences are this, so a surface that cannot say it is noise.
+    // This explains 53 of the 54 vanilla descriptors whose declared size differs.
     const { getByText } = renderPreview(
       mockArchiveFileDescription({
         kind: EArchiveFormatDescription.THM,
@@ -90,8 +90,7 @@ describe("ArchiveDescriptionPreview", () => {
   });
 
   it("offers a resolved reference as a way out of the description, and an absent one as plain text", () => {
-    // What the click then does belongs to the service and is tested there; what this owns is which of the two names
-    // is offered as somewhere to go at all.
+    // The service's tests cover the click; this one covers which name can be clicked.
     const { getByText } = renderPreview(mockArchiveFileDescription());
 
     expect(getByText("act\\act_arm_1").closest("button")).not.toBeNull();

@@ -22,8 +22,7 @@ export function GamedataVerifierTool(): ReactElement {
 
   const [isStrict, setIsStrict] = useState<boolean>(false);
 
-  // The run rather than this view's own flag: a full pass takes minutes and survives the window being reloaded, so
-  // returning here finds it again instead of offering to start a second one.
+  // Read from the job, since a full run takes minutes and continues while this view is closed or the window reloads.
   const isRunning: boolean = verifierService.operation.isRunning;
 
   const gamedata: IPathField = usePathField({

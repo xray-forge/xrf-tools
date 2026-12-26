@@ -55,7 +55,7 @@ describe("SpawnEditorActions", () => {
 
     await userEvent.click(getByRole("button", { name: "Save spawn file" }));
 
-    // The save dialog asked about a file already there, so the save is forced.
+    // The save dialog already asked about the existing file, so the save is forced.
     expect(listMockInvokeCalls(ESpawnCommand.SAVE_FILE)).toEqual([
       { path: SAVE_PATH, sessionId: service.sessionId, isForced: true },
     ]);

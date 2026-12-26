@@ -46,8 +46,10 @@ import { ArchiveSpawnDescriptionView } from "./ArchiveSpawnDescriptionView";
 import { ArchiveThmDescriptionView } from "./ArchiveThmDescriptionView";
 
 /**
- * @param reason - Why the backend declined to describe a file.
- * @returns What the preview says in place of a description.
+ * Describes why the backend did not describe a file.
+ *
+ * @param reason - Refusal of the backend.
+ * @returns Text shown in place of the description.
  */
 function describeRefusal(reason: ArchiveDescribeError): string {
   switch (reason.kind) {
@@ -66,9 +68,11 @@ function describeRefusal(reason: ArchiveDescribeError): string {
 }
 
 /**
- * @param description - What the backend said about the file.
- * @param props - What the preview hands the view it picks.
- * @returns The view for the description's format.
+ * Renders the view for the format of a description.
+ *
+ * @param description - Description of the file.
+ * @param props - Props passed to the view.
+ * @returns View of the format, or the reason the file has no description.
  */
 function renderDescription(description: ArchiveFileDescription, props: BaseComponentProps): ReactElement {
   const { "data-testid": dataTestId, id, className } = props;
@@ -390,7 +394,7 @@ function renderDescription(description: ArchiveFileDescription, props: BaseCompo
 }
 
 /**
- * What the backend can say about a binary entry the viewer cannot draw.
+ * Preview of a binary file as the backend's description of it.
  */
 export function ArchiveDescriptionPreview({
   "data-testid": dataTestId = "archive-description-preview",
@@ -400,7 +404,7 @@ export function ArchiveDescriptionPreview({
   const previewService: ArchivePreviewService = useInjection(ArchivePreviewService);
   const content: AsyncState<Nullable<TArchiveContent>> = previewService.content;
 
-  // The previous description stays on screen while the next one is read, so the panel never blanks between clicks.
+  // The previous description stays on screen while the next one is read.
   const described: Nullable<TArchiveContent & { kind: "description" }> = useKeepPreviousValue(
     content.value?.kind === "description" ? content.value : null,
     content.isLoading

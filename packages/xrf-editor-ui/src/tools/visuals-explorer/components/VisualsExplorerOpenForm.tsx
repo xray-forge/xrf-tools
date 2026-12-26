@@ -18,13 +18,13 @@ import { EVisualOpenMode, OPEN_MODE_OPTIONS, OPEN_MODES } from "./VisualsExplore
 
 interface IVisualsExplorerOpenFormProps extends BaseComponentProps {
   /**
-   * Called once an open attempt has finished, successfully or not.
+   * Called when an open attempt ends, whether it succeeded or failed.
    */
   onFinished?: () => void;
 }
 
 /**
- * The way into the explorer: browse a root, or look at one model.
+ * Form that opens a folder to browse or a single model.
  */
 export function VisualsExplorerOpenForm({
   "data-testid": dataTestId = "visuals-explorer-open-form",
@@ -40,8 +40,7 @@ export function VisualsExplorerOpenForm({
   const isLoading: boolean =
     visualsService.visual.isLoading || browseService.roots.isLoading || browseService.visuals.isLoading;
 
-  // Browsing is the primary workflow, so it is the fallback - but what someone last opened is a better guess than
-  // that, and a person who only ever looks at single models should not re-pick the mode every session.
+  // The last mode is remembered, with browsing as the default.
   const [mode, setMode] = useRememberedValue<EVisualOpenMode>({
     allowed: OPEN_MODES,
     tool: EToolId.VISUALS_EXPLORER,
@@ -76,13 +75,12 @@ export function VisualsExplorerOpenForm({
       return;
     }
 
-    // Either mode starts a session rather than adding to one, so whatever the other mode had open is closed first: a
-    // model from a previous root has nothing to do with the roots being opened now, and leaving it on screen beside a
-    // tree that does not contain it is the kind of disagreement the viewport is supposed to prevent.
+    // Each mode starts a new session, so the other mode's one is closed first. A model of the previous root would not
+    // be in the new tree.
     if (mode === EVisualOpenMode.DIRECTORY) {
       await visualsService.close();
 
-      // A root that did not open leaves the picker up, saying why.
+      // The form stays open and shows the error when the root fails to open.
       if (!(await browseService.open(field.value, assetRoot.value))) {
         return;
       }

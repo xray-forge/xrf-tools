@@ -2,10 +2,10 @@ import { formatNumber, formatSeconds } from "@xrf/format";
 import { ArchiveAnimationChannel, ArchivePpeColor, ArchivePpeDescription } from "@xrf/ipc/types/xrf-editor-archives";
 
 /**
- * How many of the effect's parameters carry a key at all.
+ * Describes the number of parameters that have keys.
  *
- * @param description - Effect to weigh.
- * @returns A phrase for the key count's caption.
+ * @param description - Effect to describe.
+ * @returns Phrase for the caption of the key count.
  */
 export function describeKeyedParameters(description: ArchivePpeDescription): string {
   const values: number = description.values.filter((channel: ArchiveAnimationChannel) => channel.keys).length;
@@ -20,10 +20,10 @@ export function describeKeyedParameters(description: ArchivePpeDescription): str
 }
 
 /**
- * What a colour parameter is worth, taken over its three channels.
+ * Describes the keys of a colour parameter over its three channels, and its base value.
  *
  * @param color - Colour to describe.
- * @returns A phrase for the colour section's caption.
+ * @returns Phrase for the caption of the colour section.
  */
 export function describeColor(color: ArchivePpeColor): string {
   const keys: string = color.keys

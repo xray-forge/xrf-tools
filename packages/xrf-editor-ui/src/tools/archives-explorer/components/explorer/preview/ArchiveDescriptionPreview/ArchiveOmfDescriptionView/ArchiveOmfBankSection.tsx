@@ -8,12 +8,12 @@ import { MOTION_SAMPLE_FPS } from "@/core/visuals/lib/visual-motion";
 
 interface IArchiveOmfBankSectionProps extends BaseComponentProps {
   bank: ArchiveOmfBank;
-  /** Parts of the partition, counted here because the section says how much there is of everything. */
+  /** Number of parts in the bank's partition. */
   parts: number;
 }
 
 /**
- * What the bank holds, taken over the whole of it.
+ * Section with the totals of a motion bank.
  */
 export function ArchiveOmfBankSection({
   "data-testid": dataTestId = "archive-omf-bank-section",

@@ -29,46 +29,53 @@ import {
   SpriteEquipmentEditorService,
 } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
-/** Items of a slot being dragged elsewhere: every item of it, or one leaving the rest where they lie. */
+/**
+ * Drag of a slot's items to other cells: all of them, or one that leaves the rest in place.
+ */
 export interface IEquipmentSlotDrag {
   sections: ReadonlyArray<string>;
-  /** Where it lies. */
+  /** Cells the drag started from. */
   from: Rect<number>;
-  /** Where it would go if let go now. */
+  /** Current target cells. */
   to: Rect<number>;
-  /** Why it cannot go there, or null where it can. */
+  /** Reason the items cannot be placed at the target, or null when they can. */
   refusal: Nullable<string>;
 }
 
-/** The keys a press on the sheet began with that change what it drags. */
+/**
+ * Modifier keys held when a press on the sheet began.
+ */
 interface IEquipmentPressKeys {
-  /** Drags the item alone out of the slot it shares. */
+  /** Whether to drag one item out of its shared slot instead of the whole slot. */
   altKey: boolean;
 }
 
-/** A press with no key held. */
+/**
+ * Press without modifier keys.
+ */
 const NO_PRESS_KEYS: IEquipmentPressKeys = { altKey: false };
 
 /**
- * The lattice over the open sheet as its slots lie in the document and as many cells as it has there, which cell of it
- * is being explained, and the items being dragged elsewhere: a slot, or one item leaving the slot it shares, alone in a
- * drag or in the nearest free cells. A drop is one step of the document, as is a grid grown or shrunk from its top
- * left; a drag let go where the items cannot lie, or cancelled, changes nothing.
+ * Service for the lattice over the open sheet: its layout with the unsaved edits, the selected cell and item, moving
+ * slots and resizing the grid.
+ *
+ * A drop and a resize are each one step of the document. A cancelled drag, or a drop where the items cannot be placed,
+ * changes nothing.
  */
 @Injectable()
 export class EquipmentGridService {
   @Observable()
   private picked: Nullable<TEquipmentCell> = null;
 
-  /** The item last picked by itself, which tells apart those sharing a slot. */
+  /** Item picked on its own, which tells it apart from the others in its slot. */
   @Observable()
   private pickedSection: Nullable<string> = null;
 
-  /** The slot being dragged, or null while none is. */
+  /** Drag in progress, or null. */
   @RefObservable()
   public drag: Nullable<IEquipmentSlotDrag> = null;
 
-  /** Where the pointer took the slot dragged, in cells from its corner. */
+  /** Offset of the pressed cell from the dragged slot's top left, in cells. */
   private grab: IPanZoomPoint = { x: 0, y: 0 };
 
   private followed: Array<() => void> = [];
@@ -106,19 +113,25 @@ export class EquipmentGridService {
       : null;
   }
 
-  /** Whether slots can be dragged: their items' configs can be written, and the lattice is the sheet's own cells. */
+  /**
+   * Whether slots can be moved: the items can be edited, and the lattice uses the sheet's own cell size.
+   */
   @Computed()
   public get canMove(): boolean {
     return this.documentService.canEdit && this.editorService.gridSize === this.editorService.cellSize;
   }
 
-  /** The whole cells of the sheet file. */
+  /**
+   * Size of the sheet file in whole cells.
+   */
   @Computed()
   public get ownSize(): Nullable<EquipmentSheetSize> {
     return this.editorService.sprite.value?.size ?? null;
   }
 
-  /** The sheet's whole cells, which every item has to lie within: as sized here, else the file's own. */
+  /**
+   * Whole cells of the sheet at its current size, which every item has to stay within.
+   */
   @Computed()
   public get sheetCells(): Nullable<Rect<number>> {
     const size: Nullable<EquipmentSheetSize> = this.documentService.size ?? this.ownSize;
@@ -127,8 +140,10 @@ export class EquipmentGridService {
   }
 
   /**
-   * The sheet's size in the open sheet's pixels: a side keeps the file's own where it has as many whole cells there, so
-   * the part of a cell it ends in stays until its grid changes, as the save keeps it.
+   * Current size of the sheet in the open sheet's pixels.
+   *
+   * A side with an unchanged number of cells keeps the file's exact size, including a partial last cell, as a save
+   * does.
    */
   @Computed()
   public get sheetPixels(): Nullable<IPanZoomSize> {
@@ -153,7 +168,9 @@ export class EquipmentGridService {
     return layout && this.picked && isCellWithin(layout.grid, this.picked) ? this.picked : null;
   }
 
-  /** The items in the cell being explained, in the order the configuration declares them. */
+  /**
+   * Items in the selected cell, in declaration order.
+   */
   @Computed()
   public get selectedSprites(): ReadonlyArray<EquipmentSprite> {
     const { layout, selectedCell } = this;
@@ -161,16 +178,18 @@ export class EquipmentGridService {
     return layout && selectedCell ? layout.at(selectedCell) : EMPTY_ARRAY;
   }
 
-  /** The one of them picked by itself, or null where only their cell was. */
+  /**
+   * Selected item that was picked on its own, or null when only its cell was.
+   */
   @Computed()
   public get selectedSprite(): Nullable<EquipmentSprite> {
     return this.selectedSprites.find((it: EquipmentSprite) => it.section === this.pickedSection) ?? null;
   }
 
   /**
-   * Explains a cell, or stops explaining it when it is the one already open.
+   * Selects a cell, or clears the selection when it is already selected.
    *
-   * @param cell - Cell to explain, or null to explain nothing.
+   * @param cell - Cell as `[row, column]`, or null to clear the selection.
    */
   @BoundAction()
   public selectCell(cell: Nullable<TEquipmentCell>): void {
@@ -179,9 +198,9 @@ export class EquipmentGridService {
   }
 
   /**
-   * Explains a cell, whichever one was open before.
+   * Selects a cell, also when it is already selected.
    *
-   * @param cell - Cell to explain.
+   * @param cell - Cell as `[row, column]`.
    */
   @BoundAction()
   public revealCell(cell: TEquipmentCell): void {
@@ -190,9 +209,9 @@ export class EquipmentGridService {
   }
 
   /**
-   * Explains the slot of one item, and picks the item among those sharing it.
+   * Selects an item's slot and picks the item in it.
    *
-   * @param sprite - The item and its slot.
+   * @param sprite - Sprite of the item.
    */
   @BoundAction()
   public revealSprite(sprite: EquipmentSprite): void {
@@ -201,9 +220,9 @@ export class EquipmentGridService {
   }
 
   /**
-   * Picks an item and opens the panel showing how it is drawn, as an undo or a redo that changed it does.
+   * Picks an item and opens the Icon panel.
    *
-   * @param section - The item; one lying on no slot of the sheet is not picked.
+   * @param section - Section of the item; ignored when it is not on the sheet.
    */
   @BoundAction()
   public revealItem(section: string): void {
@@ -224,7 +243,7 @@ export class EquipmentGridService {
   /**
    * Shows the first item an undo or a redo changed.
    *
-   * @param sections - The items it changed.
+   * @param sections - Changed items.
    */
   @BoundAction()
   private revealFirst(sections: ReadonlyArray<string>): void {
@@ -242,12 +261,11 @@ export class EquipmentGridService {
   }
 
   /**
-   * Takes the slot under a press to drag it, the item picked by itself where slots lie over each other there, else
-   * the topmost; with Alt held, only that item, leaving the rest of its slot where it lies.
+   * Starts a drag of the slot under a press. Where slots overlap, it takes the picked item's slot, else the topmost.
    *
-   * @param point - Where the press is, in the open sheet's pixels.
-   * @param keys - The keys held as it began.
-   * @returns The drag, or null where nothing there can be dragged.
+   * @param point - Position of the press in the open sheet's pixels.
+   * @param keys - Modifier keys held; with Alt only the item is dragged, not its whole slot.
+   * @returns The drag's handlers, or null when nothing there can be dragged.
    */
   @BoundAction()
   public press(point: IPanZoomPoint, keys: IEquipmentPressKeys = NO_PRESS_KEYS): Nullable<IImageViewportDrag> {
@@ -279,7 +297,9 @@ export class EquipmentGridService {
   }
 
   /**
-   * @param point - Where the pointer is, in the open sheet's pixels.
+   * Moves the drag's target to the pointer.
+   *
+   * @param point - Pointer position in the open sheet's pixels.
    */
   @BoundAction()
   private dragTo(point: IPanZoomPoint): void {
@@ -302,9 +322,9 @@ export class EquipmentGridService {
   }
 
   /**
-   * Lays the items dragged where they were let go, as one step, where they can lie there.
+   * Ends the drag and moves the items, unless they cannot be placed there.
    *
-   * @param point - Where they were let go, in the open sheet's pixels.
+   * @param point - Position of the drop in the open sheet's pixels.
    */
   @BoundAction()
   private drop(point: IPanZoomPoint): void {
@@ -320,11 +340,11 @@ export class EquipmentGridService {
   }
 
   /**
-   * Lays items in other cells as one step, and explains the cells.
+   * Moves items to other cells as one step, and selects their new slot.
    *
-   * @param sections - The items.
-   * @param to - Where they lie from now on.
-   * @param label - What the step is called.
+   * @param sections - Items to move.
+   * @param to - Target cells.
+   * @param label - Label of the step.
    */
   @BoundAction()
   public place(sections: ReadonlyArray<string>, to: Rect<number>, label: string): void {
@@ -335,9 +355,9 @@ export class EquipmentGridService {
   }
 
   /**
-   * Grows or shrinks the sheet's grid from its top left as one step, where every item still lies on it.
+   * Resizes the sheet's grid from its top left as one step; does nothing when an item would lose its cells.
    *
-   * @param size - The whole cells it has from now on.
+   * @param size - New size in whole cells.
    */
   @BoundAction()
   public resize(size: EquipmentSheetSize): void {
@@ -351,8 +371,10 @@ export class EquipmentGridService {
   }
 
   /**
-   * @param size - Whole cells the sheet would have.
-   * @returns Why it cannot have them, or null where it can.
+   * Finds why the sheet cannot be resized.
+   *
+   * @param size - New size in whole cells.
+   * @returns The reason, or null when it can be resized.
    */
   public findResizeRefusal(size: EquipmentSheetSize): Nullable<string> {
     const { sheetCells } = this;
@@ -368,9 +390,11 @@ export class EquipmentGridService {
   }
 
   /**
-   * @param sections - The items moved, of one slot.
-   * @param to - Where they would lie.
-   * @returns Why they cannot lie there, or null where they can.
+   * Finds why items cannot be placed somewhere.
+   *
+   * @param sections - Moved items, all from one slot.
+   * @param to - Target cells.
+   * @returns The reason, or null when they can be placed there.
    */
   private findRefusal(sections: ReadonlyArray<string>, to: Rect<number>): Nullable<string> {
     const { sheetCells } = this;

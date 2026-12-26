@@ -10,33 +10,37 @@ import { describeRoots } from "@/core/assets/lib/roots";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
 
 /**
- * What levels the mounted roots hold, for a picker to choose from.
+ * Service that lists the levels of the mounted roots for the picker.
  */
 @Injectable()
 export class LevelViewerListService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Every level the roots last listed hold. */
+  /** All levels of the roots listed last. */
   public readonly levels: CommandOperation<Array<LevelEntry>> = new CommandOperation(this.log);
 
   /**
-   * @returns Levels that ship render geometry, which are the ones there is anything to draw for.
+   * Listed levels that ship render geometry, so there is something to draw.
    */
   @Computed()
   public get drawable(): Array<LevelEntry> {
     return (this.levels.value ?? []).filter((entry: LevelEntry) => entry.hasGeometry);
   }
 
-  /** Forgets a listing, which is what roots that are no longer the ones it was made for makes it. */
+  /**
+   * Clears the listing when its roots are no longer the current ones.
+   */
   @BoundAction()
   public reset(): void {
     this.levels.reset();
   }
 
   /**
-   * Lists the levels of mounted roots, starting from nothing so a failed listing never offers another root's levels.
+   * Lists the levels of mounted roots.
    *
-   * @param roots - Roots to search, loose or archived alike.
+   * The listing is cleared first, so a failure never offers the levels of other roots.
+   *
+   * @param roots - Roots to search, loose or archived.
    */
   @LatestFlow()
   public *list(roots: XrayRoots): TFlow {

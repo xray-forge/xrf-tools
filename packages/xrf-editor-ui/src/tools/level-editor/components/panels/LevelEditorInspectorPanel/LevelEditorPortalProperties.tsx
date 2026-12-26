@@ -11,7 +11,7 @@ interface ILevelEditorPortalPropertiesProps {
 }
 
 /**
- * The two sectors a portal joins, and its corners.
+ * Inspector section of a portal: the two sectors it joins and its corners.
  */
 export function LevelEditorPortalProperties({ properties }: ILevelEditorPortalPropertiesProps): ReactElement {
   return (

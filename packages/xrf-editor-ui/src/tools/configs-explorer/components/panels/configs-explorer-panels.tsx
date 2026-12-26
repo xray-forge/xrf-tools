@@ -12,7 +12,7 @@ import { ConfigsSchemePanel } from "@/tools/configs-explorer/components/panels/C
 import { ConfigsSectionsPanel } from "@/tools/configs-explorer/components/panels/ConfigsSectionsPanel";
 
 /**
- * What the explorer contributes to the panel stripes.
+ * Panels the configs explorer adds to the shell.
  */
 export const CONFIGS_EXPLORER_PANELS: Array<IShellPanel> = [
   {

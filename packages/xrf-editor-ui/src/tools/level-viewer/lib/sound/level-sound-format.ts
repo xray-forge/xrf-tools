@@ -2,14 +2,14 @@ import { WorldSoundAcousticsReport, WorldSoundReport, WorldSoundVoiceReport } fr
 import { Nullable } from "@xrf/types";
 
 /**
- * Level clock milliseconds as whole seconds, rounded up.
+ * Formats milliseconds of the level clock as whole seconds, rounded up.
  */
 export function formatLevelSoundSeconds(milliseconds: number): string {
   return `${Math.ceil(milliseconds / 1000)} s`;
 }
 
 /**
- * A track position in milliseconds as `m:ss`, rounded down.
+ * Formats a track position in milliseconds as `m:ss`, rounded down.
  */
 export function formatLevelSoundTrackTime(milliseconds: number): string {
   const seconds: number = Math.floor(Math.max(0, milliseconds) / 1000);
@@ -18,7 +18,7 @@ export function formatLevelSoundTrackTime(milliseconds: number): string {
 }
 
 /**
- * Milliseconds since midnight as `hh:mm`.
+ * Formats milliseconds since midnight as `hh:mm`.
  */
 export function formatLevelSoundTimeOfDay(milliseconds: number): string {
   const minutes: number = Math.floor(milliseconds / 60_000);
@@ -27,16 +27,16 @@ export function formatLevelSoundTimeOfDay(milliseconds: number): string {
 }
 
 /**
- * The mixer's load as a percentage of the audio period.
+ * Formats the mixer's load as a percentage of the audio period.
  *
- * @param load - Share of each period the mixer spends, from 0 to 1.
+ * @param load - Share of each period that the mixer uses, from 0 to 1.
  */
 export function formatLevelSoundMixerLoad(load: number): string {
   return `${(load * 100).toFixed(1)}% of the period`;
 }
 
 /**
- * A voice's kind, distance or 2D, gain, restarts, and for a real one its acoustics.
+ * Describes a voice: its kind, its distance or 2D, its gain and restarts, and the acoustics of a real voice.
  */
 export function formatLevelSoundVoice(voice: WorldSoundVoiceReport): string {
   const distance: string = voice.distance === null ? "2D" : `${voice.distance.toFixed(1)} m`;
@@ -48,7 +48,7 @@ export function formatLevelSoundVoice(voice: WorldSoundVoiceReport): string {
 }
 
 /**
- * A voice's gain in decibels, or why it is not heard.
+ * Formats a voice's gain in decibels, or the reason it is not heard.
  */
 export function formatLevelSoundGain(voice: WorldSoundVoiceReport): string {
   if (voice.isLoading) {
@@ -63,14 +63,14 @@ export function formatLevelSoundGain(voice: WorldSoundVoiceReport): string {
 }
 
 /**
- * A 0 to 1 share as a whole percentage; null, where it was not a number, reads as zero.
+ * Formats a share from 0 to 1 as a whole percentage; null, which was not a number, reads as zero.
  */
 function formatShare(share: Nullable<number>): string {
   return `${Math.round((share ?? 0) * 100)}%`;
 }
 
 /**
- * How walls, reverb and panning shape a voice; empty for a 2D sound or one the audio has not taken.
+ * Describes the effect of walls, reverb and panning on a voice; empty for a 2D sound or before the audio plays it.
  */
 export function formatLevelSoundAcoustics(voice: WorldSoundVoiceReport): string {
   if (voice.occlusion === null || voice.distance === null) {
@@ -87,9 +87,9 @@ export function formatLevelSoundAcoustics(voice: WorldSoundVoiceReport): string 
 }
 
 /**
- * Whether the acoustics run and on what walls, or why the scene plays dry.
+ * Describes the state of the acoustics and their walls, or why the scene plays dry.
  *
- * @param acoustics - Null until the audio has taken the scene.
+ * @param acoustics - Report of the acoustics, or null before the audio has loaded the scene.
  */
 export function formatLevelSoundAcousticsState(acoustics: Nullable<WorldSoundAcousticsReport>): string {
   if (!acoustics) {
@@ -114,7 +114,7 @@ export function formatLevelSoundAcousticsState(acoustics: Nullable<WorldSoundAco
 }
 
 /**
- * The scene's voices, real ones first, each group loudest first.
+ * Sorts the scene's voices: real ones first, then the loudest first.
  */
 export function sortLevelSoundVoices(report: WorldSoundReport): Array<WorldSoundVoiceReport> {
   return [...report.voices].sort(

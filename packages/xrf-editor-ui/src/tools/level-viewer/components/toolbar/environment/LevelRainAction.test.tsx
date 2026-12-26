@@ -17,10 +17,6 @@ import { DEFAULT_RENDER_RAIN_SETTINGS } from "@/core/render/lib/settings/choice/
 import { clearLocalStorage } from "@/core/storage";
 import { LevelRainAction } from "@/tools/level-viewer/components/toolbar/environment/LevelRainAction";
 
-/**
- * @param opening - The level and weather to open; none unless given.
- * @returns The rain's action and the services behind it, no puddles drawn.
- */
 async function renderAction(opening?: ILevelViewOpening): Promise<TLevelViewRenderResult> {
   const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
@@ -59,7 +55,7 @@ describe("LevelRainAction", () => {
 
     await userEvent.click(getByRole("combobox", { name: "Lightning bolts" }));
 
-    // A collection the game no longer has is kept, so the keyframe still says what it names.
+    // A collection missing from the game stays listed, so the keyframe's value is visible.
     expect(getByRole("listbox").textContent).toMatch(
       /None.*collection_stancianot in the game.*collection_default2 bolts/
     );

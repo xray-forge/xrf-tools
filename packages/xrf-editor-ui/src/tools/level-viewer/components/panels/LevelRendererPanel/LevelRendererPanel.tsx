@@ -27,7 +27,7 @@ import { LevelRendererStaticDrawsSection } from "@/tools/level-viewer/components
 import { LevelRendererTexturesSection } from "@/tools/level-viewer/components/panels/LevelRendererPanel/LevelRendererTexturesSection";
 
 /**
- * What the viewport is holding and what it costs, measured rather than estimated.
+ * Renderer panel: measured memory, frame costs, applied options and draw counts of the viewport.
  */
 export function LevelRendererPanel({
   "data-testid": dataTestId = "level-renderer-panel",
@@ -43,7 +43,7 @@ export function LevelRendererPanel({
   const memoryService: RenderMemoryService = useInjection(RenderMemoryService);
 
   const frame: RenderFrameReport = nativeViewportService.frame;
-  // Walked while the panel shows, for the reserve and sections a frame report leaves out; its totals until it answers.
+  // The polled report adds the reserve and the sections that a frame report lacks, so the frame's totals show first.
   const memory: RenderMemoryReport = usePolledCommand(memoryService.memory) ?? frame.memory;
   const textures: ILevelTextureReport = (residencyService.resident.value ?? EMPTY_LEVEL_RESIDENT).textures;
 

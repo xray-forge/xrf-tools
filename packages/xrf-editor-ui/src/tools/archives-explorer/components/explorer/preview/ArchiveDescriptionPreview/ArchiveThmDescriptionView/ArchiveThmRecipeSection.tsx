@@ -13,7 +13,7 @@ interface IArchiveThmRecipeSectionProps extends BaseComponentProps {
 }
 
 /**
- * What the converter was told to do, and has already carried out.
+ * Section with the settings the texture was converted with.
  */
 export function ArchiveThmRecipeSection({
   "data-testid": dataTestId = "archive-thm-recipe-section",

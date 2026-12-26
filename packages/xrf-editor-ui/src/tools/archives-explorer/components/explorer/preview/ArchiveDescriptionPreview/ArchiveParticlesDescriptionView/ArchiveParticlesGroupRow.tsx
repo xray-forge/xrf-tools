@@ -11,7 +11,7 @@ interface IArchiveParticlesGroupRowProps extends BaseComponentProps {
 }
 
 /**
- * One sequence: the effects it plays, in the slots it declares them.
+ * Row of one particle group, with its effects in slot order.
  */
 export function ArchiveParticlesGroupRow({
   "data-testid": dataTestId = "archive-particles-group-row",

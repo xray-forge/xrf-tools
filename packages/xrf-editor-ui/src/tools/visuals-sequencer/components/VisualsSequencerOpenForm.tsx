@@ -13,12 +13,12 @@ import { IPathField, PathFormRow, usePathField } from "@/core/ui/form";
 import { VisualsSequencerService } from "@/tools/visuals-sequencer/services/visuals-sequencer";
 
 interface IVisualsSequencerOpenFormProps extends BaseComponentProps {
-  /** Called once an open attempt has finished, successfully or not. */
+  /** Called when an open attempt ends, whether it succeeded or failed. */
   onFinished?: () => void;
 }
 
 /**
- * The way into the sequencer: one model, whose motions a track is written out of.
+ * Form that opens the model whose motions a track is built from.
  */
 export function VisualsSequencerOpenForm({ onFinished }: IVisualsSequencerOpenFormProps): ReactElement {
   const sequencerService: VisualsSequencerService = useInjection(VisualsSequencerService);

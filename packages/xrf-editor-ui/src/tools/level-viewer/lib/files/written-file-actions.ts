@@ -5,32 +5,39 @@ import { Nullable } from "@xrf/types";
 import { CommandReporter } from "@/core/operations/lib/command-reporter";
 import { copyLevelViewerImage, ILevelViewerImage } from "@/tools/level-viewer/lib/files/level-viewer-image";
 
-/** What a written file is called: `Show screenshot report` in the log, `Could not show the screenshot's report`. */
+/**
+ * Names of a written file, as in `Show screenshot report` in the log and `Could not show the screenshot's report`.
+ */
 export interface IWrittenFileNouns {
-  /** The file as log lines name it: `screenshot report`. */
+  /** Name in log lines: `screenshot report`. */
   name: string;
-  /** The file as a failure notice names it, where that reads otherwise than `name`: `screenshot's report`. */
+  /** Name in failure notices when it differs from `name`: `screenshot's report`. */
   notice?: string;
 }
 
-/** The file a {@link WrittenFileActions} acts on, and how it is called. */
+/**
+ * File of a {@link WrittenFileActions}, with its names.
+ */
 export interface IWrittenFileActionsOptions<T> {
   nouns: IWrittenFileNouns;
-  /** The file acted on now, or null for none, read as each action starts. */
+  /** Returns the current file, or null for none; read when an action starts. */
   current: () => Nullable<T>;
-  /** Where `file` is on disk. */
+  /** Returns the path of a file on disk. */
   toPath: (file: T) => string;
 }
 
 /**
  * Delete, reveal and copy actions on a file the level viewer wrote, each reported as one command.
  *
- * Each acts on the file current as it starts, and does nothing where there is none. The owner runs them with `yield*`
- * inside its own flows, which decide what supersedes what.
+ * An action uses the current file when it starts and does nothing without one. The owner runs them with `yield*` inside
+ * its flows, which decide what supersedes what.
  */
 export class WrittenFileActions<T> {
   /**
-   * @param reporter - The owning service's reporter, so lines and notices name the service and its tool.
+   * Creates the actions on a file.
+   *
+   * @param reporter - Reporter of the owning service, so log lines and notices name the service and its tool.
+   * @param options - File to act on, with its names.
    */
   public constructor(
     private readonly reporter: CommandReporter,
@@ -38,7 +45,7 @@ export class WrittenFileActions<T> {
   ) {}
 
   /**
-   * Deletes the file for good.
+   * Deletes the file permanently.
    *
    * @returns Whether a file was deleted.
    */
@@ -59,14 +66,18 @@ export class WrittenFileActions<T> {
     return !error;
   }
 
-  /** Shows the file selected in its directory. */
+  /**
+   * Shows the file selected in its directory.
+   */
   public *reveal(): TFlow {
     yield* this.attempt(`Show ${this.name}`, `Could not show the ${this.notice}`, (file: T) =>
       systemCommands.revealPath(this.options.toPath(file))
     );
   }
 
-  /** Puts the file's path on the clipboard. */
+  /**
+   * Copies the file's path to the clipboard.
+   */
   public *copyPath(): TFlow {
     yield* this.attempt(`Copy ${this.name} path`, `Could not copy the ${this.notice}'s path`, (file: T) =>
       navigator.clipboard.writeText(this.options.toPath(file))
@@ -74,7 +85,7 @@ export class WrittenFileActions<T> {
   }
 
   /**
-   * Puts the file's image on the clipboard.
+   * Copies the file's image to the clipboard.
    */
   public *copyImage(toImage: (file: T) => ILevelViewerImage): TFlow {
     yield* this.attempt(`Copy ${this.name}`, `Could not copy the ${this.notice}`, (file: T) =>
@@ -83,10 +94,11 @@ export class WrittenFileActions<T> {
   }
 
   /**
-   * Does something else with the file, reported as one command.
+   * Runs another action on the file, reported as one command.
    *
-   * @param name - What it does, as its log lines name it.
-   * @param failure - The failure notice's title.
+   * @param name - Name of the action in log lines.
+   * @param failure - Title of the failure notice.
+   * @param action - Action to run on the current file.
    */
   public *attempt(name: string, failure: string, action: (file: T) => Promise<unknown>): TFlow {
     const file: Nullable<T> = this.options.current();

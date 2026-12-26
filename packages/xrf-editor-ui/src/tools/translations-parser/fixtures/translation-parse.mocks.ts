@@ -2,10 +2,10 @@ import { CheckReport, Finding } from "@xrf/ipc/types/xrf-report";
 import { TranslationParseResult, TranslationParseStats } from "@xrf/ipc/types/xrf-translation";
 
 /**
- * Creates an import stats fixture that moved nothing.
+ * Creates import stats with every count at zero.
  *
- * @param overrides - Counts to override.
- * @returns A stats fixture.
+ * @param overrides - Counts to replace.
+ * @returns The stats.
  */
 export function mockTranslationParseStats(overrides: Partial<TranslationParseStats> = {}): TranslationParseStats {
   return {
@@ -25,21 +25,21 @@ export function mockTranslationParseStats(overrides: Partial<TranslationParseSta
 }
 
 /**
- * Creates one report check fixture holding the findings given.
+ * Creates one check of an import report.
  *
- * @param id - The check's identity.
- * @param findings - What the check found.
- * @returns A check fixture.
+ * @param id - Id of the check.
+ * @param findings - Findings of the check.
+ * @returns The check.
  */
 export function mockTranslationParseCheck(id: string, findings: Array<Finding> = []): CheckReport {
   return { id, duration: null, findings, status: findings.length ? "failed" : "passed" };
 }
 
 /**
- * Creates a completed, written import fixture with no findings.
+ * Creates the result of a completed import that wrote its files and has no findings.
  *
- * @param overrides - Fields to override.
- * @returns An import result fixture.
+ * @param overrides - Fields to replace.
+ * @returns The result.
  */
 export function mockTranslationParseResult(overrides: Partial<TranslationParseResult> = {}): TranslationParseResult {
   return {

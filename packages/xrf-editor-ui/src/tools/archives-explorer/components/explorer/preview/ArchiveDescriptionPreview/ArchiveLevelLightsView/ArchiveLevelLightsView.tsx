@@ -13,7 +13,7 @@ interface IArchiveLevelLightsViewProps extends BaseComponentProps {
 }
 
 /**
- * A level's compiled lights: what the compiler left behind, and the part of it the runtime takes.
+ * Description of a level's compiled lights, and the part of them the runtime loads.
  */
 export function ArchiveLevelLightsView({
   "data-testid": dataTestId = "archive-level-lights-view",

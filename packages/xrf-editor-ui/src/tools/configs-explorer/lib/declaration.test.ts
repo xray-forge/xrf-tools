@@ -3,7 +3,6 @@ import { LtxDeclaration } from "@xrf/ipc/types/xrf-ltx-inspect";
 
 import { describeDeclaration } from "@/tools/configs-explorer/lib/declaration";
 
-/** A field line of `section`, written with `operation`. */
 function getFieldOf(section: string | null, operation: string, value: string | null): LtxDeclaration {
   return {
     isPatch: operation !== "",

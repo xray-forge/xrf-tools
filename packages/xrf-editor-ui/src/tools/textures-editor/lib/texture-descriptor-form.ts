@@ -1,16 +1,16 @@
 import { TextureDescription, TextureDescriptorForm } from "@xrf/ipc/types/xrf-editor-textures";
 
 /**
- * The form to edit for a described texture, shaped by the file beside it.
+ * Creates the editable form of a texture's descriptor, with the size from its DDS header.
  *
- * @param description - What the backend answered for the texture.
- * @returns Its descriptor's fields, or the SDK's new descriptor where it has none, sized as its DDS header says.
+ * @param description - Texture as the backend resolved it.
+ * @returns Fields of the descriptor, or the SDK's defaults when the texture has none.
  */
 export function toEditableForm(description: TextureDescription): TextureDescriptorForm {
   const shape = description.base?.shape ?? null;
-  // The backend's own for a texture with no descriptor: `ThmFile::new_texture`, the defaults the SDK authors with.
+  // Without a descriptor the backend sends the SDK's defaults, from `ThmFile::new_texture`.
   const form: TextureDescriptorForm = description.form;
 
-  // The DDS header is the authority on the size; a save copies it into the descriptor.
+  // The size in the DDS header is authoritative, and a save copies it into the descriptor.
   return shape ? { ...form, height: shape.height, width: shape.width } : form;
 }

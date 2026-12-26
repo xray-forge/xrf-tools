@@ -13,7 +13,7 @@ interface IArchiveChunkNodeRowProps extends BaseComponentProps {
 }
 
 /**
- * One chunk of a container, with whatever its payload turned out to hold beneath it.
+ * Row of one chunk of a container, with its nested chunks below it.
  */
 export function ArchiveChunkNodeRow({
   "data-testid": dataTestId = "archive-chunk-node-row",

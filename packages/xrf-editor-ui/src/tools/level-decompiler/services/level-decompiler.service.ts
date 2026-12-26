@@ -10,13 +10,13 @@ import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { describeDecompileOutcome } from "@/tools/level-decompiler/lib/describe-decompile-outcome";
 
 /**
- * The decompile run and what it wrote.
+ * Service that decompiles a level as a job and keeps its result.
  */
 @Injectable()
 export class LevelDecompilerService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Cancellation stops between steps, before anything is written. */
+  /** Decompile job. Cancelling stops it between steps, before anything is written. */
   public readonly operation: JobOperation<LevelDecompileResult> = new JobOperation(this.log, {
     kinds: [LEVELS_JOB_DECOMPILE],
   });

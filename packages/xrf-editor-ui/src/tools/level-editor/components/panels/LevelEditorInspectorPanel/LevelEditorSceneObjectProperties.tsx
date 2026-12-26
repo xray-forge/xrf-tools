@@ -10,7 +10,7 @@ interface ILevelEditorSceneObjectPropertiesProps {
 }
 
 /**
- * The library object a scene object places, and whether the objects roots the scene opened with hold it.
+ * Inspector section of a scene object: its library object and whether the objects roots contain it.
  */
 export function LevelEditorSceneObjectProperties({ properties }: ILevelEditorSceneObjectPropertiesProps): ReactElement {
   return (

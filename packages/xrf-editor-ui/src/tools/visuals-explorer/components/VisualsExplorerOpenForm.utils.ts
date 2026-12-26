@@ -1,6 +1,8 @@
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
-/** Which of the two things the picker is opening. */
+/**
+ * Kind of thing the form opens.
+ */
 export enum EVisualOpenMode {
   DIRECTORY = "directory",
   MODEL = "model",

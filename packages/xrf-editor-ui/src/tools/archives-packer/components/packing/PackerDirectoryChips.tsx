@@ -7,11 +7,13 @@ import { ReactElement } from "react";
 
 interface IPackerDirectoryChipsProps extends BaseComponentProps {
   directories: Array<ArchivePackDirectory>;
-  /** Said after a directory that carries its subdirectories, since the flag is what a rule turns on. */
+  /** Text after a directory whose rule covers its subdirectories. */
   recursiveSuffix: string;
 }
 
-/** Directory rules as chips, each saying whether it reaches below itself. */
+/**
+ * Directory rules as chips, each marked when it covers subdirectories.
+ */
 export function PackerDirectoryChips({
   "data-testid": dataTestId = "packer-directory-chips",
   id,

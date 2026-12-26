@@ -16,21 +16,23 @@ import {
 } from "@/core/level/lib/objects/level-object-visibility";
 
 interface ILevelOutlinerKindActionsProps extends BaseComponentProps {
-  /** What the row stands for, by name, as the tooltips say it. */
+  /** Name of the row's kind or group, for the tooltips. */
   label: string;
-  /** The kinds the row switches: one for a kind's row, a family's for a group's. */
+  /** Kinds the row switches: one for a kind's row, all of a group's for a group's row. */
   kinds: ReadonlyArray<LevelObjectKindEntry>;
-  /** Whether a kind is drawn, by the view option its Visible switch is. */
+  /** Returns whether the kinds of a visibility option are drawn. */
   isVisible: (option: TLevelVisibleOption) => boolean;
-  /** Whether a kind's helper is switched on. */
+  /** Returns whether the helpers of a kind are switched on. */
   isHelped: (kind: LevelObjectKind) => boolean;
-  /** Whether helpers are drawn at all, which the helper switches wait on. */
+  /** Whether helpers are drawn at all; the helper switch is disabled while they are not. */
   isHelpersShown: boolean;
   onVisibleChange: (change: ILevelVisibleOptionsChange) => void;
   onHelperChange: (change: ILevelHelperKindsChange) => void;
 }
 
-/** How many of a row's kinds a switch has on: all, some, or none. */
+/**
+ * Returns whether all, some or none of the flags are set.
+ */
 function toShare(flags: ReadonlyArray<boolean>): "all" | "some" | "none" {
   const on: number = flags.filter(Boolean).length;
 
@@ -38,8 +40,9 @@ function toShare(flags: ReadonlyArray<boolean>): "all" | "some" | "none" {
 }
 
 /**
- * The Visible and Helper switches on a kind's or a group's row: a group's lit where all its kinds are, half lit where
- * some are, and a click turning every kind on unless all are already.
+ * Visibility and helper switches of a kind's or group's Outliner row.
+ *
+ * A switch is dimmed while only some of the kinds are on. A click turns all of them on, or off when all are on.
  */
 export function LevelOutlinerKindActions({
   "data-testid": dataTestId = "level-outliner-kind-actions",

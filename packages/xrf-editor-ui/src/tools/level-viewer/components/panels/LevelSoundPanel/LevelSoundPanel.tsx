@@ -24,11 +24,13 @@ import {
   sortLevelSoundVoices,
 } from "@/tools/level-viewer/lib/sound/level-sound-format";
 
-/** How often the panel asks again what plays while it is open. */
+/**
+ * Poll interval of the sound report, in milliseconds.
+ */
 const LEVEL_SOUND_REFRESH_MS: number = 500;
 
 /**
- * The level's live sound: whether it is heard, each voice, the music, the weather ambient, and sounds that failed.
+ * Sound panel: whether this viewport is heard, the music, the ambient channels, the voices and refused sounds.
  */
 export function LevelSoundPanel({
   "data-testid": dataTestId = "level-sound-panel",
@@ -38,7 +40,7 @@ export function LevelSoundPanel({
   const loadService: LevelLoadService = useInjection(LevelLoadService);
   const renderService: LevelRenderService = useInjection(LevelRenderService);
 
-  // One question at a time: the world answers from the audio thread, so slow answers must not pile up.
+  // One request at a time, so slow answers from the audio thread do not pile up.
   const report: Nullable<WorldSoundReport> = usePolledValue(
     () => renderService.describeSound(),
     LEVEL_SOUND_REFRESH_MS

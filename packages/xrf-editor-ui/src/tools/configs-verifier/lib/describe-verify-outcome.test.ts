@@ -35,8 +35,7 @@ describe("describeVerifyOutcome", () => {
   });
 
   it("never reports a stopped run as passing", () => {
-    // The one way a partial check can do harm: it read part of the project, so its silence about the rest is not a
-    // verdict. Saying "passed" here would be claiming a project was checked that never was.
+    // A stopped run checked only part of the project, so the notice must not say that it passed.
     const notice: IJobNotice = describeVerifyOutcome(
       DIRECTORY,
       outcome({ isCancelRequested: true, result: result({ outcome: "cancelled", totalFiles: 400 }) })

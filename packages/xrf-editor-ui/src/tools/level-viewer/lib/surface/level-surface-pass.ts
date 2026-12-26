@@ -9,10 +9,9 @@ import {
 } from "@/core/render/lib/surface/render-surface-draw";
 
 /**
- * Where in the frame a shader table entry is drawn, as a panel names it.
+ * Describes the pass of the frame that draws a shader table entry.
  *
- * @param descriptor - What the backend resolved for the entry, or null when none was declared or resolved.
- * @returns The pass, in words.
+ * @param descriptor - Resolved entry, or null when none was declared or resolved.
  */
 export function describeLevelSurfacePass(descriptor: Nullable<XraySurfaceDescriptor>): string {
   const surface: IRenderSurfaceDraw = toRenderSurfaceDraw(descriptor);

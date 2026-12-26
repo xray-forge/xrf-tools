@@ -5,10 +5,10 @@ import { IEditorFinding } from "@xrf/ui/editor/findings";
 import { ELevelFindingRule } from "@/tools/level-viewer/lib/findings/level-finding-rule";
 
 /**
- * The shader table entries the library answered nothing useful for.
+ * Lists the shader table entries that are drawn without their shader.
  *
- * @param surfaces - The level's resolved shader table, in its own order.
- * @returns The rows, each naming the entry by its index.
+ * @param surfaces - Resolved shader table of the level, in its order.
+ * @returns Rows that name the entry by its index.
  */
 export function listSurfaceFindings(surfaces: ReadonlyArray<XraySurfaceDescriptor>): Array<IEditorFinding> {
   const findings: Array<IEditorFinding> = [];
@@ -24,7 +24,9 @@ export function listSurfaceFindings(surfaces: ReadonlyArray<XraySurfaceDescripto
   return findings;
 }
 
-/** What is wrong with one declaration, or null for one that is not wrong. */
+/**
+ * Describes the problem of one declaration, or returns null without one.
+ */
 function describeDeclaration(declaration: XraySurfaceDeclaration): Nullable<string> {
   switch (declaration.kind) {
     case EXraySurfaceDeclaration.NO_LIBRARY:

@@ -11,23 +11,27 @@ import {
   LEVEL_MANUAL_WEATHER_LABELS,
 } from "@/core/level/lib/weather/level-manual-weather-labels";
 
-/** What the select holds for a keyframe that strikes with nothing. */
+/**
+ * Select value for a keyframe without thunderbolts.
+ */
 const NONE: string = "";
 
-/** How many bolts a collection strikes with. */
+/**
+ * Formats the number of bolts in a collection.
+ */
 function formatThunderbolts(count: number): string {
   return `${formatCount(count)} ${count === 1 ? "bolt" : "bolts"}`;
 }
 
 interface ILevelWeatherCollectionSelectProps extends BaseComponentProps {
-  /** The collection struck with, empty for none. */
+  /** Selected collection, or empty for none. */
   value: string;
   collections: ReadonlyArray<ThunderboltCollection>;
   onChange: (collection: string) => void;
 }
 
 /**
- * `thunderbolt_collection`: the game's collections, whose bolts a keyframe strikes with at random; None strikes none.
+ * Select for `thunderbolt_collection`, the collection a keyframe picks its random bolts from.
  */
 export function LevelWeatherCollectionSelect({
   "data-testid": dataTestId = "level-weather-collection-select",

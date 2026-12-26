@@ -9,7 +9,7 @@ interface IConfigsSchemeBindingProps {
 }
 
 /**
- * The section, and the rule judging it stated in three facts.
+ * Section name with its scheme, the section the binding is inherited from, and whether the scheme is strict.
  */
 export function ConfigsSchemeBinding({ report }: IConfigsSchemeBindingProps): ReactElement {
   return (

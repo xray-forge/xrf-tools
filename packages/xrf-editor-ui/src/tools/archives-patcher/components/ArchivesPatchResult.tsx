@@ -18,12 +18,14 @@ const CHANGE_LABELS: Record<ArchivePatchClass, string> = {
   modified: "Modified",
 };
 
-/** Read from is off by default: two loose trees repeat one of two roots on every row. */
+/**
+ * Columns hidden by default. The origin repeats one of two roots on every row when both sides are loose.
+ */
 const HIDDEN_COLUMNS: Array<string> = ["origin"];
 
 interface IArchivesPatchResultProps extends BaseComponentProps {
   result: ArchivePatchResult;
-  /** Where the run was told to publish, for revealing what it wrote. */
+  /** Output directory of the run, for revealing what it wrote. */
   outputPath: Nullable<string>;
 }
 
@@ -54,7 +56,7 @@ export function ArchivesPatchResult({
         field: "size",
         headerName: "Size",
         width: 100,
-        // Numeric so the column sorts on the byte count. Formatting it into the row would sort "9 KB" above "1 MB".
+        // The column sorts by the byte count; as text, "9 KB" would sort above "1 MB".
         type: "number",
         valueFormatter: (value: number) => formatBytes(value),
         cellClassName: "monospace",
@@ -72,7 +74,7 @@ export function ArchivesPatchResult({
       { label: "added", value: result.added.length },
       { label: "modified", value: result.modified.length },
       { label: "unchanged", value: result.unchanged },
-      // Known before anything is written, which is what makes it worth showing on a preview.
+      // A comparison knows this size too, before anything is written.
       { label: isPublished ? "carried" : "to carry", value: formatBytes(result.sizeCarried) },
       { label: "payloads read", value: result.payloadsRead },
       { label: "compare", value: formatDuration(result.compareDuration) },

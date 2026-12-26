@@ -23,7 +23,6 @@ function mockSpawned(index: number, name: string, section: string, visual: numbe
   return mockLevelObject({ id: { index, source: ELevelObjectId.SPAWN }, name }, { section, visual });
 }
 
-/** Three crates and a barrel among the props, a medkit among the items, and a restrictor. */
 function mockDescription(): LevelObjectsDescription {
   return {
     objects: [
@@ -61,7 +60,7 @@ describe("toLevelOutlinerTree", () => {
     expect(box.payload).toMatchObject({ count: 3, kind: "section" });
     expect(toLabels(box.children)).toEqual(["crate_1", "crate_2", "crate_10"]);
     expect(box.children?.[0]?.id).toBe("object:spawn:4");
-    // A volume has no section: its objects stand under its kind.
+    // Volumes have no section, so their objects are listed directly under the kind.
     expect(toLabels(volumes?.children?.[0]?.children)).toEqual(["restrictor_5"]);
   });
 
@@ -97,7 +96,7 @@ describe("toLevelOutlinerTree", () => {
     ]);
   });
 
-  // A path counts once, its points beneath it in their order; a filter matching a point keeps its path.
+  // A path counts as one object, and a filter that matches a point keeps its path.
   it("nests a patrol path's points beneath it, and keeps the path of a point a filter matches", () => {
     const description: LevelObjectsDescription = { objects: mockLevelPatrol(0, "walk", 3), visuals: [] };
     const [paths] = toLevelOutlinerTree(description, filter());

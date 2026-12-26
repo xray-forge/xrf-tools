@@ -1,12 +1,12 @@
 import { AnyObject } from "@xrf/types";
 
 /**
- * Formats a spawn-row value for single-line display.
+ * Formats a field of a spawn row on one line.
  *
- * A nested list or object is bracketed, so its members never read as the outer value's: `links: [[1, 1], [2, 1]]`.
+ * Nested lists and objects are bracketed to keep them apart from the outer value: `links: [[1, 1], [2, 1]]`.
  *
- * @param value - Value from the selected spawn row.
- * @returns Readable text for the value, including nested values.
+ * @param value - Value of the field.
+ * @returns Text of the value; `-` when it is missing, `empty` for an empty list.
  */
 export function formatSpawnRowDetailsValue(value: unknown): string {
   return formatValue(value, false);

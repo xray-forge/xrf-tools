@@ -34,10 +34,12 @@ import { IEquipmentGridHover, useEquipmentGridHover } from "./use-equipment-grid
 import { useIsAltHeld } from "./use-is-alt-held";
 
 /**
- * The open sheet, with the lattice drawn over it, as large as its grid is sized: cells it gains are shown empty, and
- * those it loses cut off. A slot is dragged elsewhere by its picture: it is drawn where it would go, outlined in the
- * error's colour where it cannot, and where it was is shown empty. With Alt held, the item picked leaves a shared slot
- * alone with a copy of its picture, which the pointer tells as a copy over such a slot.
+ * Viewport of the shown sheet with its lattice, at the grid's current size: added cells are empty, removed ones cut
+ * off.
+ *
+ * A slot is dragged by its picture, which is drawn at the target cells and outlined in the error colour where it cannot
+ * be placed. With Alt held, only the picked item leaves a shared slot, and the pointer shows a copy cursor over such a
+ * slot.
  */
 export function EquipmentSpriteViewer({
   "data-testid": dataTestId = "equipment-sprite-viewer",
@@ -48,7 +50,7 @@ export function EquipmentSpriteViewer({
   const gridService: EquipmentGridService = useInjection(EquipmentGridService);
   const viewService: EquipmentSheetViewService = useInjection(EquipmentSheetViewService);
 
-  // Held here rather than by the viewport, which would fit the picture again as the new sheet takes the open one's place.
+  // Created here, because the viewport's own controller would fit the view again when the shown sheet changes.
   const [controller] = useState<PanZoomController>(() => new PanZoomController());
 
   const sprite: Nullable<IOpenEquipmentSprite> = spriteEquipmentService.spriteImage.value;
@@ -64,7 +66,7 @@ export function EquipmentSpriteViewer({
   const layout: Nullable<IEquipmentLayout> = gridService.layout;
   const sheet: Nullable<IPanZoomSize> = gridService.sheetPixels;
   const scale: number = picture ? cellSize / picture.cellSize : 1;
-  // Laid out in the open sheet's pixels, so a slot stays in its place whichever sheet is shown.
+  // In the open sheet's pixels, so a slot stays in place when the shown sheet changes.
   const shownWidth: number = picture ? picture.image.width * scale : 0;
   const shownHeight: number = picture ? picture.image.height * scale : 0;
   const hover: IEquipmentGridHover = useEquipmentGridHover(layout);
@@ -90,7 +92,7 @@ export function EquipmentSpriteViewer({
       return undefined;
     }
 
-    // What the grid gains past the picture shown, as the sheet will hold nothing there.
+    // Cells the grid adds past the picture, which are empty.
     const gained: Array<IPanZoomRect> = [
       { height: sheet.height, width: sheet.width - shownWidth, x: shownWidth, y: 0 },
       { height: sheet.height - shownHeight, width: Math.min(shownWidth, sheet.width), x: 0, y: shownHeight },

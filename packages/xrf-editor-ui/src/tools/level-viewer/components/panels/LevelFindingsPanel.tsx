@@ -16,8 +16,9 @@ import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 import { listLevelFindings } from "@/tools/level-viewer/lib/findings/level-findings";
 
 /**
- * Everything the viewer could not draw the way the level asked for it; what the renderer could not draw is said once
- * the level is resident, and the panel says so until then rather than calling the level clean.
+ * Problems panel: everything in the open level that could not be read or drawn.
+ *
+ * The renderer's findings are missing until the level is resident, which a status notes.
  */
 export function LevelFindingsPanel({
   "data-testid": dataTestId = "level-problems-panel",

@@ -2,17 +2,20 @@ import { Item, ITEM_CATEGORIES, ItemCategoryEntry } from "@xrf/ipc/types/xrf-ite
 import { XrayAsset, XrayLogicalPath } from "@xrf/ipc/types/xrf-vfs";
 import { ITreeNode } from "@xrf/ui/tree";
 
-/** An item of the configs that names a model, which its icon can be made from. */
+/**
+ * Item whose configs name a model, from which its icon can be made.
+ */
 export interface IVisualItem extends Item {
   visual: XrayLogicalPath;
-  /** Whether the browsed roots hold that model. */
+  /** Whether the browsed roots hold the model. */
   isModelFound: boolean;
 }
 
 /**
+ * Lists the items that name a model, sorted by section.
+ *
  * @param items - Every item of the configs.
- * @param visuals - Every model of the browsed roots.
- * @returns Those naming a model, by section name.
+ * @param visuals - Every visual of the browsed roots.
  */
 export function listVisualItems(
   items: ReadonlyArray<Item>,
@@ -28,15 +31,17 @@ export function listVisualItems(
 }
 
 /**
- * @param items - Items in the order each category lists them.
- * @returns A row for each category there are items of, holding theirs, each named by its section.
+ * Builds the item tree, with a row for each category that has items.
+ *
+ * @param items - Items, in the order each category lists them.
+ * @returns Category nodes with their items, whose node id is the section name.
  */
 export function toVisualItemTree(items: ReadonlyArray<IVisualItem>): Array<ITreeNode<IVisualItem>> {
   return ITEM_CATEGORIES.map(({ category, label }: ItemCategoryEntry): ITreeNode<IVisualItem> => ({
     children: items
       .filter((item: IVisualItem) => item.category === category)
       .map((item: IVisualItem) => ({ id: item.section, label: item.section, payload: item })),
-    // No section is named with a colon, which an LTX header reads as its parents'.
+    // A section name never contains a colon, which separates parents in an LTX header, so the ids do not collide.
     id: `category:${category}`,
     label,
   })).filter((node: ITreeNode<IVisualItem>) => node.children?.length);

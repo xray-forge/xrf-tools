@@ -2,11 +2,11 @@ import { IPanZoomRect, IPanZoomSize } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 
 /**
- * Sizes a canvas to its pane and hands back a context ready to draw in css pixels.
+ * Sizes a canvas to its pane and returns a cleared context that draws in CSS pixels.
  *
  * @param canvas - Canvas to prepare, or null before it is mounted.
- * @param viewport - Pane size in css pixels.
- * @returns The cleared context, or null when there is nowhere to draw yet.
+ * @param viewport - Pane size in CSS pixels.
+ * @returns The context, or null when the pane is empty or there is no context.
  */
 export function prepareCanvas(
   canvas: Nullable<HTMLCanvasElement>,
@@ -20,8 +20,7 @@ export function prepareCanvas(
   const backingWidth: number = Math.round(viewport.width * ratio);
   const backingHeight: number = Math.round(viewport.height * ratio);
 
-  // Guarded because assigning either dimension clears the canvas even when the value is unchanged, which would throw
-  // away a frame on every redraw that did not resize.
+  // Assigning a dimension clears the canvas and its buffer even when the value is unchanged.
   if (canvas.width !== backingWidth || canvas.height !== backingHeight) {
     canvas.width = backingWidth;
     canvas.height = backingHeight;
@@ -40,11 +39,11 @@ export function prepareCanvas(
 }
 
 /**
- * Shades a rectangle.
+ * Fills a rectangle.
  *
- * @param context - Canvas to draw into.
+ * @param context - Context to draw into.
  * @param rect - Rectangle in viewport pixels.
- * @param colour - Fill to shade it with.
+ * @param colour - Fill colour.
  */
 export function fillRect(context: CanvasRenderingContext2D, rect: IPanZoomRect, colour: string): void {
   context.fillStyle = colour;
@@ -52,11 +51,11 @@ export function fillRect(context: CanvasRenderingContext2D, rect: IPanZoomRect, 
 }
 
 /**
- * Outlines a rectangle, inset so the stroke sits inside the bounds it describes.
+ * Outlines a rectangle, inset by half a pixel so a thin stroke stays within it.
  *
- * @param context - Canvas to draw into.
+ * @param context - Context to draw into.
  * @param rect - Rectangle in viewport pixels.
- * @param colour - Stroke to outline it with.
+ * @param colour - Stroke colour.
  * @param lineWidth - Stroke width in viewport pixels.
  */
 export function strokeRect(
@@ -71,10 +70,10 @@ export function strokeRect(
 }
 
 /**
- * Puts a one pixel line on a pixel instead of across two of them at half intensity.
+ * Moves a one pixel line to a pixel centre, so it is not blurred over two pixels.
  *
- * @param position - Where the line falls, in css pixels.
- * @returns The nearest position a hairline is crisp at.
+ * @param position - Position of the line in CSS pixels.
+ * @returns The nearest pixel centre.
  */
 export function toHairline(position: number): number {
   return Math.round(position) + 0.5;

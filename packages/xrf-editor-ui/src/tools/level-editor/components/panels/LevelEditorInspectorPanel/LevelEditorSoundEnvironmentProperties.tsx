@@ -11,7 +11,7 @@ interface ILevelEditorSoundEnvironmentPropertiesProps {
 }
 
 /**
- * The reverb a volume sets inside and outside its first box, and its shape.
+ * Inspector section of a sound environment: the reverb inside and outside, and its shape.
  */
 export function LevelEditorSoundEnvironmentProperties({
   properties,

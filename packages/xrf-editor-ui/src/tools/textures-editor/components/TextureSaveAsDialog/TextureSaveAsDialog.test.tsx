@@ -22,7 +22,7 @@ import { TextureSaveAsDialog } from "./TextureSaveAsDialog";
 
 const COPY: string = `${MOCK_TEXTURE}_copy`;
 
-// One field of the two that name textures points at the original, so exactly one row is listed.
+// Only one of the two fields that name textures points at the original, so one row is listed.
 const PLAN: TextureSaveAsPlan = {
   destination: COPY,
   hasBumpPair: true,
@@ -54,7 +54,7 @@ async function renderDialog(): Promise<RenderResult> {
     [ETexturesCommand.SAVE_AS]: OUTCOME,
   });
 
-  // A copy is of the open texture's document, which the dialog reads rather than makes.
+  // The dialog reads the document of the open texture and does not create one.
   const render: RenderResult = renderWithProviders(<TextureSaveAsDialog isOpen onClose={() => {}} />, {
     container,
     route: "/textures-editor",
@@ -88,7 +88,7 @@ describe("TextureSaveAsDialog", () => {
       `Descriptor: textures\\${COPY}.thm (replaces an existing file)`
     );
 
-    // The plan is asked for the name the dialog starts from: the original's, marked as a copy.
+    // The first plan is for the suggested name, which marks the original's as a copy.
     expect(mockInvoke).toHaveBeenCalledWith(
       ETexturesCommand.PLAN_SAVE_AS,
       expect.objectContaining({
@@ -106,7 +106,7 @@ describe("TextureSaveAsDialog", () => {
 
     await userEvent.type(getByRole("textbox", { name: "Name" }), "_bc7");
 
-    // An emptied list would collapse the dialog and grow it back on every key.
+    // Emptying the list would resize the dialog on every key.
     expect(getByTestId("texture-save-as-files")).toBeInTheDocument();
     expect(getByTestId("texture-save-as-confirm")).toBeDisabled();
 
@@ -124,7 +124,7 @@ describe("TextureSaveAsDialog", () => {
 
     await userEvent.click(getByRole("button", { name: "Share the original's" }));
 
-    // A changed choice changes the files written, so it is checked before Save as is offered again.
+    // The choice changes the written files, so it is checked before Save as is enabled again.
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith(
         ETexturesCommand.PLAN_SAVE_AS,

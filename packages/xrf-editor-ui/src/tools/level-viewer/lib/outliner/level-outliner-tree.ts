@@ -15,58 +15,61 @@ import {
   toLevelObjectKey,
 } from "@/core/level/lib/objects/level-object-kinds";
 
-/** How many objects a group row holds, and how many of them a new game releases. */
+/**
+ * Number of objects in a group row, and how many of them a new game releases.
+ */
 interface ILevelOutlinerCount {
   count: number;
   released: number;
 }
 
-/** What one row of the Outliner stands for: a family of kinds, a kind, a section of a spawned kind, or one object. */
+/**
+ * Row of the Outliner: a group of kinds, a kind, a section of a spawned kind, or one object.
+ */
 export type TLevelOutlinerRow =
   | ({ kind: "group"; entry: ILevelObjectGroupEntry; kinds: ReadonlyArray<LevelObjectKindEntry> } & ILevelOutlinerCount)
   | ({ kind: "kind"; entry: LevelObjectKindEntry } & ILevelOutlinerCount)
   | ({ kind: "section"; section: string } & ILevelOutlinerCount)
   | { kind: "object"; object: LevelObject };
 
-/** What the Outliner lists of the level's objects. */
+/**
+ * Filter of the Outliner's objects.
+ */
 export interface ILevelOutlinerFilter {
-  /** What a name, section or visual must hold, case aside; empty keeps everything. */
+  /** Text to find in a name, section or visual, ignoring case; empty matches everything. */
   text: string;
-  /** The kinds kept; empty keeps every kind. */
+  /** Kinds to keep; empty keeps every kind. */
   kinds: ReadonlySet<LevelObjectKind>;
 }
 
-/** Orders names as a reader does: `box_2` before `box_10`. */
+/**
+ * Name order that compares numbers by value: `box_2` before `box_10`.
+ */
 const NAME_ORDER: Intl.Collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 /**
- * @param kind - A kind.
- * @returns Its row's id.
+ * Returns the row id of a kind.
  */
 export function toLevelOutlinerKindId(kind: LevelObjectKind): string {
   return `kind:${kind}`;
 }
 
 /**
- * @param kind - A spawned kind.
- * @param section - A section its objects are of.
- * @returns Its row's id, which groups the kind's objects of the section.
+ * Returns the row id of a section within a spawned kind.
  */
 export function toLevelOutlinerSectionId(kind: LevelObjectKind, section: string): string {
   return `section:${kind}:${section}`;
 }
 
 /**
- * @param object - A level object.
- * @returns Its row's id.
+ * Returns the row id of a level object.
  */
 export function toLevelOutlinerObjectId(object: LevelObject): string {
   return `object:${toLevelObjectKey(object.id)}`;
 }
 
 /**
- * @param object - A level object.
- * @returns The rows above its own, from its group down: what opens to show it.
+ * Lists the ids of the rows above an object, from its group down, which must be open to show it.
  */
 export function listLevelOutlinerParentIds(object: LevelObject): Array<string> {
   const group: Nullable<ILevelObjectGroupEntry> =
@@ -85,13 +88,15 @@ export function listLevelOutlinerParentIds(object: LevelObject): Array<string> {
 }
 
 /**
- * The level's objects as a tree, `Group -> kind -> object`, a spawned kind's objects by section between and an
- * object's parts, a patrol path's points, beneath it; each group counting the objects it holds, only the objects a
- * filter keeps with the parent of a part it keeps, and a group left out where it holds none.
+ * Builds the Outliner's tree, `group -> kind -> object`.
  *
- * @param description - The objects, and the visuals they are drawn as.
- * @param filter - What to keep.
- * @returns The groups and kinds in the kind table's order, sections and objects by name, parts in their parent's order.
+ * Objects of a spawned kind are grouped by section, and an object's parts, such as the points of a patrol path, are
+ * listed under it. A matching part keeps its parent, and groups without objects are left out.
+ *
+ * @param description - Objects of the level and the visuals they are drawn as.
+ * @param filter - Objects to keep.
+ * @returns Groups and kinds in the order of the kind table, sections and objects by name, parts in their parent's
+ *   order.
  */
 export function toLevelOutlinerTree(
   description: LevelObjectsDescription,
@@ -160,9 +165,7 @@ export function toLevelOutlinerTree(
 }
 
 /**
- * @param nodes - An Outliner tree.
- * @returns Every row holding others' id - a group's, kind's, section's and an object's with parts - which a filter opens
- *   so what it matched shows.
+ * Lists the ids of all rows with children, which are opened to show the matches of a filter.
  */
 export function listLevelOutlinerGroupIds(nodes: ReadonlyArray<ITreeNode<TLevelOutlinerRow>>): Array<string> {
   return nodes.flatMap((node: ITreeNode<TLevelOutlinerRow>): Array<string> =>
@@ -171,8 +174,7 @@ export function listLevelOutlinerGroupIds(nodes: ReadonlyArray<ITreeNode<TLevelO
 }
 
 /**
- * @param nodes - An Outliner tree.
- * @returns Its objects in the order the tree lists them, parts after their parent, which a range of rows is chosen by.
+ * Lists the objects in tree order, with parts after their parent, which range selection uses.
  */
 export function listLevelOutlinerObjects(nodes: ReadonlyArray<ITreeNode<TLevelOutlinerRow>>): Array<LevelObject> {
   return nodes.flatMap((node: ITreeNode<TLevelOutlinerRow>): Array<LevelObject> => [
@@ -181,14 +183,18 @@ export function listLevelOutlinerObjects(nodes: ReadonlyArray<ITreeNode<TLevelOu
   ]);
 }
 
-/** The visual an object is drawn as, empty for one drawn as nothing. */
+/**
+ * Returns the visual an object is drawn as, or an empty string without one.
+ */
 function toVisual(description: LevelObjectsDescription, object: LevelObject): string {
   const visual: Nullable<number> = object.spawn?.visual ?? null;
 
   return visual === null ? "" : (description.visuals[visual] ?? "");
 }
 
-/** Objects as rows, by name, each with its parts beneath it in their own order. */
+/**
+ * Builds the rows of objects by name, each with its parts in their own order.
+ */
 function toObjectNodes(objects: ReadonlyArray<LevelObject>): Array<ITreeNode<TLevelOutlinerRow>> {
   const parts: Map<string, Array<LevelObject>> = new Map();
 
@@ -217,7 +223,9 @@ function toObjectNodes(objects: ReadonlyArray<LevelObject>): Array<ITreeNode<TLe
     .map(toNode);
 }
 
-/** One spawned kind's objects by section, each section's objects by name. */
+/**
+ * Builds the section rows of a spawned kind, each with its objects by name.
+ */
 function toSectionNodes(
   kind: LevelObjectKind,
   objects: ReadonlyArray<LevelObject>
@@ -242,7 +250,9 @@ function toSectionNodes(
     }));
 }
 
-/** How many objects there are, their parts aside, and how many of them a new game releases. */
+/**
+ * Counts objects without their parts, and how many of them a new game releases.
+ */
 function countObjects(objects: ReadonlyArray<LevelObject>): ILevelOutlinerCount {
   const whole: Array<LevelObject> = objects.filter((object: LevelObject) => !object.parent);
 

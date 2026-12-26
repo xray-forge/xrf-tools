@@ -21,42 +21,46 @@ import { ILevelTextureFinding } from "@/core/level/lib/texture/level-texture-rep
 import { findSceneObject } from "@/tools/level-editor/lib/tools/scene-objects";
 import { getSceneToolLabel } from "@/tools/level-editor/lib/tools/scene-tools";
 
-/** The rule for a library object the renderer could not make a model of. */
+/**
+ * Rule of a library object the renderer could not build a model from.
+ */
 export const LEVEL_EDITOR_MODEL_PROBLEM_RULE: string = "Library object not drawn";
 
-/** The rule for a spawn point model found in the game data that the renderer could not read. */
+/**
+ * Rule of a spawn point model that is in the game data but that the renderer could not read.
+ */
 export const LEVEL_EDITOR_SPAWN_MODEL_PROBLEM_RULE: string = "Spawn point model not drawn";
 
 /**
- * What a scene's problems are listed from: the open, each part's read, and the renderer once resident.
+ * Sources of a scene's problems: the open, the reads of its parts, and the renderer once it is resident.
  */
 export interface ILevelEditorFindingSources {
-  /** Every tool the scene holds part files of, naming the tool a problem is on; any other is named by its own name. */
+  /** Tools with part files in the scene, for their labels; other tools are labelled by name. */
   tools: ReadonlyArray<SceneToolDescription>;
-  /** What the open found of the scene's part files. */
+  /** Findings about the scene's part files, from the open. */
   scene: ReadonlyArray<SceneFinding>;
-  /** The object tools whose objects did not read. */
+  /** Object tools whose objects were not read. */
   objects: ReadonlyArray<SceneFinding>;
-  /** The binary tools whose parts did not read. */
+  /** Binary tools whose parts were not read. */
   binaryTools: ReadonlyArray<SceneFinding>;
-  /** The scene objects the scene's picture does not draw. */
+  /** Scene objects that are not drawn. */
   drawing: ReadonlyArray<SceneDrawFinding>;
-  /** Every object tool's objects, naming the objects that drawing and model problems are on. */
+  /** Objects of every object tool, for their names in drawing and model problems. */
   objectTools: ReadonlyArray<SceneObjectToolOutline>;
-  /** What the renderer's texture set could not answer for properly. */
+  /** Textures the renderer could not resolve properly. */
   textures: ReadonlyArray<ILevelTextureFinding>;
-  /** Models the renderer could not make: a library object's by reference, or a spawn point's by file. */
+  /** Models the renderer could not build: library objects by reference, spawn point models by file. */
   models: ReadonlyArray<RenderLoadFailure>;
-  /** The spawn points drawn as models, naming those standing as a failed model. */
+  /** Spawn points drawn as models, to name those that use a failed model. */
   spawnModels: ReadonlyArray<SceneSpawnModelDescription>;
 }
 
 /**
- * What the SDK's Level Editor would skip or refuse of a scene, and what is not drawn, one row a problem.
+ * Lists what the SDK's Level Editor would skip or refuse in a scene, and what is not drawn, one row per problem.
  *
- * Rows run: the open's findings, the object and binary tool reads, undrawn scene objects, then texture and model
- * failures. A part's subject is its tool's label and part file; a drawing problem's, the object and its library
- * object; a model problem's, the first object standing as the model, the others counted.
+ * The order is part files, object tools, binary tools, undrawn scene objects, textures, then models. A part's subject
+ * is its tool and file, and a drawing problem's is the object and its library object. A model problem names the first
+ * object that uses the model and counts the others.
  */
 export function listLevelEditorFindings(sources: ILevelEditorFindingSources): Array<IEditorFinding> {
   const tools: ReadonlyMap<string, SceneToolDescription> = new Map(
@@ -87,7 +91,7 @@ export function listLevelEditorFindings(sources: ILevelEditorFindingSources): Ar
 }
 
 /**
- * The rule name for why the editor would skip or refuse a part.
+ * Returns the rule name of a part finding.
  */
 export function describeSceneFindingKind(kind: SceneFindingKind): string {
   switch (kind) {
@@ -106,7 +110,7 @@ export function describeSceneFindingKind(kind: SceneFindingKind): string {
 }
 
 /**
- * The rule name for why a scene object is not drawn.
+ * Returns the rule name of a scene object that is not drawn.
  */
 export function describeSceneDrawFindingKind(kind: SceneDrawFindingKind): string {
   switch (kind) {
@@ -122,9 +126,9 @@ export function describeSceneDrawFindingKind(kind: SceneDrawFindingKind): string
 }
 
 /**
- * One row per model the renderer could not make, naming the first object standing as it and counting the rest.
+ * Lists the models the renderer could not build, naming the first object that uses each and counting the rest.
  *
- * Skips a library object the drawing already lists by scene object.
+ * Library objects that `drawing` already lists are skipped.
  */
 function listModelFindings(sources: ILevelEditorFindingSources): Array<IEditorFinding> {
   const { models, drawing, spawnModels, objectTools } = sources;
@@ -142,7 +146,7 @@ function listModelFindings(sources: ILevelEditorFindingSources): Array<IEditorFi
   const objects: ReadonlyArray<SceneObjectOutline> =
     objectTools.find((tool: SceneObjectToolOutline) => tool.tool === ESceneToolKind.SCENE_OBJECT)?.objects ?? [];
 
-  // A scene object places its library object.
+  // For a scene object, `placed` is its library object.
   for (const object of objects) {
     if (object.placed !== null) {
       placing.get(object.placed)?.push(object.name);
@@ -174,7 +178,7 @@ function listModelFindings(sources: ILevelEditorFindingSources): Array<IEditorFi
 }
 
 /**
- * The objects not drawn as a model, as a sentence's subject: `first` and a count of `others`.
+ * Returns the subject of a sentence about undrawn objects: `first` and the count of `others`.
  */
 function describePlacing(first: Maybe<string>, others: number, noun: string): string {
   if (!first) {
@@ -189,7 +193,7 @@ function describePlacing(first: Maybe<string>, others: number, noun: string): st
 }
 
 /**
- * A scene object's name, or its tool and index where the outline lacks it.
+ * Returns a scene object's name, or its tool and index when the outline lacks it.
  */
 function nameSceneObject(objectTools: ReadonlyArray<SceneObjectToolOutline>, id: SceneObjectId): string {
   return findSceneObject(objectTools, id)?.name ?? `${getSceneToolLabel(id.tool, id.tool)} #${id.index}`;

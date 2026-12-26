@@ -24,13 +24,13 @@ import { CONFIG_TREE_ICONS, decorateConfigIcon } from "./ConfigsMenu.utils";
 
 interface IConfigsMenuProps extends BaseComponentProps {
   files: ReadonlyArray<LtxInventoryFile>;
-  /** Config that is on screen, whoever opened it. */
+  /** Open config, also when a panel other than this tree opened it. */
   selected: Nullable<string>;
   onOpen: (path: string) => void;
 }
 
 /**
- * The project as a tree of configs, with what each one is to it.
+ * Project tree of configs, each tinted by its role in the project.
  */
 export function ConfigsMenu({
   "data-testid": dataTestId = "configs-menu",
@@ -53,8 +53,7 @@ export function ConfigsMenu({
     [files]
   );
 
-  // Whether the engine reads it out of an archive. What the config is to the project - entry point, scheme, patch -
-  // is the icon's tint instead, because it is the dimension that varies.
+  // The caption marks archived configs; the icon's tint shows the role.
   const onRenderConfigLabel = useCallback(
     (item: ITreeNode<LtxInventoryFile>) => (
       <TreeRowLabel

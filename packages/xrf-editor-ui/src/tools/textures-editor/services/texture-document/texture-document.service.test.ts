@@ -97,7 +97,7 @@ describe("TextureDocumentService", () => {
   });
 
   it("takes a texture changed on disk as a new reading, dropping what encoded the old one", async () => {
-    // The steps were of pixels that are no longer the file's; an undo past this must not offer to write them back.
+    // The steps belong to pixels the file no longer holds, so an undo must not offer to write them back.
     const { files, selection, service } = await mockDocument();
 
     service.document.step("Encode as BC3 (DXT5)", () =>

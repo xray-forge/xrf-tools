@@ -15,7 +15,7 @@ interface IArchiveLevelSpawnViewProps extends BaseComponentProps {
 }
 
 /**
- * What a level spawns: the objects it plants, grouped by the section each is built from.
+ * Description of the objects a level spawns, grouped by config section.
  */
 export function ArchiveLevelSpawnView({
   "data-testid": dataTestId = "archive-level-spawn-view",

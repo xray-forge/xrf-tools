@@ -10,7 +10,9 @@ import { ArchiveConfigEditorService } from "@/core/archive/services/archive-conf
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { describePatchOutcome } from "@/tools/archives-patcher/lib/describe-patch-outcome";
 
-/** Sections of the patching configuration, in the order they are edited. */
+/**
+ * Sections of the patching configuration, in editing order.
+ */
 export enum EPatcherSection {
   COMPARISON = "comparison",
   OUTPUT = "output",
@@ -20,7 +22,7 @@ export enum EPatcherSection {
 }
 
 /**
- * The patching configuration being edited, and what was done with it.
+ * Open patching configuration of the archives patcher, and its runs.
  */
 @Injectable()
 export class ArchivesPatcherService extends ArchiveConfigEditorService<
@@ -38,7 +40,7 @@ export class ArchivesPatcherService extends ArchiveConfigEditorService<
   }
 
   /**
-   * Reads the format's own defaults once, so the form never becomes a second definition of them.
+   * Opens the backend's patching defaults, unless a configuration is already open.
    */
   @OnProvision()
   @LeadingFlow("isBusy")
@@ -51,9 +53,9 @@ export class ArchivesPatcherService extends ArchiveConfigEditorService<
   }
 
   /**
-   * Compares two worlds and reports the difference, writing nothing.
+   * Compares two worlds and reports the difference without writing anything.
    *
-   * @param request - What to compare and where the difference would go.
+   * @param request - Worlds to compare, and the output a patch would use.
    */
   @LeadingFlow("operation")
   public *compare(request: ArchivesPatchRequest): TFlow {
@@ -61,9 +63,9 @@ export class ArchivesPatcherService extends ArchiveConfigEditorService<
   }
 
   /**
-   * Compares two worlds and publishes the difference.
+   * Compares two worlds and writes the difference as a patch.
    *
-   * @param request - What to compare and where to publish it.
+   * @param request - Worlds to compare, and the output of the patch.
    */
   @LeadingFlow("operation")
   public *patch(request: ArchivesPatchRequest): TFlow {

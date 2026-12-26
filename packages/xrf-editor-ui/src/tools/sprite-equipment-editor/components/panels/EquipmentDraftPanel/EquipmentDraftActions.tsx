@@ -9,8 +9,7 @@ import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 
 /**
- * What can be done with a sheet made anew: compare it with the open one, or take the open one's pictures again. The
- * sheet's Save writes it.
+ * Actions of a new sheet: compare it with the open one, or discard it.
  */
 export function EquipmentDraftActions(): ReactElement {
   const draftService: EquipmentDraftService = useInjection(EquipmentDraftService);

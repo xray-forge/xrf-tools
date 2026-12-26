@@ -14,13 +14,11 @@ import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/se
 
 import { EquipmentRepackAction } from "./EquipmentRepackAction";
 
-/** What the service under test starts holding, which each case varies before rendering. */
 const seed: { repackSourcePath: Nullable<string>; metadata: EquipmentSpriteMetadata } = {
   repackSourcePath: null,
   metadata: mockEquipmentSpriteMetadata(),
 };
 
-/** The instance the container built for the current render, so a test can watch what it is asked to do. */
 let rendered: Nullable<SpriteEquipmentEditorService> = null;
 
 function captureRendered(service: SpriteEquipmentEditorService): void {
@@ -28,14 +26,10 @@ function captureRendered(service: SpriteEquipmentEditorService): void {
 }
 
 /**
- * A service that starts in the state under test.
- *
- * Subclassed rather than bound as a prepared instance because the container only provisions objects it
- * constructed itself, and `useInjection` goes through provisioning.
+ * Subclassed, because the container provisions only the instances it creates itself.
  */
 @Injectable()
 class TestSpriteEquipmentEditorService extends SpriteEquipmentEditorService {
-  /** The fixture already contains the restored sprite and does not read a backend project. */
   public override async onProvision(): Promise<void> {}
 
   public constructor() {
@@ -68,16 +62,14 @@ describe("EquipmentRepackAction", () => {
   it("withholds repacking when there is nothing to rebuild from", () => {
     const { getByRole, getByTitle } = renderAction(null);
 
-    // Previously the command was offered, then failed after the click, in the console.
     expect(getByRole("button", { name: /Repack/ })).toBeDisabled();
-    // The reason moved into the tooltip when the command became a toolbar button, so it still has to
-    // be reachable rather than leaving a dead control with no explanation.
+    // The tooltip gives the reason.
     expect(getByTitle("No unpacked icons beside the sprite")).toBeInTheDocument();
   });
 
   it("withholds repacking a sheet that was not opened from files", () => {
-    // A tree open resolves its configuration to an entry point rather than a file, and an archived sheet has no path
-    // at all. Neither can be handed to the packer, and saying so is a different fix from unpacking the icons first.
+    // A sheet read from a game tree has no config path, and an archived one has no path at all, so neither can be
+    // repacked.
     const { getByRole, getByTitle } = renderAction("C:\\game\\equipment", {
       open: mockEquipmentSpriteOpen({
         sheet: { kind: "asset", reference: "ui\\ui_icon_equipment" },
@@ -94,7 +86,7 @@ describe("EquipmentRepackAction", () => {
 
     await userEvent.click(getByRole("button", { name: /Repack/ }));
 
-    // The dialog has to say what is read and what is destroyed, not just that something will happen.
+    // The dialog names both what is read and what is overwritten.
     expect(await findByText("C:\\game\\equipment")).toBeInTheDocument();
     expect(await findByText("C:\\game\\equipment.dds")).toBeInTheDocument();
     expect(getByRole("button", { name: "Repack" })).toBeInTheDocument();
@@ -106,13 +98,11 @@ describe("EquipmentRepackAction", () => {
     await userEvent.click(getByRole("button", { name: /Repack/ }));
     await userEvent.click(getByRole("button", { name: "Cancel" }));
 
-    // The dialog leaves on a transition, so its absence has to be waited for rather than asserted
-    // straight after the click.
+    // The dialog closes with a transition.
     await waitFor(() => expect(queryByRole("button", { name: "Repack" })).not.toBeInTheDocument());
 
-    // Asserted through the service rather than a spy: `@BoundAction()` makes the method non-writable,
-    // and untouched state is the stronger claim anyway. A repack that ran against the mocked backend
-    // would have left either a timestamp or an error behind.
+    // Checked by state, because `@BoundAction()` makes the method read-only and it cannot be spied on. A repack that
+    // ran would have left a timestamp or an error.
     expect((rendered as SpriteEquipmentEditorService).repackedAt).toBeNull();
     expect((rendered as SpriteEquipmentEditorService).spriteImage.error).toBeNull();
     expect((rendered as SpriteEquipmentEditorService).spriteImage.isLoading).toBe(false);

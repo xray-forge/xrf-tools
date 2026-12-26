@@ -25,7 +25,9 @@ import {
 import { getSceneToolLabel } from "@/tools/level-editor/lib/tools/scene-tools";
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 
-/** A tool's part files, one a line, each with its size and, where it is not the scene's, the GUID it carries. */
+/**
+ * Formats a tool's part files, one per line, with the size and any GUID that differs from the scene's.
+ */
 function describeToolFiles(tool: SceneToolDescription, guid: string): string {
   return tool.files
     .map((file: ScenePartFileDescription) => {
@@ -41,8 +43,7 @@ function describeToolFiles(tool: SceneToolDescription, guid: string): string {
 }
 
 /**
- * The open scene's `.level`: path, GUID, objects and texture roots, build settings, saved camera, and each tool's part
- * files.
+ * Panel with the open scene's `.level`: its path, GUID, roots, build settings, saved camera and part files.
  */
 export function LevelEditorScenePanel({
   "data-testid": dataTestId = "level-editor-scene-panel",

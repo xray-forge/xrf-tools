@@ -72,7 +72,7 @@ describe("LevelBuildResultView", () => {
     expect(getByText("traced rays")).toBeInTheDocument();
   });
 
-  // The form's game data is remembered from earlier runs; a build alone read none of it.
+  // The form remembers game data from earlier runs, but a build without a compile does not read it.
   it("hands no game data for a build that ran no compile", async () => {
     const { getByRole } = renderWithProviders(
       <LevelBuildResultView result={result(null)} outputPath={LEVEL} gamedata={"C:\\Games\\Other\\gamedata"} />,

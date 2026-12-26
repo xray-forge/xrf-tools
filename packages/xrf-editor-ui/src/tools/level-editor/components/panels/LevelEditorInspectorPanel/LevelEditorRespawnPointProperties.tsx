@@ -10,7 +10,7 @@ interface ILevelEditorRespawnPointPropertiesProps {
 }
 
 /**
- * Where a multiplayer team, artefact or item respawns, and in which game modes.
+ * Inspector section of a multiplayer respawn point: its team, type, game types and profile.
  */
 export function LevelEditorRespawnPointProperties({ spawn }: ILevelEditorRespawnPointPropertiesProps): ReactElement {
   return (

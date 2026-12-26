@@ -6,24 +6,24 @@ import { ITreeNode } from "@xrf/ui/tree";
 import { ROOT_SECTION, ROOT_SECTION_LABEL } from "@/tools/configs-explorer/lib/resolved";
 
 /**
- * One row of the index, and where clicking it goes.
+ * Row of the sections panel: a section revealed by name, or an entry opened at its line.
  */
 export type TConfigsIndexRow = { kind: "section"; name: string } | { kind: "entry"; name: string; line: number };
 
 /**
- * Whether the open config is a list: names declared outside any section, and no section at all.
+ * Returns whether a config is a list: keys outside any section, and no sections.
  *
- * @param structure - The open config as the parser read it.
- * @returns Whether it declares keys and no section.
+ * @param structure - Open config as parsed.
+ * @returns Whether it has keys and no section; false when nothing is open.
  */
 export function isListConfig(structure: Nullable<LtxFileStructure>): boolean {
   return Boolean(structure && structure.sections.length === 0 && structure.rootEntries.length > 0);
 }
 
 /**
- * What the panel lists for the file as written: the headers it declares, or the keys a list declares instead of them.
+ * Lists the rows of a config as written.
  *
- * @param structure - The open config as the parser read it.
+ * @param structure - Open config as parsed.
  * @returns One row per section, or one per entry for a list config.
  */
 export function toAuthoredIndex(structure: Nullable<LtxFileStructure>): Array<ITreeNode<TConfigsIndexRow>> {
@@ -47,10 +47,10 @@ export function toAuthoredIndex(structure: Nullable<LtxFileStructure>): Array<IT
 }
 
 /**
- * What the panel lists for the resolved document: one row per section it holds.
+ * Lists the rows of a resolved document.
  *
- * @param sections - The sections the view is showing, already narrowed by whoever narrowed them.
- * @returns One row per section, the unnamed one named.
+ * @param sections - Sections the view shows, already narrowed.
+ * @returns One row per section, with a label for the unnamed one.
  */
 export function toResolvedIndex(sections: ReadonlyArray<LtxResolvedIndexEntry>): Array<ITreeNode<TConfigsIndexRow>> {
   return sections.map((section: LtxResolvedIndexEntry) => ({
@@ -61,11 +61,11 @@ export function toResolvedIndex(sections: ReadonlyArray<LtxResolvedIndexEntry>):
 }
 
 /**
- * The rows whose name holds the query, in the order they were given.
+ * Filters rows by name, keeping their order.
  *
- * @param rows - Rows to narrow.
- * @param query - What was typed in the filter field.
- * @returns The rows that match.
+ * @param rows - Rows to filter.
+ * @param query - Text of the filter field.
+ * @returns The rows whose name matches.
  */
 export function filterConfigsIndex(
   rows: ReadonlyArray<ITreeNode<TConfigsIndexRow>>,

@@ -15,13 +15,12 @@ import { listSpawnFindings } from "@/tools/spawn-compiler/lib/spawn-findings";
 
 interface ISpawnBuildResultViewProps extends BaseComponentProps {
   result: SpawnBuildResult;
-  /** The directory the run was told to write into, to reveal it; the outcome's path is display text. */
+  /** Directory the spawn was written into, to reveal it; the path in the result is display text. */
   outputPath: Nullable<string>;
 }
 
 /**
- * What a spawn's build wrote: the spawn and the levels it holds, what it counts, and every finding its report holds,
- * each naming its level.
+ * Result of a spawn build: the spawn, its levels and counts, and every finding of its report with its level.
  */
 export function SpawnBuildResultView({
   "data-testid": dataTestId = "spawn-build-result",

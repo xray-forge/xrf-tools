@@ -27,7 +27,7 @@ describe("ArchiveOmfDescriptionView", () => {
   });
 
   it("shows the blend the engine uses rather than the one the file declares", () => {
-    // The declared pair is 2 and 2; the engine widens the accrue by half again and replaces the falloff.
+    // The file declares 2 and 2; the engine raises the accrue by half and replaces the falloff.
     const { getAllByText } = renderView();
 
     expect(getAllByText(/blend 3.00 in, 2.99 out/).length).toBeGreaterThan(0);

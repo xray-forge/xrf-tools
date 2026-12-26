@@ -35,7 +35,7 @@ describe("ArchiveLevelFogVolView", () => {
   });
 
   it("says plainly that a file was written and nothing was placed in it", () => {
-    // Every shipped level but one is this, so the empty case is what the view is mostly asked to draw.
+    // Every shipped level but one has no fog volumes.
     const { getByText, queryByText } = renderView(mockArchiveLevelFogVolDescription({ volumes: [], obstacles: 0 }));
 
     expect(getByText("The file was written, and nothing was placed in it")).toBeTruthy();

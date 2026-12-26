@@ -8,14 +8,13 @@ import { ENotificationSeverity } from "@/core/notifications/lib";
 import { listTranslationParseFindings } from "./parse-findings";
 
 /**
- * What the notification centre says when a translation import ends.
+ * Describes a finished translation import for the notification centre.
  *
- * A stopped import leaves the sources it had already written complete and the rest untouched, because each is written
- * whole through a staged replace. A dry run says what it would have changed, since it wrote nothing at all.
+ * A cancelled import leaves complete sources, and the rest untouched. A dry run says what it would have changed.
  *
- * @param output - Directory the JSON sources were written into.
- * @param outcome - How the run ended.
- * @returns What to record about it.
+ * @param output - Directory the JSON sources were written to.
+ * @param outcome - Outcome of the run.
+ * @returns Notice of the outcome.
  */
 export function describeTranslationParseOutcome(
   output: string,
@@ -40,7 +39,7 @@ export function describeTranslationParseOutcome(
   }
 
   const findings: number = result ? listTranslationParseFindings(result).length : 0;
-  // Findings outrank the mode, as the result view says: a preview that found problems is a warning too.
+  // Findings outrank the mode, as in the result view: a dry run with findings is a warning too.
   const findingsSuffix: string = findings ? `, ${formatCount(findings)} finding(s)` : "";
 
   if (result?.isDryRun) {

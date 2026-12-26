@@ -32,9 +32,9 @@ import { RENDER_TRACE_SIZE_OPTIONS } from "@/core/render/lib/features/tracing/re
 import { TRenderReflectionSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * What the view reflects, in three sections: the surfaces (the ground, puddles, wet and glossy surfaces), the
- * refractive water's own reflection of the screen, and the ray trace both take what the screen misses from; then how
- * glass is drawn.
+ * Toolbar popover for reflections on surfaces and refractive water, their ray tracing, and glass.
+ *
+ * Ray tracing covers what the surfaces and the water miss on the screen.
  */
 export function LevelReflectionsAction({
   "data-testid": dataTestId = "level-reflections-action",
@@ -44,13 +44,13 @@ export function LevelReflectionsAction({
   const drawingService: LevelDrawingService = useInjection(LevelDrawingService);
   const { settings, features, drawn } = useLevelRenderFeatures();
   const { set } = useLevelFeatureOverride("reflections");
-  // The surfaces', the water's and the trace's values are one group, set back together from the popover's heading.
+  // Surfaces, water and ray tracing share one settings group, so the heading resets them together.
   const onReset: Optional<() => void> = useLevelFeatureReset("reflections");
   const water: ILevelFeature<"water"> = useLevelFeature("water");
 
   const value: TRenderReflectionSettings = toLevelModeFeature("reflections", settings, features);
   const isTraceable: boolean = drawingService.isTraceable;
-  // Under ray reconstruction the surfaces trace every pixel every frame, at the frame's size.
+  // Ray reconstruction traces the surfaces at full size on every frame.
   const isRayReconstructed: boolean = drawingService.isRayReconstructed;
   const isSurfaces: boolean = value.mode === ERenderReflectionMode.SCREEN_SPACE;
   const isWaterRefractive: boolean = water.state.value.mode === ERenderWaterMode.REFRACTIVE;

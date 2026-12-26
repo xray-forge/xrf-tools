@@ -4,7 +4,9 @@ import { EditorPanelProperty, EditorPanelSection } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { Fragment, ReactElement } from "react";
 
-/** How each drawable kind is named, and what it draws counted in. */
+/**
+ * Title and counting unit of each drawable kind.
+ */
 const DRAWABLE_KIND_NAMES: Readonly<Record<RenderDrawableKind, { title: string; unit: string }>> = {
   [ERenderDrawableKind.GRASS]: { title: "Grass", unit: "tufts" },
 };
@@ -14,8 +16,7 @@ interface ILevelRendererDrawablesSectionProps extends BaseComponentProps {
 }
 
 /**
- * What each drawable kind beside the static scene came to on a recent frame, a section a kind: what its cull kept,
- * against the most its lists hold.
+ * A section per drawable kind outside the static scene: the count kept by culling and its lists' capacity.
  */
 export function LevelRendererDrawablesSection({
   "data-testid": dataTestId = "level-renderer-drawables-section",

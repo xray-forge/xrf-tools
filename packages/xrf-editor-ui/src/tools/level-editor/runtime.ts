@@ -25,7 +25,7 @@ export const container: IContainerDefinition = {
     LevelEditorRenderService,
     LevelEditorCameraService,
     LevelEditorPicksService,
-    // The residency follows the scene shown before the show opens one through it.
+    // The residency service must attach before the render service, which shows scenes through it.
     {
       token: NATIVE_VIEWPORT_BEHAVIORS,
       factory: (container: Container) => [

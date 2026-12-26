@@ -74,7 +74,7 @@ describe("TextureSaveService", () => {
       expected: MOCK_TEXTURE_STAMP,
     });
 
-    // The file is the encode now, of the pixels the document kept from before it.
+    // The file now holds the encode, made from the pixels the document kept.
     expect(document.document.unsavedCount).toBe(0);
     expect(encoding.chosen).toBe("bc3");
 
@@ -103,7 +103,7 @@ describe("TextureSaveService", () => {
     });
     expect(document.document.unsavedCount).toBe(0);
 
-    // And forward again, to the same encode of the same pixels.
+    // A redo returns to the same encode of the same pixels.
     document.document.history.redo();
 
     expect(await service.save()).toBe(true);
@@ -125,7 +125,7 @@ describe("TextureSaveService", () => {
   });
 
   it("offers no save for a texture served out of an archive", async () => {
-    // There is no file to replace, so a save would be a promise the editor cannot keep.
+    // An archived texture has no file to write.
     const { container, files, service } = await mockSave(mockWritableTexture({ targets: null }));
 
     container.get(TextureDescriptorService).edit("Bump texture", { bumpName: "ston\\other_bump" });

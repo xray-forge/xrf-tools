@@ -12,7 +12,7 @@ interface IArchiveOmfDescriptionViewProps extends BaseComponentProps {
 }
 
 /**
- * A motion bank: what it holds, the partition it routes through, and every motion in it.
+ * Description of a motion bank: its totals, its partition and its motions.
  */
 export function ArchiveOmfDescriptionView({
   "data-testid": dataTestId = "archive-omf-description-view",

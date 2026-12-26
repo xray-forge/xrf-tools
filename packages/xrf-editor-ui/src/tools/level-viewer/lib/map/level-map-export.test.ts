@@ -22,7 +22,7 @@ describe("level map export", () => {
     expect(toLevelMapExportSettings(DEFAULT_LEVEL_MAP_EXPORT, { kind: "svg" }).kind).toBe("png");
   });
 
-  // The backend sizes its export by the same cases (`map_export.rs`).
+  // The backend tests its sizes with the same cases (`map_export.rs`).
   it("sizes an export as the backend does, a DDS in whole blocks", () => {
     expect(toLevelMapExportSize(4096, 2048, 2048, "png")).toEqual([2048, 1024]);
     expect(toLevelMapExportSize(1000, 333, 500, "png")).toEqual([500, 167]);

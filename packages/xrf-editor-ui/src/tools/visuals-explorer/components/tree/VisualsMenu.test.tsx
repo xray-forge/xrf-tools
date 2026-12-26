@@ -25,7 +25,6 @@ function mockArchivedVisual(logicalPath: string): XrayAsset {
   return { container: { kind: "archive", path: "C:\\game\\db\\meshes.db0" }, logicalPath };
 }
 
-/** Renders the menu over a browse service that has already listed roots. */
 async function renderMenu(visuals: Array<XrayAsset>): Promise<{ render: RenderResult; container: Container }> {
   mockIpcCommands({
     [EVisualsCommand.OPEN_BROWSE]: mockSessionResponse(({ roots }: { roots: XrayRoots }) => roots),
@@ -116,8 +115,7 @@ describe("VisualsMenu", () => {
 
     await waitFor(() => expect(container.get(VisualsService).visual.error?.message).toBe("stop before geometry"));
 
-    // Selection is the user's, not the viewport's: a model that failed to load leaves its row selected, beside
-    // the retry the failure itself offers.
+    // The row stays selected when its model fails to load, beside the retry that the failure offers.
     expect(render.getByText("stalker.ogf").closest("[role='treeitem']")).toHaveAttribute("aria-selected", "true");
   });
 });

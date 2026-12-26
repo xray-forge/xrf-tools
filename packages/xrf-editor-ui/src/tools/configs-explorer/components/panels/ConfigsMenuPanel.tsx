@@ -6,7 +6,7 @@ import { ConfigsDocumentService } from "@/tools/configs-explorer/services/config
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 
 /**
- * The project tree, wired to whichever config is on screen.
+ * Panel of the project tree, which selects the open config.
  */
 export function ConfigsMenuPanel(): ReactElement {
   const projectService: ConfigsProjectService = useInjection(ConfigsProjectService);

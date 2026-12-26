@@ -10,7 +10,7 @@ interface ILevelEditorParticlePropertiesProps {
 }
 
 /**
- * The effect a particle object plays, and the game modes it plays in.
+ * Inspector section of a particle object: its effect and game modes.
  */
 export function LevelEditorParticleProperties({ properties }: ILevelEditorParticlePropertiesProps): ReactElement {
   return (

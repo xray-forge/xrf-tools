@@ -10,7 +10,7 @@ import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { describeFormatOutcome } from "@/tools/translations-formatter/lib/describe-format-outcome";
 
 /**
- * The translations formatting run and what it rewrote.
+ * Service that runs the translations formatter and holds its result.
  */
 @Injectable()
 export class TranslationsFormatterService {
@@ -21,13 +21,12 @@ export class TranslationsFormatterService {
   });
 
   /**
-   * Normalizes the translation sources under a directory, or reports which are not normalized.
+   * Formats the translation sources of a directory, or only reports those that need it.
    *
-   * Line endings are left to the backend's preserve default: asserting one is a build-gate concern and would make this
-   * form a place to change every file in a tree by accident.
+   * Line endings are kept, so a run never changes every file of a tree by accident.
    *
    * @param directory - Directory of JSON translation sources.
-   * @param isCheck - Whether to report the formatting rather than repair it.
+   * @param isCheck - Whether to report the formatting without writing.
    */
   @LeadingFlow("operation")
   public *format(directory: string, isCheck: boolean): TFlow {

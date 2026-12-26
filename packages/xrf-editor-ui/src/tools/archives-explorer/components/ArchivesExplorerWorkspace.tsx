@@ -40,8 +40,7 @@ export function ArchivesExplorerWorkspace(): ReactElement {
   const [isOverridesOpen, setOverridesOpen] = useState<boolean>(false);
   const [isUnpackOpen, setUnpackOpen] = useState<boolean>(false);
 
-  // The run rather than the service's own flag: an extraction survives the window being reloaded, so returning here
-  // finds it again instead of showing an idle tree over files it is still writing.
+  // An extraction survives a window reload, so its progress comes from the job.
   const job: Nullable<IJobState> = archivesService.extraction.job;
 
   const subject: Nullable<ArchiveSubject> = archivesService.subject.value;
@@ -58,7 +57,7 @@ export function ArchivesExplorerWorkspace(): ReactElement {
   const onClose = useCallback((): void => void archivesService.close(), [archivesService]);
 
   /**
-   * Opens the file a contested path names, and raises the tree that shows where it sits.
+   * Opens the file of an overridden path and shows the files panel.
    */
   const onOpenOverride = useCallback(
     (name: string): void => {

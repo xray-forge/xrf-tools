@@ -6,7 +6,9 @@ export interface IVisualMotionNamesProps extends BaseComponentProps {
   names: Array<string>;
 }
 
-/** A list of motion names, wrapped rather than truncated because the tail identifies them. */
+/**
+ * List of motion names, wrapped instead of truncated because the end of a name identifies it.
+ */
 export function VisualMotionNames({
   "data-testid": dataTestId = "visual-motion-names",
   id,

@@ -23,11 +23,11 @@ import {
 import { toSceneRenderModelIds } from "@/tools/level-editor/lib/render/scene-render-id";
 
 /**
- * A grey noon lighting the scene in place of a weather: a scene carries no baked light, and the editor shows shape and
- * placement rather than the final look.
+ * Neutral noon light used instead of a weather, since a scene has no baked light and the editor shows shape and
+ * placement.
  *
- * Bright for the game's dark albedo, the sun high and off axis so walls and floors shade apart, and full ambient so
- * unlit rooms still read.
+ * It is bright for the game's dark albedo. The high sun stands off axis, so walls and floors shade differently, and
+ * full ambient keeps unlit rooms readable.
  */
 export const DEFAULT_LEVEL_EDITOR_LIGHTING: IRenderLighting = {
   ambientColor: 0xffffff,
@@ -38,23 +38,25 @@ export const DEFAULT_LEVEL_EDITOR_LIGHTING: IRenderLighting = {
   sunIntensity: 1,
 };
 
-/** What a scene's world toggles are made of. */
+/**
+ * Inputs of a scene's world toggles.
+ */
 export interface ILevelEditorWorldTogglesInputs {
-  /** The scene objects hidden one by one, of any tool. */
+  /** Hidden scene objects of any tool. */
   hidden: ReadonlyArray<SceneObjectId>;
-  /** Which helpers the Show action has switched on; the spawn points' switch also switches their models. */
+  /** Helper switches of the Show popover; the spawn points' switch also covers their models. */
   helpers: ILevelEditorHelperOptions;
-  /** Whether the Show action draws the surfaces the game never draws. */
+  /** Whether surfaces the game never draws are shown. */
   isCollisionShown: boolean;
-  /** Whether the Show action draws the surfaces dressed in the SDK's marker textures. */
+  /** Whether surfaces with the SDK's marker textures are shown. */
   isEditorOnlyShown: boolean;
 }
 
 /**
- * The world toggles a scene plays with, less its hidden objects; no weather, campfires or sound.
+ * Returns the world toggles of a scene, without weather, campfires or sound, and with its hidden objects.
  *
- * A scene reuses the level's groups: scene objects stand in props, collision surfaces in weapons, marker-textured
- * surfaces in lamps, and spawn point models in items, shown as the spawn points' helpers are.
+ * A scene reuses the level's object groups: props for scene objects, weapons for collision surfaces, lamps for
+ * marker-textured surfaces and items for spawn point models, which follow the spawn points' helper switch.
  */
 export function toLevelEditorWorldToggles(inputs: ILevelEditorWorldTogglesInputs): WorldToggles {
   const { hidden, helpers, isCollisionShown, isEditorOnlyShown } = inputs;
@@ -64,7 +66,7 @@ export function toLevelEditorWorldToggles(inputs: ILevelEditorWorldTogglesInputs
       isAmbientEffectPlayed: false,
       isCampfireLit: false,
       isRainy: false,
-      // A scene marks no artefact detector-hidden; its spawn point models stand with the items.
+      // A scene marks no artefact as hidden from detectors, and its spawn point models are in the items group.
       isSpawnedDetectorHidden: true,
       isSpawnedItems: helpers.isShown && isLevelEditorHelperOn(helpers, ESceneToolKind.SPAWN),
       isSpawnedLamps: isEditorOnlyShown,
@@ -79,21 +81,24 @@ export function toLevelEditorWorldToggles(inputs: ILevelEditorWorldTogglesInputs
   );
 }
 
-/** What a scene's view options are made of. */
+/**
+ * Inputs of a scene's view options.
+ */
 export interface ILevelEditorViewOptionsInputs {
   surfaces: Pick<ILevelSurfaceOptions, "isNormalMapped" | "isWireframe">;
-  /** What the tool sets every viewport's features to. */
+  /** Render features from the settings, shared by every viewport. */
   features: IRenderFeatureSettings;
-  /** What lights the scene in place of a weather. */
+  /** Light used instead of a weather. */
   lighting: IRenderLighting;
-  /** The resolution the frame renders at before the viewport. */
+  /** Render resolution and scale. */
   output: TRenderOutput;
   helpers: RenderHelperOptions;
 }
 
 /**
- * A native viewport's options for a scene: textured, under the editor's light, with no sky, fog or weather, and the
- * level viewer's backdrop.
+ * Returns the native view options of a scene: textured, under the editor's light, without sky, fog or weather.
+ *
+ * The backdrop is the level viewer's.
  */
 export function toLevelEditorViewOptions(inputs: ILevelEditorViewOptionsInputs): RenderViewOptions {
   const { surfaces, features, lighting, output, helpers } = inputs;
@@ -107,9 +112,9 @@ export function toLevelEditorViewOptions(inputs: ILevelEditorViewOptionsInputs):
 }
 
 /**
- * The extent a camera frames the scene by: its drawn objects', else its helpers'.
+ * Returns the bounds the camera frames: those of the drawn objects, or of the helpers when none are drawn.
  *
- * @returns The bounds, or null while the drawing is unread or for a scene drawing neither.
+ * @returns The bounds, or null while the drawing is unread or when the scene draws neither.
  */
 export function toLevelEditorSceneBounds(
   drawing: Nullable<SceneDrawDescription>,
@@ -123,7 +128,7 @@ export function toLevelEditorSceneBounds(
 }
 
 /**
- * A renderer-space sphere as a camera frames it; one without a radius frames its centre alone.
+ * Converts a renderer-space sphere for camera framing; a missing radius becomes zero, which frames the centre.
  */
 export function toLevelEditorSceneSphere(sphere: Sphere): { center: IPoint3; radius: number } {
   return { center: toPoint3(sphere.center), radius: sphere.radius ?? 0 };

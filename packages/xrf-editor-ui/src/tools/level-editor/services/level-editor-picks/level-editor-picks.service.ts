@@ -15,21 +15,24 @@ import { LevelEditorHelpersService } from "@/tools/level-editor/services/level-e
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 import { LevelEditorSelectionService } from "@/tools/level-editor/services/level-editor-selection";
 
-/** A viewport pick. */
+/**
+ * Request to pick a point in the viewport.
+ */
 export interface ILevelEditorPickRequest {
-  /** In css pixels from the viewport's top left corner. */
+  /** Point in CSS pixels from the viewport's top left corner. */
   point: IRenderViewPoint;
-  /** Whether the pick passes through glass to what stands behind it. */
+  /** Whether the pick passes through glass to what is behind it. */
   isThrough: boolean;
 }
 
 /**
- * Viewport clicks and hovers on the open scene: selection, its outline, and the hovered object, all let go with the
- * scene they were asked of.
+ * Selects scene objects by viewport clicks, outlines the selection and tracks the hovered object.
+ *
+ * Leaving the scene cancels its picks and clears the hover.
  */
 @Injectable()
 export class LevelEditorPicksService implements INativeViewportBehavior {
-  /** The pointer's picks, one in flight at a time. */
+  /** Hover picks, one in flight at a time. */
   private readonly hovering: LevelHoverPick = new LevelHoverPick();
 
   private viewport: Nullable<NativeViewport> = null;
@@ -42,7 +45,7 @@ export class LevelEditorPicksService implements INativeViewportBehavior {
   ) {}
 
   /**
-   * Selects the listed scene object under a viewport point, or nothing. Letting go of the scene meanwhile cancels it.
+   * Selects the scene object under a viewport point, or clears the selection when there is none.
    */
   @LatestFlow()
   public *pick(request: ILevelEditorPickRequest): TFlow {
@@ -59,9 +62,9 @@ export class LevelEditorPicksService implements INativeViewportBehavior {
   }
 
   /**
-   * Notes the scene object under a viewport point as hovered, one pick in flight at a time ({@link LevelHoverPick}).
+   * Marks the scene object under a viewport point as hovered, with one pick in flight ({@link LevelHoverPick}).
    *
-   * @param point - In css pixels from the viewport's top left corner; null for nothing hovered.
+   * @param point - Point in CSS pixels from the viewport's top left corner, or null to clear the hover.
    */
   @LatestFlow()
   public *hover(point: Nullable<IRenderViewPoint>): TFlow {
@@ -71,7 +74,7 @@ export class LevelEditorPicksService implements INativeViewportBehavior {
       return;
     }
 
-    // The pick in flight may have outlived the viewport or the scene it was asked of.
+    // The viewport or the scene may be gone by the time the pick starts.
     const hit: Nullable<RenderLevelHit> = yield* this.hovering.pick(point, () =>
       this.residencyService.sessionId ? this.viewport : null
     );
@@ -79,15 +82,17 @@ export class LevelEditorPicksService implements INativeViewportBehavior {
     this.selectionService.noteHovered(toLevelEditorPick(hit, this.sceneService.objects.value));
   }
 
-  /** Picks where the viewport is clicked. */
+  /**
+   * Picks the clicked point.
+   */
   public click(click: INativeViewportClick): void {
     void this.pick({ isThrough: click.isThrough, point: click.point });
   }
 
   /**
-   * Hovers where the pointer rests while helpers are drawn, and nothing otherwise.
+   * Hovers the point where the pointer rests, or nothing while helpers are off.
    *
-   * @param point - Null once the pointer leaves.
+   * @param point - Point in CSS pixels, or null once the pointer leaves.
    */
   public rest(point: Nullable<IRenderViewPoint>): void {
     void this.hover(this.helpersService.helpers.isShown ? point : null);
@@ -102,7 +107,7 @@ export class LevelEditorPicksService implements INativeViewportBehavior {
         (selection: Nullable<RenderSelection>) => viewport.setSelection(selection),
         { equals: comparer.structural, fireImmediately: true }
       ),
-      // Nothing is hovered while helpers are off, so none is lifted the moment they come back.
+      // Clears the hover while helpers are off, so no helper is lifted when they return.
       reaction(
         () => this.helpersService.helpers.isShown,
         (isShown: boolean) => {
@@ -123,7 +128,9 @@ export class LevelEditorPicksService implements INativeViewportBehavior {
     this.viewport = null;
   }
 
-  /** Cancels the picks asked of the scene shown, which name it alone, and clears its hover. */
+  /**
+   * Cancels the picks of the scene being left and clears the hover.
+   */
   @BoundAction()
   private leave(): void {
     cancelFlow(this, "pick");

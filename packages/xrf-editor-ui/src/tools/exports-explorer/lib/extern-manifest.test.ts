@@ -8,7 +8,7 @@ describe("withExternManifestExtension", () => {
       expect(withExternManifestExtension(`C:\\out\\extern.${format}`)).toBe(`C:\\out\\extern.${format}`);
     }
 
-    // Offered by nothing and typed by hand, but the backend renders HTML for it.
+    // The save dialog does not offer `.htm`, but it can be typed and the backend writes HTML for it.
     expect(withExternManifestExtension("C:\\out\\extern.htm")).toBe("C:\\out\\extern.htm");
   });
 

@@ -51,7 +51,7 @@ describe("describePatchOutcome", () => {
   });
 
   it("distinguishes two worlds that agree from a preview that wrote nothing", () => {
-    // Both leave the destination empty, so the outcome has to come off the publication rather than off a volume list.
+    // Both write no volumes, so only the publication tells them apart.
     const agreed: IJobNotice = describePatchOutcome(
       CONFIG,
       outcome({ result: result({ publication: { kind: "unnecessary" }, unchanged: 42 }) })

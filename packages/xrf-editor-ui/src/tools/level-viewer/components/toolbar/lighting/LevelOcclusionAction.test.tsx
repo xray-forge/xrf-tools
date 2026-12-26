@@ -16,16 +16,12 @@ import {
 import { clearLocalStorage } from "@/core/storage";
 import { LevelOcclusionAction } from "@/tools/level-viewer/components/toolbar/lighting/LevelOcclusionAction";
 
-/**
- * @param setup - What the case sets on the services before it draws.
- * @returns The occlusion's action, its popover open, and the services behind it, from the default occlusion.
- */
 async function renderOpenAction(
   setup: (descriptor: ILevelViewContainerDescriptor) => void = () => {}
 ): Promise<TLevelViewRenderResult> {
   const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
-  // The occlusion and the indirect light start from their defaults, whatever the preset draws them with.
+  // Starts from the defaults, regardless of the preset.
   descriptor.renderSettings.setRendererOverrides({
     ambientOcclusion: DEFAULT_RENDER_AMBIENT_OCCLUSION_SETTINGS,
     indirectLight: DEFAULT_RENDER_INDIRECT_LIGHT_SETTINGS,
@@ -91,7 +87,7 @@ describe("LevelOcclusionAction", () => {
 
     expect(rendered.getByRole("button", { name: "RTAO" })).toBeDisabled();
     expect(rendered.getByText("RTAO needs a GPU that traces rays: VBAO searches in its place.")).toBeInTheDocument();
-    // VBAO's values are what search then.
+    // VBAO's settings apply then.
     expect(rendered.getByRole("slider", { name: "Rays" })).toBeDisabled();
     expect(rendered.getByRole("slider", { name: "Thickness" })).toBeEnabled();
   });

@@ -50,7 +50,6 @@ import { EquipmentDraftService } from "./equipment-draft.service";
 
 const SHEET_ID: string = "open-sheet";
 
-/** How the configs draw each item saved, by section. */
 const CONFIGS: Map<string, IconRenderConfig> = new Map();
 
 function mockServices(): {
@@ -107,13 +106,6 @@ function mockServices(): {
   };
 }
 
-/**
- * Turns an item as one step, reading it first where it is not read.
- *
- * @param document - The tool's document.
- * @param section - The item.
- * @param yaw - How far it is turned.
- */
 async function turn(document: EquipmentDocumentService, section: string, yaw: number): Promise<void> {
   document.look(section);
   await waitFor(() => expect(document.getRender(section)).not.toBeNull());
@@ -125,12 +117,6 @@ async function turn(document: EquipmentDocumentService, section: string, yaw: nu
   );
 }
 
-/**
- * Answers each redraw with a sheet whose item has an image of its own.
- *
- * @param commands - What else is answered.
- * @returns What each redraw was asked for, filled as they are.
- */
 function mockRedraws(commands: IpcCommandMocks = {}): Array<SpriteEquipmentRedrawRequest> {
   const asked: Array<SpriteEquipmentRedrawRequest> = [];
 

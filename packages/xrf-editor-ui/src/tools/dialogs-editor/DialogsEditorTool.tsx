@@ -7,7 +7,9 @@ import { DialogsService } from "@/tools/dialogs-editor/services/dialogs";
 import { DialogsEditorOpenForm } from "./components/DialogsEditorOpenForm";
 import { DialogsEditorWorkspace } from "./components/DialogsEditorWorkspace";
 
-/** Picker until a project is open, editor once it is. */
+/**
+ * Dialogs editor: the open form until a project is open, then the workspace.
+ */
 export function DialogsEditorTool(): ReactElement {
   const dialogsService: DialogsService = useInjection(DialogsService);
 

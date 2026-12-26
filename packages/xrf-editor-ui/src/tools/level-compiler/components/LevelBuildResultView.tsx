@@ -27,21 +27,24 @@ const PREVIOUS_LABELS: Record<ELevelExportedPrevious, string> = {
   [ELevelExportedPrevious.CHANGED]: "replaced",
 };
 
-/** How many of the files written stand to what was there before as `previous` says. */
+/**
+ * Counts the written files whose previous state is the given one.
+ */
 function countFilesBy(files: ReadonlyArray<LevelExportedFile>, previous: ELevelExportedPrevious): number {
   return files.filter((file: LevelExportedFile) => file.previous === previous).length;
 }
 
 interface ILevelBuildResultViewProps extends BaseComponentProps {
   result: LevelBuildResult;
-  /** Where the run was told to write, to reveal it; the report's paths are display text. */
+  /** Output path of the run, for the reveal action; the report's paths are display text. */
   outputPath: Nullable<string>;
-  /** Game data the form named, handed to the spawn compiler only where a compile ran and read it. */
+  /** Game data of the form, passed to the spawn compiler only when a compile ran and read it. */
   gamedata: Nullable<string>;
 }
 
 /**
- * What a build wrote: files with size and what they replaced, files it removed, the geometry counted, parts refused.
+ * Result of a level build: written files with their size and what they replaced, removed files, geometry counts and
+ * refused parts.
  */
 export function LevelBuildResultView({
   "data-testid": dataTestId = "level-build-result",
@@ -83,7 +86,7 @@ export function LevelBuildResultView({
       ...(report?.files ?? []).map(
         (file: LevelExportedFile) => `${file.name} (${formatBytes(file.size)}, ${PREVIOUS_LABELS[file.previous]})`
       ),
-      // Files an earlier build wrote that this forced one took away.
+      // Files of an earlier build that this forced build removed.
       ...(report?.removed ?? []).map((name: string) => `${name} (removed)`),
     ],
     [report]

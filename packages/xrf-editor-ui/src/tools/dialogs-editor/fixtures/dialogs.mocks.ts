@@ -8,7 +8,9 @@ import { mockHeldSessionRoot } from "@/core/session/fixtures/session-root.mocks"
 import { DialogViewService } from "@/tools/dialogs-editor/services/dialog-view";
 import { DialogsService } from "@/tools/dialogs-editor/services/dialogs";
 
-/** A gamedata project holding one dialog file of one dialog, with two languages of text. */
+/**
+ * Gamedata project of one file with one dialog, and text in two languages.
+ */
 export const MOCK_DIALOGS_PROJECT: DialogProjectDescriptor = {
   mode: "gamedata",
   roots: { asset: null, roots: [{ mode: "auto", path: "C:\\game" }] },
@@ -28,7 +30,9 @@ export const MOCK_DIALOGS_PROJECT: DialogProjectDescriptor = {
   findings: [],
 };
 
-/** The one dialog that project holds, read in English. */
+/**
+ * Dialog of that project, read in English.
+ */
 export const MOCK_DIALOG: DialogDescriptor = {
   logicalPath: "configs\\gameplay\\dialogs.xml",
   id: "trader",
@@ -49,13 +53,13 @@ export const MOCK_DIALOG: DialogDescriptor = {
 };
 
 /**
- * Shows a dialog of a held project, one node inspected, as reading and picking it would, for a test whose setup cannot
- * wait for the read.
+ * Opens the mocked project and shows a dialog in it with one node inspected, for a test whose setup cannot wait for
+ * reads.
  *
- * @param dialogsService - The project's service, which is given the project.
- * @param viewService - The view to show the dialog.
- * @param dialog - What the read answered, or null for one that answered nothing.
- * @param nodeId - The node inspected, or none.
+ * @param dialogsService - Service that receives the project.
+ * @param viewService - Service that shows the dialog.
+ * @param dialog - Dialog the read answered with, or null for an empty answer.
+ * @param nodeId - Inspected node, or null for none.
  */
 export function mockShownDialog(
   dialogsService: DialogsService,

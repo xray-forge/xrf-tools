@@ -16,7 +16,6 @@ import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-
 
 const PATH: string = "configs\\items\\w_empty.ltx";
 
-/** A document carrying the lines a case is about and a structure that says nothing else. */
 function documentOf(lines: Array<string>): ConfigsDocument {
   return {
     findings: [],
@@ -37,7 +36,6 @@ function renderAuthored(document: ConfigsDocument): { render: RenderResult; cont
   return { container, render: renderWithProviders(<ConfigsAuthoredView document={document} />, { container }) };
 }
 
-/** One finding of the root, anchored in the config being drawn. */
 const FINDING: LtxAnchoredFinding = {
   engineBehaviour: null,
   entry: PATH,
@@ -51,8 +49,7 @@ const FINDING: LtxAnchoredFinding = {
 
 describe("ConfigsAuthoredView", () => {
   it("says a config is empty rather than drawing a listing of nothing", () => {
-    // A mod that empties a vanilla file ships it empty rather than deleting it, so this is a real file to open - and
-    // an empty listing is indistinguishable from one that failed to render.
+    // A mod empties a vanilla config by shipping an empty file, which would otherwise look like a failed render.
     const {
       render: { getByText, queryAllByRole },
     } = renderAuthored(documentOf([]));
@@ -77,8 +74,7 @@ describe("ConfigsAuthoredView", () => {
   });
 
   it("marks the gutter when the root's findings arrive after the config did", () => {
-    // The order a reader actually produces: a config opens, and the Problems panel verifies the root afterwards. A
-    // view that only read the findings it had at open would leave the file it is showing unmarked.
+    // The Problems panel verifies the root after the config opens, so its marks arrive late.
     const {
       render: { getAllByTestId, getByTitle, queryByTitle },
       container,

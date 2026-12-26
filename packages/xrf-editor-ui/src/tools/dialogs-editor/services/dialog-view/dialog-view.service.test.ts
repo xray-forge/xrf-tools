@@ -11,7 +11,6 @@ import { DialogsService } from "@/tools/dialogs-editor/services/dialogs";
 
 import { DialogViewService } from "./dialog-view.service";
 
-/** A view over a project already open, as the editor shows one. */
 async function mockOpenedView() {
   const { container, service } = mockInjectedService(DialogViewService, [DialogsService]);
   const dialogsService: DialogsService = container.get(DialogsService);
@@ -43,7 +42,7 @@ describe("DialogViewService", () => {
       },
     });
     expect(service.dialog.value).toBe(MOCK_DIALOG);
-    // Echoed back by the backend, so the bar shows what was actually resolved rather than what was asked.
+    // The backend answers with the language it resolved the text in.
     expect(service.resolvedLanguage).toBe("eng");
   });
 
@@ -54,8 +53,7 @@ describe("DialogViewService", () => {
 
     service.setLanguage("rus");
 
-    // The index is resident on the backend, so switching costs a lookup rather than a re-read, which
-    // is why this re-asks instead of the response carrying every language.
+    // The backend holds every language, so a switch only asks for the dialog again.
     expect(mockInvoke).toHaveBeenLastCalledWith(EDialogsCommand.GET_DIALOG, {
       request: {
         sessionId: expect.any(String),
@@ -127,7 +125,6 @@ describe("DialogViewService", () => {
     service.setLanguage("rus");
     await dialogsService.open(createRoots(["C:\\other"]), "gamedata");
 
-    // A dialog from the previous project would otherwise stay on screen under the new project's tree.
     expect(service.selection).toBeNull();
     expect(service.dialog.value).toBeNull();
     expect(service.language).toBeNull();
@@ -144,14 +141,12 @@ describe("DialogViewService", () => {
 
     const { service } = await mockOpenedView();
 
-    // Nothing to resolve in, which is what stops the bar offering a language the project cannot show.
     expect(service.resolvedLanguage).toBeNull();
   });
 
   it("places the open dialog in the listing, and nothing once it is cleared", async () => {
     const { service } = await mockOpenedView();
 
-    // Nothing is open yet, so there is no row to place.
     expect(service.selectedPath).toBeNull();
 
     await service.selectDialog("configs\\gameplay\\dialogs.xml", "trader");
@@ -163,7 +158,6 @@ describe("DialogViewService", () => {
     expect(service.selectedPath).toBeNull();
   });
 
-  // The pair addresses a dialog; a project that no longer holds it can only answer that it is not there.
   it("places no row for a selection the open project does not hold", async () => {
     const { service } = await mockOpenedView();
 

@@ -10,8 +10,7 @@ import { LEVEL_VIEWER_FILE_MENU_EXTENSION } from "@/tools/level-viewer/menus";
 import { LevelViewerSnapshotService } from "@/tools/level-viewer/services/level-viewer-snapshot";
 
 /**
- * The level viewer's File › Export view… and Import view…, offered while a level is open, and the import dialog; what
- * fails with either is noticed.
+ * File menu actions that export and import the level view, with the import dialog; disabled while no level is open.
  */
 export function LevelViewerSnapshotActions(): ReactElement {
   const snapshotService: LevelViewerSnapshotService = useInjection(LevelViewerSnapshotService);

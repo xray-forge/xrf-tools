@@ -13,7 +13,7 @@ import { listTranslationParseFindings } from "@/tools/translations-parser/lib/pa
 
 export interface ITranslationsParseResultProps extends BaseComponentProps {
   result: TranslationParseResult;
-  /** Where the sources were written, so the run can be opened; absent while nothing was written. */
+  /** Output directory chosen in the form, or null when none is; a dry run does not offer to open it. */
   outputPath: Nullable<string>;
 }
 
@@ -52,12 +52,12 @@ export function TranslationsParseResult({
     [result.stats]
   );
 
-  // The stats below count files created and updated, which a preview did neither of.
+  // The stats count created and updated files, and a dry run writes neither.
   const headline: string = result.isDryRun
     ? `Preview only — would import ${result.stats.entriesRead} entries as '${result.language}'`
     : `Imported ${result.stats.entriesRead} entries as '${result.language}'`;
 
-  // Findings outrank the mode, and a preview is neutral rather than a success.
+  // Findings outrank the mode, and a dry run without them is neutral.
   const tone: TCommandResultTone = rows.length > 0 ? "warning" : result.isDryRun ? "info" : "success";
 
   return (

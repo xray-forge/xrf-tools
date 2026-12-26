@@ -3,30 +3,30 @@ import { ArchiveLevelSndStaticSound } from "@xrf/ipc/types/xrf-editor-archives";
 import { Nullable } from "@xrf/types";
 
 /**
- * How loudly and how fast one planted sound plays.
+ * Describes the volume and pitch of a planted sound.
  *
  * @param sound - Sound to describe.
- * @returns The volume with the pitch beside it.
+ * @returns Volume and frequency factors.
  */
 export function describePlayback(sound: ArchiveLevelSndStaticSound): string {
   return `volume ${formatNumber(sound.volume, 2)} · frequency ${formatNumber(sound.frequency, 2)}`;
 }
 
 /**
- * When of the day a planted sound is allowed to play.
+ * Describes the time of day a planted sound plays in.
  *
  * @param sound - Sound to describe.
- * @returns The hours it is allowed in, or null for a sound allowed at any hour.
+ * @returns First and last hour, or null for a sound that plays at any hour.
  */
 export function describeSchedule(sound: ArchiveLevelSndStaticSound): Nullable<string> {
   return sound.isScheduled ? `Between ${formatHour(sound.activeFrom)} and ${formatHour(sound.activeTo)}` : null;
 }
 
 /**
- * One end of a sound's window, which the engine stores and compares as a whole hour of the day.
+ * Formats an hour of the day.
  *
- * @param hour - Hour as stored.
- * @returns The hour as a clock reads it.
+ * @param hour - Whole hour, as the engine stores it.
+ * @returns Hour as clock time, such as `07:00`.
  */
 function formatHour(hour: number): string {
   return `${hour.toString().padStart(2, "0")}:00`;

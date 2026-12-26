@@ -18,18 +18,19 @@ import {
 } from "@/tools/translations-editor/services/translations-document";
 
 /**
- * How the open project is written: every changed file in one commit, all or none, refused where a file it writes
- * changed since it was read. The document it publishes to the shell saves through here, so the toolbar, a keybind and
- * the leave prompt save alike.
+ * Service that saves the open project: every changed file in one commit, all or none.
+ *
+ * A save is refused when a file it writes has changed since it was read. The toolbar, the keybind and the leave prompt
+ * all save through `published`.
  */
 @Injectable()
 export class TranslationsSaveService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The document as the shell sees it, whose save is this service's. */
+  /** Document as the shell sees it, saved by this service. */
   public readonly published: WrittenDocument<TTranslationsSource>;
 
-  /** The last save. */
+  /** State of the last save. */
   public readonly saving: CommandOperation<TranslationSaveOutcome> = new CommandOperation(this.log);
 
   public constructor(
@@ -37,14 +38,14 @@ export class TranslationsSaveService {
     private readonly documentService: TranslationsDocumentService = inject(TranslationsDocumentService)
   ) {
     this.published = new WrittenDocument(documentService.document, {
-      // A project served out of an archive has no file to write.
+      // A project read from an archive has no file to write.
       canWrite: (source: TTranslationsSource) => source.value.isEditable,
       write: (source: TTranslationsSource) => this.write(source),
     });
   }
 
   /**
-   * Saves what is unsaved.
+   * Saves the unsaved edits.
    *
    * @returns Whether nothing is left unsaved.
    */
@@ -52,7 +53,9 @@ export class TranslationsSaveService {
     return this.published.save();
   }
 
-  /** Writes every changed cell, then takes the project as the commit left it. */
+  /**
+   * Writes every edited cell, then accepts the project as the commit left it.
+   */
   private *write(source: TTranslationsSource): TFlow<Nullable<TTranslationsSource>> {
     const edits: TTranslationsEdits = this.documentService.listSavedEdits(source);
     const files: Array<string> = Object.keys(edits);
@@ -78,7 +81,7 @@ export class TranslationsSaveService {
       return null;
     }
 
-    // A read a later commit's notice started may already show more than this save left, which `accept` keeps.
+    // A later commit may already have been read; `accept` then keeps the newer project.
     this.translationsService.project.accept(completion.result.project);
 
     return this.translationsService.project.snapshot;

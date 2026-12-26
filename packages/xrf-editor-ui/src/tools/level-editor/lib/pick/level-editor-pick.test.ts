@@ -64,7 +64,7 @@ describe("toLevelEditorPick", () => {
         objects
       )
     ).toBeNull();
-    // A bare index names the first tool's object, a group's, which the listing lacks.
+    // Without tool bits an id belongs to the first tool, the groups, which the outline lacks.
     expect(
       toLevelEditorPick({ depth: 1, kind: ERenderLevelHit.SPAWN, object: 1, point: [0, 0, 0] }, objects)
     ).toBeNull();

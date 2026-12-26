@@ -5,11 +5,11 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when a format comparison ends.
+ * Describes how a format comparison ended, for the notification centre.
  *
- * @param reference - Engine reference of the texture that was weighed.
- * @param outcome - How the run ended.
- * @returns What to record about it.
+ * @param reference - Engine reference of the texture.
+ * @param outcome - Outcome of the job.
+ * @returns Notice with the texture and the compared formats.
  */
 export function describeTextureCompareOutcome(
   reference: string,

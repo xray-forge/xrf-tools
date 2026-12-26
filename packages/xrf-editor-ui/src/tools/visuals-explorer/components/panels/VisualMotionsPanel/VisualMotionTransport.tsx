@@ -18,7 +18,7 @@ import { formatMotionTiming } from "@/core/visuals/lib/visual-motion";
 import { VisualMotionService } from "@/core/visuals/services/visual-motion";
 
 /**
- * Playing what is posed: which frame, how fast, and whether it repeats.
+ * Playback controls of the posed motion: its frame, looping and the rate.
  */
 export function VisualMotionTransport({
   "data-testid": dataTestId = "visual-motion-transport",

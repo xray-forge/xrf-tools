@@ -3,7 +3,9 @@ import { Nullable } from "@xrf/types";
 import { EStatMeasure } from "@xrf/ui/stats";
 import { ReactElement } from "react";
 
-/** Stable identity of a section, so a rail selection survives a re-render and a test can name one. */
+/**
+ * Id of a statistics section.
+ */
 export enum EArchiveStatisticsSection {
   OVERVIEW = "overview",
   EXTENSIONS = "extensions",
@@ -16,34 +18,34 @@ export enum EArchiveStatisticsSection {
 }
 
 /**
- * What every section reads besides the report: the view state the dialog owns.
+ * View state that the dialog shares with every section.
  */
 export interface IArchiveStatisticsView {
-  /** Which measurement orders the rows and draws the bars. */
+  /** Measurement that orders the rows and draws the bars. */
   measure: EStatMeasure;
   onMeasureChange: (measure: EStatMeasure) => void;
 }
 
 /**
- * One section of the statistics dialog, as the rail and the content area both read it.
+ * Section of the statistics dialog.
  */
 export interface IArchiveStatisticsSection {
   id: EArchiveStatisticsSection;
   label: string;
-  /** Whether the open report can answer this section at all. */
+  /** Whether the report has the data of this section. */
   isAnswerable: (statistics: ArchiveStatistics) => boolean;
   render: (statistics: ArchiveStatistics, view: IArchiveStatisticsView) => Nullable<ReactElement>;
 }
 
 /**
- * Declares a section in terms of the one part of the report it needs.
+ * Declares a section by the part of the report it needs.
  *
- * @param section - The declaration.
- * @param section.id - Stable identity, which the rail selection is kept as.
- * @param section.label - What the rail calls it.
- * @param section.select - The part of the report this section needs, or null when the subject cannot answer it.
- * @param section.render - How that part is shown.
- * @returns The section as the dialog consumes it, with its selection erased.
+ * @param section - Declaration of the section.
+ * @param section.id - Id the dialog selects the section by.
+ * @param section.label - Name in the section list.
+ * @param section.select - Part of the report the section shows, or null when the subject has none.
+ * @param section.render - Renders that part.
+ * @returns Section that takes the whole report.
  */
 export function defineArchiveStatisticsSection<T>(section: {
   id: EArchiveStatisticsSection;

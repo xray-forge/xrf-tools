@@ -36,7 +36,7 @@ interface IEditor {
   selection: LevelEditorSelectionService;
 }
 
-// Each open gets a session of its own.
+// Each open gets its own session.
 async function openEditor(): Promise<IEditor> {
   const container: Container = mockContainer([LevelEditorSceneService, LevelEditorSelectionService]);
   const scene: LevelEditorSceneService = container.get(LevelEditorSceneService);
@@ -52,7 +52,7 @@ async function openEditor(): Promise<IEditor> {
 
   const selection: LevelEditorSelectionService = container.get(LevelEditorSelectionService);
 
-  // As a mounted panel provisions it, so it follows the selection.
+  // As when a panel mounts, so the description follows the selection.
   selection.onProvision();
 
   return { container, scene, selection };
@@ -85,7 +85,7 @@ describe("LevelEditorSelectionService", () => {
     expect(selection.selectedId).toBeNull();
   });
 
-  // Ids are tool and index: the same id in another scene is another object.
+  // The same tool and index in another scene name another object.
   it("selects nothing once another scene opens, or the scene closes", async () => {
     const { scene, selection } = await openEditor();
 

@@ -1,14 +1,18 @@
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
-/** Which of the two things the picker is opening. */
+/**
+ * Source the open form reads the sheet from.
+ */
 export enum EEquipmentOpenMode {
-  /** A game directory, read as the engine mounts it: its archives, and the gamedata tree standing in front of them. */
+  /** Game directory, read as the engine mounts it: loose gamedata files override the archives. */
   GAME = "game",
-  /** One sheet file and the configuration beside it, for a sheet that is in no game tree. */
+  /** One sheet file and its config, for a sheet outside a game tree. */
   SPRITE = "sprite",
 }
 
-/** Widest first: the whole game, then one sheet. */
+/**
+ * Choices of the open form's mode.
+ */
 export const OPEN_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<EEquipmentOpenMode>> = [
   { value: EEquipmentOpenMode.GAME, label: "Game", "aria-label": "Open game" },
   { value: EEquipmentOpenMode.SPRITE, label: "Sprite", "aria-label": "Open sprite" },
@@ -18,7 +22,9 @@ export const OPEN_MODES: ReadonlyArray<EEquipmentOpenMode> = OPEN_MODE_OPTIONS.m
   (option: IChoiceFormRowOption<EEquipmentOpenMode>) => option.value
 );
 
-/** What each mode promises, so the description says which question the mode answers rather than which files it reads. */
+/**
+ * Description of the open form in each mode.
+ */
 export const OPEN_MODE_DESCRIPTIONS: Readonly<Record<EEquipmentOpenMode, string>> = {
   [EEquipmentOpenMode.GAME]:
     "Finds the sheet and the configuration naming its icons the way the engine does, through the game's archives and " +

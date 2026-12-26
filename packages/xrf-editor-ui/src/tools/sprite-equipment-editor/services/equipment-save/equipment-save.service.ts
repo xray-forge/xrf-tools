@@ -34,43 +34,49 @@ import {
 import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
-/** What a save writing over the sheet file asks a person to confirm. */
+/**
+ * Changes to the sheet file that the user confirms before a save overwrites it.
+ */
 export interface IEquipmentSaveConfirmation {
-  /** The sheet file written over. */
+  /** Path of the overwritten sheet. */
   file: string;
-  /** The new sheet its pictures come from, or none where only slots move. */
+  /** New sheet the pictures come from, or null when the file keeps its own. */
   made: Nullable<IEquipmentMadeSheet>;
-  /** Pixels a cell of the sheet has as its configs say. */
+  /** Pixels per cell in the configs. */
   cellSize: number;
-  /** Slots laid elsewhere. */
+  /** Number of moved slots. */
   moved: number;
-  /** Pictures pasted over slots. */
+  /** Number of pasted pictures. */
   pasted: number;
-  /** The sheet's whole cells from now on, or null where they stay. */
+  /** New size in whole cells, or null when it is unchanged. */
   size: Nullable<EquipmentSheetSize>;
 }
 
-/** A confirmation asked, and how its answer is told to the save waiting for it. */
+/**
+ * Open confirmation, with the callback that answers the waiting save.
+ */
 interface IEquipmentSaveQuestion extends IEquipmentSaveConfirmation {
   answer: (isConfirmed: boolean) => void;
 }
 
 /**
- * How the open sheet is written. Save writes every change over the sheet and its configs, all or none, asking first
- * where that writes over the sheet file; Save as writes the sheet as shown to a file of its own, and nothing else. The
- * document it publishes to the shell saves through here, so the toolbar, a keybind and the leave prompt ask alike.
+ * Service that writes the open sheet.
+ *
+ * Save writes every change to the sheet and the configs, all or none, and asks before it overwrites the sheet file.
+ * Save as only writes the shown sheet to another file. The toolbar, the keybind and the leave prompt all save through
+ * `published`, so they ask the same way.
  */
 @Injectable()
 export class EquipmentSaveService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The document as the shell sees it, whose save is this service's. */
+  /** Document the shell sees, saved through this service. */
   public readonly published: WrittenDocument<IEquipmentSource>;
 
-  /** The last save. */
+  /** Last save. */
   public readonly saving: CommandOperation<EquipmentItemsSaved> = new CommandOperation(this.log);
 
-  /** The last save to a file of its own. */
+  /** Last save to another file. */
   public readonly savingAs: CommandOperation<null> = new CommandOperation(this.log);
 
   @RefObservable()
@@ -87,12 +93,16 @@ export class EquipmentSaveService {
     });
   }
 
-  /** What a save waits for a person to confirm, or null while none does. */
+  /**
+   * Confirmation a save is waiting for, or null.
+   */
   public get confirmation(): Nullable<IEquipmentSaveConfirmation> {
     return this.question;
   }
 
-  /** Whether the sheet can be written as it is shown: it is open, and a new sheet it takes is drawn as edited. */
+  /**
+   * Whether the sheet can be written as shown: it is open, and a new sheet in use is drawn with every edit.
+   */
   @Computed()
   public get isSheetReady(): boolean {
     return (
@@ -100,7 +110,9 @@ export class EquipmentSaveService {
     );
   }
 
-  /** Whether the sheet can be written to a file of its own now. */
+  /**
+   * Whether the sheet can be saved to another file now.
+   */
   @Computed()
   public get canSaveAs(): boolean {
     const { document } = this.documentService;
@@ -108,7 +120,9 @@ export class EquipmentSaveService {
     return document.source !== null && this.isSheetReady && !this.savingAs.isLoading && !document.isSaving;
   }
 
-  /** Writes what is unsaved, asking first where that writes over the sheet file. */
+  /**
+   * Saves the unsaved changes, asking before it overwrites the sheet file.
+   */
   @KeybindCommand(SAVE_EQUIPMENT_SPRITE_KEYBIND_COMMAND, {
     isEnabled: (service: EquipmentSaveService) => service.published.canSave,
   })
@@ -117,8 +131,9 @@ export class EquipmentSaveService {
   }
 
   /**
-   * Asks for a file, and writes the sheet as it is shown there; the open sheet and the configs stay as they are, so a
-   * file read as the sheet is refused.
+   * Asks for a file and writes the shown sheet to it.
+   *
+   * The open sheet and the configs stay unchanged, so the backend refuses a file that the sheet is read from.
    */
   @KeybindCommand(SAVE_EQUIPMENT_SPRITE_AS_KEYBIND_COMMAND, {
     isEnabled: (service: EquipmentSaveService) => service.canSaveAs,
@@ -141,7 +156,7 @@ export class EquipmentSaveService {
         title: "Save the sheet as",
       })
     );
-    // Only now, as an item drawn again while the dialog was open made another new sheet of the one shown.
+    // Read after the dialog, because a redraw while it was open replaces the new sheet's session.
     const draftId: Nullable<SessionId> = this.takeDraftId();
 
     if (!path || !this.isSheetReady) {
@@ -165,7 +180,9 @@ export class EquipmentSaveService {
   }
 
   /**
-   * @param isConfirmed - Whether the save waiting writes over the sheet file, or writes nothing.
+   * Answers the open confirmation.
+   *
+   * @param isConfirmed - Whether to overwrite the sheet file; otherwise the save writes nothing.
    */
   @BoundAction()
   public answer(isConfirmed: boolean): void {
@@ -173,9 +190,10 @@ export class EquipmentSaveService {
   }
 
   /**
-   * Writes every change, all or none: how items are drawn and where they lie into their configs, and the sheet where
-   * its pictures or slots change, once a person confirms writing over it. Then takes every item read as the files say
-   * once written, as those following one of them changed too, and the sheet as read again where it was written.
+   * Writes every change, all or none, and asks first when the sheet file is overwritten.
+   *
+   * Every known item is read again after the write, because items that follow a changed one change too. The sheet is
+   * read again when it was written.
    */
   private *write(source: IEquipmentSource): TFlow<Nullable<IEquipmentSource>> {
     const sheet: Nullable<SessionSnapshot<EquipmentSpriteMetadata>> = this.editorService.sprite.snapshot;
@@ -232,15 +250,15 @@ export class EquipmentSaveService {
       yield* call(this.editorService.refresh());
     }
 
-    // The sheet as it stands once the files moved, so its items are not read again for the commit.
+    // Uses the sheet as read after the write, so its items are not read once more.
     return this.documentService.toRead(this.editorService.sprite.snapshot ?? sheet, source, completion.result.read);
   }
 
   /**
-   * Asks a person whether to write over the sheet file, and waits for the answer.
+   * Asks the user whether to overwrite the sheet file, and waits for the answer.
    *
-   * @param confirmation - What the save writes.
-   * @returns Whether to.
+   * @param confirmation - Changes to confirm.
+   * @returns Whether the user agreed.
    */
   private *confirm(confirmation: IEquipmentSaveConfirmation): TFlow<boolean> {
     try {
@@ -250,7 +268,7 @@ export class EquipmentSaveService {
         })
       );
     } finally {
-      // Also reached where the document is closed while the question is open.
+      // Also reached when the document is closed while the question is open.
       this.ask(null);
     }
   }
@@ -261,7 +279,7 @@ export class EquipmentSaveService {
   }
 
   /**
-   * @returns The new sheet a save writes the pictures of, or null for the file's own.
+   * Returns the session of the new sheet a save takes its pictures from, or null for the file's own.
    */
   private takeDraftId(): Nullable<SessionId> {
     return this.documentService.made ? this.draftService.draftId : null;

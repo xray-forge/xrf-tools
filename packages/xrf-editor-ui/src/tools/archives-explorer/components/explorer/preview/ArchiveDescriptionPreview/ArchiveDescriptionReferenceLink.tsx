@@ -13,7 +13,7 @@ interface IArchiveDescriptionReferenceLinkProps extends BaseComponentProps {
 }
 
 /**
- * The name a description gives a file, selectable in the tree when the open subject holds it.
+ * Name of a file in a description, which selects the file when the open subject holds it.
  */
 export function ArchiveDescriptionReferenceLink({
   "data-testid": dataTestId = "archive-description-reference-link",

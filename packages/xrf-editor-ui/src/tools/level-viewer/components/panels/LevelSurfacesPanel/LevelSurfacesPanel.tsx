@@ -38,8 +38,9 @@ import {
 import { LevelSurfaceDetails } from "./LevelSurfaceDetails";
 
 /**
- * How every surface of the open level is drawn: its shader table's entries by shader, found by shader, texture or id,
- * and the one chosen described under them.
+ * Surfaces panel: the level's shader table grouped by shader, with the details of the selected entry.
+ *
+ * The filter matches a shader, texture or shader id.
  */
 export function LevelSurfacesPanel({
   "data-testid": dataTestId = "level-surfaces-panel",
@@ -90,12 +91,11 @@ export function LevelSurfacesPanel({
     ? (resident.surfaces.get(selected.shaderId) ?? NO_LEVEL_SURFACE_GEOMETRY)
     : NO_LEVEL_SURFACE_GEOMETRY;
 
-  // The entry chosen as the table it was chosen in read it, which a table read anew finds again; null for a shader's
-  // row, which its name keeps.
+  // Selected entry as its table described it, to find it in a new table; null while a shader's row is selected.
   const chosen = useRef<Nullable<XraySurfaceDescriptor>>(null);
-  // The pick last heard, so the tree answers each once.
+  // Last pick the tree reacted to, so it handles each once.
   const heard = useRef<Nullable<TLevelPick>>(null);
-  // The table the entry was chosen in.
+  // Table the entry was selected in.
   const read = useRef<Nullable<ReadonlyArray<XraySurfaceDescriptor>>>(surfaces);
   const sessionId: Nullable<string> = loadService.level.value?.selected.sessionId ?? null;
 
@@ -137,10 +137,10 @@ export function LevelSurfacesPanel({
     );
   }, []);
 
-  // What was chosen belongs to the level it was chosen in.
+  // The selection belongs to one level.
   useEffect(() => choose(null, null), [sessionId, choose]);
 
-  // A table read anew may number the entry chosen afresh: it is chosen where it stands now, or nothing where it is gone.
+  // A new table can renumber the entries: the same entry is selected again, or nothing when it is gone.
   useEffect(() => {
     const before: Nullable<ReadonlyArray<XraySurfaceDescriptor>> = read.current;
 
@@ -159,11 +159,10 @@ export function LevelSurfacesPanel({
     }
   }, [choose, surfaces]);
 
-  // The tree shows what is picked: the entry drawing a surface picked chosen, its shader opened and any filter hiding it
-  // cleared; anything else picked, or nothing, chooses nothing here. A pick found again in a table read anew leaves the
-  // tree to follow what it chose itself.
+  // Follows the viewport's pick. A picked surface selects and reveals its entry, clearing the filter; anything else
+  // clears the selection. Picks relocated by a new table are ignored, since the tree finds its own entry again.
   useEffect(() => {
-    // A surface picked before the table is read is chosen once it is.
+    // A surface picked before the table is read is selected once it is.
     if (picked === heard.current || isPickRelocated || (picked?.kind === ELevelPick.SURFACE && !surfaces)) {
       return;
     }
@@ -182,7 +181,7 @@ export function LevelSurfacesPanel({
     }
   }, [byId, choose, expandAll, isPickRelocated, picked, surfaces]);
 
-  // A filter that matched inside a shader opens it, because a closed shader answering a query looks like no answer.
+  // Filtered shaders open, so the matches are visible.
   useEffect(() => {
     if (filter.trim()) {
       expandAll(listLevelSurfaceGroupIds(items));

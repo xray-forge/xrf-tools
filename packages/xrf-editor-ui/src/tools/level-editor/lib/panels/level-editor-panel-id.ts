@@ -1,4 +1,6 @@
-/** The panels the level editor contributes to the panel stripe, by the id each is opened under. */
+/**
+ * Ids of the level editor's side panels.
+ */
 export enum ELevelEditorPanelId {
   OUTLINER = "outliner",
   INSPECTOR = "inspector",

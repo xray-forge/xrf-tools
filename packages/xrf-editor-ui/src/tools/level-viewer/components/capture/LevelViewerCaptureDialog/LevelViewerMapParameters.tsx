@@ -23,7 +23,9 @@ import {
   toLevelMapTileCount,
 } from "@/tools/level-viewer/lib/map/level-map-capture";
 import { LevelViewerCaptureService } from "@/tools/level-viewer/services/level-viewer-capture";
-/** Metres to a tenth, dropping a trailing `.0`. */
+/**
+ * Formats metres with at most one decimal.
+ */
 function formatMetres(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
@@ -33,8 +35,7 @@ interface ILevelViewerMapParametersProps extends BaseComponentProps {
 }
 
 /**
- * What a level map is captured with: its area and where it comes from, the heights it is cut between, its size, its
- * look and what is drawn, and how hard each tile is drawn.
+ * Parameters of a level map capture: area, height range, size, look, drawn content and tile quality.
  */
 export function LevelViewerMapParameters({
   "data-testid": dataTestId = "level-viewer-map-parameters",
@@ -93,7 +94,7 @@ export function LevelViewerMapParameters({
 
   const onLook = useCallback(
     (value: ELevelMapLook) =>
-      // The engine's map draws the level alone; the view's own look draws what the view does.
+      // Spawned objects are drawn by default only in the view's own look, as the engine's map leaves them out.
       captureService.setMapParameters({ look: value, isSpawned: value === ELevelMapLook.CURRENT_VIEW }),
     [captureService]
   );

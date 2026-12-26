@@ -10,12 +10,14 @@ import { Nullable } from "@xrf/types";
 import { describeRoots } from "@/core/assets/lib/roots";
 import { SessionRootResource } from "@/core/session/lib/session-root-resource";
 
-/** The open translations project: how it is opened, followed through commits and closed, and what it can hold. */
+/**
+ * Service that opens, follows and closes the translations project, and validates texts for its languages.
+ */
 @Injectable()
 export class TranslationsService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The open project; a save elsewhere that derives it anew is read again. */
+  /** Open project, read again when a save made elsewhere changes it. */
   public readonly project: SessionRootResource<TranslationProjectDescriptor> = new SessionRootResource(this.log, {
     subject: "translations project",
     close: translationsCommands.closeProject,
@@ -26,7 +28,9 @@ export class TranslationsService {
     },
   });
 
-  /** Whether a change moved the open project past what is shown, which is being read again. */
+  /**
+   * Whether the open project has changed since it was read and is being read again.
+   */
   @Computed()
   public get isStale(): boolean {
     return this.project.isStale;
@@ -38,7 +42,7 @@ export class TranslationsService {
   }
 
   /**
-   * Reports the layout a directory looks like, so the open form can preselect it.
+   * Detects the layout of the roots, so the open form can preselect it; null when it is unknown or detection fails.
    */
   public async detectMode(roots: XrayRoots): Promise<Nullable<TranslationProjectMode>> {
     try {
@@ -50,7 +54,11 @@ export class TranslationsService {
     }
   }
 
-  /** Report the first character a language cannot hold, or `null` when the value is writable. */
+  /**
+   * Returns an error for the first character the language cannot hold, or null when the text is writable.
+   *
+   * A failed validation also returns null, so it never blocks an edit.
+   */
   public async validateText(language: string, text: string): Promise<Nullable<string>> {
     const sessionId: Nullable<SessionId> = this.project.sessionId;
 
@@ -68,9 +76,11 @@ export class TranslationsService {
   }
 
   /**
-   * @param roots - Roots the project is read from.
-   * @param mode - The layout they hold.
-   * @param prefix - Logical subtree holding the translations, or null for the layout's own.
+   * Opens a translations project.
+   *
+   * @param roots - Roots to read the project from.
+   * @param mode - Layout of the roots.
+   * @param prefix - Logical subtree holding the translations, or null for the layout's default.
    * @returns Whether the project opened.
    */
   @BoundAction()
@@ -82,7 +92,9 @@ export class TranslationsService {
     );
   }
 
-  /** Lets the project go; a failed close keeps it, and the edits over it, for a retry. */
+  /**
+   * Closes the project. When that fails, the project and its edits stay, so it can be tried again.
+   */
   @BoundAction()
   public async close(): Promise<void> {
     await flowResult(this.project.close());

@@ -7,12 +7,12 @@ import { ReactElement } from "react";
 
 export interface IArchiveResolutionVolumeRowProps extends BaseComponentProps {
   volume: ArchiveResolutionVolume;
-  /** Position of the volume in the set's own search order, counted from one. */
+  /** Rank of the volume in its set's search order, counted from one. */
   rank: number;
 }
 
 /**
- * One volume of a set, at the position a lookup reaches it.
+ * Row of one volume of a set.
  */
 export function ArchiveResolutionVolumeRow({
   "data-testid": dataTestId = "archive-resolution-volume-row",

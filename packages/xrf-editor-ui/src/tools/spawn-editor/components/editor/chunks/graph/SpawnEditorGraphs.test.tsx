@@ -17,13 +17,6 @@ import { SpawnEditorGraphs } from "./SpawnEditorGraphs";
 
 const GRAPHS: SpawnChunk = { kind: ESpawnChunkKind.GRAPHS, ...mockSpawnFile().graphs };
 
-/**
- * Renders the graphs chunk of an open spawn at a route, its reads answered as given.
- *
- * @param route - Where the chunk is shown.
- * @param read - How `read_chunk` answers.
- * @returns The render.
- */
 async function renderGraphs(
   route: string,
   read: IpcCommandAnswer<ESpawnCommand.READ_CHUNK> = mockSessionRead(GRAPHS)

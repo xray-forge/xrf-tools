@@ -14,7 +14,7 @@ import { EArchivePanelId } from "@/tools/archives-explorer/components/explorer/a
 import { ArchivesService } from "@/tools/archives-explorer/services/archives";
 
 /**
- * Answers the archives explorer's commands, shadowing whatever a wider scope binds to the same ones.
+ * Handles the keybind commands of the archives explorer, ahead of handlers in wider scopes.
  */
 @Injectable()
 export class ArchivesExplorerKeybindsService {
@@ -25,7 +25,7 @@ export class ArchivesExplorerKeybindsService {
   ) {}
 
   /**
-   * Hands the caret to the file filter, opening the panel that holds it first.
+   * Focuses the file filter, opening its panel first.
    */
   @KeybindCommand(FOCUS_SEARCH_KEYBIND_COMMAND, {
     isEnabled: (service: ArchivesExplorerKeybindsService) => service.archivesService.subject.value !== null,
@@ -38,7 +38,7 @@ export class ArchivesExplorerKeybindsService {
         { optional: true }
       ) ?? null;
 
-    // The panel command renders synchronously, so the field it holds is mounted and listening by the next line.
+    // The panel command renders synchronously, so the filter is mounted by the next line.
     if (active !== EArchivePanelId.FILES) {
       this.commandBus.execute<void, IPanelSetActiveCommand>(
         PANEL_SET_ACTIVE_COMMAND,

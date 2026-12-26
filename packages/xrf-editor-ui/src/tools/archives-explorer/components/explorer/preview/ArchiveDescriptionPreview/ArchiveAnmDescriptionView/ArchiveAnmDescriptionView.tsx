@@ -11,7 +11,7 @@ interface IArchiveAnmDescriptionViewProps extends BaseComponentProps {
 }
 
 /**
- * An object motion: how long the engine plays it, and what each of its channels does.
+ * Description of an object motion: its playing time and its channels.
  */
 export function ArchiveAnmDescriptionView({
   "data-testid": dataTestId = "archive-anm-description-view",

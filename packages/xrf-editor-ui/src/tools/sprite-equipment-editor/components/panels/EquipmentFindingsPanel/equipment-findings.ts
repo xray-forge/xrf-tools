@@ -7,22 +7,24 @@ import { IEditorFinding } from "@xrf/ui/editor/findings";
 
 import { IEquipmentLayout } from "@/core/sprite-equipment/lib";
 
-/** What kind of thing is wrong, which is also what can be done about it. */
+/**
+ * Kind of a problem in the open sheet.
+ */
 export enum EEquipmentFindingRule {
-  /** The configuration could not be read, so nothing is annotated. */
+  /** Config that could not be read, so no slot is known. */
   CONFIG = "config",
-  /** A rectangle claims part of the grid the sheet does not cover. */
+  /** Rectangles that reach outside the sheet. */
   OUTSIDE = "outside",
-  /** The sheet is served out of an archive, so nothing can be written to it in place. */
+  /** Sheet read from an archive, which cannot be overwritten in place. */
   ARCHIVED = "archived",
 }
 
 /**
- * Everything worth saying about the open sheet, worst first.
+ * Lists the problems of the open sheet, worst first.
  *
- * @param metadata - The open sheet as the backend described it, or null while nothing is open.
- * @param layout - The lattice and its sprites, or null while nothing is open.
- * @returns The findings to list, in the order they should be read.
+ * @param metadata - Metadata of the open sheet, or null while nothing is open.
+ * @param layout - Lattice of the sheet and its sprites, or null while nothing is open.
+ * @returns The findings; none while nothing is open.
  */
 export function toEquipmentFindings(
   metadata: Nullable<EquipmentSpriteMetadata>,

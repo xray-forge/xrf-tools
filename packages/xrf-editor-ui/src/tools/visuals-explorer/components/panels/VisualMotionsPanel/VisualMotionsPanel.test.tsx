@@ -22,7 +22,6 @@ import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 
 import { VisualMotionsPanel } from "./VisualMotionsPanel";
 
-/** One resolved omf reference, which is what makes a visual animated as far as the panel is concerned. */
 function mockMotionRef(reference: string = "actors\\stalker_animation"): VisualMotionDependency {
   return {
     reference,
@@ -34,13 +33,6 @@ function mockMotionRef(reference: string = "actors\\stalker_animation"): VisualM
   };
 }
 
-/**
- * Opens a visual through the real service, then renders the panel over it.
- *
- * @param motions - Motion references the opened visual carries; none makes it a static model.
- * @param names - What `list_motions` answers for it.
- * @returns The render result and the container the panel resolves through.
- */
 async function renderPanel(
   motions: Array<VisualMotionDependency>,
   names: Array<string> = []
@@ -55,7 +47,6 @@ async function renderPanel(
     }),
   });
 
-  // One bake behind both motion reads: the loader refuses bytes whose length disagrees with the counts it was told.
   const bake: VisualMotionBake = mockVisualMotionBake({ frameCount: 4, boneCount: 1 });
 
   let listed: number = 0;
@@ -88,8 +79,7 @@ async function renderPanel(
 
 describe("VisualMotionsPanel", () => {
   it("gathers what the visual plays into families, and offers no transport before a pose", async () => {
-    // The families are collapsed, which is the point of them: a stalker names about 2,500 motions and a wall of them
-    // is only readable by someone who already knows what to type.
+    // Groups start collapsed, since a stalker lists about 2,500 motions.
     const { render } = await renderPanel([mockMotionRef()], ["stand_idle_0", "stand_idle_1"]);
 
     expect(await render.findByText("stand (2)")).toBeInTheDocument();
@@ -100,14 +90,13 @@ describe("VisualMotionsPanel", () => {
     expect(await render.findByText("stand_idle_0")).toBeInTheDocument();
     expect(render.getByText("stand_idle_1")).toBeInTheDocument();
 
-    // Nothing is posed yet, so there are no frames to play or scrub.
+    // Nothing is posed yet, so there are no frames to play.
     expect(render.getByRole("button", { name: "Play" })).toBeDisabled();
     expect(render.getByText("0 / 0")).toBeInTheDocument();
   });
 
   it("reads no animation file for a model that references none", async () => {
-    // The guard the sequencer's listing already applies: naming motions means reading every referenced omf, and a
-    // static model has nothing for that read to find.
+    // Listing motions reads every referenced animation file, and a static model has none.
     const { render, listCalls } = await renderPanel([]);
 
     expect(render.getByText("No motions. Resolved from the visual's omf motion refs.")).toBeInTheDocument();
@@ -151,7 +140,7 @@ describe("VisualMotionsPanel", () => {
 
     const row: HTMLElement = await render.findByText("stand_idle_0");
 
-    // Arrowing through 2,500 names would otherwise read and bake one motion per keystroke.
+    // Posing on selection would bake a motion for every arrow key pressed in the list.
     fireEvent.click(row);
 
     expect(container.get(VisualMotionService).posed.value).toBeNull();
@@ -188,7 +177,7 @@ describe("VisualMotionsPanel listing", () => {
           }),
         })
       ),
-      // Never settles, which is the state a 2,500-name actor is in for as long as its omf files are being read.
+      // Never settles, like a listing still reading the animation files.
       [EVisualsCommand.LIST_MOTIONS]: mockSessionRead(() => new Promise<Array<string>>(() => {})),
     });
 

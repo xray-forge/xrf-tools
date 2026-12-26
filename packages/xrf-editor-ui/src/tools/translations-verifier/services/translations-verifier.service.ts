@@ -11,7 +11,7 @@ import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { describeTranslationVerifyOutcome } from "@/tools/translations-verifier/lib/describe-verify-outcome";
 
 /**
- * The translation completeness check and what it found.
+ * Service that runs the translation check and holds its result.
  */
 @Injectable()
 export class TranslationsVerifierService {
@@ -22,10 +22,10 @@ export class TranslationsVerifierService {
   });
 
   /**
-   * Checks every translation source under a tree for missing text.
+   * Checks the translation sources of a tree for missing text and for problems in the game.
    *
    * @param sources - Source tree to check.
-   * @param language - Language to narrow to, or `all`.
+   * @param language - Language to check, or `all`.
    */
   @LeadingFlow("operation")
   public *verify(sources: string, language: ETranslationLanguage): TFlow {

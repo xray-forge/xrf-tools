@@ -7,10 +7,7 @@ import { SequenceMotionsPanel } from "@/tools/visuals-sequencer/components/panel
 import { SequenceTrackPanel } from "@/tools/visuals-sequencer/components/panels/SequenceTrackPanel";
 
 /**
- * What the sequencer contributes to the panel stripes.
- *
- * Both open by default, because neither is an inspection detail: the motions are the material and the track is the
- * document, and a sequencer showing neither is a viewer.
+ * Panels of the sequencer. The motions and the track are open by default.
  */
 export const SEQUENCER_PANELS: Array<IShellPanel> = [
   {

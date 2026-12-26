@@ -19,8 +19,7 @@ function outcome(patch: Partial<IJobOutcome<TranslationFormatResult>>): IJobOutc
 describe("describeFormatOutcome", () => {
   describe("checking", () => {
     it("never claims to have formatted anything", () => {
-      // A check writes nothing, and reporting its count as sources "formatted" would tell the user their project had
-      // been rewritten when it had only been read.
+      // A check writes nothing, so the notice must not say that sources were formatted.
       const notice: IJobNotice = describeFormatOutcome(
         DIRECTORY,
         true,
@@ -32,7 +31,7 @@ describe("describeFormatOutcome", () => {
     });
 
     it("treats unformatted sources as a failed check", () => {
-      // The same verdict the command line reaches with the same question: `translation format --check` exits 3.
+      // `translation format --check` fails in the same case, with exit code 3.
       const notice: IJobNotice = describeFormatOutcome(
         DIRECTORY,
         true,
@@ -65,7 +64,7 @@ describe("describeFormatOutcome", () => {
 
   describe("stopping", () => {
     it("says what a stopped rewrite left behind", () => {
-      // Each source is a staged replace, so the answer is "some done, rest untouched" and never "one half-written".
+      // Each source is replaced whole, so none is left half written.
       const notice: IJobNotice = describeFormatOutcome(
         DIRECTORY,
         false,

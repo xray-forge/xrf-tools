@@ -13,47 +13,51 @@ import { Nullable, Optional } from "@xrf/types";
 import { isLooseContainer } from "@/core/assets/lib/container";
 
 /**
- * What a texture turns out to be, once its listing and its descriptor have been joined.
+ * Condition of a texture, from its listing and its descriptor.
  */
 export enum ETextureBadge {
-  /** Both halves of the declared pair resolved to the files the declaration names. */
+  /** Both halves of the declared bump pair resolved to the files the descriptor names. */
   BUMPED = "bumped",
-  /** The bump shader runs, but at least one half is the engine's dummy or absent entirely. */
+  /** The bump shader runs, but at least one half is missing or replaced by the engine's dummy. */
   DEGRADED = "degraded",
-  /** A detail texture is named and one of the two flags that switch it on is set. */
+  /** The descriptor names a detail texture and sets one of the two flags that enable it. */
   DETAIL = "detail",
-  /** The descriptor's texture type makes the engine skip it whole, bump declaration included. */
+  /** The engine skips the whole descriptor, with its bump declaration, because of its texture type. */
   ENGINE_SKIPPED = "engineSkipped",
-  /** A `.thm` sits there and does not parse as one. */
+  /** The texture has a `.thm` that cannot be parsed. */
   UNREADABLE = "unreadable",
-  /** A descriptor with no texture beside it, which the engine still reads. */
+  /** A descriptor without a texture beside it, which the engine still reads. */
   ORPHAN = "orphan",
   /** A file named as a bump half that no descriptor declares, so the engine never binds it. */
   UNREFERENCED = "unreferenced",
-  /** The winning file is inside a `.db` volume, so it can be read and shown but not written. */
+  /** The file the roots resolve to is inside an archive volume, so it can be read but not written. */
   ARCHIVED = "archived",
 }
 
-/** One texture of the browsed roots: what it is named, what files it has, and what its descriptor makes of them. */
+/**
+ * Texture of the browsed roots, with its files and the summary of its descriptor.
+ */
 export interface ITextureNode {
-  /** What this row is called and keyed by: an engine reference, or a loose file's path below its root. */
+  /** Engine reference, or the path of a loose file below its root. */
   reference: string;
-  /** Where its texture is, which is what opening the row asks for. */
+  /** Source the texture is opened by. */
   source: TextureSource;
   role: TextureRole;
   texture: Nullable<XrayAsset>;
   descriptor: Nullable<XrayAsset>;
-  /** The pair halves this texture's own descriptor declares, taken out of the listing so they are not rows too. */
+  /** Listed halves of the bump pair its descriptor declares, which get no rows of their own. */
   halves: ReadonlyArray<TextureEntry>;
-  /** What its own descriptor came to, absent for a texture that has none. */
+  /** Summary of its descriptor, or null when it has none or it is not read yet. */
   summary: Nullable<TextureMaterialSummary>;
   badges: ReadonlySet<ETextureBadge>;
 }
 
-/** How a badge reads, and how loudly. */
+/**
+ * Label, explanation and severity colour of a badge.
+ */
 export interface ITextureBadgeDescriptor {
   label: string;
-  /** Why the badge is worth a chip, for the tooltip and the filter's own title. */
+  /** Meaning of the badge, shown as a tooltip. */
   description: string;
   color: "default" | "success" | "info" | "warning" | "error";
 }
@@ -109,21 +113,20 @@ const BADGE_DESCRIPTORS: Record<ETextureBadge, ITextureBadgeDescriptor> = {
 };
 
 /**
- * How a badge reads.
+ * Returns the label, explanation and colour of a badge.
  *
  * @param badge - Badge to describe.
- * @returns Its label, its tooltip, and the severity its chip carries.
  */
 export function describeTextureBadge(badge: ETextureBadge): ITextureBadgeDescriptor {
   return BADGE_DESCRIPTORS[badge];
 }
 
 /**
- * Joins the catalog listing to the descriptor sweep, folding each declared bump pair under the texture declaring it.
+ * Joins the listing with the descriptor summaries and folds each declared bump pair into the texture that declares it.
  *
- * @param entries - The catalog listing, one entry per engine reference.
- * @param summaries - What the sweep made of each descriptor, empty while it is still running.
- * @returns One node per texture, in the order the listing gave.
+ * @param entries - Listed textures, one entry per engine reference.
+ * @param summaries - Summary of each descriptor; empty while they are still being read.
+ * @returns One node per texture, in listing order.
  */
 export function buildTextureNodes(
   entries: ReadonlyArray<TextureEntry>,
@@ -136,13 +139,13 @@ export function buildTextureNodes(
     summaries.map((summary: TextureMaterialSummary) => [summary.reference, summary])
   );
 
-  // Both halves of every declared pair, mapped to whoever declared them. First declaration wins, so two textures
-  // sharing one bump fold it under the earlier of them rather than under whichever was swept last.
+  // Maps each half of a declared pair to the texture that declares it. The first declaration wins, so a bump shared by
+  // two textures is folded into the earlier one.
   const declaredBy: Map<string, string> = new Map();
 
   for (const summary of summaries) {
     for (const half of [summary.bump?.bump, summary.bump?.companion]) {
-      // A descriptor naming itself as its own bump would otherwise fold the texture out of its own tree.
+      // A descriptor that names its own texture as its bump would remove that texture from the tree.
       if (half && half !== summary.reference && !declaredBy.has(half)) {
         declaredBy.set(half, summary.reference);
       }
@@ -174,25 +177,21 @@ export function buildTextureNodes(
 }
 
 /**
- * Where a node's file actually is, which is what a tree places it under.
+ * Returns the path that places a node in the tree.
  *
  * @param node - Node to place.
- * @returns The logical path of the file behind it.
+ * @returns Logical path of its texture, or else of its descriptor, or its reference when it has neither.
  */
 export function toTextureNodePath(node: ITextureNode): string {
   return node.texture?.logicalPath ?? node.descriptor?.logicalPath ?? node.reference;
 }
 
 /**
- * Narrows nodes to the badges a person asked for.
- *
- * A node matching any selected badge passes, rather than every one: the badges are conditions a texture is in, and
- * asking for degraded and unreadable together means "show me both kinds of trouble" rather than the empty set of
- * textures that are somehow both.
+ * Filters nodes by badge. A node passes when it has any of the selected badges.
  *
  * @param nodes - Every node of the browsed roots.
- * @param badges - Badges selected in the header, empty for no filtering at all.
- * @returns The nodes to draw.
+ * @param badges - Selected badges; empty for no filter.
+ * @returns The matching nodes.
  */
 export function filterTextureNodes(
   nodes: ReadonlyArray<ITextureNode>,
@@ -206,13 +205,10 @@ export function filterTextureNodes(
 }
 
 /**
- * How many nodes each badge would select.
+ * Counts the nodes with each badge.
  *
- * Counted over every node rather than over the filtered ones, so a chip keeps saying how much it would show while
- * another chip is holding the tree down to a handful.
- *
- * @param nodes - Every node of the browsed roots.
- * @returns The count per badge, zero included.
+ * @param nodes - Every node of the browsed roots, unfiltered.
+ * @returns Number of nodes per badge, with zero for an unused one.
  */
 export function countTextureBadges(nodes: ReadonlyArray<ITextureNode>): Map<ETextureBadge, number> {
   const counts: Map<ETextureBadge, number> = new Map(
@@ -229,16 +225,18 @@ export function countTextureBadges(nodes: ReadonlyArray<ITextureNode>): Map<ETex
 }
 
 /**
- * Whether the roots hold a `textures.ltx`, whose declarations nothing here reads.
+ * Returns the path of a `textures.ltx` in the roots, whose declarations the explorer does not read.
  *
- * @param catalog - The listing, or null when nothing is open.
- * @returns The file's engine path when the roots hold one, otherwise null.
+ * @param catalog - Listing of the roots, or null when nothing is open.
+ * @returns Logical path of the file, or null when the roots hold none.
  */
 export function selectUnreadTexturesLtx(catalog: Nullable<TextureCatalog>): Nullable<string> {
   return catalog?.texturesLtx?.logicalPath ?? null;
 }
 
-/** The pair halves a descriptor declares, as far as the listing holds them. */
+/**
+ * Returns the declared halves of a bump pair that the listing holds.
+ */
 function collectHalves(
   summary: Nullable<TextureMaterialSummary>,
   byReference: ReadonlyMap<string, TextureEntry>
@@ -253,10 +251,9 @@ function collectHalves(
 }
 
 /**
- * The badge each verdict of the sweep shows as.
+ * Badge of each flag in a descriptor summary.
  *
- * Keyed by the backend's own type, so a badge added there stops this file compiling until it has somewhere to show.
- * The alternative - a condition per verdict - compiles perfectly while the new one silently never reaches a row.
+ * It is keyed by the backend's type, so a flag added there does not compile until it has a badge.
  */
 const SWEEP_BADGES: Record<keyof TextureBadges, ETextureBadge> = {
   isBumped: ETextureBadge.BUMPED,
@@ -267,7 +264,7 @@ const SWEEP_BADGES: Record<keyof TextureBadges, ETextureBadge> = {
 };
 
 /**
- * What a node is, from its own descriptor and from where it stands in the listing.
+ * Returns the badges of a node, from its descriptor summary and its listing entry.
  */
 function collectBadges(
   entry: TextureEntry,

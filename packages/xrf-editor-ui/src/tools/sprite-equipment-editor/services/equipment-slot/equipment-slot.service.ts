@@ -11,9 +11,11 @@ import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/e
 import { EquipmentIconService } from "@/tools/sprite-equipment-editor/services/equipment-icon";
 
 /**
- * The slot the item picked on the sheet shares with others: which of them a person picked for a new sheet to show there,
- * one most of them look like where none is, and the nearest free cells the item could have alone. A pick and a slot of
- * its own are each a step of the document, named after the item.
+ * Service for the slot the selected item shares with others: which item a new sheet shows there, and moving one out of
+ * it.
+ *
+ * Without a pick the new sheet shows an item with the look most of them share. A pick and a move are each one step of
+ * the document.
  */
 @Injectable()
 export class EquipmentSlotService {
@@ -23,7 +25,9 @@ export class EquipmentSlotService {
     private readonly iconService: EquipmentIconService = inject(EquipmentIconService)
   ) {}
 
-  /** Every item in the picked one's slot where the document lays it, in the order the configs declare them; none alone. */
+  /**
+   * Items that share the selected item's slot, itself included, in declaration order; empty when it shares none.
+   */
   @Computed()
   public get items(): ReadonlyArray<EquipmentSprite> {
     const sprite: Nullable<EquipmentSprite> = this.iconService.sprite;
@@ -34,13 +38,18 @@ export class EquipmentSlotService {
     return items.length > 1 ? items : EMPTY_ARRAY;
   }
 
-  /** The item of them a person picked to be shown, or null where they choose. */
+  /**
+   * Item the user picked to be shown, or null when none is picked.
+   */
   @Computed()
   public get picked(): Nullable<string> {
     return this.items.find((it: EquipmentSprite) => this.documentService.picks.get(it.section))?.section ?? null;
   }
 
-  /** The cells nearest to the picked item that it could have alone, or null where it shares none or none are free. */
+  /**
+   * Nearest free cells for the selected item alone, or null when it shares no slot, cannot be moved or no cells are
+   * free.
+   */
   @Computed()
   public get ownPlace(): Nullable<Rect<number>> {
     const sprite: Nullable<EquipmentSprite> = this.iconService.sprite;
@@ -51,7 +60,9 @@ export class EquipmentSlotService {
       : null;
   }
 
-  /** Lays the picked item alone in the nearest cells free for it, out of the slot it shares, as one step. */
+  /**
+   * Moves the selected item out of its shared slot to the nearest free cells, as one step.
+   */
   @BoundAction()
   public giveOwnSlot(): void {
     const { ownPlace } = this;
@@ -63,9 +74,9 @@ export class EquipmentSlotService {
   }
 
   /**
-   * Picks the item the new sheet shows in the slot, as one step; none lets its items choose again.
+   * Picks the item the new sheet shows in the slot, as one step.
    *
-   * @param section - One of its items, or null for none.
+   * @param section - Section of the item, or null to clear the pick.
    */
   @BoundAction()
   public pick(section: Nullable<string>): void {

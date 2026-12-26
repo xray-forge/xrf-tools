@@ -19,8 +19,7 @@ import { LevelWeatherModifiersSection } from "@/tools/level-viewer/components/pa
 import { LevelWeatherPlaySection } from "@/tools/level-viewer/components/panels/LevelWeatherPanel/LevelWeatherPlaySection";
 
 /**
- * The level's weather: what lights it, the time of day and how it runs, the sun, the effects over it, the level's own
- * overrides, the ambient effects near the camera, the cycle, and what is wrong in it.
+ * Weather panel: the source and cycle, the time of day and sun, modifiers, ambient effects and config problems.
  */
 export function LevelWeatherPanel({
   "data-testid": dataTestId = "level-weather-panel",

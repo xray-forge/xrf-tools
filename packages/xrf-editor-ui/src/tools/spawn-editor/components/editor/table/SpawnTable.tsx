@@ -8,7 +8,7 @@ import { ReactElement, useCallback } from "react";
 import { SpawnEditorService } from "@/tools/spawn-editor/services/spawn-editor.service";
 
 interface ISpawnTableProps<T extends GridValidRowModel> extends BaseComponentProps {
-  /** What one row is, for the details panel heading. */
+  /** Kind of the rows, shown as the details panel's title. */
   source: string;
   rows: Array<T>;
   columns: Array<GridColDef<T>>;
@@ -20,7 +20,7 @@ interface ISpawnTableProps<T extends GridValidRowModel> extends BaseComponentPro
 }
 
 /**
- * A spawn chunk table, wired to the details panel.
+ * Table of a spawn chunk that shows the selected row in the details panel.
  */
 export function SpawnTable<T extends GridValidRowModel>({
   "data-testid": dataTestId = "spawn-table",

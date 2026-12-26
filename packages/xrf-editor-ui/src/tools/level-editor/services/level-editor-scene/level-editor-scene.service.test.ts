@@ -65,7 +65,7 @@ describe("LevelEditorSceneService", () => {
     expect(isObservableProp(service, "isStale")).toBe(true);
   });
 
-  // The open lists the part files alone; each part is read separately.
+  // The open lists only the part files; each part is read separately.
   it("opens a scene, then reads its objects, its binary tools' counts, what its picture and helpers need", async () => {
     const { service } = mockInjectedService(LevelEditorSceneService);
 
@@ -104,7 +104,7 @@ describe("LevelEditorSceneService", () => {
     expect(service.opening).toBeNull();
   });
 
-  // A page refresh re-provisions the service while the backend keeps the scene.
+  // A page refresh provisions the service again while the backend keeps the scene.
   it("takes back the scene the backend still has open, without opening it again", async () => {
     const { service } = mockInjectedService(LevelEditorSceneService);
 
@@ -150,7 +150,7 @@ describe("LevelEditorSceneService", () => {
     expect(listMockInvokeCalls(ELevelsCommand.CLOSE_SCENE)).toHaveLength(1);
   });
 
-  // Showing the replaced scene silently would read as a successful open.
+  // Keeping the old scene would look like a successful open.
   it("closes the open scene when another fails to open, and holds the failure", async () => {
     const { service } = mockInjectedService(LevelEditorSceneService);
 

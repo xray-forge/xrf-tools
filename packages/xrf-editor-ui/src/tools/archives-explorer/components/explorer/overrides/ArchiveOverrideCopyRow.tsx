@@ -14,7 +14,7 @@ export interface IArchiveOverrideCopyRowProps extends BaseComponentProps {
 }
 
 /**
- * One copy of a contested path, at its place in the search order.
+ * Row of one copy of an overridden path, with its rank in the search order.
  */
 export function ArchiveOverrideCopyRow({
   "data-testid": dataTestId = "archive-override-row",

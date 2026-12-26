@@ -9,24 +9,18 @@ import { mockShownEquipmentSprite } from "@/tools/sprite-equipment-editor/fixtur
 
 import { SpriteEquipmentEditorService } from "./sprite-equipment-editor.service";
 
-/** How many times the tool's scope was released, which closes the sprite with whatever else the tool held. */
 function closeCalls(): number {
   return mockInvoke.mock.calls.filter(([command]) => command === ESessionsCommand.RELEASE_SCOPE).length;
 }
 
-/** Whether the service closed its sprite itself, which leaving the tool leaves to the scope. */
 function hasClosedItself(): boolean {
   return mockInvoke.mock.calls.some(([command]) => command === ESpriteEquipmentCommand.CLOSE_SPRITE);
 }
 
-/** Puts a sprite on screen the way a restore does, so the service owns the opening its teardown releases. */
 function showSprite(service: SpriteEquipmentEditorService): void {
   mockShownEquipmentSprite(service);
 }
 
-/**
- * These assert the container semantics the release hook depends on, not just that the hook exists.
- */
 describe("SpriteEquipmentEditorService deactivation", () => {
   beforeEach(() => {
     mockIpcCommands({});
@@ -41,8 +35,7 @@ describe("SpriteEquipmentEditorService deactivation", () => {
 
     container.deprovision();
 
-    // The strict mode remount cancels the pending `unbindAll`, so this is the whole teardown it sees.
-    // Releasing here would close a project the user is still looking at.
+    // A strict mode remount cancels the pending `unbindAll`, so releasing here would close a sheet that is still shown.
     expect(closeCalls()).toBe(0);
   });
 
@@ -67,7 +60,7 @@ describe("SpriteEquipmentEditorService deactivation", () => {
 
     showSprite(container.get(SpriteEquipmentEditorService));
 
-    // Mount, throwaway unmount, remount - `unbindAll` never runs because the provider cancels it.
+    // Strict mode's mount, unmount and remount, where the provider cancels `unbindAll`.
     container.deprovision();
 
     await container.provision();
@@ -76,7 +69,7 @@ describe("SpriteEquipmentEditorService deactivation", () => {
 
     expect(closeCalls()).toBe(0);
 
-    // Leaving for real still releases.
+    // The real unmount.
     container.deprovision();
     container.unbindAll();
 

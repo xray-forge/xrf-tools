@@ -14,26 +14,26 @@ import { toOrderedFindings } from "@/core/ltx/lib/findings";
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 
 /**
- * Everything wrong with one resolved root.
+ * Service that verifies one entry point and holds its findings.
  */
 @Injectable()
 export class ConfigsFindingsService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The entry point whose findings are held, or null when none are. */
+  /** Entry point the findings belong to, or null when none was verified. */
   @Observable()
   public entry: Nullable<string> = null;
 
-  /** What verifying that entry point found, in the order a reader walks them. */
+  /** Findings of that entry point, sorted by config, then by line. */
   @Observable()
   public findings: AsyncState<Array<LtxAnchoredFinding>> = AsyncState.idle([]);
 
   public constructor(private readonly projectService: ConfigsProjectService = inject(ConfigsProjectService)) {}
 
   /**
-   * Verify one entry point, replacing whatever was held.
+   * Verifies an entry point, unless its findings are already held.
    *
-   * @param entry - Engine identity of the entry point to verify.
+   * @param entry - Engine path of the entry point.
    */
   @LatestFlow("findings")
   public *open(entry: string): TFlow {
@@ -71,7 +71,7 @@ export class ConfigsFindingsService {
   }
 
   /**
-   * Cancel pending verification and forget the findings when their project closes.
+   * Cancels the verification and drops the findings.
    */
   public clear(): void {
     cancelFlow(this, "findings");

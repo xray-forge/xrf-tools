@@ -16,7 +16,7 @@ interface IArchiveLevelSndStaticViewProps extends BaseComponentProps {
 }
 
 /**
- * The sounds a level plants: what plays where nothing has to ask for it.
+ * Description of a level's static sounds, which play without an object starting them.
  */
 export function ArchiveLevelSndStaticView({
   "data-testid": dataTestId = "archive-level-snd-static-view",

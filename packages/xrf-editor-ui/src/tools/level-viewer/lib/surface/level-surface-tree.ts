@@ -2,36 +2,39 @@ import { ITreeNode } from "@xrf/ui/tree";
 
 import { ILevelSurfaceSummary } from "@/core/level/lib/surface/level-surface-summary";
 
-/** What one row of the surfaces tree stands for: a shader, or one entry of the table naming it. */
+/**
+ * Row of the surfaces tree: a shader, or a shader table entry that uses it.
+ */
 export type TLevelSurfaceTreeRow =
   { kind: "shader"; shader: string; count: number } | { kind: "entry"; summary: ILevelSurfaceSummary };
 
-/** Orders shaders as a reader does: `lod_2` before `lod_10`. */
+/**
+ * Shader order that compares numbers by value: `lod_2` before `lod_10`.
+ */
 const NAME_ORDER: Intl.Collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 /**
- * @param shaderId - An entry of the shader table.
- * @returns Its row's id.
+ * Returns the row id of a shader table entry.
  */
 export function toLevelSurfaceEntryId(shaderId: number): string {
   return `entry:${shaderId}`;
 }
 
 /**
- * @param shader - A shader the table names.
- * @returns Its row's id, which groups its entries.
+ * Returns the row id of a shader, which groups its entries.
  */
 export function toLevelSurfaceShaderId(shader: string): string {
   return `shader:${shader}`;
 }
 
 /**
- * A level's shader table as a tree, `shader -> entry`: a level names one entry per shader and texture set, so the
- * shader groups what only the texture tells apart. Only the entries a filter matches by shader, texture or id are kept.
+ * Builds the tree of a level's shader table, `shader -> entry`.
  *
- * @param summaries - The entries naming a shader.
- * @param filter - What to match, case aside; empty keeps everything.
- * @returns Shaders by name, each one's entries by id.
+ * A level has one entry per shader and texture set, so entries of one shader differ only in their textures.
+ *
+ * @param summaries - Entries that name a shader.
+ * @param filter - Text to find in a shader or texture, ignoring case, or an exact entry id; empty keeps everything.
+ * @returns Shaders by name, with their entries by id.
  */
 export function toLevelSurfaceTree(
   summaries: ReadonlyArray<ILevelSurfaceSummary>,
@@ -66,14 +69,15 @@ export function toLevelSurfaceTree(
 }
 
 /**
- * @param nodes - A surfaces tree.
- * @returns Every shader's id, which a filter opens so what it matched shows.
+ * Lists the ids of all shader rows, which are opened to show the matches of a filter.
  */
 export function listLevelSurfaceGroupIds(nodes: ReadonlyArray<ITreeNode<TLevelSurfaceTreeRow>>): Array<string> {
   return nodes.map((node: ITreeNode<TLevelSurfaceTreeRow>) => node.id);
 }
 
-/** Whether an entry names what is sought: its shader, a texture, or its id. */
+/**
+ * Returns whether an entry's shader or a texture contains the text, or its id equals it.
+ */
 function isMatched(summary: ILevelSurfaceSummary, needle: string): boolean {
   return (
     summary.shader.toLowerCase().includes(needle) ||

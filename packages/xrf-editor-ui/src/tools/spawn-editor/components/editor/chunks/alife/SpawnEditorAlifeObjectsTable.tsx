@@ -13,8 +13,7 @@ interface IAlifeObjectRow extends AlifeObject {
 }
 
 /**
- * Columns the file carries but nobody scans a table by: available in the columns panel, off by default
- * so the twenty-three column grid opens on the ones that identify an object.
+ * Columns hidden by default, so the table opens on those that identify an object.
  */
 const HIDDEN_COLUMNS: Array<string> = [
   "scriptVersion",

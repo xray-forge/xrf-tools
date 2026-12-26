@@ -12,7 +12,7 @@ interface IArchiveSharedPayloadDetailProps extends BaseComponentProps {
 }
 
 /**
- * Which other entries read the selected file's bytes.
+ * Other entries that read the selected file's bytes.
  */
 export function ArchiveSharedPayloadDetail({
   "data-testid": dataTestId,

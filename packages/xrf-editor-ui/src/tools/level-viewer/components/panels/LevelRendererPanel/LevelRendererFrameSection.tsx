@@ -9,12 +9,12 @@ import { describeRenderBackend } from "@/core/render/lib/settings/device/render-
 
 interface ILevelRendererFrameSectionProps extends BaseComponentProps {
   frame: RenderFrameReport;
-  /** The GPU the renderer draws on; null while it holds none. */
+  /** GPU the renderer draws on, or null while it has none. */
   device: Nullable<RenderDeviceReport>;
 }
 
 /**
- * What a frame costs: its time and its worst, the render thread's own share, what it drew, and on what.
+ * Frame timings, the graphics API and the GPU.
  */
 export function LevelRendererFrameSection({
   "data-testid": dataTestId = "level-renderer-frame-section",

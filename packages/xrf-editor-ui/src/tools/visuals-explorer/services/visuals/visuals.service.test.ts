@@ -22,7 +22,6 @@ import { mockInjectedService } from "@/fixtures/utils/container";
 import { deferred } from "@/fixtures/utils/promise";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 
-/** A selected visual with one packed submesh. */
 function mockOpenableVisual(path: string = "C:\\gamedata\\wpn_ak74.ogf"): {
   selected: SelectedVisualDescription;
 } {
@@ -39,9 +38,7 @@ function mockOpenableVisual(path: string = "C:\\gamedata\\wpn_ak74.ogf"): {
 
 describe("VisualsService observability", () => {
   it("applies its mobx annotations", () => {
-    // A service whose constructor forgets `makeObservable` still passes every behavioural test here,
-    // because nothing in jest reacts to its state - and then does nothing at all in the running app.
-    // Assert the annotations directly, which is the only place this is cheap to catch.
+    // Missing observable annotations would pass every other test here and break only in the running app.
     const { service } = mockInjectedService(VisualsService, [VisualLoadService, VisualMotionService]);
 
     expect(isComputedProp(service, "visual")).toBe(true);
@@ -87,7 +84,6 @@ describe("VisualsService objects", () => {
 });
 
 describe("VisualsService bone highlight", () => {
-  /** A loadable visual whose skeleton has one placed bone and one that never got a bind position. */
   function mockSkeletalVisual(): { selected: SelectedVisualDescription } {
     const buffer: MockVisualBuffer = new MockVisualBuffer();
     const submesh = mockPackedSubmesh(buffer);
@@ -126,7 +122,7 @@ describe("VisualsService bone highlight", () => {
   });
 
   it("has nowhere to mark for a bone the file never placed", async () => {
-    // A bone whose chain does not reach a root gets no position, and marking the origin would be a lie.
+    // A bone whose parents do not reach a root has no position, and the origin would be a wrong one.
     const { service } = mockInjectedService(VisualsService, [VisualLoadService, VisualMotionService]);
 
     await openSkeletal(service);
@@ -136,7 +132,7 @@ describe("VisualsService bone highlight", () => {
   });
 
   it("forgets a selection the next model does not have, without being told to", async () => {
-    // Resolved against the open model rather than cleared on load, so a stale name simply matches nothing.
+    // The name is looked up in the open model, so a stale one matches nothing.
     const { service } = mockInjectedService(VisualsService, [VisualLoadService, VisualMotionService]);
 
     await openSkeletal(service);
@@ -156,7 +152,6 @@ describe("VisualsService bone highlight", () => {
 });
 
 describe("VisualsService bone visibility", () => {
-  /** A weapon skeleton wearing every addon at once, which is how a weapon file always stores them. */
   function mockWeaponVisual(): { selected: SelectedVisualDescription } {
     const buffer: MockVisualBuffer = new MockVisualBuffer();
     const submesh = mockPackedSubmesh(buffer);
@@ -201,7 +196,7 @@ describe("VisualsService bone visibility", () => {
     await openWeapon(service);
     service.toggleBoneVisibility("wpn_scope");
 
-    // The lens hangs off the scope, and the engine hides recursively.
+    // The lens hangs off the scope, and the engine hides bones recursively.
     expect(service.hiddenBoneIndices).toEqual(new Set([1, 2]));
 
     service.toggleBoneVisibility("wpn_scope");
@@ -278,7 +273,7 @@ describe("VisualsService opening", () => {
   });
 
   it("restores whatever the backend still has selected", async () => {
-    // A reload re-provisions the service, and the backend keeps the selection for exactly this reason.
+    // A reload provisions the service again, while the backend keeps the selection.
     const { selected } = mockOpenableVisual("C:\\gamedata\\stalker.ogf");
     const { container, service } = mockInjectedService(VisualsService, [VisualLoadService, VisualMotionService]);
 
@@ -304,7 +299,7 @@ describe("VisualsService opening", () => {
   });
 
   it("discards a visual the user has moved past", async () => {
-    // The first open answers last: published, it would put one model on screen under the label of the next.
+    // The first open answers last, which would show its model under the second one's name.
     const first = mockOpenableVisual("C:\\gamedata\\first.ogf");
     const second = mockOpenableVisual("C:\\gamedata\\second.ogf");
     const { service } = mockInjectedService(VisualsService, [VisualLoadService, VisualMotionService]);
@@ -336,8 +331,7 @@ describe("VisualsService opening", () => {
   });
 
   it("opens the same source again when the failed attempt is retried", async () => {
-    // The retry repeats the request, not the outcome: the row it was opened from is a navigation gesture, and a
-    // single-model session has no row at all.
+    // A single-model session has no row to open again, so the retry repeats the request.
     const { selected } = mockOpenableVisual("C:\\gamedata\\meshes\\stalker.ogf");
     const { service } = mockInjectedService(VisualsService, [VisualLoadService, VisualMotionService]);
 

@@ -3,57 +3,59 @@ import { Nullable } from "@xrf/types";
 import { TextureSelectionService } from "@/core/textures/services/texture-selection";
 import { TextureCatalogService } from "@/tools/textures-explorer/services/texture-catalog.service";
 
-/** Which of the four things the picker is opening. */
+/**
+ * Kind of thing the form opens.
+ */
 export enum ETextureOpenMode {
-  /** A game directory, read as the engine mounts it: its archives, and the gamedata tree standing in front of them. */
+  /** Game folder, mounted as the engine does it: its archives, with the gamedata tree searched before them. */
   GAME = "game",
-  /** A gamedata tree, listed by engine reference the way the engine would find it. */
+  /** Gamedata tree, listed by engine reference. */
   DIRECTORY = "directory",
-  /** A plain directory, listed by path, for textures that are in no game tree. */
+  /** Plain directory outside a game tree, listed by path. */
   LOOSE_DIRECTORY = "looseDirectory",
-  /** One texture and the descriptor beside it. */
+  /** Single texture with the descriptor beside it. */
   TEXTURE = "texture",
 }
 
-/** What a mode starts its session with. */
+/**
+ * Services and extra root that a mode opens its session with.
+ */
 export interface ITextureOpenSession {
   catalogService: TextureCatalogService;
   selectionService: TextureSelectionService;
   /**
-   * A further tree the session searches behind whatever it opened.
+   * Extra tree searched after the opened path, or null for none.
    */
   assetRoot: Nullable<string>;
 }
 
-/** Everything about one way in: what it is called, what it reads, and what opening it does. */
+/**
+ * Way to open textures, with the texts of the form and the action it runs.
+ */
 export interface ITextureOpenModeDescriptor {
   id: ETextureOpenMode;
-  /** What the toggle says. */
+  /** Label of the mode in the toggle. */
   label: string;
-  /** What this mode reads, said before it runs rather than after. */
+  /** Text on what the mode reads. */
   description: string;
   submitLabel: string;
-  /** How the path row beneath the toggle reads. */
+  /** Texts of the path field. */
   field: { label: string; description: string };
-  /** Whether the path is worth describing back, which only a mode taking a root is. */
+  /** Whether the form describes what the chosen path holds, which applies only to a root. */
   isRootProbed: boolean;
   /**
-   * Start the session this mode means.
+   * Starts a session of this mode in place of the previous one.
    *
-   * Awaited rather than returned, because a lane-decorated flow is typed as the generator it is written as and only
-   * behaves as a promise once the decorator has wrapped it.
-   *
-   * Every mode starts a session rather than adding to one, so each closes whatever the last left open: a texture from
-   * a previous root has nothing to do with the one being opened now.
+   * Implementations await the flows they call, since a decorated flow is typed as a generator, not as a promise.
    */
   open: (path: string, session: ITextureOpenSession) => Promise<void>;
 }
 
 /**
- * Browses a root set, which is what both root modes do.
+ * Browses a root, as both root modes do.
  *
  * @param path - Directory to browse.
- * @param session - What the mode starts its session with.
+ * @param session - Services and extra root of the session.
  */
 async function openRoots(path: string, session: ITextureOpenSession): Promise<void> {
   const { assetRoot, catalogService, selectionService } = session;
@@ -64,12 +66,7 @@ async function openRoots(path: string, session: ITextureOpenSession): Promise<vo
 }
 
 /**
- * Every way into the explorer, in the order the toggle offers them: widest first, one texture last.
- *
- * A table rather than a branch per surface, because a mode is a handful of facts - its label, its description, its
- * button, its row, whether its path is probed, and what it does - and they were spelled in eight places that had to
- * agree. What the toggle offers, what the form says, and what the submit runs all read from here, so a further way in
- * is a row rather than an audit.
+ * Modes of the form in toggle order, from the widest to a single texture.
  */
 export const TEXTURE_OPEN_MODES: ReadonlyArray<ITextureOpenModeDescriptor> = [
   {
@@ -130,14 +127,17 @@ export const TEXTURE_OPEN_MODES: ReadonlyArray<ITextureOpenModeDescriptor> = [
   },
 ];
 
-/** Every mode identity, for a remembered choice that has to reject a value the toggle no longer offers. */
+/**
+ * Ids of the modes, used to reject a remembered mode that no longer exists.
+ */
 export const TEXTURE_OPEN_MODE_IDS: ReadonlyArray<ETextureOpenMode> = TEXTURE_OPEN_MODES.map(
   (it: ITextureOpenModeDescriptor) => it.id
 );
 
 /**
- * @param id - The mode to describe.
- * @returns Everything about that way in.
+ * Returns the descriptor of a mode, or of the first one for an unknown id.
+ *
+ * @param id - Id of the mode.
  */
 export function getTextureOpenMode(id: ETextureOpenMode): ITextureOpenModeDescriptor {
   return TEXTURE_OPEN_MODES.find((mode: ITextureOpenModeDescriptor) => mode.id === id) ?? TEXTURE_OPEN_MODES[0];

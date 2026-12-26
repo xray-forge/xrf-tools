@@ -17,59 +17,57 @@ import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs
 import { ConfigsResolvedService } from "@/tools/configs-explorer/services/configs-resolved";
 import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-scheme";
 
-/** The two ways one config can be read. */
+/**
+ * View that shows the selected config.
+ */
 export enum EConfigsDocumentMode {
-  /** The file as written, which is what its author edits. */
+  /** File as written. */
   AUTHORED = "authored",
-  /** What its entry point resolves to, which is what the engine loads. */
+  /** Resolved content of its entry point, as the engine loads it. */
   RESOLVED = "resolved",
 }
 
 /**
- * Which config is on screen, and what the backend says about it.
+ * Service that holds the selected config and its content as the backend read it.
  *
- * One document at a time: the tree is the navigation and this is what it points at. A read is addressed by the open's
- * session id, so a document requested against a project since closed is refused rather than shown beside a tree it no
- * longer belongs to.
+ * Reads carry the project's session id, so the backend refuses one made for a project that has closed.
  */
 @Injectable()
 export class ConfigsDocumentService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Engine identity of the selected config, or null when none is selected. */
+  /** Engine path of the selected config, or null when none is selected. */
   @Observable()
   public selected: Nullable<string> = null;
 
   /**
-   * Which of the two views the selected config is shown in.
+   * View the selected config is shown in.
    */
   @Observable()
   public mode: EConfigsDocumentMode = EConfigsDocumentMode.AUTHORED;
 
   /**
-   * What a panel asked to be brought into view, if anything has.
+   * Place a panel asked the view to show, or null when none is pending.
    */
   @Observable()
   public revealed: Nullable<TConfigsReveal> = null;
 
   /**
-   * The section the reader is looking at, which the Scheme panel explains.
+   * Section the Scheme panel explains, or null when none is selected.
    *
-   * Set by a click in either view or in the Sections panel. It outlives a reveal on purpose: a reveal is spent by the
-   * view that scrolls to it, while a selection stays until another section is picked.
+   * Unlike `revealed`, it stays after the view scrolls to it.
    */
   @Observable()
   public selectedSection: Nullable<string> = null;
 
-  /** The selected config's lines and structure. */
+  /** Lines and structure of the selected config. */
   @Observable()
   public document: AsyncState<ConfigsDocument> = AsyncState.idle();
 
   /**
-   * @returns The entry point the selected config is judged against, or null when nothing reaches it.
+   * Entry point the selected config is judged against, or null when none reaches it.
    *
-   * The first of them, which is the one the backend resolved the structure against. A config reached by two entry
-   * points is read through the first in project order, and the structure names the others.
+   * It is the first in project order, which the backend resolved the structure against. The structure names the others.
    */
   @Computed()
   public get entry(): Nullable<string> {
@@ -77,7 +75,7 @@ export class ConfigsDocumentService {
   }
 
   /**
-   * @returns Whether the selected config could not be parsed, which is shown rather than refused.
+   * Parse error of the selected config as `line:column message`, or null when it parsed.
    */
   @Computed()
   public get parseError(): Nullable<string> {
@@ -94,9 +92,9 @@ export class ConfigsDocumentService {
   ) {}
 
   /**
-   * Show one config of the open project.
+   * Selects a config of the open project and reads it.
    *
-   * @param path - Engine identity of the config to read.
+   * @param path - Engine path of the config.
    */
   @LatestFlow("document")
   public *select(path: string): TFlow {
@@ -124,14 +122,13 @@ export class ConfigsDocumentService {
     } catch (error) {
       this.log.error("Failed to read the config:", path, "after", formatDuration(timer.elapsed()), error);
 
-      // The path stays selected on a failure, so the row a person clicked keeps its highlight and a retry needs no
-      // second search through the tree.
+      // The config stays selected, so its row stays highlighted and `retry` can read it again.
       this.document = this.document.asFailed(transformError(error));
     }
   }
 
   /**
-   * Read the selected config again, for a retry after a failure.
+   * Reads the selected config again.
    */
   public async retry(): Promise<void> {
     if (this.selected) {
@@ -140,8 +137,9 @@ export class ConfigsDocumentService {
   }
 
   /**
-   * Abandon pending reads and clear the document, resolution, findings, and scheme report together.
-   * The project stays open, retaining its native caches for subsequent selections.
+   * Cancels the read and clears the selection, the document, its resolution, findings and scheme report.
+   *
+   * The project stays open with its backend caches.
    */
   public clear(): void {
     cancelFlow(this, "document");
@@ -158,9 +156,9 @@ export class ConfigsDocumentService {
   }
 
   /**
-   * Ask the open view to bring one section into sight, and make it the selection the Scheme panel explains.
+   * Asks the open view to show a section, and selects it for the Scheme panel.
    *
-   * @param name - Section to reveal, as the view names it.
+   * @param name - Section name as the view shows it.
    */
   public revealSection(name: string): void {
     runInAction(() => {
@@ -170,9 +168,9 @@ export class ConfigsDocumentService {
   }
 
   /**
-   * Name the section the reader is looking at, without moving the view.
+   * Selects a section without scrolling the view.
    *
-   * @param name - Section the click landed in, or null where it landed in none.
+   * @param name - Clicked section, or null when the click was outside any.
    */
   public selectSection(name: Nullable<string>): void {
     runInAction(() => {
@@ -181,10 +179,10 @@ export class ConfigsDocumentService {
   }
 
   /**
-   * Open one config at one of its lines, which is where a finding is anchored.
+   * Opens a config in the authored view at one line.
    *
-   * @param path - Engine identity of the config to open.
-   * @param line - One-based line to bring into view.
+   * @param path - Engine path of the config.
+   * @param line - Line to show, from one.
    */
   public async openAt(path: string, line: number): Promise<void> {
     this.setMode(EConfigsDocumentMode.AUTHORED);
@@ -193,8 +191,8 @@ export class ConfigsDocumentService {
       try {
         await this.select(path);
       } catch {
-        // The read was superseded, which means something else is being opened and this jump is stale. A failure of the
-        // read itself is not thrown: `select` keeps it in `document` for the view to show.
+        // A later selection superseded the read, so this jump is stale. A failed read does not throw: `select` keeps
+        // its error in `document`.
         return;
       }
     }
@@ -207,7 +205,7 @@ export class ConfigsDocumentService {
   }
 
   /**
-   * Forget a reveal the view has acted on, so the same place can be asked for again.
+   * Clears a reveal the view has used, so the same place can be requested again.
    */
   public clearRevealed(): void {
     runInAction(() => {
@@ -216,9 +214,9 @@ export class ConfigsDocumentService {
   }
 
   /**
-   * Show the selected config in one view or the other.
+   * Switches the view of the selected config.
    *
-   * @param mode - View to switch to.
+   * @param mode - View to show.
    */
   public setMode(mode: EConfigsDocumentMode): void {
     runInAction(() => {

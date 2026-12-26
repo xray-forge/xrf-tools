@@ -29,7 +29,7 @@ describe("ArchiveLevelEnvModView", () => {
   });
 
   it("says when a file carries no flag word and the engine therefore mixes in everything", () => {
-    // Below version 0x0016 there is no word to read, so the reader hands over every parameter named.
+    // Below version 0x0016 the file has no flag word, so the reader lists every parameter.
     const { getByText } = renderView(
       mockArchiveLevelEnvModDescription({
         version: 21,
@@ -53,7 +53,7 @@ describe("ArchiveLevelEnvModView", () => {
   });
 
   it("says plainly that a level with no override is the weather cycle everywhere", () => {
-    // Most shipped levels are this, so the empty case is the common one rather than an edge.
+    // Most shipped levels have no overrides.
     const { getByText, queryByText } = renderView(mockArchiveLevelEnvModDescription({ modifiers: [] }));
 
     expect(getByText("The weather cycle stands everywhere on this level")).toBeTruthy();

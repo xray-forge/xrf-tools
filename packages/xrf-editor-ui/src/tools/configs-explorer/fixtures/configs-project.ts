@@ -5,12 +5,12 @@ import { mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 
 /**
- * Puts an open configs project on a service the way a reload restores one, answering only that restore, so the
- * responses a test configured stay in place.
+ * Restores an open configs project into a service, as a reload does. Only that restore is answered, so a test's other
+ * responses stay in place.
  *
  * @param service - Service to hold the project.
- * @param sessionId - Identity every read of the project is addressed by.
- * @param project - What the project is, for the tests that read it.
+ * @param sessionId - Session id that reads of the project use.
+ * @param project - Project fields the test reads.
  * @returns Resolves once the project is held.
  */
 export async function mockRestoredConfigsProject(

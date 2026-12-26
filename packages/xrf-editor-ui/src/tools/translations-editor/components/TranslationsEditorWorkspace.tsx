@@ -45,8 +45,7 @@ export function TranslationsEditorWorkspace(): ReactElement {
       {
         icon: <ReportProblemIcon />,
         id: "problems",
-        // Opened when there is something to read: a reader that reports rather than refuses is only
-        // useful if what it reports is in front of you.
+        // Opens by itself only when there are findings.
         isOpenByDefault: findings.length > 0,
         label: "Problems",
         render: () => <TranslationsFindingsPanel findings={findings} />,

@@ -5,12 +5,12 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when a Save as ends.
+ * Describes how a Save as ended, for the notification centre.
  *
- * @param reference - Texture name of the original.
- * @param destination - Texture name asked for the copy.
- * @param outcome - How the run ended.
- * @returns What to record about it.
+ * @param reference - Engine reference of the original.
+ * @param destination - Texture name requested for the copy.
+ * @param outcome - Outcome of the job.
+ * @returns Notice with the copy and the written files.
  */
 export function describeTextureSaveAsOutcome(
   reference: string,

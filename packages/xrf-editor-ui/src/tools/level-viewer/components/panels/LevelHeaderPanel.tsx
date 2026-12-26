@@ -10,7 +10,7 @@ import { LevelLoadService } from "@/core/level/services/level-load";
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 
 /**
- * What the open level is built out of, which is everything the open read without touching its geometry.
+ * Panel with the open level's compiler version, structure counts and lighting.
  */
 export function LevelHeaderPanel({
   "data-testid": dataTestId = "level-header-panel",

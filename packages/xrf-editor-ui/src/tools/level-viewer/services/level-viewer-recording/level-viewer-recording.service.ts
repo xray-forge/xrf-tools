@@ -18,27 +18,28 @@ import { LevelViewerRecordingReadout } from "@/tools/level-viewer/lib/recording/
 import { LevelViewerSnapshotService } from "@/tools/level-viewer/services/level-viewer-snapshot";
 
 /**
- * Records the viewport and its camera's sound into one video in the recordings directory, one recording at a time.
+ * Service that records the viewport with its sound into a video in the recordings directory, one recording at a time.
  *
- * The camera stays heard whatever window takes the focus. Off, saying why, where this machine cannot record.
+ * The sound continues when another window takes the focus. Recording is disabled, with a reason, on a machine that
+ * cannot record.
  */
 @Injectable()
 export class LevelViewerRecordingService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Whether this machine can record, once asked; null until then. */
+  /** Whether this machine can record, or null before it is checked. */
   @RefObservable()
   public availability: Nullable<RecordingAvailability> = null;
 
-  /** The file being recorded into, while a recording runs. */
+  /** Path of the running recording, or null for none. */
   @RefObservable()
   public file: Nullable<string> = null;
 
-  /** The running recording's last report; null before its first. */
+  /** Last progress report of the running recording, or null before its first. */
   @RefObservable()
   public progress: Nullable<RecordingProgress> = null;
 
-  /** The last recording written. */
+  /** Last written recording. */
   @RefObservable()
   public outcome: Nullable<RecordingOutcome> = null;
 
@@ -72,17 +73,19 @@ export class LevelViewerRecordingService {
     return this.file !== null;
   }
 
-  /** Whether a recording can start: this machine records, a level is open, and none runs. */
+  /**
+   * Whether a recording can start: the machine can record, a level is open, and none runs.
+   */
   @Computed()
   public get canStart(): boolean {
     return this.availability?.isAvailable === true && this.snapshotService.level !== null && !this.isRecording;
   }
 
   /**
-   * Starts a recording where none runs, else stops the one running.
+   * Starts a recording, or stops the running one.
    *
-   * Shares one lane with {@link start} and {@link stop}: the backend keeps one recording, so a start or stop asked while
-   * another is under way joins it.
+   * It shares one lane with {@link start} and {@link stop}, since the backend keeps one recording: a call joins a start
+   * or stop that is still in progress.
    */
   @KeybindCommand(RECORD_LEVEL_KEYBIND_COMMAND, {
     isEnabled: (service: LevelViewerRecordingService) => service.isRecording || service.canStart,
@@ -96,19 +99,25 @@ export class LevelViewerRecordingService {
     }
   }
 
-  /** Starts recording the viewport into a new file named after the level and the moment. */
+  /**
+   * Starts recording the viewport into a new file named after the level and the time.
+   */
   @LeadingFlow<LevelViewerRecordingService>("file")
   public *start(): TFlow<Nullable<string>> {
     return yield* this.record();
   }
 
-  /** Stops the recording and finishes its file; its toast tells where it went. */
+  /**
+   * Stops the recording and finishes its file, which a toast reports.
+   */
   @LeadingFlow<LevelViewerRecordingService>("file")
   public *stop(): TFlow<Nullable<RecordingOutcome>> {
     return yield* this.finish();
   }
 
-  /** Deletes the last recording for good. */
+  /**
+   * Deletes the last recording permanently.
+   */
   @LeadingFlow()
   public *remove(): TFlow {
     if (yield* this.outcomeFile.remove(({ file }: RecordingOutcome) => levelsCommands.deleteRecording(file))) {
@@ -116,13 +125,17 @@ export class LevelViewerRecordingService {
     }
   }
 
-  /** Shows the last recording selected in its directory. */
+  /**
+   * Shows the last recording selected in its directory.
+   */
   @LeadingFlow()
   public *reveal(): TFlow {
     yield* this.outcomeFile.reveal();
   }
 
-  /** Puts the last recording's path on the clipboard. */
+  /**
+   * Copies the last recording's path to the clipboard.
+   */
   @LeadingFlow()
   public *copyPath(): TFlow {
     yield* this.outcomeFile.copyPath();
@@ -151,7 +164,7 @@ export class LevelViewerRecordingService {
     if (started.result) {
       this.begin(started.result);
 
-      // A recording refused at once, as while another long job runs, can end before its start answers.
+      // A recording can end before its start answers, such as when another long job blocks it.
       if (this.progress?.ended) {
         yield* this.finish();
       }
@@ -170,7 +183,7 @@ export class LevelViewerRecordingService {
       subject: this.file,
       command: () => levelsCommands.stopRecording(),
       failure: "Could not finish the recording",
-      // The toast reports success; a notice stays only for drops, which a fading toast would lose.
+      // A notice is added only for drops, since a toast disappears.
       success: (outcome: RecordingOutcome) =>
         LevelViewerRecordingReadout.hasDrops(outcome)
           ? {
@@ -221,8 +234,9 @@ export class LevelViewerRecordingService {
   }
 
   /**
-   * Takes a progress report, stopping a recording that ended by itself. One that ends while starting is collected by
-   * the start, since this stop joins the start's lane.
+   * Stores a progress report and stops a recording that ended by itself.
+   *
+   * One that ends while it is starting is finished by the start, since this stop joins the same lane.
    */
   @BoundAction()
   private follow(told: RecordingProgress): void {

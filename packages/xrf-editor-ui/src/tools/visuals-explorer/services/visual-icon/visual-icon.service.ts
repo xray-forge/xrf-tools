@@ -35,24 +35,28 @@ import { toVisualIconCapture } from "@/tools/visuals-explorer/lib/icon/visual-ic
 import { IVisualIconSettings, toVisualIconSettings } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 
-/** The sphere a model was measured within, and how it stood. */
+/**
+ * Bounding sphere of a model, with the pose and hidden bones it was measured in.
+ */
 interface IMeasuredModel {
   stance: VisualsMeasureModelRequest;
   fit: IVisualCameraFit;
 }
 
-/** What an icon is taken of: the picture asked for, and how the model stands for it. */
+/**
+ * Icon to draw: its picture request, with the pose and hidden bones of the model.
+ */
 interface IVisualIconShot {
   capture: RenderObjectCapture;
-  /** The same picture without its finishing effects; null where it has none. */
+  /** Same picture without reflections and sharpness, or null when the icon uses neither. */
   unfinished: Nullable<RenderObjectCapture>;
   stance: VisualsMeasureModelRequest;
 }
 
 /**
- * The open model as an inventory icon: shown live in the viewport while the icon view is on, and taken as the exact
- * picture once an edit rests. The live view and the picture are one request, so they cannot disagree about how it is
- * turned or lit.
+ * Shows the open model as an inventory icon in the viewport, and draws the exact picture once an edit rests.
+ *
+ * The live view and the picture use the same request, so their view and light always match.
  */
 @Injectable()
 export class VisualIconService implements INativeViewportBehavior {
@@ -62,24 +66,24 @@ export class VisualIconService implements INativeViewportBehavior {
   @RefObservable()
   public isShown: boolean = false;
 
-  /** An object URL of the icon last taken, kept while the next one is; this service's to let go. */
+  /** Object URL of the last drawn icon, kept while the next one is drawn. This service revokes it. */
   @RefObservable()
   public icon: AsyncState<string> = AsyncState.idle();
 
-  /** An object URL of that icon without its finishing effects, once taken; null where it has none. */
+  /** Object URL of that icon without reflections and sharpness, or null until drawn or when it uses neither. */
   @RefObservable()
   public unfinished: Nullable<string> = null;
 
-  /** Whether the icon is shown without its finishing effects, to judge them by. */
+  /** Whether the icon is shown without reflections and sharpness, for comparison. */
   @RefObservable()
   public isCompared: boolean = false;
 
-  /** The model last measured, kept while the next is, so the live view never drops back to the plain one between. */
+  /** Last measured model, kept while the next one is measured so the live view does not flash the plain model. */
   @RefObservable()
   private measured: Nullable<IMeasuredModel> = null;
 
   private viewport: Nullable<NativeViewport> = null;
-  /** The last capture asked for: a viewport takes one at a time, so the next waits for it however it ends. */
+  /** Last request to the viewport. It draws one picture at a time, so the next request waits for this one to end. */
   private taking: Promise<unknown> = Promise.resolve();
 
   private readonly reporter: CommandReporter = new CommandReporter(this.log);
@@ -101,37 +105,49 @@ export class VisualIconService implements INativeViewportBehavior {
     private readonly renderService: VisualRenderService = inject(VisualRenderService)
   ) {}
 
-  /** How the icon is turned, lit and sized: kept over runs, and from one model to the next. */
+  /**
+   * View, look and size of the icon, stored between runs and shared by every model.
+   */
   @Computed()
   public get settings(): IVisualIconSettings {
     return this.storedSettings.value;
   }
 
-  /** What the live view and the picture are judged against, which is no part of the icon. */
+  /**
+   * Backdrop behind the live view and the picture, which is not part of the icon.
+   */
   @Computed()
   public get backdrop(): EPictureBackdrop {
     return this.storedBackdrop.value;
   }
 
-  /** The icon on screen: without its finishing effects while they are judged, else as last taken. */
+  /**
+   * Icon on screen: the last drawn one, or its version without reflections and sharpness while comparing.
+   */
   @Computed()
   public get shownIcon(): AsyncState<string> {
     return this.isCompared && this.unfinished ? AsyncState.ready(this.unfinished) : this.icon;
   }
 
-  /** Whether the icon on screen can be saved: the model is drawn and measured as it stands. */
+  /**
+   * Whether the icon can be saved, which needs the model drawn and measured in its current pose.
+   */
   @Computed()
   public get canSave(): boolean {
     return this.shot !== null;
   }
 
-  /** Whether the icon has finishing effects to be shown without. */
+  /**
+   * Whether the icon view is on and the icon uses reflections or sharpness, so there is something to compare.
+   */
   @Computed()
   public get canCompare(): boolean {
     return this.isShown && !comparer.structural(this.settings, toUnfinishedIcon(this.settings));
   }
 
-  /** How the model stands for its icon; null with the icon view off, no model open, or its motion playing. */
+  /**
+   * Pose and hidden bones to measure the model in; null while the icon view is off, no model is open or a motion plays.
+   */
   @Computed()
   private get stance(): Nullable<VisualsMeasureModelRequest> {
     const { hiddenBoneIndices, sessionId } = this.visualsService;
@@ -148,13 +164,17 @@ export class VisualIconService implements INativeViewportBehavior {
     };
   }
 
-  /** The icon's picture, by the sphere measured last. */
+  /**
+   * Picture request of the icon, framed by the last measured sphere.
+   */
   @Computed()
   private get capture(): Nullable<RenderObjectCapture> {
     return this.isShown && this.measured ? toVisualIconCapture(this.settings, this.measured.fit) : null;
   }
 
-  /** That picture without its finishing effects; null where it has none. */
+  /**
+   * Same request without reflections and sharpness, or null when the icon uses neither.
+   */
   @Computed()
   private get unfinishedCapture(): Nullable<RenderObjectCapture> {
     return this.canCompare && this.measured
@@ -162,13 +182,17 @@ export class VisualIconService implements INativeViewportBehavior {
       : null;
   }
 
-  /** What the viewport shows live. */
+  /**
+   * Picture the viewport shows live.
+   */
   @Computed()
   private get live(): Nullable<RenderObjectCapture> {
     return (this.isCompared ? this.unfinishedCapture : null) ?? this.capture;
   }
 
-  /** The icon to take; null until the model is drawn whole and measured as it stands. */
+  /**
+   * Icon to draw, or null until the model is fully drawn and measured in its current pose.
+   */
   @Computed()
   private get shot(): Nullable<IVisualIconShot> {
     const { capture, measured, stance, unfinishedCapture: unfinished } = this;
@@ -198,8 +222,9 @@ export class VisualIconService implements INativeViewportBehavior {
   }
 
   /**
-   * Shows the model as its icon, or as the explorer's own view again. An icon is a still, so a motion playing stops on
-   * its frame.
+   * Switches the viewport between the icon and the explorer's own view.
+   *
+   * Showing the icon pauses a playing motion on its current frame.
    *
    * @param isShown - Whether to show the icon.
    */
@@ -210,7 +235,7 @@ export class VisualIconService implements INativeViewportBehavior {
     if (isShown) {
       this.motionService.pause();
     } else {
-      // Nothing to measure or take cancels what is under way, with no viewport attached to ask for it.
+      // A null call cancels a run in progress, which matters when no viewport is attached to trigger one.
       void this.measure(null);
       void this.take(null);
       this.measured = null;
@@ -220,7 +245,9 @@ export class VisualIconService implements INativeViewportBehavior {
   }
 
   /**
-   * @param settings - How the icon is turned, lit and sized from now on.
+   * Stores new icon settings.
+   *
+   * @param settings - View, look and size of the icon.
    */
   @BoundAction()
   public setSettings(settings: IVisualIconSettings): void {
@@ -228,7 +255,9 @@ export class VisualIconService implements INativeViewportBehavior {
   }
 
   /**
-   * @param change - What changes of how the icon is drawn, the rest staying as it is.
+   * Stores a change of the icon settings.
+   *
+   * @param change - Settings to change; the rest are kept.
    */
   @BoundAction()
   public changeSettings(change: Partial<IVisualIconSettings>): void {
@@ -236,7 +265,9 @@ export class VisualIconService implements INativeViewportBehavior {
   }
 
   /**
-   * @param backdrop - What the live view and the picture are judged against from now on.
+   * Stores the backdrop of the live view and the picture.
+   *
+   * @param backdrop - Backdrop to show.
    */
   @BoundAction()
   public setBackdrop(backdrop: EPictureBackdrop): void {
@@ -244,7 +275,9 @@ export class VisualIconService implements INativeViewportBehavior {
   }
 
   /**
-   * @param isCompared - Whether to show the icon without its finishing effects.
+   * Shows the icon with or without reflections and sharpness.
+   *
+   * @param isCompared - Whether to leave them out.
    */
   @BoundAction()
   public setCompared(isCompared: boolean): void {
@@ -252,10 +285,10 @@ export class VisualIconService implements INativeViewportBehavior {
   }
 
   /**
-   * Asks where to keep the icon on screen, and writes it there: as the texture an item's icon is read from, or a PNG.
+   * Asks for a path and saves the icon there, as a DDS texture or a PNG.
    *
-   * @param section - Item it is the icon of, which names its texture, or none.
-   * @returns Whether it was written.
+   * @param section - Item the icon is for, which names the file and makes DDS the first choice, or null for none.
+   * @returns Whether the icon was saved.
    */
   @LeadingFlow()
   public *save(section: Nullable<string>): TFlow<boolean> {
@@ -291,7 +324,9 @@ export class VisualIconService implements INativeViewportBehavior {
     return completion.error === null;
   }
 
-  /** Measures the model as it stands, latest wins; a stance of none leaves the last measured. */
+  /**
+   * Measures the model in a pose. The latest call wins, and a null stance keeps the last measurement.
+   */
   @LatestFlow()
   private *measure(stance: Nullable<VisualsMeasureModelRequest>): TFlow {
     if (!stance) {
@@ -316,11 +351,13 @@ export class VisualIconService implements INativeViewportBehavior {
     }
   }
 
-  /** Takes the icon once its edit rests, latest wins; none to take leaves the last one on screen. */
+  /**
+   * Draws the icon once an edit rests. The latest call wins, and a null shot keeps the last icon on screen.
+   */
   @LatestFlow()
   private *take(shot: Nullable<IVisualIconShot>): TFlow {
     if (!shot) {
-      // The one under way was cancelled by this call.
+      // This call cancelled the run in progress.
       if (this.icon.isLoading) {
         this.icon = this.icon.asIdle(this.icon.value);
       }
@@ -351,7 +388,7 @@ export class VisualIconService implements INativeViewportBehavior {
       return;
     }
 
-    // Taken ahead, so a comparison shows it at once. The icon stands without it.
+    // Drawn ahead, so a comparison shows at once. The icon stays valid when this fails.
     try {
       const unfinished: Nullable<Blob> = yield* call(this.draw(shot.unfinished));
 
@@ -361,7 +398,9 @@ export class VisualIconService implements INativeViewportBehavior {
     }
   }
 
-  /** The picture as a PNG; null with no viewport attached. */
+  /**
+   * Draws a picture as a PNG, or returns null when no viewport is attached.
+   */
   private async draw(capture: RenderObjectCapture): Promise<Nullable<Blob>> {
     const png: Nullable<ArrayBuffer> = await this.ask("captureIcon", (id) =>
       fetchBulk(visualsBulkRoutes.captureIcon(id, capture))
@@ -370,7 +409,7 @@ export class VisualIconService implements INativeViewportBehavior {
     return png ? new Blob([png], { type: "image/png" }) : null;
   }
 
-  /** Asks the viewport for one capture once the one before it ended; null with no viewport attached. */
+  /** Sends a request to the viewport after the previous one ends, or returns null when no viewport is attached. */
   private ask<T>(command: string, send: (id: RenderViewportId) => Promise<T>): Promise<Nullable<T>> {
     const asked: Promise<Nullable<T>> = this.taking.then(
       () => this.viewport?.ask<Nullable<T>>(command, send, null) ?? null
@@ -381,7 +420,9 @@ export class VisualIconService implements INativeViewportBehavior {
     return asked;
   }
 
-  /** Shows an icon in place of the last, whose pictures are let go. */
+  /**
+   * Replaces the icon and revokes the URLs of the previous pictures.
+   */
   private setIcon(icon: AsyncState<string>): void {
     for (const url of [this.icon.value, this.unfinished]) {
       if (url && url !== icon.value) {

@@ -14,8 +14,7 @@ function mockNodeOf(payload?: LtxInventoryFile): ITreeNode<LtxInventoryFile> {
 
 describe("decorateConfigIcon", () => {
   it("should tell the three roles worth stopping on apart", () => {
-    // Three hues, not three slots: the theme paints secondary and info as near-identical light blues, so a scheme and
-    // a patch wearing the two would wear the same colour on a 17-pixel icon.
+    // The theme's secondary and info colours are nearly the same light blue, so a scheme and a patch must not use both.
     expect(decorateConfigIcon(mockNodeOf(mockFileOf({ kind: ELtxInventoryRole.ENTRY_POINT })))?.color).toBe(
       "primary.main"
     );
@@ -40,7 +39,7 @@ describe("decorateConfigIcon", () => {
   });
 
   it("should leave an included config neutral, since almost every config in a tree is one", () => {
-    // A mark on nearly every row is a mark nobody reads.
+    // Most configs are included ones, so they stay unmarked.
     expect(decorateConfigIcon(mockNodeOf(mockFileOf({ kind: ELtxInventoryRole.INCLUDED })))).toBeNull();
   });
 
@@ -49,8 +48,7 @@ describe("decorateConfigIcon", () => {
   });
 
   it("should reserve the severity colours for what is actually a problem", () => {
-    // `warning` and `error` belong to the Problems panel; a role is not a problem, and an archived config is not one
-    // either - it is the ordinary case on an install.
+    // `warning` and `error` belong to the Problems panel, and a role is not a problem.
     const colors: Array<string> = [
       { kind: ELtxInventoryRole.ENTRY_POINT } as const,
       { kind: ELtxInventoryRole.SCHEME_FILE } as const,

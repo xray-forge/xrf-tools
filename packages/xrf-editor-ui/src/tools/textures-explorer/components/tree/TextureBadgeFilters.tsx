@@ -10,14 +10,14 @@ import {
 } from "@/tools/textures-explorer/lib/texture-catalog";
 
 interface ITextureBadgeFiltersProps extends BaseComponentProps {
-  /** How many textures each badge would select, over the whole listing rather than the filtered view. */
+  /** Number of textures with each badge in the whole listing, not in the filtered one. */
   counts: ReadonlyMap<ETextureBadge, number>;
   selected: ReadonlySet<ETextureBadge>;
   onChange: (selected: ReadonlySet<ETextureBadge>) => void;
 }
 
 /**
- * Narrows the tree to the kinds of texture worth looking at.
+ * Row of badge chips that filter the texture tree.
  */
 export function TextureBadgeFilters({ counts, selected, onChange }: ITextureBadgeFiltersProps): ReactElement | null {
   const shown: Array<ETextureBadge> = Object.values(ETextureBadge).filter(

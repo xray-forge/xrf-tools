@@ -1,4 +1,6 @@
-/** The panels the level viewer contributes to the panel stripe, by the id each is opened under. */
+/**
+ * Ids of the level viewer's panels in the panel stripe.
+ */
 export enum ELevelViewerPanelId {
   WEATHER = "weather",
   SOUND = "sound",

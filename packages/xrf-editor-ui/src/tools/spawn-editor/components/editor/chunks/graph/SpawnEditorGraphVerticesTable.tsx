@@ -6,7 +6,9 @@ import { ReactElement, useMemo } from "react";
 
 import { SpawnTable } from "@/tools/spawn-editor/components/editor/table/SpawnTable";
 
-/** Offsets locate a vertex inside the file rather than in the roots; available, off by default. */
+/**
+ * Columns hidden by default: offsets within the file.
+ */
 const HIDDEN_COLUMNS: Array<string> = ["edgesOffset", "levelPointsOffset"];
 
 interface IGraphVertexRow extends GraphVertex {

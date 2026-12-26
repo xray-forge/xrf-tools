@@ -39,7 +39,9 @@ import {
 import { TRenderRainSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { LevelWeatherCollectionSelect } from "@/tools/level-viewer/components/weather/LevelWeatherCollectionSelect";
 
-/** The rain settings the drops section sets and resets. */
+/**
+ * Rain settings that the drops section edits and resets.
+ */
 const RAIN_DROPS_KEYS: ReadonlyArray<keyof TRenderRainSettings> = [
   "drops",
   "dropSquare",
@@ -49,15 +51,16 @@ const RAIN_DROPS_KEYS: ReadonlyArray<keyof TRenderRainSettings> = [
 ];
 
 /**
- * The rain settings the puddles section sets and resets: every other one, so each is reset by exactly one section.
+ * Rain settings that the puddles section edits and resets: all the others.
  */
 const RAIN_PUDDLES_KEYS: ReadonlyArray<keyof TRenderRainSettings> = (
   Object.keys(RENDER_RAIN_SETTINGS) as Array<keyof TRenderRainSettings>
 ).filter((key: keyof TRenderRainSettings) => !RAIN_DROPS_KEYS.includes(key));
 
 /**
- * The rain popover: rain strength and colour, the drops and their rings, thunderbolts, and puddles. Each section resets
- * its own part.
+ * Toolbar popover for the rain, its drops and rings, thunderbolts and puddles.
+ *
+ * Each section resets only its own values.
  */
 export function LevelRainAction({
   "data-testid": dataTestId = "level-rain-action",
@@ -81,7 +84,7 @@ export function LevelRainAction({
 
   const { isRainy, isThundering } = viewService.options;
 
-  // The keyframe on screen: the one set by hand, or the weather's mix, which the first edit seeds it from.
+  // The manual keyframe, or the weather's current mix, which the first edit copies into it.
   const manual: ILevelManualWeather = weatherService.shown;
   const collections: ReadonlyArray<ThunderboltCollection> =
     weatherService.description.value?.thunderboltCollections ?? EMPTY_ARRAY;

@@ -10,7 +10,9 @@ import {
 } from "@/tools/level-editor/lib/inspector/scene-object-format";
 import { TSceneObjectPropertiesOf } from "@/tools/level-editor/lib/inspector/scene-object-kinds";
 
-/** One way point as the Inspector lists it: its name, its place and how many links lead on from it. */
+/**
+ * Formats a way point's name, position and link count.
+ */
 function describeWayPoint(point: SceneWayPoint): string {
   return `${point.name} at ${formatScenePoint(point.position)}, ${formatCount(point.links.length)} links`;
 }
@@ -20,7 +22,7 @@ interface ILevelEditorWayPropertiesProps {
 }
 
 /**
- * A way's type, and its points with the links leading on from each.
+ * Inspector section of a way: its type, link count and points.
  */
 export function LevelEditorWayProperties({ properties }: ILevelEditorWayPropertiesProps): ReactElement {
   const { points } = properties;

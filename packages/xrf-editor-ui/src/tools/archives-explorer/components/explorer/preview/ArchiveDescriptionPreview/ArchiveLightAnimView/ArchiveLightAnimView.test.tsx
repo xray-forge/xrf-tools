@@ -27,7 +27,7 @@ describe("ArchiveLightAnimView", () => {
   });
 
   it("says an animation never advances rather than reporting a length of nothing", () => {
-    // A rate of zero has no duration to divide out, and rendering one would state a measurement never taken.
+    // An animation at zero frames per second has no duration.
     const { getByText } = renderView();
 
     expect(getByText("1 frames · never advances")).toBeTruthy();

@@ -7,7 +7,9 @@ import { TranslationsEditorOpenForm } from "./components/TranslationsEditorOpenF
 import { TranslationsEditorWorkspace } from "./components/TranslationsEditorWorkspace";
 import { TranslationsService } from "./services/translations";
 
-/** Picker until a project is open, editor once it is. */
+/**
+ * Translations editor: the open form until a project is open, then the workspace.
+ */
 export function TranslationsEditorTool(): ReactElement {
   const translationsService: TranslationsService = useInjection(TranslationsService);
 

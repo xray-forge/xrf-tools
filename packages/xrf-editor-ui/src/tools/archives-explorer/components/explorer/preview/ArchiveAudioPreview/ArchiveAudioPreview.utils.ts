@@ -1,13 +1,10 @@
 import { Nullable } from "@xrf/types";
 
 /**
- * Names a channel count the way a sound editor would.
+ * Formats a channel count, naming mono and stereo.
  *
- * Absent rather than zero when the stream header would not parse, which is a different thing from a sound that has no
- * channels - and the reason the count is optional at all.
- *
- * @param channels - Channels the stream header declares, or null when there is no readable header.
- * @returns Human readable channel description.
+ * @param channels - Channels the stream header declares, or null when the header is unreadable.
+ * @returns Channel description, or a dash for null.
  */
 export function formatAudioChannels(channels: Nullable<number>): string {
   switch (channels) {

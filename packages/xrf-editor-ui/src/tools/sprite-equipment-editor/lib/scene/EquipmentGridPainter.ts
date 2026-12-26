@@ -15,39 +15,43 @@ import { IEquipmentDraftSlot } from "@/tools/sprite-equipment-editor/lib/draft";
 import { IEquipmentGridPalette, toClaimShades, toDraftFill } from "./equipment-grid-palette";
 import { fillRect, strokeRect, toHairline } from "./EquipmentGridPainter.utils";
 
-/** Below this many viewport pixels a cell is narrower than the lines around it, so the lattice stops being drawn. */
+/**
+ * Smallest cell the lattice is drawn for, in viewport pixels; below it the lines would cover the cells.
+ */
 const MINIMUM_LEGIBLE_CELL: number = 4;
 
-/** Everything one frame of the overlay is drawn from. */
+/**
+ * Input of one frame of the grid overlay.
+ */
 export interface IEquipmentGridFrame {
-  /** The lattice and its sprites. */
+  /** Lattice of the sheet and its sprites. */
   layout: IEquipmentLayout;
-  /** The slots of the new sheet on screen, shaded in place of the claims; none while it is the open sheet's. */
+  /** Slots of the new sheet, shaded instead of the claimed ones; null while the open sheet is shown. */
   slots: Nullable<ReadonlyArray<IEquipmentDraftSlot>>;
-  /** Where the sheet sits in the viewport. */
+  /** Position and scale of the sheet in the viewport. */
   transform: IPanZoomTransform;
-  /** Viewport size in css pixels. */
+  /** Viewport size in CSS pixels. */
   viewport: IPanZoomSize;
   palette: IEquipmentGridPalette;
-  /** Whether the lattice lines are drawn at all. Selection is shown either way. */
+  /** Whether the lattice lines are drawn; the selection is drawn either way. */
   isGridVisible: boolean;
-  /** Whether the slots are shaded. The region past the picture is marked either way. */
+  /** Whether slots are shaded; the area outside the sheet is marked either way. */
   isOccupancyVisible: boolean;
   hoveredCell: Nullable<TEquipmentCell>;
   selectedCell: Nullable<TEquipmentCell>;
-  /** The slot of the new sheet the selected cell is in, marked whole in place of the cell. */
+  /** Slot of the new sheet at the selected cell, outlined instead of the cell. */
   selectedSlot: Nullable<IEquipmentDraftSlot>;
-  /** Where the slot being dragged would go, or null while none is. */
+  /** Target cells of the dragged slot, or null while nothing is dragged. */
   draggedCells: Nullable<Rect<number>>;
-  /** Whether it cannot go there. */
+  /** Whether the dragged slot cannot be placed at the target. */
   isDragRefused: boolean;
 }
 
 /**
  * Draws one frame of the grid overlay, back to front.
  *
- * @param context - Prepared context, already cleared and scaled to css pixels.
- * @param frame - What to draw.
+ * @param context - Cleared context, scaled to CSS pixels.
+ * @param frame - Frame to draw.
  */
 export function paintEquipmentGrid(context: CanvasRenderingContext2D, frame: IEquipmentGridFrame): void {
   paintOutsideSheet(context, frame);
@@ -59,10 +63,10 @@ export function paintEquipmentGrid(context: CanvasRenderingContext2D, frame: IEq
 }
 
 /**
- * Shades the part of the lattice the picture cannot cover.
+ * Shades the part of the lattice outside the sheet.
  *
  * @param context - Context to draw into.
- * @param frame - What to draw.
+ * @param frame - Frame to draw.
  */
 function paintOutsideSheet(context: CanvasRenderingContext2D, frame: IEquipmentGridFrame): void {
   for (const rect of toOutsideSheetRects(frame.layout.grid)) {
@@ -71,16 +75,13 @@ function paintOutsideSheet(context: CanvasRenderingContext2D, frame: IEquipmentG
 }
 
 /**
- * Shades what the configuration claims, or what became of each slot of a new sheet, then outlines whatever claims more
- * than the picture holds.
+ * Shades the claimed slots, or the new sheet's slots by status, then outlines the sprites that reach outside the sheet.
  *
- * A declared slot is shaded more strongly than a probable one, so an inference never reads as something authored.
- *
- * Per rectangle rather than per cell: walking the lattice is thirteen thousand lookups a frame on the extended tree's
- * sheet to shade two thousand rectangles. A slot several sections share is shaded once and outlined (`toClaimShades`).
+ * Rectangles are drawn instead of cells: the extended tree's sheet has about two thousand rectangles and thirteen
+ * thousand cells.
  *
  * @param context - Context to draw into.
- * @param frame - What to draw.
+ * @param frame - Frame to draw.
  */
 function paintOccupancy(context: CanvasRenderingContext2D, frame: IEquipmentGridFrame): void {
   const { layout, palette } = frame;
@@ -115,14 +116,12 @@ function paintOccupancy(context: CanvasRenderingContext2D, frame: IEquipmentGrid
 }
 
 /**
- * Draws the lattice lines, clipped to what the viewport can see.
+ * Draws the lattice lines within the viewport.
  *
- * By line index rather than by walking cells, and only the indices on screen are visited: at a fitted extended tree
- * sheet that is a few hundred lines instead of thirteen thousand cells. One path for all of them, because a stroke per
- * line is a state change per line.
+ * All lines share one path, because a stroke per line is slower.
  *
  * @param context - Context to draw into.
- * @param frame - What to draw.
+ * @param frame - Frame to draw.
  */
 function paintLattice(context: CanvasRenderingContext2D, frame: IEquipmentGridFrame): void {
   const { isGridVisible, palette, transform, viewport } = frame;
@@ -165,10 +164,10 @@ function paintLattice(context: CanvasRenderingContext2D, frame: IEquipmentGridFr
 }
 
 /**
- * Marks the cell under the pointer.
+ * Shades the cell under the pointer.
  *
  * @param context - Context to draw into.
- * @param frame - What to draw.
+ * @param frame - Frame to draw.
  */
 function paintHoveredCell(context: CanvasRenderingContext2D, frame: IEquipmentGridFrame): void {
   if (frame.hoveredCell) {
@@ -177,10 +176,10 @@ function paintHoveredCell(context: CanvasRenderingContext2D, frame: IEquipmentGr
 }
 
 /**
- * Marks the cell whose sprites are being shown, or the slot being looked at, whose picture stays clear.
+ * Marks the selected cell, or outlines the selected slot of the new sheet without shading its picture.
  *
  * @param context - Context to draw into.
- * @param frame - What to draw.
+ * @param frame - Frame to draw.
  */
 function paintSelectedCell(context: CanvasRenderingContext2D, frame: IEquipmentGridFrame): void {
   if (frame.selectedSlot) {
@@ -200,10 +199,10 @@ function paintSelectedCell(context: CanvasRenderingContext2D, frame: IEquipmentG
 }
 
 /**
- * Outlines where the slot being dragged would go, in the selection's colour where it can and the error's where not.
+ * Outlines the target of the dragged slot, in the error colour when it cannot be placed there.
  *
  * @param context - Context to draw into.
- * @param frame - What to draw.
+ * @param frame - Frame to draw.
  */
 function paintDraggedSlot(context: CanvasRenderingContext2D, frame: IEquipmentGridFrame): void {
   if (frame.draggedCells) {
@@ -217,18 +216,22 @@ function paintDraggedSlot(context: CanvasRenderingContext2D, frame: IEquipmentGr
 }
 
 /**
+ * Converts a cell to viewport pixels.
+ *
  * @param frame - Frame being drawn.
  * @param cell - Cell as `[row, column]`.
- * @returns Where that cell lands in the viewport.
+ * @returns Its rectangle in the viewport.
  */
 function toCellViewportRect(frame: IEquipmentGridFrame, cell: TEquipmentCell): IPanZoomRect {
   return toViewportRect(frame.transform, toCellRect(frame.layout.grid, cell));
 }
 
 /**
+ * Converts a rectangle of cells to viewport pixels.
+ *
  * @param frame - Frame being drawn.
  * @param cells - Rectangle in cells.
- * @returns Where that rectangle lands in the viewport.
+ * @returns Its rectangle in the viewport.
  */
 function toCellsViewportRect(frame: IEquipmentGridFrame, cells: Rect<number>): IPanZoomRect {
   return toViewportRect(frame.transform, toSheetRect(frame.layout.grid.size, cells));

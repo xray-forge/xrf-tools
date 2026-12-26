@@ -9,7 +9,7 @@ export interface IArchiveResolutionUnreadRowProps extends BaseComponentProps {
 }
 
 /**
- * One source the open subject declared and could not open.
+ * Row of a declared source that could not be opened, with the reason.
  */
 export function ArchiveResolutionUnreadRow({
   "data-testid": dataTestId = "archive-resolution-unread-row",

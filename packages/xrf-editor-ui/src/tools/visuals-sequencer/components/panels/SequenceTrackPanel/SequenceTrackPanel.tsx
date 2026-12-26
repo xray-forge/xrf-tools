@@ -10,7 +10,7 @@ import { ISequenceClip, VisualSequenceService } from "@/tools/visuals-sequencer/
 import { SequenceClipRow } from "./SequenceClipRow";
 
 /**
- * The ordered track: every clip in the order it plays, and what the whole of it adds up to.
+ * Panel of the track: its clips in playback order, then its totals.
  */
 export function SequenceTrackPanel({
   "data-testid": dataTestId = "sequence-track-panel",

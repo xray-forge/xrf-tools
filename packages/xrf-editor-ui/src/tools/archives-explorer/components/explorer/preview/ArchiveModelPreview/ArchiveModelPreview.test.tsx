@@ -54,7 +54,7 @@ describe("ArchiveModelPreview", () => {
     );
     const firstShown: number = shown.findIndex(Boolean);
 
-    // An empty scene between the two is the viewport blinking as the tree moves.
+    // An empty scene between the two would make the viewport blink.
     expect(firstShown).toBeGreaterThanOrEqual(0);
     expect(shown.slice(firstShown)).not.toContain(null);
     expect(new Set(shown.slice(firstShown)).size).toBe(2);

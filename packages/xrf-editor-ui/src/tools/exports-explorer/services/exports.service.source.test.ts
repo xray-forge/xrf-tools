@@ -45,7 +45,7 @@ describe("ExportsService export source", () => {
   });
 
   it("propagates a failed read to its caller", async () => {
-    // Reporting is the view's job here, so the service must not swallow this into a null result.
+    // The view reports the failure, so the service must pass it on.
     const service: ExportsService = await mockRestoredService();
 
     mockIpcCommands({
@@ -58,8 +58,7 @@ describe("ExportsService export source", () => {
   });
 
   it("holds no source state of its own", () => {
-    // The body belongs to whatever is on screen; keeping it here would make the service arbitrate
-    // between in-flight reads that the viewing effect already knows how to abandon.
+    // The view keeps the source and drops a superseded read; the service holds none.
     expect(mockInjectedService(ExportsService).service).not.toHaveProperty("source");
   });
 });

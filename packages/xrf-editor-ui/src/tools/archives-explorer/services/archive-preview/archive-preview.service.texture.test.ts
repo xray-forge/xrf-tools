@@ -90,7 +90,7 @@ describe("ArchivePreviewService texture preview", () => {
       sessionId: SESSION,
       name: TEXTURE.name,
     });
-    // The text path would have refused it anyway: this entry is compressed and .dds is not readable.
+    // A text read would refuse this entry too: it is compressed, and `.dds` is not readable.
     expect(mockInvoke).not.toHaveBeenCalledWith(EArchivesCommand.READ_FILE, expect.anything());
     expect(service.content.value?.kind === "texture" ? service.content.value.descriptor.shape?.width : null).toBe(256);
   });
@@ -100,8 +100,7 @@ describe("ArchivePreviewService texture preview", () => {
 
     await service.selectFile(TEXTURE);
 
-    // The dimensions the viewport lays out against come from the description, the pixels from the read. Addressed
-    // apart, they could belong to different subjects.
+    // The dimensions come from the description and the pixels from the read, so both must name one subject.
     const [describeArguments] = mockInvoke.mock.calls
       .filter(([command]) => command === EArchivesCommand.DESCRIBE_TEXTURE)
       .map(([, args]) => args);
@@ -166,7 +165,7 @@ describe("ArchivePreviewService texture preview", () => {
     await service.selectFile(TEXTURE);
     expect(service.content.value?.kind).toBe("texture");
 
-    // An image outliving its file would be shown beside the next selection.
+    // A kept image would show beside the next selection.
     service.selectDirectory("textures");
     expect(service.content.value).toBeNull();
   });

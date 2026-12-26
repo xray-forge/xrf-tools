@@ -25,8 +25,8 @@ interface IArchiveUnpackDialogProps extends BaseComponentProps {
 }
 
 /**
- * Asks where to write every file the open subject holds, then starts that run and closes; where files are already
- * there, asks before replacing them.
+ * Dialog that asks for a destination, starts unpacking every file of the open subject and closes. It asks again before
+ * replacing existing files.
  */
 export function ArchiveUnpackDialog({
   "data-testid": dataTestId = "archive-unpack-dialog",
@@ -51,7 +51,7 @@ export function ArchiveUnpackDialog({
     seed: () => resolveOutputPath(EToolId.ARCHIVES_EXPLORER),
   });
 
-  // Asked after this dialog closes, so the question outlives it.
+  // The question about replacing files comes after this dialog closes.
   const extract: IReplaceRetry<string> = useReplaceRetry(
     useCallback(
       ({ request: path, isForced }: IReplaceRetryStart<string>) =>
@@ -65,11 +65,11 @@ export function ArchiveUnpackDialog({
       return;
     }
 
-    // No enclosing form to tell the field it was used, so the run itself records it.
+    // No form encloses the field to record its use.
     destination.commit();
     onClose();
 
-    // How it ends is published on the extraction and told by the run's notice.
+    // The extraction and its notice report the outcome.
     await extract.run(destination.value);
   }, [destination, extract, onClose]);
 

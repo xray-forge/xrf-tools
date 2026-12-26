@@ -9,7 +9,7 @@ import { ILevelViewerScreenshot } from "@/tools/level-viewer/lib/screenshot/leve
 import { LevelViewerScreenshotService } from "@/tools/level-viewer/services/level-viewer-screenshot";
 
 /**
- * The screenshot just taken, its thumbnail opening it whole, with its file actions.
+ * Toast for a new screenshot, with file actions and a thumbnail that opens the full dialog.
  */
 export function LevelViewerScreenshotToast({
   "data-testid": dataTestId = "level-viewer-screenshot-toast",

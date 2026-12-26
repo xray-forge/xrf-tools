@@ -21,7 +21,6 @@ describe("DialogsService", () => {
 
     await service.open(createRoots(["C:\\game"]), "gamedata");
 
-    // One request object rather than loose arguments, which is how every command with more than three is shaped.
     expect(mockInvoke).toHaveBeenCalledWith(EDialogsCommand.OPEN_PROJECT, {
       request: {
         sessionId: expect.any(String),

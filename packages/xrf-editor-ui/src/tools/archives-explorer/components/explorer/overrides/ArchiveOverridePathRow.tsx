@@ -8,12 +8,12 @@ import { ARCHIVE_OVERRIDE_ROW_HEIGHT, EArchiveOverrideRow, IArchiveOverridePathR
 
 export interface IArchiveOverridePathRowProps extends BaseComponentProps {
   row: IArchiveOverridePathRow;
-  /** Opens the file this row names, which is the only reason a contested path is worth finding. */
+  /** Opens the file this row names. */
   onOpen: (name: string) => void;
 }
 
 /**
- * One contested engine path, standing over the copies that claim it.
+ * Row of one overridden engine path, above its copies.
  */
 export function ArchiveOverridePathRow({
   "data-testid": dataTestId = "archive-override-row",

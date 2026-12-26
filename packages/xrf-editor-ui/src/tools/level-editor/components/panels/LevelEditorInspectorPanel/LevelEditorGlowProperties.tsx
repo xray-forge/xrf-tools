@@ -11,7 +11,7 @@ interface ILevelEditorGlowPropertiesProps {
 }
 
 /**
- * How large a glow is and what it is drawn with.
+ * Inspector section of a glow: its radius, shader and texture.
  */
 export function LevelEditorGlowProperties({ properties }: ILevelEditorGlowPropertiesProps): ReactElement {
   return (

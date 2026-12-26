@@ -30,7 +30,7 @@ interface IEquipmentGridCanvasProps extends BaseComponentProps {
 }
 
 /**
- * The lattice, drawn over the sheet as one canvas.
+ * Canvas over the sheet with its lattice, shading and selection.
  */
 export function EquipmentGridCanvas({
   "data-testid": dataTestId = "equipment-grid-canvas",

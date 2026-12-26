@@ -11,15 +11,16 @@ import {
 } from "@/tools/level-viewer/lib/panels/level-applied-readouts";
 
 interface ILevelRendererAppliedSectionProps extends BaseComponentProps {
-  /** What the renderer draws the level with, or null until it says. */
+  /** Values the renderer draws with, or null before its first report. */
   applied: Nullable<RenderAppliedReport>;
-  /** What the level asked it to draw with, which a changed value is told against. */
+  /** Values requested for the level, compared with the applied ones. */
   requested: RenderViewOptions;
 }
 
 /**
- * What the renderer actually draws the level with, which the settings and the toolbar only ask for: read-only, each
- * line as `LEVEL_APPLIED_SECTIONS` reads it, a value the renderer changed saying what was asked.
+ * Read-only sections with the values the renderer applies, from `LEVEL_APPLIED_SECTIONS`.
+ *
+ * A value the renderer changed also shows the requested one.
  */
 export function LevelRendererAppliedSection({
   "data-testid": dataTestId = "level-renderer-applied-section",

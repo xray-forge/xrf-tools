@@ -10,17 +10,21 @@ import { THandOverPaths, useHandOverPaths } from "@/core/ui/form/use-hand-over-p
 import { getEditorHandOverPaths, IEditorHandOverPaths } from "@/tools/level-decompiler/lib/editor-hand-over-paths";
 
 interface ILevelDecompileEditorActionProps extends BaseComponentProps {
-  /** The scene the decompile wrote; none disables the step. */
+  /** Scene that the decompile wrote, or null to disable the action. */
   scene: Nullable<string>;
-  /** The objects root the decompile wrote the level's own objects into; null for `objects` beside the scene. */
+  /**
+   * Objects root that the decompile wrote the level's own objects into, or null for `objects` beside the scene's
+   * directory.
+   */
   objects: Nullable<string>;
-  /** The libraries the decompile placed objects from. */
+  /** Libraries that the decompile placed objects from. */
   libraries: ReadonlyArray<string>;
 }
 
 /**
- * Opens the level editor over a decompiled scene, with the paths {@link getEditorHandOverPaths} lays out. Its game roots
- * stay as the editor remembered them: the decompile reads none.
+ * Action that opens the level editor for a decompiled scene, with the paths of {@link getEditorHandOverPaths}.
+ *
+ * The editor keeps its remembered game roots, since a decompile reads none.
  */
 export function LevelDecompileEditorAction({
   "data-testid": dataTestId = "level-decompile-editor-action",

@@ -4,7 +4,9 @@ import { IShellPanel } from "@/core/shell/panels/shell-panel";
 
 import { SpawnRowDetailsPanel } from "./details/SpawnRowDetailsPanel";
 
-/** What the spawn editor contributes to the panel stripe. */
+/**
+ * Side panels of the spawn editor.
+ */
 export const SPAWN_EDITOR_PANELS: Array<IShellPanel> = [
   {
     id: "details",

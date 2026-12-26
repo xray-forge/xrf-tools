@@ -5,26 +5,31 @@ import { ILevelHelperOptions, isLevelHelperOn } from "@/core/level/lib/objects/l
 
 import { ILevelMapRect } from "./level-map-capture";
 
-/** What of a level map's annotations is drawn, as its dialog holds it. */
+/**
+ * Annotations drawn on a level map, as chosen in its dialog.
+ */
 export interface ILevelMapAnnotations {
-  /** The kinds of level object drawn, in the kind table's order. */
+  /** Drawn kinds of level objects, in the order of the kind table. */
   kinds: ReadonlyArray<LevelObjectKind>;
-  /** Whether every object is named, rather than the smart terrains and level changers alone. */
+  /** Whether every object is labelled, rather than only smart terrains and level changers. */
   isLabelled: boolean;
 }
 
-/** None drawn: a map opens bare where the view draws no helpers. */
+/**
+ * Annotations of a map while the view draws no helpers: none.
+ */
 export const DEFAULT_LEVEL_MAP_ANNOTATIONS: ILevelMapAnnotations = {
   kinds: [],
   isLabelled: false,
 };
 
-/** The extension a map's annotations are written beside it and exported alone with. */
+/**
+ * File extension of a map's annotations, written beside the map or exported alone.
+ */
 export const LEVEL_MAP_ANNOTATIONS_EXTENSION: string = "svg";
 
 /**
- * @param helpers - Which helpers the view draws.
- * @returns The annotations a captured map opens on: the kinds whose helpers the view draws, none while it draws none.
+ * Returns the first annotations of a captured map: the kinds whose helpers the view draws, or none while it draws none.
  */
 export function toLevelMapAnnotationsOf(helpers: ILevelHelperOptions): ILevelMapAnnotations {
   if (!helpers.isShown) {
@@ -39,16 +44,16 @@ export function toLevelMapAnnotationsOf(helpers: ILevelHelperOptions): ILevelMap
   };
 }
 
-/** Kinds a map's annotations switch together, as a family of the dialog does, and whether they are drawn from now on. */
+/**
+ * Change of several annotation kinds at once, as the switch of a kind group in the dialog makes.
+ */
 export interface ILevelMapAnnotationKindsChange {
   kinds: ReadonlyArray<LevelObjectKind>;
   isShown: boolean;
 }
 
 /**
- * @param annotations - What is drawn.
- * @param change - The kinds switched, and whether they are drawn from now on.
- * @returns The annotations with the kinds switched, in the kind table's order.
+ * Returns the annotations with kinds switched on or off, in the order of the kind table.
  */
 export function toLevelMapAnnotationsWith(
   annotations: ILevelMapAnnotations,
@@ -65,10 +70,11 @@ export function toLevelMapAnnotationsWith(
 }
 
 /**
- * @param annotations - What is drawn.
- * @param path - The map's PNG.
- * @param area - The ground the map covers.
- * @returns What the backend is asked to draw beside the map.
+ * Returns the request that draws a map's annotations beside it.
+ *
+ * @param annotations - Annotations to draw.
+ * @param path - PNG file of the map.
+ * @param area - Area that the map covers.
  */
 export function toMapAnnotationsWriteRequest(
   annotations: ILevelMapAnnotations,

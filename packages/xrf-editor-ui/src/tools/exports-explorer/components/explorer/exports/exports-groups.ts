@@ -13,10 +13,10 @@ export interface IExportGroup {
 }
 
 /**
- * Groups export declarations by the namespace before their first dot.
+ * Groups declarations by namespace, the part of the name before the first dot.
  *
- * @param declarations - Export declarations to group.
- * @returns Namespace groups sorted by label, with root declarations first.
+ * @param declarations - Declarations to group.
+ * @returns Groups sorted by label, those without a namespace first, each sorted by name.
  */
 export function groupExports(declarations: ReadonlyArray<ExternDescriptor>): Array<IExportGroup> {
   const groups: Map<string, IExportGroup> = new Map();
@@ -57,10 +57,10 @@ export function groupExports(declarations: ReadonlyArray<ExternDescriptor>): Arr
 }
 
 /**
- * Turn namespace groups into the shared explorer tree shape.
+ * Converts namespace groups to items of the explorer tree.
  *
- * @param groups - Namespace groups to render.
- * @returns Tree items in the order the groups were sorted into.
+ * @param groups - Groups to convert.
+ * @returns Tree items in the order of the groups.
  */
 export function exportGroupsToTree(groups: ReadonlyArray<IExportGroup>): Array<IPathTreeItem<ExternDescriptor>> {
   return groups.map((group: IExportGroup) => {

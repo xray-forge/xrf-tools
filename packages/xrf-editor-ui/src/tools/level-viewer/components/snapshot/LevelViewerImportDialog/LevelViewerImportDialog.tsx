@@ -19,31 +19,35 @@ import {
   ILevelViewerSnapshotEntry,
 } from "@/tools/level-viewer/lib/snapshot/level-viewer-snapshot";
 
-/** A snapshot's values by what importing them does, and its changes by part. */
+/**
+ * Snapshot values by import status, and the changed ones by view part.
+ */
 interface ILevelViewerImportSort {
   byStatus: Record<ELevelViewerSnapshotStatus, Array<ILevelViewerSnapshotEntry>>;
   groups: Map<string, Array<ILevelViewerSnapshotEntry>>;
 }
 
 export interface ILevelViewerImportDialogProps extends BaseComponentProps {
-  /** The file's name, which the summary starts with. */
+  /** Name of the imported file. */
   fileName: string;
   snapshot: ILevelViewerSnapshot;
-  /** Every value of the file, as classified against the view. */
+  /** Every value of the file, compared with the view. */
   entries: ReadonlyArray<ILevelViewerSnapshotEntry>;
-  /** The level open, which the file's is checked against. */
+  /** Open level, compared with the file's. */
   level: Nullable<string>;
-  /** What the apply came to, shown in place of the choice once it ran; null before. */
+  /** Outcome of the import, shown instead of the choice; null before it runs. */
   result: Nullable<ILevelViewerSnapshotApplied>;
-  /** Whether the values chosen are being applied, during which they are not applied again. */
+  /** Whether the chosen values are being applied, which disables the apply button. */
   isApplying?: boolean;
   onApply: (entries: Array<ILevelViewerSnapshotEntry>) => void;
   onClose: () => void;
 }
 
 /**
- * Imports a level view's snapshot in part: what it changes of the view by part, each chosen to apply; what it does not
- * apply and why; and, on asking, what stays as it is.
+ * Dialog that imports chosen values of a level view snapshot.
+ *
+ * It lists the changes by view part, each with a checkbox, then the values that cannot be applied with the reason, then
+ * the unchanged ones on request.
  */
 export function LevelViewerImportDialog({
   "data-testid": dataTestId = "level-viewer-import-dialog",
@@ -59,7 +63,7 @@ export function LevelViewerImportDialog({
   onClose,
 }: ILevelViewerImportDialogProps): ReactElement {
   const titleId: string = useId();
-  // The values by what importing them does, and the changes by the part of the view each belongs to, in file order.
+  // Both keep the file's order.
   const { byStatus, groups }: ILevelViewerImportSort = useMemo(() => {
     const sort: ILevelViewerImportSort = { byStatus: { change: [], same: [], skip: [] }, groups: new Map() };
 

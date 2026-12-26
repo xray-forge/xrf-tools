@@ -6,15 +6,14 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when a directory extraction ends.
+ * Describes how a directory extraction ended, for the notification centre.
  *
- * A stopped run is information rather than a warning. What it leaves behind is a real but partial tree of the archive's
- * own files, and nothing removes them — the same shape a stopped unpack has, because it is the same writing.
+ * A cancelled run is informational: it leaves a valid but partial tree, as a cancelled unpack does.
  *
- * @param prefix - Archive-relative directory the run was pointed at; empty selects the archive root.
- * @param destination - Directory the entries were written into.
- * @param outcome - How the run ended.
- * @returns What to record about it.
+ * @param prefix - Engine path of the extracted directory; empty for the archive root.
+ * @param destination - Directory the files were written to.
+ * @param outcome - Outcome of the run.
+ * @returns Notice to record.
  */
 export function describeExtractOutcome(
   prefix: string,
@@ -43,8 +42,7 @@ export function describeExtractOutcome(
   return {
     details: destination,
     severity: ENotificationSeverity.SUCCESS,
-    // Reported without a count rather than not at all: a response the parser did not fill in is no reason to turn a
-    // write that happened into silence.
+    // The files were written even when the response has no count.
     title: result ? `Extracted ${formatCount(result.extractedCount)} file(s) from ${from}` : `Extracted ${from}`,
   };
 }

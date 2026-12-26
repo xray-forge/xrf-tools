@@ -6,12 +6,12 @@ import { TextureBadgeMarks } from "@/tools/textures-explorer/components/tree/Tex
 import { ITextureNode } from "@/tools/textures-explorer/lib/texture-catalog";
 
 interface ITextureTreeLabelProps extends BaseComponentProps {
-  /** Node being labelled; only a leaf stands for a texture and carries marks. */
+  /** Labelled node; only a leaf is a texture and has badges. */
   item: ITreeNode<ITextureNode>;
 }
 
 /**
- * A row's name, with what the texture is marked beside it.
+ * Label of a tree row, with the badges of its texture.
  */
 export function TextureTreeLabel({ item }: ITextureTreeLabelProps): ReactElement {
   if (!item.payload) {

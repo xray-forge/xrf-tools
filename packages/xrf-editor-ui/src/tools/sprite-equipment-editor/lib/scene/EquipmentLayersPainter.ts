@@ -2,27 +2,29 @@ import { IPanZoomRect, IPanZoomSize, IPanZoomTransform, toViewportRect } from "@
 
 import { IEquipmentSheetPicture, toSheetRect } from "@/core/sprite-equipment/lib";
 
-/** Everything one frame of a sheet's layers is drawn from. */
+/**
+ * Input of one frame of a sheet's layers.
+ */
 export interface IEquipmentLayersFrame {
   picture: IEquipmentSheetPicture;
-  /** Pixels of the content a cell spans, which is laid out apart from how fine the picture is. */
+  /** Cell side in pixels of the content, which does not depend on the picture's resolution. */
   cellSize: number;
-  /** Where the content sits in the viewport. */
+  /** Position and scale of the content in the viewport. */
   transform: IPanZoomTransform;
-  /** Viewport size in css pixels. */
+  /** Viewport size in CSS pixels. */
   viewport: IPanZoomSize;
 }
 
 /**
- * Draws the layers of a sheet on screen, the lowest first, each in place of what is under it.
+ * Draws the layers of a sheet's picture, the lowest first, each replacing what is under it.
  *
- * @param context - Prepared context, already cleared and scaled to css pixels.
- * @param frame - What to draw.
+ * @param context - Cleared context, scaled to CSS pixels.
+ * @param frame - Frame to draw.
  */
 export function paintEquipmentLayers(context: CanvasRenderingContext2D, frame: IEquipmentLayersFrame): void {
   const { cellSize, picture, transform, viewport } = frame;
 
-  // The image's own pixels once they are larger than the screen's, as those are what is being looked at then.
+  // Magnified pixels are drawn sharp, so they can be inspected.
   context.imageSmoothingEnabled = transform.scale * cellSize <= picture.cellSize;
   context.imageSmoothingQuality = "high";
 

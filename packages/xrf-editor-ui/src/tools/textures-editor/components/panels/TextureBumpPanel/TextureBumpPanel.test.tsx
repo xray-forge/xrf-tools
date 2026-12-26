@@ -42,7 +42,7 @@ async function renderPanel(): Promise<RenderResult> {
     [EAssetsBulkRoute.READ_TEXTURE]: new ArrayBuffer(0),
   });
 
-  // From the tool's own bindings, as the panel resolves its services through what the tool provides.
+  // The panel resolves its services through the tool's own bindings.
   const runtime = await TEXTURES_EDITOR_TOOL.load?.();
   const container: Container = mockContainer([...((runtime?.container?.bindings ?? []) as Array<Binding>)]);
 
@@ -74,7 +74,7 @@ describe("TextureBumpPanel", () => {
 
     await waitFor(() => expect(getByRole("button", { name: "Generate pair" })).toBeEnabled());
 
-    // Typing alone records nothing: every keystroke would otherwise be remembered as a path.
+    // Typing must not store every keystroke as a recent path.
     expect(within(heightRow).queryByRole("button", { name: "Recent paths" })).toBeNull();
 
     await userEvent.click(getByRole("button", { name: "Generate pair" }));
@@ -87,7 +87,7 @@ describe("TextureBumpPanel", () => {
 
     await waitFor(() => expect(getByRole("button", { name: "BC7" })).toBeInTheDocument());
 
-    // The SDK's own format is chosen first and every renderer that was read loads it, so nothing is said.
+    // The SDK's own format is chosen first, and every known renderer loads it.
     expect(queryByTestId("texture-bump-format-warning")).toBeNull();
 
     await userEvent.click(getByRole("button", { name: "BC7" }));

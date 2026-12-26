@@ -113,7 +113,7 @@ describe("LevelViewerRecordingService", () => {
     expect(service.isRecording).toBe(false);
     expect(asked).toEqual(["stop"]);
     expect(service.outcome).toEqual(OUTCOME);
-    // The toast alone reports a recording that dropped nothing.
+    // A recording without drops is reported by its toast only.
     expect(raised).toEqual([]);
   });
 

@@ -1,6 +1,8 @@
 import { ELevelSpawnRelease, LevelSpawnRelease } from "@xrf/ipc/types/xrf-level-source";
 
-/** Why a new game releases an object, as the panel says it: the config and section naming it, and what it then does. */
+/**
+ * Reasons why a new game releases an object: the config and section that name it, and the result.
+ */
 const RELEASE_REASONS: Readonly<Record<LevelSpawnRelease, string>> = {
   [ELevelSpawnRelease.REMOVE_OBJECTS]: "Removed by new_game_setup.ltx [remove_objects]",
   [ELevelSpawnRelease.REPLACE_ITEMS]:
@@ -8,8 +10,7 @@ const RELEASE_REASONS: Readonly<Record<LevelSpawnRelease, string>> = {
 };
 
 /**
- * @param release - Why a new game releases an object.
- * @returns The reason as the panel states it.
+ * Describes why a new game releases an object.
  */
 export function describeLevelSpawnRelease(release: LevelSpawnRelease): string {
   return RELEASE_REASONS[release];

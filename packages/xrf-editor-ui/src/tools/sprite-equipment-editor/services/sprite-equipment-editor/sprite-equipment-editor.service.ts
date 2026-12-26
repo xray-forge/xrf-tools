@@ -28,12 +28,14 @@ import { SpriteEquipmentPackerService } from "@/core/sprite-equipment/services/s
 import { noop } from "@/lib/callbacks/noop";
 import { RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND } from "@/tools/sprite-equipment-editor/commands";
 
-/** The smallest and largest cells the lattice is drawn with, in sheet pixels. */
+/**
+ * Limits of the lattice's cell side, in sheet pixels.
+ */
 const LEAST_GRID_SIZE: number = 10;
 const MOST_GRID_SIZE: number = 512;
 
 /**
- * The sheet on screen: what the backend answered, and the image decoded from it.
+ * Sheet on screen: its session, metadata and decoded image.
  */
 export interface IOpenEquipmentSprite {
   sessionId: string;
@@ -41,20 +43,24 @@ export interface IOpenEquipmentSprite {
   image: HTMLImageElement;
 }
 
-/** The two filesystem paths a repack needs, which only an open over loose files can supply. */
+/**
+ * Files a repack uses, known only for a sheet opened from loose files.
+ */
 export interface IEquipmentRepackTargets {
-  /** The sheet to overwrite. */
+  /** Sheet to overwrite. */
   sheet: string;
-  /** The configuration declaring what goes on it. */
+  /** Config that declares the icons. */
   config: string;
 }
 
-/** The open sprite, its image lifetime, and editor actions. */
+/**
+ * Service that holds the open sheet and its picture, the view options of its lattice, and repacks it.
+ */
 @Injectable()
 export class SpriteEquipmentEditorService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The sheet the backend holds open, and what it says of it. */
+  /** Session of the open sheet, with its metadata. */
   public readonly sprite: SessionRootResource<EquipmentSpriteMetadata> = new SessionRootResource(this.log, {
     subject: "equipment sprite",
     close: spriteEquipmentCommands.closeSprite,
@@ -62,36 +68,36 @@ export class SpriteEquipmentEditorService {
     adopted: (snapshot: SessionSnapshot<EquipmentSpriteMetadata>) => this.decode(snapshot),
   });
 
-  /** The sheet's picture, decoded for each sheet adopted; the last one stays on screen while the next decodes. */
+  /** Decoded picture of the sheet; the previous one stays while the next is decoded. */
   public readonly picture: CommandOperation<IOpenEquipmentSprite> = new CommandOperation(this.log);
 
-  /** The last repack, which a person is told about and whose failure the editor keeps showing. */
+  /** Last repack, whose failure the editor shows until it is dismissed. */
   public readonly repack: CommandOperation<Nullable<EquipmentSpritePackResult>> = new CommandOperation(this.log);
 
   @Observable()
   public isGridVisible: boolean = true;
 
   /**
-   * Whether the slots the configuration claims are shaded over the picture.
+   * Whether the claimed slots are shaded over the picture.
    */
   @Observable()
   public isOccupancyVisible: boolean = true;
 
   /**
-   * Directory the sprite can be rebuilt from, or null when there is nothing to rebuild from.
+   * Directory of unpacked icons beside the sheet, or null when there is none.
    */
   @Observable()
   public repackSourcePath: Nullable<string> = null;
 
-  /** Timestamp of the last successful repack, so the status bar can confirm the write happened. */
+  /** Time of the last completed repack, in milliseconds since the epoch, or null. */
   @Observable()
   public repackedAt: Nullable<number> = null;
 
-  /** The cell size a person chose in place of the sheet's own, or none. */
+  /** Lattice cell size the user chose, or null for the sheet's own. */
   @Observable()
   private chosenGridSize: Nullable<number> = null;
 
-  /** The failure a person dismissed, shown no longer while it is still the latest. */
+  /** Failure the user dismissed, which is no longer shown. */
   @Observable()
   private dismissed: Nullable<Error> = null;
 
@@ -100,21 +106,27 @@ export class SpriteEquipmentEditorService {
     private readonly packerService: SpriteEquipmentPackerService = inject(SpriteEquipmentPackerService)
   ) {}
 
-  /** Pixels a cell of the open sheet spans, as its configuration declares it. */
+  /**
+   * Cell side of the open sheet in pixels, as its config declares it.
+   */
   @Computed()
   public get cellSize(): number {
     return this.sprite.value?.cellSize ?? VANILLA_ICON_CELL_SIZE;
   }
 
-  /** Side of the lattice's cells in sheet pixels: the sheet's own unless another was chosen. */
+  /**
+   * Cell side of the lattice in sheet pixels, the sheet's own by default.
+   */
   @Computed()
   public get gridSize(): number {
     return this.chosenGridSize ?? this.cellSize;
   }
 
   /**
-   * The sheet as the editor shows it: its picture while one is held, loading while the sheet, its picture or a repack
-   * is, and the latest failure of the three a person has not dismissed.
+   * Sheet as the editor shows it.
+   *
+   * It is loading while the sheet is read or decoded or a repack runs, and failed by the first failure of these that is
+   * not dismissed. The last picture is kept in both states.
    */
   @Computed()
   public get spriteImage(): AsyncState<IOpenEquipmentSprite> {
@@ -135,7 +147,7 @@ export class SpriteEquipmentEditorService {
   }
 
   /**
-   * The paths a repack would write from and to, or null when this open cannot be repacked.
+   * Files a repack would use, or null when the sheet was not opened from loose files.
    */
   @Computed()
   public get repackTargets(): Nullable<IEquipmentRepackTargets> {
@@ -157,7 +169,7 @@ export class SpriteEquipmentEditorService {
   }
 
   /**
-   * Release the sprite's image when the editor is navigated away from; the tool's scope closes the sprite.
+   * Releases the image when the tool is left; the tool's scope closes the sheet.
    */
   @OnDeactivation()
   public onDeactivation(): void {
@@ -175,7 +187,7 @@ export class SpriteEquipmentEditorService {
   }
 
   /**
-   * Dismisses a reported failure while keeping the displayed sprite.
+   * Dismisses the shown failure and keeps the picture.
    */
   @BoundAction()
   public clearSpriteError(): void {
@@ -187,17 +199,18 @@ export class SpriteEquipmentEditorService {
     this.chosenGridSize = Math.round(clamp(size, LEAST_GRID_SIZE, MOST_GRID_SIZE));
   }
 
-  /** Reads the sheet by its own cells again. */
+  /**
+   * Returns the lattice to the sheet's own cell size.
+   */
   @BoundAction()
   public resetGridSize(): void {
     this.chosenGridSize = null;
   }
 
   /**
-   * Reads a sprite sheet and the configuration naming its icons.
+   * Opens a sheet with the config that names its icons.
    *
-   * @param open - What to read: the trees to search, the sheet, and the configuration that annotates it. Kept by the
-   *   backend so a reload repeats the request rather than the paths it happened to resolve to.
+   * @param open - Roots to search, the sheet and its config. The backend keeps the request, and a reload repeats it.
    * @returns Whether the sheet opened.
    */
   @BoundAction()
@@ -210,9 +223,9 @@ export class SpriteEquipmentEditorService {
   }
 
   /**
-   * Reads the open sprite again, from the toolbar or from `F5`.
+   * Reads the open sheet again from disk.
    *
-   * @returns Whether the sheet was read again.
+   * @returns Whether it was read.
    */
   @KeybindCommand(RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND, {
     isEnabled: (service: SpriteEquipmentEditorService) =>
@@ -226,7 +239,7 @@ export class SpriteEquipmentEditorService {
   /**
    * Rebuilds the sheet from the icons unpacked beside it, then reads it again.
    *
-   * @throws {XrfApplicationError} When nothing is open, or the sheet cannot be repacked: refusals the action never offers.
+   * @throws {XrfApplicationError} When no sheet is open, one is loading, or it cannot be repacked.
    */
   @LeadingFlow("repack")
   public *repackAndRefresh(): TFlow {
@@ -239,8 +252,7 @@ export class SpriteEquipmentEditorService {
 
     const targets: Nullable<IEquipmentRepackTargets> = this.repackTargets;
 
-    // Two different refusals, kept apart because they have two different fixes: unpack the sheet first, or reopen it
-    // from files a repack can actually write.
+    // Separate errors, because the fixes differ: open the sheet from loose files, or unpack its icons first.
     if (!targets) {
       throw new XrfApplicationError("Invalid attempt to repack a sheet that was not opened from files on disk.");
     }
@@ -257,7 +269,7 @@ export class SpriteEquipmentEditorService {
           this.packerService.packEquipmentSprite(repackSourcePath, targets.sheet, targets.config, metadata.open.isDltx)
         ),
       failure: "Could not repack equipment sprite",
-      // A busy or cancelled repack wrote nothing, so it says nothing and the sheet is not read again.
+      // A repack that was busy or cancelled wrote nothing, so there is no notice.
       success: (result: Nullable<EquipmentSpritePackResult>) =>
         result?.outcome === EJobOutcome.COMPLETED
           ? { details: `${repackSourcePath}\n${targets.sheet}`, title: "Repacked equipment sprite" }
@@ -276,7 +288,7 @@ export class SpriteEquipmentEditorService {
   }
 
   /**
-   * Lets the sheet go, and its picture with it.
+   * Closes the sheet and releases its picture.
    */
   @BoundAction()
   public async close(): Promise<void> {
@@ -296,7 +308,9 @@ export class SpriteEquipmentEditorService {
     this.repackedAt = null;
   }
 
-  /** Reads the sheet the backend holds again, in a fresh opening the held one is replaced by. */
+  /**
+   * Reads the open sheet again into a new session, which replaces the current one.
+   */
   private reopen(): Promise<boolean> {
     const held: Nullable<SessionSnapshot<EquipmentSpriteMetadata>> = this.sprite.snapshot;
 
@@ -312,9 +326,11 @@ export class SpriteEquipmentEditorService {
   }
 
   /**
-   * Decodes an adopted sheet's picture, releasing the one it replaces once it shows and any a newer sheet abandoned.
+   * Decodes the picture of an opened sheet, then releases the previous one.
    *
-   * @param snapshot - The sheet the backend answered.
+   * A picture that is not shown, because a newer sheet replaced it, is released too.
+   *
+   * @param snapshot - Snapshot of the opened sheet.
    */
   private *decode(snapshot: SessionSnapshot<EquipmentSpriteMetadata>): TFlow {
     const held: Nullable<IOpenEquipmentSprite> = this.picture.value;
@@ -344,20 +360,19 @@ export class SpriteEquipmentEditorService {
   }
 
   /**
-   * Work out whether this sprite has an unpacked icons directory beside it.
+   * Looks for a directory of unpacked icons beside the sheet, named after it.
    *
-   * @param spritePath - Path of the open equipment sprite.
+   * @param spritePath - Path of the sheet, or null for an archived one, which cannot be repacked.
    */
   private *resolveRepackSource(spritePath: Nullable<string>): TFlow {
     if (!spritePath) {
-      // An archived sheet has no directory to look beside, which is not a failure - it is a sheet nothing can repack.
       this.repackSourcePath = null;
 
       return;
     }
 
     try {
-      // The directory does not depend on the extension, so both go out together rather than one after the other.
+      // Requested together, because neither depends on the other.
       const [directory, extension] = yield* all([path.dirname(spritePath), path.extname(spritePath)] as const);
       const name: string = yield* call(path.basename(spritePath, extension));
       const sourcePath: string = yield* call(path.join(directory, name));

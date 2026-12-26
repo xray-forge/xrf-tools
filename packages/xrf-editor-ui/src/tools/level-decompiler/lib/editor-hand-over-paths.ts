@@ -1,23 +1,25 @@
 import { getPathDirectory, getPathSeparator } from "@xrf/path";
 import { Nullable } from "@xrf/types";
 
-/** The level editor's open form paths for a scene a decompile wrote. */
+/**
+ * Level editor form paths for a scene that a decompile wrote.
+ */
 export interface IEditorHandOverPaths {
-  /** The scene's `.level`. */
+  /** `.level` file of the scene. */
   scene: string;
-  /** The roots its objects are looked for in, in order; empty for `objects` beside the scene's directory. */
+  /** Roots of the scene's objects, in search order; empty for `objects` beside the scene's directory. */
   objects: Array<string>;
 }
 
 /**
- * The paths the editor opens a decompiled scene with: the scene, and the roots its objects lie in. The decompile's own
- * objects come first, from the objects root it was given or `objects` beside the scene's directory where it wrote them,
- * then the libraries it placed objects from by reference. Without a library or an objects root the list stays empty,
- * which the editor reads as `objects` beside the scene, as the decompile wrote them.
+ * Returns the paths that open a decompiled scene in the level editor.
  *
- * @param scene - The `.level` the decompile wrote.
- * @param objects - The objects root it wrote the level's own objects into; null for `objects` beside the scene.
- * @param libraries - The libraries it placed objects from, empty and padded entries left out.
+ * The root of the decompile's own objects comes first, then the libraries. Without a library or an objects root the
+ * list is empty, which the editor reads as `objects` beside the scene's directory, where the decompile wrote them.
+ *
+ * @param scene - `.level` file that the decompile wrote.
+ * @param objects - Objects root of the level's own objects, or null for `objects` beside the scene's directory.
+ * @param libraries - Libraries that the decompile placed objects from. They are trimmed, and blank ones are dropped.
  */
 export function getEditorHandOverPaths(
   scene: string,

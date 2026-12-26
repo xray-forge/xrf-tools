@@ -62,20 +62,20 @@ import {
 } from "@/tools/level-viewer/lib/snapshot/level-viewer-snapshot-files";
 
 /**
- * Level view snapshots: what the viewer draws, from where and under what weather, behind File › Export view (into the
- * tool's views directory by default) and Import view, and the camera's coordinates on the clipboard and back.
+ * Service that exports and imports level view snapshots, and copies the camera's coordinates.
  *
- * A snapshot is taken whole and applied in part, a value at a time, into the view's own settings alone.
+ * A snapshot holds the camera, the weather and what the viewer draws. File › Export view writes it whole, by default to
+ * the tool's views directory. An import applies chosen values only, to the view's own settings.
  */
 @Injectable()
 export class LevelViewerSnapshotService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The file read for import while its dialog is open. */
+  /** File read for import while its dialog is open. */
   @RefObservable()
   public importing: Nullable<ILevelViewerImport> = null;
 
-  /** What the import applied of the file read, once it has; idle until applied, and again once the dialog closes. */
+  /** Result of the import, idle before it is applied and after the dialog closes. */
   public readonly applied: CommandOperation<ILevelViewerSnapshotApplied> = new CommandOperation(this.log);
 
   /** Reports the exports and the reads for import. */
@@ -93,21 +93,23 @@ export class LevelViewerSnapshotService {
     private readonly renderSettingsService: RenderSettingsService = inject(RenderSettingsService)
   ) {}
 
-  /** The open level as a snapshot names it, engine paths with forward slashes; null with none open. */
+  /**
+   * Name of the open level in snapshots, an engine path with forward slashes, or null for none.
+   */
   @Computed()
   public get level(): Nullable<string> {
     return toLevelViewerLevelName(this.loadService.level.value?.selected.value.source);
   }
 
   /**
-   * @returns The view as it stands, with the build that draws it.
+   * Returns a snapshot of the current view with the build that draws it.
    */
   public async exportSnapshot(): Promise<ILevelViewerSnapshot> {
     return this.describe(await this.readBuild());
   }
 
   /**
-   * @returns The build that draws the view, or null where it cannot be read.
+   * Reads the build that draws the view, or null when it cannot be read.
    */
   public readBuild(): Promise<Nullable<BuildInfo>> {
     return systemCommands.getBuildInfo().catch((error: unknown) => {
@@ -117,13 +119,17 @@ export class LevelViewerSnapshotService {
     });
   }
 
-  /** Whether the viewport has said where its camera stands, so there is a place to copy. */
+  /**
+   * Whether the viewport has reported the camera's place, so it can be copied.
+   */
   @Computed()
   public get isCameraPlaced(): boolean {
     return this.cameraService.reading !== null;
   }
 
-  /** Opens the field to go to coordinates in, which the copied coordinates paste into. */
+  /**
+   * Opens the Go to coordinates field, which accepts copied coordinates.
+   */
   @KeybindCommand(GO_TO_LEVEL_COORDINATES_KEYBIND_COMMAND, {
     isEnabled: (service: LevelViewerSnapshotService) => service.isCameraPlaced,
   })
@@ -131,7 +137,9 @@ export class LevelViewerSnapshotService {
     this.viewportService.openGoTo();
   }
 
-  /** Copies the camera's position as its readout states it, which Go to coordinates reads back. */
+  /**
+   * Copies the camera's position in its readout's format, which Go to coordinates reads.
+   */
   @KeybindCommand(COPY_LEVEL_COORDINATES_KEYBIND_COMMAND, {
     isEnabled: (service: LevelViewerSnapshotService) => service.isCameraPlaced,
   })
@@ -154,7 +162,9 @@ export class LevelViewerSnapshotService {
     });
   }
 
-  /** Writes the view as it stands where a save dialog answers, in the directory of views by default. */
+  /**
+   * Writes the current view to a file chosen in a save dialog, by default in the views directory.
+   */
   @LeadingFlow()
   public *exportView(): TFlow {
     yield* this.reporter.run({
@@ -165,7 +175,9 @@ export class LevelViewerSnapshotService {
     });
   }
 
-  /** Reads the view an open dialog answers, from the directory of views by default, and compares it for import. */
+  /**
+   * Reads a view from a file chosen in an open dialog, by default in the views directory, and compares it for import.
+   */
   @LeadingFlow()
   public *beginImport(): TFlow {
     const { result } = yield* this.reporter.run({
@@ -181,10 +193,11 @@ export class LevelViewerSnapshotService {
   }
 
   /**
-   * Applies the entries chosen of the file read for import, once: a call while they are being applied joins it. One
-   * that fails closes the dialog, its notice saying why.
+   * Applies the chosen entries of the file read for import.
    *
-   * @param entries - The values chosen.
+   * A call while they are being applied joins it. A failure closes the dialog and shows a notice with the reason.
+   *
+   * @param entries - Chosen values.
    */
   @LeadingFlow()
   public *applyImport(entries: ReadonlyArray<ILevelViewerSnapshotEntry>): TFlow {
@@ -213,10 +226,13 @@ export class LevelViewerSnapshotService {
   }
 
   /**
-   * @param build - The build that draws the view, or null where it is not known.
-   * @returns The view as it stands: the camera's place where the viewport has reported it, the weather's cycle where
-   *   the weather lights the level, the look's own values where they are edited by hand, the helpers, and every setting
-   *   as the view draws it with every toolbar toggle on, the toggles beside them.
+   * Returns a snapshot of the current view.
+   *
+   * It has the camera's place once the viewport reports it, the weather's cycle when the weather lights the level, and
+   * the values of the console profile when they are custom. The settings are those of the view with every toolbar
+   * toggle on, and the toggles are stored beside them.
+   *
+   * @param build - Build that draws the view, or null when it is not known.
    */
   public describe(build: Nullable<BuildInfo>): ILevelViewerSnapshot {
     const camera: Nullable<ILevelCamera> = this.cameraService.reading;
@@ -257,8 +273,7 @@ export class LevelViewerSnapshotService {
   }
 
   /**
-   * @param file - A snapshot to import.
-   * @returns Every value of it, compared with the view.
+   * Compares every value of a snapshot with the current view.
    */
   public compare(file: ILevelViewerSnapshot): Array<ILevelViewerSnapshotEntry> {
     return compareLevelViewerSnapshot(file, this.describe(null), {
@@ -268,10 +283,10 @@ export class LevelViewerSnapshotService {
   }
 
   /**
-   * Applies every change a snapshot makes to the view: what the driver imports.
+   * Applies every change of a snapshot to the view, for the driver's import.
    *
-   * @param file - A snapshot to import.
-   * @returns What was applied and what was not, with every value as compared.
+   * @param file - Snapshot to import.
+   * @returns Applied and failed values, with every compared entry.
    */
   public async importSnapshot(
     file: ILevelViewerSnapshot
@@ -282,11 +297,12 @@ export class LevelViewerSnapshotService {
   }
 
   /**
-   * Applies the changes chosen of a snapshot to the view: its settings and output, toolbar, helpers and look, then its
-   * weather and camera.
+   * Applies chosen changes of a snapshot to the view.
    *
-   * @param entries - The values chosen; those not changing the view are passed over.
-   * @returns What was applied, and what could not be with why.
+   * Settings, output, toolbar options, helpers and console profile come first, then the weather and the camera.
+   *
+   * @param entries - Chosen values; those that change nothing are skipped.
+   * @returns Applied values, and the failed ones with their reasons.
    */
   public async apply(entries: ReadonlyArray<ILevelViewerSnapshotEntry>): Promise<ILevelViewerSnapshotApplied> {
     const chosen: Array<ILevelViewerSnapshotEntry> = entries.filter(
@@ -320,7 +336,7 @@ export class LevelViewerSnapshotService {
     }
 
     if (helpers) {
-      // The values and kinds chosen over the helpers drawn now.
+      // Chosen values and kinds are merged over the current helpers.
       const current: ILevelHelperOptions = this.viewService.helpers;
 
       this.viewService.setHelpers(
@@ -337,7 +353,7 @@ export class LevelViewerSnapshotService {
     }
 
     if (look?.custom) {
-      // The values chosen over the look drawn now, which edits it by hand.
+      // Chosen values are merged over the custom console profile, or over the current one when none is custom.
       const custom: ILevelConsoleProfileChoice["custom"] = toLevelConsoleProfileChoice(
         {
           custom: unflattenDottedRecord({
@@ -373,9 +389,9 @@ export class LevelViewerSnapshotService {
   }
 
   /**
-   * Writes the view as it stands where a save dialog answers, in the directory of views by default.
+   * Writes the current view to a file chosen in a save dialog, by default in the views directory.
    *
-   * @returns Where it was written, or null where the dialog was dismissed.
+   * @returns Path of the written file, or null when the dialog was dismissed.
    */
   private async writeView(): Promise<Nullable<string>> {
     const snapshot: ILevelViewerSnapshot = await this.exportSnapshot();
@@ -394,9 +410,9 @@ export class LevelViewerSnapshotService {
   }
 
   /**
-   * Reads the view an open dialog answers, from the directory of views by default, compared with the view.
+   * Reads a view from a file chosen in an open dialog and compares it with the current one.
    *
-   * @returns The file for import, or null where the dialog was dismissed.
+   * @returns The file for import, or null when the dialog was dismissed.
    */
   private async readView(): Promise<Nullable<ILevelViewerImport>> {
     const path: Nullable<string> = await askToOpen({
@@ -439,7 +455,9 @@ export class LevelViewerSnapshotService {
     return failed;
   }
 
-  /** The lens, then the place over where the camera stands now, which a file may give only in part. */
+  /**
+   * Applies the lens, then the place, whose missing values are taken from the camera's current one.
+   */
   private applyCamera({ fieldOfView, ...place }: TLevelViewerSnapshotPart): ILevelViewerSnapshotApplied["failed"] {
     if (typeof fieldOfView === "number") {
       this.viewService.setCameraOptions({ ...this.viewService.cameraOptions, fieldOfView });

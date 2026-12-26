@@ -16,7 +16,7 @@ const SKIES: ReadonlyArray<LevelWeatherTexture> = [
 ];
 
 describe("LevelWeatherTextureField", () => {
-  // The value is a reference and the options textures: unmatched, the list marked none and opened at its top.
+  // The value is a reference and the options are textures; without a match the list opens at its top.
   it("marks the texture drawn now among those listed", async () => {
     const { getByRole, findAllByRole } = renderWithProviders(
       <LevelWeatherTextureField

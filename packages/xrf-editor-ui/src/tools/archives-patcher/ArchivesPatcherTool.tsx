@@ -38,7 +38,9 @@ import { ArchivesPatchResult } from "./components/ArchivesPatchResult";
 import { PatcherConfirmSummary } from "./components/patching";
 import { PatcherComparisonSection, PatcherSelectionSection } from "./components/sections";
 
-/** The patcher's two runs: a comparison that writes nothing, and the patch it would publish. */
+/**
+ * Run of the patcher: a comparison that writes nothing, or a patch.
+ */
 type TPatcherRun = "compare" | "patch";
 
 const SECTIONS: ReadonlyArray<IArchiveConfigSection<EPatcherSection>> = [
@@ -54,7 +56,9 @@ const SECTIONS: ReadonlyArray<IArchiveConfigSection<EPatcherSection>> = [
   { id: EPatcherSection.OPTIONS, label: "Options", description: "How it is written", icon: <SettingsIcon /> },
 ];
 
-/** Why the runs are unavailable, said by both. */
+/**
+ * Reason shown on both run actions while they are disabled.
+ */
 const RUN_DISABLED_REASON: string = "Choose a game and an output first";
 
 export function ArchivesPatcherTool(): ReactElement {
@@ -96,7 +100,9 @@ export function ArchivesPatcherTool(): ReactElement {
     seed: () => resolveOutputPath(EToolId.ARCHIVES_PATCHER),
   });
 
-  /** Whether the patch is built from a directory of its own, which is what a non-null target means. */
+  /**
+   * Whether the patch is built from a separate directory, which a non-null target means.
+   */
   const isDeliveringOwnTree: boolean = Boolean(config && config.target !== null);
 
   const request: Nullable<ArchivesPatchRequest> = useMemo(() => {
@@ -130,7 +136,9 @@ export function ArchivesPatcherTool(): ReactElement {
     target.value,
   ]);
 
-  /** Opens the confirmation, asking what the output already holds so the summary can say so. */
+  /**
+   * Opens the confirmation and reads which volumes of this set are already in the output.
+   */
   const onConfirm = useCallback(
     (run: TPatcherRun) => {
       if (!request) {
@@ -168,7 +176,7 @@ export function ArchivesPatcherTool(): ReactElement {
     await (run === "compare" ? patcherService.compare(request) : patcherService.patch(request));
   }, [confirmation, destination, input, isDeliveringOwnTree, log, patcherService, request, target]);
 
-  // Changing what is compared invalidates whatever the previous run reported.
+  // A report does not apply once one of the paths changes.
   useEffect(() => {
     patcherService.resetResult();
   }, [destination.value, input.value, patcherService, target.value]);

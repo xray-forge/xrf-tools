@@ -20,8 +20,7 @@ import {
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 
 /**
- * A game root's kind, which decides the directory the compilers read; null where the probe fails, so the root is taken
- * as game data.
+ * Reads the kind of a game root, or null when the probe fails.
  */
 async function probeKind(root: string): Promise<Nullable<XrayRootKind>> {
   try {
@@ -34,7 +33,7 @@ async function probeKind(root: string): Promise<Nullable<XrayRootKind>> {
 }
 
 /**
- * Opens the level compiler over the open scene, with the paths {@link getLevelEditorBuildPaths} lays out.
+ * Toolbar action that opens the level compiler with the open scene's {@link getLevelEditorBuildPaths}.
  */
 export function LevelEditorBuildAction({
   "data-testid": dataTestId = "level-editor-build-action",
@@ -53,15 +52,15 @@ export function LevelEditorBuildAction({
 
     const root: Nullable<string> = getLevelEditorGameRoot(scene);
     const paths: ILevelEditorBuildPaths = getLevelEditorBuildPaths(scene, root === null ? null : await probeKind(root));
-    // Emptied where the decompile made no textures root: a missing path would block the form, and one remembered from
-    // another scene would lend it that scene's strips.
+    // Cleared when the decompile wrote no textures root: a missing path would block the form, and a remembered one
+    // could belong to another scene.
     const isCut: boolean = await isPathPresent(paths.textures);
 
     handOverPaths(EToolId.LEVEL_COMPILER, {
       [ELevelCompilerField.SOURCE]: paths.source,
       [ELevelCompilerField.DESTINATION]: paths.destination,
       [ELevelCompilerField.TEXTURES]: isCut ? paths.textures : null,
-      // Empty roots make the build read the objects beside the scene.
+      // With no roots, the build reads the objects beside the scene.
       [ELevelCompilerField.OBJECTS]: paths.objects,
       ...(paths.gamedata ? { [ELevelCompilerField.GAMEDATA]: paths.gamedata } : {}),
       ...(paths.gameMaterials ? { [ELevelCompilerField.GAME_MATERIALS]: paths.gameMaterials } : {}),

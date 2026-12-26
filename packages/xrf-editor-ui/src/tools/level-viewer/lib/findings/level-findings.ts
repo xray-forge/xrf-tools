@@ -11,27 +11,29 @@ import { listDrawableFindings } from "./level-drawable-findings";
 import { listSpawnFindings } from "./level-spawn-findings";
 import { listSurfaceFindings } from "./level-surface-findings";
 
-/** Everything a level's problems are listed from. */
+/**
+ * Sources of a level's problems.
+ */
 export interface ILevelFindingSources {
-  /** What the texture set has to say, which is a reference and a reason. */
+  /** Problems of the texture set, each a reference with a reason. */
   textures: ReadonlyArray<ILevelTextureFinding>;
-  /** The level's resolved shader table, in its own order. */
+  /** Resolved shader table of the level, in its order. */
   surfaces: ReadonlyArray<XraySurfaceDescriptor>;
-  /** What the resident packs could not read. */
+  /** Drawables that the resident packs could not read. */
   skipped: ReadonlyArray<WorldSectorSkip>;
-  /** The sectors that could not be read at all, by their index. */
+  /** Sectors that could not be read, by index. */
   sectors: ReadonlyArray<RenderLoadFailure>;
-  /** What the spawn's listing came to. */
+  /** Result of listing the spawn. */
   spawn: ILevelSpawnReport;
-  /** The visuals spawned objects name that could not be read. */
+  /** Visuals of spawned objects that could not be read. */
   models: ReadonlyArray<RenderLoadFailure>;
 }
 
 /**
- * Everything the viewer could not draw as the level asked, as rows.
+ * Lists everything that is not drawn as the level defines it.
  *
- * @param sources - What the problems are listed from.
- * @returns The rows, textures first, then surfaces, sectors and their drawables, and spawned visuals.
+ * @param sources - Sources of the problems.
+ * @returns Rows of textures, then surfaces, then sectors with their drawables, then spawned visuals.
  */
 export function listLevelFindings(sources: ILevelFindingSources): Array<IEditorFinding> {
   return [

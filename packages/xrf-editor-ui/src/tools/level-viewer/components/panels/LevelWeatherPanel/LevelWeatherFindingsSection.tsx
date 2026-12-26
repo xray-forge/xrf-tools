@@ -5,13 +5,13 @@ import { Typography } from "@xrf/ui/typography";
 import { ReactElement } from "react";
 
 interface ILevelWeatherFindingsSectionProps extends BaseComponentProps {
-  /** The cycle's config, as a logical path. */
+  /** Logical path of the cycle's config. */
   file: string;
   findings: ReadonlyArray<EnvironmentFinding>;
 }
 
 /**
- * What is wrong in the playing cycle's config, each where it is.
+ * Problems in the playing cycle's config, each with its rule, section and key.
  */
 export function LevelWeatherFindingsSection({
   "data-testid": dataTestId = "level-weather-findings-section",

@@ -12,7 +12,7 @@ import { ReactElement, useMemo } from "react";
 import { selectFailedChecks } from "@/tools/gamedata-verifier/lib/describe-gamedata-verify-outcome";
 
 /**
- * How each verdict reads in the tone system.
+ * Result tone of each verdict.
  */
 const STATUS_TONES: Record<Status, TCommandResultTone> = {
   [EStatus.PASSED]: "success",
@@ -105,7 +105,7 @@ export function GamedataVerifyResult({
             ? `Gamedata ${result.status}: ${failed.length} of ${result.checks.length} check(s)`
             : `Gamedata passed ${result.checks.length} check(s)`
       }
-      // A stopped run is never a verdict, whatever the checks that did run said.
+      // A stopped run has no verdict, even when some of its checks finished.
       tone={isCancelled ? "info" : STATUS_TONES[result.status]}
       stats={stats}
     >

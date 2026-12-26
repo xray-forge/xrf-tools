@@ -7,7 +7,6 @@ import { ARCHIVED_CAPTION } from "@xrf/ui/tree";
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { ConfigsMenu } from "@/tools/configs-explorer/components/ConfigsMenu/ConfigsMenu";
 
-/** The committed fixture's shape: an entry point and the config it includes, one directory deep. */
 const FILES: Array<LtxInventoryFile> = [
   { includedBy: [], isPhysical: true, path: "configs\\system.ltx", role: { kind: "entryPoint" }, source: "gamedata" },
   {
@@ -29,8 +28,7 @@ function getRowOf(render: RenderResult, label: string): HTMLElement {
 
 describe("ConfigsMenu", () => {
   it("selects a config on one click without reading it", () => {
-    // Selecting is inert by contract, and here that is what keeps arrow keys usable: `onSelect` fires on every move,
-    // so an opening selection would resolve a config per keystroke down a directory.
+    // Arrow keys select each row they pass, so opening on selection would resolve a config per key press.
     const onOpen = jest.fn();
     const render = renderMenu(onOpen);
 
@@ -62,8 +60,7 @@ describe("ConfigsMenu", () => {
   });
 
   it("marks a config nothing can write to in place", () => {
-    // The case that matters on a real install: 3,238 of the extended tree's 3,240 configs are read out of
-    // `db\\configs`, where they read like any other config and no editor can ever replace them.
+    // In a real installation nearly every config is read from the archives, where nothing can edit it.
     const archived: Array<LtxInventoryFile> = [
       { includedBy: [], isPhysical: false, path: "configs\\system.ltx", role: { kind: "entryPoint" }, source: "db" },
     ];
@@ -86,8 +83,7 @@ describe("ConfigsMenu", () => {
   });
 
   it("reveals whatever is on screen, whoever opened it", () => {
-    // The tree is not the only opener: a finding in the Problems panel jumps straight to a config, and the row it
-    // lands on has to be expanded to and selected rather than left behind a closed directory.
+    // A finding in the Problems panel opens a config too, and its row must be expanded to and selected.
     const render = renderMenu(jest.fn(), "configs\\items\\w_base.ltx");
 
     expect(getRowOf(render, "w_base.ltx")).toHaveAttribute("aria-selected", "true");

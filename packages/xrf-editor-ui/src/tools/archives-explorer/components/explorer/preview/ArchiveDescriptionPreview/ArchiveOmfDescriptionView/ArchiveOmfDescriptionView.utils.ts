@@ -11,17 +11,21 @@ import { assertExhaustive, Nullable } from "@xrf/types";
 
 import { MOTION_DEFAULT_SPEED } from "@/core/visuals/lib/visual-motion";
 
-/** Decimals a mark's own interval keeps, matching what `formatSeconds` gives the durations beside it. */
+/**
+ * Decimals of a mark's interval in seconds, the same as `formatSeconds` gives the durations beside it.
+ */
 const SECOND_DIGITS: number = 2;
 
-/** Decimals a playback value keeps, enough to read the number without stating a precision it does not have. */
+/**
+ * Decimals of a playback value.
+ */
 const VALUE_DIGITS: number = 2;
 
 /**
- * A playback value the engine quantized, saying what the file declared when the two are different numbers.
+ * Formats a playback value that the engine quantizes.
  *
- * @param quantized - Value as the engine reads it.
- * @returns The engine's value, with the declared one beside it where they are not the same number.
+ * @param quantized - Declared value and the one the engine reads.
+ * @returns Engine's value, followed by the declared one when it was clamped.
  */
 export function formatQuantized(quantized: ArchiveOmfQuantized): string {
   const value: string = formatNumber(quantized.value, VALUE_DIGITS);
@@ -30,20 +34,20 @@ export function formatQuantized(quantized: ArchiveOmfQuantized): string {
 }
 
 /**
- * What a motion's frames are worth, which is not yet what playing it costs - see {@link describeMotionDetail}.
+ * Describes the length of a motion's frames. See {@link describeMotionDetail} for its playing time.
  *
  * @param motion - Motion to describe.
- * @returns A phrase for the span the motion's frames cover.
+ * @returns Frame count and duration at the sampling rate.
  */
 export function describeMotionLength(motion: ArchiveOmfMotion): string {
   return `${motion.frames} frames · ${formatSeconds(motion.durationSeconds)}`;
 }
 
 /**
- * What a motion plays on, worded for the thing its index actually addresses.
+ * Describes the part or bone a motion plays on.
  *
- * @param target - Target the definition declares.
- * @returns A phrase naming it, or null for a definition that names nothing - which 70% of vanilla's cycles do.
+ * @param target - Target the motion declares.
+ * @returns Name or index of the target, or null when none is named, as for 70% of vanilla's cycles.
  */
 export function describeMotionTarget(target: ArchiveOmfTarget): Nullable<string> {
   switch (target.kind) {
@@ -59,10 +63,10 @@ export function describeMotionTarget(target: ArchiveOmfTarget): Nullable<string>
 }
 
 /**
- * One mark and the moments it covers.
+ * Describes one mark of a motion.
  *
- * @param mark - Mark the motion declares.
- * @returns The mark's name with its intervals, or with the fact that it declares none.
+ * @param mark - Mark to describe.
+ * @returns Name with its intervals in seconds, or a phrase for a mark without any.
  */
 export function describeMotionMark(mark: ArchiveOmfMark): string {
   if (!mark.intervals.length) {
@@ -80,10 +84,10 @@ export function describeMotionMark(mark: ArchiveOmfMark): string {
 }
 
 /**
- * What qualifies a motion beneath its name: where it plays, how it blends, what it carries.
+ * Describes the target, the blend, the flags and the marks of a motion.
  *
  * @param motion - Motion to describe.
- * @returns The qualifying phrases, already in reading order.
+ * @returns Phrases in reading order.
  */
 export function describeMotionDetail(motion: ArchiveOmfMotion): Array<string> {
   const detail: Array<string> = [];
@@ -93,8 +97,7 @@ export function describeMotionDetail(motion: ArchiveOmfMotion): Array<string> {
     detail.push(target);
   }
 
-  // Named only when it is not the rate the motion was sampled at, for the same reason the model viewer names it only
-  // then: a playing time shorter than the span its frames cover reads as a mistake until the speed explains it.
+  // Only a changed speed is shown. It explains a playing time that differs from the length of the frames.
   if (motion.speed.declared !== MOTION_DEFAULT_SPEED) {
     detail.push(`plays in ${formatSeconds(motion.playbackSeconds)} at speed ${formatQuantized(motion.speed)}`);
   }

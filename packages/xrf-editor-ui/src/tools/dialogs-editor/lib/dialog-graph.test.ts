@@ -64,8 +64,7 @@ describe("buildDialogGraph", () => {
   });
 
   it("draws no entry edge for a dialog that declares no phrase zero", () => {
-    // Built from script at runtime. An edge to a phrase nobody declared would place an endpoint that
-    // does not exist.
+    // A dialog built from script declares no phrases, so the root has nothing to lead to.
     const graph: IDialogGraph = buildDialogGraph(dialog([phrase({ id: "greet" })]));
 
     expect(graph.edges).toEqual([]);
@@ -73,8 +72,7 @@ describe("buildDialogGraph", () => {
   });
 
   it("numbers outgoing edges only where there is a choice to order", () => {
-    // `next` order is what the player is offered, so a branch is numbered. A single option has no
-    // sequence worth reading, and labelling it would be noise on every linear conversation.
+    // The player is offered the options in `next` order, so a branch is numbered; a single option is not.
     const graph: IDialogGraph = buildDialogGraph(
       dialog([phrase({ id: "0", next: ["a", "b"] }), phrase({ id: "a", next: ["b"] }), phrase({ id: "b" })])
     );
@@ -86,8 +84,7 @@ describe("buildDialogGraph", () => {
   });
 
   it("keeps both edges when a phrase lists the same target twice", () => {
-    // Duplicated options occupy two slots in what the player sees, so collapsing them would renumber
-    // every option after them.
+    // The player sees a repeated option twice, so both edges stay and keep the numbers right.
     const graph: IDialogGraph = buildDialogGraph(dialog([phrase({ id: "0", next: ["1", "1"] }), phrase({ id: "1" })]));
 
     const ids: Array<string> = graph.edges
@@ -99,17 +96,15 @@ describe("buildDialogGraph", () => {
   });
 
   it("drops an edge to a phrase the dialog does not declare", () => {
-    // A broken link. The canvas cannot place an endpoint that does not exist; validation reports it.
+    // The canvas cannot draw an edge to a missing phrase.
     const graph: IDialogGraph = buildDialogGraph(dialog([phrase({ id: "0", next: ["missing"] })]));
 
-    // The entry edge stands, because phrase zero is declared. Only the dangling one is dropped.
     expect(graph.edges.map((edge: TGraphEdge) => `${edge.source}->${edge.target}`)).toEqual([`${DIALOG_NODE_ID}->0`]);
     expect(graph.nodes.map((node: TGraphNode) => node.id)).toEqual([DIALOG_NODE_ID, "0"]);
   });
 
   it("does not invent an edge to an unreferenced phrase", () => {
-    // Drawing it from the dialog root would make an unreachable phrase look reachable, which is the
-    // one thing validation later has to be able to say about it.
+    // An edge from the dialog root would make the phrase look reachable.
     const graph: IDialogGraph = buildDialogGraph(dialog([phrase({ id: "0" }), phrase({ id: "orphan" })]));
 
     expect(graph.edges.map((edge: TGraphEdge) => edge.target)).toEqual(["0"]);
@@ -118,10 +113,8 @@ describe("buildDialogGraph", () => {
   });
 
   it("counts both spellings of an ending as terminal", () => {
-    // The engine closes the dialog whether a phrase says `is_final` or simply offers nothing, so both
-    // answer the graph question "where can this end?". Measured across the reference trees, ending by
-    // offering nothing is 36-40% of every phrase and `is_final` is 1-2%, so treating the common one as
-    // a defect would have painted a third of the graph.
+    // The engine closes the dialog at both. In shipped dialogs 36–40% of phrases lead nowhere and 1–2% say `is_final`,
+    // so neither is a defect.
     const graph: IDialogGraph = buildDialogGraph(
       dialog([
         phrase({ id: "0", next: ["declared", "implied"] }),
@@ -132,20 +125,17 @@ describe("buildDialogGraph", () => {
 
     expect(nodeOf(graph, "declared").data).toMatchObject({ isFinal: true, isTerminal: true });
     expect(nodeOf(graph, "implied").data).toMatchObject({ isFinal: false, isTerminal: true });
-    // A phrase that offers something is not an ending.
     expect(nodeOf(graph, "0").data).toMatchObject({ isFinal: false, isTerminal: false });
   });
 
   it("does not call a phrase with a broken link an ending", () => {
-    // It declares somewhere to go. That the target is missing is a separate finding about the link, not
-    // a statement that the conversation ends here.
+    // The phrase names a target, so it is not an ending even though the target is missing.
     const graph: IDialogGraph = buildDialogGraph(dialog([phrase({ id: "0", next: ["missing"] })]));
 
     expect(nodeOf(graph, "0").data.isTerminal).toBe(false);
   });
 
   it("never calls the dialog root terminal", () => {
-    // It is not a phrase. A conversation does not end at the thing that starts it.
     const graph: IDialogGraph = buildDialogGraph(dialog([phrase({ id: "0", isFinal: true })]));
 
     expect(nodeOf(graph, DIALOG_NODE_ID).data).toMatchObject({ isFinal: false, isTerminal: false });
@@ -167,7 +157,7 @@ describe("buildDialogGraph", () => {
     );
 
     expect(nodeOf(graph, "0").data).toMatchObject({ isUnresolved: false, label: "Hello, stalker" });
-    // The key stands in, so a writer sees which one is missing text rather than an empty box.
+    // The key shows which text is missing.
     expect(nodeOf(graph, "1").data).toMatchObject({ isUnresolved: true, label: "trader_bye" });
     expect(nodeOf(graph, "2").data).toMatchObject({ isUnresolved: true, label: "(built from script)" });
   });
@@ -189,8 +179,8 @@ describe("buildDialogGraph", () => {
       ])
     );
 
-    // `text` is the label and `next` is an edge, so badging them would repeat what is already drawn.
-    // Repeats are kept: two info gates are two conditions, and a set would silently drop one.
+    // `text` is the label and `next` an edge, so neither gets a badge. Two info gates are two conditions, so repeats
+    // stay.
     expect(nodeOf(graph, "0").data.badges).toEqual(["give_info", "has_info", "has_info"]);
   });
 
@@ -199,8 +189,7 @@ describe("buildDialogGraph", () => {
       dialog([phrase({ id: "0", next: ["1"] }), phrase({ id: "1", next: ["2"] }), phrase({ id: "2" })])
     );
 
-    // Top-down, so a later phrase sits below the one leading to it. Nothing is left at the origin,
-    // which is what an unplaced node looks like.
+    // The layout runs top-down, so a phrase is below the one leading to it.
     function y(id: string): number {
       return nodeOf(graph, id).position.y;
     }
@@ -211,7 +200,7 @@ describe("buildDialogGraph", () => {
   });
 
   it("lays the same dialog out identically every time", () => {
-    // Recomputed on open rather than persisted, so determinism is what stands in for saved positions.
+    // Positions are computed on every open and never saved, so they must not vary.
     const source: DialogDescriptor = dialog([
       phrase({ id: "0", next: ["a", "b"] }),
       phrase({ id: "a", next: ["b"] }),
@@ -225,7 +214,7 @@ describe("buildDialogGraph", () => {
   });
 
   it("terminates on a conversation that loops back on itself", () => {
-    // Dagre breaks cycles internally, so a dialog offering "ask again" ranks like any other.
+    // Dagre breaks cycles itself.
     const graph: IDialogGraph = buildDialogGraph(
       dialog([phrase({ id: "0", next: ["1"] }), phrase({ id: "1", next: ["0"] })])
     );
@@ -236,7 +225,9 @@ describe("buildDialogGraph", () => {
 });
 
 describe("buildDialogGraph at the worst case in the data", () => {
-  /** `about_quests_dialog_stalkers`: 96 phrases, a fan of options off the entry, each with a reply. */
+  /**
+   * Shape of `about_quests_dialog_stalkers`, the largest dialog: 96 phrases, a fan of options, each with a reply.
+   */
   function largest(): DialogDescriptor {
     const options: Array<string> = Array.from({ length: 47 }, (_, index: number) => `q${index}`);
 
@@ -253,12 +244,12 @@ describe("buildDialogGraph at the worst case in the data", () => {
     const graph: IDialogGraph = buildDialogGraph(largest());
 
     expect(graph.nodes).toHaveLength(96);
-    // 47 options off the entry, 47 replies, plus the dialog's own edge to phrase zero.
+    // 47 options, 47 replies, and the dialog's edge to phrase zero.
     expect(graph.edges).toHaveLength(95);
 
     const ranks: Set<number> = new Set(graph.nodes.map((node: TGraphNode) => node.position.y));
 
-    // Dialog, entry, options, replies. A single rank would mean nothing was ranked at all.
+    // Dialog, entry phrase, options and replies.
     expect(ranks.size).toBe(4);
     expect(graph.nodes.every((node: TGraphNode) => Number.isFinite(node.position.x))).toBe(true);
   });

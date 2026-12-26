@@ -6,9 +6,9 @@ import { TConfigsReveal } from "@/tools/configs-explorer/lib/reveal";
 import { ConfigsDocumentService } from "@/tools/configs-explorer/services/configs-document";
 
 /**
- * What a panel asked to be brought into view, consumed by reading it.
+ * Returns the reveal a panel requested, for one render, then clears it.
  *
- * @returns What to reveal on this render, or null when nothing was asked for.
+ * @returns Place to reveal on this render, or null when none was requested.
  */
 export function useRevealed(): Nullable<TConfigsReveal> {
   const documentService: ConfigsDocumentService = useInjection(ConfigsDocumentService);

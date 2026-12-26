@@ -34,7 +34,7 @@ describe("ArchiveSoundEnvironmentView", () => {
   });
 
   it("leaves an older preset unqualified rather than inventing a preset number for it", () => {
-    // Only version 4 and above carries one; the engine reads nothing there for a version 3 record.
+    // Only a record of version 4 or above has an EAX preset; the engine reads none for version 3.
     const { getByText } = renderView();
 
     expect(getByText("room -1000 · high -1000")).toBeTruthy();

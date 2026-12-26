@@ -49,8 +49,8 @@ export function TranslationsEditorOpenForm(): ReactElement {
     }
   }, [log, mode, translations.value, translationsService]);
 
-  // Probing only moves the control the user can still move back. It never decides the mode, because
-  // the two layouts save to different files and a wrong guess would pick what a save overwrites.
+  // Detection only preselects the layout, and the user can change it. The two layouts save to different files, so a
+  // wrong one would choose which files a save overwrites.
   useEffect(() => {
     let isCurrent: boolean = true;
 

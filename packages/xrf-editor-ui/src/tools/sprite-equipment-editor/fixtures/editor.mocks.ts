@@ -18,16 +18,18 @@ import {
   SpriteEquipmentEditorService,
 } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
-/** Cells on each side of a shown sheet. */
+/**
+ * Columns and rows of the shown sheet.
+ */
 const SHOWN_CELLS: number = 20;
 
 /**
- * Puts a sheet and its decoded picture on the editor as a restore would, the opening owned so a close releases it.
+ * Shows a sheet with its decoded picture in the editor, as if it was restored.
  *
- * @param service - Editor to show the sheet.
- * @param metadata - What the backend says of it.
- * @param sessionId - Identity of its opening.
- * @returns What is on screen.
+ * @param service - Editor to show the sheet in.
+ * @param metadata - Metadata of the sheet.
+ * @param sessionId - Session that holds the sheet, which a close releases.
+ * @returns The sheet on screen.
  */
 export function mockShownEquipmentSprite(
   service: SpriteEquipmentEditorService,
@@ -46,12 +48,12 @@ export function mockShownEquipmentSprite(
 }
 
 /**
- * Answers reading and saving how items are drawn as configs would.
+ * Creates commands that read and save how items are drawn, as configs would.
  *
- * @param saved - How the configs draw each item saved, by section; saves are kept in it.
- * @param visual - The model every item names.
- * @param follows - The sections each item is drawn as while its own says nothing, by item.
- * @returns The commands to answer.
+ * @param saved - Render settings of each saved item, by section; saves are added to it.
+ * @param visual - Model of every item.
+ * @param follows - Sections each item follows when its own section sets nothing, by item.
+ * @returns The mocked commands.
  */
 export function mockItemCommands(
   saved: Map<string, IconRenderConfig>,

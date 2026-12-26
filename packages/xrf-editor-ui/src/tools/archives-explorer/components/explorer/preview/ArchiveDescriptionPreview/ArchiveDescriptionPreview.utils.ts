@@ -8,18 +8,22 @@ import {
 } from "@xrf/ipc/types/xrf-editor-archives";
 import { assertExhaustive, Nullable } from "@xrf/types";
 
-/** Shown where a file declares no value at all, which is not the same as declaring a default one. */
+/**
+ * Text for a value the file does not declare, as opposed to one declared at its default.
+ */
 export const NOT_DECLARED: string = "Not declared";
 
-/** Shown for a piece of a level holding nothing whose extent could be taken, rather than a box of no size. */
+/**
+ * Text for a part of a level without anything to measure, instead of a zero size.
+ */
 export const NOTHING_TO_MEASURE: string = "Nothing to measure";
 
 /**
- * What became of a reference, worded in the terms of the subject that was searched.
+ * Describes the result of looking up a reference, in the terms of the open subject.
  *
- * @param reference - Resolved reference to describe.
- * @param scope - What the lookup behind it searched.
- * @returns A phrase for the reference's caption, or null when the reference resolved and needs no qualifying.
+ * @param reference - Resolved reference.
+ * @param scope - Volumes or world that the lookup searched.
+ * @returns Path the reference resolved to, or null when it has none; otherwise the reason it did not resolve.
  */
 export function describeReferenceStatus(reference: ArchiveReference, scope: ArchiveDescribeScope): Nullable<string> {
   switch (reference.status) {
@@ -37,30 +41,30 @@ export function describeReferenceStatus(reference: ArchiveReference, scope: Arch
 }
 
 /**
- * A texture param colour as the word it is stored as.
+ * Formats a texture colour as the hexadecimal word the descriptor stores.
  *
  * @param value - Colour word from the descriptor.
- * @returns The word in the spelling an author would compare against.
+ * @returns Word as eight hex digits.
  */
 export function formatColorWord(value: number): string {
   return formatHex(value, 8);
 }
 
 /**
- * A chunk id in the spelling `ETextureParams.h` gives it.
+ * Formats a chunk id as `ETextureParams.h` spells it.
  *
- * @param id - Chunk id as read.
- * @returns The id as four hex digits.
+ * @param id - Chunk id.
+ * @returns Id as four hex digits.
  */
 export function formatChunkId(id: number): string {
   return formatHex(id, 4);
 }
 
 /**
- * How much world a piece of a level covers.
+ * Formats the extents of a part of a level.
  *
- * @param bounds - Extents the piece declares, absent for a piece carrying nothing to measure.
- * @returns The three extents in engine units, which are metres, or the phrase for a piece with no extent at all.
+ * @param bounds - Extents in metres, or null for a part without anything to measure.
+ * @returns Width, height and depth in metres, or {@link NOTHING_TO_MEASURE}.
  */
 export function formatLevelBounds(bounds: Nullable<ArchiveBounds>): string {
   if (!bounds) {

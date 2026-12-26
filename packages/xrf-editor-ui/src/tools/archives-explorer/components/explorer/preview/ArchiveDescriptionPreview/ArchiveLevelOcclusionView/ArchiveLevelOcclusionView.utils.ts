@@ -4,10 +4,10 @@ import { ArchiveLevelSomDescription } from "@xrf/ipc/types/xrf-editor-archives";
 import { NOTHING_TO_MEASURE } from "../ArchiveDescriptionPreview.utils";
 
 /**
- * What the loader ends up with, which is not what the file holds wherever a triangle occludes both ways.
+ * Describes the faces the sound renderer loads, which count a triangle that occludes both ways twice.
  *
  * @param description - Mesh to describe.
- * @returns A phrase for the faces the sound renderer gets, or for a mesh where they are the triangles themselves.
+ * @returns Phrase for the two-sided triangles, or for a mesh without any.
  */
 export function describeTwoSided(description: ArchiveLevelSomDescription): string {
   return description.twoSided
@@ -16,10 +16,11 @@ export function describeTwoSided(description: ArchiveLevelSomDescription): strin
 }
 
 /**
- * How much sound the mesh lets past.
+ * Describes the share of sound that passes through the mesh, where 1 muffles nothing.
  *
  * @param description - Mesh to describe.
- * @returns The quietest and loudest factors, the one factor a uniform mesh carries, or a phrase for an empty mesh.
+ * @returns Lowest and highest factors, one factor when they round to the same number, or {@link NOTHING_TO_MEASURE} for
+ *   an empty mesh.
  */
 export function describeOcclusionRange(description: ArchiveLevelSomDescription): string {
   const { minimumOcclusion, maximumOcclusion } = description;

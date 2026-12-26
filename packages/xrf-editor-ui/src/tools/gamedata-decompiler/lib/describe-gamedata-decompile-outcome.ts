@@ -8,23 +8,24 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * @param result - What a decompile came to.
- * @returns How many files somebody has to look at before the tree is the gamedata's whole source, as the command line
- *   counts them.
+ * Counts the files of a decompile that need attention, as the command line does.
+ *
+ * @param result - Result of the decompile.
+ * @returns Number of files to look at before the tree is the whole source of the gamedata.
  */
 export function countDecompileFindings(result: GamedataDecompileResult): number {
   return result.refused.length + result.incomplete.length + result.orphans.length;
 }
 
 /**
- * What the notification centre says when a gamedata decompile ends.
+ * Describes a finished gamedata decompile for the notification centre.
  *
- * A decompile that leaves files for somebody to look at is a warning success: the tree is written, but is not yet the
- * gamedata's whole source.
+ * A successful decompile is a warning when files need attention: the tree is written, but it is not yet the whole
+ * source of the gamedata.
  *
- * @param request - What the decompile was asked to do.
- * @param outcome - How it ended.
- * @returns What to record about it.
+ * @param request - Request of the decompile.
+ * @param outcome - Outcome of the run.
+ * @returns The notice.
  */
 export function describeGamedataDecompileOutcome(
   request: GamedataDecompileRequest,

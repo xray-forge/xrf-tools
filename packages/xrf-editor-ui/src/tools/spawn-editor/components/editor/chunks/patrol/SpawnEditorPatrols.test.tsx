@@ -12,7 +12,6 @@ import { SpawnEditorService } from "@/tools/spawn-editor/services/spawn-editor.s
 
 import { SpawnEditorPatrols } from "./SpawnEditorPatrols";
 
-/** Two patrols: the fixture's walk of two linked points, and a single-point guard post with no links. */
 const PATROLS: SpawnChunk = {
   kind: ESpawnChunkKind.PATROLS,
   patrols: [

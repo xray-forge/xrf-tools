@@ -13,7 +13,7 @@ function renderView(description: ArchiveEfdDescription = mockArchiveEfdDescripti
 
 describe("ArchiveEfdView", () => {
   it("says what the number beside the function is, since the number alone names nothing", () => {
-    // vfLoadEF writes the loaded function into m_fpaBaseFunctions[m_dwFunctionType], so the value is a slot.
+    // `vfLoadEF` stores the function in `m_fpaBaseFunctions[m_dwFunctionType]`, so the value is a slot.
     const { getByText } = renderView();
 
     expect(getByText("Function 70")).toBeTruthy();

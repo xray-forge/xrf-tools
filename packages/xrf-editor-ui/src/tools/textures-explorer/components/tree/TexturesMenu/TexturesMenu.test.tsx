@@ -57,7 +57,7 @@ async function renderMenu(
     [ETexturesCommand.OPEN_BROWSE]: mockSessionResponse(catalog),
   });
 
-  // Both halves: the catalog lists, and choosing a row hands the reference to the selection.
+  // The catalog lists the textures, and opening a row passes its source to the selection.
   const container: Container = mockContainer([TextureSelectionService, TextureCatalogService]);
 
   await container.get(TextureCatalogService).openRoot("C:\\gamedata");
@@ -71,7 +71,7 @@ describe("TexturesMenu", () => {
 
     expect(render.getByRole("heading", { name: "Textures" })).toBeInTheDocument();
 
-    // The directory the engine holds these under, which a tree of bare references never named.
+    // The tree shows the `textures` directory, which engine references leave out.
     expect(render.getByText("textures")).toBeInTheDocument();
 
     fireEvent.dblClick(render.getByText("textures"));
@@ -100,8 +100,7 @@ describe("TexturesMenu", () => {
     expect(await render.findByText("ston_orphan_bump.dds")).toBeInTheDocument();
   });
 
-  // Opening writes the mark; walking the tree afterwards moves only the cursor, so the row a person came back from
-  // still says which texture the viewport is holding.
+  // Opening a row marks it, and moving through the tree afterwards changes only the selection.
   it("marks the open texture apart from the row the keyboard moved to", async () => {
     const { render, container } = await renderMenu(mockPairCatalog(), [mockBumpedTextureSummary()]);
 
@@ -118,7 +117,6 @@ describe("TexturesMenu", () => {
 
     expect(openRow).toHaveAttribute("aria-current", "true");
 
-    // The cursor leaves; the mark does not.
     fireEvent.click(render.getByText("ston"));
 
     expect(openRow).toHaveAttribute("aria-current", "true");
@@ -127,9 +125,8 @@ describe("TexturesMenu", () => {
     expect(directoryRow).not.toHaveAttribute("aria-current");
   });
 
-  // A loose listing keys its rows by the path below the directory, while the backend describes the file by the engine
-  // reference its own tree implies for it. The two disagree by design, so the mark follows the address the row was
-  // opened with rather than the name that came back.
+  // A loose listing names a row by its path, while the backend describes the file by an engine reference. The mark
+  // follows the source the row was opened with, not the returned name.
   it("marks the open row of a loose listing, whose backend name is not what the row is keyed by", async () => {
     const path: string = "C:\\loose\\sub\\wall01.dds";
     const entry: TextureEntry = {
@@ -181,7 +178,7 @@ describe("TexturesMenu", () => {
     fireEvent.click(await render.findByText("Bumped 1"));
     fireEvent.click(render.getByText("Bumped 1"));
 
-    // Unselected again, so the tree is back rather than reporting an empty filter.
+    // Removing the filter shows the whole tree again.
     expect(render.getByText("textures")).toBeInTheDocument();
   });
 });

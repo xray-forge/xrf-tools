@@ -72,7 +72,7 @@ export function SpriteEquipmentEditorWorkspace({
     [commandsService]
   );
 
-  // Closing does not navigate: the tool shows its own picker again once nothing is open.
+  // Does not navigate, because the tool shows its open form once nothing is open.
   const onClose = useCallback(() => spriteEquipmentService.close(), [spriteEquipmentService]);
 
   useShellPanels(() => SPRITE_EQUIPMENT_EDITOR_PANELS, []);
@@ -101,12 +101,12 @@ export function SpriteEquipmentEditorWorkspace({
   useShellStatus(
     spriteImage
       ? [
-          // As the grid is sized here, which a save writes.
+          // Size with the unsaved grid, as a save would write it.
           `${gridService.sheetPixels?.width ?? spriteImage.image.width} x ${gridService.sheetPixels?.height ?? spriteImage.image.height}`,
           `${spriteImage.metadata.sprites.length} sprites`,
-          // Only when there are any: a sheet whose configuration fits inside it should not carry a zero.
+          // Omitted when zero.
           ...(outsideCount ? [`${outsideCount} outside`] : []),
-          // Where the sheet came from, said only when it is the case worth knowing about.
+          // Shown only for a sheet read from an archive.
           ...(spriteImage.metadata.location.path ? [] : ["archived"]),
           ...(repackedAt ? [`Repacked ${format(repackedAt, "HH:mm")}`] : []),
         ]

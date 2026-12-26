@@ -11,29 +11,35 @@ import { Nullable } from "@xrf/types";
 
 import { ELevelCompilerField } from "@/core/level/lib/compiler/level-compiler-field";
 
-/** What the form names for the compile after the build. */
+/**
+ * Compile options chosen in the form.
+ */
 export interface ICompileChoice {
   steps: ReadonlySet<LevelCompileStep>;
-  /** The game materials the build writes `build.prj` from, which every step reads. */
+  /** Game materials that the build writes `build.prj` from, which every step reads. */
   gameMaterials: Nullable<string>;
-  /** The game data holding `gamemtl.xr` and `shaders_xrlc.xr`. */
+  /** Game data that holds `gamemtl.xr` and `shaders_xrlc.xr`. */
   gamedata: Nullable<string>;
   /**
-   * Textures root read before the game data's own, such as a decompile's impostor strips; null for the game data's
-   * alone. Together they must hold a `.thm` for every texture `build.prj` names.
+   * Textures root read before the one of the game data, such as a decompile's impostor strips, or null for the game
+   * data only.
+   *
+   * Together they must hold a `.thm` for every texture that `build.prj` names.
    */
   textures: Nullable<string>;
-  /** What traces the light, details and AI cover rays. */
+  /** Device that traces the light, details and AI cover rays. */
   rayBackend: RayBackend;
-  /** GPU the rays trace on; null for the automatic one. */
+  /** GPU that traces the rays, or null for the automatic choice. */
   rayGpu: Nullable<RenderGpu>;
   /** AI map covers: traced against `build.cform`, or none. */
   aiCovers: AiMapCovers;
-  /** Light step quality: `build.prj`'s own sky and sun, or a cheap draft. */
+  /** Light step quality: the sky and sun of `build.prj`, or a cheap draft. */
   lightQuality: LightQuality;
 }
 
-/** Every step the form offers, in run order. */
+/**
+ * Steps of the form, in run order.
+ */
 export const COMPILE_STEPS: ReadonlyArray<LevelCompileStep> = [
   ELevelCompileStep.GEOMETRY,
   ELevelCompileStep.LIGHT,
@@ -42,10 +48,10 @@ export const COMPILE_STEPS: ReadonlyArray<LevelCompileStep> = [
 ];
 
 /**
- * The steps chosen after one step's box changes.
+ * Returns the chosen steps after one step's checkbox changes.
  *
- * The light is baked in the geometry's pass: ticking the geometry ticks the light, unticking it drops the light, and
- * the result never holds the light without the geometry.
+ * The light is baked in the geometry's pass, so ticking or unticking the geometry does the same to the light. The
+ * result never holds the light without the geometry.
  */
 export function toggleCompileStep(
   steps: ReadonlySet<LevelCompileStep>,
@@ -76,11 +82,12 @@ export function toggleCompileStep(
 }
 
 /**
- * The steps chosen that the scene can be compiled with: the details step only where it may hold details, so a box
- * ticked for another scene is not sent for this one.
+ * Returns the ticked steps that apply to the scene.
  *
- * @param steps - The steps ticked.
- * @param hasDetails - Whether the scene holds details; null while unknown, which keeps the step.
+ * The details step is dropped for a scene without details, since it may have been ticked for another scene.
+ *
+ * @param steps - Ticked steps.
+ * @param hasDetails - Whether the scene holds details, or null while unknown, which keeps the step.
  */
 export function getOfferedSteps(
   steps: ReadonlySet<LevelCompileStep>,
@@ -97,17 +104,19 @@ export function getOfferedSteps(
   return offered;
 }
 
-/** Why the compile the form names cannot run, and the field that answers it. */
+/**
+ * Reason why a compile cannot run, with the form field that fixes it.
+ */
 export interface ICompileFinding {
-  /** The path field to fill; null for the steps chosen. */
+  /** Path field to fill, or null when the chosen steps are the problem. */
   field: Nullable<ELevelCompilerField>;
   message: string;
 }
 
 /**
- * Why the compile the form names cannot run: light without geometry, or no game materials or game data named.
+ * Finds the reason why a compile cannot run: light without geometry, or missing game materials or game data.
  *
- * @returns The problem, or null where it can run or no step is chosen.
+ * @returns The reason, or null when it can run or no step is chosen.
  */
 export function getCompileFinding(choice: ICompileChoice): Nullable<ICompileFinding> {
   if (choice.steps.size === 0) {
@@ -136,9 +145,9 @@ export function getCompileFinding(choice: ICompileChoice): Nullable<ICompileFind
 }
 
 /**
- * The compile request for the chosen steps, run on the directory the build writes.
+ * Returns the compile request for the chosen steps, which runs on the directory the build writes.
  *
- * @returns The request, or null where no step is chosen or {@link getCompileFinding} finds one, so the build runs alone.
+ * @returns The request, or null to build only: no step is chosen, or {@link getCompileFinding} finds a problem.
  */
 export function toCompileRequest(choice: ICompileChoice): Nullable<LevelCompileRequest> {
   if (choice.steps.size === 0 || getCompileFinding(choice) || !choice.gamedata) {
@@ -146,8 +155,8 @@ export function toCompileRequest(choice: ICompileChoice): Nullable<LevelCompileR
   }
 
   return {
-    // The backend takes the level and forcing from the build, gives the compile the DXC the editor bundles, and reads
-    // the game data's textures after these roots.
+    // The backend fills in the level and forcing from the build and the DXC bundled with the editor, and reads the game
+    // data's textures after these roots.
     level: "",
     steps: COMPILE_STEPS.filter((step: LevelCompileStep) => choice.steps.has(step)),
     gamedata: choice.gamedata,

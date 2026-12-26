@@ -10,8 +10,9 @@ import { IEquipmentSheetPicture } from "@/core/sprite-equipment/lib";
 import { noop } from "@/lib/callbacks/noop";
 
 /**
- * The decoded images of the new sheets held, each read once however many of the sheets show it: an image is named by
- * its bytes, so one drawn again as it was is read once too.
+ * Decoded images of the new sheets.
+ *
+ * An image id identifies its content, so an image shared by several sheets, or redrawn unchanged, is read once.
  */
 export class EquipmentDraftImages {
   private readonly images: Map<ContentId, Promise<HTMLImageElement>> = new Map();
@@ -19,9 +20,11 @@ export class EquipmentDraftImages {
   public constructor(private readonly assetService: AssetService) {}
 
   /**
-   * @param draftId - The handle a new sheet is held under.
-   * @param draft - The sheet.
-   * @returns Its picture, once every image of it is decoded.
+   * Reads the images of a new sheet that are not held yet.
+   *
+   * @param draftId - Session that holds the sheet.
+   * @param draft - Metadata of the sheet.
+   * @returns The sheet's picture, once every image is decoded.
    */
   public async read(draftId: SessionId, draft: EquipmentSheetDraftMetadata): Promise<IEquipmentSheetPicture> {
     const [image, ...entries] = await Promise.all(
@@ -43,9 +46,9 @@ export class EquipmentDraftImages {
   }
 
   /**
-   * Lets go of every image but those of one sheet.
+   * Releases every image except those of one sheet.
    *
-   * @param draft - The sheet still shown, or null for none.
+   * @param draft - Sheet to keep, or null to release all.
    */
   public retain(draft: Nullable<EquipmentSheetDraftMetadata>): void {
     const retained: Set<ContentId> = new Set(
@@ -61,13 +64,13 @@ export class EquipmentDraftImages {
   }
 
   private readImage(draftId: SessionId, imageId: ContentId): Promise<HTMLImageElement> {
-    // One asked of a sheet let go since may fail for that alone, and this sheet holds it as well.
+    // A pending read may fail because its own sheet was released, so it is tried again through this one.
     const image: Promise<HTMLImageElement> =
       this.images.get(imageId)?.catch(() => this.fetchImage(draftId, imageId)) ?? this.fetchImage(draftId, imageId);
 
     this.images.set(imageId, image);
 
-    // Forgotten where it failed, so it is asked for again.
+    // A failed read is forgotten, so the next one tries again.
     image.catch(() => {
       if (this.images.get(imageId) === image) {
         this.images.delete(imageId);

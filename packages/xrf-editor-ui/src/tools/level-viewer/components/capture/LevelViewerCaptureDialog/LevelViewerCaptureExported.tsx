@@ -9,7 +9,9 @@ import { ReactElement, useCallback } from "react";
 
 import { LevelViewerCaptureResultService } from "@/tools/level-viewer/services/level-viewer-capture-result";
 
-/** Where the capture's last export was written, to show in its directory; nothing until one is written. */
+/**
+ * Path of the last export, with a button to show it in its folder; nothing before the first export.
+ */
 export function LevelViewerCaptureExported({
   "data-testid": dataTestId = "level-viewer-capture-exported",
   id,

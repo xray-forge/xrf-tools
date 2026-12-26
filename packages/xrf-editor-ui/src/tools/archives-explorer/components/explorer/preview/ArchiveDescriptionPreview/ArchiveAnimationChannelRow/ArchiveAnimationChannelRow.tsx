@@ -7,12 +7,12 @@ import { describeChannelDetail, describeChannelKeys } from "./ArchiveAnimationCh
 
 interface IArchiveAnimationChannelRowProps extends BaseComponentProps {
   channel: ArchiveAnimationChannel;
-  /** Shown in place of the channel's own name, for a surface that already says what the channel is part of. */
+  /** Label shown instead of the channel's own name. */
   label?: string;
 }
 
 /**
- * One envelope of any format built on `CEnvelope`: what it is keyed for, and what qualifies those keys.
+ * Row of one animation channel, from any format built on `CEnvelope`, with its keys and value range.
  */
 export function ArchiveAnimationChannelRow({
   "data-testid": dataTestId = "archive-animation-channel-row",

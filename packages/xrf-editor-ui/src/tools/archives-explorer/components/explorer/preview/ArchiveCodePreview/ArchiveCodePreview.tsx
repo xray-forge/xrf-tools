@@ -8,7 +8,9 @@ import { ReactElement, useCallback, useMemo, useState } from "react";
 
 import { getSyntaxLanguage } from "@/core/syntax/lib/syntax-language";
 
-/** A line the reader marked, and the document it was a line of. */
+/**
+ * Line the user selected, and the document it belongs to.
+ */
 interface ISelectedLine {
   layout: object;
   number: number;

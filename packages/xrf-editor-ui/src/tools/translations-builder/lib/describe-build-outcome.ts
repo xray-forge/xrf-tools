@@ -6,14 +6,13 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when a translation build ends.
+ * Describes a finished translation build for the notification centre.
  *
- * A stopped build leaves the string tables it had already written valid and the rest simply absent, so it is reported
- * as information: running it again resolves the difference, and nothing has to be cleaned up.
+ * A cancelled build is reported as information: the tables it wrote are complete, and another build adds the rest.
  *
- * @param output - Directory the string tables were written into.
- * @param outcome - How the run ended.
- * @returns What to record about it.
+ * @param output - Directory the string tables were written to.
+ * @param outcome - Outcome of the run.
+ * @returns Notice of the outcome.
  */
 export function describeTranslationBuildOutcome(
   output: string,

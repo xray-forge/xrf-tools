@@ -16,7 +16,7 @@ import { ArchiveSizesSection } from "./sections/ArchiveSizesSection";
 import { ArchiveVolumesSection } from "./sections/ArchiveVolumesSection";
 
 /**
- * Every section the dialog can show, in the order the rail lists them.
+ * Every section of the dialog, in list order.
  */
 export const ARCHIVE_STATISTICS_SECTIONS: ReadonlyArray<IArchiveStatisticsSection> = [
   defineArchiveStatisticsSection({
@@ -52,7 +52,7 @@ export const ARCHIVE_STATISTICS_SECTIONS: ReadonlyArray<IArchiveStatisticsSectio
   defineArchiveStatisticsSection({
     id: EArchiveStatisticsSection.COMPRESSION,
     label: "Compression",
-    // A volume set only: a loose file has no stored size, so a world leaves this absent rather than empty.
+    // Absent for a world, because a loose file has no stored size.
     select: (statistics: ArchiveStatistics) =>
       statistics.compression === null
         ? null
@@ -70,17 +70,17 @@ export const ARCHIVE_STATISTICS_SECTIONS: ReadonlyArray<IArchiveStatisticsSectio
   defineArchiveStatisticsSection({
     id: EArchiveStatisticsSection.ORIGINS,
     label: "Origins",
-    // A world only: a merged name table cannot say what it folded away.
+    // Absent for a volume set, whose merged name table does not record the copies it dropped.
     select: (statistics: ArchiveStatistics) => statistics.origins,
     render: (origins, view) => <ArchiveOriginsSection origins={origins} view={view} />,
   }),
 ];
 
 /**
- * The sections the open report can answer, in rail order.
+ * Lists the sections the open report has data for.
  *
- * @param statistics - The report, or null before it arrives.
- * @returns What the rail should list.
+ * @param statistics - Report of the open subject, or null before it is read.
+ * @returns Sections in list order; empty without a report.
  */
 export function listArchiveStatisticsSections(
   statistics: Nullable<ArchiveStatistics>

@@ -12,7 +12,6 @@ import { mockInjectedService } from "@/fixtures/utils/container";
 import { ESequenceMotionState } from "@/tools/visuals-sequencer/lib/sequence-motion-cache";
 import { ISequenceClip, VisualSequenceService } from "@/tools/visuals-sequencer/services/visual-sequence";
 
-/** Frames each mocked motion holds, keyed by name, so a boundary is reached at a known tick. */
 const FRAMES: Record<string, number> = { first: 2, second: 3, third: 2 };
 
 function mockService() {
@@ -27,12 +26,6 @@ function mockBake(name: string): VisualMotionBake {
   return mockVisualMotionBake({ name, frameCount: FRAMES[name] });
 }
 
-/**
- * Answers the motion command, and records the order it was called in.
- *
- * @param failing - Motions whose bake should fail, as the backend fails one it cannot find.
- * @returns The motions as they were opened, in order.
- */
 function mockMotions(failing: Array<string> = []): Array<string> {
   const calls: Array<string> = [];
 
@@ -91,7 +84,7 @@ describe("VisualSequenceService", () => {
 
     expect(service.clips.map((clip: ISequenceClip) => clip.motion)).toEqual(["first", "second", "first"]);
     expect(service.clips.map((clip: ISequenceClip) => clip.id)).toEqual(["clip-1", "clip-2", "clip-3"]);
-    // Two clips of one motion share its bake, so the second occurrence costs no round trip.
+    // Clips of one motion share its description, so the second one costs no command.
     expect(calls).toEqual(["open:first", "open:second"]);
     expect(service.playableCount).toBe(3);
   });
@@ -127,7 +120,7 @@ describe("VisualSequenceService", () => {
 
     service.play();
 
-    // One tick per frame at the sample rate: the last frame of the first clip, then the first of the second.
+    // One tick per frame at the sampling rate: the last frame of the first clip, then the first of the second.
     await jest.advanceTimersByTimeAsync(1_000 / 30);
 
     expect([service.clipIndex, service.frame]).toEqual([0, 1]);
@@ -181,7 +174,7 @@ describe("VisualSequenceService", () => {
 
     await jest.advanceTimersByTimeAsync((1_000 / 30) * 2);
 
-    // The middle clip has no frames to show, so the cut goes straight from the first clip to the third.
+    // The middle clip has no frames, so playback cuts from the first clip to the third.
     expect(service.clipIndex).toBe(2);
   });
 

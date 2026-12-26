@@ -38,7 +38,7 @@ describe("ArchiveLevelSndStaticView", () => {
   });
 
   it("writes a window of the day as a clock reads it", () => {
-    // The pair is whole hours the engine compares against, so rendering them as raw numbers would read as an index.
+    // The engine compares whole hours of the day.
     const { getByText } = renderView();
 
     expect(getByText("Between 22:00 and 04:00")).toBeTruthy();

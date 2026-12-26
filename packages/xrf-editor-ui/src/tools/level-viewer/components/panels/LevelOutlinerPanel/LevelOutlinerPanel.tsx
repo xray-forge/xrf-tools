@@ -49,8 +49,7 @@ import { LevelViewerObjectsService } from "@/tools/level-viewer/services/level-v
 import { LevelOutlinerKindActions } from "./LevelOutlinerKindActions";
 
 /**
- * What the panel says while it lists nothing: why the spawn could not be read, that it is being read, or that it
- * places nothing.
+ * Returns the text of an empty panel: the read error, that the spawn is being read, or that it places nothing.
  */
 function toEmptyLabel(report: ILevelSpawnReport): string {
   if (report.failure) {
@@ -62,15 +61,18 @@ function toEmptyLabel(report: ILevelSpawnReport): string {
     : "The level's spawn places nothing.";
 }
 
-/** How many objects a row stands for: a group's count, or one. */
+/**
+ * Returns the number of objects under a row, or one for an object's row.
+ */
 function toCount(row: Maybe<TLevelOutlinerRow>): number {
   return row && row.kind !== "object" ? row.count : 1;
 }
 
 /**
- * Every object placed in the level, `Group -> kind -> object`, a spawned kind's by section between: found by name,
- * section or visual and by kind, shown, hidden and helped a kind at a time, hidden one by one, selected as the viewport
- * selects, and gone to.
+ * Outliner panel: the level's objects as a tree of groups, kinds, spawn sections and objects.
+ *
+ * Text and kind filters narrow the tree. Its selection follows the viewport's, and activating a row moves the camera to
+ * the object. Rows switch the visibility and helpers of kinds and hide single objects.
  */
 export function LevelOutlinerPanel({
   "data-testid": dataTestId = "level-outliner-panel",
@@ -86,11 +88,11 @@ export function LevelOutlinerPanel({
   const { expandAll, select } = tree;
   const [text, setText] = useState<string>("");
   const [kinds, setKinds] = useState<ReadonlySet<LevelObjectKind>>(new Set());
-  // Read here rather than in the rows' callbacks, so a switch from the toolbar redraws the rows' toggles.
+  // Read here, not in the row callbacks, so a switch in the toolbar redraws the rows.
   const { options, helpers } = viewService;
   const { hiddenKeys, isPickRelocated, picked, selected } = viewportService;
 
-  // A spawn placing nothing reads as one not listed yet would: the empty state says which.
+  // An empty listing shows the empty state, as an unread one does.
   const description: Nullable<LevelObjectsDescription> = loadService.objects?.objects.length
     ? loadService.objects
     : null;
@@ -100,7 +102,7 @@ export function LevelOutlinerPanel({
     [description, filter]
   );
   const listed: Array<LevelObject> = useMemo(() => listLevelOutlinerObjects(items), [items]);
-  // The kinds the level holds, in the kind table's order: a chip for a kind it has none of would filter to nothing.
+  // Kinds present in the level, in kind table order, since a chip for an absent kind would match nothing.
   const present: Array<LevelObjectKindEntry> = useMemo(() => {
     const held: ReadonlySet<LevelObjectKind> = new Set(description?.objects.map((it: LevelObject) => it.kind));
 
@@ -112,11 +114,11 @@ export function LevelOutlinerPanel({
   );
   const markedIds: ReadonlySet<string> = useMemo(() => new Set(selected.map(toLevelOutlinerObjectId)), [selected]);
 
-  // The pick last heard, so the tree answers each once.
+  // Last pick the tree reacted to, so it handles each once.
   const heard = useRef<Nullable<TLevelPick>>(null);
-  // The pick the rows chose last, so the tree leaves itself as it is when it hears its own choice back.
+  // Last pick made from the rows, so the tree ignores it when the viewport reports it back.
   const shown = useRef<Nullable<TLevelPick>>(null);
-  // The object a range runs from: the last one chosen without Shift.
+  // Start of a range selection: the last object chosen without Shift.
   const anchor = useRef<Nullable<LevelObject>>(null);
 
   const sessionId: Nullable<string> = loadService.level.value?.selected.sessionId ?? null;
@@ -205,7 +207,7 @@ export function LevelOutlinerPanel({
       />
     );
 
-    // A kind's row shows the icon its helpers draw, where they draw one.
+    // A kind's row shows its helper icon, when it has one.
     return row.kind === "kind" ? (
       <span className={"flex min-w-0 items-center gap-1"}>
         <LevelKindIcon kind={row.entry.kind} />
@@ -254,18 +256,17 @@ export function LevelOutlinerPanel({
     [helpers, hiddenKeys, options, viewService, viewportService]
   );
 
-  // What was chosen belongs to the level it was chosen in.
+  // The tree's selection belongs to one level.
   useEffect(() => {
     shown.current = null;
     anchor.current = null;
     select(null);
   }, [sessionId, select]);
 
-  // The tree shows what is picked: an object picked elsewhere chosen, what stands above it opened and any filter
-  // hiding it cleared; anything else picked, or nothing, chooses nothing here. The object shown, found again in a
-  // listing read anew, is chosen where it stands now, the tree otherwise left as it is.
+  // Follows the viewport's pick. An object is selected and revealed, clearing the filters; anything else clears the
+  // selection. After a new listing the same object is selected again, and nothing else changes.
   useEffect(() => {
-    // An object picked before the listing reaches the panel is chosen once it does.
+    // An object picked before the listing arrives is selected once it does.
     if (picked === heard.current || (picked?.kind === ELevelPick.OBJECT && !description)) {
       return;
     }
@@ -298,7 +299,7 @@ export function LevelOutlinerPanel({
     }
   }, [description, expandAll, isPickRelocated, picked, select]);
 
-  // A filter that matched inside a group opens it, because a closed group answering a query looks like no answer.
+  // Filtered groups open, so the matches are visible.
   useEffect(() => {
     if (text.trim() || kinds.size) {
       expandAll(listLevelOutlinerGroupIds(items));

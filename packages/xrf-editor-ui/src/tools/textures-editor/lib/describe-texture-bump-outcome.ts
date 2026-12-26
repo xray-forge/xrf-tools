@@ -6,16 +6,14 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when a bump generation ends.
+ * Describes how a bump generation ended, for the notification centre.
  *
- * A gloss too dark to show a specular response is a warning rather than a failure, exactly as in the SDK: the pair is
- * written either way, because somebody who meant to author a matte surface is not making a mistake and somebody who
- * did not wants to be told.
+ * Gloss too dark to show a specular response is a warning, as in the SDK, since the pair is written anyway.
  *
- * @param reference - Engine reference of the texture the pair belongs to.
- * @param outcome - How the run ended.
- * @param minimumGlossPower - The threshold the backend measured the gloss against, or null before its vocabulary.
- * @returns What to record about it.
+ * @param reference - Engine reference of the texture.
+ * @param outcome - Outcome of the job.
+ * @param minimumGlossPower - Threshold the gloss was compared with, or null until the vocabulary is read.
+ * @returns Notice with the texture and the written files.
  */
 export function describeTextureBumpOutcome(
   reference: string,

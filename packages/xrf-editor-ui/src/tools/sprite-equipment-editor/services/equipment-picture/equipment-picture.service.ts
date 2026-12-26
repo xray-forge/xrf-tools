@@ -18,7 +18,9 @@ import { TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import { IEquipmentSheetLayer, isSameRect } from "@/core/sprite-equipment/lib";
 import { EquipmentDocumentService, IEquipmentPaste } from "@/tools/sprite-equipment-editor/services/equipment-document";
 
-/** A slot a picture is pasted over: the items lying in it, and its pixels on the sheet shown. */
+/**
+ * Slot to paste over: its items, and its size in pixels of the shown sheet.
+ */
 export interface IEquipmentPictureSlot {
   sections: ReadonlyArray<string>;
   width: number;
@@ -26,18 +28,19 @@ export interface IEquipmentPictureSlot {
 }
 
 /**
- * The pictures pasted over the open sheet's slots. The backend holds each under an id of its own, bound to the tool,
- * so closing it lets go of every one; each is read once to be shown, and kept while the tool is open, as an undo or a
- * redo may bring back any paste of the document's history.
+ * Service that holds the pictures pasted over the open sheet's slots.
+ *
+ * Each is read once and kept while the tool is open, because undo and redo can bring any paste back. The backend holds
+ * each in a session of the tool's scope, so leaving the tool releases them all.
  */
 @Injectable()
 export class EquipmentPictureService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The last paste. */
+  /** Last paste. */
   public readonly pasting: CommandOperation<EquipmentPastedPictureMetadata> = new CommandOperation(this.log);
 
-  /** Every picture pasted and read, by its id. */
+  /** Decoded pictures, by id. */
   @RefObservable()
   private images: ReadonlyMap<SessionId, HTMLImageElement> = new Map();
 
@@ -65,9 +68,9 @@ export class EquipmentPictureService {
   }
 
   /**
-   * Holds the clipboard's picture, fitted to the slot, and gives it to every item of the slot as one step.
+   * Pastes the clipboard's picture, scaled to fit the slot, over every item of the slot as one step.
    *
-   * @param slot - Where it is pasted.
+   * @param slot - Slot to paste over.
    */
   @LeadingFlow()
   public *paste(slot: IEquipmentPictureSlot): TFlow {
@@ -100,16 +103,20 @@ export class EquipmentPictureService {
   }
 
   /**
-   * @param section - An item.
-   * @returns The picture pasted over its slot, or null for none.
+   * Returns the picture pasted over an item's slot.
+   *
+   * @param section - Section of the item.
+   * @returns The paste, or null when there is none.
    */
   public findPaste(section: string): Nullable<IEquipmentPaste> {
     return this.documentService.document.source ? this.documentService.pastes.get(section) : null;
   }
 
   /**
-   * @param sprites - Every item of the sheet, where it is shown lying.
-   * @returns The pictures pasted over their slots, each over the cells of every item given it, once read.
+   * Lists the pasted pictures as layers of the sheet, one per picture and slot.
+   *
+   * @param sprites - Every item of the sheet, at the cells it is shown in.
+   * @returns The layers of the pictures already read.
    */
   public listLayers(sprites: ReadonlyArray<EquipmentSprite>): Array<IEquipmentSheetLayer> {
     const layers: Array<IEquipmentSheetLayer> = [];

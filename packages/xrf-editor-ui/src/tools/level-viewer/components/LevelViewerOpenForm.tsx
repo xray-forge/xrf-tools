@@ -16,12 +16,12 @@ import { IPathField, PathFormRow, usePathField } from "@/core/ui/form";
 import { LevelViewerListService } from "@/tools/level-viewer/services/level-viewer-list";
 
 interface ILevelViewerOpenFormProps extends BaseComponentProps {
-  /** Called once a level has been opened. */
+  /** Called once an open has finished, whether it succeeded or failed. */
   onFinished?: () => void;
 }
 
 /**
- * The way into the viewer: point at an installation, then pick one of its levels.
+ * Form that lists the levels of a game root and opens the chosen one.
  */
 export function LevelViewerOpenForm({
   "data-testid": dataTestId = "level-viewer-open-form",
@@ -55,7 +55,7 @@ export function LevelViewerOpenForm({
 
   const isListed: boolean = listedRoot !== null;
 
-  // Asked of the root once it is listed: the listing mounted it, so detection reads through what is already open.
+  // Detection runs once the root is listed, since listing mounts it.
   const engine: IEngineChoice = useEngineChoice(listedRoot);
 
   const onList = useCallback(async () => {
@@ -65,11 +65,10 @@ export function LevelViewerOpenForm({
 
     await listService.list(createRoots([root.value]));
 
-    // Nothing is chosen for the person listing: which level is opened is the one decision this form exists to take,
-    // and a preselected first entry is one that gets submitted without being read.
+    // No level is preselected, so opening one is always a deliberate choice.
     setSelected("");
 
-    // Only a listing that answered: a failed one leaves the form on its own button, which is what a retry is.
+    // A failed listing keeps the form on its list button, so it can be retried.
     if (listService.levels.value) {
       setListedRoot(root.value);
     }

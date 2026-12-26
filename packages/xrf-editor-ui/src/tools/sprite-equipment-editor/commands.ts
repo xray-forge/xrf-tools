@@ -1,6 +1,8 @@
 import { defineKeybindCommand, EKeybindCommandCategory, IKeybindCommand } from "@/core/commands";
 
-/** Reads the open sprite again from disk. */
+/**
+ * Command that reads the open sheet again from disk.
+ */
 export const RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   id: "sprite-equipment-editor/reload-sprite",
   category: EKeybindCommandCategory.APPLICATION,
@@ -9,7 +11,9 @@ export const RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND: IKeybindCommand = defineKe
   label: "Reload sprite",
 });
 
-/** Writes the open sheet as it is edited over itself and into its items' configs, asking first where the sheet is. */
+/**
+ * Command that saves the changes into the items' configs, and into the sheet file when its pictures or slots change.
+ */
 export const SAVE_EQUIPMENT_SPRITE_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   id: "sprite-equipment-editor/save-sprite",
   category: EKeybindCommandCategory.EDITING,
@@ -18,7 +22,9 @@ export const SAVE_EQUIPMENT_SPRITE_KEYBIND_COMMAND: IKeybindCommand = defineKeyb
   label: "Save",
 });
 
-/** Writes the open sheet as it is edited to a file of its own, leaving it and the configs as they are. */
+/**
+ * Command that writes the shown sheet to another file, leaving the open sheet and the configs unchanged.
+ */
 export const SAVE_EQUIPMENT_SPRITE_AS_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   id: "sprite-equipment-editor/save-sprite-as",
   category: EKeybindCommandCategory.EDITING,
@@ -27,7 +33,9 @@ export const SAVE_EQUIPMENT_SPRITE_AS_KEYBIND_COMMAND: IKeybindCommand = defineK
   label: "Save as…",
 });
 
-/** Puts the picture shown in the selected slot on the clipboard, pixel for pixel. */
+/**
+ * Command that copies the selected slot's picture to the clipboard at its full resolution.
+ */
 export const COPY_EQUIPMENT_PICTURE_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   id: "sprite-equipment-editor/copy-picture",
   category: EKeybindCommandCategory.EDITING,
@@ -37,7 +45,9 @@ export const COPY_EQUIPMENT_PICTURE_KEYBIND_COMMAND: IKeybindCommand = defineKey
   label: "Copy picture",
 });
 
-/** Shows the clipboard's picture in the selected slot, fitted to it, as a step a save writes into the sheet. */
+/**
+ * Command that pastes the clipboard's picture over the selected slot, scaled to fit, as an undoable step.
+ */
 export const PASTE_EQUIPMENT_PICTURE_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   id: "sprite-equipment-editor/paste-picture",
   category: EKeybindCommandCategory.EDITING,
@@ -47,7 +57,9 @@ export const PASTE_EQUIPMENT_PICTURE_KEYBIND_COMMAND: IKeybindCommand = defineKe
   label: "Paste picture",
 });
 
-/** Commands reachable inside the equipment sprite editor, beside the root ones. */
+/**
+ * Commands of the equipment sprite editor, added to the root ones.
+ */
 export const SPRITE_EQUIPMENT_EDITOR_KEYBIND_COMMANDS: ReadonlyArray<IKeybindCommand> = [
   RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND,
   SAVE_EQUIPMENT_SPRITE_KEYBIND_COMMAND,

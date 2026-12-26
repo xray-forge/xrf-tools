@@ -13,11 +13,13 @@ import { ConfigsFormatterService } from "@/tools/configs-formatter/services/conf
 
 interface IFormatRequest {
   directory: string;
-  /** Whether the run only reports, writing nothing. */
+  /** Whether the run only reports and writes nothing. */
   isCheck: boolean;
 }
 
-/** What this formatter's items are called in its result. */
+/**
+ * Names of the formatted items in the result.
+ */
 const CONFIGS_FORMAT_NOUNS: IFormatCommandNouns = { column: "File", everything: "files", item: "file" };
 
 export function ConfigsFormatterTool(): ReactElement {
@@ -27,8 +29,7 @@ export function ConfigsFormatterTool(): ReactElement {
 
   const [isCheck, setIsCheck] = useState(true);
 
-  // The run rather than this view's own flag: it survives the window being reloaded, so returning here finds it again
-  // instead of showing an idle form over files it is still rewriting.
+  // Read from the job, which survives a window reload, so the form is not shown idle over a running job.
   const isRunning: boolean = formatterService.operation.isRunning;
 
   const configs: IPathField = usePathField({

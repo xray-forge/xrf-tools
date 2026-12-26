@@ -7,7 +7,7 @@ import { ConfigsResolvedService } from "@/tools/configs-explorer/services/config
 import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-scheme";
 
 export const container: IContainerDefinition = {
-  // The open project, the config on screen, three views of that config, and the project-wide find.
+  // The open project, the selected config, three reads of that config, and the search of the project.
   bindings: [
     ConfigsProjectService,
     ConfigsDocumentService,

@@ -14,7 +14,7 @@ import { EquipmentDraftControls } from "./EquipmentDraftControls";
 import { EquipmentDraftSlots } from "./EquipmentDraftSlots";
 
 /**
- * Makes the open sheet anew from its items' models, says what became of each slot, and saves it.
+ * Panel that makes a new sheet from the items' models and lists the result of each slot.
  */
 export function EquipmentDraftPanel({
   "data-testid": dataTestId = "equipment-draft-panel",

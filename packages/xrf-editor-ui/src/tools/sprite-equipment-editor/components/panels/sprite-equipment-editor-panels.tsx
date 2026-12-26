@@ -10,7 +10,9 @@ import { EquipmentIconPanel } from "@/tools/sprite-equipment-editor/components/p
 import { EquipmentSpritesPanel } from "@/tools/sprite-equipment-editor/components/panels/EquipmentSpritesPanel";
 import { EEquipmentPanelId } from "@/tools/sprite-equipment-editor/lib/panels/equipment-panel-id";
 
-/** The panels the sprite editor offers. */
+/**
+ * Side panels of the equipment sprite editor.
+ */
 export const SPRITE_EQUIPMENT_EDITOR_PANELS: Array<IShellPanel> = [
   {
     icon: <ListIcon />,

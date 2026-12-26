@@ -9,7 +9,7 @@ export interface ITranslationsFindingsPanelProps extends BaseComponentProps {
 }
 
 /**
- * Problems reported while reading the tool's project.
+ * Panel of the findings made while reading the project.
  */
 export function TranslationsFindingsPanel({
   "data-testid": dataTestId = "translations-editor-problems-panel",

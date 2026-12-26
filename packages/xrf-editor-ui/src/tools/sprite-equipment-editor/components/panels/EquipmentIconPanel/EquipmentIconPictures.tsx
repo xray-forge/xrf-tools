@@ -17,10 +17,10 @@ import { EquipmentIconService } from "@/tools/sprite-equipment-editor/services/e
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 
 /**
- * Why changing how an item is drawn shows nowhere else for now.
+ * Explains why the item's settings do not affect the picture it shows now.
  *
- * @param item - The item as its configs describe it.
- * @returns What to tell, or null where it shows.
+ * @param item - Item as its configs describe it.
+ * @returns The explanation, or null when the settings do affect it.
  */
 function describeOverruled(item: Item): Nullable<string> {
   const { icon, iconRender } = item;
@@ -35,8 +35,8 @@ function describeOverruled(item: Item): Nullable<string> {
 }
 
 /**
- * The picked item as the sheet on screen shows it, and as it is drawn with the settings below; dragging the drawn one
- * turns it.
+ * Pictures of the selected item: on the shown sheet, and drawn with the current settings. Dragging the drawn one turns
+ * it.
  */
 export function EquipmentIconPictures({
   "data-testid": dataTestId = "equipment-icon-pictures",

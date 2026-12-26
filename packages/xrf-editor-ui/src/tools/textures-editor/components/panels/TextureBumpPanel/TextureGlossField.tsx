@@ -5,23 +5,24 @@ import { ReactElement } from "react";
 
 interface ITextureGlossFieldProps extends BaseComponentProps {
   value: number;
-  /** The mean gloss below which the backend reports a dark surface, or null before its vocabulary arrives. */
+  /** Mean gloss below which the backend reports a dark surface, or null until its vocabulary is read. */
   minimum: Nullable<number>;
   isDisabled?: boolean;
   onChange: (value: number) => void;
 }
 
-/** A gloss level as the slider reads it. */
+/**
+ * Formats a gloss level for the slider.
+ */
 function formatGloss(value: number): string {
   return value.toFixed(2);
 }
 
 /**
- * One gloss level for the whole surface, for a texture authored without a mask.
+ * Slider of the gloss level of the whole surface, for a texture without a gloss mask.
  *
- * The warning below the SDK's own threshold is shown before the run rather than after it, because it is knowable from
- * this number alone: a constant gloss is its own mean. A mask has to be read before anyone can say the same, which is
- * why that case is reported in the outcome instead.
+ * It warns about a dark surface before the run, since a constant level is its own mean. The mean of a mask is only
+ * known from the outcome.
  */
 export function TextureGlossField({
   "data-testid": dataTestId = "texture-gloss-field",

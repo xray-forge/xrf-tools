@@ -19,11 +19,9 @@ import { VisualsMenu } from "./components/tree";
 import { VisualsExplorerOpenForm } from "./components/VisualsExplorerOpenForm";
 
 /**
- * Browse a tree of visuals, or look at one model on its own.
+ * Tool that browses a tree of visuals or shows a single model.
  *
- * The layout is mounted for as long as the tool is: a load shows in the toolbar and over the viewport instead of
- * replacing the screen, so clicking through a tree keeps the tree, the camera and the webgl context rather than tearing
- * all three down per model. Only the very first provisioning, before anything can be shown, gets the loader.
+ * The preview layout stays mounted while a model loads, so moving through the tree keeps the tree and the viewport.
  */
 export function VisualsExplorerTool({
   "data-testid": dataTestId = "visuals-explorer-tool",
@@ -52,7 +50,9 @@ export function VisualsExplorerTool({
 
   const onFinished = useCallback(() => setPickerOpen(false), []);
 
-  /** Promotes a single-model session to a browsed one, rooted where the model sits. */
+  /**
+   * Browses the folder of the open model.
+   */
   const onBrowse = useCallback(() => {
     const root: Nullable<string> = visualsService.containingRoot;
 

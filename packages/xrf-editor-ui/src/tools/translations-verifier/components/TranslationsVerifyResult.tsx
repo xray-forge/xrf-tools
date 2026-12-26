@@ -13,15 +13,15 @@ import { ReactElement, useMemo } from "react";
 type TLanguageRow = TranslationVerifyLanguageSummary & { id: string; complete: number };
 
 /**
- * One problem as a row, keyed by where it came in the run: two problems can say the same thing about the same file.
+ * Finding with its index in the run as the row key, since two findings can be equal.
  */
 type TFindingRow = TranslationFinding & { index: number };
 
 /**
- * The run's verdict in one line, what the game would refuse or mangle before what it would show as an id.
+ * Describes the result in one line, problems in the game first, then missing translations.
  *
- * @param result - What the run found.
- * @param incomplete - How many languages miss at least one translation.
+ * @param result - Result of the run.
+ * @param incomplete - Number of languages missing at least one translation.
  * @returns The headline.
  */
 function describeHeadline(result: TranslationVerifyResult, incomplete: number): string {
@@ -69,7 +69,7 @@ export function TranslationsVerifyResult({
       result.languages.map((summary) => ({
         ...summary,
         id: `${summary.file}:${summary.language}`,
-        // A file holding no ids is complete rather than divided by zero.
+        // A file without ids counts as complete, which avoids a division by zero.
         complete:
           summary.checked === 0 ? 100 : Math.round(((summary.checked - summary.missing) / summary.checked) * 100),
       })),
@@ -81,8 +81,7 @@ export function TranslationsVerifyResult({
     [result.engineFindings]
   );
 
-  // Which languages are incomplete, rather than which of 149,979 ids: the counts are what a row of the
-  // table above is summarising, and the reason this screen reports the aggregate at all.
+  // Only languages are listed: a full tree has 149,979 ids, too many to name.
   const incompleteLanguages: Array<string> = useMemo(
     () =>
       Array.from(

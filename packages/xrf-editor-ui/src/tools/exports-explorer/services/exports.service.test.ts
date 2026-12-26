@@ -41,7 +41,6 @@ describe("ExportsService", () => {
     expect(service.project.isRestored).toBe(true);
     expect(service.project.value).toBeNull();
     expect(mockInvoke).toHaveBeenCalledTimes(1);
-    // The restore names the tool's scope, which the backend lists its openings by.
     expect(mockInvoke).toHaveBeenCalledWith(EExternsCommand.RESTORE_PROJECT, {
       tool: "shell",
     });

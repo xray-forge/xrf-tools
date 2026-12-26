@@ -76,7 +76,7 @@ function lastCamera(): WorldCamera {
   return listMockInvokeCalls(ERenderCommand.SET_CAMERA).at(-1)?.camera as WorldCamera;
 }
 
-// The editor's viewport whole: its scene show, residency and camera, attached in the editor's order.
+// Uses the editor's whole viewport, with its behaviors attached in the editor's order.
 describe("LevelEditorRenderService", () => {
   beforeEach(() => {
     resetMockInvoke();
@@ -154,7 +154,7 @@ describe("LevelEditorRenderService", () => {
     expect(residencyService.resident.value).toBeNull();
   });
 
-  // The backend moves the shown scene through every commit in place, under the same renderer scene.
+  // The backend applies every commit to the same renderer scene.
   it("shows a session once, its later snapshots drawn in the scene shown, which stays revealed", async () => {
     const { container, residencyService, sceneService } = await mockAttachedSceneRender();
 

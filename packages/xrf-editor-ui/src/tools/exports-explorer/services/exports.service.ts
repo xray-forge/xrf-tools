@@ -22,7 +22,7 @@ export class ExportsService {
     restore: externsCommands.restoreProject,
   });
 
-  /** The last manifest written to disk, so a surface can report the outcome and block a second write. */
+  /** State of the last manifest export. */
   public readonly manifest: CommandOperation<string> = new CommandOperation(this.log);
 
   @OnProvision()
@@ -31,10 +31,10 @@ export class ExportsService {
   }
 
   /**
-   * Reads the source that declares an extern.
+   * Reads the source that declares an extern. A failure is logged and thrown again.
    *
-   * @param name - Declaration name reported by the project.
-   * @returns Resolves to the source content that declares the extern.
+   * @param name - Declaration name, as the project lists it.
+   * @returns The source of the declaration.
    */
   @BoundAction()
   public async readExportSource(name: string): Promise<ExternSourceContent> {
@@ -57,9 +57,9 @@ export class ExportsService {
   }
 
   /**
-   * Writes the open project's externs out as one of the manifests the CLI publishes.
+   * Writes the open project's externs to a manifest file.
    *
-   * @param path - Artifact to create or replace, named with the extension of the format it should hold.
+   * @param path - File to create or replace; its extension chooses the format.
    */
   @LeadingFlow("manifest")
   public *exportManifest(path: string): TFlow {
@@ -92,7 +92,7 @@ export class ExportsService {
 
   @BoundAction()
   public async close(): Promise<void> {
-    // The manifest described the project that just closed, so the next one starts without its outcome.
+    // The last export described the closed project.
     if (await flowResult(this.project.close())) {
       this.manifest.reset();
     }

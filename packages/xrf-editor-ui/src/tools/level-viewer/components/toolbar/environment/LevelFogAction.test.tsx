@@ -13,9 +13,6 @@ import { DEFAULT_RENDER_FOG_SETTINGS } from "@/core/render/lib/settings/choice/r
 import { clearLocalStorage } from "@/core/storage";
 import { LevelFogAction } from "@/tools/level-viewer/components/toolbar/environment/LevelFogAction";
 
-/**
- * @returns The fog's action, its popover open, and the services behind it, the fog drawn as the engine does.
- */
 async function renderOpenAction(): Promise<TLevelViewRenderResult> {
   const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 

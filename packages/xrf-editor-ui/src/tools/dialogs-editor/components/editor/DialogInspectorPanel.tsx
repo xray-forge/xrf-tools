@@ -15,7 +15,7 @@ import { DialogViewService } from "@/tools/dialogs-editor/services/dialog-view";
 import { DialogInspectorSection } from "./DialogInspectorSection";
 
 /**
- * What one node of the open dialog carries.
+ * Panel that shows the text, properties and elements of the inspected node.
  */
 export function DialogInspectorPanel({
   "data-testid": dataTestId = "dialog-inspector-panel",
@@ -33,8 +33,7 @@ export function DialogInspectorPanel({
     [dialog, nodeId]
   );
 
-  // Chosen inside the memo rather than beside it: `?? []` mints a new array every render, so a memo
-  // keyed on it would never hold and would regroup on every keystroke elsewhere in the tool.
+  // Chosen inside the memo, because `?? []` makes a new array on every render.
   const groups: Array<IDialogElementGroup> = useMemo(() => {
     const elements: ReadonlyArray<DialogElementDescriptor> = isDialogRoot
       ? (dialog?.elements ?? [])
@@ -51,8 +50,7 @@ export function DialogInspectorPanel({
     );
   }
 
-  // A node the dialog no longer holds: the canvas keeps its selection across a re-fetch of the same
-  // dialog, which may come back without it.
+  // The canvas keeps its selection when the dialog is read again, and the new answer may lack the node.
   if (!isDialogRoot && !phrase) {
     return (
       <EditorPanel data-testid={dataTestId} id={id} className={className} title={"Phrase is gone"}>
@@ -65,9 +63,7 @@ export function DialogInspectorPanel({
     ...(isDialogRoot && dialog.priority !== null
       ? [<Chip key={"priority"} size={"small"} variant={"outlined"} label={`priority ${dialog.priority}`} />]
       : []),
-    // Terminality is worded here where there is room for it, and the two spellings read alike because
-    // they behave alike: the engine closes the dialog whether a phrase says `is_final` or simply
-    // offers nothing. Nearly four in ten phrases are the second kind.
+    // The engine closes the dialog at a phrase marked `is_final` and at one that leads nowhere, so both get a badge.
     ...(phrase && (phrase.isFinal || !phrase.next.length)
       ? [<Chip key={"terminal"} size={"small"} variant={"outlined"} label={phrase.isFinal ? "final" : "ends here"} />]
       : []),

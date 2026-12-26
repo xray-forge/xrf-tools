@@ -13,7 +13,7 @@ import { askToOpenDirectory, askToSave } from "@/core/path/native-dialog";
 import { SpawnEditorService } from "@/tools/spawn-editor/services/spawn-editor.service";
 
 /**
- * Commands that act on the open spawn file.
+ * Toolbar actions of the open spawn file.
  */
 export function SpawnEditorActions({
   "data-testid": dataTestId = "spawn-editor-actions",
@@ -27,7 +27,7 @@ export function SpawnEditorActions({
   const isBusy: boolean = spawnEditorService.isBusy;
 
   const onSave = useCallback(async () => {
-    // The save dialog already asked about overwriting, so its answer is the force.
+    // Forced, because the save dialog already asked about overwriting.
     const path: Nullable<string> = await askToSave({
       title: "Save spawn file",
       start: spawnEditorService.path,
@@ -52,7 +52,7 @@ export function SpawnEditorActions({
 
     setExportPath(null);
 
-    // The confirmation said what is replaced, so it is the force.
+    // Forced, because the confirmation already named what is replaced.
     if (path) {
       void spawnEditorService.saveUnpackedDirectory(path, true);
     }

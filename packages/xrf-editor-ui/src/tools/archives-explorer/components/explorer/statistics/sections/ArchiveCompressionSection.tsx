@@ -8,13 +8,15 @@ import { Typography } from "@xrf/ui/typography";
 import { ReactElement, useMemo } from "react";
 
 /**
- * What a payload set compressed to, as stored bytes over unpacked ones.
+ * Formats a compression ratio as stored bytes over unpacked bytes, or a dash without unpacked bytes.
  */
 function formatRatio(sizeCompressed: number, sizeReal: number): string {
   return sizeReal > 0 ? (sizeCompressed / sizeReal).toFixed(3) : "-";
 }
 
-/** One extension and what its payloads compressed to. */
+/**
+ * Compression ratio of one file extension.
+ */
 interface IExtensionRatio {
   extension: string;
   ratio: number;
@@ -23,12 +25,12 @@ interface IExtensionRatio {
 
 export interface IArchiveCompressionSectionProps extends BaseComponentProps {
   compression: ArchiveCompression;
-  /** Read for the per-extension ratios, which only a subject recording stored sizes can offer. */
+  /** Usage of each extension; one without a stored size gets no ratio. */
   extensions: Array<ArchiveExtensionUsage>;
 }
 
 /**
- * What the packer achieved, as the format recorded it.
+ * Section with the compression ratio of a volume set, in total and by extension.
  */
 export function ArchiveCompressionSection({
   "data-testid": dataTestId = "archive-compression-section",
@@ -42,7 +44,7 @@ export function ArchiveCompressionSection({
       .reduce((ratios: Array<IExtensionRatio>, usage: ArchiveExtensionUsage) => {
         const stored: Nullable<number> = usage.sizeCompressed;
 
-        // A group mixing sources reports no stored size, and an empty group has nothing to divide by.
+        // A group that mixes sources has no stored size, and an empty group has no ratio.
         if (stored !== null && usage.measure.sizeReal > 0) {
           ratios.push({
             extension: usage.extension ?? "(no extension)",

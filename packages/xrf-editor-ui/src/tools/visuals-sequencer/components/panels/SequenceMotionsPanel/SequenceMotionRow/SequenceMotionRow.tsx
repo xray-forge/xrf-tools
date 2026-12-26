@@ -11,7 +11,9 @@ export interface ISequenceMotionRowProps extends BaseComponentProps {
   onAdd: (motion: string) => void;
 }
 
-/** One available motion, its use in the track, and the action to add another clip. */
+/**
+ * Row of an available motion, with its number of uses in the track and a button that adds a clip.
+ */
 export function SequenceMotionRow({
   "data-testid": dataTestId = "sequence-motion-row",
   id,

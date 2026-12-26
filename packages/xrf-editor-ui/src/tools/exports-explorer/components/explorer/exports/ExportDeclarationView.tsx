@@ -14,7 +14,7 @@ import { formatExportSignature } from "./format-export-signature";
 
 export interface IExportDeclarationViewProps extends BaseComponentProps {
   declaration: ExternDescriptor;
-  /** Ends the selection without closing the project, which the header offers. */
+  /** Clears the selection without closing the project. */
   onDeselect: () => void;
 }
 

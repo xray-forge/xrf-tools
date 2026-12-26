@@ -11,10 +11,9 @@ import { VisualMotionsPanel } from "@/tools/visuals-explorer/components/panels/V
 import { VisualObjectSourcePanel } from "@/tools/visuals-explorer/components/panels/VisualObjectSourcePanel";
 
 /**
- * The explorer's own motions panel, which plays what it lists.
+ * Panel that lists and plays the motions.
  *
- * Not one of the shared inspection panels: it reads `VisualMotionService`, which only this tool binds, so the
- * sequencer would fault on a panel list carrying it.
+ * It is not among the shared inspection panels, because it needs `VisualMotionService`, which only this tool binds.
  */
 const MOTIONS_PANEL: IShellPanel = {
   icon: <AnimationIcon />,
@@ -24,7 +23,7 @@ const MOTIONS_PANEL: IShellPanel = {
 };
 
 /**
- * The model as an inventory icon, which the explorer's viewport shows while it is being made.
+ * Panel that makes the model's inventory icon, shown live in the viewport.
  */
 const ICON_PANEL: IShellPanel = {
   icon: <Inventory2Icon />,
@@ -34,7 +33,7 @@ const ICON_PANEL: IShellPanel = {
 };
 
 /**
- * The items of the browsed configs, beside the tree of every model there is.
+ * Panel of the items the browsed configs declare.
  */
 const ITEMS_PANEL: IShellPanel = {
   icon: <ViewListIcon />,
@@ -45,7 +44,7 @@ const ITEMS_PANEL: IShellPanel = {
 };
 
 /**
- * What an SDK object holds beyond its model; the explorer's own, as it alone opens objects.
+ * Panel of an SDK object's source data. Only this tool opens SDK objects.
  */
 const SOURCE_PANEL: IShellPanel = {
   icon: <DataObjectIcon />,
@@ -55,10 +54,7 @@ const SOURCE_PANEL: IShellPanel = {
 };
 
 /**
- * What the explorer contributes to the panel stripe.
- *
- * Motions sits after bones rather than at the end, so the stripe order users know holds; the icon and
- * the object's source come last.
+ * Panels of the explorer, in stripe order. The motions follow the bones, and the icon and the source come last.
  */
 export const VISUALS_EXPLORER_PANELS: Array<IShellPanel> = [
   ITEMS_PANEL,

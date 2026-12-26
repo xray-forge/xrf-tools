@@ -34,7 +34,7 @@ describe("getLevelEditorBuildPaths", () => {
     });
   });
 
-  // An installation keeps its libraries in gamedata\, not at its top.
+  // An installation keeps its game data in `gamedata`.
   it("hands an installation's gamedata as the game data", () => {
     const paths = getLevelEditorBuildPaths(
       mockSelectedSceneDescription({

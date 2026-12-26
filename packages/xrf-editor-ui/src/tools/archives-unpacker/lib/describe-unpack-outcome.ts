@@ -6,18 +6,15 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when an unpack ends.
+ * Describes how an unpack ended, for the notification centre.
  *
- * Pure over its arguments, and it has to stay that way: the jobs service calls it when the run settles, which may be
- * long after this tool's container was torn down, so anything it reached into could already be gone.
- *
- * A cancelled unpack is informational rather than a warning. What it leaves behind is a real but partial tree, not the
- * unusable volume set a cancelled pack leaves, so it says how far it got and stops there.
+ * It must not read the tool's state, because a job can finish after the tool is closed. A cancelled run is
+ * informational: it leaves a valid but partial tree.
  *
  * @param source - Directory the archives were read from.
- * @param destination - Directory they were written into.
- * @param outcome - How the run ended.
- * @returns What to record about it.
+ * @param destination - Directory the files were written to.
+ * @param outcome - Outcome of the run.
+ * @returns Notice to record.
  */
 export function describeUnpackOutcome(
   source: string,

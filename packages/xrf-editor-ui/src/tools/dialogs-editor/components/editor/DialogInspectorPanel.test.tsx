@@ -40,7 +40,6 @@ const DIALOG: DialogDescriptor = {
   ],
 };
 
-/** Renders the panel against a service holding one dialog with `nodeId` inspected. */
 function renderPanel(nodeId: Nullable<string>, dialog: Nullable<DialogDescriptor> = DIALOG): RenderResult {
   const container = mockContainer([DialogsService, DialogViewService]);
 
@@ -64,16 +63,15 @@ describe("DialogInspectorPanel", () => {
     const { getAllByText, getByText, queryByText } = renderPanel("0");
 
     expect(getByText("Hello, stalker")).toBeInTheDocument();
-    // The key stays visible under the line: it is what a save writes and what a missing translation
-    // is reported against. Once only — the header owns it, so the property list does not repeat it.
+    // The key identifies the text in the files, and it is shown only once.
     expect(getAllByText("trader_hello")).toHaveLength(1);
     expect(queryByText("text")).not.toBeInTheDocument();
-    // The phrase it leads to is drawn on the canvas as a numbered edge, so it is not a property here.
+    // The canvas draws `next` as edges.
     expect(queryByText("next")).not.toBeInTheDocument();
   });
 
   it("keeps a repeated element as repeated rows", () => {
-    // Two info gates are two conditions. Folding them into one row would hide one.
+    // Two info gates are two conditions, so each has its own row.
     const { getAllByText } = renderPanel("0");
 
     expect(getAllByText("has_info")).toHaveLength(2);
@@ -94,7 +92,6 @@ describe("DialogInspectorPanel", () => {
     expect(getByText("precondition")).toBeInTheDocument();
     expect(getByText("Phrases").parentElement).toHaveTextContent("2");
     expect(getByText("Language").parentElement).toHaveTextContent("eng");
-    // A dialog gates a conversation; a phrase carries elements. The band says which it is looking at.
     expect(getByText("Conditions")).toBeInTheDocument();
   });
 
@@ -102,8 +99,7 @@ describe("DialogInspectorPanel", () => {
     const { getByText, queryByText } = renderPanel("0");
 
     expect(getByText("Phrase")).toBeInTheDocument();
-    // The fixture phrase gates on two info portions and does nothing else, so one section appears and
-    // the three it has nothing for stay away rather than drawing empty headings.
+    // The phrase has only conditions, so no other section is drawn.
     expect(getByText("Conditions")).toBeInTheDocument();
     expect(queryByText("Effects")).not.toBeInTheDocument();
     expect(queryByText("Script")).not.toBeInTheDocument();
@@ -116,8 +112,7 @@ describe("DialogInspectorPanel", () => {
   });
 
   it("says a phrase offering nothing ends there, without calling it a fault", () => {
-    // Phrase `1` offers no continuation and does not say `is_final`. The engine closes the dialog
-    // anyway, and 36-40% of shipped phrases end this way, so it reads as a shape rather than a defect.
+    // The engine closes the dialog at a phrase without `next`, as at one with `is_final`.
     const { getByText } = renderPanel("1");
 
     expect(getByText("ends here")).toBeInTheDocument();
@@ -131,8 +126,8 @@ describe("DialogInspectorPanel", () => {
   });
 
   it("says so when the inspected phrase is no longer declared", () => {
-    // Reachable while a language switch is in flight: the canvas keeps its selection across the
-    // re-fetch, so the panel can be pointed at a phrase the incoming dialog does not hold.
+    // A language switch reads the dialog again and keeps the selection, so the phrase can be missing from the new
+    // answer.
     const { getByText } = renderPanel("gone");
 
     expect(getByText("Phrase is gone")).toBeInTheDocument();

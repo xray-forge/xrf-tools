@@ -106,7 +106,7 @@ describe("toggleCompileStep", () => {
 describe("getOfferedSteps", () => {
   const ticked: ReadonlySet<LevelCompileStep> = new Set([ELevelCompileStep.DETAILS, ELevelCompileStep.AI]);
 
-  // The build writes no build.details for a scene without details, so the step would be refused.
+  // The build writes no `build.details` for a scene without details, so the step would be refused.
   it("leaves the details out for a scene without them", () => {
     expect([...getOfferedSteps(ticked, false)]).toEqual([ELevelCompileStep.AI]);
   });

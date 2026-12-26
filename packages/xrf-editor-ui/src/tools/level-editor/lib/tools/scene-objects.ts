@@ -2,7 +2,7 @@ import { SceneObjectId, SceneObjectOutline, SceneObjectToolOutline } from "@xrf/
 import { Nullable } from "@xrf/types";
 
 /**
- * A scene object as the outline lists it, at its index among its tool's objects, or null where the outline lacks it.
+ * Finds a scene object in the outline by its tool and index, or null when the outline lacks it.
  */
 export function findSceneObject(
   tools: ReadonlyArray<SceneObjectToolOutline>,

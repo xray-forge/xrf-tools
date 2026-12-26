@@ -1,12 +1,13 @@
 /**
- * What a level's problems past its textures' are grouped by, which is the stage of the open each one comes from; the
- * textures' are `ELevelTextureFindingRule`.
+ * Group of a level problem, by the loading stage it comes from.
+ *
+ * Texture problems have their own groups in `ELevelTextureFindingRule`.
  */
 export enum ELevelFindingRule {
-  /** A shader table entry the library could not be read for, so the surface is drawn as an unresolved one. */
+  /** Shader table entry drawn without its shader: no readable library, an unknown name, or an unsupported blender. */
   SURFACE = "surface",
-  /** A drawable the packer could not read, so nothing of it is drawn at all. */
+  /** Drawable that the packer could not read, so it is not drawn. */
   DRAWABLE = "drawable",
-  /** A visual spawned objects name that could not be read, so none of them is drawn. */
+  /** Visual of spawned objects that could not be read, so none of them is drawn. */
   SPAWN = "spawn",
 }

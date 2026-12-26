@@ -31,15 +31,16 @@ import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { NativeViewportService } from "@/core/render/services/native-viewport";
 
 /**
- * What the viewer does with the level objects chosen: what the backend says of a spawned one beyond what the listing
- * holds, framing them with the camera, and hiding the rest. It holds the viewer's keys over the selection and the
- * helpers, which core's `LevelViewportService` and `LevelViewService` leave to the tool.
+ * Service for the selected level objects: it reads their details, frames them with the camera and hides objects.
+ *
+ * It binds the viewer's keys for the selection and the helpers, which the core `LevelViewportService` and
+ * `LevelViewService` leave to each tool.
  */
 @Injectable()
 export class LevelViewerObjectsService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** What the backend says of the spawned object the Inspector shows, read when it is shown. */
+  /** Backend details of the spawned object in the Inspector, read when it is shown. */
   public readonly details: CommandOperation<LevelSpawnObjectDetails> = new CommandOperation(this.log);
 
   public constructor(
@@ -51,15 +52,17 @@ export class LevelViewerObjectsService {
     private readonly nativeViewportService: NativeViewportService = inject(NativeViewportService)
   ) {}
 
-  /** The level opening the objects belong to, or null for none open. */
+  /**
+   * Session of the open level, or null for none.
+   */
   private get sessionId(): Nullable<string> {
     return this.loadService.level.value?.selected.sessionId ?? null;
   }
 
   /**
-   * Reads what the backend says of one spawned object of the open level, the answer for one shown before it dropped.
+   * Reads the details of a spawned object of the open level and drops the answer for an earlier one.
    *
-   * @param index - The object, by its index among the level's spawned objects, or null to forget what was read.
+   * @param index - Index among the level's spawned objects, or null to clear the details.
    */
   @LatestFlow()
   public *describe(index: Nullable<number>): TFlow {
@@ -80,10 +83,12 @@ export class LevelViewerObjectsService {
   }
 
   /**
-   * Stands the camera framing objects: a drawn one by the sphere its model spans, as the renderer holds it once drawn,
-   * a volume by its shapes, a patrol path by its points, anything else by a metre about its place.
+   * Moves the camera to frame level objects.
    *
-   * @param objects - The objects.
+   * A drawn object is framed by the sphere of its model, which the renderer reports. A volume is framed by its shapes,
+   * a patrol path by its points, and any other object by a metre around its place.
+   *
+   * @param objects - Objects to frame.
    */
   @LatestFlow()
   public *goTo(objects: ReadonlyArray<LevelObject>): TFlow {
@@ -102,7 +107,7 @@ export class LevelViewerObjectsService {
 
     const sphere: Nullable<ILevelObjectSphere> = toLevelObjectsSphere(spheres);
 
-    // Another level opened while the renderer answered: the objects are not where the camera now is.
+    // Another level was opened while the renderer answered, so the camera must not move.
     if (!sphere || this.sessionId !== sessionId) {
       return;
     }
@@ -112,7 +117,9 @@ export class LevelViewerObjectsService {
     );
   }
 
-  /** Stands the camera framing what is selected, as Unreal's `F` does. */
+  /**
+   * Moves the camera to frame the selection, like Unreal's `F`.
+   */
   @KeybindCommand(FRAME_LEVEL_SELECTION_KEYBIND_COMMAND, {
     isEnabled: (service: LevelViewerObjectsService) => service.viewportService.selected.length > 0,
   })
@@ -120,7 +127,9 @@ export class LevelViewerObjectsService {
     void this.goTo(this.viewportService.selected);
   }
 
-  /** Hides every object of the open level but the selected. */
+  /**
+   * Hides every object of the open level except the selection.
+   */
   @KeybindCommand(ISOLATE_LEVEL_SELECTION_KEYBIND_COMMAND, {
     isEnabled: (service: LevelViewerObjectsService) =>
       service.viewportService.selected.length > 0 && service.loadService.objects !== null,
@@ -129,7 +138,9 @@ export class LevelViewerObjectsService {
     this.viewportService.isolateSelected(this.loadService.objects?.objects ?? []);
   }
 
-  /** Drops what is selected, as `Escape` over the scene does; a panel's field or a popover keeps its own `Escape`. */
+  /**
+   * Clears the selection on `Escape` over the scene; a panel's field or a popover keeps its own `Escape`.
+   */
   @KeybindCommand(CLEAR_LEVEL_SELECTION_KEYBIND_COMMAND, {
     isEnabled: (service: LevelViewerObjectsService) =>
       service.nativeViewportService.isFocused && service.viewportService.picked !== null,
@@ -138,7 +149,9 @@ export class LevelViewerObjectsService {
     this.viewportService.clearPicked();
   }
 
-  /** Hides the selected objects, which stay selected. */
+  /**
+   * Hides the selected objects, which stay selected.
+   */
   @KeybindCommand(HIDE_LEVEL_SELECTION_KEYBIND_COMMAND, {
     isEnabled: (service: LevelViewerObjectsService) => service.viewportService.selected.length > 0,
   })
@@ -146,7 +159,9 @@ export class LevelViewerObjectsService {
     this.viewportService.hideSelected();
   }
 
-  /** Shows every hidden object again. */
+  /**
+   * Shows every hidden object again.
+   */
   @KeybindCommand(REVEAL_LEVEL_OBJECTS_KEYBIND_COMMAND, {
     isEnabled: (service: LevelViewerObjectsService) => service.viewportService.hidden.length > 0,
   })
@@ -154,7 +169,9 @@ export class LevelViewerObjectsService {
     this.viewportService.revealAll();
   }
 
-  /** Draws the objects' helpers or leaves them all out, as `G` does, each kind keeping its choice. */
+  /**
+   * Shows or hides the helpers of all objects, like `G`, and keeps the choice of each kind.
+   */
   @KeybindCommand(TOGGLE_LEVEL_HELPERS_KEYBIND_COMMAND)
   public toggleHelpers(): void {
     this.viewService.toggleHelpers();

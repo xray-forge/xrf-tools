@@ -1,4 +1,6 @@
 import { GamedataVerifyRequest } from "@xrf/ipc/types/xrf-editor-gamedata";
 
-/** What a verification of a whole gamedata root is asked to do: every check, so the request's selection is left out. */
+/**
+ * Request to verify a whole gamedata root with every check, so without a selection of checks.
+ */
 export interface IGamedataVerification extends Omit<GamedataVerifyRequest, "checks"> {}

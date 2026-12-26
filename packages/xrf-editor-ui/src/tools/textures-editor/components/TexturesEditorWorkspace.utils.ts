@@ -3,10 +3,10 @@ import { TextureDescription } from "@xrf/ipc/types/xrf-editor-textures";
 import { Nullable } from "@xrf/types";
 
 /**
- * What the status bar says about the texture being worked on.
+ * Creates the status bar segments of the open texture.
  *
- * @param description - The open texture, or null before one is.
- * @returns The status entries.
+ * @param description - Open texture, or null when none is.
+ * @returns The segments, in display order.
  */
 export function describeEditedTextureStatus(description: Nullable<TextureDescription>): Array<string> {
   if (!description) {

@@ -10,7 +10,9 @@ import {
   SpawnPatrolsChunk,
 } from "@xrf/ipc/types/xrf-spawn";
 
-/** Every part of a packed spawn a fixture builds: the header an open answers and each large chunk. */
+/**
+ * Parts of a packed spawn: the header read on open, and each large chunk.
+ */
 export interface IMockSpawnFile {
   header: SpawnHeaderChunk;
   alifeSpawn: SpawnALifeSpawnsChunk;
@@ -20,20 +22,20 @@ export interface IMockSpawnFile {
 }
 
 /**
- * Creates a vector fixture.
+ * Creates a vector.
  *
- * @param overrides - Field values to override.
- * @returns A vector fixture.
+ * @param overrides - Fields to change.
+ * @returns The vector.
  */
 export function mockVector3d(overrides: Partial<Vector3d> = {}): Vector3d {
   return { x: 0, y: 0, z: 0, ...overrides };
 }
 
 /**
- * Creates an ALife object fixture.
+ * Creates an A-Life object.
  *
- * @param overrides - Field values to override.
- * @returns An ALife object fixture.
+ * @param overrides - Fields to change.
+ * @returns The object.
  */
 export function mockAlifeObject(overrides: Partial<AlifeObject> = {}): AlifeObject {
   return {
@@ -42,7 +44,7 @@ export function mockAlifeObject(overrides: Partial<AlifeObject> = {}): AlifeObje
     direction: mockVector3d(),
     gameType: 1,
     id: 1,
-    // The narrowest variant of the inherited union, since these fixtures only need a valid payload.
+    // The smallest variant of the union; these fixtures only need a valid one.
     inherited: {
       type: "CseAlifeGraphPoint",
       connectionPointName: "",
@@ -70,10 +72,10 @@ export function mockAlifeObject(overrides: Partial<AlifeObject> = {}): AlifeObje
 }
 
 /**
- * Creates a patrol fixture.
+ * Creates a patrol.
  *
- * @param overrides - Field values to override.
- * @returns A patrol fixture.
+ * @param overrides - Fields to change.
+ * @returns The patrol.
  */
 export function mockPatrol(overrides: Partial<Patrol> = {}): Patrol {
   return {
@@ -100,10 +102,10 @@ export function mockPatrol(overrides: Partial<Patrol> = {}): Patrol {
 }
 
 /**
- * Creates a structurally complete spawn file fixture.
+ * Creates a spawn file with every part.
  *
- * @param overrides - Field values to override.
- * @returns A spawn file fixture.
+ * @param overrides - Parts to change.
+ * @returns The spawn file.
  */
 export function mockSpawnFile(overrides: Partial<IMockSpawnFile> = {}): IMockSpawnFile {
   return {
@@ -168,7 +170,9 @@ export function mockSpawnFile(overrides: Partial<IMockSpawnFile> = {}): IMockSpa
   };
 }
 
-/** Creates what an open of a spawn answers, without the opening's identity, which its snapshot carries. */
+/**
+ * Creates the answer to opening a spawn, without the session id, which its snapshot carries.
+ */
 export function mockSpawnSession(overrides: Partial<SpawnSessionDescriptor> = {}): SpawnSessionDescriptor {
   return {
     path: "C:\\game\\all.spawn",

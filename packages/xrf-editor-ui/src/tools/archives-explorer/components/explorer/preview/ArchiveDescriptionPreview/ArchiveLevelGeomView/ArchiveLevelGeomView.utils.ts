@@ -2,20 +2,20 @@ import { formatCount } from "@xrf/format";
 import { ArchiveLevelGeomDescription, ArchiveLevelGeomLayout } from "@xrf/ipc/types/xrf-editor-archives";
 
 /**
- * What one vertex layout is made of.
+ * Describes one vertex layout.
  *
  * @param layout - Layout to describe.
- * @returns The stride with the elements it is built from.
+ * @returns Stride in bytes and number of elements.
  */
 export function describeLayout(layout: ArchiveLevelGeomLayout): string {
   return `${layout.stride} bytes · ${layout.elements} ${layout.elements === 1 ? "element" : "elements"}`;
 }
 
 /**
- * How much of a level one layout accounts for.
+ * Describes the amount of geometry that uses one layout.
  *
  * @param layout - Layout to describe.
- * @returns Its buffers and the vertices in them.
+ * @returns Buffer and vertex counts.
  */
 export function describeLayoutShare(layout: ArchiveLevelGeomLayout): string {
   const buffers: string = `${layout.buffers} ${layout.buffers === 1 ? "buffer" : "buffers"}`;
@@ -24,10 +24,10 @@ export function describeLayoutShare(layout: ArchiveLevelGeomLayout): string {
 }
 
 /**
- * What a level's progressive meshes cost, or why there are none.
+ * Describes the detail levels of a level's progressive meshes.
  *
  * @param description - Geometry to describe.
- * @returns A phrase for the detail levels, or for geometry that carries none.
+ * @returns Number of detail levels, or the reason there are none.
  */
 export function describeProgressiveMeshes(description: ArchiveLevelGeomDescription): string {
   if (description.isDetail) {

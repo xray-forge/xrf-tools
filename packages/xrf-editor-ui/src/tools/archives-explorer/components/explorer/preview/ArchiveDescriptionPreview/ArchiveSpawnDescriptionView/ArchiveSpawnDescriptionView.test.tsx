@@ -27,7 +27,7 @@ describe("ArchiveSpawnDescriptionView", () => {
   });
 
   it("says where the weight of the file sits", () => {
-    // Vanilla's game graph is 88% of a 29 MB set, which is the whole reason the sections are listed.
+    // The game graph is 88% of vanilla's 29 MB set.
     const { getByText } = renderView();
 
     expect(getByText("Game graph")).toBeTruthy();

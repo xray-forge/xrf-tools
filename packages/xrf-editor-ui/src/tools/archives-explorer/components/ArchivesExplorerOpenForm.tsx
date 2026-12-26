@@ -23,7 +23,7 @@ import {
 } from "./ArchivesExplorerOpenForm.utils";
 
 /**
- * Opens a game directory, loose gamedata, a directory of volumes, or one volume for browsing.
+ * Form that opens a game directory, loose gamedata, a directory of volumes or one volume for browsing.
  */
 export function ArchivesExplorerOpenForm(): ReactElement {
   const log: Logger = useLogger(__MODULE_NAME__);
@@ -32,7 +32,7 @@ export function ArchivesExplorerOpenForm(): ReactElement {
 
   const isLoading: boolean = archivesService.subject.isLoading;
 
-  // Keep the archive-directory default until the user chooses a mode.
+  // A directory of volumes is the default until the user chooses a mode.
   const [mode, setMode] = useRememberedValue<EArchiveOpenMode>({
     id: "mode",
     tool: EToolId.ARCHIVES_EXPLORER,
@@ -72,8 +72,8 @@ export function ArchivesExplorerOpenForm(): ReactElement {
     isDisabled: isLoading,
   });
 
-  // A directory named by hand is a guess until something confirms it, and this is the mode where guessing wrong is
-  // quiet: a game directory named one level too high mounts nothing and reads as an installation with no files.
+  // A game directory picked one level too high mounts nothing and reads as an installation without files, so the form
+  // shows what a probe of it finds.
   const gameFact: Nullable<string> = useRootProbe(mode === EArchiveOpenMode.GAME && !game.error ? game.value : null);
 
   const fields: Record<EArchiveOpenMode, IPathField> = {

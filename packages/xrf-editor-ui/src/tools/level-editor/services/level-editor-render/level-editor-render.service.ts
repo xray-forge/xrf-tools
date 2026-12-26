@@ -25,8 +25,9 @@ import { LevelEditorSceneService } from "@/tools/level-editor/services/level-edi
 import { LevelEditorSelectionService } from "@/tools/level-editor/services/level-editor-selection";
 
 /**
- * Shows the open scene in the editor's native viewport, under the editor's light, with the Show action's helpers and
- * the hidden objects left out. What is shown is followed through `LevelResidencyService`, attached before it.
+ * Shows the open scene in the native viewport under the editor's light, with the helper switches and hidden objects.
+ *
+ * It shows scenes through `LevelResidencyService`, which must be attached first.
  */
 @Injectable()
 export class LevelEditorRenderService implements INativeViewportBehavior {
@@ -40,7 +41,7 @@ export class LevelEditorRenderService implements INativeViewportBehavior {
   ) {}
 
   /**
-   * The scene's view options: the settings' features under the editor's light, with helpers and targets as switched.
+   * View options of the scene: the settings' features, the editor's light and the helpers with their targets.
    */
   @Computed()
   public get options(): RenderViewOptions {
@@ -81,12 +82,11 @@ export class LevelEditorRenderService implements INativeViewportBehavior {
   }
 
   /**
-   * Shows the open scene's session, or nothing once it closes.
+   * Shows the scene of a session, or nothing once it closes.
    *
-   * A session is shown once: the backend moves its scene through every commit in place, under the same renderer scene,
-   * so a later snapshot of it shows without asking again.
+   * A session is shown once, since the backend applies its commits to the same renderer scene.
    *
-   * @param sessionId - The open scene's session, or null for none open.
+   * @param sessionId - Session of the open scene, or null when none is open.
    */
   @BoundAction()
   private showScene(sessionId: Nullable<SessionId>): void {

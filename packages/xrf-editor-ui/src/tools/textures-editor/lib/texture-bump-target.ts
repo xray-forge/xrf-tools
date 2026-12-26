@@ -3,14 +3,12 @@ import { findLastSeparator } from "@xrf/path";
 import { Nullable } from "@xrf/types";
 
 /**
- * Where a generated pair is written: the texture's own path, without its extension.
+ * Returns the base path of a texture's bump pair: the path of the texture file without its extension.
  *
- * The backend appends `_bump` and `_bump#` to this, which is the SDK generator's own naming and the only naming the
- * two halves ever have. Null for a texture with no file on disk - one served out of an archive - because there is
- * nowhere beside it to write.
+ * The backend appends `_bump` and `_bump#` to it, as the SDK's generator does.
  *
- * @param description - The texture as the backend resolved it.
- * @returns The base path both halves are built from, or null when there is none.
+ * @param description - Texture as the backend resolved it.
+ * @returns The base path, or null for a texture without a file on disk, such as an archived one.
  */
 export function toBumpTarget(description: Nullable<TextureDescription>): Nullable<string> {
   const path: Nullable<string> = description?.targets?.texture.path ?? null;

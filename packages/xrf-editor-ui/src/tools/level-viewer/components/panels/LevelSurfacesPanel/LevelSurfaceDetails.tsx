@@ -21,16 +21,16 @@ import { describeLevelSurfacePass } from "@/tools/level-viewer/lib/surface/level
 
 interface ILevelSurfaceDetailsProps extends BaseComponentProps {
   summary: ILevelSurfaceSummary;
-  /** What the renderer got for each texture the entry names, which is not always what the entry asked for. */
+  /** Outcome of each texture the entry names, which can differ from the requested texture. */
   textures: ReadonlyArray<ILevelSurfaceTexture>;
-  /** How much the entry draws across the resident sectors, which is the shape its shader cannot say. */
+  /** Geometry the entry draws across the resident sectors. */
   geometry: ILevelSurfaceGeometry;
-  /** Why the renderer has not said how much the entry draws, in place of the count; null once it has. */
+  /** Text shown instead of the count while the renderer has not measured it; null once it has. */
   unmeasured?: Nullable<string>;
 }
 
 /**
- * The shader table entry chosen in the Surfaces panel: what it names, what it is drawn as, and what answered for it.
+ * Details of the shader table entry selected in the Surfaces panel: its draw state, textures, geometry and source.
  */
 export function LevelSurfaceDetails({
   "data-testid": dataTestId = "level-surface-details",

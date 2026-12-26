@@ -31,9 +31,9 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * Whether the sun casts shadows in this view, in how many cascades, how fine and how soft, how often and how far out
- * the cascades redraw swaying trees, and whether contact shadows found in the frame's depth darken what the cascades
- * are too coarse to.
+ * Toolbar popover for the sun's shadow cascades, their filter and swaying trees, and contact shadows.
+ *
+ * Contact shadows are found in the frame's depth and add detail too fine for the cascades.
  */
 export function LevelShadowAction({
   "data-testid": dataTestId = "level-shadow-action",

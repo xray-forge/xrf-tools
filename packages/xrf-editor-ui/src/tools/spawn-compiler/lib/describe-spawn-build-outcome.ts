@@ -8,14 +8,13 @@ import { ENotificationSeverity } from "@/core/notifications/lib";
 import { countSpawnFindings } from "@/tools/spawn-compiler/lib/spawn-findings";
 
 /**
- * What the notification centre says when a spawn's build ends.
+ * Describes for the notification centre how a spawn build ended.
  *
- * Pure over its arguments: the jobs service calls it when the run settles, possibly after this tool was closed. A
- * build that reported findings is a warning, since the spawn is written with them.
+ * A build with findings is a warning, because the spawn is written with them.
  *
- * @param request - What the run was asked to do.
- * @param outcome - How the run ended.
- * @returns What to record about it.
+ * @param request - Request of the build.
+ * @param outcome - Outcome of the run.
+ * @returns The notice.
  */
 export function describeSpawnBuildOutcome(
   request: GameSpawnRequest,

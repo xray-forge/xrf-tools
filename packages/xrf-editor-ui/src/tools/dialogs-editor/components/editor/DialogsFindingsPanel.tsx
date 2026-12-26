@@ -9,7 +9,7 @@ export interface IDialogsFindingsPanelProps extends BaseComponentProps {
 }
 
 /**
- * Problems reported while reading the tool's project.
+ * Panel of the findings made while reading the project.
  */
 export function DialogsFindingsPanel({
   "data-testid": dataTestId = "dialogs-editor-problems-panel",

@@ -16,7 +16,7 @@ export interface IArchiveOverrideListProps extends BaseComponentProps {
 }
 
 /**
- * The contested paths and their copies, rendering only the rows on screen.
+ * Virtualized list of the overridden paths and their copies.
  */
 export function ArchiveOverrideList({
   "data-testid": dataTestId = "archive-override-list",

@@ -10,7 +10,7 @@ import { describeGamedataVerifyOutcome } from "@/tools/gamedata-verifier/lib/des
 import { IGamedataVerification } from "@/tools/gamedata-verifier/lib/gamedata-verification";
 
 /**
- * The gamedata verification run and what it found.
+ * Service that verifies a gamedata root as a job and keeps its result.
  */
 @Injectable()
 export class GamedataVerifierService {
@@ -21,9 +21,9 @@ export class GamedataVerifierService {
   });
 
   /**
-   * Runs every check this build knows over a gamedata root.
+   * Runs every check over a gamedata root.
    *
-   * @param verification - The root to verify, whether warnings fail it, and which engine it is meant for.
+   * @param verification - Root to verify, whether warnings fail it, and the engine it is meant for.
    */
   @LeadingFlow("operation")
   public *verify(verification: IGamedataVerification): TFlow {
@@ -33,8 +33,7 @@ export class GamedataVerifierService {
 
     yield* this.operation.run({
       kind: GAMEDATA_JOB_VERIFY,
-      // Every check this build knows: narrowing the selection is a refinement worth adding once somebody has watched a
-      // full run and knows which one they want to repeat.
+      // Null runs every check.
       invoke: (id: string, progress) => gamedataCommands.verifyProject({ ...verification, checks: null }, id, progress),
       describe: (outcome: IJobOutcome<GamedataVerifySummary>): IJobNotice =>
         describeGamedataVerifyOutcome(root, outcome),

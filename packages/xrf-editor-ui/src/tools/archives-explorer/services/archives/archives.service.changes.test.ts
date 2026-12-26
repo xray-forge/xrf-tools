@@ -30,10 +30,7 @@ function notify(container: Container, change: SessionChange): void {
   container.get(EventBus).emit<SessionChange>(SESSION_CHANGE_EVENT, change);
 }
 
-/**
- * Provisions the explorer, as its tool does, and opens a world listing one file; once open, its restore answers
- * a world listing two, at the revision a commit derived it to.
- */
+// Opens a world with one file, whose restore then answers with two files at a later revision.
 async function openWorld() {
   const { container, service } = mockInjectedService(ArchivesService);
   let sessionId: string = "";

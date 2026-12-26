@@ -8,20 +8,25 @@ import {
 } from "@xrf/ipc/types/xrf-editor-levels";
 import { Maybe, Nullable } from "@xrf/types";
 
-/** The largest object index a render id holds: the bits below the tool's place. */
+/**
+ * Largest object index in a render id, and the mask of the index bits.
+ */
 const INDEX_MASK: number = 2 ** SCENE_RENDER_INDEX_BITS - 1;
 
-/** The multiplier placing a tool's place above the index. */
+/**
+ * Multiplier that places the tool number above the index bits.
+ */
 const TOOL_SCALE: number = 2 ** SCENE_RENDER_INDEX_BITS;
 
-/** The bits above every tool's place that name an object's other models, highest first. */
+/**
+ * Bits above the tool number that mark an object's other models, highest first.
+ */
 const PART_BITS: ReadonlyArray<number> = [SCENE_RENDER_COLLISION_BIT, SCENE_RENDER_EDITOR_BIT];
 
 /**
- * The id a scene object is named to the renderer by, as the backend's `SceneRenderId` makes it: its tool's place above
- * its index.
+ * Returns the render id of a scene object: its tool number above its index, as the backend's `SceneRenderId`.
  *
- * @returns The id, or null for an index past what an id holds.
+ * @returns The id, or null for an unknown tool or an index too large for an id.
  */
 export function toSceneRenderId(object: SceneObjectId): Nullable<number> {
   const place: number = SCENE_RENDER_TOOLS.indexOf(object.tool);
@@ -30,7 +35,7 @@ export function toSceneRenderId(object: SceneObjectId): Nullable<number> {
 }
 
 /**
- * Scene objects' render ids, ascending, as the renderer searches the lists it is given.
+ * Returns the render ids of scene objects in ascending order, which the renderer's search needs.
  */
 export function toSceneRenderIds(objects: ReadonlyArray<SceneObjectId>): Array<number> {
   return objects
@@ -40,8 +45,10 @@ export function toSceneRenderIds(objects: ReadonlyArray<SceneObjectId>): Array<n
 }
 
 /**
- * The render ids of every model scene objects stand as, ascending: each object's own id, and that id with the
- * collision and editor-only bits set. An id with no model names nothing.
+ * Returns the render ids of every model of the scene objects, in ascending order.
+ *
+ * Each object gives its own id and the ids with the collision and editor-only bits; an id without a model has no
+ * effect.
  */
 export function toSceneRenderModelIds(objects: ReadonlyArray<SceneObjectId>): Array<number> {
   return toSceneRenderIds(objects)
@@ -50,9 +57,9 @@ export function toSceneRenderModelIds(objects: ReadonlyArray<SceneObjectId>): Ar
 }
 
 /**
- * The scene object a picked render id names, from any of its models or its helper.
+ * Returns the scene object of a picked render id, from any of its models or its helper.
  *
- * @returns The object, or null for an id no tool's place answers.
+ * @returns The object, or null when the id matches no tool.
  */
 export function toSceneRenderObject(id: number): Nullable<SceneObjectId> {
   const own: number = PART_BITS.reduce(

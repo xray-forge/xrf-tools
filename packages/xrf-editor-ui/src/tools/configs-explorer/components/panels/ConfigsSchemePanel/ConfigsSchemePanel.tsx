@@ -15,7 +15,7 @@ import { ConfigsDocumentService } from "@/tools/configs-explorer/services/config
 import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-scheme";
 
 /**
- * What judges the selected section, and how the section measures against it.
+ * Panel of the scheme that judges the selected section, and of the section's fields against it.
  */
 export function ConfigsSchemePanel({
   "data-testid": dataTestId = "configs-scheme-panel",

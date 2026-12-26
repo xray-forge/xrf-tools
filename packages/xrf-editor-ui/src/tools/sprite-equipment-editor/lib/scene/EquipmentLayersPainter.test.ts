@@ -4,7 +4,9 @@ import { mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 
 import { IEquipmentLayersFrame, paintEquipmentLayers } from "./EquipmentLayersPainter";
 
-/** A decoded image, whose own pixels jsdom does not count. */
+/**
+ * jsdom does not decode images, so their natural size is set here.
+ */
 function mockImage(width: number, height: number): HTMLImageElement {
   return Object.defineProperties(new Image(width, height), {
     naturalHeight: { value: height },
@@ -12,7 +14,6 @@ function mockImage(width: number, height: number): HTMLImageElement {
   });
 }
 
-/** Two layers of one cell twice as fine as the content, the second past the right edge until the view moves. */
 function mockFrame(scale: number): IEquipmentLayersFrame {
   return {
     cellSize: 50,

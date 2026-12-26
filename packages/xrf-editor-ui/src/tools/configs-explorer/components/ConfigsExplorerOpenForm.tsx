@@ -12,7 +12,7 @@ import { IPathField, PathFormRow, usePathField, useRememberedValue } from "@/cor
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 
 /**
- * The way into the explorer: name a configs tree, and say which rules resolve it.
+ * Form that opens a configs tree with the dialect to resolve it by.
  */
 export function ConfigsExplorerOpenForm({
   "data-testid": dataTestId = "configs-explorer-open-form",

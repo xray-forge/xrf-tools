@@ -39,7 +39,7 @@ describe("LevelViewerListService", () => {
     expect(service.levels.value?.map((it: LevelEntry) => it.name)).toEqual(["zaton", "jupiter"]);
   });
 
-  // A level with no render geometry opens and draws nothing, so a picker offering it only wastes the click.
+  // A level without render geometry opens and draws nothing.
   it("separates the levels there is something to draw for", async () => {
     const { service } = mockInjectedService(LevelViewerListService);
 
@@ -50,7 +50,6 @@ describe("LevelViewerListService", () => {
     expect(service.drawable.map((it: LevelEntry) => it.name)).toEqual(["zaton"]);
   });
 
-  // A listing is only about the roots it was made from, so a picker pointed somewhere else has it forget.
   it("forgets a listing when asked", async () => {
     const { service } = mockInjectedService(LevelViewerListService);
 
@@ -91,7 +90,6 @@ describe("LevelViewerListService", () => {
     ]);
   });
 
-  // A failed listing offers none of the levels another root listed before it.
   it("forgets the levels listed before a listing that fails", async () => {
     const { service } = mockInjectedService(LevelViewerListService);
 

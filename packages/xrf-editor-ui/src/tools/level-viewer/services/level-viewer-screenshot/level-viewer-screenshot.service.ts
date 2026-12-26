@@ -34,47 +34,54 @@ import {
 import { LevelViewerRecordingService } from "@/tools/level-viewer/services/level-viewer-recording";
 import { LevelViewerSnapshotService } from "@/tools/level-viewer/services/level-viewer-snapshot";
 
-/** Timed reports waited for once the GPU timing is switched on: the first may still hold frames from before it. */
+/**
+ * Timed reports to wait for after GPU timing is enabled; the first may still include untimed frames.
+ */
 const TIMED_REPORTS: number = 2;
 
-/** Milliseconds a screenshot waits for its timed reports before it reports the frame as it stands. */
+/**
+ * Longest wait for the timed reports in milliseconds, after which the latest frame is reported.
+ */
 const TIMED_REPORTS_TIMEOUT: number = 3000;
 
-/** A wait for a timed frame report, and what ends it at once. */
+/**
+ * Wait for a timed frame report, with a function that ends it at once.
+ */
 interface ITimedFrameWait {
   frame: Promise<RenderFrameReport>;
   stop: () => void;
 }
 
 /**
- * The level viewer's screenshots: the viewport's finished frame saved at once to the screenshots directory, one at a
- * time, with a report beside it of the view it shows and what its frame cost, its passes timed on the GPU for it.
+ * Service that saves the viewport's finished frame to the screenshots directory, one at a time.
+ *
+ * Each screenshot gets a report beside it with the view and the frame's cost, including the GPU time of its passes.
  */
 @Injectable()
 export class LevelViewerScreenshotService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The last screenshot taken, until it is deleted; the one before it shown while another is taken. */
+  /** Last screenshot until it is deleted; it stays shown while another is taken. */
   public readonly shot: CommandOperation<ILevelViewerScreenshot> = new CommandOperation(this.log);
 
-  /** The last screenshot's report, once written beside it. */
+  /** Report of the last screenshot, once it is written. */
   public readonly report: CommandOperation<ILevelViewerScreenshotReportFile> = new CommandOperation(this.log);
 
-  /** Whether the last screenshot is shown whole, in its dialog. */
+  /** Whether the dialog shows the last screenshot in full size. */
   @RefObservable()
   public isShown: boolean = false;
 
-  /** Reports what is done with a screenshot taken: deleting, showing, copying and saving it. */
+  /** Reports the actions on a screenshot: deleting, revealing, copying and saving it. */
   private readonly reporter: CommandReporter = new CommandReporter(this.log);
 
-  /** Deletes, shows, copies and saves the last screenshot. */
+  /** Delete, reveal, copy and save actions on the last screenshot. */
   private readonly shotFile: WrittenFileActions<ILevelViewerScreenshot> = new WrittenFileActions(this.reporter, {
     nouns: { name: "screenshot" },
     current: () => this.shot.value,
     toPath: ({ path }) => path,
   });
 
-  /** Shows the last screenshot's report. */
+  /** Reveal action on the last screenshot's report. */
   private readonly reportFile: WrittenFileActions<ILevelViewerScreenshotReportFile> = new WrittenFileActions(
     this.reporter,
     {
@@ -98,20 +105,24 @@ export class LevelViewerScreenshotService {
     this.forget();
   }
 
-  /** Whether a screenshot is being taken or its report written, during which another is not taken. */
+  /**
+   * Whether a screenshot is being taken or its report written, which prevents another one.
+   */
   @Computed()
   public get isTaking(): boolean {
     return this.shot.isLoading || this.report.isLoading;
   }
 
-  /** Whether a screenshot can be taken now: a level is open, none is being taken, and no recording runs. */
+  /**
+   * Whether a screenshot can be taken: a level is open, none is being taken, and no recording runs.
+   */
   @Computed()
   public get canTake(): boolean {
     return !this.isTaking && this.snapshotService.level !== null && !this.recordingService.isRecording;
   }
 
   /**
-   * @param isShown - Whether to show the last screenshot whole.
+   * Shows or hides the dialog of the last screenshot.
    */
   @BoundAction()
   public setShown(isShown: boolean): void {
@@ -119,12 +130,12 @@ export class LevelViewerScreenshotService {
   }
 
   /**
-   * Saves the viewport's next finished frame to the screenshots directory, then its report once its frame's cost is
-   * read; the passes are timed on the GPU meanwhile, the timing setting left as it is. A failure of either is noticed
-   * apart, and a screenshot whose report failed is kept.
+   * Saves the viewport's next finished frame to the screenshots directory, then writes its report.
    *
-   * @returns The screenshot, or null where none was taken: no level is open, or it failed; a call while one is being
-   *   taken answers that one's.
+   * GPU timing is enabled while the report waits for the frame's cost, without changing the setting. Failures of the
+   * screenshot and the report have separate notices, and a failed report keeps the screenshot.
+   *
+   * @returns The screenshot, or null when it failed or no level is open. A call during a screenshot returns that one.
    */
   @KeybindCommand(TAKE_LEVEL_SCREENSHOT_KEYBIND_COMMAND, {
     isEnabled: (service: LevelViewerScreenshotService) => service.canTake,
@@ -138,7 +149,7 @@ export class LevelViewerScreenshotService {
     }
 
     const isTimed: boolean = this.renderSettingsService.renderSettings.isGpuTimed;
-    // Timed from now, so its reports come in while the screenshot is read back.
+    // Enabled before the save, so timed reports arrive while the frame is read back.
     const releaseTiming: () => void = this.renderSettingsService.holdGpuTiming();
     const timedFrame: ITimedFrameWait = isTimed
       ? { frame: Promise.resolve(this.nativeViewportService.frame), stop: noop }
@@ -178,7 +189,9 @@ export class LevelViewerScreenshotService {
     }
   }
 
-  /** Deletes the last screenshot and its report for good. */
+  /**
+   * Deletes the last screenshot and its report permanently.
+   */
   @LeadingFlow()
   public *remove(): TFlow {
     if (yield* this.shotFile.remove((shot: ILevelViewerScreenshot) => levelsCommands.deleteScreenshot(shot.path))) {
@@ -186,31 +199,41 @@ export class LevelViewerScreenshotService {
     }
   }
 
-  /** Shows the last screenshot selected in its directory. */
+  /**
+   * Shows the last screenshot selected in its directory.
+   */
   @LeadingFlow()
   public *reveal(): TFlow {
     yield* this.shotFile.reveal();
   }
 
-  /** Shows the last screenshot's report selected in its directory, once it is written. */
+  /**
+   * Shows the last screenshot's report selected in its directory, once it is written.
+   */
   @LeadingFlow()
   public *revealReport(): TFlow {
     yield* this.reportFile.reveal();
   }
 
-  /** Puts the last screenshot's path on the clipboard. */
+  /**
+   * Copies the last screenshot's path to the clipboard.
+   */
   @LeadingFlow()
   public *copyPath(): TFlow {
     yield* this.shotFile.copyPath();
   }
 
-  /** Puts the last screenshot's image on the clipboard. */
+  /**
+   * Copies the last screenshot's image to the clipboard.
+   */
   @LeadingFlow()
   public *copyImage(): TFlow {
     yield* this.shotFile.copyImage((shot: ILevelViewerScreenshot) => shot);
   }
 
-  /** Copies the last screenshot where a save dialog answers. */
+  /**
+   * Saves a copy of the last screenshot to a file chosen in a save dialog.
+   */
   @LeadingFlow()
   public *saveAs(): TFlow {
     yield* this.shotFile.attempt(
@@ -221,14 +244,14 @@ export class LevelViewerScreenshotService {
   }
 
   /**
-   * Saves the viewport's next finished frame under a free name in the screenshots directory and reads it back.
+   * Saves the viewport's next finished frame under an unused name in the screenshots directory and reads it back.
    *
-   * @param stem - What the file is named for.
-   * @returns The screenshot, with the view as it stood for its frame.
+   * @param stem - Base of the file name.
+   * @returns The screenshot with the view of its frame.
    */
   private async save(stem: string): Promise<ILevelViewerScreenshot> {
     const path: string = await levelsCommands.findScreenshotPath(stem);
-    // The view as it stands for the frame asked for next, before the camera moves on.
+    // Read before the save, since the camera may move while the frame is saved.
     const view: ILevelViewerSnapshot = this.snapshotService.describe(null);
 
     if (!(await this.capturesService.saveScreenshot(path))) {
@@ -238,7 +261,9 @@ export class LevelViewerScreenshotService {
     return { ...(await readLevelViewerImage(path)), view };
   }
 
-  /** Copies `shot` where a save dialog answers, if it answers. */
+  /**
+   * Copies a screenshot to a file chosen in a save dialog, unless the dialog is dismissed.
+   */
   private async saveCopy(shot: ILevelViewerScreenshot): Promise<void> {
     const path: Nullable<string> = await askToSave({
       filters: [{ extensions: [EXrayExtension.PNG], name: "PNG image" }],
@@ -253,13 +278,13 @@ export class LevelViewerScreenshotService {
   }
 
   /**
-   * Writes a screenshot's report beside it.
+   * Writes the report of a screenshot beside it.
    *
-   * @param shot - The screenshot.
-   * @param build - The build that drew it, once read.
-   * @param timedFrame - What its frame cost, once its passes are timed.
-   * @param isTimingSwitched - Whether the GPU timing was switched on for it alone.
-   * @returns Where the report was written, and the frame's cost it holds.
+   * @param shot - Screenshot of the report.
+   * @param build - Build that drew it, once it is read.
+   * @param timedFrame - Report of its frame, once the passes are timed.
+   * @param isTimingSwitched - Whether GPU timing was enabled only for this screenshot.
+   * @returns Path of the report and the frame's cost.
    */
   private async writeReport(
     shot: ILevelViewerScreenshot,
@@ -281,7 +306,9 @@ export class LevelViewerScreenshotService {
     return { frame, path: await levelsCommands.writeScreenshotReport(shot.path, serializeLevelViewerSnapshot(report)) };
   }
 
-  /** Lets the last screenshot and its report go, a take still running included. */
+  /**
+   * Clears the last screenshot and its report, and cancels one that is still being taken.
+   */
   @BoundAction()
   private forget(): void {
     cancelFlow(this, "take");
@@ -296,8 +323,10 @@ export class LevelViewerScreenshotService {
   }
 
   /**
-   * The viewport's frame report once its passes are timed, or the latest one should no timed report come in time; or
-   * the latest one at once where the wait is stopped, for a screenshot that ended before it came.
+   * Waits for a frame report with timed passes.
+   *
+   * It resolves with the latest report when no timed one arrives in time, or at once when the wait is stopped because
+   * the screenshot ended first.
    */
   private waitForTimedFrame(): ITimedFrameWait {
     let stop: () => void = noop;

@@ -21,7 +21,7 @@ const BOX: SceneObjectId = { index: 1, tool: ESceneToolKind.SCENE_OBJECT };
 
 const STALKER: SceneObjectId = { index: 2, tool: ESceneToolKind.SPAWN };
 
-// Spawn point models stand in the items group.
+// Spawn point models use the items group.
 function lastItems(): unknown {
   return listMockInvokeCalls(ERenderCommand.SET_WORLD_TOGGLES).at(-1)?.toggles.isSpawnedItems;
 }

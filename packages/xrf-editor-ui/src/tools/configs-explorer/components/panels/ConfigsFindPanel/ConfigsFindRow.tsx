@@ -10,12 +10,12 @@ import { describeDeclaration } from "@/tools/configs-explorer/lib/declaration";
 
 interface IConfigsFindRowProps extends BaseComponentProps {
   declaration: LtxDeclaration;
-  /** The row was chosen, to open its config at the statement's line. */
+  /** Called when the row is chosen, to open its config at the statement's line. */
   onOpen: (declaration: LtxDeclaration) => void;
 }
 
 /**
- * One found statement: whether it declares or patches, where it is written, and the line as the file spells it.
+ * Row of one found statement: whether it declares or patches, its place, and its text as written.
  */
 export function ConfigsFindRow({
   "data-testid": dataTestId = "configs-find-row",

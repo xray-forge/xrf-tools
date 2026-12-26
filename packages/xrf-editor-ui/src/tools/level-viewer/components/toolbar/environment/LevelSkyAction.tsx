@@ -28,7 +28,9 @@ import { LevelWeatherService } from "@/core/level/services/level-weather";
 import { LevelWeatherTextureField } from "@/tools/level-viewer/components/weather/LevelWeatherTextureField";
 
 /**
- * The sky cube, its tint and turn, which its `#small` twin follows, and the clouds over it with their cover.
+ * Toolbar popover for the sky's texture, tint and rotation, and for the clouds.
+ *
+ * The sky's `#small` texture follows the chosen one.
  */
 export function LevelSkyAction({
   "data-testid": dataTestId = "level-sky-action",
@@ -39,7 +41,7 @@ export function LevelSkyAction({
   const weatherService: LevelWeatherService = useInjection(LevelWeatherService);
 
   const { isSkyVisible, isClouded } = viewService.options;
-  // The keyframe on screen: the one set by hand, or the weather's mix, which the first edit seeds it from.
+  // The manual keyframe, or the weather's current mix, which the first edit copies into it.
   const manual: ILevelManualWeather = weatherService.shown;
   const skies: ReadonlyArray<LevelWeatherTexture> = weatherService.description.value?.skies ?? EMPTY_ARRAY;
   const clouds: ReadonlyArray<LevelWeatherTexture> = weatherService.description.value?.clouds ?? EMPTY_ARRAY;

@@ -21,9 +21,7 @@ interface IToolRender {
 }
 
 /**
- * Renders the tool over the backend answers given, nothing restored unless they say otherwise.
- *
- * Awaited because providing the container provisions the service, whose restore settles after the first paint.
+ * Asynchronous, because the service's restore settles after the first paint.
  */
 async function renderTool(responses: IpcCommandMocks = {}): Promise<IToolRender> {
   mockIpcCommands({ [ESpawnCommand.RESTORE_FILE]: mockSessionResponse(null), ...responses });

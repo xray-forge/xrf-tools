@@ -26,7 +26,9 @@ import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/e
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
-/** What an icon is drawn of. */
+/**
+ * Input of one icon drawing.
+ */
 interface IEquipmentIconShot {
   density: number;
   item: ItemRequest;
@@ -34,18 +36,19 @@ interface IEquipmentIconShot {
 }
 
 /**
- * The item picked on the sheet, how its icon is drawn as the document says, and the picture of it. A change made here
- * is a step of the document, named after the item and the setting.
+ * Service for the selected item's icon: its render settings and its picture.
+ *
+ * Each change is a step of the document, named after the setting and the item.
  */
 @Injectable()
 export class EquipmentIconService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** An object URL of the icon last drawn, kept while the next one is; this service's to let go. */
+  /** Object URL of the last drawn icon, kept while the next one is drawn. This service revokes it. */
   @RefObservable()
   public picture: AsyncState<string> = AsyncState.idle();
 
-  /** Whether a person looks at the item picked; nothing is read or drawn of it until then. */
+  /** Whether the item is shown in the panel; nothing is read or drawn until then. */
   @Observable()
   private isShown: boolean = false;
 
@@ -59,7 +62,9 @@ export class EquipmentIconService {
     private readonly viewService: EquipmentSheetViewService = inject(EquipmentSheetViewService)
   ) {}
 
-  /** The item picked: the one picked by itself, else the one its slot of the new sheet shows, else the first in it. */
+  /**
+   * Selected item: the one picked on its own, else the one its slot of the new sheet shows, else the first in the cell.
+   */
   @Computed()
   public get sprite(): Nullable<EquipmentSprite> {
     const { selectedSprite, selectedSprites } = this.gridService;
@@ -73,13 +78,17 @@ export class EquipmentIconService {
     );
   }
 
-  /** It as its configs describe it, or null until they are read. */
+  /**
+   * Selected item's icon settings from its configs, or null until they are read.
+   */
   @Computed()
   public get item(): Nullable<ItemIconSettings> {
     return (this.sprite && this.documentService.document.source?.items.get(this.sprite.section)) ?? null;
   }
 
-  /** How its icon is drawn here, saved or not; null until its configs are read. */
+  /**
+   * Current settings of the icon, or null until the item is read.
+   */
   @Computed()
   public get settings(): Nullable<IIconSettings> {
     const render: Nullable<IconRenderConfig> = this.item && this.documentService.getRender(this.item.item.section);
@@ -87,25 +96,33 @@ export class EquipmentIconService {
     return render && toIconSettings(render);
   }
 
-  /** What each of its settings goes back to: how any item of its kind is drawn. */
+  /**
+   * Settings a reset returns to, those of any item of the same kind.
+   */
   @Computed()
   public get defaults(): IIconSettings {
     return this.item ? toIconSettings(this.item.standard) : DEFAULT_ICON_SETTINGS;
   }
 
-  /** Whether its own section is changed and not saved. */
+  /**
+   * Whether the item's own section has unsaved changes.
+   */
   @Computed()
   public get isChanged(): boolean {
     return Boolean(this.item && this.documentService.renders.isEdited(this.item.item.section));
   }
 
-  /** Whether it names a model to be drawn from. */
+  /**
+   * Whether the item names a model.
+   */
   @Computed()
   public get hasModel(): boolean {
     return Boolean(this.item?.configured.visual ?? this.item?.item.visual);
   }
 
-  /** Why its configs could not be read, else why the new sheet could not draw it again, or null. */
+  /**
+   * Reason the item's configs could not be read, else the reason it could not be redrawn on the new sheet, or null.
+   */
   @Computed()
   public get failure(): Nullable<string> {
     const section: Nullable<string> = this.sprite?.section ?? null;
@@ -113,7 +130,9 @@ export class EquipmentIconService {
     return section && (this.documentService.findFailure(section) ?? this.draftService.findFailure(section));
   }
 
-  /** The icon to draw, as fine as the new sheet is. */
+  /**
+   * Icon to draw, at the new sheet's density, or null while there is none.
+   */
   @Computed()
   private get shot(): Nullable<IEquipmentIconShot> {
     const sheet: Nullable<EquipmentSpriteMetadata> = this.editorService.sprite.value;
@@ -146,7 +165,9 @@ export class EquipmentIconService {
   }
 
   /**
-   * @param isShown - Whether a person looks at the item picked from now on.
+   * Sets whether the panel shows the item, which starts or stops reading and drawing.
+   *
+   * @param isShown - Whether it is shown.
    */
   @BoundAction()
   public setShown(isShown: boolean): void {
@@ -154,7 +175,9 @@ export class EquipmentIconService {
   }
 
   /**
-   * @param section - The item to look at of those sharing the slot picked.
+   * Selects another item of the selected cell.
+   *
+   * @param section - Section of the item.
    */
   @BoundAction()
   public select(section: string): void {
@@ -168,7 +191,9 @@ export class EquipmentIconService {
   }
 
   /**
-   * @param change - What changes of how the item's icon is drawn, the rest staying as it is.
+   * Changes some of the icon's settings.
+   *
+   * @param change - Settings to change; the others stay.
    */
   @BoundAction()
   public change(change: Partial<IIconSettings>): void {
@@ -179,13 +204,17 @@ export class EquipmentIconService {
     }
   }
 
-  /** Draws the item as any of its kind is. */
+  /**
+   * Resets the icon to the settings of any item of its kind.
+   */
   @BoundAction()
   public reset(): void {
     this.put("Reset icon", this.defaults);
   }
 
-  /** Draws the item as its configs say again. */
+  /**
+   * Discards the item's unsaved changes.
+   */
   @BoundAction()
   public revert(): void {
     const { item } = this;
@@ -198,10 +227,10 @@ export class EquipmentIconService {
   }
 
   /**
-   * Draws the item otherwise, as one step of the document.
+   * Changes the item's render settings in a step.
    *
-   * @param action - What the step does, which the item is named after: "Change yaw".
-   * @param settings - How the item is to be drawn.
+   * @param action - Start of the step's label, which the item's section completes: "Change yaw".
+   * @param settings - New settings of the icon.
    */
   private put(action: string, settings: IIconSettings): void {
     const { item } = this;
@@ -214,7 +243,9 @@ export class EquipmentIconService {
     }
   }
 
-  /** Draws the icon once its edit rests, latest wins; none to draw lets the last one go. */
+  /**
+   * Draws the icon once editing pauses; the latest request wins, and null clears the picture.
+   */
   @LatestFlow()
   private *draw(shot: Nullable<IEquipmentIconShot>): TFlow {
     if (!shot) {
@@ -239,7 +270,9 @@ export class EquipmentIconService {
     }
   }
 
-  /** Shows a picture in place of the last, which is let go. */
+  /**
+   * Replaces the picture and revokes the previous one.
+   */
   @BoundAction()
   private setPicture(picture: AsyncState<string>): void {
     if (this.picture.value && this.picture.value !== picture.value) {

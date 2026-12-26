@@ -4,23 +4,27 @@ import { RENDER_EXPOSURE_SETTINGS } from "@/core/render/lib/features/tone/render
 import { TRenderExposureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { ELevelConsoleFieldOff } from "@/tools/level-viewer/lib/console-profile/level-console-field-off";
 
-/** One number of the console profile a slider sets. */
+/**
+ * Slider of one number in the console profile.
+ */
 export interface ILevelConsoleField {
   label: string;
-  /** What leaves it off, where anything does. */
+  /** Lighting mode that disables the slider, if any. */
   offUnder?: ELevelConsoleFieldOff;
   min: number;
   max: number;
   step: number;
-  /** How it reads, in hundredths where it says nothing. */
+  /** Formats the value; two decimals by default. */
   format?: (value: number) => string;
   read: (consoleProfile: ILevelConsoleProfile) => number;
   write: (consoleProfile: ILevelConsoleProfile, value: number) => ILevelConsoleProfile;
 }
 
 /**
- * @param key - One of the engine meter's values, a setting the settings declare too.
- * @returns Its slider over the console profile, worded, bounded and read as the setting's declaration says.
+ * Creates the slider of an engine meter value, with the label, limits and format of the renderer setting it shares.
+ *
+ * @param key - Meter value, which the renderer settings declare too.
+ * @returns The slider over the console profile.
  */
 function toMeterField(key: "adaptation" | "amount" | "lowLuminance" | "middleGray"): ILevelConsoleField {
   const setting = RENDER_EXPOSURE_SETTINGS[key] as IRenderSliderSetting<TRenderExposureSettings>;
@@ -37,7 +41,9 @@ function toMeterField(key: "adaptation" | "amount" | "lowLuminance" | "middleGra
   };
 }
 
-/** The engine meter's sliders, which only gamma lighting reads: linear lighting meters by histogram. */
+/**
+ * Sliders of the engine's meter, which only gamma lighting uses; linear lighting meters by histogram.
+ */
 export const LEVEL_CONSOLE_TONEMAP_FIELDS: ReadonlyArray<ILevelConsoleField> = [
   toMeterField("amount"),
   toMeterField("middleGray"),
@@ -46,8 +52,9 @@ export const LEVEL_CONSOLE_TONEMAP_FIELDS: ReadonlyArray<ILevelConsoleField> = [
 ];
 
 /**
- * The light's scales: the sun's and the flat ambient's, which the physical light levels light by the atmosphere in
- * place of, and the hemisphere's.
+ * Sliders of the light scales.
+ *
+ * Physical light levels light the scene by the atmosphere, which replaces the sun's and the flat ambient's scales.
  */
 export const LEVEL_CONSOLE_LIGHT_SCALE_FIELDS: ReadonlyArray<ILevelConsoleField> = [
   {
@@ -81,7 +88,11 @@ export const LEVEL_CONSOLE_LIGHT_SCALE_FIELDS: ReadonlyArray<ILevelConsoleField>
   },
 ];
 
-/** The engine bloom's sliders, which the mip-chain bloom's replace; its threshold named apart from the mip chain's. */
+/**
+ * Sliders of the engine's bloom, which the mip-chain bloom replaces with its own.
+ *
+ * The threshold is labelled apart from the one of the mip chain.
+ */
 export const LEVEL_CONSOLE_BLOOM_FIELDS: ReadonlyArray<ILevelConsoleField> = [
   {
     label: "Engine threshold",
@@ -109,7 +120,9 @@ export const LEVEL_CONSOLE_BLOOM_FIELDS: ReadonlyArray<ILevelConsoleField> = [
   },
 ];
 
-/** The engine's corrections of the finished frame, `img_corrections`. */
+/**
+ * Sliders of the engine's `img_corrections` of the finished frame.
+ */
 export const LEVEL_CONSOLE_IMAGE_FIELDS: ReadonlyArray<ILevelConsoleField> = [
   {
     label: "Exposure",

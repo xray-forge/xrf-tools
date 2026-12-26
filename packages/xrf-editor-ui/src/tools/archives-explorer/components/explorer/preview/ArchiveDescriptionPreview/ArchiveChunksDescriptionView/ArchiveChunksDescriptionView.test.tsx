@@ -40,7 +40,7 @@ describe("ArchiveChunksDescriptionView", () => {
   it("shows an id as the number it is rather than naming it", () => {
     const { getByText } = renderView();
 
-    // Naming a chunk would mean knowing the format, which is the premise this view denies.
+    // Chunks of an unknown format have no names.
     expect(getByText("0x0001")).toBeTruthy();
     expect(getByText("0x1100")).toBeTruthy();
   });

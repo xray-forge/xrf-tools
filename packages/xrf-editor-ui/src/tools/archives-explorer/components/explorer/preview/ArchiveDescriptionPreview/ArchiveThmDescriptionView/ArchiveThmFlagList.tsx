@@ -9,7 +9,7 @@ interface IArchiveThmFlagListProps extends BaseComponentProps {
 }
 
 /**
- * Every bit the SDK names, set or not, under the spelling an author of a `.thm` would recognise.
+ * List of every flag the SDK names, set or not, in the SDK's spelling.
  */
 export function ArchiveThmFlagList({
   "data-testid": dataTestId = "archive-thm-flag-list",

@@ -9,14 +9,14 @@ import { ReactElement, ReactNode } from "react";
 export interface ISpawnChunkViewProps<T> extends BaseComponentProps {
   chunk: AsyncState<Nullable<T>>;
   /**
-   * Loads a lazy chunk on mount or retry. Omitted for the header supplied by the session.
+   * Loads the chunk on mount and on retry. Omitted for the header, which is read with the file.
    */
   onLoad?: () => void;
   render: (value: T) => ReactNode;
 }
 
 /**
- * The frame every spawn chunk renders into.
+ * Frame of a spawn chunk, with its loading, error and empty states.
  */
 export function SpawnChunkView<T>({
   "data-testid": dataTestId = "spawn-chunk-view",

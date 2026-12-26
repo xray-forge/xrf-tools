@@ -59,15 +59,16 @@ const MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderAntialiasing>> = LE
   (value: RenderAntialiasing) => ({ label: describeRenderAntialiasing(value), value })
 );
 
-/** The modes offered where the GPU has no DLSS: DLSS greyed out, FSR standing in for it. */
+/**
+ * Antialiasing modes for a GPU without DLSS, with DLSS disabled.
+ */
 const MODE_OPTIONS_WITHOUT_DLSS: ReadonlyArray<IChoiceFormRowOption<RenderAntialiasing>> = MODE_OPTIONS.map(
   (option: IChoiceFormRowOption<RenderAntialiasing>) =>
     option.value === ERenderAntialiasing.DLSS ? { ...option, isDisabled: true } : option
 );
 
 /**
- * How this view's frame is made into the image it shows: whether its edges are smoothed and by which pass, whether DLSS
- * reconstructs rays as it upscales, how much smaller it is drawn, and what it is resolved at.
+ * Toolbar popover for antialiasing, upscaling with ray reconstruction and sharpening, and the output resolution.
  */
 export function LevelImageQualityAction({
   "data-testid": dataTestId = "level-image-quality-action",
@@ -83,15 +84,15 @@ export function LevelImageQualityAction({
   const onUpscalingReset: Optional<() => void> = useLevelFeatureReset("upscaling");
   const { set: setOutput } = useLevelFeatureOverride("output");
   const { dlssPreset, rayReconstructionPreset: rayPreset } = drawn.upscaling;
-  // Whether the scene holds linear light, which ray reconstruction needs.
+  // Ray reconstruction needs linear light in the scene.
   const isSceneLinear: boolean = isRenderSceneLinear(drawn);
-  // Whether the frame is drawn smaller than the viewport, which sharpening applies to besides a temporal resolve.
+  // Sharpening applies to an upscaled frame, or to one resolved temporally.
   const isUpscaled: boolean = drawingService.isUpscaled;
-  // What the GPU can do: FSR smooths in place of DLSS, and DLSS upscales alone, where it lacks them.
+  // Without DLSS, FSR replaces it; without ray reconstruction, DLSS only upscales.
   const dlss: RenderDlssAvailability = drawingService.dlss;
   const rayReconstruction: RenderDlssAvailability = drawingService.rayReconstruction;
 
-  // The settings' mode is the view's to narrow to none alone: it cannot smooth what the settings do not.
+  // The view cannot turn antialiasing on while the settings have it off.
   const isAvailable: boolean = settings.antialiasing !== ERenderAntialiasing.NONE;
   const dlssFinding: Nullable<string> = describeDlssUnavailability(dlss);
   const mode: RenderAntialiasing = toDrawnAntialiasing(drawn.antialiasing, dlss);
@@ -108,7 +109,7 @@ export function LevelImageQualityAction({
     on: `Edges smoothed by ${describeRenderAntialiasing(mode)}`,
   });
 
-  // Each section gives back only its own part, and only while that draws otherwise than the settings.
+  // A section offers its reset only while its values differ from the settings.
   const isAntialiasingSet: boolean = features.antialiasing !== null && features.antialiasing !== settings.antialiasing;
   const isOutputSet: boolean =
     output.resolution !== renderSettingsService.renderResolution ||

@@ -12,7 +12,7 @@ import { SessionRootResource } from "@/core/session/lib/session-root-resource";
 import { IDialogTreeEntry, toDialogTreeEntries } from "@/tools/dialogs-editor/lib/dialog-tree";
 
 /**
- * The open dialogs project and what it holds; which of its dialogs is shown is `DialogViewService`'s.
+ * Service that owns the open dialogs project; `DialogViewService` holds the dialog shown.
  */
 @Injectable()
 export class DialogsService {
@@ -24,13 +24,17 @@ export class DialogsService {
     restore: dialogsCommands.restoreProject,
   });
 
-  /** Languages the open project's text tree offers, empty when it read none. */
+  /**
+   * Languages of the open project's text, empty when it has none.
+   */
   @Computed()
   public get languages(): Array<string> {
     return this.project.value?.languages ?? [];
   }
 
-  /** Every dialog the open project holds, as a `<file>\<dialog id>` path apiece. */
+  /**
+   * Every dialog of the open project, with its `<file>\<dialog id>` path.
+   */
   @Computed()
   public get entries(): Array<IDialogTreeEntry> {
     return toDialogTreeEntries(this.project.value);
@@ -41,7 +45,9 @@ export class DialogsService {
     await flowResult(this.project.restore());
   }
 
-  /** Reports the layout roots look like, so the open form can preselect it. */
+  /**
+   * Detects the layout of the roots, so the open form can preselect it; null when it is unknown or detection fails.
+   */
   public async detectMode(roots: XrayRoots): Promise<Nullable<DialogProjectMode>> {
     try {
       return await dialogsCommands.detectMode(roots);
@@ -53,8 +59,10 @@ export class DialogsService {
   }
 
   /**
-   * @param roots - Roots the project is read from.
-   * @param mode - The layout they hold.
+   * Opens a dialogs project.
+   *
+   * @param roots - Roots to read the project from.
+   * @param mode - Layout of the roots.
    * @returns Whether the project opened.
    */
   @BoundAction()

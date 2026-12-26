@@ -21,7 +21,7 @@ interface IArchiveLevelDescriptionViewProps extends BaseComponentProps {
 }
 
 /**
- * A compiled level bundle, read through its shader table.
+ * Description of a compiled level: its shader table and the names it uses.
  */
 export function ArchiveLevelDescriptionView({
   "data-testid": dataTestId = "archive-level-description-view",

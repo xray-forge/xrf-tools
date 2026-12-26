@@ -14,17 +14,17 @@ import { LevelDecompileEditorAction } from "./LevelDecompileEditorAction";
 
 interface ILevelDecompileResultViewProps extends BaseComponentProps {
   result: LevelDecompileResult;
-  /** Where the run was told to write the scene, to reveal and open it; the report's paths are display text. */
+  /** Scene path of the run, to reveal and open it; the report's paths are display text. */
   outputPath: Nullable<string>;
-  /** The objects root the run was told to write the level's objects into; null for `objects` beside the scene. */
+  /** Objects root that the run wrote the level's objects into, or null for `objects` beside the scene's directory. */
   objects: Nullable<string>;
-  /** The libraries the run placed objects from. */
+  /** Libraries that the run placed objects from. */
   libraries: ReadonlyArray<string>;
 }
 
 /**
- * What a decompile wrote: the scene's tools, the static geometry counted, and every piece the scene could not hold;
- * the scene opened in the level editor from here.
+ * Result of a level decompile: the scene's tools, static geometry counts and the pieces the scene could not hold, with
+ * an action that opens the scene in the level editor.
  */
 export function LevelDecompileResultView({
   "data-testid": dataTestId = "level-decompile-result",
@@ -54,7 +54,7 @@ export function LevelDecompileResultView({
       { label: "textures", value: report.textures },
       { label: "inferred", value: report.inferred.length },
       { label: "left out", value: report.findings.length },
-      // Parts and objects an earlier decompile wrote that this forced one took away.
+      // Parts and objects of an earlier decompile that this forced one removed.
       { label: "removed", value: report.removed.length },
     ];
   }, [report]);

@@ -18,18 +18,21 @@ export enum ESequenceMotionState {
   UNAVAILABLE = "unavailable",
 }
 
-/** One motion's description, or the reason it could not be had. */
+/**
+ * Description of a motion, or the reason it could not be read.
+ */
 export interface ISequenceMotion {
   state: ESequenceMotionState;
-  /** Why the motion cannot play, when it cannot. */
+  /** Reason the motion cannot play, or null when it can or is still being read. */
   reason: Nullable<string>;
-  /** Its frames, bones and length, as a bake of it holds them. */
+  /** Frame count, bone count and duration of the motion, or null until it is read. */
   bake: Nullable<VisualMotionBake>;
 }
 
 /**
- * Owns the sequencer's motion descriptions and serializes their native reads; the renderer bakes a motion as it plays.
- * Clearing invalidates queued and in-flight results while preserving the queue's ordering.
+ * Cache of motion descriptions, which the backend reads one at a time. The renderer bakes a motion itself as it plays.
+ *
+ * Clearing the cache discards queued reads and the result of the one in progress.
  */
 export class SequenceMotionCache {
   private readonly log: Logger = new Logger(__MODULE_NAME__);
@@ -41,7 +44,7 @@ export class SequenceMotionCache {
   private motionMap: ReadonlyMap<string, ISequenceMotion> = new Map();
 
   /**
-   * @returns Motion outcomes keyed by name, shared by every clip naming the same motion.
+   * Motions keyed by name, shared by every clip that plays the same one.
    */
   @Computed()
   public get motions(): ReadonlyMap<string, ISequenceMotion> {
@@ -49,20 +52,21 @@ export class SequenceMotionCache {
   }
 
   /**
-   * Creates a cache for the sequencer's visual loader.
+   * Creates an empty cache.
    *
-   * @param loadService - Supplies the selected model's session when a queued read starts.
+   * @param loadService - Supplies the session of the open model when a queued read starts.
    */
   public constructor(private readonly loadService: VisualLoadService) {
     makeObservable(this);
   }
 
   /**
-   * Queues an uncached motion and records its loading state immediately.
-   * Existing outcomes, including failures, are retained until the cache is cleared.
+   * Queues the read of a motion that is not cached, and marks it as being read at once.
    *
-   * @param motion - Motion name reported by the selected model.
-   * @returns Completion of a newly queued read, or immediate completion for an existing entry.
+   * A failure is cached too, until the cache is cleared.
+   *
+   * @param motion - Motion name from the model's motion list.
+   * @returns Promise that resolves when the read ends, or at once for a cached motion.
    */
   public async describe(motion: string): Promise<void> {
     if (this.motionMap.has(motion)) {
@@ -79,8 +83,9 @@ export class SequenceMotionCache {
   }
 
   /**
-   * Drops cached outcomes and invalidates pending work.
-   * New reads still wait for any native read already in progress.
+   * Drops the cached motions and discards pending reads.
+   *
+   * A new read still waits for one already running in the backend.
    */
   @BoundAction()
   public clear(): void {
@@ -89,10 +94,10 @@ export class SequenceMotionCache {
   }
 
   /**
-   * Describes one motion without allowing another queued motion to intervene.
+   * Reads the description of one motion and caches it, unless the cache was cleared since.
    *
    * @param motion - Motion name to describe.
-   * @param generation - Cache generation that requested the read.
+   * @param generation - Cache generation in which the read was queued.
    */
   private async read(motion: string, generation: number): Promise<void> {
     if (generation !== this.generation) {
@@ -136,10 +141,10 @@ export class SequenceMotionCache {
   }
 
   /**
-   * Publishes a complete motion outcome to observers.
+   * Stores the state of a motion in a new map, so observers are notified.
    *
-   * @param motion - Motion the outcome belongs to.
-   * @param state - Loading, ready, or unavailable outcome.
+   * @param motion - Name of the motion.
+   * @param state - State to store.
    */
   @BoundAction()
   private setMotion(motion: string, state: ISequenceMotion): void {

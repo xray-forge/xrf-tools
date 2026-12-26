@@ -13,7 +13,7 @@ interface IArchiveDetailObjectRowProps extends BaseComponentProps {
 }
 
 /**
- * One object of a level's detail library: what it draws with, how widely it is planted, and what qualifies it.
+ * Row of one object in a detail library, with its texture, mesh and planted corners.
  */
 export function ArchiveDetailObjectRow({
   "data-testid": dataTestId = "archive-detail-object-row",

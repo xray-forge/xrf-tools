@@ -12,8 +12,9 @@ import { LevelViewerOpenForm } from "./components/LevelViewerOpenForm";
 import { LevelViewerWorkspace } from "./components/LevelViewerWorkspace";
 
 /**
- * Fly a compiled level, shown once every sector of it is read. An open that fails shows why over the empty viewport,
- * with a retry, the picker one step back.
+ * Tool that flies through a compiled level, shown once all of its sectors are read.
+ *
+ * A failed open shows its reason over the empty viewport with a retry; going back leads to the picker.
  */
 export function LevelViewerTool({
   "data-testid": dataTestId = "level-viewer-tool",

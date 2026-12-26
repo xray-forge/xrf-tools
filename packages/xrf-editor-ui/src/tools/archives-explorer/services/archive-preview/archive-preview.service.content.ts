@@ -7,20 +7,19 @@ import { IArchiveEntry } from "@/core/archive/lib/entry";
 import { TArchiveContent } from "@/core/archive/lib/selection";
 
 /**
- * Reads one file of the open subject as whatever a preview can draw it with, every read addressed by the subject's
- * session, so the bytes always come from what the subject lists.
+ * Reads files of the open subject as preview content.
  */
 export class ArchiveContentReader {
   /**
-   * Reads one file as the representation asked for.
+   * Reads one file as the requested kind of content.
    *
-   * @param sessionId - The open subject's session, which every read is addressed by.
+   * @param sessionId - Session of the open subject.
    * @param entry - File to read.
-   * @param kind - Representation to request.
-   * @returns What a preview draws.
+   * @param kind - Kind of content to read.
+   * @returns Content for the preview.
    */
   public read(sessionId: SessionId, entry: IArchiveEntry, kind: TArchiveContent["kind"]): Promise<TArchiveContent> {
-    // Exhaustive by the union rather than by a default, so a new previewable kind fails to compile here first.
+    // Without a default case, a new kind fails to compile here.
     switch (kind) {
       case "audio":
         return this.readAudio(sessionId, entry);
@@ -39,14 +38,15 @@ export class ArchiveContentReader {
     }
   }
 
-  /** Reads a file as the Windows-1251 text an engine surface shows. */
+  /**
+   * Reads a file as Windows-1251 text.
+   */
   private async readText(sessionId: SessionId, entry: IArchiveEntry): Promise<TArchiveContent> {
     return { kind: "text", result: (await archivesCommands.readFile(sessionId, entry.name)).value };
   }
 
   /**
-   * Reads what the backend can say about a binary format in words, which may be it saying it has no describer for
-   * this format yet.
+   * Reads the description of a binary file, which can also say that the format has no describer yet.
    */
   private async readDescription(sessionId: SessionId, entry: IArchiveEntry): Promise<TArchiveContent> {
     return {
@@ -56,7 +56,7 @@ export class ArchiveContentReader {
   }
 
   /**
-   * Reads a sound's engine description. The player opens the sound itself by the same session and name.
+   * Reads the engine parameters of a sound. The player opens the sound itself by the same session and name.
    */
   private async readAudio(sessionId: SessionId, entry: IArchiveEntry): Promise<TArchiveContent> {
     return {
@@ -67,7 +67,9 @@ export class ArchiveContentReader {
     };
   }
 
-  /** Reads a texture as its source shape plus the png the backend decoded it into. */
+  /**
+   * Reads the shape of a texture and the PNG the backend decoded it into.
+   */
   private async readTexture(sessionId: SessionId, entry: IArchiveEntry): Promise<TArchiveContent> {
     const [texture, bytes] = await Promise.all([
       archivesCommands.describeTexture(sessionId, entry.name),
@@ -77,7 +79,9 @@ export class ArchiveContentReader {
     return { bytes: new Uint8Array(bytes), descriptor: texture.value, kind: "texture" };
   }
 
-  /** Reads a picture the webview draws itself: its shape plus the bytes exactly as stored. */
+  /**
+   * Reads the shape and the stored bytes of a picture that the webview draws itself.
+   */
   private async readImage(sessionId: SessionId, entry: IArchiveEntry): Promise<TArchiveContent> {
     const [image, bytes] = await Promise.all([
       archivesCommands.describeImage(sessionId, entry.name),

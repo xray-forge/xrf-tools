@@ -23,33 +23,41 @@ import { getTextureIdentity } from "@/core/textures/lib/texture-identity";
 import { TextureSelectionService } from "@/core/textures/services/texture-selection";
 import { toEditableForm } from "@/tools/textures-editor/lib/texture-descriptor-form";
 
-/** What the files say of the open texture. */
+/**
+ * Open texture as its files hold it.
+ */
 export interface ITextureSource {
-  /** The texture as last described, whose targets carry the stamps a save is guarded by. */
+  /** Texture as last described, with the file stamps that guard a save. */
   description: TextureDescription;
-  /** Its descriptor's fields, or the SDK's new descriptor where it has none. */
+  /** Fields of its descriptor, or the SDK's defaults when it has none. */
   form: TextureDescriptorForm;
-  /** What its texture file holds: the pixels a reading found, or what a save of this document wrote of them. */
+  /** Content of its texture file: the pixels as read, or as this document last saved them. */
   texture: TextureContent;
 }
 
-/** What the texture file holds, the one key of the texture part. */
+/**
+ * Editable part of the texture file, with its content as the only key.
+ */
 export interface ITextureFile {
   content: TextureContent;
 }
 
-/** The contents of the texture file the open document can still come to hold, by the backend's document of it. */
+/**
+ * Contents the texture file can still get through an undo, a redo or a save, with the backend document that keeps them.
+ */
 interface ITextureReached {
   documentId: SessionId;
   contents: Array<TextureContent>;
 }
 
 /**
- * What the files say of the open texture and the edits over it: its descriptor's fields, and what its texture file
- * holds. The document follows the texture on screen: another texture is another document, and the same one described
- * again is what the files say now. The backend keeps the pixels each reading of the file was weighed from while a step
- * can still put them back, so an undo past a save that re-encoded writes the pixels it replaced; it is told once a
- * step no longer can. It knows nothing of how it is saved or shown.
+ * Holds the open texture as an edited document: the descriptor's fields and the content of the texture file.
+ *
+ * It follows the selected texture. Another texture opens another document, and the same one described again updates the
+ * file state under the edits.
+ *
+ * The backend keeps the pixels of each reading while a step can still restore them, so an undo past a save that
+ * re-encoded the texture writes back the original pixels.
  */
 @Injectable()
 export class TextureDocumentService {
@@ -57,14 +65,15 @@ export class TextureDocumentService {
 
   public readonly document: EditedDocument<ITextureSource> = new EditedDocument(this.log);
 
-  /** The descriptor's fields by name. */
+  /** Fields of the descriptor. */
   public readonly fields: IEditedPart<TextureDescriptorForm> = this.document.part<TextureDescriptorForm>({
     read: <K extends keyof TextureDescriptorForm>(source: ITextureSource, key: K) => source.form[key],
   });
 
   /**
-   * What the texture file holds. A change is of the pixels one reading found, so once the file changed on disk it is
-   * let go rather than written over what changed it.
+   * Content of the texture file.
+   *
+   * An edit applies to the pixels of one reading, so it is dropped when the file changes on disk.
    */
   public readonly texture: IEditedPart<ITextureFile> = this.document.part<ITextureFile>({
     read: (source: ITextureSource) => source.texture,
@@ -72,7 +81,7 @@ export class TextureDocumentService {
       comparer.structural(content.read, source.texture.read),
   });
 
-  /** The backend's document of the open texture, by the id a weighing and a save name it by. */
+  /** Id of the backend's document of the open texture, used by a comparison and a save. */
   @Observable()
   public held: AsyncState<SessionId> = AsyncState.idle();
 
@@ -82,7 +91,9 @@ export class TextureDocumentService {
 
   public constructor(private readonly selectionService: TextureSelectionService = inject(TextureSelectionService)) {}
 
-  /** The descriptor's fields as edited, or null while nothing is open. */
+  /**
+   * Fields of the descriptor as edited, or null when nothing is open.
+   */
   @Computed()
   public get form(): Nullable<TextureDescriptorForm> {
     const source: Nullable<ITextureSource> = this.document.source;
@@ -100,13 +111,17 @@ export class TextureDocumentService {
     return form as TextureDescriptorForm;
   }
 
-  /** What the texture file is to hold, or null while nothing is open. */
+  /**
+   * Content of the texture file as edited, or null when nothing is open.
+   */
   @Computed()
   public get content(): Nullable<TextureContent> {
     return this.document.source ? this.texture.get("content") : null;
   }
 
-  /** What the texture file can still come to hold: as the files say, as edited, or as a step puts it back. */
+  /**
+   * Contents the texture file can still get: the one on disk, the edited one and those of the undo and redo steps.
+   */
   @Computed()
   private get reached(): Nullable<ITextureReached> {
     const documentId: Nullable<SessionId> = this.held.value;
@@ -132,9 +147,10 @@ export class TextureDocumentService {
   }
 
   /**
-   * @param targets - The files the texture was read from.
-   * @returns What a write makes the texture hold, from what the backend's document keeps; null where that is unchanged
-   * or the backend holds no document of it.
+   * Returns the texture content for a save to write.
+   *
+   * @param targets - Files the texture was read from.
+   * @returns The content, or null when it is unchanged or the backend holds no document of the texture.
    */
   public toContentSave(targets: TextureEditTargets): Nullable<TextureContentSave> {
     const documentId: Nullable<SessionId> = this.held.value;
@@ -148,18 +164,20 @@ export class TextureDocumentService {
   }
 
   /**
-   * @param description - The texture as described.
-   * @param texture - What its file holds.
-   * @returns What the files say once it is.
+   * Creates the file state of a described texture.
+   *
+   * @param description - Texture as the backend resolved it.
+   * @param texture - Content of its texture file.
    */
   public toSource(description: TextureDescription, texture: TextureContent): ITextureSource {
     return { description, form: toEditableForm(description), texture };
   }
 
   /**
-   * Follows the texture on screen: another texture opens another document, the same one described again is what the
-   * files say now. Its file holds what this document knew while its stamp is the one known, and the pixels of a new
-   * reading otherwise.
+   * Follows the selected texture. Another texture opens a new document, and the same one described again updates the
+   * file state.
+   *
+   * The known content is kept while the file's stamp is unchanged; otherwise the content is a new reading.
    */
   @BoundAction()
   private follow(description: Nullable<TextureDescription>): void {
@@ -178,7 +196,9 @@ export class TextureDocumentService {
     }
   }
 
-  /** Opens the backend's document of a texture, closing the one of the texture before. */
+  /**
+   * Opens the backend's document of a texture, closing the previous one.
+   */
   @LatestFlow("held")
   private *hold(description: TextureDescription): TFlow {
     this.held = AsyncState.loading();
@@ -198,7 +218,9 @@ export class TextureDocumentService {
     }
   }
 
-  /** Lets the backend's document go of the pixels kept for readings nothing reaches any more. */
+  /**
+   * Tells the backend which contents to keep, so it frees the pixels that no step can restore.
+   */
   @LatestFlow()
   private *retain(reached: Nullable<ITextureReached>): TFlow {
     if (!reached) {
@@ -222,8 +244,9 @@ export class TextureDocumentService {
   }
 
   /**
-   * @param description - A described texture.
-   * @returns The stamp its file carries, or null for one with no file of its own.
+   * Returns the stamp of the texture file, or null when the texture has no file on disk.
+   *
+   * @param description - Texture as the backend resolved it.
    */
   private getStamp(description: TextureDescription): Nullable<FileStamp> {
     return description.targets?.texture.expected ?? null;

@@ -11,7 +11,7 @@ interface ILevelEditorFogVolumePropertiesProps {
 }
 
 /**
- * The profile a fog volume emits with, the volumes it exports with, and its shape.
+ * Inspector section of a fog volume: its profile, export group and shape.
  */
 export function LevelEditorFogVolumeProperties({ properties }: ILevelEditorFogVolumePropertiesProps): ReactElement {
   return (

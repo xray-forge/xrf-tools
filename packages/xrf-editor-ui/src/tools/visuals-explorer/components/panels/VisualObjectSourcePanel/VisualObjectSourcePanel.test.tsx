@@ -16,7 +16,6 @@ import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 
 import { VisualObjectSourcePanel } from "./VisualObjectSourcePanel";
 
-/** The panel over a fresh explorer that has opened `path`, an object described as the mock object. */
 async function renderPanel(path: string): Promise<RenderResult> {
   mockIpcCommands({
     [EVisualsCommand.OPEN_MODEL]: mockSessionResponse((parameters?: Record<string, unknown>) => {

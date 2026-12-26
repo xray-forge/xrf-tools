@@ -3,14 +3,14 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";
 
 interface ILevelWeatherModifiersSectionProps extends BaseComponentProps {
-  /** The level's `level.env_mod` volumes. */
+  /** Number of volumes in the level's `level.env_mod`. */
   count: number;
-  /** How many of them reach the camera now. */
+  /** Number of volumes that affect the camera now. */
   reaching: number;
 }
 
 /**
- * The level's own weather overrides, which bend the fog, the far plane and the colours where the camera is inside one.
+ * The level's weather modifier volumes, which change the fog, view distance and colours around the camera.
  */
 export function LevelWeatherModifiersSection({
   "data-testid": dataTestId = "level-weather-modifiers-section",

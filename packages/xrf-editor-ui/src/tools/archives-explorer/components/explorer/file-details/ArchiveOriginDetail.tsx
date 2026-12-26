@@ -11,7 +11,7 @@ interface IArchiveOriginDetailProps extends BaseComponentProps {
 }
 
 /**
- * Where the selected file's bytes actually come from, and which copies that decision hides.
+ * Location of the selected file's bytes and the copies it hides.
  */
 export function ArchiveOriginDetail({
   "data-testid": dataTestId = "archive-origin-detail",

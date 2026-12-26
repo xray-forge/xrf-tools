@@ -9,8 +9,7 @@ interface ILevelRendererLightsSectionProps extends BaseComponentProps {
 }
 
 /**
- * What the local lights came to: how many stood in view, how many with their shadows, the atlas they are drawn in, and
- * what the frame could not hold.
+ * Local lights in view, with shadows and over the frame's limits, and the shadow atlas in use.
  */
 export function LevelRendererLightsSection({
   "data-testid": dataTestId = "level-renderer-lights-section",

@@ -12,9 +12,11 @@ import {
 } from "@/tools/level-viewer/lib/snapshot/level-viewer-snapshot";
 
 /**
- * @param key - The value's key, which says how it reads: the weather's clock as a time of day.
- * @param value - The value, undefined for none.
- * @returns The value as the dialog shows it.
+ * Formats a snapshot value for the dialog.
+ *
+ * @param key - Key of the value; `weather.time` is formatted as a time of day.
+ * @param value - Value, or undefined for none.
+ * @returns The formatted value.
  */
 function formatLevelViewerImportValue(key: string, value: unknown): string {
   if (value === undefined) {
@@ -42,13 +44,13 @@ function formatLevelViewerImportValue(key: string, value: unknown): string {
 
 export interface ILevelViewerImportRowProps extends BaseComponentProps {
   entry: ILevelViewerSnapshotEntry;
-  /** Whether it is chosen to apply; a row without `onToggle` offers no choice. */
+  /** Whether the value is chosen to apply; without `onToggle` the row has no checkbox. */
   isChosen?: boolean;
   onToggle?: (key: string, isChosen: boolean) => void;
 }
 
 /**
- * One value of a snapshot: its key, what the view has, and what the file sets, or why the view does not take it.
+ * Row of one snapshot value: its key, the view's value and the file's, with the reason when it cannot be applied.
  */
 export function LevelViewerImportRow({
   "data-testid": dataTestId = "level-viewer-import-row",

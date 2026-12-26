@@ -12,7 +12,7 @@ interface IArchiveSpawnDescriptionViewProps extends BaseComponentProps {
 }
 
 /**
- * A spawn set, read from its header and the weight of its sections.
+ * Description of a spawn set, read from its header and the sizes of its sections.
  */
 export function ArchiveSpawnDescriptionView({
   "data-testid": dataTestId = "archive-spawn-description-view",

@@ -15,9 +15,6 @@ import { LevelViewerCaptureResultService } from "@/tools/level-viewer/services/l
 import { LevelViewerRecordingService } from "@/tools/level-viewer/services/level-viewer-recording";
 import { LevelViewerSnapshotService } from "@/tools/level-viewer/services/level-viewer-snapshot";
 
-/**
- * @returns The capture's dialog over a level, a capture answering with a 2048 pixel map, and the services behind it.
- */
 function renderDialog(): TLevelViewRenderResult & { service: LevelViewerCaptureService } {
   jest.spyOn(LevelViewerSnapshotService.prototype, "level", "get").mockReturnValue("levels/zaton");
   jest.spyOn(LevelViewerCaptureService.prototype, "level", "get").mockReturnValue(mockSelectedLevelDescription());
@@ -41,7 +38,7 @@ function renderDialog(): TLevelViewRenderResult & { service: LevelViewerCaptureS
 
 beforeEach(() => {
   clearLocalStorage();
-  // A PNG's signature and header, 2048 by 2048.
+  // Signature and header of a 2048 by 2048 PNG.
   mockIpcBulkRoutes({
     [ELevelsBulkRoute.READ_SCREENSHOT]: Uint8Array.from([
       137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 8, 0, 0, 0, 8, 0,

@@ -93,7 +93,7 @@ describe("listLevelEditorFindings", () => {
     ]);
   });
 
-  // Groups hold members of a class the scene keeps no part file of, so the scene lists no such tool.
+  // A group's members can belong to a tool without a part file, which the scene does not list.
   it("labels a problem on a tool the scene has no part file of as any other", () => {
     expect(
       listLevelEditorFindings({
@@ -140,7 +140,6 @@ describe("listLevelEditorFindings", () => {
         rule: "Library object missing",
         subject: "box_2 · props\\crate",
       },
-      // An object the listing lacks is named by its tool and index.
       {
         message: "Library object 'props\\barrel' does not read",
         rule: "Library object unreadable",
@@ -272,7 +271,7 @@ describe("listLevelEditorFindings", () => {
     ]);
   });
 
-  // The renderer reports an unreadable `.object` again, which the drawing already lists.
+  // The renderer reports the unreadable `.object` too.
   it("lists no library object the drawing found unreadable again among the models", () => {
     expect(
       listLevelEditorFindings({

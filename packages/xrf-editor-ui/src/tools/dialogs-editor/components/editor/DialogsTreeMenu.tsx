@@ -24,7 +24,7 @@ import { DialogViewService } from "@/tools/dialogs-editor/services/dialog-view";
 import { DialogsService } from "@/tools/dialogs-editor/services/dialogs";
 
 /**
- * Hoisted so the tree is handed the same icons every render rather than a fresh set.
+ * Icons of the dialog tree, created once so every render passes the same ones.
  */
 const DIALOG_TREE_ICONS: IVirtualizedTreeIcons = {
   collapsed: <DescriptionIcon />,
@@ -33,7 +33,7 @@ const DIALOG_TREE_ICONS: IVirtualizedTreeIcons = {
 };
 
 /**
- * Every dialog in the project, grouped under the file declaring it.
+ * Tree of the project's dialogs, grouped by the file that declares them.
  */
 export function DialogsTreeMenu({
   "data-testid": dataTestId = "dialogs-tree-menu",
@@ -65,9 +65,7 @@ export function DialogsTreeMenu({
 
   const onActivateItem = useCallback(
     (item: ITreeNode<IDialogTreeLeaf>) => {
-      // Leaves only, and a leaf is what carries a dialog. `VirtualizedTree` has already expanded a file node by
-      // the time this runs, and a dialog file has nothing else to open - the canvas draws one dialog, not a
-      // whole file.
+      // Only a leaf has a dialog to open; `VirtualizedTree` expands a file node itself.
       if (item.payload) {
         onOpenLeaf(item.payload);
       }

@@ -11,23 +11,21 @@ import {
   SequenceMotionCache,
 } from "@/tools/visuals-sequencer/lib/sequence-motion-cache";
 
-/** One clip of the track: a motion, at the position its author put it. */
+/**
+ * Clip of the track, which plays one motion.
+ */
 export interface ISequenceClip {
-  /** Identity of this occurrence, because one motion can appear twice and a name cannot address a position. */
+  /** Id of the clip, needed because one motion can appear in the track more than once. */
   id: string;
-  /** Motion name, as `list_motions` reported it. */
+  /** Motion name from the model's motion list. */
   motion: string;
 }
 
 /**
- * An ordered track of the open visual's motions, and playing it through.
+ * Holds an ordered track of the open visual's motions and plays it.
  *
- * A clip is authoring intent - a motion name and a position - and never baked transforms, so a track outlives the
- * model being reopened and can be checked against a model that no longer has one of its motions. What each motion
- * became is held beside the track, keyed by name: two clips of one motion share one bake rather than fetching it twice.
- *
- * Playback cuts at every boundary. Blending is a separate design with its own rules, and fading between two poses here
- * would be showing a transition the engine never performs.
+ * A clip stores only a motion name. The motion descriptions are cached beside the track, one per name. Playback cuts
+ * between clips without blending, since a fade would show a transition the engine never performs.
  */
 @Injectable()
 export class VisualSequenceService {
@@ -35,17 +33,17 @@ export class VisualSequenceService {
 
   private ticker: Nullable<ReturnType<typeof setInterval>> = null;
 
-  /** Names clips, so a motion added twice is two addressable clips rather than one ambiguous name. */
+  /** Number of the last clip added, from which clip ids are made. */
   private lastClipId: number = 0;
 
   @Observable()
   public clips: ReadonlyArray<ISequenceClip> = [];
 
-  /** Which clip is playing, as an index into `clips`. */
+  /** Index of the playing clip in `clips`. */
   @Observable()
   public clipIndex: number = 0;
 
-  /** Which frame of that clip is shown. */
+  /** Shown frame of the playing clip. */
   @Observable()
   public frame: number = 0;
 
@@ -56,16 +54,15 @@ export class VisualSequenceService {
   public isLooping: boolean = true;
 
   /**
-   * Frames a second playback advances at, which starts at the rate the format samples.
+   * Playback rate in frames per second, which starts at the sampling rate of motions.
    *
-   * A viewing aid rather than a property of the sequence: an author slowing a track down to look at a cut is not
-   * changing what the track is.
+   * It changes only the viewing speed, not the track or its duration.
    */
   @Observable()
   public fps: number = MOTION_SAMPLE_FPS;
 
   /**
-   * @returns Cached motion outcomes shared by the track's clips.
+   * Cached motions keyed by name, shared by the track's clips.
    */
   @Computed()
   public get motions(): ReadonlyMap<string, ISequenceMotion> {
@@ -73,7 +70,7 @@ export class VisualSequenceService {
   }
 
   /**
-   * @returns The clip playback is on, or null when the track is empty.
+   * Playing clip, or null when the track is empty.
    */
   @Computed()
   public get clip(): Nullable<ISequenceClip> {
@@ -81,7 +78,7 @@ export class VisualSequenceService {
   }
 
   /**
-   * @returns What the playing clip's motion became, or null when there is no clip to play.
+   * Cached motion of the playing clip, or null when the track is empty.
    */
   @Computed()
   public get playing(): Nullable<ISequenceMotion> {
@@ -91,7 +88,7 @@ export class VisualSequenceService {
   }
 
   /**
-   * @returns The motion posing the model right now, by its name, or null while the playing clip has none.
+   * Name of the motion that poses the model, or null while the playing clip has none ready.
    */
   @Computed()
   public get motion(): Nullable<string> {
@@ -99,7 +96,7 @@ export class VisualSequenceService {
   }
 
   /**
-   * @returns Frames the playing clip holds, or zero when nothing is playable.
+   * Number of frames in the playing clip, or zero while its motion is not ready.
    */
   @Computed()
   public get frameCount(): number {
@@ -107,7 +104,7 @@ export class VisualSequenceService {
   }
 
   /**
-   * @returns How many of the track's clips can actually play.
+   * Number of clips in the track that can play.
    */
   @Computed()
   public get playableCount(): number {
@@ -115,11 +112,10 @@ export class VisualSequenceService {
   }
 
   /**
-   * @returns How long the whole track takes the engine, in seconds.
+   * Duration of the whole track in the game, in seconds.
    *
-   * The sum of what each clip's bake reports, so each one is already over its own playback speed. Not affected by the
-   * viewer's rate, for the same reason one motion's duration is not: that says how fast the track is being looked at,
-   * not how long it is.
+   * It sums the durations of the clips, each at the speed its motion declares. The viewer's playback rate does not
+   * change it.
    */
   @Computed()
   public get duration(): number {
@@ -130,25 +126,26 @@ export class VisualSequenceService {
   }
 
   /**
-   * @param loadService - Supplies the selected model for motion baking.
+   * Creates the service with an empty track.
+   *
+   * @param loadService - Supplies the session of the open model for reading its motions.
    */
   public constructor(loadService: VisualLoadService = inject(VisualLoadService)) {
     this.motionCache = new SequenceMotionCache(loadService);
   }
 
-  /** Stops the ticker when the tool goes away, so a hidden sequencer is not still animating. */
+  /**
+   * Clears the track and stops its ticker when the tool is left.
+   */
   @OnDeactivation()
   public onDeactivation(): void {
     this.clear();
   }
 
   /**
-   * Appends a clip and starts baking its motion.
+   * Appends a clip and starts reading its motion at once, so playback does not stall on reaching it.
    *
-   * Baked on being added rather than on being reached, because a bake takes long enough to be a stall mid-track and an
-   * author adding a clip has already said they want to see it.
-   *
-   * @param motion - Motion name, as the model's motion list reported it.
+   * @param motion - Motion name from the model's motion list.
    */
   @BoundAction()
   public add(motion: string): void {
@@ -160,9 +157,9 @@ export class VisualSequenceService {
   }
 
   /**
-   * Drops one clip, keeping playback on whatever it was playing when that clip is still in the track.
+   * Removes a clip. Playback stays on the playing clip, unless that is the one removed.
    *
-   * @param id - Clip to remove.
+   * @param id - Id of the clip to remove.
    */
   @BoundAction()
   public remove(id: string): void {
@@ -175,16 +172,15 @@ export class VisualSequenceService {
 
     this.clips = clips;
 
-    // What that clip's motion baked into stays where it is: another clip may still name it, and adding it again should
-    // not mean fetching it again.
+    // The motion stays cached, since another clip may use it or it may be added again.
     this.follow(playing?.id === id ? null : (playing?.id ?? null));
   }
 
   /**
-   * Moves one clip along the track, which is the ordering control a cut-only sequence needs.
+   * Moves a clip along the track, stopping at either end.
    *
-   * @param id - Clip to move.
-   * @param offset - How many positions to move it by, negative towards the start.
+   * @param id - Id of the clip to move.
+   * @param offset - Number of positions to move by, negative towards the start.
    */
   @BoundAction()
   public move(id: string, offset: number): void {
@@ -208,16 +204,15 @@ export class VisualSequenceService {
 
     this.clips = clips;
 
-    // Reordering is not a seek: whatever was playing goes on playing from the frame it was on, wherever in the track it
-    // now sits.
+    // Playback continues with the same clip and frame at its new position.
     this.follow(playing?.id ?? null);
   }
 
   /**
-   * Shows one frame of one clip, stopping playback so a dragged slider is not fought over.
+   * Shows a frame of a clip and stops playback, which would otherwise move a dragged slider.
    *
-   * @param clipIndex - Clip to show, as an index into the track.
-   * @param frame - Frame of that clip to show.
+   * @param clipIndex - Index of the clip in the track.
+   * @param frame - Frame of that clip.
    */
   @BoundAction()
   public seek(clipIndex: number, frame: number): void {
@@ -234,14 +229,13 @@ export class VisualSequenceService {
       return;
     }
 
-    // A track parked on its last frame restarts, the way a single motion does: pressing play on something that already
-    // ran to its end means play it again.
+    // A track that ran to its end restarts, as a single motion does.
     if (this.isFinished()) {
       this.clipIndex = this.findPlayable(0, 1) ?? 0;
       this.frame = 0;
     }
 
-    // A clip whose motion never baked cannot be posed, so playback starts from the next one that can.
+    // A clip without a ready motion cannot pose the model, so playback starts from the next one that can.
     if (!this.isPlayable(this.clip)) {
       this.clipIndex = this.findPlayable(this.clipIndex, 1) ?? this.clipIndex;
       this.frame = 0;
@@ -260,9 +254,9 @@ export class VisualSequenceService {
   }
 
   /**
-   * Plays at another rate, restarting the ticker so a change is felt without pressing play again.
+   * Sets the playback rate, restarting a running ticker so it applies at once.
    *
-   * @param fps - Frames a second, clamped to something a `setInterval` can actually keep up with.
+   * @param fps - Frames per second, clamped to the supported range.
    */
   @BoundAction()
   public setFps(fps: number): void {
@@ -279,10 +273,7 @@ export class VisualSequenceService {
   }
 
   /**
-   * Drops the track and everything baked for it, which is what opening another model means.
-   *
-   * The playback rate and the loop toggle survive, because they are preferences about looking at sequences rather than
-   * part of the one being dropped.
+   * Drops the track and its cached motions. The playback rate and the loop toggle are kept.
    */
   @BoundAction()
   public clear(): void {
@@ -297,8 +288,9 @@ export class VisualSequenceService {
   }
 
   /**
-   * @param clip - Clip to judge, or null.
-   * @returns Whether this clip has frames to pose the model with.
+   * Returns whether a clip has frames to pose the model with.
+   *
+   * @param clip - Clip to check, or null.
    */
   public isPlayable(clip: Nullable<ISequenceClip>): boolean {
     const motion: Optional<ISequenceMotion> = clip ? this.motions.get(clip.motion) : undefined;
@@ -307,9 +299,9 @@ export class VisualSequenceService {
   }
 
   /**
-   * Points playback at a clip by identity, after the track around it changed.
+   * Keeps playback on a clip after the track around it changed.
    *
-   * @param id - Clip to stay on, or null to stay at the same position in the track.
+   * @param id - Id of the clip to stay on, or null to keep the position in the track.
    */
   private follow(id: Nullable<string>): void {
     const at: number = id === null ? this.clipIndex : this.clips.findIndex((clip: ISequenceClip) => clip.id === id);
@@ -323,18 +315,18 @@ export class VisualSequenceService {
   }
 
   /**
-   * @returns Whether playback is parked on the last frame of the last clip that can play.
+   * Returns whether playback is on the last frame of the last playable clip.
    */
   private isFinished(): boolean {
     return this.frame >= this.frameCount - 1 && this.findPlayable(this.clipIndex + 1, 1) === null;
   }
 
   /**
-   * Finds the next clip with frames to play, in one direction.
+   * Finds the nearest playable clip in one direction.
    *
-   * @param from - Index to start looking at, inclusive.
-   * @param step - Which way to walk the track.
-   * @returns That clip's index, or null when the track holds none that way.
+   * @param from - Index to start from, inclusive.
+   * @param step - Direction of the search: 1 towards the end, -1 towards the start.
+   * @returns Index of the clip, or null when there is none that way.
    */
   private findPlayable(from: number, step: number): Nullable<number> {
     for (let at: number = from; at >= 0 && at < this.clips.length; at += step) {
@@ -347,10 +339,9 @@ export class VisualSequenceService {
   }
 
   /**
-   * One frame on, cutting to the next playable clip at a boundary.
+   * Advances playback by one frame, cutting to the next playable clip at the end of a clip.
    *
-   * A clip whose motion could not be baked is passed over rather than stalling the track on a frame it cannot show.
-   * The track itself says which clips those are, so nothing is skipped silently.
+   * At the end of the track it returns to the first playable clip, or pauses when looping is off.
    */
   @BoundAction()
   private advance(): void {
@@ -377,7 +368,9 @@ export class VisualSequenceService {
     this.frame = 0;
   }
 
-  /** (Re)starts the frame ticker at the current rate, replacing any ticker already running. */
+  /**
+   * Starts the frame ticker at the current rate, replacing a running one.
+   */
   private startTicker(): void {
     this.stopTicker();
 

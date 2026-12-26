@@ -10,7 +10,6 @@ import { mockInjectedService } from "@/fixtures/utils/container";
 import { deferred } from "@/fixtures/utils/promise";
 import { ArchivesPatcherService, EPatcherSection } from "@/tools/archives-patcher/services/archives-patcher.service";
 
-/** A configuration shaped like the one the backend answers with. */
 const CONFIG: ArchivePatchConfig = {
   input: "",
   target: null,
@@ -82,7 +81,7 @@ describe("ArchivesPatcherService configuration", () => {
   });
 
   it("does not count a path as an edit, since a file never carries one", async () => {
-    // What keeps a freshly imported configuration from reading as unsaved the moment a game is chosen.
+    // Choosing a game must not mark an imported configuration as unsaved.
     mockIpcCommands({ [EArchivesCommand.IMPORT_PATCH_CONFIG]: CONFIG });
 
     const service: ArchivesPatcherService = mockPatcherService();

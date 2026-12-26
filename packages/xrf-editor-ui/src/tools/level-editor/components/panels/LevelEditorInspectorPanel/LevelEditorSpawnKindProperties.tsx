@@ -11,7 +11,7 @@ interface ILevelEditorSpawnKindPropertiesProps {
 }
 
 /**
- * What a spawn point places, by its kind.
+ * Inspector section for the kind of a spawn point.
  */
 export function LevelEditorSpawnKindProperties({ spawn }: ILevelEditorSpawnKindPropertiesProps): ReactElement {
   switch (spawn.kind) {

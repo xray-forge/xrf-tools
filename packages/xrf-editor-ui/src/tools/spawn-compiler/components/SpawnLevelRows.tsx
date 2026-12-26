@@ -5,16 +5,16 @@ import { ReactElement } from "react";
 import { toggleSpawnLevel } from "@/tools/spawn-compiler/lib/spawn-request";
 
 interface ISpawnLevelRowsProps {
-  /** The levels built in the levels directory, in the order the game lists them. */
+  /** Levels built in the levels directory, in the game's order. */
   levels: ReadonlyArray<SpawnListedLevel>;
-  /** The levels ticked, by directory name. */
+  /** Ticked levels, by directory name. */
   chosen: ReadonlyArray<string>;
   isDisabled: boolean;
   onChange: (chosen: ReadonlyArray<string>) => void;
 }
 
 /**
- * One box per built level, in the order the game lists them, each described by the id and caption the game gives it.
+ * Checkboxes of the built levels, each described by its id and caption in the game.
  */
 export function SpawnLevelRows({ levels, chosen, isDisabled, onChange }: ISpawnLevelRowsProps): ReactElement {
   return (

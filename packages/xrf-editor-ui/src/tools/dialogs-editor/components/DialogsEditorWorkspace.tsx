@@ -57,7 +57,7 @@ export function DialogsEditorWorkspace(): ReactElement {
       {
         icon: <InfoOutlinedIcon />,
         id: "inspector",
-        // Open by default: it shows what a graph node is too narrow to carry.
+        // Shows what a graph node is too narrow for.
         isOpenByDefault: true,
         label: "Inspector",
         render: () => <DialogInspectorPanel />,
@@ -66,7 +66,7 @@ export function DialogsEditorWorkspace(): ReactElement {
       {
         icon: <ReportProblemIcon />,
         id: "problems",
-        // Opened when there is something to read, as in the translations editor.
+        // Opens by itself only when there are findings.
         isOpenByDefault: findings.length > 0,
         label: "Problems",
         render: () => <DialogsFindingsPanel findings={findings} />,
@@ -79,9 +79,8 @@ export function DialogsEditorWorkspace(): ReactElement {
   useShellStatus([
     `${formatCount(fileCount)} ${fileCount === 1 ? "file" : "files"}`,
     `${formatCount(dialogCount)} dialogs`,
-    // Zero text keys beside real dialogs usually means a layout pointed at the wrong place.
+    // A project with dialogs but no text keys was usually opened with the wrong layout.
     project?.textKeys ? `${formatCount(project.textKeys)} text keys` : "no text",
-    // The language in force is state, so the status shows it rather than the toolbar action that changes it.
     ...(viewService.resolvedLanguage ? [viewService.resolvedLanguage] : []),
     ...(findings.length ? [`${formatCount(findings.length)} problems`] : []),
   ]);

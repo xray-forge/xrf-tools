@@ -15,7 +15,7 @@ import {
 } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 /**
- * Toolbar command that rebuilds the open sprite from its unpacked icons.
+ * Toolbar action that rebuilds the open sheet from its unpacked icons.
  */
 export function EquipmentRepackAction({
   "data-testid": dataTestId = "equipment-repack-action",
@@ -38,7 +38,7 @@ export function EquipmentRepackAction({
     try {
       await spriteEquipmentService.repackAndRefresh();
     } catch (error) {
-      // Already published as the sprite failure, which the editor renders. Logged here for the stack.
+      // The editor already shows the failure; this logs its stack.
       log.error("Failed to repack and reopen DDS:", error);
     }
   }, [log, spriteEquipmentService]);

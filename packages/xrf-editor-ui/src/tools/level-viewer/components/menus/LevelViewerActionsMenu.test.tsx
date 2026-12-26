@@ -21,7 +21,7 @@ function renderActions(): ReadonlyArray<IMenuContribution> {
     LevelViewerSnapshotService,
   ]);
 
-  // The route keys what the menu publishes.
+  // The menu's contributions are keyed by the route.
   renderWithProviders(<LevelViewerActionsMenu />, { container, route: "/level-viewer" });
 
   return container.get(ShellContributionsService).menus.get(EToolId.LEVEL_VIEWER);

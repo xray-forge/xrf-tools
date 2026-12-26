@@ -28,11 +28,13 @@ import { Nullable } from "@xrf/types";
 import { createRoots } from "@/core/assets/lib/roots";
 import { mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
 
-/** The GUID every part of the fixture scene carries. */
+/**
+ * GUID of every part of the fixture scene.
+ */
 export const MOCK_SCENE_GUID: string = "1a2b3c4d:5e6f7a8b";
 
 /**
- * A scene tool with one part file of `size` bytes, named after the tool and carrying the scene's GUID.
+ * Creates a scene tool with one part file of `size` bytes, named after the tool.
  */
 export function mockSceneToolDescription(
   kind: SceneToolKind,
@@ -43,7 +45,7 @@ export function mockSceneToolDescription(
 }
 
 /**
- * An open scene holding scene objects, spawn points and an AI map, with no problems.
+ * Creates an open scene with scene objects, spawn points and an AI map, without problems.
  */
 export function mockSelectedSceneDescription(
   overrides: Partial<SelectedSceneDescription> = {}
@@ -73,7 +75,7 @@ export function mockSelectedSceneDescription(
 }
 
 /**
- * A library object placed at the origin, unless the overrides say otherwise.
+ * Creates a scene object that places a library object at the origin.
  */
 export function mockSceneObject(overrides: Partial<SceneObjectDescription> = {}): SceneObjectDescription {
   return {
@@ -97,12 +99,12 @@ export function mockSceneObject(overrides: Partial<SceneObjectDescription> = {})
 }
 
 /**
- * A spawn point placing a server entity of `section`.
+ * Creates a spawn point that places a server entity.
  *
- * @param index - Its place among the spawn tool's objects.
- * @param name - Its name.
- * @param section - The section its entity is created from.
- * @param data - Its packet's fields, as the scene saves them.
+ * @param index - Index within the spawn tool.
+ * @param name - Object name.
+ * @param section - Config section of the entity.
+ * @param data - Saved spawn data fields.
  */
 export function mockSceneSpawn(
   index: number,
@@ -122,8 +124,9 @@ export function mockSceneSpawn(
 }
 
 /**
- * A scene object as the outliner lists it, as the backend outlines it: what it places is the library object of a scene
- * object, the effect of a particle and the section of a spawned entity.
+ * Converts a described object to its outline, as the backend does.
+ *
+ * The outline's `placed` is a scene object's library object, a particle's effect or a spawned entity's section.
  */
 export function toMockSceneObjectOutline(object: SceneObjectDescription): SceneObjectOutline {
   const { properties } = object;
@@ -138,8 +141,7 @@ export function toMockSceneObjectOutline(object: SceneObjectDescription): SceneO
 }
 
 /**
- * One object tool of a scene as the outliner lists it, its objects in the order the editor loads them: each at its
- * index, as the backend lists them.
+ * Creates an object tool's outline, with the objects in index order.
  */
 export function mockSceneObjectTool(
   tool: SceneToolKind,
@@ -155,7 +157,7 @@ export function mockSceneObjectTool(
 }
 
 /**
- * The fixture scene's objects described whole: two library objects, one of them not found, and three spawn points.
+ * Creates the fixture scene's object descriptions: two library objects, one of them not found, and three spawn points.
  */
 export function mockSceneObjects(): Array<SceneObjectDescription> {
   return [
@@ -177,10 +179,10 @@ export function mockSceneObjects(): Array<SceneObjectDescription> {
 }
 
 /**
- * Objects as the outliner lists them, by tool in the order their tools first appear.
+ * Groups object outlines by tool, in the order the tools first appear.
  *
- * @param objects - The objects described whole.
- * @param findings - The tools whose objects did not read.
+ * @param objects - Object descriptions.
+ * @param findings - Findings for tools whose objects were not read.
  */
 export function toMockSceneObjectsOutline(
   objects: ReadonlyArray<SceneObjectDescription>,
@@ -200,27 +202,27 @@ export function toMockSceneObjectsOutline(
 }
 
 /**
- * The fixture scene's object tools as the outliner lists them: `mockSceneObjects` by tool.
+ * Creates the outline of `mockSceneObjects`.
  *
- * @param findings - The tools whose objects did not read.
+ * @param findings - Findings for tools whose objects were not read.
  */
 export function mockSceneObjectsOutline(findings: Array<SceneFinding> = []): SceneObjectsOutline {
   return toMockSceneObjectsOutline(mockSceneObjects(), findings);
 }
 
 /**
- * The fixture scene's binary tools: its AI map.
+ * Creates the fixture scene's binary tools: its AI map.
  *
- * @param findings - The binary tools whose parts did not read.
+ * @param findings - Findings for binary tools whose parts were not read.
  */
 export function mockSceneBinaryToolsDescription(findings: Array<SceneFinding> = []): SceneBinaryToolsDescription {
   return { findings, tools: [{ nodes: 12_480, tool: ESceneBinaryToolDescription.AI_MAP }] };
 }
 
 /**
- * The fixture scene's drawing: its library objects' extent, ten metres across about a point off the origin.
+ * Creates the fixture scene's drawing, whose bounds are ten metres across and off the origin.
  *
- * @param findings - The scene objects it does not draw.
+ * @param findings - Findings for scene objects that are not drawn.
  */
 export function mockSceneDrawDescription(findings: Array<SceneDrawFinding> = []): SceneDrawDescription {
   return {
@@ -233,7 +235,7 @@ export function mockSceneDrawDescription(findings: Array<SceneDrawFinding> = [])
 }
 
 /**
- * The fixture scene's helpers: its three spawn points' icons, about a point away from its drawn objects.
+ * Creates the fixture scene's helpers: the icons of three spawn points, away from the drawn objects.
  */
 export function mockSceneHelpersDescription(overrides: Partial<SceneHelpersDescription> = {}): SceneHelpersDescription {
   return {
@@ -247,13 +249,17 @@ export function mockSceneHelpersDescription(overrides: Partial<SceneHelpersDescr
   };
 }
 
-/** What a scene drawing no helper answers of its helpers. */
+/**
+ * Helpers response of a scene that draws no helper.
+ */
 export const MOCK_NO_SCENE_HELPERS: SceneHelpersDescription = { bounds: null, spawnModels: [], tools: [] };
 
-/** What a fixture scene's parts answer, each defaulting to the fixture's own. */
+/**
+ * Responses for a fixture scene's parts; each defaults to the fixture's own.
+ */
 export interface IMockSceneParts {
   objects?: SceneObjectsOutline;
-  /** The objects `describe_scene_object` describes whole, by their ids; `mockSceneObjects` by default. */
+  /** Objects that `describe_scene_object` finds by id; `mockSceneObjects` by default. */
   described?: Array<SceneObjectDescription>;
   binaryTools?: SceneBinaryToolsDescription;
   drawing?: SceneDrawDescription;
@@ -261,8 +267,9 @@ export interface IMockSceneParts {
 }
 
 /**
- * Responses for the `describe_scene_*` queries, each a snapshot of the session asked about at `revision`; one object is
- * described from `described`, none for an id it lacks.
+ * Creates responses for the `describe_scene_*` commands, as snapshots of the requested session at `revision`.
+ *
+ * `describe_scene_object` answers from `described`, or null for an unknown id.
  */
 export function mockScenePartResponses(parts: IMockSceneParts = {}, revision: number = 0): IpcCommandMocks {
   return {

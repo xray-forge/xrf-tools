@@ -15,7 +15,7 @@ interface IPatcherComparisonSectionProps extends BaseComponentProps {
 }
 
 /**
- * What the patch is built from: the game, and optionally a tree of its own.
+ * Section for the game to patch and an optional separate directory to build the patch from.
  */
 export function PatcherComparisonSection({
   "data-testid": dataTestId = "patcher-comparison-section",

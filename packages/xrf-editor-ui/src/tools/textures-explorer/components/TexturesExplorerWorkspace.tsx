@@ -17,7 +17,7 @@ import { createTexturesExplorerPanels } from "./panels/textures-explorer-panels"
 import { describeTexturesStatus } from "./TexturesExplorerWorkspace.utils";
 
 /**
- * The browsing session: the tree, the texture chosen from it, and what the root set as a whole came to.
+ * Workspace of a browsing session: the texture tree, the selected texture and the totals of the roots.
  */
 export function TexturesExplorerWorkspace({
   "data-testid": dataTestId = "textures-explorer-workspace",
@@ -32,14 +32,13 @@ export function TexturesExplorerWorkspace({
   const catalog: Nullable<TextureCatalog> = catalogService.catalog.value;
   const isBrowsing: boolean = catalogService.isBrowsing;
 
-  // Named rather than counted silently: a root set declaring one is a root set whose bumps this surface may be
-  // reporting incompletely, and only the person looking at it can tell whether that matters.
+  // A `textures.ltx` can declare bumps too, so the user is warned that the ones shown may be incomplete.
   const texturesLtx: Nullable<string> = selectUnreadTexturesLtx(catalog);
   const isLtxNoticeShown: boolean = Boolean(texturesLtx) && !isLtxNoticeDismissed;
 
   const panels: Array<IShellPanel> = useMemo(() => createTexturesExplorerPanels(isBrowsing), [isBrowsing]);
 
-  // What the toolbar says while no one texture is chosen: the root set being browsed, which is the session itself.
+  // Shown in the toolbar while no texture is selected.
   const sessionLocation: Nullable<IEditorLocation> = catalog ? { path: describeRoots(catalog.roots) } : null;
   const onBack = useCallback(() => void catalogService.close(), [catalogService]);
 
@@ -51,8 +50,7 @@ export function TexturesExplorerWorkspace({
       id={id}
       className={className}
       panels={panels}
-      // Counted after the fold, so this says the same number the tree does: the listing holds an entry per engine
-      // reference, and the halves of a declared pair are not rows a person can count.
+      // Counts the nodes of the tree, not the listed entries, since the halves of a declared pair have no rows.
       status={describeTexturesStatus(catalog, catalogService.nodes.length, catalogService.summaries.value?.length ?? 0)}
       sessionLocation={sessionLocation}
       banner={

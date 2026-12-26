@@ -23,16 +23,18 @@ import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { describeTextureCompareOutcome } from "@/tools/textures-editor/lib/describe-texture-compare-outcome";
 import { TextureDocumentService } from "@/tools/textures-editor/services/texture-document";
 
-/** What the texture would hold, ready to be looked at beside it. */
+/**
+ * Request for a picture of a texture's edited content.
+ */
 interface ITextureContentPicture {
   documentId: SessionId;
   content: TextureContent;
 }
 
 /**
- * What every format would cost the open texture, and which one its file is to hold. A choice is a step of the
- * document that says what the file would hold, the pixels read encoded in a format, so undoing it, past a save too,
- * shows and saves what the file held before.
+ * Compares the open texture in every candidate format and chooses the format a save writes.
+ *
+ * A choice is a step of the document, so an undo restores the previous content, also past a save.
  */
 @Injectable()
 export class TextureEncodingService {
@@ -42,14 +44,14 @@ export class TextureEncodingService {
     kinds: [TEXTURES_JOB_COMPARE_ENCODINGS],
   });
 
-  /** What the texture is to hold as a picture, while that is other than what its file holds. */
+  /** Picture of the edited content as PNG bytes, idle while the content is the file's own. */
   @Observable()
   public preview: AsyncState<ArrayBuffer> = AsyncState.idle();
 
   private followed: Nullable<() => void> = null;
 
   /**
-   * @returns The comparison of the open texture, or null when none was weighed in its document.
+   * Comparison made for the open document, or null when there is none.
    */
   @Computed()
   public get comparison(): Nullable<TextureEncodingComparison> {
@@ -59,7 +61,7 @@ export class TextureEncodingService {
   }
 
   /**
-   * @returns The format the pixels weighed are to be encoded in, or null for those pixels as they were stored.
+   * Format the compared pixels are to be encoded in, or null when they stay as stored.
    */
   @Computed()
   public get chosen(): Nullable<TextureEncodingFormat> {
@@ -70,7 +72,7 @@ export class TextureEncodingService {
   }
 
   /**
-   * @returns What the chosen candidate cost, for a surface stating what a save would write.
+   * Report of the chosen format, or null when none is chosen.
    */
   @Computed()
   public get chosenReport(): Nullable<TextureEncodingReport> {
@@ -80,7 +82,7 @@ export class TextureEncodingService {
   }
 
   /**
-   * @returns What the texture is to hold where that is other than what its file holds, with the document holding it.
+   * Edited content with its backend document, or null when the content is the file's own.
    */
   @Computed()
   private get pending(): Nullable<ITextureContentPicture> {
@@ -103,10 +105,12 @@ export class TextureEncodingService {
   }
 
   /**
-   * Chooses the format the texture is to be encoded in from the pixels weighed, or, naming the one chosen, those pixels
-   * as they were stored: one step each. An encode the document did not keep cannot be chosen.
+   * Chooses the format to encode the compared pixels in, as one step. Choosing the chosen format again returns to the
+   * pixels as stored.
    *
-   * @param format - The candidate to choose, or the chosen one to let go.
+   * It does nothing for an encode the backend did not keep.
+   *
+   * @param format - Candidate format to choose, or the chosen one to clear it.
    */
   public choose(format: TextureEncodingFormat): void {
     const comparison: Nullable<TextureEncodingComparison> = this.comparison;
@@ -129,10 +133,10 @@ export class TextureEncodingService {
   }
 
   /**
-   * Weighs every candidate format against the pixels of the reading the texture is made of: as its file holds them,
-   * or as its document kept them where a save replaced them since.
+   * Compares every candidate format against the pixels the texture was last read with. The backend's document keeps
+   * those pixels when a save has replaced them since.
    *
-   * @param mipFilter - Kernel the chain is reduced with, by its SDK name, or null to weigh the base level alone.
+   * @param mipFilter - SDK name of the filter that builds the mip chain, or null to compare the base level alone.
    */
   @LeadingFlow("compare")
   public *run(mipFilter: Nullable<string>): TFlow {
@@ -159,9 +163,9 @@ export class TextureEncodingService {
   }
 
   /**
-   * Reads what the texture is to hold as a picture; the latest wins.
+   * Reads the picture of the edited content. The latest call wins.
    *
-   * @param picture - What it is to hold, or null where that is what its file holds.
+   * @param picture - Content to show, or null when it is the file's own.
    */
   @LatestFlow("preview")
   private *draw(picture: Nullable<ITextureContentPicture>): TFlow {

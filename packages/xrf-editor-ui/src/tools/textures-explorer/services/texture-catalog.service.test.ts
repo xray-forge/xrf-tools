@@ -19,7 +19,6 @@ import { mockContainer } from "@/fixtures/utils/container";
 
 import { TextureCatalogService } from "./texture-catalog.service";
 
-/** What each command was asked for, since the mode is the whole of what these cases are about. */
 interface IAsked {
   openModes: Array<TextureCatalogMode>;
   sweeps: number;
@@ -73,8 +72,7 @@ describe("TextureCatalogService", () => {
   });
 
   it("lists a loose directory without sweeping it", async () => {
-    // The sweep reads descriptors by engine reference, and a loose listing has none. Running it anyway would hold the
-    // tree behind a pass with nothing to say about it.
+    // Descriptors are read by engine reference, and a loose listing has none.
     const { service, asked } = mockService();
 
     await service.openLooseDirectory("C:\\work\\my-textures");

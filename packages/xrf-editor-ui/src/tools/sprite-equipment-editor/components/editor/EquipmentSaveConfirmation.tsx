@@ -12,8 +12,9 @@ import {
 } from "@/tools/sprite-equipment-editor/services/equipment-save";
 
 /**
- * Asks before a save writes over the sheet file, naming the file, what its pictures become and what an undo after it
- * can bring back. Cancelling writes nothing, and every change stays unsaved.
+ * Dialog that asks before a save overwrites the sheet file, and names the pictures an undo cannot restore.
+ *
+ * Cancelling writes nothing and keeps every change unsaved.
  */
 export function EquipmentSaveConfirmation({
   "data-testid": dataTestId = "equipment-save-confirmation",

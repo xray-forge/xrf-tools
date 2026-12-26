@@ -13,11 +13,10 @@ import {
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when a build ends.
+ * Describes a finished build for the notification centre.
  *
- * Pure: the jobs service calls it when the run settles, possibly after this tool closed. A build that refused a part
- * is a warning, since the level lacks that breakable or ladder, and so is a compile whose rays the CPU traced in a
- * GPU's place.
+ * A successful build is a warning when it refused a part, since the level then lacks that breakable or ladder, or when
+ * the CPU traced the compile's rays instead of a GPU. The tool may already be closed, so it reads no state.
  */
 export function describeBuildOutcome(request: LevelBuildRequest, outcome: IJobOutcome<LevelBuildResult>): IJobNotice {
   const { result, error } = outcome;

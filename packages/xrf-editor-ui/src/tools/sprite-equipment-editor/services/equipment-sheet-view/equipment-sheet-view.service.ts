@@ -28,20 +28,21 @@ import {
 } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 /**
- * Which of the open sheet and the one made anew is on screen, with each item where the document lays it and those
- * dragged where they would go, and which slot of them is being looked at.
+ * Service that decides which sheet is shown, the open or the new one, and which of its slots is selected.
+ *
+ * Both pictures show the items at their current cells, and dragged ones at the drag's target.
  */
 @Injectable()
 export class EquipmentSheetViewService {
-  /** Whether the new sheet is shown while there is one, rather than the open one. */
+  /** Whether the user chose the new sheet over the open one; it applies while there is a new sheet. */
   @Observable()
   public isDraftChosen: boolean = true;
 
-  /** Whether the sheet not chosen is shown for as long as a person holds it. */
+  /** Whether the other sheet is shown instead, while the user holds the compare button. */
   @Observable()
   public isCompared: boolean = false;
 
-  /** The cells of the slot last picked from a list, which tell it apart from those lying over it, drawn again or not. */
+  /** Cells of the slot last selected in the list, which tell it apart from slots that overlap it. */
   @RefObservable()
   private picked: Nullable<Rect<number>> = null;
 
@@ -53,7 +54,9 @@ export class EquipmentSheetViewService {
     private readonly pictureService: EquipmentPictureService = inject(EquipmentPictureService)
   ) {}
 
-  /** The open sheet's picture. */
+  /**
+   * Picture of the open sheet, or null while none is open.
+   */
   @Computed()
   public get current(): Nullable<IEquipmentSheetPicture> {
     const sprite: Nullable<IOpenEquipmentSprite> = this.editorService.spriteImage.value;
@@ -69,7 +72,9 @@ export class EquipmentSheetViewService {
     );
   }
 
-  /** The new sheet's picture. */
+  /**
+   * Picture of the new sheet, or null while there is none.
+   */
   @Computed()
   public get next(): Nullable<IEquipmentSheetPicture> {
     const picture: Nullable<IEquipmentSheetPicture> = this.draftService.draft && this.draftService.picture.value;
@@ -78,8 +83,10 @@ export class EquipmentSheetViewService {
   }
 
   /**
-   * @param picture - A sheet's picture, its items where they are to lie.
-   * @returns It with the pictures pasted over its slots on top, wherever their items lie.
+   * Adds the pasted pictures on top of a sheet's picture.
+   *
+   * @param picture - Picture with the items already at their current cells.
+   * @returns The picture with a layer for each paste.
    */
   private toPasted(picture: IEquipmentSheetPicture): IEquipmentSheetPicture {
     const pasted: Array<IEquipmentSheetLayer> = this.pictureService.listLayers(this.placed);
@@ -87,7 +94,9 @@ export class EquipmentSheetViewService {
     return pasted.length > 0 ? { ...picture, layers: [...picture.layers, ...pasted] } : picture;
   }
 
-  /** Every item of the open sheet where the document lays it, and those dragged where they would go. */
+  /**
+   * Every item of the open sheet at its current cells, with dragged ones at the drag's target.
+   */
   @Computed()
   private get placed(): ReadonlyArray<EquipmentSprite> {
     const drag: Nullable<IEquipmentSlotDrag> = this.gridService.drag;
@@ -100,21 +109,27 @@ export class EquipmentSheetViewService {
       : sprites;
   }
 
-  /** Whether it is the new sheet that is on screen. */
+  /**
+   * Whether the new sheet is on screen.
+   */
   @Computed()
   public get isDraftShown(): boolean {
     return this.next !== null && this.isDraftChosen !== this.isCompared;
   }
 
-  /** The picture on screen. */
+  /**
+   * Picture on screen.
+   */
   @Computed()
   public get shown(): Nullable<IEquipmentSheetPicture> {
     return this.isDraftShown ? this.next : this.current;
   }
 
   /**
-   * The slots of the new sheet, where the document lays them: one whose items all lie elsewhere together goes with
-   * them, and one some of them leave stays until the new sheet is drawn again.
+   * Slots of the new sheet at their current cells.
+   *
+   * A slot moves when all its items move to the same cells. One that only some items left stays until the sheet is
+   * redrawn.
    */
   @Computed()
   public get slots(): Array<IEquipmentDraftSlot> {
@@ -135,7 +150,9 @@ export class EquipmentSheetViewService {
     );
   }
 
-  /** The slot of the new sheet under the cell being explained. */
+  /**
+   * Slot of the new sheet at the selected cell: the one selected in the list, else the topmost.
+   */
   @Computed()
   public get selectedSlot(): Nullable<IEquipmentDraftSlot> {
     const { slots } = this;
@@ -154,7 +171,9 @@ export class EquipmentSheetViewService {
   }
 
   /**
-   * @param isDraftChosen - Whether to show the new sheet rather than the open one.
+   * Chooses the sheet to show.
+   *
+   * @param isDraftChosen - Whether to show the new sheet instead of the open one.
    */
   @BoundAction()
   public setDraftChosen(isDraftChosen: boolean): void {
@@ -162,7 +181,9 @@ export class EquipmentSheetViewService {
   }
 
   /**
-   * @param isCompared - Whether to show the sheet not chosen.
+   * Shows the other sheet while the user compares them.
+   *
+   * @param isCompared - Whether to show the sheet that is not chosen.
    */
   @BoundAction()
   public setCompared(isCompared: boolean): void {
@@ -170,7 +191,9 @@ export class EquipmentSheetViewService {
   }
 
   /**
-   * @param slot - Slot of the new sheet to look at.
+   * Selects a slot of the new sheet and its top left cell.
+   *
+   * @param slot - Slot to select.
    */
   @BoundAction()
   public selectSlot(slot: IEquipmentDraftSlot): void {

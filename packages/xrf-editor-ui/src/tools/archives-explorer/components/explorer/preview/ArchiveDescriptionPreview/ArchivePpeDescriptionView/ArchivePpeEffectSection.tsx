@@ -13,7 +13,7 @@ interface IArchivePpeEffectSectionProps extends BaseComponentProps {
 }
 
 /**
- * What the effect is, taken over the whole of it.
+ * Section with the totals of a post-process effect.
  */
 export function ArchivePpeEffectSection({
   "data-testid": dataTestId = "archive-ppe-effect-section",

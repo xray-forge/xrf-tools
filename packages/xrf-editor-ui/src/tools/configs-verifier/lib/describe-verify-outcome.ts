@@ -6,11 +6,11 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when a configs verification ends.
+ * Describes a finished configs verification for the notification centre.
  *
- * @param directory - Configs directory the run was pointed at.
- * @param outcome - How the run ended.
- * @returns What to record about it.
+ * @param directory - Configs directory of the run.
+ * @param outcome - Outcome of the run.
+ * @returns Notice of the outcome.
  */
 export function describeVerifyOutcome(directory: string, outcome: IJobOutcome<LtxProjectVerifyResult>): IJobNotice {
   const { result, error } = outcome;

@@ -72,18 +72,16 @@ export function SpriteEquipmentEditorOpenForm({
   // todo: Offer the sheets the tree actually holds, which needs a backend listing of `textures\ui\ui_icon_equipment*`.
   const [reference, setReference] = useState<string>(INVENTORY_ICON_SHEET_REFERENCE);
 
-  // Opt-in rather than detected: a patched extended tree and a vanilla one look alike, and resolving one under the
-  // other's rules answers the wrong slot sprites rather than failing.
+  // Chosen by the user, because a patched extended tree looks like a vanilla one, and the wrong rules give wrong slots
+  // instead of failing.
   const [isDltx, setDltx] = useState<boolean>(false);
 
   const isGame: boolean = mode === EEquipmentOpenMode.GAME;
 
   /**
-   * What the two modes each ask the backend for, or null while a field they need is still empty.
+   * Request of the chosen mode, or null while a field it needs is empty.
    *
-   * Also what says whether the form can be submitted, rather than a second reading of the same fields: a validity
-   * rule that agrees with the request only by coincidence is a submit button that enables for a request nobody can
-   * build.
+   * It also decides whether the form can be submitted, so Open is never enabled without a request.
    */
   const open: Nullable<EquipmentSpriteOpen> = useMemo(() => {
     if (isGame) {
@@ -99,8 +97,8 @@ export function SpriteEquipmentEditorOpenForm({
 
     return sprite.isValid && systemLtx.isValid && sprite.value && systemLtx.value
       ? {
-          // A loose sheet is read by path and needs no game behind it; the configuration beside it resolves from its
-          // own directory, which is what carries any `mod_*.ltx` sitting there.
+          // Both files are read by path, without a game. The config resolves from its own directory, which also holds
+          // any `mod_*.ltx` patches.
           roots: createRoots([]),
           sheet: { kind: EEquipmentSheetSource.FILE, path: sprite.value },
           config: { kind: EAssetSource.FILE, path: systemLtx.value },

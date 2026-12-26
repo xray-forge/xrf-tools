@@ -19,9 +19,9 @@ import { LevelViewerMapParameters } from "./LevelViewerMapParameters";
 import { LevelViewerMapResult } from "./LevelViewerMapResult";
 
 /**
- * The level viewer's capture of a level map: what it captures and with what, then its progress while it captures, then
- * the map with what can be done with it, its deletion confirmed in place. It stays open, and cannot be closed, while a
- * capture runs. Drawn only while open, so nothing of one opening is left for the next.
+ * Dialog that captures a level map: its parameters, then the progress, then the map with its file actions.
+ *
+ * It cannot be closed while a capture runs. Mount it only while open, so each opening starts with fresh state.
  */
 export function LevelViewerCaptureDialog({
   "data-testid": dataTestId = "level-viewer-capture-dialog",

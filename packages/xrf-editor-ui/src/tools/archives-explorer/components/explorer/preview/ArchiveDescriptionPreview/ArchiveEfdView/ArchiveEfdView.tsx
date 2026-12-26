@@ -12,7 +12,7 @@ interface IArchiveEfdViewProps extends BaseComponentProps {
 }
 
 /**
- * One trained evaluation function: what it answers with, what it reads to answer, and how its answer is built.
+ * Description of a trained evaluation function: its result range, its inputs and its terms.
  */
 export function ArchiveEfdView({
   "data-testid": dataTestId = "archive-efd-view",

@@ -24,8 +24,7 @@ async function renderPanel(
   const { container } = await mockTexturesEditor(description);
   const render: RenderResult = renderWithProviders(<TextureDescriptorPanel />, { container });
 
-  // The render provisions the container, and the vocabulary it asks for arrives a microtask later. Settling that
-  // inside `act` is what keeps the panel's first real paint a React update the test owns.
+  // Rendering provisions the container, and the vocabulary arrives a microtask later, which must happen inside `act`.
   await settle();
 
   return { render, service: container.get(TextureDocumentService) };
@@ -35,7 +34,6 @@ function edit(service: TextureDocumentService, bumpName: string): void {
   act(() => service.document.edit("Change Bump texture", () => service.fields.change({ bumpName })));
 }
 
-/** Let every already-resolved promise land, with React holding the batch. */
 async function settle(): Promise<void> {
   await act(async () => {
     await Promise.resolve();
@@ -75,7 +73,7 @@ describe("TextureDescriptorPanel", () => {
 
     await waitFor(() => expect(render.getByTestId("texture-field-format")).toBeTruthy());
 
-    // The stored numbers are shown as `tfDXT5` and `ttImage` rather than as 4 and 0, and the flag word as its bits.
+    // The stored numbers 4 and 0 are shown by their SDK names, and the flag word as its bits.
     expect(render.getByTestId("texture-field-format").textContent).toContain("tfDXT5");
     expect(render.getByTestId("texture-field-texture-type").textContent).toContain("ttImage");
     expect(
@@ -115,7 +113,7 @@ describe("TextureDescriptorPanel", () => {
   });
 
   it("marks and scrolls to the field an undo changed, without taking focus from where it is", async () => {
-    // Focus on the field would hand the next Cmd+Z to the text field's own undo rather than the editor's.
+    // A focused field would take the next Cmd+Z as its own text undo.
     const { render, service } = await renderPanel(describedTexture());
     const scroll = jest.mocked(HTMLElement.prototype.scrollIntoView);
 
@@ -151,7 +149,7 @@ describe("TextureDescriptorPanel", () => {
 
     await waitFor(() => expect(render.getByTestId("texture-field-texture-type")).toBeTruthy());
 
-    // Through the select's native input, as autofill sets it, so no menu is left closing after the test.
+    // Set through the select's native input, so no menu is still closing after the test.
     fireEvent.change(render.getByTestId("texture-field-texture-type").querySelector("input") as HTMLInputElement, {
       target: { value: "4" },
     });

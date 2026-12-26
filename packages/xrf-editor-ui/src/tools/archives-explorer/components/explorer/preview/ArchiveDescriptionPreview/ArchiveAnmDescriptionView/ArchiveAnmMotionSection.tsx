@@ -7,7 +7,9 @@ import { ReactElement } from "react";
 import { NOT_DECLARED } from "../ArchiveDescriptionPreview.utils";
 import { describeKeyedReach } from "./ArchiveAnmDescriptionView.utils";
 
-/** What every shipped animation is authored at, named only where a file departs from it. */
+/**
+ * Frame rate of every shipped animation; only another rate is shown.
+ */
 const DEFAULT_FPS: number = 30;
 
 interface IArchiveAnmMotionSectionProps extends BaseComponentProps {
@@ -15,7 +17,7 @@ interface IArchiveAnmMotionSectionProps extends BaseComponentProps {
 }
 
 /**
- * What the animation is, taken over the whole of it.
+ * Section with the totals of an object motion.
  */
 export function ArchiveAnmMotionSection({
   "data-testid": dataTestId = "archive-anm-motion-section",

@@ -21,7 +21,7 @@ interface ILevelEditorObjectPropertiesProps {
 }
 
 /**
- * What one scene object's kind keeps beyond its name and transform, by the tool it belongs to.
+ * Inspector section for the properties of an object's kind, beyond its name and transform.
  */
 export function LevelEditorObjectProperties({ properties }: ILevelEditorObjectPropertiesProps): ReactElement {
   switch (properties.kind) {

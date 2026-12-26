@@ -18,7 +18,7 @@ interface IArchiveModelPreviewProps extends BaseComponentProps {
 }
 
 /**
- * Shows a model, read out of whichever tree the explorer has open.
+ * Preview of a model read from the open subject.
  */
 export function ArchiveModelPreview({
   "data-testid": dataTestId = "archive-model-preview",
@@ -32,7 +32,7 @@ export function ArchiveModelPreview({
   const subject: Nullable<ArchiveSubject> = archivesService.subject.value;
   const visual: AsyncState<Nullable<IOpenVisual>> = loadService.visual;
 
-  // The open replaces the model shown once the next one is read, so moving through the tree never empties the viewport.
+  // The shown model is replaced only once the next one is read, so the viewport never empties.
   useEffect(() => {
     if (subject) {
       void loadService.open({ kind: EAssetSource.ASSET, logicalPath: name }, subject.roots);

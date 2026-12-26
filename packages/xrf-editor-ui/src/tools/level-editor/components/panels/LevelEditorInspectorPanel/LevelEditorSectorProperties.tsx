@@ -11,7 +11,7 @@ interface ILevelEditorSectorPropertiesProps {
 }
 
 /**
- * What a sector is drawn in, the map it switches to, and the meshes it holds.
+ * Inspector section of a sector: its colour, level map and meshes.
  */
 export function LevelEditorSectorProperties({ properties }: ILevelEditorSectorPropertiesProps): ReactElement {
   return (

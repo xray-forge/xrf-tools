@@ -21,7 +21,7 @@ import {
 } from "./configs-index-rows";
 
 /**
- * Everything the open document declares, as a jump list.
+ * Panel listing the sections of the open document, or the entries of a list config, to jump to.
  */
 export function ConfigsSectionsPanel({
   "data-testid": dataTestId = "configs-sections-panel",
@@ -34,10 +34,10 @@ export function ConfigsSectionsPanel({
   const isResolved: boolean = documentService.mode === EConfigsDocumentMode.RESOLVED;
   const structure: Nullable<LtxFileStructure> = documentService.document.value?.structure ?? null;
 
-  // What the rows stand for, which is what the heading and the empty line have to call them.
+  // Decides whether the labels say entries or sections.
   const isList: boolean = !isResolved && isListConfig(structure);
 
-  // Whichever view is on screen names its own rows: the resolved index, or the file as the parser read it.
+  // The rows come from the view shown: the resolved index, or the file as parsed.
   const items: Array<ITreeNode<TConfigsIndexRow>> = useMemo(
     () =>
       filterConfigsIndex(
@@ -55,8 +55,8 @@ export function ConfigsSectionsPanel({
         return;
       }
 
-      // A section is revealed by name, which also makes it the selection the Scheme panel explains. An entry belongs to
-      // no section, so it is opened at its line and selects nothing.
+      // Revealing a section also selects it for the Scheme panel. An entry belongs to no section, so it opens at its
+      // line and selects nothing.
       if (row.kind === "section") {
         documentService.revealSection(row.name);
       } else if (documentService.selected) {

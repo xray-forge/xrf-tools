@@ -11,7 +11,7 @@ import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { describeFormatOutcome } from "@/tools/configs-formatter/lib/describe-format-outcome";
 
 /**
- * The configs formatting run and what it rewrote.
+ * Service that runs the configs formatter and holds its result.
  */
 @Injectable()
 export class ConfigsFormatterService {
@@ -22,14 +22,12 @@ export class ConfigsFormatterService {
   });
 
   /**
-   * Reports or repairs the formatting of every LTX file the directory exposes.
+   * Formats every LTX file of a directory, or only reports the files that need it.
    *
-   * One entry point for both, because they are one user operation with a switch on it: the form offers a mode and the
-   * run answers in the same shape either way. What differs is the kind it registers as, which is what keeps a check
-   * and a rewrite distinguishable everywhere else.
+   * The two runs are different job kinds, so other views can tell them apart.
    *
-   * @param directory - Configs directory to work over.
-   * @param isCheck - Whether to report the formatting rather than repair it.
+   * @param directory - Configs directory to format.
+   * @param isCheck - Whether to report the formatting without writing.
    */
   @LeadingFlow("operation")
   public *format(directory: string, isCheck: boolean): TFlow {

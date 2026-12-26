@@ -32,8 +32,7 @@ describe("configs index rows", () => {
     expect(isListConfig(getStructureOf({}))).toBe(false);
     expect(isListConfig(getStructureOf({ rootEntries: [{ hasValue: false, line: 1, name: "af_ear" }] }))).toBe(true);
 
-    // Keys before a header in a config that has one is a defect the Problems panel reports, not a list: the index a
-    // reader wants there is still the sections.
+    // Keys before the first header of a config with sections are a finding, not a list.
     expect(
       isListConfig(
         getStructureOf({
@@ -61,7 +60,7 @@ describe("configs index rows", () => {
     const rows: Array<ITreeNode<TConfigsIndexRow>> = toResolvedIndex([getResolvedOf(""), getResolvedOf("wpn_base")]);
 
     expect(rows[0].label).toBe("(written before any section header)");
-    // Addressed by the name the resolution holds it under, which is the empty one.
+    // The resolution names this section with an empty string.
     expect(rows[0].payload).toEqual({ kind: "section", name: "" });
     expect(rows[1].label).toBe("wpn_base");
   });

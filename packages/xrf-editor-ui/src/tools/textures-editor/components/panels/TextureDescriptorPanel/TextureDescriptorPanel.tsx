@@ -34,14 +34,14 @@ import { TextureSelectField } from "./TextureSelectField";
 import { IRevealedFieldProps, useRevealedFields } from "./use-revealed-fields";
 
 /**
- * Flags that belong with the fields a person changes to change how a surface looks.
+ * Flags shown among the primary fields, since they change how a surface looks.
  *
- * Labelled by SDK identifier (`flHasAlpha`, not "Has alpha"), the name `.thm` authors and other tools use.
+ * They are labelled by SDK identifier, such as `flHasAlpha`, the name `.thm` authors and other tools use.
  */
 const PRIMARY_FLAG_LABELS: ReadonlyArray<string> = ["flDiffuseDetail", "flBumpDetail", "flHasAlpha", "flBinaryAlpha"];
 
 /**
- * The `.thm` as a form: what the engine reads above, what only the converter reads behind a disclosure.
+ * Panel that edits the `.thm` descriptor: the fields the engine reads, then those only the converter reads.
  */
 export function TextureDescriptorPanel({
   "data-testid": dataTestId = "texture-descriptor-panel",

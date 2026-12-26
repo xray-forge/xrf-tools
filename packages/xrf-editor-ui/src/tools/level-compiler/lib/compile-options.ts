@@ -10,7 +10,9 @@ import {
 } from "@xrf/ipc/types/xrf-level-compiler";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
-/** How the form names each compile step, after the SDK compiler that step stands in for. */
+/**
+ * Labels of the compile steps, named after the SDK compilers they replace.
+ */
 export const COMPILE_STEP_LABELS: Record<LevelCompileStep, { label: string; description: string }> = {
   [ELevelCompileStep.GEOMETRY]: {
     label: "Compile geometry",

@@ -15,13 +15,19 @@ import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-
 
 import { VisualItemIcon } from "./VisualItemIcon";
 
-/** A light tile for every icon, whose dark half would be lost on the panel itself. */
+/**
+ * Classes of an icon tile. It is light, since the dark parts of an icon would not show on the panel.
+ */
 const THUMBNAIL_CLASS_NAME: string = "h-9 w-16 shrink-0 rounded-control bg-viewport-backdrop-grey";
 
-/** Height of a row in pixels: the tile, and room between it and the next. */
+/**
+ * Height of a row in CSS pixels: the tile and the gap to the next one.
+ */
 const ROW_HEIGHT: number = 44;
 
-/** What the panel says while it lists nothing. */
+/**
+ * Returns the text shown while no items are listed.
+ */
 function toEmptyLabel(itemsService: VisualItemsService, isBrowsing: boolean): string {
   const { error, isLoading, value } = itemsService.list;
 
@@ -44,8 +50,8 @@ function toEmptyLabel(itemsService: VisualItemsService, isBrowsing: boolean): st
 }
 
 /**
- * Every item of the browsed roots' configs by category, each with the icon it has; opening one shows its model as the
- * icon it is to have.
+ * Panel of the items the browsed configs declare, by category, each with its current icon. Opening an item shows its
+ * model in the icon view.
  */
 export function VisualItemsMenu({
   "data-testid": dataTestId = "visual-items-menu",
@@ -115,8 +121,7 @@ export function VisualItemsMenu({
     []
   );
 
-  // Read once the panel is on screen rather than with the folder: most folders are opened to look at models, and the
-  // configs of a whole game take a moment.
+  // Read when the panel is shown, not when the folder opens, since reading the configs of a whole game takes a moment.
   useEffect(() => {
     void itemsService.read();
   }, [browsedId, itemsService]);

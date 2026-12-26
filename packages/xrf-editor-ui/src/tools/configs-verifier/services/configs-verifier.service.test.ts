@@ -88,7 +88,7 @@ describe("ConfigsVerifierService operation", () => {
 
     const running = service.verify("C:\\configs", false, false);
 
-    // Leaving the tool takes its services and releases its scope.
+    // Leaving the tool removes its services and releases its scope.
     container.unbind(ConfigsVerifierService);
     container.get(SessionScopeService).release();
 

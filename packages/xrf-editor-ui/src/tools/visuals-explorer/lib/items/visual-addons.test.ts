@@ -7,7 +7,6 @@ import { mockWeaponAddonSlot } from "@/tools/visuals-explorer/fixtures/visual-ad
 
 import { IVisualAddon, listVisualAddons, selectBareBones, selectFittedBones } from "./visual-addons";
 
-/** A rifle taking a scope that swaps its sights for a mount, with a silencer built in and no launcher. */
 const RIFLE: WeaponAddons = {
   slots: [
     mockWeaponAddonSlot(EWeaponAddonKind.SCOPE, {

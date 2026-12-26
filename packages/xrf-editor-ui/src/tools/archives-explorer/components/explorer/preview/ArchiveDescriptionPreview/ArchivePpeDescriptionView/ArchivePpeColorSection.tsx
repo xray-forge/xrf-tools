@@ -11,7 +11,7 @@ interface IArchivePpeColorSectionProps extends BaseComponentProps {
 }
 
 /**
- * One colour parameter, and the three channels the engine assembles it from.
+ * Section with one colour parameter and its three channels.
  */
 export function ArchivePpeColorSection({
   "data-testid": dataTestId = "archive-ppe-color-section",

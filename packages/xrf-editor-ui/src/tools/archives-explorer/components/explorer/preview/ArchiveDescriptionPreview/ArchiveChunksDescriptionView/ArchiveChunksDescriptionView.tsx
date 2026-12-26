@@ -12,7 +12,7 @@ interface IArchiveChunksDescriptionViewProps extends BaseComponentProps {
 }
 
 /**
- * The container a file is, for a file nothing here reads.
+ * Description of a file in an unknown format: the chunk container it is made of.
  */
 export function ArchiveChunksDescriptionView({
   "data-testid": dataTestId = "archive-chunks-description-view",

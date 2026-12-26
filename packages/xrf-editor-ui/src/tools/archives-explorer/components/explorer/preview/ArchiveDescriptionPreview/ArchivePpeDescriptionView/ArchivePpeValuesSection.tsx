@@ -8,12 +8,12 @@ import { ArchiveAnimationChannelRow } from "../ArchiveAnimationChannelRow";
 
 interface IArchivePpeValuesSectionProps extends BaseComponentProps {
   values: Array<ArchiveAnimationChannel>;
-  /** The grading's influence joins the scalars, because it is one too - it just arrived a version later. */
+  /** Colour grading, whose influence is listed with the scalars, or null below version 2. */
   colorMap: Nullable<ArchivePpeColorMap>;
 }
 
 /**
- * The scalar parameters an effect animates, in the order the format stores them.
+ * Section with the scalar parameters of an effect, in file order.
  */
 export function ArchivePpeValuesSection({
   "data-testid": dataTestId = "archive-ppe-values-section",

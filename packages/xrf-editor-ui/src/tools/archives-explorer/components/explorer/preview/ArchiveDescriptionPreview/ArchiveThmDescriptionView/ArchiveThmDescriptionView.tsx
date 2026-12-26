@@ -16,7 +16,7 @@ interface IArchiveThmDescriptionViewProps extends BaseComponentProps {
 }
 
 /**
- * A texture descriptor, read in the engine's order rather than the file's.
+ * Description of a texture descriptor, in the order the engine reads it, not in file order.
  */
 export function ArchiveThmDescriptionView({
   "data-testid": dataTestId = "archive-thm-description-view",

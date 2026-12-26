@@ -9,7 +9,9 @@ export interface IArchiveOverviewSectionProps extends BaseComponentProps {
   overview: ArchiveOverview;
 }
 
-/** What the subject holds, before any breakdown of it. */
+/**
+ * Section with the totals of the subject.
+ */
 export function ArchiveOverviewSection({
   "data-testid": dataTestId = "archive-overview-section",
   id,

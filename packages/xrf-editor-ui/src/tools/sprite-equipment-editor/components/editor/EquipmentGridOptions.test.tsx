@@ -15,14 +15,12 @@ import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/se
 
 import { EquipmentGridOptions } from "./EquipmentGridOptions";
 
-/** The instance the container built for the current render, so a test can set and read its grid. */
 let rendered: Nullable<SpriteEquipmentEditorService> = null;
 
 function captureRendered(service: SpriteEquipmentEditorService): void {
   rendered = service;
 }
 
-/** A service that reads no backend project, which the grid needs none of. */
 @Injectable()
 class TestSpriteEquipmentEditorService extends SpriteEquipmentEditorService {
   public override async onProvision(): Promise<void> {}

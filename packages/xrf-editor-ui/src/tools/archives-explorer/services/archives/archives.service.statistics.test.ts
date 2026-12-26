@@ -37,8 +37,7 @@ describe("ArchivesService statistics", () => {
     expect(statistics?.overview.total.files).toBe(7);
     expect(getStatisticsCallsCount()).toBe(1);
 
-    // Reopening the dialog must be free: the subject cannot have changed while it is open, and the answer costs a walk
-    // of the whole listing.
+    // Reopening the dialog must not walk the whole listing again.
     await flowResult(service.loadStatistics());
 
     expect(getStatisticsCallsCount()).toBe(1);

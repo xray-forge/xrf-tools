@@ -5,7 +5,9 @@ import { IVirtualizedTreeIcons } from "@xrf/ui/tree";
 
 import { IArchiveEntry } from "@/core/archive/lib/entry";
 
-/** Hoisted so the tree is handed the same icons every render rather than a fresh set. */
+/**
+ * Icons of the archive tree, constant so the tree receives the same objects on every render.
+ */
 export const ARCHIVE_TREE_ICONS: IVirtualizedTreeIcons = {
   collapsed: <FolderIcon />,
   expanded: <FolderOpenIcon />,

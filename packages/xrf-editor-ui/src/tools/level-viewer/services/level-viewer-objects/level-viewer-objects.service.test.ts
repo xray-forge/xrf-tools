@@ -43,7 +43,7 @@ async function mockObjects(
 }
 
 describe("LevelViewerObjectsService", () => {
-  // Rows are walked through faster than the backend answers: what shows is the last one chosen.
+  // Rows can be selected faster than the backend answers, so only the last answer counts.
   it("drops what was read of an object chosen before the last", async () => {
     const { objects } = await mockObjects();
     const first = deferred<SessionSnapshot<LevelSpawnObjectDetails>>();

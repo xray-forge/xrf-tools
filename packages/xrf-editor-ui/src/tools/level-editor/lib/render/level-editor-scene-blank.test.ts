@@ -30,7 +30,7 @@ const UNDRAWN: SceneDrawDescription = { ...mockSceneDrawDescription(), bounds: n
 
 const SHOWN: ILevelEditorHelperOptions = DEFAULT_LEVEL_EDITOR_HELPER_OPTIONS;
 
-// A scene decompiled before its geometry: spawn points alone.
+// Outline of a scene decompiled without its geometry.
 const SPAWNS_ALONE: SceneObjectsOutline = {
   findings: [],
   tools: [mockSceneObjectTool(ESceneToolKind.SPAWN, [mockSceneSpawn(0, "actor", "actor")])],

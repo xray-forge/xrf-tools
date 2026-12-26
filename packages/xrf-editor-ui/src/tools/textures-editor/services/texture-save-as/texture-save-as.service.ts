@@ -26,19 +26,20 @@ import { TextureSelectionService } from "@/core/textures/services/texture-select
 import { describeTextureSaveAsOutcome } from "@/tools/textures-editor/lib/describe-texture-save-as-outcome";
 import { TextureDocumentService } from "@/tools/textures-editor/services/texture-document";
 
-/** The choices a Save as is made with. */
+/**
+ * Name and bump map choice of a copy.
+ */
 export interface ITextureSaveAs {
-  /** Texture name for the copy, such as `ston\ston_beton05_copy`, in the roots the original was opened from. */
+  /** Texture name of the copy, such as `ston\ston_beton05_copy`, in the roots of the original. */
   destination: string;
-  /** Whether the copy gets its own bump map or shares the original's. */
+  /** Whether the copy gets its own bump map or uses the original's. */
   bump: TextureSaveAsBump;
 }
 
 /**
- * Saves the open texture, as edited, under a new name, leaving the original unchanged, then opens the copy.
+ * Saves the open texture with its edits under a new name, then opens the copy. The original is not changed.
  *
- * The backend plans a copy before writing it, and the dialog shows that plan, so the files and fields a person agrees
- * to are the ones written.
+ * The backend plans the copy first, and the dialog shows that plan before anything is written.
  */
 @Injectable()
 export class TextureSaveAsService {
@@ -48,17 +49,17 @@ export class TextureSaveAsService {
     kinds: [TEXTURES_JOB_SAVE_AS],
   });
 
-  /** What a copy under the last checked name would write. */
+  /** Plan of the last checked copy: its files and changed fields. */
   @Observable()
   public plan: AsyncState<TextureSaveAsPlan> = AsyncState.idle();
 
   /**
-   * @returns Whether Save as is available: a loose texture opened from its roots, and no copy being written.
+   * Whether a copy can be saved, which needs a loose texture opened from its roots and no other copy being written.
    */
   @Computed()
   public get canSaveAs(): boolean {
     return (
-      // A file opened from outside every root has no texture name for a copy; it is described without a material.
+      // A file outside every root is described without a material and has no texture name to copy.
       Boolean(this.selectionService.selected.value?.targets && this.selectionService.selected.value.material) &&
       this.documentService.form !== null &&
       !this.saveAs.isRunning
@@ -71,11 +72,11 @@ export class TextureSaveAsService {
   ) {}
 
   /**
-   * Check a name for the copy and ask what the copy would write, writing nothing.
+   * Checks the name of a copy and plans it, writing nothing.
    *
-   * The previous plan stays available while the next loads or when the name is refused, so the dialog keeps its size.
+   * The previous plan stays while the next one loads or when the name is refused, so the dialog keeps its size.
    *
-   * @param request - The copy's name, and what it does with the bump map.
+   * @param request - Name and bump map choice of the copy.
    */
   @LatestFlow("plan")
   public *review(request: ITextureSaveAs): TFlow {
@@ -107,11 +108,11 @@ export class TextureSaveAsService {
   }
 
   /**
-   * Write the copy, then open it.
+   * Writes the copy, then opens it.
    *
-   * @param request - The copy's name, and what it does with the bump map.
-   * @param isForced - Whether to replace files that already have the copy's names; true only after the person agreed.
-   * @returns How the job ended, or null when it did not start.
+   * @param request - Name and bump map choice of the copy.
+   * @param isForced - Whether to replace existing files, which the user must have confirmed.
+   * @returns Completion of the job, or null when it did not start.
    */
   @LeadingFlow("saveAs")
   public *run(request: ITextureSaveAs, isForced: boolean): TFlow<Nullable<TCommandCompletion<TextureSaveAsOutcome>>> {
@@ -158,8 +159,8 @@ export class TextureSaveAsService {
 
     this.plan = this.plan.asIdle();
 
-    // The copy becomes the open texture, with nothing pending; the original stays as it is on disk.
-    // Through `flowResult`, because the lane decorator hands back a cancellable rather than a generator.
+    // The copy opens without unsaved changes. `flowResult` is needed because the decorator returns a cancellable
+    // promise.
     yield* call(
       flowResult(
         this.selectionService.open(
@@ -173,8 +174,10 @@ export class TextureSaveAsService {
   }
 
   /**
-   * @param destination - Texture name for the copy.
-   * @returns The open texture and that name, or null when no loose texture is open.
+   * Creates the target of a copy of the open texture.
+   *
+   * @param destination - Texture name of the copy.
+   * @returns The target, or null when no loose texture is open.
    */
   private toTarget(destination: string): Nullable<TextureSaveAsTarget> {
     const description: Nullable<TextureDescription> = this.selectionService.selected.value;

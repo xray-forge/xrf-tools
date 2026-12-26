@@ -14,33 +14,42 @@ import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { SessionRootResource } from "@/core/session/lib/session-root-resource";
 
 export interface ISpawnRowSelection {
-  /** What kind of row this is, for the panel heading. */
+  /** Kind of the row, shown as the details panel's title. */
   source: string;
   id: string | number;
   row: AnyObject;
 }
 
-/** What one large chunk reads as, by the kind it is asked for: `read_chunk` answers every kind as one tagged union. */
+/**
+ * Large chunk of one kind, narrowed from the tagged union `read_chunk` returns.
+ */
 type TSpawnChunkOf<K extends ESpawnChunkKind> = Extract<SpawnChunk, { kind: `${K}` }>;
 
-/** Each large chunk as it is read, by the kind it is read as. */
+/**
+ * State of each large chunk, by kind.
+ */
 type TSpawnLargeChunkStates = { readonly [K in ESpawnChunkKind]: AsyncState<TSpawnChunkOf<K>> };
 
-/** Each large chunk's read, by the kind it is read as. */
+/**
+ * Read operation of each large chunk, by kind.
+ */
 type TSpawnLargeChunkReads = { readonly [K in ESpawnChunkKind]: CommandOperation<TSpawnChunkOf<K>> };
 
-/** The header the open answers, and each large chunk as it is read. */
+/**
+ * State of every chunk: the header, read with the file, and the large ones.
+ */
 type TSpawnChunkStates = { readonly header: AsyncState<SpawnHeaderChunk> } & TSpawnLargeChunkStates;
 
-/** The lanes each large chunk is read on, which a new file abandons. */
+/**
+ * Flows that read the large chunks, cancelled when another file is opened.
+ */
 const CHUNK_LANES = ["loadAlifeSpawn", "loadArtefactSpawn", "loadPatrols", "loadGraphs"] as const;
 
 /**
- * Whether a chunk read back is the kind that was asked for.
+ * Returns whether a chunk is of the requested kind.
  *
- * @param chunk - What the read answered.
- * @param kind - What it was asked for.
- * @returns Whether the chunk is of that kind.
+ * @param chunk - Chunk the backend returned.
+ * @param kind - Requested kind.
  */
 function isSpawnChunkOf<K extends ESpawnChunkKind>(chunk: SpawnChunk, kind: K): chunk is TSpawnChunkOf<K> {
   return chunk.kind === kind;
@@ -50,7 +59,7 @@ function isSpawnChunkOf<K extends ESpawnChunkKind>(chunk: SpawnChunk, kind: K): 
 export class SpawnEditorService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The open spawn file, its header answered with it. */
+  /** Open spawn file with its header. */
   public readonly file: SessionRootResource<SpawnSessionDescriptor> = new SessionRootResource(this.log, {
     subject: "spawn file",
     close: spawnCommands.closeFile,
@@ -58,16 +67,16 @@ export class SpawnEditorService {
     adopted: () => this.forgetChunks(),
   });
 
-  /** The last write to disk, so whichever surface started it can report the outcome. */
+  /** Last save or export. */
   public readonly operation: CommandOperation<string> = new CommandOperation(this.log);
 
   /**
-   * The row the details panel is showing.
+   * Row shown in the details panel.
    */
   @Observable()
   public selectedRow: Nullable<ISpawnRowSelection> = null;
 
-  /** Each large chunk, read once, on demand. */
+  /** Read of each large chunk, run once on demand. */
   private readonly reads: TSpawnLargeChunkReads = {
     [ESpawnChunkKind.ALIFE_SPAWN]: new CommandOperation(this.log),
     [ESpawnChunkKind.ARTEFACT_SPAWN]: new CommandOperation(this.log),
@@ -75,13 +84,17 @@ export class SpawnEditorService {
     [ESpawnChunkKind.GRAPHS]: new CommandOperation(this.log),
   };
 
-  /** Whether a file is opening, closing or being restored. */
+  /**
+   * Whether a file is opening, closing or being restored.
+   */
   @Computed()
   public get isOpening(): boolean {
     return this.file.isLoading;
   }
 
-  /** The header the open answered, and each large chunk as it is read. */
+  /**
+   * State of the header and of each large chunk.
+   */
   @Computed()
   public get chunks(): TSpawnChunkStates {
     return {
@@ -109,9 +122,7 @@ export class SpawnEditorService {
   }
 
   /**
-   * Whether something is in flight that a second command would race.
-   *
-   * @returns Whether an operation is in progress.
+   * Whether an open, a read or a write is in progress that another command would race.
    */
   @Computed()
   public get isBusy(): boolean {
@@ -119,7 +130,7 @@ export class SpawnEditorService {
   }
 
   /**
-   * Restore whatever the backend already had open.
+   * Restores the file the backend still has open.
    */
   @OnProvision()
   public async onProvision(): Promise<void> {
@@ -127,7 +138,9 @@ export class SpawnEditorService {
   }
 
   /**
-   * @param path - The spawn file to open.
+   * Opens a spawn file.
+   *
+   * @param path - Path of the packed spawn.
    * @returns Whether it opened.
    */
   @BoundAction()
@@ -144,10 +157,10 @@ export class SpawnEditorService {
   }
 
   /**
-   * Writes the open spawn to `path`.
+   * Writes the open spawn to a file.
    *
-   * @param path - Where to write it.
-   * @param isForced - Whether a file already at `path` is written over; the backend refuses otherwise.
+   * @param path - File to write.
+   * @param isForced - Whether to overwrite an existing file; the backend refuses otherwise.
    */
   @LatestFlow("operation")
   public *saveFile(path: string, isForced: boolean): TFlow {
@@ -167,10 +180,10 @@ export class SpawnEditorService {
   }
 
   /**
-   * Exports the open spawn into the directory `path`, a file per chunk.
+   * Exports the open spawn to a directory, one file per chunk.
    *
-   * @param path - The directory to write into.
-   * @param isForced - Whether a directory already at `path` is written into; the backend refuses otherwise.
+   * @param path - Directory to write into.
+   * @param isForced - Whether to write into an existing directory; the backend refuses otherwise.
    */
   @LatestFlow("operation")
   public *saveUnpackedDirectory(path: string, isForced: boolean): TFlow {
@@ -190,7 +203,7 @@ export class SpawnEditorService {
   }
 
   /**
-   * Dismisses the last reported write outcome.
+   * Dismisses the outcome of the last write.
    */
   @BoundAction()
   public clearOperation(): void {
@@ -223,9 +236,9 @@ export class SpawnEditorService {
   }
 
   /**
-   * Fetch one chunk, at most once; a cancelled read leaves it retryable.
+   * Reads a chunk unless it is already read or being read; a cancelled read can be retried.
    *
-   * @param kind - The chunk to read.
+   * @param kind - Chunk to read.
    */
   private *fetchChunk<K extends ESpawnChunkKind>(kind: K): TFlow {
     const sessionId: Nullable<SessionId> = this.sessionId;
@@ -244,11 +257,11 @@ export class SpawnEditorService {
   }
 
   /**
-   * Lets every chunk read of the last file go, and the row selected in one of them.
+   * Forgets the chunks of the last file and the selected row.
    */
   @BoundAction()
   private forgetChunks(): void {
-    // Abandoned rather than merely cleared: a read already on the wire would otherwise land under the next file.
+    // Cancelled as well as reset, or a read in progress would land under the next file.
     for (const lane of CHUNK_LANES) {
       cancelFlow(this, lane);
     }
@@ -257,16 +270,18 @@ export class SpawnEditorService {
       read.reset();
     }
 
-    // A selection outlives its table, so it has to be dropped with the data it pointed into.
+    // The selection does not go away with its table.
     this.selectedRow = null;
   }
 }
 
 /**
- * @param answer - What `read_chunk` answered.
- * @param kind - What it was asked for.
- * @returns The chunk, of the kind asked for.
- * @throws {XrfApplicationError} When the backend answered another kind.
+ * Unwraps a chunk of the requested kind.
+ *
+ * @param answer - Snapshot `read_chunk` returned.
+ * @param kind - Requested kind.
+ * @returns The chunk.
+ * @throws {XrfApplicationError} When the chunk is of another kind.
  */
 function toChunkOf<K extends ESpawnChunkKind>(answer: SessionSnapshot<SpawnChunk>, kind: K): TSpawnChunkOf<K> {
   if (!isSpawnChunkOf(answer.value, kind)) {

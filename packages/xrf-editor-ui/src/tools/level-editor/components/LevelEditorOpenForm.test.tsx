@@ -58,7 +58,7 @@ describe("LevelEditorOpenForm", () => {
     expect(getByRole("button", { name: "Open" })).toBeDisabled();
   });
 
-  // Empty roots leave the backend's default: `objects` and `gamedata` beside the scene.
+  // With empty roots the backend uses `objects` and `gamedata` beside the scene.
   it("opens the scene named, leaving its objects and game data roots to the default", async () => {
     const onFinished = jest.fn();
     const form: RenderResult = renderForm(onFinished);
@@ -111,7 +111,6 @@ describe("LevelEditorOpenForm", () => {
     expect(listMockInvokeCalls(EAssetsCommand.DETECT_ENGINE).at(-1)?.roots).toEqual(createRoots(["C:\\cop\\gamedata"]));
   });
 
-  // An SDK's object library and a game root are the same for every scene, so they are not typed again.
   it("remembers the objects and game roots for the next open", async () => {
     const first: RenderResult = renderForm();
 

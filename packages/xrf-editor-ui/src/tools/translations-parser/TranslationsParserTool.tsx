@@ -16,7 +16,7 @@ import { TranslationsParseResult } from "./components/TranslationsParseResult";
 
 interface ITranslationsParseRequest {
   source: string;
-  /** The language the raw XML is declared to be in. */
+  /** Language of the raw XML. */
   language: ETranslationLanguage;
   output: string;
   isOverwrite: boolean;
@@ -25,13 +25,13 @@ interface ITranslationsParseRequest {
 export function TranslationsParserTool(): ReactElement {
   const parserService: TranslationsParserService = useInjection(TranslationsParserService);
 
-  // The run rather than this view's own flag: an import survives the window being reloaded.
+  // Read from the job, which survives a window reload.
   const isRunning: boolean = parserService.operation.isRunning;
 
   const [isOverwrite, setIsOverwrite] = useState<boolean>(false);
 
-  // The language is remembered, because it says which translations are being worked on. The overwrite
-  // switch deliberately is not: it decides whether a run may replace somebody else's text.
+  // The language is remembered between visits. The overwrite switch is not, because it lets a run replace existing
+  // text.
   const [language, setLanguage] = useRememberedValue({
     tool: EToolId.TRANSLATIONS_PARSER,
     id: "language",

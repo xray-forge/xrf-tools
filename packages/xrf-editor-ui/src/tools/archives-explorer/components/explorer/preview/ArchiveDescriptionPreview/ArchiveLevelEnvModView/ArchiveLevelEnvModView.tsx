@@ -11,7 +11,7 @@ interface IArchiveLevelEnvModViewProps extends BaseComponentProps {
 }
 
 /**
- * A level's local weather overrides: where the sky stops being the sky the weather cycle asked for.
+ * Description of a level's local weather overrides.
  */
 export function ArchiveLevelEnvModView({
   "data-testid": dataTestId = "archive-level-env-mod-view",

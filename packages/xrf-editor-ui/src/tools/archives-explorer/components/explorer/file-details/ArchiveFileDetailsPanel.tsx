@@ -18,7 +18,7 @@ import { ArchiveOriginDetail } from "./ArchiveOriginDetail";
 import { ArchiveSharedPayloadDetail } from "./ArchiveSharedPayloadDetail";
 
 /**
- * What the tree has selected, described in the vocabulary of whichever subject is open.
+ * Panel with the metadata and origin of the selected file. Name-table fields show only for a volume set.
  */
 export function ArchiveFileDetailsPanel({
   "data-testid": dataTestId = "archive-file-details-panel",

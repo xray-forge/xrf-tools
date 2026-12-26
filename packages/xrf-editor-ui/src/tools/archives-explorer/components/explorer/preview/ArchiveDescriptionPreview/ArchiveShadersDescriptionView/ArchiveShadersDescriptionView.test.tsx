@@ -52,7 +52,7 @@ describe("ArchiveShadersDescriptionView", () => {
     const { getByText, queryAllByRole } = renderView();
 
     expect(getByText(/Name.*\$base0/)).toBeTruthy();
-    // Only the one texture property that names a path is selectable.
+    // Only the one texture property that names a path can be selected.
     expect(queryAllByRole("button")).toHaveLength(1);
   });
 

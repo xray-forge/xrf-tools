@@ -9,14 +9,16 @@ interface IEquipmentPackResultProps extends BaseComponentProps {
   result: EquipmentSpritePackResult;
 }
 
-/** What a pack wrote: the icons drawn, the ones without an image, and the sheet's size. */
+/**
+ * Result of a pack: the icons drawn, those without an image, and the sheet's size.
+ */
 export function EquipmentPackResult({
   "data-testid": dataTestId = "equipment-pack-result",
   id,
   className,
   result,
 }: IEquipmentPackResultProps): ReactElement {
-  // The sheet is written once at the end, so a stopped pack wrote nothing, whatever it had drawn.
+  // The sheet is written once at the end, so a cancelled pack wrote nothing.
   if (result.outcome === EJobOutcome.CANCELLED) {
     return (
       <CommandResult

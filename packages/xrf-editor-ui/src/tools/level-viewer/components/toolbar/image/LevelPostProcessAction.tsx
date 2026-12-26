@@ -56,10 +56,14 @@ import {
   LEVEL_CONSOLE_TONEMAP_FIELDS,
 } from "@/tools/level-viewer/lib/console-profile/level-console-fields";
 
-/** What the list's option for values edited by hand stands for. */
+/**
+ * Select value for the values edited by hand.
+ */
 const EDITED: string = "edited";
 
-/** The console profile offered whatever was saved, by their sources. */
+/**
+ * Console profile sources that are always listed.
+ */
 const BUILT_IN_SOURCES: ReadonlyArray<Exclude<ELevelConsoleProfileSource, ELevelConsoleProfileSource.CUSTOM>> = [
   ELevelConsoleProfileSource.GAME,
   ELevelConsoleProfileSource.XRF,
@@ -69,7 +73,9 @@ const BUILT_IN_SOURCES: ReadonlyArray<Exclude<ELevelConsoleProfileSource, ELevel
   ELevelConsoleProfileSource.SETTINGS,
 ];
 
-/** Each built-in console profile's name in the list. */
+/**
+ * Label of each built-in console profile.
+ */
 const BUILT_IN_LABELS: Readonly<
   Record<Exclude<ELevelConsoleProfileSource, ELevelConsoleProfileSource.CUSTOM>, string>
 > = {
@@ -82,9 +88,10 @@ const BUILT_IN_LABELS: Readonly<
 };
 
 /**
- * @param defaults - What the open level's game ships as its console defaults, as far as they are read.
- * @returns What the game's console profile stands on beside its label: reading, unreadable, none shipped, or nothing to
- * add.
+ * Describes the state of the game's console defaults, to append to their label.
+ *
+ * @param defaults - Console defaults of the open level's game.
+ * @returns A note that they are being read, unreadable or not shipped, or an empty string.
  */
 function describeGameDefaults(defaults: AsyncState<LevelConsoleDefaults>): string {
   if (defaults.isLoading) {
@@ -99,9 +106,9 @@ function describeGameDefaults(defaults: AsyncState<LevelConsoleDefaults>): strin
 }
 
 /**
- * The post-processing popover: the console profile's source (console defaults, the settings', a built-in engine's, or
- * values edited by hand), then exposure, display, bloom and image values, and the sky's debanding. The profile's light
- * scales are edited under Lighting.
+ * Toolbar popover for the console profile's source, exposure, display, bloom, image corrections and debanding.
+ *
+ * The Lighting popover edits the profile's light scales.
  */
 export function LevelPostProcessAction({
   "data-testid": dataTestId = "level-post-process-action",
@@ -115,12 +122,12 @@ export function LevelPostProcessAction({
   const onBloomReset: Optional<() => void> = useLevelFeatureReset("mipChainBloom");
   const { set: setGrading } = useLevelFeatureOverride("grading");
 
-  // Which bloom the view draws, and the mip-chain bloom's strengths.
+  // Bloom mode and the mip-chain bloom's settings.
   const bloom: TRenderMipChainBloomSettings = drawn.mipChainBloom;
-  // How linear lighting's frame is graded before its display transform.
+  // Grading that linear lighting applies before its display transform.
   const grading: TRenderGradingSettings = drawn.grading;
   const isMipChainBloom: boolean = bloom.mode === ERenderBloomMode.MIP_CHAIN;
-  // What the view lights in: its own choice, else the settings'.
+  // The view's colour space, or the settings'.
   const colorSpace: RenderColorSpace = drawn.colorSpace;
   const isLinear: boolean = colorSpace === ERenderColorSpace.LINEAR;
   const displayTransform: RenderDisplayTransform = drawn.displayTransform;
@@ -137,7 +144,7 @@ export function LevelPostProcessAction({
           : BUILT_IN_LABELS[source],
       value: source as string,
     })),
-    // The values edited by hand stay offered once there are some, to go back to after trying another console profile.
+    // Hand-edited values stay listed, so they can be selected again after another profile.
     ...(choice.custom ? [{ label: "Edited by hand", value: EDITED }] : []),
   ];
 
@@ -162,7 +169,7 @@ export function LevelPostProcessAction({
     [viewService, features]
   );
 
-  // The console profile's own exposure, which its source presets, edited as the setting it is declares.
+  // The exposure belongs to the console profile, but its rows are declared as renderer settings.
   const onSetExposure = useCallback(
     (part: Partial<TRenderExposureSettings>): void =>
       consoleProfileService.edit({ ...consoleProfile, exposure: { ...consoleProfile.exposure, ...part } }),

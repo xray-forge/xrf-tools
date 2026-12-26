@@ -21,7 +21,6 @@ import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-
 const ENTRY: string = "configs\\system.ltx";
 const OTHER: string = "configs\\items\\w_bad.ltx";
 
-/** A finding of the root, anchored where the section is written. */
 const SCHEME_FINDING: LtxAnchoredFinding = {
   engineBehaviour: null,
   entry: ENTRY,
@@ -33,7 +32,6 @@ const SCHEME_FINDING: LtxAnchoredFinding = {
   section: "wpn_bad",
 };
 
-/** The panel with one config open, over whatever the root's verification answers. */
 async function renderFindings(findings: Array<LtxAnchoredFinding>): Promise<{
   render: RenderResult;
   documentService: ConfigsDocumentService;
@@ -55,10 +53,10 @@ async function renderFindings(findings: Array<LtxAnchoredFinding>): Promise<{
   } as ConfigsDocument);
 
   mockIpcCommands({
-    // A provisioning restore finds the same project again.
+    // Provisioning restores the same project again.
     [EConfigsCommand.RESTORE_PROJECT]: mockSessionSnapshot({} as ConfigsProjectDescriptor, "session-1"),
     [EConfigsCommand.LIST_FINDINGS]: mockSessionRead(findings),
-    // What the jump reads: the config the finding names, which is not the one on screen.
+    // The finding names another config than the open one, so the jump reads it.
     [EConfigsCommand.READ_DOCUMENT]: mockSessionRead({
       findings: [],
       structure: { entryPoints: [ENTRY], includes: [], parseError: null, path: OTHER, rootEntries: [], sections: [] },
@@ -75,7 +73,6 @@ describe("ConfigsFindingsPanel", () => {
 
     await waitFor(() => expect(render.getByText(/unsigned 32 bit number/)).toBeInTheDocument());
 
-    // The rule names the section, and the subject the file and line a person has to open.
     expect(render.getByText("scheme: wpn_bad")).toBeInTheDocument();
     expect(render.getByText("w_bad.ltx:8")).toBeInTheDocument();
   });
@@ -88,7 +85,7 @@ describe("ConfigsFindingsPanel", () => {
 
     await waitFor(() => expect(documentService.selected).toBe(OTHER));
 
-    // The line, which only the authored view can place: a resolved document holds no line of any config.
+    // Only the authored view can reveal a line.
     expect(documentService.revealed).toEqual({ kind: "line", line: 8 });
     expect(documentService.mode).toBe("authored");
   });

@@ -8,7 +8,9 @@ import {
   ITextureBadgeDescriptor,
 } from "@/tools/textures-explorer/lib/texture-catalog";
 
-/** Severity order, so a row with several badges leads with the one worth acting on. */
+/**
+ * Badges shown as dots, most severe first. An archived texture gets no dot.
+ */
 const BADGE_ORDER: ReadonlyArray<ETextureBadge> = [
   ETextureBadge.UNREADABLE,
   ETextureBadge.DEGRADED,
@@ -19,7 +21,9 @@ const BADGE_ORDER: ReadonlyArray<ETextureBadge> = [
   ETextureBadge.DETAIL,
 ];
 
-/** Where a badge's colour comes from, since a dot has no MUI `color` prop to hand it to. */
+/**
+ * Theme colour of a dot, by the badge's chip colour.
+ */
 const BADGE_PALETTE: Record<ITextureBadgeDescriptor["color"], string> = {
   default: "text.disabled",
   error: "error.main",
@@ -33,11 +37,9 @@ interface ITextureBadgeMarksProps extends BaseComponentProps {
 }
 
 /**
- * What a texture is, as dots beside its name in the tree.
+ * Badges of a texture as dots beside its name in the tree.
  *
- * Dots rather than chips because a tree row is a line of text and three chips make it two, and rows are what a person
- * scans a root set with. The filter chips above carry the words, and the panels carry the story; this only has to make
- * a row worth stopping on visible without being read.
+ * Dots keep a row on one line; the filter chips and the tooltips name the badges.
  */
 export function TextureBadgeMarks({ badges }: ITextureBadgeMarksProps): ReactElement | null {
   const shown: Array<ETextureBadge> = BADGE_ORDER.filter((badge: ETextureBadge) => badges.has(badge));

@@ -7,17 +7,21 @@ import { PlayArrowIcon } from "@xrf/ui/icons/play-arrow";
 import { ReactElement } from "react";
 
 /**
- * @param milliseconds - Real milliseconds.
- * @returns Them rounded up to whole seconds.
+ * Formats a duration in whole seconds, rounded up.
+ *
+ * @param milliseconds - Duration in real milliseconds.
+ * @returns The formatted seconds.
  */
 function formatWholeSecondsOf(milliseconds: number): string {
   return `${Math.ceil(milliseconds / 1000)} s`;
 }
 
 /**
+ * Describes when the next ambient effect may start.
+ *
  * @param wait - Real milliseconds until the next may start.
- * @param isPlaying - Whether one plays now, which the next waits to be gone.
- * @returns When the next starts, as the engine waits for both.
+ * @param isPlaying - Whether an effect plays now, which must end first.
+ * @returns The remaining wait, or that the next starts once the current one ends, or now.
  */
 function toNext(wait: number, isPlaying: boolean): string {
   if (wait > 0) {
@@ -28,15 +32,15 @@ function toNext(wait: number, isPlaying: boolean): string {
 }
 
 interface ILevelWeatherAmbientSectionProps extends BaseComponentProps {
-  /** Where the ambient effects near the camera stand, null while no weather plays or the particles are unread. */
+  /** Ambient effects near the camera, or null while no weather plays or the particles are unread. */
   ambient: Nullable<WorldAmbientReport>;
-  /** Whether the view plays them at all. */
+  /** Whether the view plays ambient effects. */
   isPlayed: boolean;
   onPlay: () => void;
 }
 
 /**
- * The weather's ambient effects: what plays and for how long, when the next may start, and a title button to play one.
+ * The weather's ambient effect near the camera and the wait for the next, with a button to play one now.
  */
 export function LevelWeatherAmbientSection({
   "data-testid": dataTestId = "level-weather-ambient-section",

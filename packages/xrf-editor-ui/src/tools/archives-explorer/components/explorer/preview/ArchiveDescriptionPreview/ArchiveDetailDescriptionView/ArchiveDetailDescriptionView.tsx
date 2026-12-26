@@ -11,7 +11,7 @@ interface IArchiveDetailDescriptionViewProps extends BaseComponentProps {
 }
 
 /**
- * A standalone detail object, which is one record and so one section.
+ * Description of a standalone detail object.
  */
 export function ArchiveDetailDescriptionView({
   "data-testid": dataTestId = "archive-detail-description-view",

@@ -10,10 +10,9 @@ import { TextureMaterialPanel } from "@/core/textures/components/panels/TextureM
 import { TexturesMenu } from "@/tools/textures-explorer/components/tree/TexturesMenu";
 
 /**
- * The panels the explorer offers, browsing on the left and inspection on the right.
+ * Creates the panels of the explorer: the tree on the left while browsing, and the inspection panels on the right.
  *
- * @param isBrowsing - Whether a root set is open.
- * @returns The panels to register.
+ * @param isBrowsing - Whether any roots are browsed.
  */
 export function createTexturesExplorerPanels(isBrowsing: boolean): Array<IShellPanel> {
   return [

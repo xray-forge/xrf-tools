@@ -35,8 +35,7 @@ describe("SpriteEquipmentEditorService", () => {
 
     await expect(service.refresh()).resolves.toBe(false);
 
-    // Left loading, every command in the editor stays disabled for the rest of the session and the
-    // only way out is closing the project.
+    // A sheet left loading would keep every command disabled until it is closed.
     expect(service.spriteImage.isLoading).toBe(false);
     expect(String(service.spriteImage.error)).toContain("backend refused");
     expect(service.spriteImage.value).not.toBeNull();
@@ -50,7 +49,7 @@ describe("SpriteEquipmentEditorService", () => {
 
     await expect(service.repackAndRefresh()).rejects.toThrow("without base icons");
 
-    // The guard has to leave the editor usable, since the command is offered again immediately.
+    // The refused repack leaves the editor usable.
     expect(service.spriteImage.isLoading).toBe(false);
   });
 
@@ -70,7 +69,7 @@ describe("SpriteEquipmentEditorService", () => {
 
     expect(service.spriteImage.isLoading).toBe(false);
     expect(String(service.spriteImage.error)).toContain("pack failed");
-    // A repack that wrote nothing must not claim a write happened.
+    // A repack that wrote nothing sets no timestamp.
     expect(service.repackedAt).toBeNull();
 
     const sprite = service.spriteImage.value;
@@ -121,7 +120,7 @@ describe("SpriteEquipmentEditorService", () => {
     mockShownEquipmentSprite(service);
     service.repackSourcePath = "icons";
 
-    // A failure already on screen, which a repack that wrote nothing has to leave as it is.
+    // A failure already shown, which a repack that wrote nothing must keep.
     mockIpcCommands({
       [ESpriteEquipmentCommand.RELOAD_SPRITE]: mockSessionResponse(() => {
         throw new Error("previous failure");

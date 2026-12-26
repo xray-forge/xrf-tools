@@ -15,7 +15,7 @@ export interface IArchiveFileExtractActionProps extends BaseComponentProps {
 }
 
 /**
- * Writes the selected file out to disk, whichever tree the explorer has open.
+ * Action that writes the selected file to disk.
  */
 export function ArchiveFileExtractAction({
   "data-testid": dataTestId,
@@ -28,7 +28,7 @@ export function ArchiveFileExtractAction({
   const isWriting: boolean = archivesService.isWriting;
 
   const onExtract = useCallback(async () => {
-    // The engine name is a full logical path; only its leaf is a file name.
+    // The entry's name is a full engine path.
     const suggested: string = splitLogicalPath(entry.name).name;
 
     const extension: string = getFileExtension(entry.name);
@@ -39,7 +39,7 @@ export function ArchiveFileExtractAction({
     });
 
     if (destination) {
-      // How it ends is told as a notice.
+      // A notice reports the outcome.
       await archivesService.extractFile(entry, destination);
     }
   }, [archivesService, entry]);

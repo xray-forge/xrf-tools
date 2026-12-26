@@ -1,4 +1,6 @@
-/** The panels the sprite editor contributes to the panel stripe, by the id each is opened under. */
+/**
+ * Ids of the equipment sprite editor's side panels.
+ */
 export enum EEquipmentPanelId {
   DRAFT = "new-sheet",
   ICON = "icon",

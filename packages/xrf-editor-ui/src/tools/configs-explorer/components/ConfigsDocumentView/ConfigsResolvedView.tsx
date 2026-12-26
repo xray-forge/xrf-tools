@@ -18,7 +18,7 @@ import { ConfigsDocumentService } from "@/tools/configs-explorer/services/config
 import { ConfigsResolvedService } from "@/tools/configs-explorer/services/configs-resolved";
 
 /**
- * What the open config's entry point resolves to, with every value's origin beside it.
+ * Resolved sections of the open config's entry point, with the origin of every value.
  */
 export function ConfigsResolvedView({
   "data-testid": dataTestId = "configs-resolved-view",
@@ -29,20 +29,18 @@ export function ConfigsResolvedView({
   const narrowedTo: Nullable<string> = resolvedService.narrowedTo;
   const revealed: Nullable<TConfigsReveal> = useRevealed();
 
-  // Read here so a landed page re-renders this view: the map behind the source is mutated in place, because copying
-  // one that grows to 11,870 entries per page would cost more than every fetch put together.
+  // Read so that each landed page renders this view again. The map of bodies is mutated in place, because copying up to
+  // 11,870 entries per page would cost more than the reads.
   const revision: number = resolvedService.revision;
   const visibleSections: ReadonlyArray<LtxResolvedIndexEntry> = resolvedService.visibleSections;
 
-  // Where the lines sit, which the index alone decides. Not rebuilt when a page lands: a body changes what a line says
-  // and never how many there are or where one is, and this document is half a million lines long. Before an index
-  // arrives there are no sections, which lays out as the empty document the gate below replaces anyway.
+  // Built from the index alone: a landed page changes the text of lines, never their place, and the document can have
+  // half a million of them.
   const layout: IResolvedLayout = useMemo(() => toResolvedLayout(visibleSections), [visibleSections]);
 
-  // A fresh view over the same layout for each page that lands, which is what redraws the forty lines on screen.
+  // A new source over the same layout for each landed page, which redraws the visible lines.
   const source: ICodeLineSource = useMemo(() => {
-    // Counting the pages that have landed is what says the map behind the source holds more than it did: the map is
-    // mutated in place rather than replaced, so nothing else about it changes when a page arrives.
+    // The only sign that the map changed, since it is mutated in place.
     void revision;
 
     return layout.toSource(resolvedService.sections);
@@ -53,8 +51,7 @@ export function ConfigsResolvedView({
     [layout, resolvedService]
   );
 
-  // Which section a click landed in, which is the one the Scheme panel explains. A line of a resolved document belongs
-  // to exactly one section, gap included, so the range of one line is the answer.
+  // Selects the section of the clicked line; the blank line after a section belongs to it.
   const onSelectLine = useCallback(
     (line: ICodeLine) => documentService.selectSection(layout.getSectionsInRange(line.number, line.number)[0] ?? null),
     [documentService, layout]
@@ -111,8 +108,7 @@ export function ConfigsResolvedView({
         ariaLabel={`Resolved sections of ${resolvedService.entry ?? "this config"}`}
         className={"min-h-0 min-w-0 grow"}
         source={source}
-        // A line of a config means nothing here: this document is assembled out of sections and holds no line of any
-        // file, which is why a jump from Problems opens the authored view instead.
+        // Only a section can be revealed: this document has no lines of any file, so a finding opens the authored view.
         scrollToLine={revealed?.kind === "section" ? layout.getSectionLine(revealed.section) : null}
         onSelectLine={onSelectLine}
         onVisibleRangeChange={onVisibleRangeChange}

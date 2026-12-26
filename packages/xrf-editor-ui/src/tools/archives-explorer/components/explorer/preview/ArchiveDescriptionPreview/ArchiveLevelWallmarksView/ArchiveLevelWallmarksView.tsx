@@ -17,7 +17,7 @@ interface IArchiveLevelWallmarksViewProps extends BaseComponentProps {
 }
 
 /**
- * A level's baked decals: what the editor left on the walls, grouped by the material each is drawn with.
+ * Description of a level's baked decals, grouped by material.
  */
 export function ArchiveLevelWallmarksView({
   "data-testid": dataTestId = "archive-level-wallmarks-view",

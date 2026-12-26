@@ -16,7 +16,7 @@ interface IVisualItemIconProps extends BaseComponentProps {
 }
 
 /**
- * The icon an item has in the opened folder, wherever its picture comes from, as large as fits the box it is given.
+ * Current icon of an item in the opened folder, from any source, scaled to fit its box.
  */
 export function VisualItemIcon({
   "data-testid": dataTestId = "visual-item-icon",
@@ -35,7 +35,7 @@ export function VisualItemIcon({
   const picture: Nullable<HTMLImageElement> = texture === null ? null : picturesService.find(texture);
 
   useEffect(() => {
-    // Asked for again as the items are listed anew, which lets every picture go.
+    // Listing the items again drops every picture, so the texture is then read again.
     if (texture && !picture) {
       void picturesService.read(texture);
     }

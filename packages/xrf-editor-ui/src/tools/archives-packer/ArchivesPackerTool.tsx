@@ -71,7 +71,9 @@ export function ArchivesPackerTool(): ReactElement {
     seed: () => resolveOutputPath(EToolId.ARCHIVES_PACKER),
   });
 
-  /** The configuration as it would be packed, with the fields the editor owns folded back in. */
+  /**
+   * Configuration a run would pack, with the paths and values the editor holds separately.
+   */
   const resolved: Nullable<ArchivePackConfig> = useMemo(() => {
     if (!config || !source.value || !destination.value) {
       return null;
@@ -85,7 +87,9 @@ export function ArchivesPackerTool(): ReactElement {
     };
   }, [config, source.value, destination.value, packerService.volumeSizeBytes]);
 
-  /** Opens the confirmation and asks what the destination already holds, so the summary can say so. */
+  /**
+   * Opens the confirmation and reads which volumes of this set are already in the output.
+   */
   const onConfirmPack = useCallback(() => {
     if (!resolved) {
       return;

@@ -9,8 +9,7 @@ interface ILevelRendererParticlesSectionProps extends BaseComponentProps {
 }
 
 /**
- * What the particle systems came to: the effects playing and their particles, how many stepped and drew on the last
- * frame, and what stepping them cost.
+ * Playing effects and particles, those stepped and drawn in the last frame, and the stepping time.
  */
 export function LevelRendererParticlesSection({
   "data-testid": dataTestId = "level-renderer-particles-section",

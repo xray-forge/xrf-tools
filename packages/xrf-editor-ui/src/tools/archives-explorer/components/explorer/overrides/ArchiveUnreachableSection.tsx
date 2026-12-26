@@ -11,7 +11,7 @@ export interface IArchiveUnreachableSectionProps extends BaseComponentProps {
 }
 
 /**
- * Copies of the open subject that no search order can rescue.
+ * Section with the copies that no engine lookup reaches in any search order.
  */
 export function ArchiveUnreachableSection({
   "data-testid": dataTestId = "archive-unreachable-section",

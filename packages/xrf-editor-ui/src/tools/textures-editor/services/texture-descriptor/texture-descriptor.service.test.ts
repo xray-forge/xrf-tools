@@ -47,7 +47,7 @@ describe("TextureDescriptorService", () => {
   });
 
   it("opens the form on the fields an undo changed, marked for a moment", async () => {
-    // The form may be closed while another panel is open, and an undo of a field must still show it.
+    // The form can be hidden behind another panel, and an undo must still show the field.
     const { document, opened, service } = await mockDescriptor();
 
     service.edit("Detail scale", { detailScale: 2 });

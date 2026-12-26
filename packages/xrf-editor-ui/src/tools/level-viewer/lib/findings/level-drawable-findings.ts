@@ -6,12 +6,11 @@ import { IEditorFinding } from "@xrf/ui/editor/findings";
 import { ELevelFindingRule } from "@/tools/level-viewer/lib/findings/level-finding-rule";
 
 /**
- * What the sectors could not pack, which is geometry simply absent from the picture: a sector that could not be read
- * at all, then each drawable of one that was.
+ * Lists the geometry missing from the picture: sectors that could not be read, then drawables that were not packed.
  *
- * @param skipped - What the resident packs could not read.
- * @param sectors - The sectors that could not be read, by their index.
- * @returns The rows, each naming the sector, and the visual where one was left out.
+ * @param skipped - Drawables that the resident packs could not read.
+ * @param sectors - Sectors that could not be read, by index.
+ * @returns Rows that name the sector, and the visual for a drawable.
  */
 export function listDrawableFindings(
   skipped: ReadonlyArray<WorldSectorSkip>,
@@ -31,7 +30,9 @@ export function listDrawableFindings(
   ];
 }
 
-/** Whether the reader does not model the form, or the form is broken. */
+/**
+ * Describes whether the drawable's format is not supported or its data is broken.
+ */
 function describeCause(skip: SectorSkip): string {
   return skip.cause === EVisualSkipCause.UNSUPPORTED ? "Stored in a form the reader does not model" : "Malformed";
 }

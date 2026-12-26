@@ -20,7 +20,7 @@ describe("ArchiveLevelSpawnView", () => {
   });
 
   it("groups thousands of objects into the sections they are built from, most planted first", () => {
-    // A level spawns up to 2,832 objects out of at most 175 sections; the sections are what a reader asks for.
+    // A level spawns up to 2,832 objects from at most 175 sections, so the view groups them by section.
     const { getByText } = renderView();
 
     expect(getByText("Sections (5)")).toBeTruthy();

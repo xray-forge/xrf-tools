@@ -31,21 +31,28 @@ import { IReplaceRetry, IReplaceRetryStart, useReplaceRetry } from "@/core/jobs/
 import { TextureSelectionService } from "@/core/textures/services/texture-selection";
 import { ITextureSaveAs, TextureSaveAsService } from "@/tools/textures-editor/services/texture-save-as";
 
-/** Appended to the original's name to suggest the copy's name. */
+/**
+ * Suffix that makes the suggested name of a copy.
+ */
 const COPY_SUFFIX: string = "_copy";
 
-/** How long typing must pause before the name is checked, as a path field waits. */
+/**
+ * Delay from the last typed key to checking the name, in milliseconds.
+ */
 const REVIEW_DEBOUNCE_MS: number = 250;
 
-/** The two answers to what the copy does with the bump map, the self-contained one first. */
+/**
+ * Choices for the copy's bump map, the self-contained one first.
+ */
 const BUMP_OPTIONS: ReadonlyArray<IChoiceFormRowOption<TextureSaveAsBump>> = [
   { value: ETextureSaveAsBump.OWN, label: "Copy it" },
   { value: ETextureSaveAsBump.SHARED, label: "Share the original's" },
 ];
 
 /**
- * @param role - Which of the texture's files is written.
- * @returns Its label in the list of files to write.
+ * Returns the label of a file in the list of files to write.
+ *
+ * @param role - Role of the file in the texture.
  */
 function getRoleLabel(role: TextureSaveAsRole): string {
   switch (role) {
@@ -65,8 +72,9 @@ function getRoleLabel(role: TextureSaveAsRole): string {
 }
 
 /**
- * @param field - A descriptor field that names a texture.
- * @returns Its label in the descriptor form.
+ * Returns the label a texture reference has in the descriptor form.
+ *
+ * @param field - Descriptor field that names a texture.
  */
 function getFieldLabel(field: TextureReferenceField): string {
   switch (field) {
@@ -80,8 +88,9 @@ function getFieldLabel(field: TextureReferenceField): string {
 }
 
 /**
- * @param bump - What the copy does with the bump map.
- * @returns What that choice means for the copy, in one sentence.
+ * Explains a bump map choice in one sentence.
+ *
+ * @param bump - Choice for the copy's bump map.
  */
 function describeBumpChoice(bump: TextureSaveAsBump): string {
   switch (bump) {
@@ -95,8 +104,9 @@ function describeBumpChoice(bump: TextureSaveAsBump): string {
 }
 
 /**
- * @param request - The copy's name and bump map choice.
- * @returns One key for both, so a change to either is noticed.
+ * Returns a key that changes with the name or the bump map choice.
+ *
+ * @param request - Name of the copy and its bump map choice.
  */
 function toReviewKey(request: ITextureSaveAs): string {
   return `${request.bump}:${request.destination}`;
@@ -108,8 +118,9 @@ interface ITextureSaveAsDialogProps extends BaseComponentProps {
 }
 
 /**
- * Saves a copy of the open texture under a new name: shows the files it writes, then writes the copy and closes. Asks
- * before replacing files that already have the name. What happens to the bump map is under "Advanced".
+ * Dialog that saves a copy of the open texture under a new name.
+ *
+ * It lists the files the copy writes, and asks before replacing existing ones. The bump map choice is under "Advanced".
  */
 export function TextureSaveAsDialog({
   "data-testid": dataTestId = "texture-save-as-dialog",
@@ -125,17 +136,17 @@ export function TextureSaveAsDialog({
   const reference: string = selectionService.reference ?? "";
   const [destination, setDestination] = useState<string>("");
   const [bump, setBump] = useState<TextureSaveAsBump>(ETextureSaveAsBump.OWN);
-  // The name and choice last sent for checking, which lag the typed name until typing pauses.
+  // Key of the last checked request, which lags behind the typed name until typing pauses.
   const [reviewed, setReviewed] = useState<string>("");
 
   const request: ITextureSaveAs = { destination, bump };
   const plan: Nullable<TextureSaveAsPlan> = saveAsService.plan.value;
   const planError: Nullable<string> = saveAsService.plan.error?.message ?? null;
   const isWriting: boolean = saveAsService.saveAs.isRunning;
-  // An out-of-date plan is greyed rather than removed, so the dialog keeps its size while a name is typed.
+  // An outdated plan is dimmed, not removed, so the dialog keeps its size while a name is typed.
   const isPlanCurrent: boolean = reviewed === toReviewKey(request) && saveAsService.plan.isReady;
 
-  // The replace question is asked after this dialog closes, so it lives here rather than in the dialog.
+  // The replace prompt opens after this dialog closes, so its state is held outside the dialog.
   const save: IReplaceRetry<ITextureSaveAs> = useReplaceRetry(
     useCallback(
       ({ request, isForced }: IReplaceRetryStart<ITextureSaveAs>) => flowResult(saveAsService.run(request, isForced)),
@@ -151,7 +162,7 @@ export function TextureSaveAsDialog({
     [saveAsService]
   );
 
-  // A choice is checked at once; only typing waits.
+  // A choice is checked at once; only typing is delayed.
   const onBumpChange = useCallback(
     (next: TextureSaveAsBump) => {
       setBump(next);
@@ -167,7 +178,7 @@ export function TextureSaveAsDialog({
     await save.run({ destination, bump });
   }, [bump, destination, onClose, save]);
 
-  // Each opening suggests a name, copies the bump map, and checks at once.
+  // Each opening resets the name and the choice, and checks them at once.
   useEffect(() => {
     if (isOpen) {
       const initial: ITextureSaveAs = { destination: `${reference}${COPY_SUFFIX}`, bump: ETextureSaveAsBump.OWN };
@@ -178,7 +189,7 @@ export function TextureSaveAsDialog({
     }
   }, [isOpen, reference, review]);
 
-  // A typed name is checked once typing pauses, not on every key.
+  // A typed name is checked once typing pauses.
   useEffect(() => {
     if (!isOpen || reviewed === toReviewKey({ destination, bump })) {
       return;

@@ -5,13 +5,13 @@ import { cn } from "@xrf/ui/theme";
 import { ReactElement } from "react";
 
 interface ILevelViewportEmptyProps extends BaseComponentProps {
-  /** Why the last open failed, or absent when nothing is open and nothing went wrong. */
+  /** Reason the last open failed; omitted when nothing failed. */
   error?: string;
   onRetry?: () => void;
 }
 
 /**
- * What covers the viewport while it draws no level: nothing has been opened, or the last open failed.
+ * Placeholder over the viewport while no level is open, or the error of a failed open.
  */
 export function LevelViewportEmpty({
   "data-testid": dataTestId = "level-viewport-empty",

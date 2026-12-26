@@ -35,24 +35,24 @@ import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
 
 /**
- * The items the browsed roots' configs declare, and opening one as the icon it is to have.
+ * Lists the items the browsed configs declare, and opens an item's model in the icon view.
  */
 @Injectable()
 export class VisualItemsService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The items as last listed, kept while they are listed again. */
+  /** Last item listing, kept while the items are listed again. */
   private readonly listed: CommandOperation<ItemList> = new CommandOperation(this.log);
 
-  /** The browsing they were listed for; another folder's are none of this one's. */
+  /** Browse session the items were listed for; they do not apply to another one. */
   @RefObservable()
   private listedFor: Nullable<SessionId> = null;
 
-  /** The item last opened, its model open or not. */
+  /** Item opened last, even if its model failed to open. */
   @RefObservable()
   private opened: Nullable<IVisualItem> = null;
 
-  /** How the configs draw that item's icon, or none where they do not say or could not be read. */
+  /** Icon section of that item's configs, or null when there is none or it could not be read. */
   @RefObservable()
   private render: Nullable<IconRenderConfig> = null;
 
@@ -65,7 +65,9 @@ export class VisualItemsService {
     private readonly picturesService: VisualItemPicturesService = inject(VisualItemPicturesService)
   ) {}
 
-  /** The items of the folder browsed, and the sheet those without a picture of their own lie on. */
+  /**
+   * Items of the browsed folder, with the sheet that holds the icons without their own file.
+   */
   @Computed()
   public get list(): AsyncState<ItemList> {
     return this.listedFor !== null && this.listedFor === this.browseService.roots.sessionId
@@ -73,7 +75,9 @@ export class VisualItemsService {
       : AsyncState.idle();
   }
 
-  /** Every item naming a model, or none while the configs of what is browsed are not read. */
+  /**
+   * Items that name a model; empty until the configs are read.
+   */
   @Computed()
   public get items(): ReadonlyArray<IVisualItem> {
     return this.list.value
@@ -81,7 +85,9 @@ export class VisualItemsService {
       : EMPTY_ARRAY;
   }
 
-  /** The item whose model is on screen as it was last listed, or none for one opened as a model. */
+  /**
+   * Item whose model is on screen, as last listed, or null when the model was not opened from an item.
+   */
   @Computed()
   public get item(): Nullable<IVisualItem> {
     const opened: Nullable<IVisualItem> = this.opened;
@@ -94,13 +100,17 @@ export class VisualItemsService {
       : null;
   }
 
-  /** What the icon on screen goes back to. */
+  /**
+   * Settings that a reset of the icon returns to.
+   */
   @Computed()
   public get iconDefaults(): IVisualIconSettings {
     return getDefaultVisualIconSettings(this.item, this.render);
   }
 
-  /** The addons the item on screen can be shown with, none for one that is no weapon. */
+  /**
+   * Addons that can be fitted to the item on screen; empty when it is not a weapon.
+   */
   @Computed()
   public get addons(): ReadonlyArray<IVisualAddon> {
     const addons: Maybe<WeaponAddons> = this.item?.addons;
@@ -108,7 +118,9 @@ export class VisualItemsService {
     return addons ? listVisualAddons(addons, this.visualsService.bones, this.visualsService.hiddenBones) : EMPTY_ARRAY;
   }
 
-  /** Lists the items of what is browsed, unless they are listed already; one that failed is listed again. */
+  /**
+   * Lists the items of the browsed folder, unless they are listed already. A failed listing is repeated.
+   */
   @BoundAction()
   public async read(): Promise<void> {
     if (!this.list.value && !this.list.isLoading) {
@@ -117,8 +129,8 @@ export class VisualItemsService {
   }
 
   /**
-   * Opens the model an item's icon is drawn from as that icon, in the cells the configs give it and drawn as they say,
-   * a weapon with nothing attached.
+   * Opens the model of an item in the icon view, with the size and look its configs give. A weapon opens with nothing
+   * attached.
    *
    * @param item - Item to open.
    */
@@ -128,7 +140,7 @@ export class VisualItemsService {
 
     await flowResult(this.readRender(item));
 
-    // Another was opened while this one's configs were read.
+    // Another item was opened while this one's configs were read.
     if (this.opened !== item) {
       return;
     }
@@ -141,13 +153,14 @@ export class VisualItemsService {
       new Set([...selectBareBones(item.addons), ...(render?.hiddenBones ?? EMPTY_ARRAY)])
     );
 
-    // One that failed, or that another model has taken the place of, leaves the icon as it was.
+    // The icon is not changed when the model failed to open or another one replaced it.
     if (this.opened === item && this.item) {
       const { density, look } = this.iconService.settings;
       const defaults: IVisualIconSettings = this.iconDefaults;
       const isLookGiven: boolean = item.iconRender.kind === EItemIconRender.SECTION && render !== null;
 
-      // A density suits a run of items, and a look those whose configs give none; a view suits only its own kind.
+      // The density is kept between items, and so is the look unless the configs give one. The view always comes from
+      // the item.
       this.iconService.setSettings(
         toVisualIconSettings({ ...defaults, density, look: isLookGiven ? defaults.look : look })
       );
@@ -158,15 +171,17 @@ export class VisualItemsService {
   /**
    * Fits an addon to the weapon on screen, or takes it off.
    *
-   * @param addon - Addon of it.
-   * @param isFitted - Whether the weapon is to have it.
+   * @param addon - Addon of that weapon.
+   * @param isFitted - Whether to fit it.
    */
   @BoundAction()
   public setAddonFitted(addon: IVisualAddon, isFitted: boolean): void {
     this.visualsService.setHiddenBones(selectFittedBones(this.visualsService.hiddenBones, addon.slot, isFitted));
   }
 
-  /** Saves the icon on screen, named for the item it is of, and lists the items again: it may be that item's now. */
+  /**
+   * Saves the icon on screen under its item's name, then lists the items again, since it can be the item's icon now.
+   */
   @BoundAction()
   public async saveIcon(): Promise<void> {
     const isSaved: boolean = await flowResult(this.iconService.save(this.item?.section ?? null));
@@ -177,10 +192,11 @@ export class VisualItemsService {
   }
 
   /**
-   * Writes how the icon on screen is drawn as a section of the configs. A weapon's is drawn bare whatever is fitted to
-   * the one on screen: the configs say what comes with it.
+   * Writes the settings of the icon on screen as a config section.
    *
-   * @returns The section's text.
+   * Addons fitted on screen are left out, since the configs say which ones a weapon comes with.
+   *
+   * @returns Text of the section.
    */
   public async writeSection(): Promise<string> {
     const { item, render } = this;
@@ -195,7 +211,9 @@ export class VisualItemsService {
     );
   }
 
-  /** Reads how an item just opened is drawn, by its configs or else by its kind and model, latest wins. */
+  /**
+   * Reads the icon section of an item that was just opened. The latest call wins.
+   */
   @LatestFlow()
   private *readRender(item: IVisualItem): TFlow {
     const roots: Maybe<XrayRoots> = this.browseService.roots.snapshot?.value;
@@ -218,7 +236,9 @@ export class VisualItemsService {
     }
   }
 
-  /** Lists the items of what is browsed, latest wins, and lets their pictures go for the files there now. */
+  /**
+   * Lists the items of the browsed folder and drops their pictures, whose files may have changed. The latest call wins.
+   */
   @LatestFlow()
   private *listItems(): TFlow {
     const browsed: Nullable<SessionSnapshot<XrayRoots>> = this.browseService.roots.snapshot;

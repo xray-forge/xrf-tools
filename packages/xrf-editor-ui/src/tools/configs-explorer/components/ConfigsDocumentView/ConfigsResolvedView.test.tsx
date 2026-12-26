@@ -17,7 +17,6 @@ import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-
 const ENTRY: string = "configs\\system.ltx";
 const INCLUDER: string = "configs\\includes_only.ltx";
 
-/** An index holding one section, declared by a config that is not the one the view narrows to. */
 const INDEX: LtxResolvedIndex = {
   dialect: "ltx",
   diagnostics: [],
@@ -25,7 +24,6 @@ const INDEX: LtxResolvedIndex = {
   sections: [{ fieldCount: 1, name: "wpn_base", origin: "configs\\items\\w_base.ltx", parents: [] }],
 };
 
-/** The view over a resolution that is already indexed, narrowed to whichever config a case is about. */
 function renderResolved(narrowedTo: Nullable<string>): RenderResult {
   const container: Container = mockContainer([
     ConfigsProjectService,
@@ -45,15 +43,14 @@ function renderResolved(narrowedTo: Nullable<string>): RenderResult {
 
 describe("ConfigsResolvedView", () => {
   it("says what an empty resolution means rather than drawing a blank document", async () => {
-    // A config that only includes others resolves to nothing of its own, and so does one whose sections a patch
-    // deleted. Both are real files to open, and neither is a failure.
+    // A config that only includes others has no sections of its own, and neither has one whose sections a patch
+    // deleted.
     const { getByRole, getByTestId, getByText, queryByTestId, queryByText } = renderResolved(INCLUDER);
 
     expect(getByText("This config declares no sections")).toBeInTheDocument();
     expect(getByText(new RegExp(INCLUDER.replace(/\\/g, "\\\\")))).toBeInTheDocument();
     expect(queryByTestId("configs-resolved-lines")).not.toBeInTheDocument();
 
-    // The way out is the same one the banner offers, because the reader's next question is what the root does hold.
     await userEvent.click(getByRole("button", { name: "Show all" }));
 
     expect(getByTestId("configs-resolved-lines")).toBeInTheDocument();

@@ -27,7 +27,7 @@ describe("ArchivesExplorerOpenForm", () => {
   beforeEach(() => {
     clearLocalStorage();
 
-    // The opens themselves are not what these tests read, so they answer the null every unlisted command does.
+    // These tests do not check the open itself, so it answers null.
     mockIpcCommands({ [EArchivesCommand.RESTORE_SUBJECT]: mockSessionResponse(null) });
   });
 
@@ -50,7 +50,7 @@ describe("ArchivesExplorerOpenForm", () => {
       title: "Select archives directory",
       directory: true,
       multiple: false,
-      // Nothing is configured and nothing has been picked here yet, so the host decides where to open.
+      // Nothing is configured or picked yet, so the host decides where the dialog opens.
       defaultPath: undefined,
     });
   });
@@ -74,7 +74,7 @@ describe("ArchivesExplorerOpenForm", () => {
 
     await userEvent.click(getByLabelText("Browse"));
 
-    // Directory-only is the whole defect: a native dialog offering directories cannot select `gamedata.db0` at all.
+    // A native dialog that offers directories cannot select `gamedata.db0`.
     expect(open).toHaveBeenCalledWith({
       title: "Select archive volume",
       filters: [
@@ -85,7 +85,7 @@ describe("ArchivesExplorerOpenForm", () => {
       multiple: false,
     });
 
-    // Every stem unindexed and at every index a set is published with, and nothing past the last.
+    // Every stem without an index and at every listed index, and nothing past the last.
     const extensions: Maybe<Array<string>> = jest.mocked(open).mock.calls[0][0]?.filters?.[0].extensions;
 
     expect(extensions).toHaveLength(303);
@@ -141,7 +141,7 @@ describe("ArchivesExplorerOpenForm", () => {
 
     expect(getByDisplayValue(ARCHIVE_VOLUME)).toBeInTheDocument();
 
-    // Two fields rather than one, so returning to a mode returns to what it was pointed at.
+    // Each mode has its own field, so returning to a mode returns to its path.
     await userEvent.click(getByLabelText("Open directory"));
 
     expect(getByDisplayValue(ARCHIVES_DIRECTORY)).toBeInTheDocument();
@@ -163,8 +163,7 @@ describe("ArchivesExplorerOpenForm", () => {
     await userEvent.click(getByLabelText("Browse"));
     await userEvent.click(getByRole("button", { name: "Open" }));
 
-    // `auto` rather than `installation`: a directory that declares no `fsgame.ltx` is still read as the game data tree
-    // it looks like, instead of being refused for not declaring one.
+    // With `auto`, a directory without `fsgame.ltx` still opens as the game data tree it looks like.
     expect(mockInvoke).toHaveBeenCalledWith(EArchivesCommand.OPEN_WORLD, {
       sessionId: expect.any(String),
       roots: { asset: null, roots: [{ mode: "auto", path: INSTALLATION }] },
@@ -172,8 +171,7 @@ describe("ArchivesExplorerOpenForm", () => {
   });
 
   it("keeps the game directory apart from the archives directory", async () => {
-    // A game directory is the parent of the `db` directory the other mode wants, so one shared field would hand each
-    // mode the other's answer.
+    // A game directory is the parent of the `db` directory, so the two modes cannot share a field.
     const { getByDisplayValue, getByLabelText, queryByDisplayValue } = renderForm();
 
     mockOpen.mockResolvedValue(ARCHIVES_DIRECTORY);

@@ -14,10 +14,6 @@ import { TRenderShadowSettings } from "@/core/render/lib/settings/choice/render-
 import { clearLocalStorage } from "@/core/storage";
 import { LevelShadowAction } from "@/tools/level-viewer/components/toolbar/lighting/LevelShadowAction";
 
-/**
- * @param shadows - The shadows the settings draw every viewport with.
- * @returns The rendered action and the services behind it.
- */
 function renderAction(shadows: TRenderShadowSettings = DEFAULT_RENDER_SHADOW_SETTINGS): TLevelViewRenderResult {
   const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
@@ -57,7 +53,7 @@ describe("LevelShadowAction", () => {
 
     await userEvent.click(within(contact).getByRole("button", { name: "Screen space" }));
 
-    // Only the mode is the view's own, so the strengths still follow the settings.
+    // Only the mode is overridden, so the strengths still follow the settings.
     expect(view.features.shadows).toEqual({ contact: { mode: ERenderContactShadowMode.SCREEN_SPACE } });
     expect(within(contact).getByRole("slider", { name: "Length" })).toBeEnabled();
     expect(within(contact).getByRole("slider", { name: "Lights" })).toHaveAttribute("aria-valuetext", "4 lights");

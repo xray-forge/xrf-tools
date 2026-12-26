@@ -17,8 +17,7 @@ describe("groupDialogElements", () => {
   });
 
   it("orders groups by the questions a reader asks, not by the file", () => {
-    // An effect means nothing until you know what admits it, so gates come first however the file
-    // happened to order them.
+    // Conditions come first regardless of the file's order.
     const groups: Array<IDialogElementGroup> = groupDialogElements([
       element("init_func", "initFunc"),
       element("give_info", "giveInfo"),
@@ -29,15 +28,14 @@ describe("groupDialogElements", () => {
   });
 
   it("returns only the groups with something in them", () => {
-    // Four headings over one precondition would be three empty spaces and one fact.
+    // Empty groups are left out.
     const groups: Array<IDialogElementGroup> = groupDialogElements([element("precondition", "precondition")]);
 
     expect(titlesOf(groups)).toEqual(["Conditions"]);
   });
 
   it("keeps a repeated element as repeated rows within its group", () => {
-    // Two info gates are two conditions. One label with two values reads as one condition holding a
-    // list, which is not what the engine does with them.
+    // Two info gates are two conditions, not one with a list of values.
     const [conditions]: Array<IDialogElementGroup> = groupDialogElements([
       element("has_info", "hasInfo", "met"),
       element("has_info", "hasInfo", "armed"),
@@ -56,18 +54,17 @@ describe("groupDialogElements", () => {
   });
 
   it("omits what the surrounding surface already shows", () => {
-    // The header shows the line and the canvas draws the edges, so neither is a property here.
+    // The header shows the text and the canvas draws the edges.
     expect(groupDialogElements([element("text", "text"), element("next", "next")])).toEqual([]);
   });
 
   it("does not report a schema element it has no group for as unrecognised", () => {
-    // `is_final` is stated as a badge and `container` is structure the reader classified. Pooling them
-    // into `Unrecognised` would accuse the schema of being off-schema.
+    // `is_final` is shown as a badge and `container` is structure, so neither is unrecognised.
     expect(groupDialogElements([element("is_final", "isFinal"), element("phrase_list", "container")])).toEqual([]);
   });
 
   it("keeps an off-schema element under its written name", () => {
-    // One shipped project writes `go_back`, which the engine never defined.
+    // A shipped project writes `go_back`, which the engine does not define.
     const [unrecognised]: Array<IDialogElementGroup> = groupDialogElements([element("go_back", "unknown", "1")]);
 
     expect(unrecognised.title).toBe("Unrecognised");
@@ -75,7 +72,7 @@ describe("groupDialogElements", () => {
   });
 
   it("keeps a scripted line in the script group, not as content", () => {
-    // The header has no line to show for a scripted phrase, so the reference is what identifies it.
+    // A scripted phrase has no text, so the script reference identifies it.
     const [script]: Array<IDialogElementGroup> = groupDialogElements([
       element("script_text", "scriptText", "dialogs.trader_price"),
     ]);

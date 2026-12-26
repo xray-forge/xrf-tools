@@ -19,7 +19,7 @@ import { ConfigsResolvedService } from "@/tools/configs-explorer/services/config
 import { CONFIGS_EXPLORER_PANELS } from "./panels";
 
 /**
- * The browsing session: the project tree, and whichever config is open beside it.
+ * Open configs project: its panels and the selected config.
  */
 export function ConfigsExplorerWorkspace({
   "data-testid": dataTestId = "configs-explorer-workspace",
@@ -38,7 +38,7 @@ export function ConfigsExplorerWorkspace({
 
   const onDeselect = useCallback(() => documentService.clear(), [documentService]);
 
-  // A search is about the whole project, so it outlives a deselection; the find service drops it with the project.
+  // The search covers the whole project, so it is kept here; the find service clears it when the project closes.
   const onBack = useCallback(() => {
     onDeselect();
 
@@ -50,16 +50,16 @@ export function ConfigsExplorerWorkspace({
     [documentService, isResolved]
   );
 
-  // Resolved on entering the view rather than on opening the file: resolving a root is seconds of work on an
-  // installation, and most of what a person opens they only ever read as written.
+  // Resolved on entering the view, not on opening the file: an installation's root takes seconds, and most configs are
+  // only read as written.
   useEffect(() => {
     if (isResolved && entry) {
       void resolvedService.open(entry);
     }
   }, [entry, isResolved, resolvedService]);
 
-  // An included config is one of thousands of sections in its entry point's resolution, so the view opens narrowed to
-  // what this file itself declared. An entry point is its own document and narrows to nothing.
+  // An included config opens narrowed to the sections it declares, since its entry point can resolve to thousands. An
+  // entry point is not narrowed.
   useEffect(() => {
     resolvedService.narrowTo(selected && selected !== entry ? selected : null);
   }, [entry, resolvedService, selected]);
@@ -98,7 +98,7 @@ export function ConfigsExplorerWorkspace({
               }
               icon={<AccountTreeIcon />}
               isOn={isResolved}
-              // Nothing resolves a config no entry point reaches, which under a patch dialect is an attachment.
+              // A config that no entry point reaches cannot be resolved; under a patch dialect it is an attachment.
               isDisabled={!entry}
               unavailableTitle={selected && !entry ? "No entry point resolves this config" : undefined}
               onToggle={onToggleMode}

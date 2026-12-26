@@ -21,24 +21,28 @@ import {
 } from "@/tools/level-editor/lib/render/level-editor-render";
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 
-/** The open scene's drawing and helpers parts as last read, which the camera is framed by. */
+/**
+ * Drawing and helpers of the open scene, whose bounds the camera frames.
+ */
 interface ILevelEditorSceneExtent {
   drawing: Nullable<SessionSnapshot<SceneDrawDescription>>;
   helpers: Nullable<SessionSnapshot<SceneHelpersDescription>>;
 }
 
 /**
- * The editor's fly camera, flown with the toolbar's speeds and lens: at the origin as a scene opens, then framed once on
- * its drawn objects, or its helpers where it draws none, and on one object as asked.
+ * Fly camera of the level editor, with the toolbar's speed and lens settings.
+ *
+ * It starts at the origin, then frames the drawn objects once their bounds are read, or the helpers when none are
+ * drawn.
  */
 @Injectable()
 export class LevelEditorCameraService implements INativeViewportBehavior {
   private readonly camera: LevelRenderCamera;
 
   private viewport: Nullable<NativeViewport> = null;
-  /** What hosts the viewport, whose camera pose framing keeps the heading of. */
+  /** Viewport host, whose camera pose gives the heading to keep when framing. */
   private host: Nullable<INativeViewportHost> = null;
-  /** The session the camera was framed on, so a scene is framed once however often its parts are read. */
+  /** Session already framed, so re-read parts do not move the camera again. */
   private framed: Nullable<SessionId> = null;
 
   public constructor(
@@ -48,14 +52,14 @@ export class LevelEditorCameraService implements INativeViewportBehavior {
     this.camera = new LevelRenderCamera({
       config: DEFAULT_LEVEL_RENDER_CONFIG,
       getViewport: () => this.viewport,
-      // A decompiled scene's camera stands at the origin, so the scene is framed once its extent is read.
+      // A decompiled scene's camera is at the origin, so the scene is framed once its bounds are read.
       toStart: () => toLevelStartViewpoint(null),
       viewService,
     });
   }
 
   /**
-   * Frames a renderer-space sphere, keeping the camera's heading, as `F` frames the selection.
+   * Frames a renderer-space sphere, keeping the camera's heading.
    */
   public frameSphere(sphere: Sphere): void {
     const pose: Nullable<WorldCameraPose> = this.host?.camera ?? null;
@@ -74,7 +78,7 @@ export class LevelEditorCameraService implements INativeViewportBehavior {
     this.host = host;
 
     return [
-      // Each scene opened, and each view mounted, starts from the camera's start.
+      // Resets the camera for each opened scene and each mounted view.
       reaction(
         () => this.sceneService.scene.sessionId,
         () => this.camera.standAtStart(),
@@ -94,7 +98,9 @@ export class LevelEditorCameraService implements INativeViewportBehavior {
     ];
   }
 
-  /** Forgets where the camera stood, so a view mounted again frames the open scene as a first mount does. */
+  /**
+   * Forgets the camera's place, so the next mounted view frames the open scene again.
+   */
   private release(): void {
     this.camera.release();
     this.framed = null;
@@ -103,8 +109,7 @@ export class LevelEditorCameraService implements INativeViewportBehavior {
   }
 
   /**
-   * Frames a session's scene once, on its drawn objects or else its helpers. Later re-reads leave the camera where it
-   * has flown.
+   * Frames a session's scene once, on its drawn objects or else its helpers.
    */
   @BoundAction()
   private frameOnce(extent: ILevelEditorSceneExtent): void {

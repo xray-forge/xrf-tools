@@ -5,15 +5,17 @@ import { ReactElement, useLayoutEffect, useRef } from "react";
 
 interface ILevelViewerMapAnnotationsOverlayProps {
   view: IImageViewportView;
-  /** The annotations' SVG, as an object URL. */
+  /** Object URL of the annotations' SVG. */
   url: string;
 }
 
-/** A level map's annotations laid over it in its viewport, panned and zoomed with the map they are drawn for. */
+/**
+ * Annotations drawn over a level map, following its pan and zoom.
+ */
 export function LevelViewerMapAnnotationsOverlay({ view, url }: ILevelViewerMapAnnotationsOverlayProps): ReactElement {
   const imageRef = useRef<HTMLImageElement>(null);
   const { controller, content, viewport } = view;
-  // The viewport hands a fresh size each render; the overlay follows its numbers, not its objects.
+  // The viewport passes a new size object each render, so effects depend on its numbers.
   const { width, height } = content;
   const { width: viewportWidth, height: viewportHeight } = viewport;
 

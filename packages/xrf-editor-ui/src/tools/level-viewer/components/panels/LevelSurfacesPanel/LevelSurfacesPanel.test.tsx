@@ -32,7 +32,6 @@ import { renderWithProviders } from "@/fixtures/utils/render";
 
 import { LevelSurfacesPanel } from "./LevelSurfacesPanel";
 
-/** A table holding a scripted wall mark, an ordinary surface, and an entry naming nothing. */
 const TABLE: Array<XraySurfaceDescriptor> = [
   mockSurfaceDescriptor({ shader: "default", textures: ["wall\\wall_panel"] }),
   mockSurfaceDescriptor({ shader: null, declaration: { kind: "undeclared" }, textures: [] }),
@@ -51,7 +50,7 @@ const TABLE: Array<XraySurfaceDescriptor> = [
     shader: "effects\\wallmarkmult",
     textures: ["decal\\decal_poteki"],
   }),
-  // The same shader again, which a level names once per decal: five of these is what Pripyat holds.
+  // A level names the same shader once per decal texture.
   mockSurfaceDescriptor({
     declaration: {
       function: "normal",
@@ -81,7 +80,6 @@ async function renderPanel(
   const container: Container = mockContainer([...mockLevelRenderBindings()]);
   const service: LevelLoadService = container.get(LevelLoadService);
 
-  // What a level's textures came to, which no test here streams for itself: given one, the panel reads it.
   if (textures) {
     mockCommandAnswer(
       container.get(LevelResidencyService).resident,
@@ -93,20 +91,12 @@ async function renderPanel(
 
   const result: RenderResult = renderWithProviders(<LevelSurfacesPanel />, { container, route: "/level-viewer" });
 
-  // Mounting provisions the container, and that restores the level the backend holds.
+  // Mounting provisions the container, which restores the backend's level.
   await waitFor(() => expect(service.selection.isRestored).toBe(true));
 
   return result;
 }
 
-/**
- * Chooses the entry a filter finds, which opens its shader.
- *
- * @param view - The panel.
- * @param filter - What finds the entry.
- * @param label - The entry's row, as the tree names it.
- * @returns Its details, under the tree.
- */
 async function choose(view: RenderResult, filter: string, label: string): Promise<HTMLElement> {
   await userEvent.click(view.getByRole("textbox", { name: "Filter surfaces" }));
   await userEvent.paste(filter);
@@ -133,8 +123,7 @@ describe("LevelSurfacesPanel", () => {
     expect(getByText("No level open. Open one to see how its surfaces are drawn.")).toBeInTheDocument();
   });
 
-  // A level's table holds one entry per shader and texture set, so the shader groups what the texture tells apart; the
-  // table keeps the places of the entries naming nothing, which are not listed.
+  // Entries without a shader keep their index in the table but are not listed.
   it("groups the entries naming a shader by it, counting each shader's", async () => {
     const view: RenderResult = await renderPanel();
 
@@ -143,7 +132,6 @@ describe("LevelSurfacesPanel", () => {
     expect(view.queryByText(/\(no shader\)/)).not.toBeInTheDocument();
   });
 
-  // Numbered by the shader id every surface refers to it by, named by what it dresses with, captioned by its draw.
   it("opens what a filter matches, each entry by its id and texture with what it is drawn as", async () => {
     const view: RenderResult = await renderPanel();
 
@@ -160,8 +148,6 @@ describe("LevelSurfacesPanel", () => {
     );
   });
 
-  // The whole reason this panel exists: telling a shader read from a renderer script apart from one read as a
-  // blender class, since the two draw differently and nothing else in the viewer says which happened.
   it("says what a chosen entry was read from and what it is drawn as", async () => {
     const view: RenderResult = await renderPanel();
     const details: HTMLElement = await choose(view, "poteki", "2 · decal\\decal_poteki");
@@ -171,8 +157,6 @@ describe("LevelSurfacesPanel", () => {
     expect(within(details).getByText("Multiplied 2x")).toBeInTheDocument();
   });
 
-  // Where an entry lands in the frame decides what light it sees, which the draw alone does not say: a wall mark
-  // multiplies the albedo before the light arrives, and that is what made its marks read right.
   it("says which pass of the frame draws the entry", async () => {
     const view: RenderResult = await renderPanel();
     const details: HTMLElement = await choose(view, "poteki", "2 · decal\\decal_poteki");
@@ -180,8 +164,6 @@ describe("LevelSurfacesPanel", () => {
     expect(within(details).getByText("the albedo, before any light reaches it")).toBeInTheDocument();
   });
 
-  // A surface drawn from a checker looks exactly like a blending fault and is not one. The entry says what the level
-  // asked for; without this the panel never says what the renderer actually got.
   it("says when a checker stands in for what the entry dresses with", async () => {
     const view: RenderResult = await renderPanel(
       mockLevelTextureReport({
@@ -200,13 +182,12 @@ describe("LevelSurfacesPanel", () => {
     const details: HTMLElement = await choose(view, "wall_panel", "0 · wall\\wall_panel");
 
     expect(within(details).getByText("wall\\wall_panel · not read yet")).toBeInTheDocument();
-    // Nothing is resident in this test, so the renderer has counted nothing yet, which the entry says.
+    // Nothing is resident in this test, so no geometry is measured.
     expect(
       within(details).getByText("Not read yet: the renderer says how much it draws once the level is resident.")
     ).toBeInTheDocument();
   });
 
-  // The renderer counts what every entry draws once the level is resident; the panel shows the chosen entry's count.
   it("shows what the viewport counted the chosen entry drawing", async () => {
     const view: RenderResult = await renderPanel(undefined, (container: Container) =>
       mockCommandAnswer(
@@ -225,7 +206,6 @@ describe("LevelSurfacesPanel", () => {
     expect(within(details).getByText("2 drawables · 70 triangles · 35.0 each")).toBeInTheDocument();
   });
 
-  // A click on a surface in the viewport is the other way of choosing its entry, and a filter must not hide it.
   it("chooses the entry a surface clicked in the viewport draws with, clearing a filter that hides it", async () => {
     let viewport: Nullable<LevelViewportService> = null;
     const view: RenderResult = await renderPanel(undefined, (container: Container) => {
@@ -253,13 +233,12 @@ describe("LevelSurfacesPanel", () => {
     );
     expect(filter).toHaveValue("");
 
-    // The tree follows the viewport's selection, so one cleared there chooses nothing here.
     act(() => (viewport as unknown as LevelViewportService).notePicked(null));
 
     await waitFor(() => expect(view.queryByTestId("level-surface-details")).not.toBeInTheDocument());
   });
 
-  // A table read anew may number its entries afresh: the one chosen is found again by its shader and textures.
+  // A new table can renumber its entries, so the entry is matched by its shader and textures.
   it("keeps the entry chosen across its table read anew, and chooses nothing once it is gone", async () => {
     let container: Nullable<Container> = null;
     const view: RenderResult = await renderPanel(undefined, (it: Container) => {

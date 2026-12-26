@@ -13,7 +13,7 @@ export interface IArchiveOriginsSectionProps extends BaseComponentProps {
 }
 
 /**
- * Where the files the engine would load actually come from.
+ * Section with the sources of the files the engine would load.
  */
 export function ArchiveOriginsSection({
   "data-testid": dataTestId = "archive-origins-section",

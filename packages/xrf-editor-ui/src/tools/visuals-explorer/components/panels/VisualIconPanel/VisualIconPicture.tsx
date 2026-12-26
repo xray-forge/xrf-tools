@@ -13,7 +13,9 @@ import { IVisualItem } from "@/tools/visuals-explorer/lib/items/visual-items";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
 import { VisualItemsService } from "@/tools/visuals-explorer/services/visual-items";
 
-/** What the icon an item has now is called, by where its picture comes from. */
+/**
+ * Caption of an item's current icon, by the source of its picture.
+ */
 const ICON_SOURCE_LABELS: Record<ItemIconSource["kind"], string> = {
   [EItemIconSource.FILE]: "Own icon file",
   [EItemIconSource.RENDERED]: "Saved render",
@@ -22,7 +24,7 @@ const ICON_SOURCE_LABELS: Record<ItemIconSource["kind"], string> = {
 };
 
 /**
- * The icon as last taken, with the one the item has now beside it where the model was opened as an item.
+ * Last drawn icon, beside the current icon of the item when the model was opened from one.
  */
 export function VisualIconPicture({
   "data-testid": dataTestId = "visual-icon-picture",

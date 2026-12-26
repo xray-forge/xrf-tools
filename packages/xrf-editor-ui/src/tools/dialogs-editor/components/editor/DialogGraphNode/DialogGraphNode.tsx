@@ -8,7 +8,7 @@ import { IDialogGraphNodeData } from "@/tools/dialogs-editor/lib";
 import { DialogGraphNodeFrame } from "./DialogGraphNodeFrame";
 
 /**
- * The dialog itself: its id, and the conditions gating the whole conversation.
+ * Node of the dialog itself: its id and the conditions of the whole conversation.
  */
 export function DialogGraphNode({
   "data-testid": dataTestId = "dialog-graph-node",

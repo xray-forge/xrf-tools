@@ -21,7 +21,7 @@ describe("toEquipmentSpriteRows", () => {
   });
 
   it("reveals a row at the top left of its rectangle", () => {
-    // Row first, the way the lattice is indexed, while the sprite carries x before y.
+    // The cell is `[row, column]`, while the sprite has x before y.
     expect(toEquipmentSpriteRows(LAYOUT, "wpn_ak74")[0].cell).toEqual([1, 2]);
   });
 
@@ -30,7 +30,7 @@ describe("toEquipmentSpriteRows", () => {
   });
 
   it("matches everything one config declared", () => {
-    // Finding a file's whole contribution is the other question this list answers, and a section name cannot ask it.
+    // The filter also matches the config file.
     expect(getSections(toEquipmentSpriteRows(LAYOUT, "artefacts.ltx"))).toEqual(["af_medusa"]);
   });
 

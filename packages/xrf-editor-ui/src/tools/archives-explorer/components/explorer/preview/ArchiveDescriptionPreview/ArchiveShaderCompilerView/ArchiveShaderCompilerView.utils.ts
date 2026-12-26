@@ -2,10 +2,10 @@ import { formatNumber } from "@xrf/format";
 import { ArchiveShaderCompilerShader } from "@xrf/ipc/types/xrf-editor-archives";
 
 /**
- * What a surface costs the compiler to bake.
+ * Describes the baking values of a compiler shader.
  *
  * @param shader - Shader to describe.
- * @returns Its lightmap density with the vertex lighting figures beside it.
+ * @returns Lightmap density, vertex translucency and vertex ambient.
  */
 export function describeBaking(shader: ArchiveShaderCompilerShader): string {
   const density: string = formatNumber(shader.lightmapDensity, 2);
@@ -16,10 +16,10 @@ export function describeBaking(shader: ArchiveShaderCompilerShader): string {
 }
 
 /**
- * What the compiler is told to do with a surface.
+ * Describes the compiler flags of a shader.
  *
  * @param shader - Shader to describe.
- * @returns Its flags, or a phrase for one that sets none at all.
+ * @returns Flags that are set, or a phrase for a shader without any.
  */
 export function describeCompilerFlags(shader: ArchiveShaderCompilerShader): string {
   return shader.flags.length ? shader.flags.join(", ") : "Neither collides nor is drawn";

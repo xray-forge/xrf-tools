@@ -59,7 +59,7 @@ describe("SpawnCompilerTool", () => {
     fireEvent.click(await findByRole("checkbox", { name: "zaton" }));
     fireEvent.click(getByRole("checkbox", { name: "labx8" }));
 
-    // Listed by the game but not built in the levels directory: not offered.
+    // The game lists it, but the levels directory does not hold it built.
     expect(queryByRole("checkbox", { name: "jupiter" })).not.toBeInTheDocument();
 
     fireEvent.click(getByRole("option", { name: "labx8" }));

@@ -44,7 +44,7 @@ describe("describeGamedataVerifyOutcome", () => {
   });
 
   it("treats an incomplete run as a warning rather than a failure", () => {
-    // A check that could not read everything it needed has not found a problem; it has found that it could not look.
+    // An incomplete check could not read everything it needed, which is not a problem found.
     const notice: IJobNotice = describeGamedataVerifyOutcome(
       ROOT,
       outcome({
@@ -68,8 +68,7 @@ describe("describeGamedataVerifyOutcome", () => {
   });
 
   it("never reports a stopped run as a verdict", () => {
-    // The checks that ran are real answers; the ones that never started said nothing, and reporting that silence as a
-    // pass is the one way a partial check can do harm.
+    // Checks that never started must not be reported as passed.
     const notice: IJobNotice = describeGamedataVerifyOutcome(
       ROOT,
       outcome({ isCancelRequested: true, result: summary({ outcome: "cancelled" }) })

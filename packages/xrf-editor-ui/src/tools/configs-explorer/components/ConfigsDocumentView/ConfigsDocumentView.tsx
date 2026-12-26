@@ -15,12 +15,12 @@ import { ConfigsResolvedView } from "@/tools/configs-explorer/components/Configs
 import { ConfigsDocumentService, EConfigsDocumentMode } from "@/tools/configs-explorer/services/configs-document";
 
 interface IConfigsDocumentViewProps extends BaseComponentProps {
-  /** Ends the selection without closing the project, which the header offers. */
+  /** Clears the selection without closing the project. */
   onDeselect: () => void;
 }
 
 /**
- * The config on screen, in whichever of the two views is open.
+ * Selected config, in the authored or the resolved view.
  */
 export function ConfigsDocumentView({
   "data-testid": dataTestId = "configs-document-view",

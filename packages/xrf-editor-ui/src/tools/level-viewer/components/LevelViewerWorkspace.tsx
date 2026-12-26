@@ -49,18 +49,19 @@ import { ELevelViewerPanelId } from "@/tools/level-viewer/lib/panels/level-viewe
 import { LevelViewerCaptureService } from "@/tools/level-viewer/services/level-viewer-capture";
 
 interface ILevelViewerWorkspaceProps extends BaseComponentProps {
-  /** What the open level is called, which heads the viewport. Its presence is what offers stats and picks. */
+  /** Name of the open level, shown in the header; the overlays need it. */
   name?: Nullable<string>;
   /**
-   * What the level being opened is called, which heads the viewport until it is open: the header comes in with the open
-   * otherwise, and the viewport shrinks by it, which sizes every target the renderer draws into again.
+   * Name of the level being opened, shown in the header until it is open.
+   *
+   * Showing the header early keeps the viewport from shrinking on open, which would resize every render target.
    */
   pending?: Nullable<string>;
-  /** Whether the level itself is being opened, which is a different wait from reading its sectors. */
+  /** Whether the level is being opened, before its sectors are read. */
   isLoading?: boolean;
-  /** Why the last open failed, shown with `onRetry` while no level is open. */
+  /** Reason the last open failed, shown with `onRetry` while no level is open. */
   error?: string;
-  /** Draws the viewport, for a surface with no GPU to give one - a test, or a headless render. */
+  /** Replaces the native viewport where there is no GPU, as in tests. */
   renderViewport?: (props: ILevelViewportProps) => ReactNode;
   onRetry?: () => void;
   onBack?: () => void;
@@ -68,7 +69,7 @@ interface ILevelViewerWorkspaceProps extends BaseComponentProps {
 }
 
 /**
- * The level viewer's chrome: toolbar, viewport, panel stripe and the two waits a level has.
+ * Layout of the level viewer: menus, toolbar, viewport with its overlays, and side panels.
  */
 export function LevelViewerWorkspace({
   "data-testid": dataTestId = "level-viewer-workspace",
@@ -88,11 +89,10 @@ export function LevelViewerWorkspace({
   const captureService: LevelViewerCaptureService = useInjection(LevelViewerCaptureService);
 
   const viewOptions: ILevelViewOptions = viewService.options;
-  // The go-to field stands in the camera readout's corner, as the readout made editable.
+  // The go-to field replaces the camera readout in its corner.
   const isGoingTo: boolean = viewportService.isGoingTo;
 
-  // Covered while a map is captured, so it is laid out nowhere: drawn under its cover, it would take more of each frame
-  // than the capture does.
+  // Hidden during a map capture, since drawing it would cost more of each frame than the capture.
   const viewport: Optional<string> = captureService.isCapturing ? "hidden" : undefined;
 
   const isOpen: boolean = Boolean(name);

@@ -19,7 +19,7 @@ interface IArchiveShadersDescriptionViewProps extends BaseComponentProps {
 }
 
 /**
- * The blender library: what a shader name a mesh or a level declares resolves to.
+ * Description of the blender library, which the shader names of meshes and levels resolve in.
  */
 export function ArchiveShadersDescriptionView({
   "data-testid": dataTestId = "archive-shaders-description-view",

@@ -147,12 +147,12 @@ describe("ArchivesPackerService volume ceiling", () => {
     service.setVolumeSize("1901");
 
     expect(service.volumeSizeError).not.toBeNull();
-    // Still the configured ceiling, so a rejected value is never the one that gets packed.
+    // A rejected value is never packed, so the configured limit stays.
     expect(service.volumeSizeBytes).toBe(ARCHIVE_DB_VOLUME_SIZE_MAX);
   });
 
   it("leaves an xrfdb set in one volume while nothing is typed, and takes any size typed", () => {
-    // The engine's ceiling is the .db format's: an xrfdb volume has none but the one asked for.
+    // The engine limits only the `.db` format.
     const service: ArchivesPackerService = mockPackerService({ ...FALLBACK_PACK_CONFIG, volumeExtension: "Xrfdb" });
 
     expect(service.maxVolumeSizeMegabytes).toBeNull();
@@ -261,8 +261,7 @@ describe("ArchivesPackerService configuration files", () => {
     });
   });
 
-  // The two serializations carry the same payload, so nothing here may depend on which one a path names: the backend
-  // picks the codec from the extension, and this service only ever holds a path.
+  // The backend picks the format from the extension, so the service behaves the same for both.
   it.each(["ltx", "json"])("tracks the same unsaved state whichever format a file names (%s)", async (extension) => {
     const imported: ArchivePackConfig = { ...FALLBACK_PACK_CONFIG, excludeExtensions: [".thm"] };
 
@@ -291,7 +290,7 @@ describe("ArchivesPackerService configuration files", () => {
   });
 
   it("reports what the backend refused about a configuration file it cannot read", async () => {
-    // An unsupported extension is the backend's refusal, not this service's rule; it only has to surface it.
+    // The backend refuses the extension; the service only shows the error.
     mockIpcCommands({
       [EArchivesCommand.IMPORT_PACK_CONFIG]: () => {
         throw new Error("'.txt' is not a packing configuration");
@@ -312,15 +311,7 @@ describe("ArchivesPackerService adoption", () => {
     resetMockInvoke();
   });
 
-  /**
-   * A packer wired the way the tool wires one, with its event handlers live.
-   *
-   * Provisioned rather than merely resolved, because what is under test here arrives on the event bus: a service that
-   * was never provisioned is subscribed to nothing and would pass every assertion by doing nothing at all.
-   *
-   * @param listed - What the jobs listing answers, which is how a pack is already running before this window loads.
-   * @returns The packer and its container.
-   */
+  // Provisioned, because a job's result arrives on the event bus and an unprovisioned service is not subscribed to it.
   function provisionedPacker(
     listed: Array<JobDescription> = []
   ): IInjectedServiceMockDescriptor<ArchivesPackerService> {
@@ -339,7 +330,7 @@ describe("ArchivesPackerService adoption", () => {
   }
 
   it("renders the answer of a pack it never awaited", () => {
-    // The command replied to a page that no longer exists; the retained result arrives through the event bus.
+    // The page that started the run is gone, so its result arrives on the event bus.
     const { service, container }: IInjectedServiceMockDescriptor<ArchivesPackerService> = provisionedPacker();
     const result: Partial<ArchivePackResult> = { volumes: ["textures.db0"], filesTotal: 2 };
 

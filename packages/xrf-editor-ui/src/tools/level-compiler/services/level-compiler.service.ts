@@ -12,19 +12,21 @@ import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { describeBuildOutcome } from "@/tools/level-compiler/lib/describe-build-outcome";
 
 /**
- * Runs a scene's build into a level directory, and the compile after it, as one job.
+ * Service that builds a scene into a level directory and compiles it, as one job.
  */
 @Injectable()
 export class LevelCompilerService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** A cancel stops the build before it writes, or the compile in its running step, keeping what it wrote. */
+  /**
+   * Build job. Cancelling stops the build before it writes, or the compile during a step, which keeps what is written.
+   */
   public readonly operation: JobOperation<LevelBuildResult> = new JobOperation(this.log, {
     kinds: [LEVELS_JOB_BUILD],
   });
 
   /**
-   * Builds a Level Editor scene into a level directory, then runs `compile` on it; null `compile` builds alone.
+   * Builds a Level Editor scene into a level directory, then compiles it unless `compile` is null.
    */
   @LeadingFlow("operation")
   public *build(request: LevelBuildRequest, compile: Nullable<LevelCompileRequest>): TFlow {

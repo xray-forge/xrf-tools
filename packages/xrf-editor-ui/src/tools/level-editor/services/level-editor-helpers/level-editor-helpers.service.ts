@@ -17,9 +17,9 @@ import {
 } from "@/tools/level-editor/lib/helpers/level-editor-helper-options";
 
 /**
- * The Show action's switches: helpers, collision-only surfaces, and marker-textured surfaces.
+ * Switches of the Show popover: helpers, collision surfaces and marker-textured surfaces.
  *
- * Preferences kept across runs, apart from the level viewer's.
+ * They are stored preferences, separate from the level viewer's.
  */
 @Injectable()
 export class LevelEditorHelpersService {
@@ -30,13 +30,13 @@ export class LevelEditorHelpersService {
     jsonCodec(toLevelEditorHelperOptions)
   );
 
-  /** Off by default, as the game hides them: a tree's hull or invisible walls hide what they hold. */
+  /** Off by default, as in the game, since a tree's hull or an invisible wall covers what is behind it. */
   private readonly storedCollision: StoredValue<boolean> = new StoredValue(
     LEVEL_EDITOR_COLLISION_STORAGE_KEY,
     booleanCodec(false)
   );
 
-  /** Off by default, as a player never sees them: a sun blocker or an occluder's sheet hides what it covers. */
+  /** Off by default, as in the game, since a sun blocker or an occluder covers what is behind it. */
   private readonly storedEditorOnly: StoredValue<boolean> = new StoredValue(
     LEVEL_EDITOR_EDITOR_ONLY_STORAGE_KEY,
     booleanCodec(false)
@@ -47,19 +47,25 @@ export class LevelEditorHelpersService {
     return this.stored.value;
   }
 
-  /** Whether surfaces the compiler shader keeps out of the game's drawing, for collision or shadows alone, are drawn. */
+  /**
+   * Whether surfaces that the compiler shader hides in the game, used only for collision or shadows, are drawn.
+   */
   @Computed()
   public get isCollisionShown(): boolean {
     return this.storedCollision.value;
   }
 
-  /** Whether surfaces in the SDK's marker textures, which only show the editor what is unseen, are drawn. */
+  /**
+   * Whether surfaces with the SDK's marker textures, which the game does not show, are drawn.
+   */
   @Computed()
   public get isEditorOnlyShown(): boolean {
     return this.storedEditorOnly.value;
   }
 
-  /** Flips the helpers' master switch, each tool keeping its choice. */
+  /**
+   * Toggles the helpers' main switch, keeping each tool's switch.
+   */
   @BoundAction()
   public toggleHelpers(): void {
     this.stored.set({ ...this.helpers, isShown: !this.helpers.isShown });
@@ -75,7 +81,9 @@ export class LevelEditorHelpersService {
     this.storedEditorOnly.set(!this.isEditorOnlyShown);
   }
 
-  /** Switches one helped tool's helpers, which draw only while the master switch is on. */
+  /**
+   * Switches the helpers of one tool, which are drawn only while the main switch is on.
+   */
   @BoundAction()
   public setHelperTool(change: ILevelEditorHelperToolChange): void {
     const { tool, isOn } = change;

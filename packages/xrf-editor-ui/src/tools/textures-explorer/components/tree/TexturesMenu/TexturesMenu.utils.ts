@@ -1,10 +1,10 @@
 /**
- * Why the tree is empty, which is three different situations and one message each.
+ * Explains why the texture tree is empty.
  *
- * @param isLoading - Whether the listing is still arriving.
- * @param total - Textures the roots hold, before filtering.
- * @param filterCount - Filters currently narrowing the tree.
- * @returns What to say in place of the rows.
+ * @param isLoading - Whether the textures are still being listed.
+ * @param total - Number of textures in the roots, before filtering.
+ * @param filterCount - Number of selected filters.
+ * @returns Text to show instead of the rows.
  */
 export function describeEmptyTextureTree(isLoading: boolean, total: number, filterCount: number): string {
   if (isLoading) {

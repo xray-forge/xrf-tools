@@ -23,7 +23,7 @@ describe("toVisualLocation", () => {
       container: { kind: "archive", path: "D:\\game\\database\\meshes.db" },
     };
 
-    // The crumb answers where the session is; what is open in it is the preview's own header.
+    // The breadcrumb names the archive; the file header names the visual in it.
     expect(toVisualLocation({ kind: "asset", logicalPath: ENTRY }, [asset])).toEqual({
       path: "D:\\game\\database\\meshes.db",
     });

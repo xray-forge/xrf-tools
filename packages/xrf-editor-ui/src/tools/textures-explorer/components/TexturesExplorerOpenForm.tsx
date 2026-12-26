@@ -31,8 +31,7 @@ const OPEN_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<ETextureOpenMode>> =
 );
 
 /**
- * The way into the explorer: browse the game as the engine mounts it, a gamedata tree or a directory of loose
- * textures, or inspect one texture.
+ * Form that opens a game folder, a gamedata tree, a directory of loose textures or a single texture.
  */
 export function TexturesExplorerOpenForm(): ReactElement {
   const log: Logger = useLogger(__MODULE_NAME__);
@@ -42,8 +41,7 @@ export function TexturesExplorerOpenForm(): ReactElement {
 
   const isLoading: boolean = catalogService.catalog.isLoading || selectionService.selected.isLoading;
 
-  // Browsing is the primary workflow, so it is the fallback - but what someone last opened is a better guess, and
-  // someone authoring single textures should not re-pick the mode every session.
+  // The last mode is remembered, with browsing a gamedata tree as the default.
   const [modeId, setModeId] = useRememberedValue<ETextureOpenMode>({
     allowed: TEXTURE_OPEN_MODE_IDS,
     tool: EToolId.TEXTURES_EXPLORER,
@@ -51,8 +49,8 @@ export function TexturesExplorerOpenForm(): ReactElement {
     id: "mode",
   });
 
-  // One picker per mode rather than one that changes shape: each remembers its own path, and a directory picker and a
-  // file picker are different dialogs. Called unconditionally, since a hook cannot be chosen the way the rest is.
+  // Each mode has its own field, which remembers its own path. All are created on every render, since hooks cannot be
+  // conditional.
   const fields: Record<ETextureOpenMode, IPathField> = {
     [ETextureOpenMode.DIRECTORY]: usePathField({
       tool: EToolId.TEXTURES_EXPLORER,

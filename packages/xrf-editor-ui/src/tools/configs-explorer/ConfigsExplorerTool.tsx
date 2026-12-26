@@ -9,7 +9,7 @@ import { ConfigsExplorerOpenForm } from "./components/ConfigsExplorerOpenForm";
 import { ConfigsExplorerWorkspace } from "./components/ConfigsExplorerWorkspace";
 
 /**
- * Browse a tree of LTX configs, and read what each one says.
+ * Tool that browses a tree of LTX configs and shows each one as written or resolved.
  */
 export function ConfigsExplorerTool({
   "data-testid": dataTestId = "configs-explorer-tool",

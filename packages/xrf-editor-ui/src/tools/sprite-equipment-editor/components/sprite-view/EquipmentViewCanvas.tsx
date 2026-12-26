@@ -8,12 +8,12 @@ import { prepareCanvas } from "@/tools/sprite-equipment-editor/lib/scene";
 
 interface IEquipmentViewCanvasProps extends BaseComponentProps {
   view: IImageViewportView;
-  /** Draws one frame on a cleared context in css pixels; kept as it is between renders that change nothing it draws. */
+  /** Draws one frame on a cleared context, in CSS pixels. Memoize it, because a new function repaints the canvas. */
   onPaint: (context: CanvasRenderingContext2D) => void;
 }
 
 /**
- * A canvas over the whole view of a sheet, painted anew whenever the camera moves or what it paints changes.
+ * Canvas over the whole viewport, repainted when the camera moves or `onPaint` changes.
  */
 export function EquipmentViewCanvas({
   "data-testid": dataTestId = "equipment-view-canvas",
@@ -33,8 +33,7 @@ export function EquipmentViewCanvas({
     }
   }, [onPaint, viewport]);
 
-  // Layout rather than passive, so it is painted in the same frame that placed the picture under it and the two never
-  // disagree for a frame after a resize or a reopen.
+  // A layout effect, so the canvas is painted in the same frame as the picture under it after a resize or a reopen.
   useLayoutEffect(() => {
     draw();
 

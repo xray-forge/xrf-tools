@@ -9,7 +9,6 @@ import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs
 
 import { ConfigsFindService } from "./configs-find.service";
 
-/** A project open, and a search of it answering one statement; the close answers null, as anything unlisted does. */
 function armProject(): void {
   mockIpcCommands({
     [EConfigsCommand.OPEN_PROJECT]: mockSessionResponse({} as ConfigsProjectDescriptor),
@@ -22,7 +21,7 @@ describe("ConfigsFindService", () => {
     resetMockInvoke();
   });
 
-  // Rows open a file at a line: kept past their project, they open another project's file, or a line since moved.
+  // A row kept past its project would open another project's file, or a line that has moved.
   it("forgets its search once the project it answered goes, however it went", async () => {
     const { container, service } = mockInjectedService(ConfigsFindService, [ConfigsProjectService]);
     const projectService: ConfigsProjectService = container.get(ConfigsProjectService);

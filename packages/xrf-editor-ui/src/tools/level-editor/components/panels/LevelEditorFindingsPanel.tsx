@@ -21,7 +21,9 @@ import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 import { listLevelEditorFindings } from "@/tools/level-editor/lib/findings/level-editor-findings";
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 
-/** What the panel says while a part is unread: that it is being read, or why it could not be; null once read. */
+/**
+ * Returns the status of an unread part: that it is being read or why it failed, or null once read.
+ */
 function toPartStatus(name: string, state: AsyncState<unknown>): Nullable<string> {
   if (state.error) {
     return `The scene's ${name} could not be read: ${state.error.message}`;
@@ -31,11 +33,10 @@ function toPartStatus(name: string, state: AsyncState<unknown>): Nullable<string
 }
 
 /**
- * What the SDK's Level Editor would skip or refuse in the open scene, and what the renderer does not draw, in the order
- * {@link listLevelEditorFindings} gives.
+ * Problems panel of the open scene, in the order of {@link listLevelEditorFindings}.
  *
- * Lists the findings read so far, with a status for the first part still being read or failed, and notes that render
- * problems wait for the scene to be resident.
+ * It lists the findings read so far. A status names the first part still being read or failed, or notes that the
+ * renderer's problems appear once the scene is resident.
  */
 export function LevelEditorFindingsPanel({
   "data-testid": dataTestId = "level-editor-problems-panel",

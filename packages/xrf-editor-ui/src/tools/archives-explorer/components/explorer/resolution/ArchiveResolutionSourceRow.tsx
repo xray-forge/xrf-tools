@@ -13,12 +13,12 @@ import { ArchiveResolutionVolumeRow } from "./ArchiveResolutionVolumeRow";
 
 export interface IArchiveResolutionSourceRowProps extends BaseComponentProps {
   source: ArchiveResolutionSource;
-  /** Position of the source in search order, counted from one. */
+  /** Rank of the source in the search order, counted from one. */
   rank: number;
 }
 
 /**
- * One source of the search, at the position it is asked.
+ * Row of one searched source, with its volumes.
  */
 export function ArchiveResolutionSourceRow({
   "data-testid": dataTestId = "archive-resolution-source-row",

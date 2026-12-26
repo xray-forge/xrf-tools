@@ -19,7 +19,7 @@ interface IArchiveGameMtlViewProps extends BaseComponentProps {
 }
 
 /**
- * The game material library: what every surface is made of, and what happens where two of them meet.
+ * Description of the game material library: the materials and the pairings between them.
  */
 export function ArchiveGameMtlView({
   "data-testid": dataTestId = "archive-game-mtl-view",

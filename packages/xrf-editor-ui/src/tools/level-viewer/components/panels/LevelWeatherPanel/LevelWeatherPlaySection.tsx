@@ -18,21 +18,21 @@ interface ILevelWeatherPlaySectionProps extends BaseComponentProps {
   source: ELevelWeatherSource;
   /** Whether a cycle is ready to play. */
   isPlayable: boolean;
-  /** Whether the keyframe set by hand lights the level. */
+  /** Whether the manual keyframe lights the level. */
   isManual: boolean;
-  /** What the keyframe set by hand was seeded from, or null for none the level played. */
+  /** Source of the manual keyframe's first values, or null when no played weather gave them. */
   seed: Nullable<ILevelWeatherSeed>;
-  /** Why the last cycle asked for does not play, or null. */
+  /** Reason the last requested cycle does not play, or null. */
   failure: Nullable<string>;
-  /** The level's `weathers` where it leads to no cycle of its game, which its scripts read their own way; or null. */
+  /** The level's `weathers` value when it names no cycle of the game, so the game's scripts choose; otherwise null. */
   unfollowed: Nullable<string>;
   cycles: ReadonlyArray<ILevelWeatherCycleChoice>;
-  /** The cycle chosen, or null for none. */
+  /** Selected cycle, or null for none. */
   cycle: Nullable<string>;
-  /** The cycle being read, or null while none is. */
+  /** Cycle being read, or null. */
   reading: Nullable<string>;
   effects: ReadonlyArray<LevelWeatherCycle>;
-  /** The effect playing, or null for none. */
+  /** Playing effect, or null for none. */
   effect: Nullable<WorldWeatherEffectReport>;
   onSource: (source: ELevelWeatherSource) => void;
   onCycle: (name: string) => void;
@@ -40,7 +40,7 @@ interface ILevelWeatherPlaySectionProps extends BaseComponentProps {
 }
 
 /**
- * What lights the level: the weather or the keyframe set by hand, the cycle, and the effect over it.
+ * Source that lights the level, with the weather cycle and the effect over it.
  */
 export function LevelWeatherPlaySection({
   "data-testid": dataTestId = "level-weather-play-section",

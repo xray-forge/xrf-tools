@@ -23,7 +23,9 @@ import { TextureDocumentService } from "@/tools/textures-editor/services/texture
 
 import { TextureGlossField } from "./TextureGlossField";
 
-/** Images the generator can read a plane out of, which is whatever `image` decodes. */
+/**
+ * File filter of the source images, for the formats the generator can decode.
+ */
 const IMAGE_FILTERS = [
   {
     extensions: [EXrayExtension.PNG, EXrayExtension.TGA, EXrayExtension.BMP, EXrayExtension.JPG, EXrayExtension.JPEG],
@@ -32,11 +34,9 @@ const IMAGE_FILTERS = [
 ];
 
 /**
- * Build the `_bump` and `_bump#` pair this texture binds, from a height map.
+ * Panel that generates the texture's `_bump` and `_bump#` pair from a height map, as the SDK's generator does.
  *
- * A port of the SDK's own generator, so the inputs are its inputs: the relief is required and everything else refines
- * it. There is no destination field - the pair belongs to the texture that is open, and its two names are derived, not
- * chosen.
+ * Only the height map is required. The names of the pair are derived from the open texture.
  */
 export function TextureBumpPanel({
   "data-testid": dataTestId = "texture-bump-panel",
@@ -82,7 +82,7 @@ export function TextureBumpPanel({
   });
 
   const onGenerate = useCallback(() => {
-    // A panel has no form to commit its paths on submit, so the run that reads them remembers them.
+    // The panel has no form submit to store its paths as recent, so the run does.
     height.commit();
     normalMap.commit();
 
@@ -95,7 +95,7 @@ export function TextureBumpPanel({
       gloss: toBumpGloss(isGlossFromHeight, gloss.value, glossConstant),
       height: height.value ?? "",
       normalMap: normalMap.value,
-      // The descriptor's own, so generating twice at different depths is a deliberate act rather than a surprise.
+      // Taken from the descriptor, so the depth changes only when it is edited there.
       virtualHeight: documentService.form?.virtualHeight ?? null,
     });
   }, [

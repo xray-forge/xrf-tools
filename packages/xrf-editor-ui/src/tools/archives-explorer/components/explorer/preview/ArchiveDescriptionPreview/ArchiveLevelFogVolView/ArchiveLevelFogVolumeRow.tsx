@@ -10,13 +10,13 @@ import { ArchiveDescriptionReferenceLink } from "../ArchiveDescriptionReferenceL
 
 interface IArchiveLevelFogVolumeRowProps extends BaseComponentProps {
   volume: ArchiveLevelFogVolume;
-  /** Position in the file, which is the only name a body has. */
+  /** Position in the file, counted from zero; a body has no name. */
   index: number;
   scope: ArchiveDescribeScope;
 }
 
 /**
- * One fog body: the config its simulation is read from, and how much geometry that simulation flows around.
+ * Row of one fog body, with its profile and the number of its obstacles.
  */
 export function ArchiveLevelFogVolumeRow({
   "data-testid": dataTestId = "archive-level-fog-volume-row",

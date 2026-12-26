@@ -8,12 +8,12 @@ import { describeMixedParameters } from "./ArchiveLevelEnvModView.utils";
 
 interface IArchiveLevelEnvModifierSectionProps extends BaseComponentProps {
   modifier: ArchiveLevelEnvModifier;
-  /** Position in the file, which is the only name a modifier has. */
+  /** Position in the file, counted from zero; an override has no name. */
   index: number;
 }
 
 /**
- * One local weather override: how far it reaches, how strongly it mixes in, and which of the sky's values it touches.
+ * Section with one local weather override: its radius, its strength and the weather values it changes.
  */
 export function ArchiveLevelEnvModifierSection({
   "data-testid": dataTestId = "archive-level-env-modifier-section",

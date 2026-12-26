@@ -10,7 +10,7 @@ import { IVisualAddon } from "@/tools/visuals-explorer/lib/items/visual-addons";
 import { VisualItemsService } from "@/tools/visuals-explorer/services/visual-items";
 
 /**
- * Fits the weapon on screen with the addons its config takes, and nothing for any other item.
+ * Section that fits addons to the weapon on screen, hidden for an item that takes none.
  */
 export function VisualIconAddons({
   "data-testid": dataTestId = "visual-icon-addons",

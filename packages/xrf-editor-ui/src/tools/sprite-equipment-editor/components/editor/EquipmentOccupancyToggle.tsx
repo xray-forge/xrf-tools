@@ -8,7 +8,7 @@ import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/e
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 /**
- * Whether the slots the configuration claims are shaded over the sheet.
+ * Toggle of the shading over the slots the config claims.
  */
 export function EquipmentOccupancyToggle({
   "data-testid": dataTestId = "equipment-occupancy-toggle",

@@ -24,7 +24,6 @@ import {
 } from "@/tools/sprite-equipment-editor/fixtures/document.mocks";
 import { mockItemCommands } from "@/tools/sprite-equipment-editor/fixtures/editor.mocks";
 
-/** The tool's services, the bread's cell selected, with a clipboard holding a picture of `side` pixels. */
 function mockClipboard(side: number = 64): IMockEquipmentServices {
   const services: IMockEquipmentServices = mockEquipmentServices();
 

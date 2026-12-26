@@ -18,8 +18,7 @@ describe("createTexturesEditorPanels", () => {
   });
 
   it("opens the descriptor first, because that is what this tool is for", () => {
-    // The explorer opens `Material` instead: the same `.thm` read from the other end. Which one is in front is the
-    // difference between a tool for understanding a texture and a tool for changing one.
+    // The explorer opens `Material` instead, since it only inspects a texture.
     const open: Array<string> = TEXTURES_EDITOR_PANELS.filter((panel: IShellPanel) => panel.isOpenByDefault).map(
       (panel: IShellPanel) => panel.id
     );

@@ -37,7 +37,9 @@ import { TextureCatalogService } from "@/tools/textures-explorer/services/textur
 import { describeEmptyTextureTree } from "./TexturesMenu.utils";
 import { TextureTreeLabel } from "./TextureTreeLabel";
 
-/** Hoisted so the tree is handed the same icons every render rather than a fresh set. */
+/**
+ * Icons of the tree, constant so the tree receives the same ones on every render.
+ */
 const TEXTURE_TREE_ICONS: IVirtualizedTreeIcons = {
   collapsed: <FolderIcon />,
   expanded: <FolderOpenIcon />,
@@ -45,18 +47,16 @@ const TEXTURE_TREE_ICONS: IVirtualizedTreeIcons = {
 };
 
 /**
- * Hoisted so a row is not handed a new renderer on every keystroke in the filter.
+ * Renders the label of a row. It is a constant function, so typing in the filter does not render every row again.
  *
- * @param item - Node being labelled.
- * @returns The row's label.
+ * @param item - Labelled node.
  */
 function renderTextureLabel(item: ITreeNode<ITextureNode>): ReactNode {
   return <TextureTreeLabel item={item} />;
 }
 
 /**
- * Every texture of the browsed roots, as a tree, with the declared bump pairs folded under the textures declaring
- * them.
+ * Tree of every texture in the browsed roots. A declared bump pair is folded into the texture that declares it.
  */
 export function TexturesMenu({
   "data-testid": dataTestId = "textures-menu",
@@ -73,7 +73,7 @@ export function TexturesMenu({
 
   const nodes: Array<ITextureNode> = catalogService.nodes;
 
-  // Counted over every node rather than the filtered ones, so a chip keeps saying how much it would show.
+  // Counted over every node, so a chip shows its total while another filter is on.
   const counts: ReadonlyMap<ETextureBadge, number> = useMemo(() => countTextureBadges(nodes), [nodes]);
   const filtered: Array<ITextureNode> = useMemo(() => filterTextureNodes(nodes, badges), [badges, nodes]);
 
@@ -86,9 +86,8 @@ export function TexturesMenu({
     [filtered]
   );
 
-  // Which row the open texture is, matched by the address the listing opened it with rather than by the name the
-  // backend labelled it with: a loose file is described by the engine reference its own tree implies for it, which is
-  // not what a listing addressed by path calls it.
+  // The open row is found by the source it was opened with. The backend names a loose file by an engine reference,
+  // while the listing names it by path.
   const openItemId: Nullable<string> = useMemo(() => {
     const source: Optional<TextureSource> = selectionService.selected.value?.source;
 
@@ -104,8 +103,7 @@ export function TexturesMenu({
 
   const onOpenNode = useCallback(
     (node: ITextureNode) => {
-      // Selection is written from what was asked for, never derived from what the panels ended up holding: a texture
-      // that fails to describe leaves its row selected, beside the failure's own retry.
+      // The requested row is selected, not the loaded one, so it stays selected when its texture fails to load.
       reveal(toFileItemId(toTextureNodePath(node)));
 
       void catalogService.select(node.source);

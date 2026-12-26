@@ -18,7 +18,7 @@ import { TextureSaveAsService } from "@/tools/textures-editor/services/texture-s
 import { describeEditedTextureStatus } from "./TexturesEditorWorkspace.utils";
 
 /**
- * The workbench: one texture, what it is, and what an operation would make of it.
+ * Workspace of the textures editor: the open texture, its descriptor, and the format and bump tools.
  */
 export function TexturesEditorWorkspace({
   "data-testid": dataTestId = "textures-editor-workspace",
@@ -33,8 +33,8 @@ export function TexturesEditorWorkspace({
 
   const description: Nullable<TextureDescription> = selectionService.selected.value;
 
-  // A generated pair is written to disk the moment its job finishes, and a comparison is a job the backend keeps
-  // running, so both hold the editor open as a save or a copy does.
+  // A generated pair is written when its job ends, and the backend keeps running a comparison, so both hold the editor
+  // open like a save.
   const isBusy: boolean =
     saveService.saving.isRunning ||
     saveAsService.saveAs.isRunning ||
@@ -43,8 +43,8 @@ export function TexturesEditorWorkspace({
 
   const panels: Array<IShellPanel> = useMemo(() => TEXTURES_EDITOR_PANELS, []);
 
-  // Only while the texture is to hold other than its file does. Weighing alone puts numbers in a panel; choosing a
-  // format, or undoing past a save that wrote one, is what says somebody wants to look at what it does to the picture.
+  // Shown only while the texture has unsaved pixels, after a format is chosen or an undo passes a save that wrote one.
+  // Comparing formats alone does not show it.
   const comparison: Nullable<ITexturePreviewComparison> = encodingService.preview.isIdle
     ? null
     : { label: encodingService.chosenReport?.label ?? "As read", preview: encodingService.preview };

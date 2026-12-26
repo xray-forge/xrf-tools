@@ -24,18 +24,19 @@ import { ELevelEditorPanelId } from "@/tools/level-editor/lib/panels/level-edito
 
 interface ILevelEditorWorkspaceProps extends BaseComponentProps {
   /**
-   * The open scene's name, heading the workspace. Its presence decides only the viewport's cover; what the viewport
-   * draws is the render service's.
+   * Name of the open scene, shown in the header.
+   *
+   * It only selects the viewport's cover; the render service decides what is drawn.
    */
   name?: Nullable<string>;
-  /** The name of the scene being opened, heading the workspace until it is open. */
+  /** Name of the scene being opened, shown in the header until it is open. */
   pending?: Nullable<string>;
   isLoading?: boolean;
-  /** Whether the open scene's sources changed since it was read. */
+  /** Whether the scene's sources changed since it was read. */
   isStale?: boolean;
-  /** Why the last open failed, shown with `onRetry` while no scene is open. */
+  /** Reason the last open failed, shown with `onRetry` while no scene is open. */
   error?: string;
-  /** Draws the native viewport, for a surface with no GPU to give one - a test. */
+  /** Replaces the native viewport where there is no GPU, as in tests. */
   renderViewport?: (props: BaseComponentProps) => ReactNode;
   onRetry?: () => void;
   onBack?: () => void;
@@ -43,7 +44,7 @@ interface ILevelEditorWorkspaceProps extends BaseComponentProps {
 }
 
 /**
- * The level editor's chrome: toolbar, scene header, viewport, and the panel stripe.
+ * Layout of the level editor: toolbar, scene header, viewport and side panels.
  */
 export function LevelEditorWorkspace({
   "data-testid": dataTestId = "level-editor-workspace",

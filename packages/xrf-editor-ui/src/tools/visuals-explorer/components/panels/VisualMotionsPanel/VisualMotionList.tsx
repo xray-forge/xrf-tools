@@ -14,12 +14,12 @@ import { VisualMotionService } from "@/core/visuals/services/visual-motion";
 import { getMotionNodeName, groupMotionNames, listMotionGroupIds } from "./motion-groups";
 
 export interface IVisualMotionListProps extends BaseComponentProps {
-  /** What the panel's filter field holds, already the user's whole query. */
+  /** Text of the panel's filter field. */
   filter: string;
 }
 
 /**
- * Every motion the open visual can play, grouped by the token its name starts with.
+ * Tree of the motions the open visual can play, grouped by the first token of the name.
  */
 export function VisualMotionList({
   "data-testid": dataTestId = "visual-motion-list",
@@ -31,8 +31,8 @@ export function VisualMotionList({
   const tree: IUseTreeState = useTreeState();
   const { expandAll, select } = tree;
 
-  // The async state's own value is what the memo depends on: a default of `[]` is a fresh array every render, which as a
-  // dependency would regroup on each one.
+  // Kept nullable for the memo below, since a default of `[]` is a new array on every render and would regroup each
+  // time.
   const listed: Nullable<Array<string>> = service.motions.value;
   const posed: Nullable<string> = service.posed.value?.name ?? null;
 
@@ -42,7 +42,9 @@ export function VisualMotionList({
 
   const nodes: Array<ITreeNode<string>> = useMemo(() => groupMotionNames(matched), [matched]);
 
-  /** Marks the motion the viewport is posing, which selection cannot say: selection is where the user is. */
+  /**
+   * Renders the label of a row, marking the motion posed in the viewport, which can differ from the selected one.
+   */
   const renderLabel = useCallback(
     (item: ITreeNode<string>): ReactNode =>
       item.payload === posed ? (
@@ -61,7 +63,9 @@ export function VisualMotionList({
 
   const onSelect = useCallback((item: ITreeNode<string>) => select(item.id), [select]);
 
-  /** Posing reads and bakes a motion, which is work, so it waits for the gesture that means work. */
+  /**
+   * Poses the activated motion. Selecting a row does not pose it, since each pose reads and bakes a motion.
+   */
   const onActivate = useCallback(
     (item: ITreeNode<string>) => {
       const name: Nullable<string> = getMotionNodeName(item.id);
@@ -73,8 +77,7 @@ export function VisualMotionList({
     [service]
   );
 
-  // A filter that matched inside a family opens it, because a closed family answering a query looks like no answer.
-  // Additive, so a family opened by hand stays open once the query is cleared.
+  // A filter expands the groups it matched, so the matches show. Groups opened by hand stay open once it is cleared.
   useEffect(() => {
     if (filter.trim()) {
       expandAll(listMotionGroupIds(nodes));

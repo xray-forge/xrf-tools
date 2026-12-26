@@ -14,19 +14,16 @@ import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs
 import { ConfigsResolvedService } from "@/tools/configs-explorer/services/configs-resolved";
 import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-scheme";
 
-/** The section a request names, since these cases are about section reveals. */
 function revealedName(reveal: Nullable<TConfigsReveal>): Nullable<string> {
   return reveal?.kind === "section" ? reveal.section : null;
 }
 
 interface IRevealProbeProps {
-  /** Every value the hook handed back, in order, since a reveal is spent by the render that acts on it. */
   seen: Array<Nullable<string>>;
 }
 
 /**
- * A component rather than a bare `renderHook`: components are what the build wraps in `observer()`, and only inside
- * one does reading an observable subscribe to it.
+ * A component, not `renderHook`: the build wraps only components in `observer()`, which subscribes to observables.
  */
 function RevealProbe({ seen }: IRevealProbeProps): ReactElement {
   seen.push(revealedName(useRevealed()));
@@ -51,12 +48,11 @@ describe("useRevealed", () => {
     act(() => documentService.revealSection("wpn_ak74"));
 
     expect(seen).toContain("wpn_ak74");
-    // Spent: what a panel asked for is a request, not a state the document stays in.
+    // A reveal is a request, so it is cleared once used.
     expect(documentService.revealed).toBeNull();
     expect(seen[seen.length - 1]).toBeNull();
 
-    // The second click on a row that is already revealed. Without the clear above this would change no prop, and the
-    // listing would have nothing to scroll to.
+    // A second click on the same row changes the prop only because the first reveal was cleared.
     act(() => documentService.revealSection("wpn_ak74"));
 
     expect(seen.filter((section: Nullable<string>) => section === "wpn_ak74")).toHaveLength(2);

@@ -13,7 +13,7 @@ interface ILevelEditorSpawnPropertiesProps {
 }
 
 /**
- * What a spawn point places, and the shape attached to it where its entity needs a volume.
+ * Inspector sections of a spawn point: what it places, and its attached shape when its entity needs a volume.
  */
 export function LevelEditorSpawnProperties({ properties }: ILevelEditorSpawnPropertiesProps): ReactElement {
   const { attached, spawn } = properties;

@@ -11,21 +11,24 @@ import {
 } from "@/core/level/lib/objects/level-object-kinds";
 import { ILevelMapAnnotationKindsChange } from "@/tools/level-viewer/lib/map/level-map-annotations";
 
-/** The families in the order they are laid out: those of several kinds across the first row, those of one under them. */
+/**
+ * Object groups in layout order: those of several kinds first, then those of one.
+ */
 const ANNOTATION_GROUPS: ReadonlyArray<ILevelObjectGroupEntry> = [
   ...LEVEL_OBJECT_GROUPS.filter(({ group }) => listLevelObjectGroupKinds(group).length > 1),
   ...LEVEL_OBJECT_GROUPS.filter(({ group }) => listLevelObjectGroupKinds(group).length === 1),
 ];
 
 interface ILevelViewerMapAnnotationKindsProps extends BaseComponentProps {
-  /** The kinds drawn. */
+  /** Object kinds the annotations draw. */
   kinds: ReadonlyArray<LevelObjectKind>;
   onChange: (change: ILevelMapAnnotationKindsChange) => void;
 }
 
 /**
- * The kinds of level object a map's annotations draw, by the kind table's families: a family of several kinds by its
- * own switch over them, mixed while only some are drawn, its kinds beneath; a family of one by its kind alone.
+ * Checkboxes for the object kinds a map's annotations draw, by group.
+ *
+ * A group of several kinds has its own checkbox, mixed while only some of them are drawn.
  */
 export function LevelViewerMapAnnotationKinds({
   "data-testid": dataTestId = "level-viewer-map-annotation-kinds",

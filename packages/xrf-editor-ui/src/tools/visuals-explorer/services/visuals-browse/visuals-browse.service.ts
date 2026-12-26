@@ -13,13 +13,13 @@ import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { SessionRootResource } from "@/core/session/lib/session-root-resource";
 
 /**
- * The roots being browsed, and every visual in them.
+ * Browses a set of roots and lists every visual in them.
  */
 @Injectable()
 export class VisualsBrowseService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** What is being browsed, or nothing when a single model was opened directly. */
+  /** Browsed roots, empty when a single model was opened directly. */
   public readonly roots: SessionRootResource<XrayRoots> = new SessionRootResource(this.log, {
     subject: "visual roots",
     close: visualsCommands.closeBrowse,
@@ -27,11 +27,11 @@ export class VisualsBrowseService {
     adopted: (snapshot: SessionSnapshot<XrayRoots>) => this.list(snapshot.value),
   });
 
-  /** Every visual the browsed roots hold, listed afresh for each root adopted. */
+  /** Visuals of the browsed roots, listed again each time roots are opened or restored. */
   public readonly visuals: CommandOperation<Array<XrayAsset>> = new CommandOperation(this.log);
 
   /**
-   * @returns Whether anything is open, which is what publishes the tree panel.
+   * Whether any roots are browsed, which shows the tree panel.
    */
   @Computed()
   public get isBrowsing(): boolean {
@@ -39,7 +39,7 @@ export class VisualsBrowseService {
   }
 
   /**
-   * @returns Every root being browsed as one line, or null when a single model was opened with no root at all.
+   * Browsed roots on one line, or null when none are browsed.
    */
   @Computed()
   public get rootsLabel(): Nullable<string> {
@@ -47,7 +47,7 @@ export class VisualsBrowseService {
   }
 
   /**
-   * @returns The paths an open searches ahead of the project's own.
+   * Paths of the browsed roots, in search order; empty when none are browsed.
    */
   @Computed()
   public get rootPaths(): Array<string> {
@@ -55,7 +55,7 @@ export class VisualsBrowseService {
   }
 
   /**
-   * Restore whatever roots the backend is still browsing.
+   * Restores the roots the backend is still browsing.
    */
   @OnProvision()
   public async onProvision(): Promise<void> {
@@ -63,22 +63,23 @@ export class VisualsBrowseService {
   }
 
   /**
-   * Browse a root and list every visual in it.
+   * Browses a root and lists every visual in it.
    *
-   * @param root - Filesystem path of the directory or installation to browse.
-   * @param assetRoot - A further tree searched behind it, or null to read only the root itself.
-   * @returns Whether the root opened; a listing that failed after it still counts, and shows its own failure.
+   * @param root - Filesystem path of the directory or installation.
+   * @param assetRoot - Extra tree searched after it, or null for none.
+   * @returns Whether the root opened, even when listing its visuals then failed.
    */
   @BoundAction()
   public open(root: string, assetRoot: Nullable<string> = null): Promise<boolean> {
-    // Both go to the backend, which keeps them for the session: a reload restores the pair rather than the first of
-    // them, so a later read searches what the open searched.
+    // The backend keeps both paths, so a reload restores the pair and later reads search the same roots.
     const roots: XrayRoots = createRoots([root, assetRoot]);
 
     return flowResult(this.roots.open(describeRoots(roots), visualsCommands.openBrowse, roots));
   }
 
-  /** Stop browsing, leaving whatever model is open on screen. */
+  /**
+   * Stops browsing, keeping the open model on screen.
+   */
   @BoundAction()
   public async close(): Promise<void> {
     if (await flowResult(this.roots.close())) {
@@ -87,9 +88,9 @@ export class VisualsBrowseService {
   }
 
   /**
-   * Lists the roots adopted, starting from nothing so a failed listing never shows another root's visuals.
+   * Lists the visuals of the roots, clearing the old list first so a failure never shows visuals of other roots.
    *
-   * @param roots - Roots the backend committed.
+   * @param roots - Roots the backend opened.
    */
   private *list(roots: XrayRoots): TFlow {
     this.visuals.reset();

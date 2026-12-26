@@ -9,7 +9,7 @@ import { ReactElement, useMemo } from "react";
 import { toFindingMessage } from "@/core/ltx/lib/findings";
 
 /**
- * One finding as a row, keyed by where it came in the run: two findings can say the same thing about the same place.
+ * Finding with its index in the run as the row key, since two findings can be equal.
  */
 interface IConfigsVerifyFindingRow extends LtxFinding {
   index: number;

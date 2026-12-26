@@ -22,7 +22,6 @@ import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-
 const BASE: string = "configs\\items\\w_ak74.ltx";
 const PATCH: string = "configs\\mod_system_xxx.ltx";
 
-/** The weapon's declaration, read out of an archive. */
 const DECLARED: LtxDeclaration = {
   isPatch: false,
   isPhysical: false,
@@ -35,7 +34,6 @@ const DECLARED: LtxDeclaration = {
   source: "database\\gamedata.db (archive)",
 };
 
-/** A patch file's override of it, loose beside the base tree. */
 const PATCHED: LtxDeclaration = {
   isPatch: true,
   isPhysical: true,
@@ -48,7 +46,6 @@ const PATCHED: LtxDeclaration = {
   source: "gamedata",
 };
 
-/** What the backend answers, holding `declarations` of `total`. */
 function toFound(declarations: Array<LtxDeclaration>, total: number = declarations.length): ConfigsDeclarationSearch {
   return {
     search: {
@@ -60,7 +57,6 @@ function toFound(declarations: Array<LtxDeclaration>, total: number = declaratio
   };
 }
 
-/** The panel over an open project whose search answers `found`. */
 async function renderFind(found: ConfigsDeclarationSearch): Promise<{
   render: RenderResult;
   documentService: ConfigsDocumentService;
@@ -79,7 +75,6 @@ async function renderFind(found: ConfigsDeclarationSearch): Promise<{
   mockIpcCommands({
     [EConfigsCommand.RESTORE_PROJECT]: mockSessionSnapshot({} as ConfigsProjectDescriptor, "session-1"),
     [EConfigsCommand.FIND_DECLARATIONS]: mockSessionRead(found),
-    // What opening a row reads: the config it names.
     [EConfigsCommand.READ_DOCUMENT]: mockSessionRead({
       findings: [],
       structure: { entryPoints: [], includes: [], parseError: null, path: PATCH, rootEntries: [], sections: [] },
@@ -105,7 +100,6 @@ describe("ConfigsFindPanel", () => {
       request: { field: null, section: "wpn_ak74", sessionId: expect.any(String), value: null },
     });
 
-    // As written: the base header with its parent, the override with its prefix, and which one is archived.
     expect(render.getByText("[wpn_ak74]:wpn_base")).toBeInTheDocument();
     expect(render.getByText("![wpn_ak74]")).toBeInTheDocument();
     expect(render.getByText("declaration")).toBeInTheDocument();

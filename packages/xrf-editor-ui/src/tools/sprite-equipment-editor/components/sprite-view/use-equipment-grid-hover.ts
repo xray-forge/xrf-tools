@@ -4,18 +4,20 @@ import { useCallback, useState } from "react";
 
 import { IEquipmentLayout, isSameCell, TEquipmentCell, toCellAt } from "@/core/sprite-equipment/lib";
 
-/** The cell under the pointer, and the move that tracks it. */
+/**
+ * Cell under the pointer, with the handler that updates it.
+ */
 export interface IEquipmentGridHover {
   hoveredCell: Nullable<TEquipmentCell>;
-  /** Takes a point on the sheet, in sheet pixels, or null once the pointer leaves. */
+  /** Receives the pointer's position in sheet pixels, or null when it leaves. */
   onPointerMove: (point: Nullable<IPanZoomPoint>) => void;
 }
 
 /**
- * Tracks which cell the pointer is over.
+ * Tracks the cell under the pointer.
  *
- * @param layout - The lattice points are read through, or null while nothing is open.
- * @returns The hovered cell and the gesture that moves it.
+ * @param layout - Layout of the sheet, or null while nothing is open.
+ * @returns The hovered cell and its handler.
  */
 export function useEquipmentGridHover(layout: Nullable<IEquipmentLayout>): IEquipmentGridHover {
   const [hoveredCell, setHoveredCell] = useState<Nullable<TEquipmentCell>>(null);
@@ -24,8 +26,7 @@ export function useEquipmentGridHover(layout: Nullable<IEquipmentLayout>): IEqui
     (point: Nullable<IPanZoomPoint>): void => {
       const cell: Nullable<TEquipmentCell> = layout && point ? toCellAt(layout.grid, point.x, point.y) : null;
 
-      // Compared rather than set on every move: the pointer crosses a cell many times before it leaves it, and each
-      // of those would otherwise repaint the overlay.
+      // Keeps the same tuple within a cell, so the overlay is not repainted on every pointer move.
       setHoveredCell((current: Nullable<TEquipmentCell>) => (isSameCell(current, cell) ? current : cell));
     },
     [layout]

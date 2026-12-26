@@ -5,16 +5,18 @@ import { ILevelSpawnReport } from "@/core/level/lib/spawn/level-spawn-report";
 
 import { ELevelFindingRule } from "./level-finding-rule";
 
-/** What the game keeps every level's spawn in, which a failure to read it names. */
+/**
+ * File with the spawn of every level, named when it cannot be read.
+ */
 const SPAWN_FILE: string = "spawns\\all.spawn";
 
 /**
- * The spawn where it could not be listed, which leaves no spawned object drawn, then every visual the spawned objects
- * name that could not be read, so none of the objects standing as it is drawn.
+ * Lists the problems that leave spawned objects out: a spawn that could not be listed, and visuals that could not be
+ * read.
  *
- * @param report - What the spawn's listing came to.
- * @param models - The visuals that could not be read.
- * @returns The rows, the spawn's first, each visual's by its path.
+ * @param report - Result of listing the spawn.
+ * @param models - Visuals that could not be read.
+ * @returns Row of the spawn first, then a row per visual with its path.
  */
 export function listSpawnFindings(
   report: ILevelSpawnReport,

@@ -26,7 +26,7 @@ import { ArchiveImagePreview } from "./ArchiveImagePreview";
 import { ArchiveModelPreview } from "./ArchiveModelPreview";
 import { ArchiveTexturePreview } from "./ArchiveTexturePreview";
 
-// Everything that renders its own preview leaves this union; what is left is a reason to explain.
+// Support kinds without a preview, each explained to the user.
 type TUnsupported = Exclude<
   TArchivePreviewSupport,
   | { kind: "supported" }
@@ -38,7 +38,7 @@ type TUnsupported = Exclude<
 >;
 
 interface IArchivesFilePreviewProps extends BaseComponentProps {
-  /** Opens the unpack dialog, which is what the tree root offers in place of a directory extraction. */
+  /** Opens the unpack dialog, which the tree root offers instead of a directory extraction. */
   onUnpack: () => void;
 }
 
@@ -63,7 +63,6 @@ export function ArchivesFilePreview({
     }
   }, []);
 
-  // A directory selection is a different kind of thing, not a file that happens to be missing.
   if (selection.kind === EPathEntryKind.DIRECTORY) {
     return <ArchiveDirectoryContent path={selection.path} onUnpack={onUnpack} />;
   }

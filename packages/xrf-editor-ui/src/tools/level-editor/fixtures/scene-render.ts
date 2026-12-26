@@ -25,19 +25,27 @@ import { LevelEditorRenderService } from "@/tools/level-editor/services/level-ed
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 import { LevelEditorSelectionService } from "@/tools/level-editor/services/level-editor-selection";
 
-/** The viewport the mocked renderer attaches. */
+/**
+ * Viewport id the mocked renderer attaches.
+ */
 export const MOCK_SCENE_VIEWPORT: number = 5;
 
-/** The session the fixture scene is restored in. */
+/**
+ * Session id of the restored fixture scene.
+ */
 export const MOCK_SCENE_SESSION: string = "fixture-session";
 
-/** What the renderer answers of a resident scene it drew whole. */
+/**
+ * Renderer responses for a resident scene without findings.
+ */
 export const MOCK_CLEAN_SCENE_RESIDENT: IpcCommandMocks = {
   [ERenderCommand.DESCRIBE_FINDINGS]: { models: [], sectors: [], skipped: [] },
   [ERenderCommand.DESCRIBE_TEXTURE_LOADS]: [],
 };
 
-/** The editor's services as a test drives them, the viewport attached. */
+/**
+ * Level editor services with an attached viewport.
+ */
 export interface IAttachedSceneRender {
   container: Container;
   sceneService: LevelEditorSceneService;
@@ -48,7 +56,7 @@ export interface IAttachedSceneRender {
 }
 
 /**
- * The editor's bindings, its viewport behaviors in the editor's order.
+ * Returns the level editor's bindings, with the viewport behaviors in the editor's order.
  */
 export function mockSceneRenderBindings(): Array<Binding> {
   return [
@@ -75,11 +83,11 @@ export function mockSceneRenderBindings(): Array<Binding> {
 }
 
 /**
- * The fixture scene restored and provisioned as the editor does it, with its viewport attached.
+ * Restores the fixture scene as the editor does and attaches its viewport.
  *
- * Each show answers a new scene, as the renderer starts one for every show of a viewport it alone draws.
+ * Each show returns a new renderer scene id.
  *
- * @param parts - What the scene's parts answer, each defaulting to the fixture's own.
+ * @param parts - Responses for the scene's parts; the fixture's own by default.
  */
 export async function mockAttachedSceneRender(parts: IMockSceneParts = {}): Promise<IAttachedSceneRender> {
   let scenes: number = 0;
@@ -116,7 +124,7 @@ export async function mockAttachedSceneRender(parts: IMockSceneParts = {}): Prom
 }
 
 /**
- * Delivers a renderer viewport event to the attached viewport's service.
+ * Sends a renderer event to the attached viewport.
  */
 export function emitSceneViewportEvent(event: ViewportEvent): void {
   getMockViewportEvents().onmessage(event);

@@ -31,7 +31,7 @@ describe("ArchiveLevelWallmarksView", () => {
   });
 
   it("says outright that the runtime reads none of this", () => {
-    // The editor bakes the file; CWallmarksEngine places its own at play time, so a reader should not assume otherwise.
+    // Only the editor uses this file; `CWallmarksEngine` places its own wallmarks at play time.
     const { getByText } = renderView();
 
     expect(getByText("Nothing at play time")).toBeTruthy();

@@ -10,8 +10,7 @@ import { IContainerDefinition } from "@/lib/container/container-definition";
 import { TextureCatalogService } from "@/tools/textures-explorer/services/texture-catalog.service";
 
 export const container: IContainerDefinition = {
-  // The catalog owns the browsed roots and the selection owns whichever texture the tree chose from them.
-  // `AssetService` owns the object URL the decoded texture is shown through, so the preview cannot resolve without it.
+  // `AssetService` holds the object URL of the decoded texture, so the preview needs it.
   bindings: [
     AssetService,
     TextureSelectionService,

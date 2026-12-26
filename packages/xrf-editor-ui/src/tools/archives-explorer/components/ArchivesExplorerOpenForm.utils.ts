@@ -3,18 +3,20 @@ import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 import { ARCHIVE_VOLUME_FILE_EXTENSIONS } from "@/core/archive/lib/volume-options";
 import { IFileFilter } from "@/core/path/file-filters";
 
-/** Which source the picker opens. */
+/**
+ * Kind of source the form opens.
+ */
 export enum EArchiveOpenMode {
   DIRECTORY = "directory",
   ARCHIVE = "archive",
-  /** A game directory, read as the engine mounts it. */
+  /** Game directory, read as the engine mounts it. */
   GAME = "game",
-  /** A gamedata directory containing loose files. */
+  /** Gamedata directory with loose files. */
   GAMEDATA = "gamedata",
 }
 
 /**
- * Widest first: the whole game, its loose tree, a directory of volumes, then one volume.
+ * Choices of the open mode, widest first.
  */
 export const OPEN_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<EArchiveOpenMode>> = [
   { value: EArchiveOpenMode.GAME, label: "Game", "aria-label": "Open game" },
@@ -25,7 +27,9 @@ export const OPEN_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<EArchiveOpenM
 
 export const OPEN_MODES: ReadonlyArray<EArchiveOpenMode> = OPEN_MODE_OPTIONS.map((option) => option.value);
 
-/** What each mode promises, so the description says which question the mode answers rather than which files it reads. */
+/**
+ * Description of each open mode.
+ */
 export const OPEN_MODE_DESCRIPTIONS: Readonly<Record<EArchiveOpenMode, string>> = {
   [EArchiveOpenMode.GAMEDATA]: "Indexes the loose files in a gamedata directory for browsing.",
   [EArchiveOpenMode.DIRECTORY]: "Indexes every archive in the directory for browsing.",
@@ -35,7 +39,9 @@ export const OPEN_MODE_DESCRIPTIONS: Readonly<Record<EArchiveOpenMode, string>> 
     "them.",
 };
 
-/** Volume extensions offered by the dialog. */
+/**
+ * Dialog filter for archive volumes.
+ */
 export const ARCHIVE_FILTERS: Array<IFileFilter> = [
   { name: "Archive volume", extensions: [...ARCHIVE_VOLUME_FILE_EXTENSIONS] },
   { name: "All files", extensions: ["*"] },

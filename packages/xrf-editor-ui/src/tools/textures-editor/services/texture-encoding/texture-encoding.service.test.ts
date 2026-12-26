@@ -50,8 +50,7 @@ describe("TextureEncodingService", () => {
   beforeEach(() => resetMockInvoke());
 
   it("applies its mobx annotations", async () => {
-    // A service whose annotations never got applied still passes every behavioural test here, because nothing in jest
-    // reacts to its state - and then does nothing at all in the running app.
+    // Missing observable annotations would pass every other test here and break only in the running app.
     const { service } = await mockEncoding();
 
     expect(isComputedProp(service, "chosen")).toBe(true);
@@ -60,8 +59,7 @@ describe("TextureEncodingService", () => {
   });
 
   it("weighs nothing until it is asked", async () => {
-    // Five encodes, of which BC7 alone is over a second on a large texture. A person who opened the file to change a
-    // flag should not pay for that.
+    // Encoding BC7 alone takes over a second on a large texture, so a comparison runs only on request.
     const { service } = await mockEncoding();
 
     expect(service.comparison).toBeNull();
@@ -82,7 +80,7 @@ describe("TextureEncodingService", () => {
   });
 
   it("shows no comparison of another texture's document", async () => {
-    // The figures are about specific pixels, so a comparison made for another file is not an answer about this one.
+    // A comparison describes the pixels of one file only.
     const { container, document, service } = await mockEncoding();
     const other: TextureDescription = mockTextureDescription("ston\\ston_beton06");
 
@@ -163,8 +161,7 @@ describe("TextureEncodingService", () => {
   });
 
   it("keeps the choice when the same pixels are weighed again", async () => {
-    // The choice names a reading and a format, not the comparison that showed it, so weighing again changes nothing
-    // the person chose.
+    // The choice names a reading and a format, not the comparison that showed it.
     const { service } = await mockEncoding();
 
     await service.run("kaiser");
@@ -175,8 +172,7 @@ describe("TextureEncodingService", () => {
   });
 
   it("draws what the texture is to hold, and lets the picture go once that is the file again", async () => {
-    // Choosing is what says somebody wants to look at the format rather than only read its numbers, so the picture is
-    // fetched then rather than for every candidate a comparison weighed.
+    // The picture is read when a format is chosen, not for every compared candidate.
     const { document, service } = await mockEncoding();
 
     await service.run(null);
@@ -209,7 +205,7 @@ describe("TextureEncodingService", () => {
 
     service.choose("bc3");
 
-    // Still chosen: the encode is there to save even when this picture of it is not.
+    // The choice stays, since the encode can be saved even when its picture fails.
     await waitFor(() => expect(service.preview.error?.message).toContain("do not carry that one"));
     expect(service.chosen).toBe("bc3");
   });

@@ -21,7 +21,7 @@ export interface IArchiveStatisticsDialogProps extends BaseComponentProps {
 }
 
 /**
- * What the open subject holds, as a dialog of named sections.
+ * Dialog with the statistics of the open subject, one section at a time.
  */
 export function ArchiveStatisticsDialog({
   "data-testid": dataTestId = "archive-statistics-dialog",
@@ -39,15 +39,13 @@ export function ArchiveStatisticsDialog({
   const statistics: Nullable<ArchiveStatistics> = archivesService.statistics.value;
   const sections: ReadonlyArray<IArchiveStatisticsSection> = listArchiveStatisticsSections(statistics);
 
-  // Falls back rather than rendering nothing: a subject can change under an open dialog, and the section that was
-  // selected may be one the new one cannot answer.
+  // The subject can change under an open dialog, and the new one may lack the selected section.
   const selected: Optional<IArchiveStatisticsSection> =
     sections.find((it: IArchiveStatisticsSection) => it.id === selectedId) ?? sections[0];
 
   const view = useMemo(() => ({ measure, onMeasureChange: setMeasure }), [measure]);
 
-  // Asked for on opening rather than when the subject is: most sessions never open this, and the answer costs a walk
-  // of the whole listing. The service keeps it, so reopening is free.
+  // Read on the first opening, because it walks the whole listing. The service keeps the result.
   useEffect(() => {
     if (isOpen) {
       void archivesService.loadStatistics();

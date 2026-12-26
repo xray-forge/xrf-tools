@@ -15,7 +15,7 @@ function renderView(
 
 describe("ArchiveLevelPsStaticView", () => {
   it("lists what is planted rather than where each copy of it stands", () => {
-    // A level plants a handful of effects a hundred times over, so the roll call is the effects.
+    // A level plants a few effects many times each, so the view lists the effects.
     const { getByText } = renderView();
 
     expect(getByText("129")).toBeTruthy();

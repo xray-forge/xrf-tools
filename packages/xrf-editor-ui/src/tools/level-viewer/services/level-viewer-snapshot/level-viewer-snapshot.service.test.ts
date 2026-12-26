@@ -72,7 +72,7 @@ describe("LevelViewerSnapshotService", () => {
     ]);
   });
 
-  // The dialog showed values it could not apply; its notice says why, and the dialog closes.
+  // The import dialog closes, since its values cannot be applied.
   it("closes an import that failed and says why from the viewer", async () => {
     const { container }: ILevelViewContainerDescriptor = mockLevelViewContainer([
       ...mockToolScope(EToolId.LEVEL_VIEWER),

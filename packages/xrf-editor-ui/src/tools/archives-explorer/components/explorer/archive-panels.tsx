@@ -6,13 +6,17 @@ import { IShellPanel } from "@/core/shell/panels/shell-panel";
 import { ArchiveFileDetailsPanel } from "./file-details";
 import { ArchivesMenu } from "./tree";
 
-/** The archives explorer's panels, named where anything outside its components can address one. */
+/**
+ * Ids of the archives explorer's panels.
+ */
 export enum EArchivePanelId {
   DETAILS = "details",
   FILES = "archives",
 }
 
-/** What the archives explorer contributes to the panel stripe. */
+/**
+ * Panels the archives explorer adds to the shell.
+ */
 export const ARCHIVE_EXPLORER_PANELS: Array<IShellPanel> = [
   {
     id: EArchivePanelId.FILES,

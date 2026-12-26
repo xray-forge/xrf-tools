@@ -19,13 +19,13 @@ import {
 
 interface IGamedataCompileResultViewProps extends BaseComponentProps {
   result: GamedataCompileSummary;
-  /** The gamedata the run was told to write, to reveal. */
+  /** Gamedata directory the run wrote, for the reveal action. */
   outputPath: Nullable<string>;
 }
 
 /**
- * What a gamedata compile wrote, and every file it names for somebody to look at: refused, built without a part,
- * left stale, given by no file of the rawdata, or a game spawn replaced.
+ * Result of a gamedata compile, with the files that need attention: refused, incomplete, stale and orphaned files, and
+ * replaced game spawns.
  */
 export function GamedataCompileResultView({
   "data-testid": dataTestId = "gamedata-compile-result",

@@ -21,9 +21,9 @@ export const container: IContainerDefinition = {
     NativeViewportService,
     VisualRenderService,
     { token: NATIVE_VIEWPORT_BEHAVIORS, factory: (container: Container) => [container.get(VisualRenderService)] },
-    // The sequencer's own service answers what the shared inspection panels show.
+    // The shared inspection panels show the sequencer's visual.
     { token: VISUAL_INSPECTION, factory: (container: Container) => container.get(VisualsSequencerService) },
-    // And what the viewport draws: the same service, posed by the track rather than by a picked motion.
+    // The viewport draws the same visual, posed by the track.
     { token: VISUAL_RENDER_SOURCE, factory: (container: Container) => container.get(VisualsSequencerService) },
   ],
 };

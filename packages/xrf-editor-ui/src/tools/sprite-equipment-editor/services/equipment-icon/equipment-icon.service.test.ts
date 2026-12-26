@@ -45,7 +45,6 @@ interface IMockedServices {
   service: EquipmentIconService;
 }
 
-/** The services over a sheet of two rifles in one slot and a bread. */
 function mockServices(
   visual: string | null = "meshes\\item.ogf",
   open: EquipmentSpriteOpen = mockEquipmentSpriteOpen()
@@ -145,7 +144,7 @@ describe("EquipmentIconService", () => {
     service.setShown(true);
     await waitFor(() => expect(service.item).not.toBeNull());
 
-    // The shell seals a step as a control is let go; clicks follow one another here.
+    // The shell seals a step when a control is released, which these calls do not do.
     const { history } = document.document;
 
     service.change({ yaw: 33 });

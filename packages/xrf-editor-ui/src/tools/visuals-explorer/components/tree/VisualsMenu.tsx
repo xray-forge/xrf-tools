@@ -30,7 +30,9 @@ import { toPathSearchRow } from "@/core/shell/chrome/EditorSearchableNavList/pat
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
 
-/** Hoisted so the tree is handed the same icons every render rather than a fresh set. */
+/**
+ * Icons of the tree, constant so the tree receives the same ones on every render.
+ */
 const VISUAL_TREE_ICONS: IVirtualizedTreeIcons = {
   collapsed: <FolderIcon />,
   expanded: <FolderOpenIcon />,
@@ -38,7 +40,7 @@ const VISUAL_TREE_ICONS: IVirtualizedTreeIcons = {
 };
 
 /**
- * Every visual of the browsed roots, as a tree.
+ * Tree of every visual in the browsed roots.
  */
 export function VisualsMenu({
   "data-testid": dataTestId = "visuals-menu",
@@ -67,8 +69,7 @@ export function VisualsMenu({
 
   const onOpenPath = useCallback(
     (logicalPath: string) => {
-      // Selection is written from what was asked for, never derived from what the viewport ended up holding: a
-      // model that fails to load leaves its row selected, beside the failure's own retry.
+      // The requested row is selected, not the loaded one, so it stays selected when its model fails to load.
       reveal(toFileItemId(logicalPath));
 
       void visualsService.openAsset(logicalPath, browseService.rootPaths);
@@ -76,7 +77,7 @@ export function VisualsMenu({
     [browseService.rootPaths, reveal, visualsService]
   );
 
-  // Marks a visual that was read out of an archive, which is all a row says beyond its name.
+  // The caption marks a visual read from an archive.
   const onRenderVisualLabel = useCallback(
     (item: ITreeNode<XrayAsset>) => (
       <TreeRowLabel

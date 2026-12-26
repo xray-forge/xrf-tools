@@ -18,21 +18,19 @@ import { LevelPlacementProperties } from "./LevelPlacementProperties";
 
 interface ILevelObjectDetailsProps extends BaseComponentProps {
   object: LevelObject;
-  /** The visual it is drawn as, by name; empty for one drawn as nothing. */
+  /** Name of the visual it is drawn with, or empty for none. */
   visual: string;
-  /** What the backend says of a spawned one beyond what the listing holds, read when it was shown. */
+  /** Details of a spawned object that the listing leaves out, read on selection. */
   details: AsyncState<LevelSpawnObjectDetails>;
-  /** How many other objects are selected with it. */
+  /** Number of other selected objects. */
   others: number;
-  /** Where a patrol point leads, as its path's links name the points they reach; empty for anything else. */
+  /** Names of the points a patrol point links to; empty for other objects. */
   leads: ReadonlyArray<string>;
   onGoTo: () => void;
 }
 
 /**
- * What one level object is: its kind and place, what the spawn records of it, what a volume covers, a patrol path's
- * points and links and a point's flags and ways on, what a placement's file or a light's bundle records, and what a
- * spawned one carries.
+ * Inspector section of one level object: its kind, position and the properties of that kind.
  */
 export function LevelObjectDetails({
   "data-testid": dataTestId = "level-object-details",

@@ -13,22 +13,18 @@ import { describeResolvedFieldOrigin, IResolvedLayout, toResolvedLayout } from "
 
 const ENTRY: string = "configs\\system.ltx";
 
-/** An index entry carrying only what a case is about. */
 function entryOf(name: string, fieldCount: number, parents: Array<string> = []): LtxResolvedIndexEntry {
   return { fieldCount, name, origin: "configs\\weapons.ltx", parents };
 }
 
-/** A field written in the section that holds it, which is the case most of a config is. */
 function fieldOf(key: string, value: string, origin?: LtxResolvedFieldOrigin): LtxResolvedField {
   return { key, origin: origin ?? { file: "configs\\weapons.ltx", kind: ELtxResolvedFieldOrigin.DECLARED }, value };
 }
 
-/** A fetched body for one section. */
 function bodyOf(name: string, fields: Array<LtxResolvedField>, parents: Array<string> = []): LtxResolvedSection {
   return { entry: ENTRY, fields, name, origin: "configs\\weapons.ltx", parents };
 }
 
-/** A layout over the given sections, read through a source holding whatever bodies a case supplies. */
 function readingOf(
   sections: Array<LtxResolvedIndexEntry>,
   bodies?: ReadonlyMap<string, LtxResolvedSection>
@@ -38,12 +34,10 @@ function readingOf(
   return { layout, source: layout.toSource(bodies) };
 }
 
-/** Every span of one line, in order, as `token:text` pairs a failure can be read from. */
 function spansOf(source: ICodeLineSource, line: number): Array<string> {
   return source.getLine(line - 1).spans.map((span: ISyntaxSpan) => `${span.token}:${span.text}`);
 }
 
-/** The text of one line, which is what a reader sees whatever it is coloured. */
 function textOf(source: ICodeLineSource, line: number): string {
   return source
     .getLine(line - 1)
@@ -53,8 +47,7 @@ function textOf(source: ICodeLineSource, line: number): string {
 
 describe("toResolvedLayout", () => {
   it("should take its height from the index alone, before a single body has arrived", () => {
-    // The whole reason the index carries a field count: the document is as tall as it will ever be on the first
-    // answer, so scrolling it does not move under the person scrolling.
+    // The index carries field counts, so the document has its full height before any body is read.
     const { layout, source } = readingOf([entryOf("wpn_ak74", 3), entryOf("wpn_lr300", 1)]);
 
     expect(layout.lineCount).toBe(3 + 2 + 1 + 2);
@@ -64,8 +57,7 @@ describe("toResolvedLayout", () => {
   });
 
   it("should build a line only when one is asked for", () => {
-    // What the whole shape is for: the extended tree's `system.ltx` resolves to 551,000 lines and a page of bodies
-    // lands on every scroll, so a layout that read them - or built them - would cost the document per page.
+    // A real `system.ltx` resolves to 551,000 lines, so a landed page must not build them all.
     const bodies: Map<string, LtxResolvedSection> = new Map([["s500", bodyOf("s500", [fieldOf("cost", "1")])]]);
     const reads = jest.spyOn(bodies, "get");
     const { layout, source } = readingOf(
@@ -148,7 +140,7 @@ describe("toResolvedLayout", () => {
     expect(layout.getSectionsInRange(1, 3)).toEqual(["a"]);
     expect(layout.getSectionsInRange(3, 6)).toEqual(["a", "b"]);
     expect(layout.getSectionsInRange(1, 12)).toEqual(["a", "b", "c"]);
-    // A window resting on the gap after `b`, which is a line `b` owns.
+    // Line 8 is the blank line after `b`, which belongs to `b`.
     expect(layout.getSectionsInRange(8, 8)).toEqual(["b"]);
     expect(layout.getSectionsInRange(13, 20)).toEqual([]);
     expect(layout.getSectionsInRange(6, 2)).toEqual([]);
@@ -163,7 +155,7 @@ describe("toResolvedLayout", () => {
   });
 
   it("should keep the order the dialect answered in, whatever that order is", () => {
-    // Authored order under standard LTX, name order under DLTX. Both are the engine's own output.
+    // Sections come in authored order under standard LTX and in name order under DLTX.
     const { layout, source } = readingOf([entryOf("zzz", 0), entryOf("aaa", 0)]);
 
     expect([textOf(source, 1), textOf(source, 3)]).toEqual(["[zzz]", "[aaa]"]);
@@ -171,11 +163,11 @@ describe("toResolvedLayout", () => {
   });
 
   it("should name the root section for what it is rather than calling it a section", () => {
-    // The unnamed section holds what was written before the first header, and `[]` is a header nobody wrote.
+    // The unnamed section holds the fields before the first header.
     const { source } = readingOf([entryOf("", 1)], new Map([["", bodyOf("", [fieldOf("mp_maps", "mp_pool")])]]));
 
     expect(spansOf(source, 1)).toEqual([`${ESyntaxToken.COMMENT}:; fields written before any section header`]);
-    // Its per-field file is the first config merged rather than the one the field is written in, so it is not claimed.
+    // The recorded file is the first config merged, not the one that writes the field, so it is not shown.
     expect(textOf(source, 2)).toBe("mp_maps = mp_pool  ; written here");
   });
 
@@ -187,7 +179,7 @@ describe("toResolvedLayout", () => {
   });
 
   it("should stop at the field count the index gave when a body disagrees with it", () => {
-    // The two come from one resolution and cannot really disagree; if they ever did, the layout is what must not move.
+    // Both come from one resolution and should agree; if they do not, the layout must stay.
     const { layout, source } = readingOf(
       [entryOf("a", 1)],
       new Map([["a", bodyOf("a", [fieldOf("cost", "1"), fieldOf("weight", "2")])]])
@@ -198,7 +190,7 @@ describe("toResolvedLayout", () => {
   });
 
   it("should answer nothing for a line the document does not hold", () => {
-    // A listing asks for the window it last rendered, which can outlive the document that was that tall.
+    // A listing can request lines of a taller document it showed before.
     const { source } = readingOf([entryOf("a", 1)]);
 
     expect(source.getLine(99).spans).toEqual([]);
@@ -248,7 +240,7 @@ describe("describeResolvedFieldOrigin", () => {
   });
 
   it("should say an unrecorded origin rather than guessing one", () => {
-    // A resolution produced without asking for provenance. Inventing "written here" for it is the one wrong answer.
+    // The resolution was made without origins, so none is claimed.
     expect(describeResolvedFieldOrigin({ kind: ELtxResolvedFieldOrigin.UNRECORDED })).toBe("origin not recorded");
   });
 

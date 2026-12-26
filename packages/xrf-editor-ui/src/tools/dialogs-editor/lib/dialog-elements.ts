@@ -1,16 +1,18 @@
 import { DialogElementDescriptor } from "@xrf/ipc/types/xrf-dialog";
 
-/** One group of elements, titled by what the elements in it do. */
+/**
+ * Group of a node's elements that do the same kind of thing.
+ */
 export interface IDialogElementGroup {
   id: string;
   title: string;
-  /** What the group means, for a reader who does not already know the engine vocabulary. */
+  /** Meaning of the group, for a reader who does not know the engine's terms. */
   caption: string;
   elements: Array<DialogElementDescriptor>;
 }
 
 /**
- * The groups, in the order a reader asks the questions.
+ * Groups in the order they are shown, with the element kinds of each.
  */
 const GROUPS: ReadonlyArray<{
   id: string;
@@ -45,10 +47,10 @@ const GROUPS: ReadonlyArray<{
 ];
 
 /**
- * Group a node's elements by what they do.
+ * Groups a node's elements by what they do.
  *
- * @param elements - The node's elements, in document order.
- * @returns Non-empty groups, in reading order, each preserving document order within it.
+ * @param elements - Elements of the node, in document order.
+ * @returns Groups that are not empty, in display order, each in document order.
  */
 export function groupDialogElements(elements: ReadonlyArray<DialogElementDescriptor>): Array<IDialogElementGroup> {
   return GROUPS.map(({ id, title, caption, kinds }) => ({

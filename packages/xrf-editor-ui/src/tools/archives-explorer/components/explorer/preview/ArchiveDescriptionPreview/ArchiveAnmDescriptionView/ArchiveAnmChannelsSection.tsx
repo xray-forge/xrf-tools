@@ -10,7 +10,7 @@ interface IArchiveAnmChannelsSectionProps extends BaseComponentProps {
 }
 
 /**
- * The six channels an object motion drives, in the order the format stores them.
+ * Section with the six channels of an object motion, in file order.
  */
 export function ArchiveAnmChannelsSection({
   "data-testid": dataTestId = "archive-anm-channels-section",

@@ -94,8 +94,7 @@ describe("ArchivePreviewService audio preview", () => {
 
     const content = service.content.value?.kind === "audio" ? service.content.value : null;
 
-    // The player opens the sound in the backend by the session and name the description was read by, so the numbers
-    // beside it always describe what plays; the page never holds the sound itself.
+    // The player opens the sound by the session and name of the description, so both describe the same sound.
     expect(content?.descriptor.parameters).toEqual(DESCRIPTOR.parameters);
     expect(content?.sessionId).toBe(SESSION);
     expect(content?.name).toBe(SOUND.name);

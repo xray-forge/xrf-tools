@@ -23,31 +23,32 @@ import { Maybe, Nullable } from "@xrf/types";
 import { SessionRootResource } from "@/core/session/lib/session-root-resource";
 
 /**
- * Opens a Level Editor scene read-only: its `.level` and part files, with each part the editor shows kept as a
- * resource read and re-read on its own.
+ * Opens a Level Editor scene read-only and reads each part the editor shows as a separate resource.
  */
 @Injectable()
 export class LevelEditorSceneService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The open scene's object tools' objects as outlined, for the Outliner; the Inspector reads one whole. */
+  /** Outline of the scene's objects; `LevelEditorSelectionService` reads the selected one whole. */
   public readonly objects: SessionPartResource<SceneObjectsOutline>;
 
-  /** The counts of the open scene's AI map, detail objects and wall marks. */
+  /** Counts of the scene's AI map, detail objects and wall marks. */
   public readonly binaryTools: SessionPartResource<SceneBinaryToolsDescription>;
 
   /**
-   * The drawn objects' extent, which the camera frames, and the scene objects not drawn for a missing or unreadable
-   * library object. Compile and texture failures come from `LevelResidencyService.resident` instead.
+   * Bounds of the drawn objects, and the scene objects whose library object is missing or unreadable.
+   *
+   * Model and texture failures come from `LevelResidencyService.resident`.
    */
   public readonly drawing: SessionPartResource<SceneDrawDescription>;
 
-  /** The helpers' extent, framed where the scene draws no object, and each helped tool's count. */
+  /** Bounds of the helpers and the helper count of each tool. */
   public readonly helpers: SessionPartResource<SceneHelpersDescription>;
 
   /**
-   * The open scene, re-read when its session derives it anew. A scene that fails to open or close is let go anyway, so
-   * the editor shows the failure rather than the scene it was asked to leave.
+   * Open scene, read again when its session derives it anew.
+   *
+   * A failed open or close still clears the previous scene, so the editor shows the failure.
    */
   public readonly scene: SessionRootResource<SelectedSceneDescription> = new SessionRootResource(this.log, {
     subject: "scene",
@@ -58,14 +59,14 @@ export class LevelEditorSceneService {
     adopted: (selected: SessionSnapshot<SelectedSceneDescription>) => this.attachParts(selected.sessionId),
   });
 
-  /** The last open asked for, which a retry asks for again. */
+  /** Last open request, for a retry. */
   private request: Nullable<SceneOpenRequest> = null;
 
-  /** The scene being opened, which heads the workspace while it waits. */
+  /** Scene being opened, or null. */
   @RefObservable()
   public opening: Nullable<SceneSource> = null;
 
-  /** Opens begun, so a superseded open leaves the later one's name. */
+  /** Number of the latest open, so an earlier one does not clear its name. */
   private openings: number = 0;
 
   public constructor(eventBus: EventBus = inject(EventBus)) {
@@ -79,14 +80,16 @@ export class LevelEditorSceneService {
     this.helpers = new SessionPartResource(eventBus, [SCENE_HELPERS_PART], levelsCommands.describeSceneHelpers);
   }
 
-  /** Whether the open scene's sources changed; it shows as opened until read again. */
+  /**
+   * Whether the scene's sources changed since it was read; it stays as opened until read again.
+   */
   @Computed()
   public get isStale(): boolean {
     return this.scene.isStale;
   }
 
   /**
-   * Takes back whatever scene the backend still has open.
+   * Restores the scene the backend still has open.
    */
   @OnProvision()
   public async onProvision(): Promise<void> {
@@ -94,7 +97,7 @@ export class LevelEditorSceneService {
   }
 
   /**
-   * Restores the scene the backend holds, then its parts, unless a user action has taken the scene's flow.
+   * Restores the backend's scene and its parts, unless a user action has replaced the restore.
    */
   @BoundAction()
   public restore(): Promise<void> {
@@ -102,8 +105,9 @@ export class LevelEditorSceneService {
   }
 
   /**
-   * Opens a scene, then reads its parts. A failed open closes the previous scene, so the editor shows the failure
-   * rather than the scene it was asked to replace.
+   * Opens a scene, then reads its parts.
+   *
+   * A failed open closes the previous scene, so the editor shows the failure.
    */
   @BoundAction()
   public async open(request: SceneOpenRequest): Promise<void> {
@@ -117,18 +121,18 @@ export class LevelEditorSceneService {
         this.scene.open(request.source.path, levelsCommands.openScene, request)
       );
 
-      // Only a failure detaches; a superseded open leaves the parts to the later one.
+      // A superseded open returns undefined and leaves the parts to the later one.
       if (isOpened === false) {
         this.detachParts();
       }
     } finally {
-      // Unless a later open took over and names its own scene.
+      // A later open keeps its own name.
       this.forgetOpening(opening);
     }
   }
 
   /**
-   * Retries the last open, or the restore where nothing was opened since.
+   * Retries the last open, or the restore when nothing was opened.
    */
   public async retry(): Promise<void> {
     if (this.request) {
@@ -139,14 +143,15 @@ export class LevelEditorSceneService {
   }
 
   /**
-   * Closes the open scene without clearing a newer one. The view clears even where the backend failed to let go; the
-   * scene then stays owned for the next close.
+   * Closes the open scene, unless a newer one replaces it.
+   *
+   * The view is cleared even when the backend fails to close the scene, which then stays owned for the next close.
    */
   @BoundAction()
   public async close(): Promise<void> {
     const isClosed: Maybe<boolean> = await flowResult(this.scene.close());
 
-    // Undefined means superseded: the later open's answer decides what the parts read.
+    // Undefined means superseded, so the later open decides the parts.
     if (isClosed !== undefined) {
       this.detachParts();
     }
@@ -160,8 +165,9 @@ export class LevelEditorSceneService {
   }
 
   /**
-   * Reads an adopted session's parts in parallel, each settling and failing on its own. The previous scene's parts are
-   * let go first, so no two scenes' parts show together.
+   * Reads the parts of an adopted session in parallel, each with its own result and error.
+   *
+   * The previous scene's parts are cleared first, so parts of two scenes never show together.
    */
   private *attachParts(sessionId: SessionId): TFlow {
     yield* call(

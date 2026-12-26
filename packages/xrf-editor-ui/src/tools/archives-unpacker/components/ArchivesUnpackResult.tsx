@@ -10,7 +10,7 @@ import { RevealPathButton } from "@/core/ui/reveal/RevealPathButton";
 
 interface IArchivesUnpackResultProps extends BaseComponentProps {
   result: ArchiveUnpackResult;
-  /** Where the run was told to write. The result's rendered `destination` is display text, not an address. */
+  /** Output directory of the run. The `destination` of the result is display text, not a path to open. */
   outputPath: Nullable<string>;
 }
 

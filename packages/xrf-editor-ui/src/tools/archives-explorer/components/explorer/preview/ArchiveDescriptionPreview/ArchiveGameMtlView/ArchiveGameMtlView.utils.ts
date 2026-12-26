@@ -3,10 +3,10 @@ import { ArchiveGameMtlMaterial } from "@xrf/ipc/types/xrf-editor-archives";
 import { Nullable } from "@xrf/types";
 
 /**
- * What a material does to what meets it.
+ * Describes the values of a material that physics uses.
  *
  * @param material - Material to describe.
- * @returns Its friction and bounce, which is what physics takes from it.
+ * @returns Friction and bounce.
  */
 export function describePhysics(material: ArchiveGameMtlMaterial): string {
   const friction: string = formatNumber(material.friction, 2);
@@ -16,10 +16,10 @@ export function describePhysics(material: ArchiveGameMtlMaterial): string {
 }
 
 /**
- * What a material does to a bullet and to sound.
+ * Describes how a material passes bullets and sound.
  *
  * @param material - Material to describe.
- * @returns The two factors that decide whether it is shot through and heard through.
+ * @returns Shoot factor and sound occlusion factor.
  */
 export function describeFactors(material: ArchiveGameMtlMaterial): string {
   const shoot: string = formatNumber(material.shootFactor, 2);
@@ -29,10 +29,10 @@ export function describeFactors(material: ArchiveGameMtlMaterial): string {
 }
 
 /**
- * What qualifies a material beyond its numbers.
+ * Describes the rest of a material: its text, its flags and the health it costs to stand in.
  *
  * @param material - Material to describe.
- * @returns Its own description, the flags it sets, and whether it hurts to stand in, or null when it says nothing.
+ * @returns Phrases in reading order, or null when the material declares none of them.
  */
 export function describeMaterial(material: ArchiveGameMtlMaterial): Nullable<string> {
   const parts: Array<string> = [];

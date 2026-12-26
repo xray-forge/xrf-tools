@@ -40,7 +40,7 @@ export function ExportsExplorerWorkspace(): ReactElement {
     void exportsService.refresh();
   }, [exportsService]);
 
-  // Closing does not navigate: the tool shows its own picker again once nothing is open.
+  // Closing does not navigate: the tool shows its open form again.
   const onClose = useCallback((): void => {
     void exportsService.close();
   }, [exportsService]);

@@ -12,7 +12,7 @@ interface IArchiveLevelGameViewProps extends BaseComponentProps {
 }
 
 /**
- * A level's game data: where a session puts people, and the paths they are given to walk.
+ * Description of a level's game data: the respawn points and the patrol paths.
  */
 export function ArchiveLevelGameView({
   "data-testid": dataTestId = "archive-level-game-view",

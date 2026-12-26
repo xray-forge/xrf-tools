@@ -15,10 +15,9 @@ import { LevelEditorHelpersService } from "@/tools/level-editor/services/level-e
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 
 /**
- * The editor's Show popover: the helpers' master switch over a switch per helped tool, and switches for surfaces the
- * game never draws and those in the SDK's marker textures, each off by default.
+ * Toolbar popover that shows helpers, by tool, and surfaces the game never draws or that use the SDK's marker textures.
  *
- * The master switch also covers the spawn points' models.
+ * The main switch also covers the spawn points' models. Both surface switches are off by default.
  */
 export function LevelEditorShowAction({
   "data-testid": dataTestId = "level-editor-show-action",

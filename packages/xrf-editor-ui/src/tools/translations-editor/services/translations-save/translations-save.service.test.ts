@@ -23,7 +23,6 @@ const CELL: ITranslationCell = {
 };
 const OTHER_CELL: ITranslationCell = { ...CELL, file: OTHER_FILE };
 
-/** A project of two files whose one entry reads `value`. */
 function createProject(value: string, isEditable: boolean = true): TranslationProjectDescriptor {
   return {
     ...mockTranslationProject({
@@ -34,7 +33,6 @@ function createProject(value: string, isEditable: boolean = true): TranslationPr
   };
 }
 
-/** A save that writes what it is given and answers the project as it reads after. */
 function saveAnswering(project: TranslationProjectDescriptor): IpcCommandAnswer<ETranslationsCommand.SAVE> {
   return (args?: Record<string, unknown>) => ({
     kind: ETranslationSaveOutcome.SAVED,

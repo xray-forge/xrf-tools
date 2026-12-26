@@ -15,7 +15,7 @@ function renderView(
 
 describe("ArchiveShaderCompilerView", () => {
   it("says outright that this is the build half rather than the drawing half", () => {
-    // The renderer's blender of the same name lives in shaders.xr; confusing the two is the obvious mistake here.
+    // The renderer's blender of the same name is in `shaders.xr`, and the two are easily confused.
     const { getByText } = renderView();
 
     expect(getByText("Compiler shaders (2)")).toBeTruthy();

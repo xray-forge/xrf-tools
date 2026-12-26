@@ -15,8 +15,9 @@ interface ITextureFormatRowProps extends BaseComponentProps {
 }
 
 /**
- * One candidate format: what it would cost, what it would lose, and which renderers load it. One the document did not
- * keep, past the bytes it holds, is shown and cannot be chosen.
+ * Row of a candidate format, with its sizes, quality, encoding time and renderer support.
+ *
+ * It is disabled when the backend did not keep the encode, which is then too large.
  */
 export function TextureFormatRow({
   "data-testid": dataTestId = "texture-format-row",

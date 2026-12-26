@@ -12,7 +12,7 @@ interface IPatrolLinkRow {
   patrol: string;
   index: number;
   linksCount: number;
-  /** `to(weight)` pairs, which is how a link list reads without expanding the panel. */
+  /** Links as `to(weight)` pairs. */
   links: string;
 }
 

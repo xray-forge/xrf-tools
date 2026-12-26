@@ -14,14 +14,14 @@ import { TranslationsVerifyResult } from "./components/TranslationsVerifyResult"
 
 interface ITranslationsVerifyRequest {
   sources: string;
-  /** One language, or every language. */
+  /** Language to check, or `all`. */
   language: ETranslationLanguage;
 }
 
 export function TranslationsVerifierTool(): ReactElement {
   const verifierService: TranslationsVerifierService = useInjection(TranslationsVerifierService);
 
-  // The run rather than this view's own flag: a check survives the window being reloaded.
+  // Read from the job, which survives a window reload.
   const isRunning: boolean = verifierService.operation.isRunning;
   const [language, setLanguage] = useRememberedValue({
     tool: EToolId.TRANSLATIONS_VERIFIER,

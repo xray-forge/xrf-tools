@@ -13,13 +13,13 @@ import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { describeGamedataDecompileOutcome } from "@/tools/gamedata-decompiler/lib/describe-gamedata-decompile-outcome";
 
 /**
- * The gamedata decompile run and what it wrote.
+ * Service that decompiles a gamedata as a job and keeps its result.
  */
 @Injectable()
 export class GamedataDecompilerService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** A cancel stops the run before it writes, leaving the rawdata as it was. */
+  /** Decompile job. Cancelling stops it before it writes, so the rawdata stays as it was. */
   public readonly operation: JobOperation<GamedataDecompileSummary> = new JobOperation(this.log, {
     kinds: [GAMEDATA_JOB_DECOMPILE],
   });
@@ -27,7 +27,7 @@ export class GamedataDecompilerService {
   /**
    * Decompiles a whole gamedata into a rawdata tree.
    *
-   * @param request - The gamedata to read and the rawdata to write.
+   * @param request - Gamedata to read and rawdata to write.
    */
   @LeadingFlow("operation")
   public *decompile(request: GamedataDecompileRequest): TFlow {

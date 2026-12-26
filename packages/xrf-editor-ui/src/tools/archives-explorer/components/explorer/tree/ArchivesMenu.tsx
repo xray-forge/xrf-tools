@@ -27,7 +27,7 @@ import { ArchivesService } from "@/tools/archives-explorer/services/archives";
 import { ARCHIVE_TREE_ICONS, toSearchText } from "./ArchivesMenu.utils";
 
 /**
- * Browses archive files and selects extraction directories through a searchable tree.
+ * Searchable tree of the open subject's files. A directory can be selected for extraction.
  */
 export function ArchivesMenu({
   "data-testid": dataTestId = "archives-menu",
@@ -48,8 +48,8 @@ export function ArchivesMenu({
 
   const onOpenEntry = useCallback(
     (entry: IArchiveEntry) => {
-      // Opened from the filter rather than from the tree, so the tree is told where the user landed. Written on
-      // the request, not derived from what came back, so a failed read leaves the row selected to retry.
+      // The filter opens entries too, so the tree is moved to the row. This happens before the read, so a failed read
+      // leaves the row selected for a retry.
       reveal(toFileItemId(entry.name));
 
       void previewService.selectFile(entry);
@@ -57,9 +57,8 @@ export function ArchivesMenu({
     [previewService, reveal]
   );
 
-  // Only a world knows where a file is read from: inside a volume set no entry carries a container, every entry is
-  // archived anyway, and a caption on every row would say nothing. A loose file is then the row without the caption,
-  // which in a world is the copy a mod installed.
+  // Only entries of a world carry a container. There a row without the caption is a loose file, such as one a mod
+  // installed.
   const onRenderArchiveLabel = useCallback((item: ITreeNode<IArchiveEntry>) => {
     const container: Optional<XrayAssetContainer> = item.payload?.container;
 
@@ -84,8 +83,7 @@ export function ArchivesMenu({
 
       const directoryPath: Nullable<string> = getDirectoryItemPath(item.id);
 
-      // The synthetic root node stands for the whole tree, which the backend spells as an empty prefix rather than a
-      // literal path - which is what `getDirectoryItemPath` answers for it.
+      // The root node gives an empty path, which the backend reads as the whole tree.
       if (directoryPath !== null) {
         previewService.selectDirectory(directoryPath);
       }

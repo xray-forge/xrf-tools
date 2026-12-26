@@ -12,7 +12,7 @@ import { DialogViewService, IDialogSelection } from "@/tools/dialogs-editor/serv
 import { DialogGraph } from "./DialogGraph";
 
 /**
- * The centre of the editor: the graph, and nothing competing with it for room.
+ * Centre of the editor: the graph of the selected dialog under its header.
  */
 export function DialogGraphView(): ReactElement {
   const viewService: DialogViewService = useInjection(DialogViewService);

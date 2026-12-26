@@ -4,35 +4,43 @@ import { Nullable } from "@xrf/types";
 
 import { getAssetContainerSource } from "@/core/assets/lib/container";
 
-/** Height every row of the listing draws at, so the virtualizer never has to measure one. */
+/**
+ * Height of every row in CSS pixels, fixed so that the virtualizer never measures one.
+ */
 export const ARCHIVE_OVERRIDE_ROW_HEIGHT = 28;
 
-/** Every kind of row the listing draws, named where a switch or a comparison has to pick one. */
+/**
+ * Kind of a row in the overrides list.
+ */
 export enum EArchiveOverrideRow {
-  /** The contested engine path, and what the contest costs. */
+  /** Overridden engine path, with the number of its copies and their hidden size. */
   PATH = "path",
-  /** One copy of that path, at its place in the search order. */
+  /** Copy of the path above it. */
   COPY = "copy",
 }
 
-/** One contested engine path, standing over the copies that claim it. */
+/**
+ * Row of an overridden engine path, above its copies.
+ */
 export interface IArchiveOverridePathRow {
   kind: EArchiveOverrideRow.PATH;
   id: string;
   entry: ArchiveWorldEntry;
-  /** Copies claiming this path, the winner included, which is one more than it hides. */
+  /** Number of copies, including the one the engine loads. */
   copies: number;
-  /** Unpacked bytes held by the copies no lookup reaches. */
+  /** Unpacked size of the copies no lookup reaches, in bytes. */
   hiddenSize: number;
 }
 
-/** One copy of a contested path, ranked where the search order puts it. */
+/**
+ * Row of one copy of an overridden path.
+ */
 export interface IArchiveOverrideCopyRow {
   kind: EArchiveOverrideRow.COPY;
   id: string;
   container: XrayAssetContainer;
   sizeReal: number;
-  /** One-based place in the search order, so the row reads as a rank rather than a position in a list. */
+  /** Rank in the search order, counted from one. */
   rank: number;
   /** Whether this is the copy the engine loads. */
   isWinner: boolean;
@@ -41,9 +49,9 @@ export interface IArchiveOverrideCopyRow {
 export type TArchiveOverrideRow = IArchiveOverridePathRow | IArchiveOverrideCopyRow;
 
 /**
- * Flattens contested paths into the one fixed-height row list the virtualizer scrolls.
+ * Flattens overridden paths into the rows of the virtualized list.
  *
- * @param entries - Contested paths, winner first, as the backend folded them.
+ * @param entries - Overridden paths, each with the copy the engine loads first.
  * @returns Rows in display order.
  */
 export function flattenOverrides(entries: ReadonlyArray<ArchiveWorldEntry>): Array<TArchiveOverrideRow> {
@@ -83,12 +91,12 @@ export function flattenOverrides(entries: ReadonlyArray<ArchiveWorldEntry>): Arr
 }
 
 /**
- * Narrows contested paths to those a person is looking for.
+ * Filters overridden paths by name and source.
  *
- * @param entries - Contested paths to narrow.
- * @param filter - Text to find in the engine path, already lower-cased; empty matches everything.
+ * @param entries - Overridden paths to filter.
+ * @param filter - Lower-case text to find in the engine path; empty matches everything.
  * @param source - Source that must hold one of the copies, or null for any.
- * @returns The entries that match both.
+ * @returns Entries that match both.
  */
 export function filterOverrides(
   entries: ReadonlyArray<ArchiveWorldEntry>,

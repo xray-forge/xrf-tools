@@ -10,7 +10,7 @@ import { LevelViewerRecordingReadout } from "@/tools/level-viewer/lib/recording/
 import { LevelViewerRecordingService } from "@/tools/level-viewer/services/level-viewer-recording";
 
 /**
- * The recording just written, with its readout and the file actions a screenshot's toast offers.
+ * Toast for a finished recording, with its details and file actions.
  */
 export function LevelViewerRecordingToast({
   "data-testid": dataTestId = "level-viewer-recording-toast",

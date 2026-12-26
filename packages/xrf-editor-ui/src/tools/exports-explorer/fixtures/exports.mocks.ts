@@ -3,10 +3,10 @@ import { ExternDescriptor, ExternsProject } from "@xrf/ipc/types/xrf-externs";
 import { TCallableExportDescriptor } from "@/tools/exports-explorer/lib/export-descriptors";
 
 /**
- * Creates a callable export fixture.
+ * Creates a callable export.
  *
- * @param overrides - Field values to override.
- * @returns A callable export fixture.
+ * @param overrides - Fields to replace.
+ * @returns The export.
  */
 export function mockExportDescriptor(overrides: Partial<TCallableExportDescriptor> = {}): TCallableExportDescriptor {
   return {
@@ -21,10 +21,10 @@ export function mockExportDescriptor(overrides: Partial<TCallableExportDescripto
 }
 
 /**
- * Creates export declaration fixtures.
+ * Creates a list of export declarations.
  *
- * @param overrides - Additional declarations to append.
- * @returns Export declaration fixtures followed by the additional declarations.
+ * @param overrides - Declarations to append.
+ * @returns The default declarations, then the appended ones.
  */
 export function mockExportsDeclarations(overrides: Array<ExternDescriptor> = []): Array<ExternDescriptor> {
   return [
@@ -40,10 +40,10 @@ export function mockExportsDeclarations(overrides: Array<ExternDescriptor> = [])
 }
 
 /**
- * Creates an exports project fixture.
+ * Creates an exports project.
  *
- * @param overrides - Field values to override.
- * @returns An exports project fixture.
+ * @param overrides - Fields to replace.
+ * @returns The project.
  */
 export function mockExportsProject(overrides: Partial<ExternsProject> = {}): ExternsProject {
   return {

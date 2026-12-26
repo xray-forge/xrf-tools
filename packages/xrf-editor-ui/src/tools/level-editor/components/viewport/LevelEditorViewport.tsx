@@ -16,21 +16,21 @@ import { LevelEditorHelpersService } from "@/tools/level-editor/services/level-e
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 
 interface ILevelEditorViewportProps extends BaseComponentProps {
-  /** Whether a scene is open, which chooses its cover over why the last open failed; the surface draws regardless. */
+  /** Whether a scene is open; otherwise the viewport shows the last open's error or an empty state. */
   isOpen?: boolean;
   isLoading?: boolean;
-  /** Why the last open failed, shown with `onRetry` while no scene is open. */
+  /** Reason the last open failed, shown with `onRetry` while no scene is open. */
   error?: string;
-  /** Draws the native viewport, for a surface with no GPU to give one - a test. */
+  /** Replaces the native viewport where there is no GPU, as in tests. */
   renderViewport?: (props: BaseComponentProps) => ReactNode;
   onRetry?: () => void;
 }
 
 /**
- * The native surface the open scene is drawn on.
+ * Native viewport of the open scene.
  *
- * Covered while the scene opens and until everything it draws is resident, saying why where the renderer cannot draw
- * it; once read, while it draws nothing, saying why; and with the open's error while no scene is open.
+ * A cover hides it until everything in the scene is resident, or shows the renderer's failure. A scene that draws
+ * nothing shows the reason, and without a scene the viewport shows the open's error or an empty state.
  */
 export function LevelEditorViewport({
   "data-testid": dataTestId = "level-editor-viewport",

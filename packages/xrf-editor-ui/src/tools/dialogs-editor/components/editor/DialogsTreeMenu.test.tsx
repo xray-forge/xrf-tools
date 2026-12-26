@@ -33,7 +33,7 @@ const PROJECT: DialogProjectDescriptor = {
 };
 
 async function renderMenu(): Promise<{ render: RenderResult; container: Container }> {
-  // A dialog read answers the null every unlisted command does: these tests count reads, never render one.
+  // Dialog reads answer null, as every unlisted command does; these tests only count them.
   mockIpcCommands({ [EDialogsCommand.RESTORE_PROJECT]: mockSessionResponse(PROJECT) });
 
   const { container, service } = mockInjectedService(DialogsService, [DialogViewService]);

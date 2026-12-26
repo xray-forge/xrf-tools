@@ -10,14 +10,14 @@ import { THandOverPaths, useHandOverPaths } from "@/core/ui/form/use-hand-over-p
 import { getSpawnHandOverPaths, ISpawnHandOverPaths } from "@/tools/level-compiler/lib/spawn-hand-over-paths";
 
 interface ILevelBuildSpawnActionProps extends BaseComponentProps {
-  /** The level directory the build wrote; none disables the step. */
+  /** Level directory of the build, or null to disable the action. */
   level: Nullable<string>;
-  /** The game data the compile read, whose level list names the level. */
+  /** Game data of the compile, whose level list names the level. */
   gamedata: Nullable<string>;
 }
 
 /**
- * Opens the spawn compiler over a built level, with the paths {@link getSpawnHandOverPaths} lays out.
+ * Action that opens the spawn compiler for a built level, with the paths of {@link getSpawnHandOverPaths}.
  */
 export function LevelBuildSpawnAction({
   "data-testid": dataTestId = "level-build-spawn-action",

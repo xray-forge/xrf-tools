@@ -11,15 +11,18 @@ import { Maybe, Nullable } from "@xrf/types";
 import { AssetService } from "@/core/assets/services";
 import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
 
-/** One texture icons are drawn from. */
+/**
+ * Picture of a texture that icons are drawn from.
+ */
 interface IVisualItemPicture {
-  /** The texture, or none while it is read and where it cannot be. */
+  /** Decoded texture, or null while it is read or when it cannot be. */
   image: Nullable<HTMLImageElement>;
 }
 
 /**
- * The textures items' icons are drawn from in the browsed roots, an inventory sheet as much as an icon of its own: each
- * read once, when first asked for.
+ * Reads the textures that item icons are drawn from in the browsed roots, both inventory sheets and single icons.
+ *
+ * Each texture is read once, on its first request.
  */
 @Injectable()
 export class VisualItemPicturesService {
@@ -34,15 +37,17 @@ export class VisualItemPicturesService {
   ) {}
 
   /**
+   * Returns the picture of a texture.
+   *
    * @param texture - Texture an icon is drawn from.
-   * @returns The picture, or none until it is asked for and read.
+   * @returns The picture, or null when it is not read yet or cannot be.
    */
   public find(texture: XrayLogicalPath): Nullable<HTMLImageElement> {
     return this.pictures.get(texture)?.image ?? null;
   }
 
   /**
-   * Reads a texture's picture, unless it was asked for already.
+   * Reads the picture of a texture, unless it was requested before.
    *
    * @param texture - Texture to read.
    */
@@ -63,7 +68,7 @@ export class VisualItemPicturesService {
         assetsBulkRoutes.readTexture(roots, { kind: EAssetSource.ASSET, logicalPath: texture })
       );
 
-      // The pictures have been let go meanwhile, and this one with them.
+      // The pictures were cleared during the read, so this one is dropped too.
       if (this.pictures.get(texture) !== asked) {
         return;
       }
@@ -82,7 +87,9 @@ export class VisualItemPicturesService {
     }
   }
 
-  /** Lets every picture go, for what is asked for next to be read again. */
+  /**
+   * Releases every picture, so the next request reads its texture again.
+   */
   @BoundAction()
   public clear(): void {
     this.pictures.forEach(({ image }: IVisualItemPicture) => this.assetService.release(image?.src ?? null));

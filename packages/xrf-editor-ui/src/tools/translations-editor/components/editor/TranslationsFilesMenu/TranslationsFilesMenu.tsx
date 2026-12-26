@@ -9,20 +9,24 @@ import { ReactElement, useCallback, useMemo } from "react";
 
 import { EditorSearchableNavList } from "@/core/shell/chrome/EditorSearchableNavList";
 
-/** One file, with enough on it to rank a search and label a row. */
+/**
+ * File of the menu, with the data its row and the search need.
+ */
 interface IFileEntry {
   name: string;
   entryCount: number;
   isChanged: boolean;
 }
 
-/** Describes a file consistently in the default list and search results. */
+/**
+ * Creates the row of a file, the same in the list and in search results.
+ */
 function toFileRow(entry: IFileEntry): IEditorSearchResultRow {
   return {
     id: entry.name,
     label: entry.name,
     description: `${formatCount(entry.entryCount)} entries`,
-    // The 8px dot names no step of the type scale, so its size stays a raw value.
+    // The 8 px dot fits no step of the type scale, so its size is a raw value.
     icon: entry.isChanged ? (
       <CircleIcon aria-label={"Unsaved changes"} className={"text-badge text-warning"} />
     ) : undefined,

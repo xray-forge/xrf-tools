@@ -18,7 +18,6 @@ import { ArchivesService } from "@/tools/archives-explorer/services/archives";
 
 const INSTALLATION: string = "C:\\game";
 
-/** What the open form sends for a game directory. */
 function mockInstallationRoots(): XrayRoots {
   return { asset: null, roots: [{ mode: "auto", path: INSTALLATION }] };
 }
@@ -40,8 +39,7 @@ describe("ArchivesService world subject", () => {
   });
 
   it("reads and extracts through the same commands a volume set uses", async () => {
-    // The subject is the backend's, so a surface never picks a command by which kind is open. That dispatch used to
-    // live here, once per operation, and each copy was a chance to send a world gesture down the archive path.
+    // The backend knows the kind of the open subject, so both kinds use the same commands.
     const entry: ArchiveWorldEntry = mockArchiveWorldEntry();
     const result: ArchiveReadResult = { name: entry.name, content: "[system]", size: 8 };
 
@@ -90,7 +88,7 @@ describe("ArchivesService world subject", () => {
     await previewService.selectFile(entry);
 
     expect(previewService.selectedWorldEntry).toStrictEqual(entry);
-    // A world has no name table, so the panel that reads one must find nothing rather than a fabricated descriptor.
+    // A world has no name table, so there is no descriptor.
     expect(previewService.selectedDescriptor).toBeNull();
   });
 

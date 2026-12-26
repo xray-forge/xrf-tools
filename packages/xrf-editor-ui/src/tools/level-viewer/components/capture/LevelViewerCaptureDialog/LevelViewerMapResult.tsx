@@ -33,7 +33,9 @@ import { LevelViewerCaptureExported } from "./LevelViewerCaptureExported";
 import { LevelViewerMapAnnotationKinds } from "./LevelViewerMapAnnotationKinds";
 import { LevelViewerMapAnnotationsOverlay } from "./LevelViewerMapAnnotationsOverlay";
 
-/** How the annotations go into an export, keyed for a choice: none, over the map, or alone. */
+/**
+ * Choice value for an export without annotations.
+ */
 const ANNOTATIONS_NONE: string = "none";
 
 interface ILevelViewerMapResultProps extends BaseComponentProps {
@@ -41,10 +43,9 @@ interface ILevelViewerMapResultProps extends BaseComponentProps {
 }
 
 /**
- * A captured level map: the map itself to pan and zoom over its coverage with its annotations over it, the kinds of
- * level object they draw (opened on the view's helpers, overriding them for this dialog alone), its file and size, and
- * how it is exported again: as a DDS the game loads, a PNG or the engine's own TGA, at a size, its coverage kept or
- * laid over black, its annotations over it, alone or not at all, alone also as their SVG.
+ * Captured level map to pan and zoom, with its annotations, file details and export settings.
+ *
+ * The annotation kinds start from the view's helpers, and changing them here affects only this dialog.
  */
 export function LevelViewerMapResult({
   "data-testid": dataTestId = "level-viewer-map-result",

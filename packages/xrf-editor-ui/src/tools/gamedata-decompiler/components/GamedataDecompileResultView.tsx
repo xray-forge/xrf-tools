@@ -15,13 +15,13 @@ import { countDecompileFindings } from "@/tools/gamedata-decompiler/lib/describe
 
 interface IGamedataDecompileResultViewProps extends BaseComponentProps {
   result: GamedataDecompileSummary;
-  /** The rawdata the run was told to write, to reveal. */
+  /** Rawdata directory the run wrote, for the reveal action. */
   outputPath: Nullable<string>;
 }
 
 /**
- * What a gamedata decompile wrote, and every file it names for somebody to look at: refused, given back without a
- * part, kept as it is, left by an earlier decompile, or edited since one.
+ * Result of a gamedata decompile, with the files that need attention: refused, incomplete and unconverted files, files
+ * left by an earlier decompile, and files edited since one.
  */
 export function GamedataDecompileResultView({
   "data-testid": dataTestId = "gamedata-decompile-result",

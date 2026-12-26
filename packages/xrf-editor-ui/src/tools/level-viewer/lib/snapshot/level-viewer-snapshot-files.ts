@@ -9,17 +9,19 @@ import {
   serializeLevelViewerSnapshot,
 } from "@/tools/level-viewer/lib/snapshot/level-viewer-snapshot";
 
-/** What the file dialogs offer a level view's snapshot as. */
+/**
+ * File dialog filters of level view snapshots.
+ */
 export const LEVEL_VIEWER_SNAPSHOT_FILTERS: Array<IFileFilter> = [
   { extensions: [EXrayExtension.JSON], name: "Level view" },
 ];
 
 /**
- * Writes a snapshot where a save dialog answered, its extension added where the name was typed without it.
+ * Writes a snapshot, adding its extension when the path has none.
  *
- * @param path - Where the save dialog answered.
- * @param snapshot - The view.
- * @returns Where it was written.
+ * @param path - Path from the save dialog.
+ * @param snapshot - View to write.
+ * @returns Path of the written file.
  */
 export async function writeLevelViewerSnapshot(path: string, snapshot: ILevelViewerSnapshot): Promise<string> {
   const written: string = withSupportedExtension(path, [EXrayExtension.JSON], EXrayExtension.JSON);
@@ -30,9 +32,9 @@ export async function writeLevelViewerSnapshot(path: string, snapshot: ILevelVie
 }
 
 /**
- * @param path - A snapshot's file.
- * @returns The view it holds.
- * @throws {Error} Where the file cannot be read or is not a level view this build reads.
+ * Reads a snapshot from a file.
+ *
+ * @throws {Error} When the file cannot be read or is not a level view that this build reads.
  */
 export async function readLevelViewerSnapshot(path: string): Promise<ILevelViewerSnapshot> {
   return parseLevelViewerSnapshot(await levelsCommands.readView(path));

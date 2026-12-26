@@ -1,43 +1,49 @@
 import { GameSpawnRequest, SpawnListedLevel } from "@xrf/ipc/types/xrf-spawn-builder";
 import { Nullable } from "@xrf/types";
 
-/** What the form names for a spawn's build. */
+/**
+ * Values of the spawn build form.
+ */
 export interface ISpawnBuildChoice {
-  /** The game data holding `configs/game_levels.ltx`. */
+  /** Game data directory with `configs/game_levels.ltx`. */
   gamedata: Nullable<string>;
-  /** The directory holding the built levels' directories. */
+  /** Directory that contains the built levels' directories. */
   levelsRoot: Nullable<string>;
-  /** The directory the spawn is written into. */
+  /** Directory the spawn is written into. */
   destination: Nullable<string>;
-  /** The levels ticked, by directory name, in the order the game lists them. */
+  /** Ticked levels, by directory name, in the game's order. */
   levels: ReadonlyArray<string>;
-  /** The level the actor starts on; null for the one it stands on. */
+  /** Level the actor starts on, or null for the one it stands on. */
   start: Nullable<string>;
-  /** The spawn's name, written as `<name>.spawn`. */
+  /** Name of the spawn, written as `<name>.spawn`. */
   name: string;
-  /** Whether a restrictor cutting an AI map apart refuses the build rather than being reported. */
+  /** Whether a restrictor that cuts an AI map apart fails the build instead of being reported. */
   isSeparatorStrict: boolean;
-  /** Whether a spawn of the name already in the directory may be written over. */
+  /** Whether an existing spawn of the same name may be overwritten. */
   isForced: boolean;
 }
 
-/** The row of the form a problem is said beside. */
+/**
+ * Form row a problem is shown beside.
+ */
 export type TSpawnBuildField = "levels" | "start" | "name";
 
-/** Why the build the form names cannot run, said beside the row to change. */
+/**
+ * Problem that prevents the build, with the form row to change.
+ */
 export interface ISpawnBuildFinding {
   field: TSpawnBuildField;
   message: string;
 }
 
 /**
- * The levels ticked after one level's box changes, kept in the order the listing gives them.
+ * Returns the ticked levels after one checkbox changes, in the listing's order.
  *
- * @param listed - The levels offered, in the game's order.
- * @param levels - The levels ticked before.
- * @param level - The level whose box changed.
+ * @param listed - Offered levels, in the game's order.
+ * @param levels - Levels ticked before.
+ * @param level - Level whose checkbox changed.
  * @param isChecked - Whether it is now ticked.
- * @returns The levels ticked after.
+ * @returns Levels ticked after, by directory name.
  */
 export function toggleSpawnLevel(
   listed: ReadonlyArray<SpawnListedLevel>,
@@ -51,11 +57,13 @@ export function toggleSpawnLevel(
 }
 
 /**
- * Why the build the form names cannot run: no level ticked, a start level not among them, or a name that is no plain
- * file name. An existing spawn of that name is left to the build to refuse.
+ * Finds the first problem of the form: no levels, a start level that is not ticked, or a name that is not a plain file
+ * name.
  *
- * @param choice - What the form names.
- * @returns Why it cannot run, or null where it can.
+ * An existing spawn of the same name is not checked; the build refuses it.
+ *
+ * @param choice - Values of the form.
+ * @returns The problem, or null when the build can run.
  */
 export function getSpawnBuildFinding(choice: ISpawnBuildChoice): Nullable<ISpawnBuildFinding> {
   if (choice.levels.length === 0) {
@@ -80,10 +88,10 @@ export function getSpawnBuildFinding(choice: ISpawnBuildChoice): Nullable<ISpawn
 }
 
 /**
- * The build request the form names; none while a path is missing or {@link getSpawnBuildFinding} finds a problem.
+ * Creates the build request of the form.
  *
- * @param choice - What the form names.
- * @returns The request, or null.
+ * @param choice - Values of the form.
+ * @returns The request, or null when a path is missing or {@link getSpawnBuildFinding} finds a problem.
  */
 export function toSpawnBuildRequest(choice: ISpawnBuildChoice): Nullable<GameSpawnRequest> {
   if (!choice.gamedata || !choice.levelsRoot || !choice.destination || getSpawnBuildFinding(choice)) {

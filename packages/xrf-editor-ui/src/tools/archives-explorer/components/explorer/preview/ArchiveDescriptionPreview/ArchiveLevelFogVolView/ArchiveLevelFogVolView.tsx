@@ -17,7 +17,7 @@ interface IArchiveLevelFogVolViewProps extends BaseComponentProps {
 }
 
 /**
- * A level's volumetric fog: the bodies it simulates, and the geometry each one flows around.
+ * Description of a level's volumetric fog: the bodies and the obstacles they flow around.
  */
 export function ArchiveLevelFogVolView({
   "data-testid": dataTestId = "archive-level-fog-vol-view",

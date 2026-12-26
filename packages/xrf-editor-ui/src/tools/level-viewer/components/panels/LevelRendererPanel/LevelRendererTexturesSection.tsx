@@ -10,8 +10,7 @@ interface ILevelRendererTexturesSectionProps extends BaseComponentProps {
 }
 
 /**
- * What the renderer made of the level's textures: how many it uploaded, how many it holds unread until a mode reads
- * them, and how many it could not use.
+ * Counts of the level's textures: uploaded, not resident until a mode reads them, and unusable.
  */
 export function LevelRendererTexturesSection({
   "data-testid": dataTestId = "level-renderer-textures-section",

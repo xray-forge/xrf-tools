@@ -19,7 +19,6 @@ import {
   ITextureNode,
 } from "@/tools/textures-explorer/lib/texture-catalog";
 
-/** The listing a declared pair produces: the texture and both of its halves. */
 function mockPairEntries(): Array<TextureEntry> {
   return [mockTextureEntry(MOCK_TEXTURE), mockTextureEntry(MOCK_BUMP), mockTextureEntry(MOCK_COMPANION)];
 }
@@ -32,7 +31,7 @@ describe("buildTextureNodes", () => {
   it("lists every texture when no descriptor declares anything", () => {
     const nodes: Array<ITextureNode> = buildTextureNodes(mockPairEntries(), []);
 
-    // Nothing has said the halves belong to anything yet, so they stand on their own.
+    // Without descriptors, nothing declares the halves yet.
     expect(referencesOf(nodes)).toEqual([MOCK_TEXTURE, MOCK_BUMP, MOCK_COMPANION]);
   });
 
@@ -50,7 +49,7 @@ describe("buildTextureNodes", () => {
       [mockBumpedTextureSummary()]
     );
 
-    // The declared pair folds away; a bump belonging to nothing is what the modder is looking for.
+    // The declared pair is folded, while a bump that nothing declares stays visible.
     expect(referencesOf(nodes)).toEqual([MOCK_TEXTURE, "wpn\\wpn_ak74_bump"]);
     expect(nodes[1].badges.has(ETextureBadge.UNREFERENCED)).toBe(true);
   });
@@ -76,8 +75,7 @@ describe("buildTextureNodes", () => {
   });
 
   it("keeps a texture that declares itself as its own bump", () => {
-    // Pathological authoring, but folding it would take the texture out of its own tree and leave nothing to fix it
-    // with.
+    // Folding it into itself would remove the texture from the tree.
     const nodes: Array<ITextureNode> = buildTextureNodes(
       [mockTextureEntry(MOCK_TEXTURE)],
       [mockBumpedTextureSummary(MOCK_TEXTURE, MOCK_TEXTURE, MOCK_COMPANION)]
@@ -98,8 +96,7 @@ describe("buildTextureNodes", () => {
   });
 
   it("marks a texture served out of an archive rather than hiding or disabling it", () => {
-    // The only tree left is the read-only one, where an archived texture is fully inspectable, so the row says what a
-    // person can act on: this file cannot be written where it is.
+    // An archived texture can be inspected like any other, but not written.
     const nodes: Array<ITextureNode> = buildTextureNodes(
       [mockTextureEntry(MOCK_TEXTURE, { texture: mockArchivedTextureAsset(`textures\\${MOCK_TEXTURE}.dds`) })],
       []
@@ -110,8 +107,7 @@ describe("buildTextureNodes", () => {
   });
 
   it("carries the address a row is opened by, which is not always its label", () => {
-    // A loose listing labels rows by path and opens them by file; a game tree labels and opens by reference. The row
-    // is the only thing that knows which of the two it is.
+    // A loose listing opens a row by its file, and a game tree by its engine reference.
     const nodes: Array<ITextureNode> = buildTextureNodes(
       [
         mockTextureEntry(MOCK_TEXTURE),
@@ -126,7 +122,6 @@ describe("buildTextureNodes", () => {
 });
 
 describe("filterTextureNodes", () => {
-  /** One texture per badge worth filtering by, so a selection can be checked against a known set. */
   function mockMixedNodes(): Array<ITextureNode> {
     return buildTextureNodes(
       [mockTextureEntry("a\\bumped"), mockTextureEntry("a\\degraded"), mockTextureEntry("a\\plain")],

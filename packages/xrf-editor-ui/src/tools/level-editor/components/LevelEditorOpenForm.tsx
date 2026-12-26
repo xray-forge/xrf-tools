@@ -15,18 +15,20 @@ import { PickerForm } from "@/core/shell/chrome/PickerForm";
 import { IPathField, PathFormRow, usePathField, useRememberedPaths } from "@/core/ui/form";
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 
-/** The paths of a list row, trimmed, empty ones left out. */
+/**
+ * Returns the trimmed paths of a list row, without empty ones.
+ */
 function toPaths(values: ReadonlyArray<string>): Array<string> {
   return values.map((value: string) => value.trim()).filter(Boolean);
 }
 
 interface ILevelEditorOpenFormProps extends BaseComponentProps {
-  /** Called once a scene has been asked for, whether it opened or failed. */
+  /** Called once an open has finished, whether it succeeded or failed. */
   onFinished?: () => void;
 }
 
 /**
- * The editor's open form: a scene's `.level`, its objects roots, and the game roots its textures and configs come from.
+ * Form that opens a scene's `.level`, with its objects roots and the game roots for textures and configs.
  */
 export function LevelEditorOpenForm({
   "data-testid": dataTestId = "level-editor-open-form",
@@ -36,7 +38,7 @@ export function LevelEditorOpenForm({
 }: ILevelEditorOpenFormProps): ReactElement {
   const sceneService: LevelEditorSceneService = useInjection(LevelEditorSceneService);
 
-  // Remembered, so a scene handed over from the decompiler arrives with the roots its objects lie in.
+  // Remembered, so a scene passed from the decompiler comes with its objects roots.
   const [objectsRoots, setObjectsRoots] = useRememberedPaths({
     tool: EToolId.LEVEL_EDITOR,
     id: ELevelEditorField.OBJECTS,
@@ -56,7 +58,7 @@ export function LevelEditorOpenForm({
 
   const path: Nullable<string> = scene.value;
 
-  // Remembered per root, as in the level viewer; the scene's configs are read from the first game root.
+  // The scene's configs are read from the first game root, so its engine choice applies.
   const engine: IEngineChoice = useEngineChoice(toPaths(gameRoots)[0] ?? null);
 
   const onOpen = useCallback(async () => {

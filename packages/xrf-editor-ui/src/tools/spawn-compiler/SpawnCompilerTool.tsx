@@ -24,7 +24,9 @@ import {
 } from "@/tools/spawn-compiler/lib/spawn-request";
 import { SpawnCompilerService } from "@/tools/spawn-compiler/services/spawn-compiler.service";
 
-/** The start choice standing for no start level: the actor starts where it stands. */
+/**
+ * Start choice without a start level, which leaves the actor where it stands.
+ */
 const ACTOR_START: string = "";
 
 export function SpawnCompilerTool(): ReactElement {
@@ -131,7 +133,7 @@ export function SpawnCompilerTool(): ReactElement {
     void compilerService.listLevels(gamedata.value, levelsRoot.value);
   }, [compilerService, gamedata.value, levelsRoot.value]);
 
-  // Levels the current listing does not show built are unticked, so Build never sends levels the form does not show.
+  // Unticks levels that are no longer listed as built, so Build never sends a level the form does not show.
   useEffect(() => {
     function isBuilt(level: string): boolean {
       return built.some((it: SpawnListedLevel) => it.name === level);

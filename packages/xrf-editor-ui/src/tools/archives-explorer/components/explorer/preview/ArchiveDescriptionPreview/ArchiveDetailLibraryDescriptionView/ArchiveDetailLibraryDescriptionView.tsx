@@ -11,7 +11,7 @@ interface IArchiveDetailLibraryDescriptionViewProps extends BaseComponentProps {
 }
 
 /**
- * A level's detail layer: how much of the level it dresses, and what it dresses it with.
+ * Description of a level's detail layer: its coverage and the objects it plants.
  */
 export function ArchiveDetailLibraryDescriptionView({
   "data-testid": dataTestId = "archive-detail-library-description-view",

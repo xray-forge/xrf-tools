@@ -22,14 +22,18 @@ import { EquipmentDraftSlotPictures } from "./EquipmentDraftSlotPictures";
 
 const THUMBNAIL_CLASS_NAME: string = "h-9 w-14 shrink-0";
 
-/** Height of a row in pixels: the pictures, and room between them and the next. */
+/**
+ * Height of a row in CSS pixels, including the gap between pictures.
+ */
 const ROW_HEIGHT: number = 44;
 
 function toSearchText({ picture }: IEquipmentDraftSlot): string {
   return picture.sections.join(" ");
 }
 
-/** The filter alone, as the panel around the list is headed already. */
+/**
+ * Renders only the filter, because the panel around the list already has a heading.
+ */
 function renderHeading({ count, title: _title, ...field }: IEditorSearchableNavListHeading): ReactElement {
   return (
     <div className={"border-b border-divider px-panel-content py-2"}>
@@ -39,7 +43,7 @@ function renderHeading({ count, title: _title, ...field }: IEditorSearchableNavL
 }
 
 /**
- * Every slot of the new sheet by what became of it, what is worth a look first; picking one shows it on the sheet.
+ * List of the new sheet's slots grouped by status, those to check first; selecting one selects it on the sheet.
  */
 export function EquipmentDraftSlots({
   "data-testid": dataTestId = "equipment-draft-slots",
@@ -93,7 +97,7 @@ export function EquipmentDraftSlots({
     []
   );
 
-  // A slot picked on the sheet is shown in the list too, whichever group holds it.
+  // Unfolds the group of a slot selected on the sheet.
   useEffect(() => {
     if (selectedGroup) {
       expand(selectedGroup);

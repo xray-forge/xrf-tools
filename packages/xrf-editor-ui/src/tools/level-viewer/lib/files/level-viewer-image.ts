@@ -2,24 +2,29 @@ import { fetchBulk } from "@xrf/ipc";
 import { levelsBulkRoutes } from "@xrf/ipc/commands/levels-bulk";
 import { getPathName } from "@xrf/path";
 
-/** A PNG of the screenshots directory as the viewer holds it: its file, its size, and its pixels for the page. */
+/**
+ * PNG of the screenshots directory: its file, its size and its pixels for the page.
+ */
 export interface ILevelViewerImage {
   path: string;
   name: string;
   width: number;
   height: number;
-  /** Bytes the PNG takes. */
+  /** Size of the PNG in bytes. */
   size: number;
-  /** An object URL of the PNG, its holder's to let go once it is replaced or deleted. */
+  /** Object URL of the PNG, which its holder revokes when the image is replaced or deleted. */
   url: string;
 }
 
-/** Where a PNG names its width and height: big-endian words after its signature and its header's length and type. */
+/**
+ * Byte offset of the width in a PNG, after the signature and the header's length and type.
+ *
+ * The width and height are big-endian words.
+ */
 const PNG_WIDTH_OFFSET: number = 16;
 
 /**
- * @param bytes - A PNG file.
- * @returns Its width and height, from its header.
+ * Reads the width and height of a PNG from its header.
  */
 export function readPngSize(bytes: Uint8Array): [number, number] {
   const view: DataView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -28,8 +33,7 @@ export function readPngSize(bytes: Uint8Array): [number, number] {
 }
 
 /**
- * @param path - A PNG of the screenshots directory.
- * @returns It read back for the page.
+ * Reads a PNG of the screenshots directory for the page.
  */
 export async function readLevelViewerImage(path: string): Promise<ILevelViewerImage> {
   const bytes: Uint8Array = new Uint8Array(await fetchBulk(levelsBulkRoutes.readScreenshot(path)));
@@ -46,9 +50,7 @@ export async function readLevelViewerImage(path: string): Promise<ILevelViewerIm
 }
 
 /**
- * Puts an image's pixels on the clipboard.
- *
- * @param image - The image.
+ * Copies an image's pixels to the clipboard.
  */
 export async function copyLevelViewerImage(image: ILevelViewerImage): Promise<void> {
   const blob: Blob = await fetch(image.url).then((response: Response) => response.blob());

@@ -39,8 +39,7 @@ describe("describeUnpackOutcome", () => {
   });
 
   it("reports a cancelled unpack as information, with how far it got", () => {
-    // Softer than the pack case on purpose: what is left is a real but partial tree of the user's own files, not an
-    // unusable volume set, so it says where it stopped rather than warning about wreckage.
+    // A cancelled run leaves a valid but partial tree, so this is not a warning.
     const notification: IJobNotice = describeUnpackOutcome(
       SOURCE,
       DESTINATION,
@@ -57,7 +56,7 @@ describe("describeUnpackOutcome", () => {
   });
 
   it("reads the outcome off the result rather than off the cancel request", () => {
-    // A run can finish ahead of the request to stop it, and reporting that as stopped would understate what landed.
+    // The run can finish before it sees the request, and the tree is then whole.
     const notification: IJobNotice = describeUnpackOutcome(
       SOURCE,
       DESTINATION,

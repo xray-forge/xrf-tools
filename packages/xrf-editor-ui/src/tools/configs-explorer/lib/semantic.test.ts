@@ -5,7 +5,6 @@ import { ECodeLineMark, ICodeLine, ICodeLineSource } from "@xrf/ui/code/lines";
 
 import { toDocumentLineSource } from "@/tools/configs-explorer/lib/semantic";
 
-/** A structure carrying only what a case is about, with the rest of the record empty. */
 function structureOf(structure: Partial<LtxFileStructure>): LtxFileStructure {
   return {
     entryPoints: [],
@@ -18,14 +17,6 @@ function structureOf(structure: Partial<LtxFileStructure>): LtxFileStructure {
   };
 }
 
-/**
- * Every line of a document, since these cases are about what one line ends up as rather than about drawing a window.
- *
- * @param text - The config's lines.
- * @param structure - What the backend made of it.
- * @param marks - Gutter marks by line.
- * @returns One entry per line.
- */
 function documentLines(
   text: Array<string>,
   structure: LtxFileStructure | null,
@@ -36,7 +27,6 @@ function documentLines(
   return Array.from({ length: source.count }, (_, index: number) => source.getLine(index));
 }
 
-/** Every span of one line, in order, as `token:text` pairs a failure can be read from. */
 function spansOf(lines: Array<ICodeLine>, line: number): Array<string> {
   return (lines[line - 1]?.spans ?? []).map((span: ISyntaxSpan) => `${span.token}:${span.text}`);
 }
@@ -63,8 +53,7 @@ describe("toDocumentLineSource", () => {
   });
 
   it("should draw a parent the resolution holds differently from one it does not", () => {
-    // The whole reason the semantic layer exists on a header. Both names are spelled identically and a regex
-    // cannot tell them apart, while the engine silently inherits nothing from the second.
+    // Both parents are written alike, but the engine silently inherits nothing from the second.
     const lines: Array<ICodeLine> = documentLines(
       ["[wpn_ak74]:wpn_base,missing_base"],
       structureOf({
@@ -116,8 +105,7 @@ describe("toDocumentLineSource", () => {
   });
 
   it("should colour an include by what it reached without marking it", () => {
-    // The colour is this layer's answer and the mark is not: a finding is what marks a line, so a gutter never has two
-    // sources disagreeing about the same one.
+    // Only a finding marks a line; an unresolved name changes its colour alone.
     const lines: Array<ICodeLine> = documentLines(
       ['#include "items\\w_*.ltx"', '#include "missing.ltx"'],
       structureOf({
@@ -146,7 +134,7 @@ describe("toDocumentLineSource", () => {
   });
 
   it("should ignore a structure describing a line the text does not hold", () => {
-    // Two reads of one file disagreeing is a defect worth surviving rather than crashing a viewer on.
+    // The structure and the text can come from two reads that disagree, which must not crash the view.
     const lines: Array<ICodeLine> = documentLines(
       ["[a]"],
       structureOf({
@@ -167,8 +155,7 @@ describe("toDocumentLineSource", () => {
   });
 
   it("should colour a config far larger than one pass over it would be worth", () => {
-    // What a line is coloured by is its own characters, so how long the file is decides nothing. The extended tree
-    // ships `textures.ltx` at some 700 KB, which a document coloured in one pass had to give up on entirely.
+    // A line is coloured from its own text, so file size does not matter; a game tree ships a 700 KB `textures.ltx`.
     const text: Array<string> = new Array(80_000).fill("cost = 1000");
     const source: ICodeLineSource = toDocumentLineSource(text, null);
 

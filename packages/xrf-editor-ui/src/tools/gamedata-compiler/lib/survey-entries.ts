@@ -3,7 +3,9 @@ import { Optional } from "@xrf/types";
 
 import { ASSET_RULE_LABELS, ASSET_RULES } from "@/core/gamedata/lib/asset-rules";
 
-/** One kind or level of a survey, as a box offers it: what a compile names it by, what the box says, and its state. */
+/**
+ * Kind or level of a survey as a checkbox: its key in a compile request, its label and its state.
+ */
 export interface IGamedataSurveyEntry<T extends string> {
   key: T;
   label: string;
@@ -11,8 +13,7 @@ export interface IGamedataSurveyEntry<T extends string> {
 }
 
 /**
- * @param survey - How the rawdata stands against the gamedata.
- * @returns One entry per kind the rawdata holds, in the order a compile builds them.
+ * Lists the kinds that the rawdata holds, in the order a compile builds them.
  */
 export function listKindEntries(survey: GamedataSurvey): Array<IGamedataSurveyEntry<AssetRule>> {
   return ASSET_RULES.flatMap((rule: AssetRule) => {
@@ -23,8 +24,7 @@ export function listKindEntries(survey: GamedataSurvey): Array<IGamedataSurveyEn
 }
 
 /**
- * @param survey - How the rawdata stands against the gamedata.
- * @returns One entry per level the rawdata holds, by name.
+ * Lists the levels that the rawdata holds, by name.
  */
 export function listLevelEntries(survey: GamedataSurvey): Array<IGamedataSurveyEntry<string>> {
   return Object.entries(survey.levels)
@@ -33,10 +33,11 @@ export function listLevelEntries(survey: GamedataSurvey): Array<IGamedataSurveyE
 }
 
 /**
- * @param chosen - The keys ticked.
- * @param entries - The entries a survey shows.
- * @returns The keys of `chosen` the survey still shows; `chosen` itself where it shows all of them, so a survey read
- *   again changes nothing.
+ * Drops the ticked keys that a survey no longer shows.
+ *
+ * @param chosen - Ticked keys.
+ * @param entries - Entries of the survey.
+ * @returns The remaining keys, or `chosen` itself when all of them are shown, so an unchanged survey changes nothing.
  */
 export function keepShown<T extends string>(
   chosen: ReadonlyArray<T>,

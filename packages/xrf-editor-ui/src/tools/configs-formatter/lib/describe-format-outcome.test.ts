@@ -19,8 +19,7 @@ function outcome(patch: Partial<IJobOutcome<LtxProjectFormatResult>>): IJobOutco
 describe("describeFormatOutcome", () => {
   describe("checking", () => {
     it("never claims to have formatted anything", () => {
-      // The regression this file exists for. A check writes nothing, and reporting its count as files "formatted"
-      // told the user their project had been rewritten when it had only been read.
+      // A check writes nothing, so the notice must not say that files were formatted.
       const notice: IJobNotice = describeFormatOutcome(
         DIRECTORY,
         true,
@@ -32,7 +31,7 @@ describe("describeFormatOutcome", () => {
     });
 
     it("treats badly formatted files as a failed check", () => {
-      // The same verdict the command line reaches with the same question: `ltx format --check` exits 3.
+      // `ltx format --check` fails in the same case, with exit code 3.
       const notice: IJobNotice = describeFormatOutcome(
         DIRECTORY,
         true,
@@ -80,8 +79,7 @@ describe("describeFormatOutcome", () => {
     });
 
     it("says what it left alone when stopped", () => {
-      // A stopped rewrite is recoverable rather than damaging: each file goes through a staged replace, so the rest
-      // are simply untouched and running it again finishes the job.
+      // Each file is replaced whole, so the rest are untouched and another run finishes the job.
       const notice: IJobNotice = describeFormatOutcome(
         DIRECTORY,
         false,

@@ -8,31 +8,26 @@ import {
 } from "@xrf/ipc/types/xrf-archive-pack";
 import { Nullable } from "@xrf/types";
 
-/** One classified entry, flattened into the columns a findings grid shows. */
+/**
+ * Row of the changes grid, for one added or modified entry.
+ */
 export interface IPatchChangeRow {
-  /**
-   * Classification, kept as the raw class rather than as its label.
-   */
+  /** Class of the change, not its label. */
   class: ArchivePatchClass;
   name: string;
-  /**
-   * Unpacked bytes this row accounts for.
-   */
+  /** Unpacked size, in bytes. */
   size: number;
-  /**
-   * Volume set or loose root the size was read from.
-   */
+  /** Volume set or loose root the entry was read from. */
   origin: string;
 }
 
 /**
- * Lists added, then modified entries.
+ * Lists the added entries of a report, then the modified ones.
  *
- * Origins arrive as a table listed once per report and an index on each side, so rows sharing an origin end up
- * holding the same string instance rather than each parsing its own copy of the path.
+ * Rows with the same origin share one string, because the report lists each origin once and refers to it by index.
  *
- * @param result - Comparison report.
- * @returns One row per changed entry, preserving order within each class.
+ * @param result - Report of the comparison.
+ * @returns Rows in report order within each class.
  */
 export function toPatchChangeRows(result: ArchivePatchResult): Array<IPatchChangeRow> {
   const origins: Array<string> = result.origins.map(describeOrigin);
@@ -50,10 +45,10 @@ export function toPatchChangeRows(result: ArchivePatchResult): Array<IPatchChang
 }
 
 /**
- * Names where entries were read from.
+ * Describes an origin by its path.
  *
- * @param origin - One entry of the report's origin table.
- * @returns The volume set path for an archived origin, or the mount root for a loose one.
+ * @param origin - Origin from the report's table.
+ * @returns Path of the volume set, or the mount root for loose files.
  */
 function describeOrigin(origin: ArchivePatchOrigin): string {
   return origin.kind === EArchivePatchOrigin.ARCHIVE ? origin.path : origin.root;

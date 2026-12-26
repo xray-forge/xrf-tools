@@ -17,19 +17,11 @@ import { mockInjectedService } from "@/fixtures/utils/container";
 
 import { SpriteEquipmentEditorService } from "./sprite-equipment-editor.service";
 
-/** Built from the fixture, so it cannot keep claiming a shape the backend has stopped sending. */
 const RESPONSE: EquipmentSpriteMetadata = mockEquipmentSpriteMetadata();
 
-/** The two loose files that fixture opens, which the repack assertions name. */
 const SHEET_PATH: string = RESPONSE.location.path as string;
 const CONFIG_PATH: string = (RESPONSE.open.config as { kind: "file"; path: string }).path;
 
-/**
- * The sprite's preview arrives from the mocked transport. What matters here is the url lifetime, not what the bytes
- * decode to.
- *
- * @returns The service, its asset service, and their provisioned container.
- */
 function createService(): { service: SpriteEquipmentEditorService; assets: AssetService; container: Container } {
   const { service, container } = mockInjectedService(SpriteEquipmentEditorService, [SpriteEquipmentPackerService]);
 
@@ -91,7 +83,7 @@ describe("SpriteEquipmentEditorService object urls", () => {
       ESpriteEquipmentCommand.OPEN_SPRITE,
       ESpriteEquipmentCommand.PACK_SPRITE,
       ESpriteEquipmentCommand.RELOAD_SPRITE,
-      // The opening the reopen replaced, closed once the reopen committed.
+      // Closes the previous session once the reloaded sheet is shown.
       ESpriteEquipmentCommand.CLOSE_SPRITE,
     ]);
     expect(container.get(SpriteEquipmentPackerService).operation.result).toEqual(packed);
@@ -115,7 +107,6 @@ describe("SpriteEquipmentEditorService object urls", () => {
     await service.refresh();
     await service.refresh();
 
-    // A replacement must release its predecessor while retaining the displayed image.
     expect(assets.heldCount).toBe(1);
   });
 
@@ -141,7 +132,7 @@ describe("SpriteEquipmentEditorService object urls", () => {
 
     await service.refresh();
 
-    // Releasing after the swap would revoke the replacement, blanking the viewer.
+    // Releasing after the swap would revoke the new image and blank the viewer.
     expect(current).toBeDefined();
     expect(revoked).toContain(current);
     expect(revoked).not.toContain(service.spriteImage.value?.image.src);

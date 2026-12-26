@@ -11,27 +11,24 @@ import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { describeTranslationBuildOutcome } from "@/tools/translations-builder/lib/describe-build-outcome";
 
 /**
- * The translation build and what it produced.
- *
- * A service rather than component state because the run outlives the view that started it: reloading the window must
- * find the work still going rather than an idle form over it.
+ * Service that runs the translation build and holds its result, which survives a window reload.
  */
 @Injectable()
 export class TranslationsBuilderService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Cancellation leaves written string tables complete; another build supplies those not reached. */
+  /** Build job. A cancelled build leaves complete string tables, and another build adds the missing ones. */
   public readonly operation: JobOperation<TranslationBuildResult> = new JobOperation(this.log, {
     kinds: [TRANSLATIONS_JOB_BUILD],
   });
 
   /**
-   * Compiles every translation source under a tree into per-language string tables.
+   * Builds string tables for each language from the translation sources of a tree.
    *
-   * @param sources - Source tree to compile.
+   * @param sources - Source tree to build.
    * @param language - Language to build, or `all`.
-   * @param outputDirectory - Directory the string tables are written into.
-   * @param isSorted - Whether to sort entries within each table.
+   * @param outputDirectory - Directory to write the string tables to.
+   * @param isSorted - Whether to sort the entries of each table.
    */
   @LeadingFlow("operation")
   public *build(sources: string, language: ETranslationLanguage, outputDirectory: string, isSorted: boolean): TFlow {

@@ -8,7 +8,7 @@ import { ReactElement } from "react";
 import { ELevelEditorSceneBlank } from "@/tools/level-editor/lib/render/level-editor-scene-blank";
 
 /**
- * What the viewport says when an open scene draws nothing.
+ * Describes why an open scene draws nothing.
  */
 function describeSceneBlank(blank: ELevelEditorSceneBlank): string {
   switch (blank) {
@@ -33,16 +33,16 @@ function describeSceneBlank(blank: ELevelEditorSceneBlank): string {
 }
 
 interface ILevelEditorViewportStateProps extends BaseComponentProps {
-  /** Why the last open failed, or absent where nothing went wrong. */
+  /** Reason the last open failed; omitted when nothing failed. */
   error?: string;
-  /** Why the open scene draws nothing, or null for no scene open. */
+  /** Reason the open scene draws nothing, or null while no scene is open. */
   blank?: Nullable<ELevelEditorSceneBlank>;
   onRetry?: () => void;
 }
 
 /**
- * The viewport's cover while it draws no scene: the open's error with a retry, why the scene draws nothing, or that
- * none is open.
+ * Placeholder over a viewport without a picture: the open's error, the reason nothing is drawn, or that no scene is
+ * open.
  */
 export function LevelEditorViewportState({
   "data-testid": dataTestId = "level-editor-viewport-state",

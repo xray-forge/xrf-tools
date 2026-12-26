@@ -11,7 +11,7 @@ interface IPatcherSelectionSectionProps extends BaseComponentProps {
 }
 
 /**
- * What the comparison is allowed to look at.
+ * Section for the files the comparison includes.
  */
 export function PatcherSelectionSection({
   "data-testid": dataTestId = "patcher-selection-section",

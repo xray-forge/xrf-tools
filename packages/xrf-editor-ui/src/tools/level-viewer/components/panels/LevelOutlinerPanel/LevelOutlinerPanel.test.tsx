@@ -60,7 +60,6 @@ const OBJECTS: LevelObjectsDescription = {
 
 const sent: Array<ILevelGoTo> = [];
 
-/** Lets the listing, started by the open, land. */
 async function settle(): Promise<void> {
   for (let index: number = 0; index < 10; index += 1) {
     await Promise.resolve();
@@ -85,7 +84,7 @@ async function renderPanel(
       id: 400,
       levelVertexId: 3456,
     }),
-    // Each opening is a session of its own, as the backend's are.
+    // Each open gets a new session, as from the backend.
     [ELevelsCommand.OPEN_LEVEL]: () => mockSessionSnapshot(level, `level-session-${(opened += 1)}`),
     [ELevelsCommand.DESCRIBE_OBJECTS]: mockSessionResponse(objects),
   });
@@ -114,7 +113,6 @@ async function renderPanel(
   };
 }
 
-/** Walks the keyboard from the first group down to the first object of its first kind's first section. */
 async function chooseFirstCrate(view: RenderResult): Promise<void> {
   await userEvent.click(await view.findByText("Spawned"));
   await userEvent.keyboard("{ArrowRight}{ArrowDown}{ArrowRight}{ArrowDown}{ArrowRight}{ArrowDown}");
@@ -124,7 +122,7 @@ describe("LevelOutlinerPanel", () => {
   beforeEach(() => {
     sent.length = 0;
     jest.spyOn(LevelCameraService.prototype, "goTo").mockImplementation((goTo: ILevelGoTo) => void sent.push(goTo));
-    // The sphere the renderer holds for the crate's model, a metre and a half up from where it stands.
+    // Bounding sphere of the crate's model, its centre 1.5 m above the ground.
     jest.spyOn(LevelPicksService.prototype, "locateSpawnObject").mockResolvedValue([5, 1.5, 8, 0.75]);
   });
 
@@ -140,7 +138,7 @@ describe("LevelOutlinerPanel", () => {
     expect(rows.map((it: HTMLElement) => it.textContent)).toEqual(["Spawned3", "Logic volumes1"]);
   });
 
-  // One state in two places: the eye switches the same option the toolbar's `Spawn` group does.
+  // The row and the toolbar switch the same view option.
   it("hides and shows a kind from the eye on its row", async () => {
     const { container, view } = await renderPanel();
 
@@ -157,7 +155,7 @@ describe("LevelOutlinerPanel", () => {
     expect(await view.findByRole("button", { name: "Show props" })).toHaveAttribute("aria-pressed", "false");
   });
 
-  // A volume draws nothing of its own: its row has a helper switch and no eye.
+  // A volume draws no model, so its row has only a helper switch.
   it("switches a kind's helpers, which wait on helpers being drawn at all", async () => {
     const { container, view } = await renderPanel();
     const viewService: LevelViewService = container.get(LevelViewService);
@@ -219,7 +217,7 @@ describe("LevelOutlinerPanel", () => {
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(sent).toHaveLength(1));
 
-    // Framed along the view the camera has before it reports: level with it, back along `-z` from it.
+    // No camera pose is reported yet, so the default heading looks along `z`.
     expect(sent[0]).toMatchObject({ heading: 0, pitch: expect.closeTo(-20), x: expect.closeTo(5) });
     expect(sent[0]?.z).toBeLessThan(8);
   });
@@ -284,7 +282,6 @@ describe("LevelOutlinerPanel", () => {
     expect(details).toHaveTextContent("Sphere, 4 m radius");
   });
 
-  // What a click in the viewport picked is chosen here as a click on its row would choose it, however deep it lies.
   it("chooses an object clicked in the viewport, opening what stands above it", async () => {
     const { container, view } = await renderPanel();
 
@@ -295,8 +292,7 @@ describe("LevelOutlinerPanel", () => {
     expect(view.getByRole("treeitem", { name: "medkit", selected: true })).toBeInTheDocument();
   });
 
-  // A panel opened after the pick mounts before the listing reaches it; that arrival must not forget the object as a
-  // new level's would.
+  // The late listing must not clear the pick, as a new level would.
   it("chooses an object picked before the panel mounted, once the listing reaches it", async () => {
     const { view } = await renderPanel((container: Container) =>
       container.get(LevelViewportService).notePicked(toPick(OBJECTS.objects[1] as LevelObject))
@@ -306,7 +302,6 @@ describe("LevelOutlinerPanel", () => {
     expect(view.getByRole("treeitem", { name: "crate_2", selected: true })).toBeInTheDocument();
   });
 
-  // The tree follows the viewport's selection, so one cleared there or moved to a surface chooses nothing here.
   it("lets the chosen object go once the viewport's selection does", async () => {
     const { container, view } = await renderPanel();
     const viewportService: LevelViewportService = container.get(LevelViewportService);
@@ -322,7 +317,6 @@ describe("LevelOutlinerPanel", () => {
     expect(view.queryByRole("treeitem", { selected: true })).not.toBeInTheDocument();
   });
 
-  // The Inspector is headed with its stripe button's name as every other side panel is, chosen object or none.
   it("heads the Inspector with its name, whatever it shows", async () => {
     const { container, view } = await renderPanel();
 
@@ -341,7 +335,7 @@ describe("LevelOutlinerPanel", () => {
   it("adds a Ctrl-clicked row to the selection and selects a Shift-clicked run", async () => {
     const { container, view } = await renderPanel();
     const viewportService: LevelViewportService = container.get(LevelViewportService);
-    // One session, so a key held down is still held at the click after it.
+    // One user session, so a held key still applies to the next click.
     const user = userEvent.setup();
 
     await chooseFirstCrate(view);
@@ -372,7 +366,6 @@ describe("LevelOutlinerPanel", () => {
     expect(view.getByRole("button", { name: "Hide crate_1" })).toHaveAttribute("aria-pressed", "false");
   });
 
-  // The viewport marks what is picked, so an object chosen in the tree is picked as a click on it is.
   it("picks an object chosen in the tree, which the viewport then marks", async () => {
     const { container, view } = await renderPanel();
 
@@ -382,7 +375,7 @@ describe("LevelOutlinerPanel", () => {
     expect(container.get(LevelViewportService).picked).toMatchObject({ kind: ELevelPick.OBJECT });
   });
 
-  // The selection itself is let go by the render service as a level opens; the tree lets its own cursor go.
+  // The render service clears the selection itself; the tree clears its own cursor.
   it("forgets the row chosen when the level opens again", async () => {
     const { container, view } = await renderPanel();
     const service: LevelLoadService = container.get(LevelLoadService);
@@ -391,7 +384,6 @@ describe("LevelOutlinerPanel", () => {
 
     expect(await view.findByTestId("level-object-details")).toBeInTheDocument();
 
-    // The level opening again redraws the panel as each of its steps lands.
     await act(async () => {
       await service.open({
         source: { kind: "asset", logicalPath: "levels\\zaton" },
@@ -407,8 +399,7 @@ describe("LevelOutlinerPanel", () => {
     expect(tree).not.toHaveAttribute("aria-activedescendant");
   });
 
-  // A listing read anew may number its objects afresh: the core finds what is picked again by its name, and the tree
-  // chooses it where it stands now, its filter kept.
+  // A new listing can renumber the objects, so the pick is matched by name.
   it("keeps the object chosen across the listing read anew", async () => {
     const { container, view } = await renderPanel();
     const load: LevelLoadService = container.get(LevelLoadService);
@@ -444,14 +435,14 @@ describe("LevelOutlinerPanel", () => {
     expect(filter).toHaveValue("crate");
   });
 
-  // Before the level's objects are listed the report is the empty one, which reads as a spawn placing nothing.
+  // The report before the first listing is also empty.
   it("says the spawn is being read until its objects are listed, then that it places nothing", async () => {
     const { container, view } = await renderPanel(undefined, { objects: [], visuals: [] });
     const service: LevelLoadService = container.get(LevelLoadService);
 
     expect(view.getByText("The level's spawn places nothing.")).toBeInTheDocument();
 
-    // Let go and not listed yet: what the report says before a spawn's first listing.
+    // Detaching restores the report from before the first listing.
     act(() => service.levelObjects.detach());
 
     expect(view.getByText("Reading the level's spawn.")).toBeInTheDocument();

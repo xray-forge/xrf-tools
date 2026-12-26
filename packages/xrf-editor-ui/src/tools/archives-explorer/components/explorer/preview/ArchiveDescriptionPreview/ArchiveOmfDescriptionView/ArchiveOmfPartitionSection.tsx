@@ -8,7 +8,7 @@ interface IArchiveOmfPartitionSectionProps extends BaseComponentProps {
 }
 
 /**
- * The partition every cycle of the bank is routed through.
+ * Section with the parts of the bank's partition, which its cycles play on.
  */
 export function ArchiveOmfPartitionSection({
   "data-testid": dataTestId = "archive-omf-partition-section",

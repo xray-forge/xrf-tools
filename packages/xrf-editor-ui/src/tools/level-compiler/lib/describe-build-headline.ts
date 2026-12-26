@@ -3,10 +3,10 @@ import { LevelBuildReport } from "@xrf/ipc/types/xrf-level-rawdata";
 import { Nullable } from "@xrf/types";
 
 /**
- * The sentence a build's result opens with: what was built where, and what the compile ran or that it stopped.
+ * Describes a build's result in one sentence: what was built, where, and what the compile ran or that it was stopped.
  *
- * @param report - What the build wrote.
- * @param compile - What the compile ran, where one ran to its end.
+ * @param report - Report of the build.
+ * @param compile - Report of the compile, or null when none finished.
  * @param isCompileStopped - Whether the run was cancelled after the build was written.
  */
 export function describeBuildHeadline(

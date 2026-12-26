@@ -11,18 +11,18 @@ import { ETexturePanelId } from "@/tools/textures-editor/lib/panels/texture-pane
 import { TextureDocumentService } from "@/tools/textures-editor/services/texture-document";
 
 /**
- * The descriptor as a form: the names the SDK gives the numbers it stores, a person's changes to its fields, each a
- * step of the open texture's document named after the field as the form shows it, and the fields an undo or a redo
- * changed, shown in the form opened for them.
+ * Edits the descriptor's fields as steps of the open document, and reads the SDK names of their values.
+ *
+ * Fields changed by an undo or a redo are marked for a moment, in the descriptor panel opened for them.
  */
 @Injectable()
 export class TextureDescriptorService {
-  /** How long the fields an undo or a redo changed stay marked, in milliseconds. */
+  /** Time a revealed field stays marked, in milliseconds. */
   public static readonly REVEAL_DURATION: number = 1500;
 
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The fields the last undo or redo changed while they are marked, the first of them scrolled to; null otherwise. */
+  /** Fields the last undo or redo changed, while they are marked; the form scrolls to the first one. */
   @RefObservable()
   public revealed: Nullable<ReadonlyArray<keyof TextureDescriptorForm>> = null;
 
@@ -30,15 +30,12 @@ export class TextureDescriptorService {
 
   private revealTimer: Nullable<ReturnType<typeof setTimeout>> = null;
 
-  /** The names the SDK gives the numbers a descriptor stores, asked for once when the editor opens. */
+  /** SDK names of the numbers a descriptor stores, read once when the editor opens. */
   @Observable()
   public vocabulary: AsyncState<TextureVocabulary> = AsyncState.idle();
 
   /**
-   * @returns The bump mode that makes the engine bind a pair, as the backend names it.
-   *
-   * Zero before the vocabulary arrives, which is a value no descriptor field is ever set to from here: nothing offers
-   * to generate a pair until the form it would be set from can render.
+   * Bump mode that makes the engine bind a pair; zero until the vocabulary is read, when no pair can be generated yet.
    */
   @Computed()
   public get bumpUseMode(): number {
@@ -51,7 +48,7 @@ export class TextureDescriptorService {
   ) {}
 
   /**
-   * Follow what undo and redo change in the form, and ask for the vocabulary its numeric fields are named by.
+   * Starts following undo and redo, and reads the vocabulary.
    */
   @OnProvision()
   public async onProvision(): Promise<void> {
@@ -83,10 +80,10 @@ export class TextureDescriptorService {
   }
 
   /**
-   * Changes fields; those a control sends to the same fields join one step until it is let go.
+   * Changes descriptor fields. Consecutive changes from one control join one step.
    *
-   * @param label - The field as the form names it, which the step is named after.
-   * @param patch - The fields and what they become.
+   * @param label - Label of the field in the form, which names the step.
+   * @param patch - Fields to change, with their new values.
    */
   @BoundAction()
   public edit(label: string, patch: Partial<TextureDescriptorForm>): void {
@@ -94,9 +91,9 @@ export class TextureDescriptorService {
   }
 
   /**
-   * Opens the form, and marks the fields an undo or a redo changed for a moment.
+   * Opens the descriptor panel and marks the fields an undo or a redo changed.
    *
-   * @param keys - The fields it changed.
+   * @param keys - The changed fields.
    */
   @BoundAction()
   private reveal(keys: ReadonlyArray<keyof TextureDescriptorForm>): void {

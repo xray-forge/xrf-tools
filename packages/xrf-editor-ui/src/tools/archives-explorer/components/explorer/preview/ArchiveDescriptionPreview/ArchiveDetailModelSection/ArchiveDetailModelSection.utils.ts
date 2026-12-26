@@ -3,10 +3,10 @@ import { ArchiveBounds, ArchiveDetailModel } from "@xrf/ipc/types/xrf-editor-arc
 import { Nullable } from "@xrf/types";
 
 /**
- * How much space a detail model occupies as authored.
+ * Describes the unscaled size of a detail model.
  *
- * @param bounds - Extents the mesh spans, or null for a model carrying none.
- * @returns The three extents in engine units, which are metres, or null where there is no mesh to measure.
+ * @param bounds - Extents of the mesh in metres, or null for a model without one.
+ * @returns Width, height and depth in metres, or null without a mesh.
  */
 export function describeModelBounds(bounds: Nullable<ArchiveBounds>): Nullable<string> {
   if (!bounds) {
@@ -21,10 +21,10 @@ export function describeModelBounds(bounds: Nullable<ArchiveBounds>): Nullable<s
 }
 
 /**
- * The range a slot may scale the model by when it plants one.
+ * Describes the scales a slot can plant a model at.
  *
  * @param model - Model to describe.
- * @returns The range, or the single value where the two ends are the same number.
+ * @returns Range of scales, or one value when both ends round to the same number.
  */
 export function describeModelScale(model: ArchiveDetailModel): string {
   const minimum: string = formatNumber(model.minScale, 2);
@@ -34,10 +34,10 @@ export function describeModelScale(model: ArchiveDetailModel): string {
 }
 
 /**
- * What the mesh of a detail model is made of.
+ * Describes the size of a detail model's mesh.
  *
  * @param model - Model to describe.
- * @returns A phrase for its size.
+ * @returns Triangle and vertex counts.
  */
 export function describeModelMesh(model: ArchiveDetailModel): string {
   const triangles: string = `${model.triangles} ${model.triangles === 1 ? "triangle" : "triangles"}`;
@@ -46,16 +46,15 @@ export function describeModelMesh(model: ArchiveDetailModel): string {
 }
 
 /**
- * What qualifies a model beneath its name: how it is scaled, whether it sways, and any flag bit nothing claims.
+ * Describes the mesh, the scale and the unusual flags of a detail model.
  *
  * @param model - Model to describe.
- * @returns The qualifying phrases, already in reading order.
+ * @returns Phrases in reading order.
  */
 export function describeModelDetail(model: ArchiveDetailModel): string {
   const detail: Array<string> = [describeModelMesh(model), `scale ${describeModelScale(model)}`];
 
-  // Named only where it is off: the renderer sways a detail object unless the file says not to, so the flag being
-  // clear is the ordinary case and saying so on every row would be noise.
+  // The renderer sways every detail object unless its flag forbids it, so only that case is shown.
   if (!model.isWaving) {
     detail.push("does not sway");
   }

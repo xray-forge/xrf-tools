@@ -15,7 +15,7 @@ interface IArchiveParticlesEffectRowProps extends BaseComponentProps {
 }
 
 /**
- * One emitter: what it draws with, how much of it, and what moves it.
+ * Row of one particle effect, with its sprite, its size and its actions.
  */
 export function ArchiveParticlesEffectRow({
   "data-testid": dataTestId = "archive-particles-effect-row",

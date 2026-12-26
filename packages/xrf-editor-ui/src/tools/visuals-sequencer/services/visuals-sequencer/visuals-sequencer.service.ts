@@ -15,17 +15,17 @@ import { VisualLoadService } from "@/core/visuals/services/visual-load";
 import { VisualSequenceService } from "@/tools/visuals-sequencer/services/visual-sequence";
 
 /**
- * The visual a sequence is being written against, and the motions it can be written out of.
+ * Opens the visual a sequence is built for and lists its motions.
  */
 @Injectable()
 export class VisualsSequencerService extends VisualInspectionService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Every motion the open visual can play, which is what clips are picked from. */
+  /** Names of the motions the open visual can play. */
   public readonly motions: CommandOperation<Array<string>> = new CommandOperation(this.log);
 
   /**
-   * @returns How the model stands, which here is the track rather than any one picked motion.
+   * Pose of the model, taken from the playing clip of the track.
    */
   @Computed()
   public get pose(): IVisualPose {
@@ -33,10 +33,7 @@ export class VisualsSequencerService extends VisualInspectionService {
   }
 
   /**
-   * @returns Nothing: a sequencer composes motions rather than inspecting a skeleton, so its bone panel reads.
-   *
-   * Marking and hiding are the viewer's, and a track that recorded hidden bones would be a sequence document decision
-   * rather than a panel one.
+   * Always null, since the sequencer neither highlights nor hides bones.
    */
   public get boneControls(): null {
     return null;
@@ -50,7 +47,7 @@ export class VisualsSequencerService extends VisualInspectionService {
   }
 
   /**
-   * Restore whatever the backend still has selected.
+   * Restores the visual the backend still has selected and lists its motions.
    */
   @OnProvision()
   public async onProvision(): Promise<void> {
@@ -64,19 +61,20 @@ export class VisualsSequencerService extends VisualInspectionService {
   }
 
   /**
-   * Open a loose visual from disk and list what it can play.
+   * Opens a loose visual from disk and lists its motions.
    *
    * @param path - Filesystem path of the `.ogf` file.
-   * @param assetRoot - A further tree its references are searched in, or null to search only its own.
+   * @param assetRoot - Extra tree searched for its references, or null to search only the file's own.
    */
   @BoundAction()
   public async openFile(path: string, assetRoot: Nullable<string> = null): Promise<void> {
-    // Centred on the file, so its own tree is searched for its textures and its animation banks, with the named root
-    // behind it.
+    // The file's own tree is searched first for textures and animation files, then the extra one.
     await this.open({ kind: EAssetSource.FILE, path }, path, assetRoot);
   }
 
-  /** Close what is open, on screen and in the backend. */
+  /**
+   * Closes the open visual, on screen and in the backend.
+   */
   @BoundAction()
   public async close(): Promise<void> {
     this.forgetMotions();
@@ -85,11 +83,11 @@ export class VisualsSequencerService extends VisualInspectionService {
   }
 
   /**
-   * Load a visual and list what it can play.
+   * Opens a visual and lists its motions.
    *
-   * @param source - Visual source to open.
-   * @param asset - Asset the roots are centred on, whose own tree is searched first.
-   * @param assetRoot - A further tree searched behind it.
+   * @param source - Source of the visual.
+   * @param asset - File whose own tree is searched first, or null for none.
+   * @param assetRoot - Extra tree searched after it, or null for none.
    */
   private async open(
     source: AssetSource,
@@ -103,17 +101,19 @@ export class VisualsSequencerService extends VisualInspectionService {
     }
   }
 
-  /** Lets the motions of the visual held go, with the track written against them. */
+  /**
+   * Drops the listed motions and the track built from them.
+   */
   @BoundAction()
   private forgetMotions(): void {
-    // A track names motions of the model it was written against, and the backend is about to park a different one.
+    // A track names motions of the model it was built for, and another one is about to open.
     this.sequenceService.clear();
     cancelFlow(this, "motions");
     this.motions.reset();
   }
 
   /**
-   * Names what the open visual can play; a newer listing, for the visual opened since, replaces this one.
+   * Lists the motions of the open visual. A newer listing replaces one still running.
    */
   @LatestFlow("motions")
   private *list(): TFlow {
@@ -132,11 +132,10 @@ export class VisualsSequencerService extends VisualInspectionService {
   }
 
   /**
-   * The roots a visual's references are searched in, after the visual's own tree.
+   * Returns the roots a visual's references are searched in: the asset's own tree, then the extra one.
    *
-   * @param asset - Asset the roots are centred on.
-   * @param assetRoot - A further tree searched behind it.
-   * @returns The roots spec to open with.
+   * @param asset - File whose own tree is searched first, or null for none.
+   * @param assetRoot - Extra tree searched after it, or null for none.
    */
   private async getRoots(asset: Nullable<string> = null, assetRoot: Nullable<string> = null): Promise<XrayRoots> {
     return createRoots([assetRoot], asset);

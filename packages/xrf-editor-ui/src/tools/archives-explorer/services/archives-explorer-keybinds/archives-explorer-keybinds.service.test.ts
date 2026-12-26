@@ -76,7 +76,7 @@ describe("ArchivesExplorerKeybindsService", () => {
   });
 
   it("is unavailable until an archive is open, so the picker screen keeps its keys", () => {
-    // Provisioned rather than merely resolved: provisioning is what binds the handler and its guard to the buses.
+    // Provisioning binds the handler and its guard to the buses.
     const container: Container = mockContainer([ArchivesService, ArchivesExplorerKeybindsService]).provision();
     const commandsService: KeybindCommandsService = container.get(KeybindCommandsService);
 

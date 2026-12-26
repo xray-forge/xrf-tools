@@ -17,100 +17,127 @@ import { toWeatherTimeOfDay } from "@/core/level/lib/weather/weather-day";
 import { TRenderExposureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { flattenDottedRecord } from "@/lib/object/dotted-record";
 
-/** What a snapshot file says it is, so a JSON file of anything else is refused. */
+/**
+ * Format name in a snapshot file, so other JSON files are refused.
+ */
 export const LEVEL_VIEWER_SNAPSHOT_FORMAT: string = "xrf-level-view";
 
-/** Decimal places a file keeps the camera's place to: a millimetre, a thousandth of a degree. */
+/**
+ * Decimals of the camera's place in a file: a millimetre and a thousandth of a degree.
+ */
 export const LEVEL_VIEWER_SNAPSHOT_CAMERA_DECIMALS: number = 3;
 
-/** A part of the view a snapshot holds, an object of its values. */
+/**
+ * Part of the view in a snapshot, as an object of values.
+ */
 export type TLevelViewerSnapshotPart = Record<string, unknown>;
 
 /**
- * A level view as a file holds it, plain JSON: what describes the file, then each part of the view as an object of its
- * own, every renderer setting as the view draws it under `settings`. A file is read before it is trusted, so each part
- * is any record until an import compares it with the view.
+ * Level view as a plain JSON file: fields that describe the file, then an object for each part of the view.
+ *
+ * `settings` holds every renderer setting as the view draws it. A file is not trusted when it is read, so each part is
+ * an unchecked record until an import compares it with the view.
  */
 export interface ILevelViewerSnapshot {
   format: string;
-  /** The build that took it, where known. */
+  /** Build that took the snapshot, when known. */
   build?: BuildInfo;
   exportedAt?: string;
-  /** The level it was taken on, null with none open. */
+  /** Level of the snapshot, or null when none was open. */
   level?: Nullable<string>;
   camera?: TLevelViewerSnapshotPart;
   weather?: TLevelViewerSnapshotPart;
   look?: TLevelViewerSnapshotPart;
   output?: TLevelViewerSnapshotPart;
   options?: TLevelViewerSnapshotPart;
-  /** Which helpers the view draws over its level objects, and how. */
+  /** Helpers that the view draws over its level objects, with their options. */
   helpers?: TLevelViewerSnapshotPart;
   settings?: TLevelViewerSnapshotPart;
 }
 
-/** What importing a value of a snapshot does. */
+/**
+ * Effect of importing a value of a snapshot.
+ */
 export enum ELevelViewerSnapshotStatus {
-  /** The view draws it so already. */
+  /** Value that the view already has. */
   SAME = "same",
-  /** The view takes it: as the file has it, or as this build bounds it. */
+  /** Value that the view takes, as it is in the file or limited by this build. */
   CHANGE = "change",
-  /** The view does not take it, which `reason` says why. */
+  /** Value that the view does not take, with the cause in `reason`. */
   SKIP = "skip",
 }
 
-/** One value of a snapshot, compared with the view an import would apply it to. */
+/**
+ * Value of a snapshot, compared with the view it would be applied to.
+ */
 export interface ILevelViewerSnapshotEntry {
-  /** Its path in the file, dotted: `settings.shadows.contact.steps`. */
+  /** Dotted path in the file: `settings.shadows.contact.steps`. */
   key: string;
-  /** The part of the view it belongs to, which the import offers whole: `camera`, `settings.shadows`. */
+  /** Part of the view that the import offers as a whole: `camera`, `settings.shadows`. */
   group: string;
-  /** What the file holds. */
+  /** Value in the file. */
   value: unknown;
-  /** What the view takes of it, undefined where it takes nothing. */
+  /** Value that the view would take, or undefined when it takes none. */
   applied: unknown;
-  /** What the view has now, undefined where it has nothing there. */
+  /** Current value of the view, or undefined when it has none. */
   current: unknown;
   status: ELevelViewerSnapshotStatus;
   reason?: string;
 }
 
-/** What an import applied of the values chosen, by their keys, and those it could not, with why. */
+/**
+ * Result of an import: keys of the applied values, and the failed ones with their reasons.
+ */
 export interface ILevelViewerSnapshotApplied {
   applied: Array<string>;
   failed: Array<{ key: string; reason: string }>;
 }
 
-/** A snapshot read for import, with its entries set against the view as it was read. */
+/**
+ * Snapshot read for import, with its entries compared with the view at that time.
+ */
 export interface ILevelViewerImport {
   fileName: string;
   snapshot: ILevelViewerSnapshot;
   entries: Array<ILevelViewerSnapshotEntry>;
 }
 
-/** What a snapshot is compared against besides the view: the level open, and what fills a partial look. */
+/**
+ * Context of a comparison besides the view: the open level, and values that complete a partial console profile.
+ */
 export interface ILevelViewerSnapshotContext {
   level: Nullable<string>;
   exposure: TRenderExposureSettings;
 }
 
-/** The keys describing a file rather than holding a part of the view: a screenshot's report adds its image and frame. */
+/**
+ * Keys that describe a file rather than hold a part of the view.
+ *
+ * `screenshot` and `frame` come from the report of a screenshot.
+ */
 const META_KEYS: ReadonlyArray<string> = ["format", "build", "exportedAt", "level", "screenshot", "frame"];
 
-/** What the camera's place takes, by example. */
+/**
+ * Example of the camera's place, for the type of each value.
+ */
 const CAMERA_PLACE: Readonly<TLevelViewerSnapshotPart> = { heading: 0, pitch: 0, x: 0, y: 0, z: 0 };
 
-/** What the weather takes, by example. */
+/**
+ * Example of the weather, for the type of each value.
+ */
 const WEATHER: Readonly<TLevelViewerSnapshotPart> = { cycle: "", isPlaying: false, time: 0 };
 
-/** What the helpers take beside their kinds, by example. */
+/**
+ * Example of the helper options without their kinds, for the type of each value.
+ */
 const HELPERS: Readonly<TLevelViewerSnapshotPart> = Object.fromEntries(
   Object.entries(DEFAULT_LEVEL_HELPER_OPTIONS).filter(([key]: [string, unknown]) => key !== "kinds")
 );
 
 /**
- * @param text - The file's text.
- * @returns The snapshot it holds.
- * @throws {XrfApplicationError} Where the text is not JSON, not an object, or not a level view.
+ * Parses the text of a snapshot file.
+ *
+ * @throws {XrfApplicationError} When the text is not JSON, not an object, or not a level view.
  */
 export function parseLevelViewerSnapshot(text: string): ILevelViewerSnapshot {
   let parsed: unknown;
@@ -129,21 +156,19 @@ export function parseLevelViewerSnapshot(text: string): ILevelViewerSnapshot {
 }
 
 /**
- * @param snapshot - A snapshot.
- * @returns Its file's text.
+ * Formats a snapshot as the text of its file.
  */
 export function serializeLevelViewerSnapshot(snapshot: ILevelViewerSnapshot): string {
   return `${JSON.stringify(snapshot, null, 2)}\n`;
 }
 
 /**
- * Compares every value of a file with what the view would take of it and with what it draws now: the same, a change
- * (bounded where this build holds it to another value), or skipped, with why.
+ * Compares every value of a file with the current view and with what the view would take of it.
  *
- * @param file - The snapshot to import.
- * @param current - The view as it stands, as a snapshot of it holds it.
- * @param context - The level open, and what fills a partial look.
- * @returns Every value of the file, compared.
+ * @param file - Snapshot to import.
+ * @param current - Snapshot of the current view.
+ * @param context - Open level, and values that complete a partial console profile.
+ * @returns Every value of the file: unchanged, changed (limited by this build when needed), or skipped with a reason.
  */
 export function compareLevelViewerSnapshot(
   file: ILevelViewerSnapshot,
@@ -174,9 +199,11 @@ export function compareLevelViewerSnapshot(
 }
 
 /**
- * The file as the view would hold it, through the readers the view keeps its own state with: the renderer settings it
- * can set for itself and its output as stored features are read, the lens as stored camera options, the look as a
- * stored look, the helpers as stored helpers, and the rest by the kind of value each takes. The camera's place only on the level it was taken on.
+ * Returns the parts of a file as the view would hold them, read by the parsers of the view's stored state.
+ *
+ * Settings and output are read as stored features, the lens as stored camera options, and the console profile and
+ * helpers as their stored forms. Other values are checked by type. The camera's place is kept only on the level it was
+ * taken on.
  */
 function takeLevelViewerSnapshot(
   file: ILevelViewerSnapshot,
@@ -220,8 +247,8 @@ function takeLevelViewerSnapshot(
 }
 
 /**
- * The helpers a file holds as the view keeps its stored helpers: each value of the kind it takes, bounded as this build
- * bounds it, and each kind's switch of a kind the table has.
+ * Returns the helpers of a file as the view stores them: values of the expected type within their limits, and the
+ * switches of known kinds.
  */
 function takeHelpers(part: unknown): TLevelViewerSnapshotPart {
   const read: ILevelHelperOptions = toLevelHelperOptions(part);
@@ -233,7 +260,10 @@ function takeHelpers(part: unknown): TLevelViewerSnapshotPart {
   };
 }
 
-/** Why the view takes none of a value: a place taken elsewhere, a setting it cannot set, or a value it does not read. */
+/**
+ * Returns the reason why a value is skipped: a place on another level, a setting the view cannot set, or an unknown
+ * value.
+ */
 function toSkipReason(
   parts: ReadonlyArray<string>,
   file: ILevelViewerSnapshot,
@@ -246,7 +276,9 @@ function toSkipReason(
   return parts[0] === "settings" ? "not a setting the view sets for itself" : "not a value this build takes";
 }
 
-/** The values of a part that are of the kind the example holds at their keys. */
+/**
+ * Returns the values of a part whose type matches the example at the same key.
+ */
 function pickLike(part: unknown, example: Readonly<TLevelViewerSnapshotPart>): TLevelViewerSnapshotPart {
   return Object.fromEntries(
     Object.entries(isRecord(part) ? part : {}).filter(
@@ -260,7 +292,9 @@ function withoutMeta(snapshot: ILevelViewerSnapshot): Record<string, unknown> {
   return Object.fromEntries(Object.entries(snapshot).filter(([key]: [string, unknown]) => !META_KEYS.includes(key)));
 }
 
-/** The same JSON value: what a file holds is what it was written from. */
+/**
+ * Returns whether two values have the same JSON, which is how a file stores them.
+ */
 function isSameValue(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }

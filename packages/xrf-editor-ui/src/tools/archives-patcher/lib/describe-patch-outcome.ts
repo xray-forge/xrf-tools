@@ -6,13 +6,13 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * Builds a notification for a finished comparison or patch.
+ * Describes how a comparison or a patch ended, for the notification centre.
  *
- * Must remain independent of tool state: jobs may finish after the view is disposed.
+ * It must not read the tool's state, because a job can finish after the tool is closed.
  *
- * @param config - Run configuration.
- * @param outcome - Result or error.
- * @returns The job notification.
+ * @param config - Configuration of the run.
+ * @param outcome - Outcome of the run.
+ * @returns Notice to record.
  */
 export function describePatchOutcome(config: ArchivePatchConfig, outcome: IJobOutcome<ArchivePatchResult>): IJobNotice {
   const { result, error } = outcome;

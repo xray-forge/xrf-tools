@@ -1,6 +1,8 @@
 import { EObjectInference, ObjectInference } from "@xrf/ipc/types/xrf-object-rawdata";
 
-/** What each of the decompiler's inferences says was guessed rather than read. */
+/**
+ * Text of each value the decompiler guesses because an OGF does not store it.
+ */
 const INFERENCE_LABELS: Readonly<Record<ObjectInference, string>> = {
   [EObjectInference.BONE_LENGTHS]: "Bone lengths: the SDK's 0.5, an OGF stores none",
   [EObjectInference.HALVED_FACE]: "Halved face: a lone face split in two, as the Level Editor needs two",
@@ -15,8 +17,10 @@ const INFERENCE_LABELS: Readonly<Record<ObjectInference, string>> = {
 };
 
 /**
- * @param inference - One of the decompiler's inferences.
- * @returns What it says was guessed rather than read.
+ * Describes a value the decompiler guessed instead of reading.
+ *
+ * @param inference - Kind of guess.
+ * @returns The guessed value and the way it was chosen.
  */
 export function describeObjectInference(inference: ObjectInference): string {
   return INFERENCE_LABELS[inference];

@@ -11,7 +11,7 @@ interface IArchiveSoundEnvironmentViewProps extends BaseComponentProps {
 }
 
 /**
- * The sound environment library: the reverb presets a level puts a listener inside.
+ * Description of the sound environment library: the reverb presets that levels use.
  */
 export function ArchiveSoundEnvironmentView({
   "data-testid": dataTestId = "archive-sound-environment-view",

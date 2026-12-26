@@ -2,10 +2,10 @@ import { formatCount } from "@xrf/format";
 import { ArchivePatchResult } from "@xrf/ipc/types/xrf-archive-pack";
 
 /**
- * Summarizes the comparison or publication result.
+ * Describes the result of a comparison or a patch in one line.
  *
- * @param result - Completed run report.
- * @returns A headline for the publication outcome.
+ * @param result - Report of the finished run.
+ * @returns Headline for the result.
  */
 export function describePatchHeadline(result: ArchivePatchResult): string {
   const carried: number = result.added.length + result.modified.length;

@@ -16,7 +16,7 @@ import { LEVEL_VIEWER_ACTIONS_MENU } from "@/tools/level-viewer/menus";
 import { LevelViewerRecordingService } from "@/tools/level-viewer/services/level-viewer-recording";
 
 /**
- * The level viewer's Actions menu: Capture ▸ (Record reads Stop recording while one runs), then the coordinates.
+ * Actions menu of the level viewer: captures, then the camera's coordinates.
  */
 export function LevelViewerActionsMenu(): ReactElement {
   const recordingService: LevelViewerRecordingService = useInjection(LevelViewerRecordingService);

@@ -15,7 +15,7 @@ interface IArchiveLevelWallmarkSlotRowProps extends BaseComponentProps {
 }
 
 /**
- * One material of the baked decals: the blender and the texture they draw with, and what they cost to draw.
+ * Row of one decal material, with its blender, its texture and the number of its decals.
  */
 export function ArchiveLevelWallmarkSlotRow({
   "data-testid": dataTestId = "archive-level-wallmark-slot-row",

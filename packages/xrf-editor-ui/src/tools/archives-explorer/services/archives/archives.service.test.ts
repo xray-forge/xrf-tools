@@ -35,7 +35,6 @@ describe("ArchivesService subject", () => {
   });
 
   it("publishes the files of a project without the directories its volumes record", () => {
-    // Every surface reads this one, so the rule is applied once per opened project rather than once per render.
     const service: ArchivesService = mockArchivesService([
       mockArchiveFileDescriptor({ name: "meshes", sizeCompressed: 0, sizeReal: 0 }),
       mockArchiveFileDescriptor({ name: "meshes\\actors\\stalker.ogf" }),
@@ -57,7 +56,7 @@ describe("ArchivesService subject", () => {
 
     await service.close();
 
-    // Closed is still restored, with nothing held: the explorer shows its open form, not its loader.
+    // A closed subject counts as restored, so the explorer shows its open form and not its loader.
     expect(service.subject.isRestored).toBe(true);
     expect(service.subject.value).toBeNull();
     expect(service.entries).toEqual([]);
@@ -66,8 +65,7 @@ describe("ArchivesService subject", () => {
 
 describe("ArchivesService visual preview lifecycle", () => {
   it("closes only its archive; the preview owns its model", async () => {
-    // The preview goes through the shared visuals session, so a model left selected there is the one the visuals
-    // explorer restores next time it is opened - which is the leak issue 0010 records.
+    // The preview uses the shared visuals session, so a model left selected there would return in the visuals explorer.
     const invoked: Array<string> = [];
 
     mockIpcCommands({
@@ -97,7 +95,7 @@ describe("ArchivesService visual preview lifecycle", () => {
 
     mockHeldSessionRoot(service.subject, mockSessionSnapshot(mockArchivesVolumes([])));
     container.get(SessionScopeService).release();
-    // Retired with the scope, the document is no longer the service's to close.
+    // Once its scope is released, the service no longer closes the document.
     await service.close();
 
     expect(invoked).toEqual([ESessionsCommand.RELEASE_SCOPE]);
@@ -119,8 +117,7 @@ describe("ArchivesService reachability", () => {
 
     expect(service.unreachable).toEqual([collision]);
 
-    // One command for both halves: a volume set walks its whole merged name table to answer either, so asking
-    // separately folded an installation-sized table twice.
+    // One command answers both lists, because each answer walks the whole merged name table.
     expect(mockInvoke).toHaveBeenCalledWith(EArchivesCommand.LIST_OVERRIDES, { sessionId: expect.any(String) });
   });
 

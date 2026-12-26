@@ -8,7 +8,7 @@ import {
 import { DEFAULT_ENTRY_POINT, HEADER_AUTO_LOAD, HEADER_ENTRY_POINT } from "@/core/archive/lib/header";
 
 /**
- * What the editor opens on before the packer answers with its own defaults.
+ * Configuration the editor opens when the packer's own defaults cannot be read.
  */
 export const FALLBACK_PACK_CONFIG: ArchivePackConfig = {
   source: "",
@@ -24,18 +24,18 @@ export const FALLBACK_PACK_CONFIG: ArchivePackConfig = {
     { key: HEADER_ENTRY_POINT, value: DEFAULT_ENTRY_POINT },
   ],
   mode: EArchivePackMode.COMPRESS,
-  // As the packer's own defaults: the format decides, which for a .db set is what the engine opens.
+  // With null the format decides, which for a `.db` set is the largest volume the engine opens.
   maxVolumeSize: null,
   volumeExtension: EArchiveVolumeExtension.DB,
 };
 
 /**
- * Replaces one directory rule in place.
+ * Returns the directory rules with one of them changed.
  *
- * @param directories - Rules the configuration holds.
+ * @param directories - Rules of the configuration.
  * @param index - Position of the rule to change.
- * @param patch - Fields to write over that rule.
- * @returns A new list with the rule at `index` updated.
+ * @param patch - Fields to override in that rule.
+ * @returns New list of rules.
  */
 export function withDirectoryAt(
   directories: Array<ArchivePackDirectory>,
@@ -46,7 +46,7 @@ export function withDirectoryAt(
 }
 
 /**
- * Checks whether selection covers the source root; exclusion rules still apply.
+ * Returns whether a configuration selects the whole source directory. Exclusion rules still apply.
  *
  * @param config - Pack configuration.
  * @returns Whether both include lists are empty.

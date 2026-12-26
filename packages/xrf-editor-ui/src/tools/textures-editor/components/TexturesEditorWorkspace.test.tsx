@@ -45,8 +45,7 @@ async function renderWorkspace(
 }> {
   const { container } = await mockTexturesEditor(description, responses);
 
-  // On the editor's own route: the toolbar names its back control after the tool it resolves from the path,
-  // so off-route there is no way back to click.
+  // The toolbar finds its back control by the tool of the current route.
   const render: RenderResult = renderWithProviders(<TexturesEditorWorkspace />, {
     container,
     route: "/textures-editor",
@@ -74,7 +73,7 @@ describe("TexturesEditorWorkspace", () => {
   beforeEach(() => resetMockInvoke());
 
   it("has the texture's document open whichever panel is on screen", async () => {
-    // A save, and the prompt protecting it, act on the document, which no panel makes.
+    // A save and its leave prompt need the document, which no panel opens.
     const { documentService } = await renderWorkspace();
 
     expect(documentService.form).not.toBeNull();
@@ -138,7 +137,7 @@ describe("TexturesEditorWorkspace", () => {
   });
 
   it("offers only discarding for a texture served out of an archive", async () => {
-    // There is no file to replace, so a save button would be a promise the editor cannot keep.
+    // An archived texture has no file to write.
     const { documentService, render } = await renderWorkspace(mockWritableTexture({ targets: null }));
 
     edit(documentService);
@@ -150,8 +149,7 @@ describe("TexturesEditorWorkspace", () => {
   });
 
   it("stays open while a bump pair is being generated", async () => {
-    // The pair is written beside the texture when the job finishes, and the descriptor is pointed at it only while the
-    // editor is still there to take the edit.
+    // The descriptor is pointed at the finished pair only while the editor is still open.
     const answer = deferred<TextureMakeBumpOutcome>();
     const {
       container,

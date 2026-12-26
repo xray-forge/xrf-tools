@@ -11,12 +11,12 @@ import { describeModelBounds, describeModelMesh, describeModelScale } from "./Ar
 interface IArchiveDetailModelSectionProps extends BaseComponentProps {
   model: ArchiveDetailModel;
   scope: ArchiveDescribeScope;
-  /** Shown instead of `Detail object`, for a library naming which of its entries this is. */
+  /** Title shown instead of `Detail object`, for example with the entry's place in a library. */
   title?: string;
 }
 
 /**
- * One detail object, stated whole.
+ * Section with every property of one detail object.
  */
 export function ArchiveDetailModelSection({
   "data-testid": dataTestId = "archive-detail-model-section",

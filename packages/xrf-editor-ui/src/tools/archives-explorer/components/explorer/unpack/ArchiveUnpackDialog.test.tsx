@@ -44,7 +44,7 @@ describe("ArchiveUnpackDialog", () => {
 
     const unpack: HTMLElement = getByRole("button", { name: "Unpack" });
 
-    // The output is seeded from the tool's own directory, so the run can start without picking anything.
+    // The output starts at the tool's own directory, so the run needs no pick.
     await waitFor(() => expect(unpack).toBeEnabled());
 
     await userEvent.click(unpack);

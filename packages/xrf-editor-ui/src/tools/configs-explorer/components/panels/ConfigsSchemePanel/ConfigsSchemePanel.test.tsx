@@ -19,7 +19,6 @@ import { ConfigsSchemeService } from "@/tools/configs-explorer/services/configs-
 
 const ENTRY: string = "configs\\system.ltx";
 
-/** A field row carrying only what a case is about. */
 function fieldOf(name: string, declared: LtxSchemeFieldReport["declared"], value: string | null): LtxSchemeFieldReport {
   return {
     declared,
@@ -28,7 +27,6 @@ function fieldOf(name: string, declared: LtxSchemeFieldReport["declared"], value
   };
 }
 
-/** The panel over one report, with a section already selected. */
 async function renderScheme(report: LtxSectionSchemeReport): Promise<RenderResult> {
   const container: Container = mockContainer([
     ConfigsProjectService,
@@ -69,18 +67,18 @@ describe("ConfigsSchemePanel", () => {
 
     await waitFor(() => expect(getByText("$weapon")).toBeInTheDocument());
 
-    // The answer nothing in the text of `[wpn_child]:wpn_base` gives.
+    // The text of `[wpn_child]:wpn_base` does not say this.
     expect(getByText("inherited from wpn_base")).toBeInTheDocument();
     expect(getByText("strict")).toBeInTheDocument();
     expect(getByText("u32")).toBeInTheDocument();
     expect(getByText("4000")).toBeInTheDocument();
-    // Declared, optional, and never supplied - which under a strict scheme is still not a finding.
+    // Declared, optional and missing, which is no finding even under a strict scheme.
     expect(getByText("string?")).toBeInTheDocument();
     expect(getByText("not supplied")).toBeInTheDocument();
   });
 
   it("draws plain rows for a section no scheme judges", async () => {
-    // Most of a game tree: section schemes are an XRF convention, so nothing is undeclared against nothing.
+    // Most of a game tree binds no scheme, so no field is marked as undeclared.
     const { getByText, queryByText } = await renderScheme({
       entry: ENTRY,
       fields: [fieldOf("cost", null, "100")],

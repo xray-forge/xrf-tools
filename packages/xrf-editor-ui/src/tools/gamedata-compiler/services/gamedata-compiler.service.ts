@@ -18,25 +18,26 @@ import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { describeGamedataCompileOutcome } from "@/tools/gamedata-compiler/lib/describe-gamedata-compile-outcome";
 
 /**
- * Surveys how a rawdata tree stands against the gamedata compiled from it, and runs a compile of the kinds and levels
- * chosen as a job.
+ * Service that surveys a rawdata tree against its compiled gamedata and compiles the chosen kinds and levels as a job.
  */
 @Injectable()
 export class GamedataCompilerService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Each kind's and level's files, as up to date, changed since the last compile, or never compiled. */
+  /** Files of each kind and level: up to date, changed since the last compile, or never compiled. */
   public readonly survey: CommandOperation<GamedataSurvey> = new CommandOperation(this.log);
 
-  /** A cancel stops the run before it writes, leaving the gamedata as it was. */
+  /** Compile job. Cancelling stops it before it writes, so the gamedata stays as it was. */
   public readonly operation: JobOperation<GamedataCompileSummary> = new JobOperation(this.log, {
     kinds: [GAMEDATA_JOB_COMPILE],
   });
 
-  /** The trees the survey was last read of, as `rawdata` and `gamedata` joined. */
+  /** Trees of the last survey, as `rawdata` and `gamedata` joined. */
   private surveyed: Nullable<string> = null;
 
-  /** Forgets the survey, for paths it was not made for. */
+  /**
+   * Clears the survey when it does not match the form's paths.
+   */
   @BoundAction()
   public resetSurvey(): void {
     this.surveyed = null;
@@ -44,12 +45,13 @@ export class GamedataCompilerService {
   }
 
   /**
-   * Surveys the rawdata against the gamedata, building and writing nothing. A survey of other trees is cleared first,
-   * so a failure never offers their kinds and levels; one of the same trees stays shown while it is read again, so the
-   * form keeps what it chose from it.
+   * Surveys the rawdata against the gamedata without building or writing anything.
    *
-   * @param rawdata - The rawdata tree a decompile wrote.
-   * @param gamedata - The gamedata compiled from it, or to compile it into.
+   * A survey of other trees is cleared first, so a failure never offers their kinds and levels. A survey of the same
+   * trees stays shown while it is read again, so the form keeps its choices.
+   *
+   * @param rawdata - Rawdata tree that a decompile wrote.
+   * @param gamedata - Gamedata compiled from it, or the directory to compile it into.
    */
   @LatestFlow()
   public *surveyTrees(rawdata: string, gamedata: string): TFlow {
@@ -65,15 +67,15 @@ export class GamedataCompilerService {
       subject: rawdata,
       command: () => gamedataCommands.survey(rawdata, gamedata),
       failure: "Could not survey the rawdata",
-      // A warning: the survey runs as paths are named, unasked, and the form shows why beside the kinds.
+      // A warning, since the survey runs by itself when paths change and the form shows the reason.
       failureSeverity: ENotificationSeverity.WARNING,
     });
   }
 
   /**
-   * Compiles the rawdata `request` names into its gamedata.
+   * Compiles a rawdata tree into its gamedata.
    *
-   * @param request - The trees, the profile, the kinds and levels to build, and whether orphans are deleted.
+   * @param request - Trees, profile, kinds and levels to build, and whether orphans are deleted.
    */
   @LeadingFlow("operation")
   public *compile(request: GamedataCompileRequest): TFlow {

@@ -3,36 +3,42 @@ import { useLogger } from "@xrf/logging/react";
 import { Nullable } from "@xrf/types";
 import { useCallback, useRef, useState } from "react";
 
-/** One text in one language as a single key. `\0` occurs in no language tag. */
+/**
+ * Joins a language and a text into one key; `\0` occurs in no language tag.
+ */
 function toTextKey(language: string, text: string): string {
   return `${language}\0${text}`;
 }
 
-/** Reports the first character a language cannot hold, or `null` when the value is writable. */
+/**
+ * Validates a text and answers with an error for the first character the language cannot hold, or null when it is
+ * writable.
+ */
 export type TValidateText = (language: string, text: string) => Promise<Nullable<string>>;
 
 export interface IUseTranslationValidationOptions {
-  /** Language being translated into, whose code page decides what a text may hold. */
+  /** Target language, whose code page decides what a text can hold. */
   language: string;
-  /** Performs the validation, usually the service call that reaches the backend. */
+  /** Performs the validation, usually through the backend. */
   validateText: TValidateText;
 }
 
 export interface ITranslationValidation {
-  /** What is wrong with a text in the language translated into, as last validated, or `null`. */
+  /** Returns the last validation error of a text in the target language, or null when it has none. */
   getErrorOf: (text: Nullable<string>) => Nullable<string>;
-  /** Validates a text just committed to a cell. */
+  /** Validates a text committed to a cell. */
   validate: (text: string) => void;
 }
 
 /**
- * Validation errors by text rather than by cell: whether a language can hold a text depends on nothing else, so a cell
- * an undo or a redo puts back shows the error its text had.
+ * Validates committed texts and keeps their errors by text, not by cell.
  *
- * @param options - The language translated into and how to validate a text.
- * @param options.language - Language being translated into.
- * @param options.validateText - Performs the validation.
- * @returns Reading a text's error, and validating a committed text.
+ * Only the language decides whether a text is writable, so a cell restored by undo or redo shows its old error at once.
+ *
+ * @param options - Language to validate in, and the validation to run.
+ * @param options.language - Target language.
+ * @param options.validateText - Validation to run.
+ * @returns Functions that read the error of a text and validate a committed one.
  */
 export function useTranslationValidation({
   language,
@@ -42,8 +48,7 @@ export function useTranslationValidation({
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Held rather than closed over, because callers pass a fresh arrow every render and validating must not
-  // re-identify the commit handler with it.
+  // Kept in a ref, because callers pass a new function on every render and `validate` must keep its identity.
   const validateTextRef = useRef<TValidateText>(validateText);
 
   validateTextRef.current = validateText;
@@ -65,8 +70,7 @@ export function useTranslationValidation({
           }
 
           setErrors((current: Record<string, string>) => {
-            // Most answers say nothing is wrong, and re-identifying the map for one of those would redraw
-            // the whole table on every commit.
+            // Most answers change nothing, and a new map for each would redraw the whole table on every commit.
             if ((current[key] ?? null) === error) {
               return current;
             }
@@ -76,8 +80,8 @@ export function useTranslationValidation({
             return error ? { ...rest, [key]: error } : rest;
           });
         })
-        // Only an unexpected throw reaches this: the service answers `null` for a backend that refused, so a text
-        // whose validation broke is left reading as writable and the reason has nowhere else to go.
+        // Only an unexpected error gets here, since the service answers null when the backend fails. The text then
+        // reads as writable, and only the log has the reason.
         .catch((reason: unknown) => log.warn("Could not validate a translation value:", language, reason));
     },
     [language, log]

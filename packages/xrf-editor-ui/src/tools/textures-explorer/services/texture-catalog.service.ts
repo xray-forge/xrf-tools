@@ -21,13 +21,13 @@ import { TextureSelectionService } from "@/core/textures/services/texture-select
 import { buildTextureNodes, ITextureNode } from "@/tools/textures-explorer/lib/texture-catalog";
 
 /**
- * A browsed root set: every texture the engine would find in it, and what each descriptor makes of its own.
+ * Browses a set of roots, lists their textures and reads what each descriptor declares.
  */
 @Injectable()
 export class TextureCatalogService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Every texture of the browsed roots, or none when nothing is open. */
+  /** Listing of the browsed roots, empty when nothing is open. */
   public readonly catalog: SessionRootResource<TextureCatalog> = new SessionRootResource(this.log, {
     subject: "texture catalog",
     close: texturesCommands.closeBrowse,
@@ -35,13 +35,13 @@ export class TextureCatalogService {
     adopted: (snapshot: SessionSnapshot<TextureCatalog>) => this.sweep(snapshot.value),
   });
 
-  /** What each descriptor of those roots declares, empty until the sweep behind the listing finishes. */
+  /** Summary of each descriptor in the roots, empty until they are read after the listing. */
   public readonly summaries: CommandOperation<Array<TextureMaterialSummary>> = new CommandOperation(this.log);
 
   public constructor(private readonly selectionService: TextureSelectionService = inject(TextureSelectionService)) {}
 
   /**
-   * @returns Whether a root set is open, which is what publishes the tree.
+   * Whether any roots are browsed, which shows the tree panel.
    */
   @Computed()
   public get isBrowsing(): boolean {
@@ -49,7 +49,7 @@ export class TextureCatalogService {
   }
 
   /**
-   * @returns The roots every read of this session searches, as the backend reported them.
+   * Browsed roots as the backend reported them, or null when none are open.
    */
   @Computed()
   public get roots(): Nullable<XrayRoots> {
@@ -57,7 +57,7 @@ export class TextureCatalogService {
   }
 
   /**
-   * @returns One node per texture, with each declared bump pair folded under the texture declaring it.
+   * Textures of the roots, each with its declared bump pair folded in.
    */
   @Computed()
   public get nodes(): Array<ITextureNode> {
@@ -65,7 +65,7 @@ export class TextureCatalogService {
   }
 
   /**
-   * Restore whatever roots the backend is still browsing.
+   * Restores the roots the backend is still browsing.
    */
   @OnProvision()
   public async onProvision(): Promise<void> {
@@ -73,22 +73,21 @@ export class TextureCatalogService {
   }
 
   /**
-   * Browse a root and list every texture the engine would find in it.
+   * Browses a root and lists every texture the engine would find in it.
    *
-   * @param root - Filesystem path of the directory or installation to browse.
-   * @param assetRoot - A further tree listed and searched behind it, or null to list only the root itself.
+   * @param root - Filesystem path of the directory or installation.
+   * @param assetRoot - Extra tree listed and searched after it, or null for none.
    */
   @BoundAction()
   public async openRoot(root: string, assetRoot: Nullable<string> = null): Promise<void> {
-    // The named root joins the listing, not just the resolution: a mod tree carrying only what it changed folds with
-    // the tree behind it, which is what makes one row per engine reference the right shape.
+    // The extra tree is listed too, so a mod's partial tree is merged with the full one, one row per engine reference.
     await this.open(TextureCatalogService.toOpening(createRoots([root, assetRoot]), ETextureCatalogMode.ROOTS));
   }
 
   /**
-   * List a plain directory of textures, addressed by path rather than by engine reference.
+   * Lists a plain directory of textures, named by path instead of engine reference.
    *
-   * @param directory - Filesystem path of the directory to list.
+   * @param directory - Filesystem path of the directory.
    */
   @BoundAction()
   public async openLooseDirectory(directory: string): Promise<void> {
@@ -96,7 +95,7 @@ export class TextureCatalogService {
   }
 
   /**
-   * End the session: stop browsing, and drop whatever texture was being inspected.
+   * Stops browsing and drops the selected texture.
    */
   @BoundAction()
   public async close(): Promise<void> {
@@ -107,9 +106,9 @@ export class TextureCatalogService {
   }
 
   /**
-   * Inspect a texture of the browsed session.
+   * Opens a texture of the browsed roots.
    *
-   * @param source - Where the row said its texture is.
+   * @param source - Source of the texture, as its row holds it.
    */
   public select(source: TextureSource): Promise<void> {
     const roots: Nullable<XrayRoots> = this.roots;
@@ -124,9 +123,10 @@ export class TextureCatalogService {
   }
 
   /**
+   * Creates the request that opens and lists a set of roots.
+   *
    * @param roots - Roots to list.
-   * @param mode - How to address what is found, which also decides whether a sweep can say anything.
-   * @returns The open listing them.
+   * @param mode - Naming of the listed textures, by engine reference or by path.
    */
   private static toOpening(roots: XrayRoots, mode: ETextureCatalogMode): ISessionRootOpening<TextureCatalog> {
     return {
@@ -140,16 +140,14 @@ export class TextureCatalogService {
   }
 
   /**
-   * Reads every descriptor of a listing, which is what badges the rows already on screen. The tree is drawn from the
-   * listing alone, so the sweep runs after it is shown rather than holding a loader over it.
+   * Reads every descriptor of a listing, which gives the rows their badges. It runs after the tree is shown.
    *
-   * @param catalog - The listing, so both read the same world.
+   * @param catalog - Listing whose roots are read.
    */
   private *sweep(catalog: TextureCatalog): TFlow {
     this.summaries.reset();
 
-    // The sweep reads descriptors by engine reference, which a loose listing has none of. Skipped rather than run and
-    // ignored, so a directory of one's own textures lists at once instead of waiting on a sweep with nothing to say.
+    // Descriptors are read by engine reference, and a loose listing has none.
     if (toEnumMember(ETextureCatalogMode, catalog.mode) !== ETextureCatalogMode.ROOTS) {
       return;
     }

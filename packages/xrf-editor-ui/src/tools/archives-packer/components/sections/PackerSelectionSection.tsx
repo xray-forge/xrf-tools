@@ -16,7 +16,7 @@ interface IPackerSelectionSectionProps extends BaseComponentProps {
 }
 
 /**
- * What goes into the archive: the sections an xrCompress configuration carries.
+ * Section for the files that go into the archive, by the rules an xrCompress configuration has.
  */
 export function PackerSelectionSection({
   "data-testid": dataTestId = "packer-selection-section",

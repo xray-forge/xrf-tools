@@ -5,12 +5,12 @@ import { getEditorHandOverPaths } from "@/tools/level-decompiler/lib/editor-hand
 const SCENE: string = "D:\\qa\\labx8\\rawdata\\levels\\labx8.level";
 
 describe("getEditorHandOverPaths", () => {
-  // The editor's empty list reads `objects` beside the scene, where the decompile wrote them.
+  // The editor reads an empty list as `objects` beside the scene's directory, where the decompile wrote them.
   it("leaves the objects to the editor's default where the decompile wrote them there and placed no library", () => {
     expect(getEditorHandOverPaths(SCENE, null, [])).toEqual({ scene: SCENE, objects: [] });
   });
 
-  // A root named replaces the editor's default, so the decompile's own objects must be named first.
+  // A named root replaces the editor's default, so the decompile's own objects come first.
   it("names the objects beside the scene before the libraries it placed objects from", () => {
     expect(getEditorHandOverPaths(SCENE, null, [" C:\\SDK\\rawdata\\objects ", ""])).toEqual({
       scene: SCENE,

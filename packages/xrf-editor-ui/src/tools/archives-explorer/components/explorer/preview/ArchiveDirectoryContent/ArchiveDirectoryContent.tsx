@@ -25,16 +25,12 @@ import { ArchivesService } from "@/tools/archives-explorer/services/archives";
 
 interface IArchiveDirectoryContentProps extends BaseComponentProps {
   path: string;
-  /** Opens the unpack dialog, which the tree root offers instead of extracting into a bare picked directory. */
+  /** Opens the unpack dialog, which the tree root offers instead of a directory extraction. */
   onUnpack: () => void;
 }
 
 /**
- * What the content area shows when a directory is selected rather than a file.
- *
- * A directory has nothing to preview, so it reports what extracting it would cost - how many files and how
- * much data - and offers the command. The counts are computed here rather than taken from the tree
- * because the tree only knows its own shape, while the totals people care about are recursive.
+ * Content area of a selected directory: the number and size of the files below it, and the action that extracts them.
  */
 export function ArchiveDirectoryContent({
   "data-testid": dataTestId = "archive-directory-content",
@@ -54,7 +50,7 @@ export function ArchiveDirectoryContent({
     let count: number = 0;
     let size: number = 0;
 
-    // Same rule the backend extracts by, so the promised count is the delivered one.
+    // The backend extracts by the same rule, so the count matches what it writes.
     for (const entry of files) {
       if (isUnderArchiveDirectory(entry, path)) {
         count += 1;
@@ -77,7 +73,7 @@ export function ArchiveDirectoryContent({
     const picked: Nullable<string> = await askToOpenDirectory({ title: `Extract ${path} into` });
 
     if (picked) {
-      // How it ends is published on the extraction, which the alerts below render.
+      // The alerts below show the outcome.
       await extract.run(await resolveDirectoryDestination(picked, path));
     }
   }, [extract, path]);

@@ -13,7 +13,7 @@ export interface IArchiveExtensionsSectionProps extends BaseComponentProps {
 }
 
 /**
- * How much of the subject each file extension accounts for, as the spellings are actually written on disk.
+ * Section with the size of each file extension, spelled as on disk.
  */
 export function ArchiveExtensionsSection({
   "data-testid": dataTestId = "archive-extensions-section",
@@ -27,15 +27,14 @@ export function ArchiveExtensionsSection({
     []
   );
 
-  // Memoized because the table keys its totals and its ordering on this array's identity: a fresh one per render would
-  // recompute both for nothing.
+  // The table recomputes its totals and order when this array changes identity.
   const rows: Array<IStatBreakdownRow> = useMemo(
     () =>
       extensions.map((usage: ArchiveExtensionUsage) => ({
         files: usage.measure.files,
         id: usage.extension ?? "",
         label: usage.extension ?? "(no extension)",
-        // Nothing to recognize is not the same as something unrecognized, so a nameless row is never marked.
+        // A file without an extension is not an unknown format.
         note: usage.extension !== null && !usage.isDeclared ? undeclaredSpelling : undefined,
         sizeReal: usage.measure.sizeReal,
       })),

@@ -63,8 +63,7 @@ describe("ConfigsResolvedService", () => {
     await service.request(["a"]);
     await service.request(["a"]);
 
-    // A page turn that scrolls back over what it already read must not re-ask: the whole point of paging by name is
-    // that a name answered once stays answered.
+    // A section read once is not requested again.
     const pages = mockInvoke.mock.calls.filter(([name]) => name === EConfigsCommand.READ_RESOLVED_SECTIONS);
 
     expect(pages).toHaveLength(1);
@@ -83,7 +82,7 @@ describe("ConfigsResolvedService", () => {
 
     const page: Promise<void> = service.request(["a"]);
 
-    // Reopening while the page is in flight: the answer describes a document nobody is looking at any more.
+    // Another entry point opens while the page is in flight, so its answer is stale.
     await service.open("other.ltx");
     await page;
 
@@ -105,8 +104,6 @@ describe("ConfigsResolvedService", () => {
 
     service.narrowTo("items\\w_base.ltx");
 
-    // What a person opening an included config wants: what that file's sections came to, not where they sit among the
-    // thousands its entry point resolves.
     expect(service.visibleSections.map((section) => section.name)).toEqual(["wpn_base"]);
 
     service.narrowTo(null);

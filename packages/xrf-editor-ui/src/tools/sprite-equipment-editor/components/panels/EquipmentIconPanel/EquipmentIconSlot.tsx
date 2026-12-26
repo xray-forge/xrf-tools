@@ -12,12 +12,15 @@ import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/
 import { EquipmentIconService } from "@/tools/sprite-equipment-editor/services/equipment-icon";
 import { EquipmentSlotService } from "@/tools/sprite-equipment-editor/services/equipment-slot";
 
-/** The value of the pick that leaves the slot to its items. */
+/**
+ * Choice that lets the items of the slot decide which one is shown.
+ */
 const CHOSEN_BY_ITEMS: string = "";
 
 /**
- * The slot the picked item shares with others: which of them the new sheet shows there, and laying the item alone in
- * the nearest free cells, as Alt and a drag on the sheet lay it anywhere. Nothing where it shares none.
+ * Options of a slot the selected item shares: which item the new sheet shows there, and moving this one to free cells.
+ *
+ * Renders nothing when the item shares no slot.
  */
 export function EquipmentIconSlot({
   "data-testid": dataTestId = "equipment-icon-slot",

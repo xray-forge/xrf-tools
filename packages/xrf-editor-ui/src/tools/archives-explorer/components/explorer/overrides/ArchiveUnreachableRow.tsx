@@ -12,7 +12,7 @@ export interface IArchiveUnreachableRowProps extends BaseComponentProps {
 }
 
 /**
- * One engine identity two entries of a source claim, standing over both of them.
+ * Engine path that two entries of one source share, above both of them.
  */
 export function ArchiveUnreachableRow({
   "data-testid": dataTestId = "archive-unreachable-row",

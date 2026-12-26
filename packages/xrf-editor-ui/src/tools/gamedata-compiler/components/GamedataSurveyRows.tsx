@@ -6,14 +6,14 @@ import { IGamedataSurveyEntry } from "@/tools/gamedata-compiler/lib/survey-entri
 
 interface IGamedataSurveyRowsProps<T extends string> {
   entries: ReadonlyArray<IGamedataSurveyEntry<T>>;
-  /** The entries ticked, by key. */
+  /** Keys of the ticked entries. */
   chosen: ReadonlyArray<T>;
   isDisabled: boolean;
   onChange: (chosen: ReadonlyArray<T>) => void;
 }
 
 /**
- * One box per kind or level, each described by how its files stand against the last compile.
+ * Checkboxes of the surveyed kinds or levels, each with the state of its files since the last compile.
  */
 export function GamedataSurveyRows<T extends string>({
   entries,

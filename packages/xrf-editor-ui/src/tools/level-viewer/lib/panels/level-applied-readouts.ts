@@ -26,51 +26,65 @@ import { describeRenderTraceSize } from "@/core/render/lib/features/tracing/rend
 import { formatFogDensity, formatFogHeight, formatFogShare } from "@/core/render/lib/features/world/render-fog-choices";
 import { formatGrassDensity, formatGrassRadius } from "@/core/render/lib/features/world/render-grass-choices";
 
-/** One line of what the renderer draws a level with. */
+/**
+ * Readout of one value that the renderer applied to a level.
+ */
 export interface ILevelAppliedReadout {
   label: string;
-  /** Whether it reads as a column of figures. */
+  /** Whether the value is shown in a monospace font. */
   isMonospace?: boolean;
   /**
-   * @returns What the renderer applied, a value it changed from what the view asked saying so; none where the line
-   *   says nothing of this report.
+   * Reads the applied value, with the requested one when the renderer changed it.
+   *
+   * @returns The text, or null when the report has nothing for this readout.
    */
   read: (applied: RenderAppliedReport, requested: RenderViewOptions) => Nullable<string>;
 }
 
-/** A section of the Renderer panel's applied readouts. */
+/**
+ * Section of applied readouts in the Renderer panel.
+ */
 export interface ILevelAppliedSection {
   title: string;
-  /** Whether the report has anything for it, every report where none is said. */
+  /** Returns whether the report has values for the section; it is always shown by default. */
   isShown?: (applied: RenderAppliedReport) => boolean;
   readouts: ReadonlyArray<ILevelAppliedReadout>;
 }
 
 /**
- * @param value - What the renderer applied, as it reads.
- * @param asked - What the view asked, read alike.
- * @returns The value, and what was asked where the renderer drew something else.
+ * Formats an applied value, with the requested one when they differ.
+ *
+ * @param value - Applied value as text.
+ * @param asked - Requested value in the same format.
  */
 export function toLevelAppliedChange(value: string, asked: string): string {
   return value === asked ? value : `${value} · asked ${asked}`;
 }
 
-/** Three channels as the panel reads them. */
+/**
+ * Formats three channels.
+ */
 function formatTriple(values: ReadonlyArray<Nullable<number>>): string {
   return values.map((value: Nullable<number>) => formatNumber(value ?? 0, 2)).join("  ");
 }
 
-/** A bloom mode's name, as the settings offer it. */
+/**
+ * Returns the name of a bloom mode, as in the settings.
+ */
 function describeBloomMode(mode: RenderBloomMode): string {
   return RENDER_BLOOM_MODE_OPTIONS.find((option) => option.value === mode)?.label ?? mode;
 }
 
-/** Shadow cascades' widths, nearest first. */
+/**
+ * Formats the widths of the shadow cascades, nearest first.
+ */
 function formatCascades(cascades: ReadonlyArray<Nullable<number>>): string {
   return `${cascades.map((width: Nullable<number>) => formatNumber(width ?? 0, 0)).join(" / ")} m`;
 }
 
-/** The weather's lighting lines, which only a report with it has. */
+/**
+ * Reads a value of the weather's lighting, or null for a report without it.
+ */
 function readLighting(
   applied: RenderAppliedReport,
   read: (lighting: RenderAppliedLighting) => string
@@ -79,8 +93,9 @@ function readLighting(
 }
 
 /**
- * What the renderer actually draws a level with, section by section, each line said against what the view asked
- * (`RenderViewOptions`) wherever the renderer may draw something else.
+ * Sections of what the renderer applied to a level.
+ *
+ * A readout also shows the requested value (`RenderViewOptions`) when the renderer can draw something else.
  */
 export const LEVEL_APPLIED_SECTIONS: ReadonlyArray<ILevelAppliedSection> = [
   {

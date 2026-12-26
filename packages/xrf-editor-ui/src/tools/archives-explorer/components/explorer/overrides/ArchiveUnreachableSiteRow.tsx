@@ -7,16 +7,16 @@ import { ReactElement } from "react";
 import { ARCHIVE_OVERRIDE_ROW_HEIGHT } from "./archive-override-rows";
 
 export interface IArchiveUnreachableSiteRowProps extends BaseComponentProps {
-  /** Where the copy physically sits, as the backend rendered it: a loose path, or a volume and the name it authored. */
+  /** Location of the copy as the backend renders it: a loose path, or a volume and the entry's authored name. */
   site: string;
-  /** One-based place among the copies of this path, so the row reads as a rank rather than a position in a list. */
+  /** Rank among the copies of this path, counted from one. */
   rank: number;
-  /** Whether this is the copy the source resolves, the other being the one nothing reaches. */
+  /** Whether this is the copy the source resolves, not the unreachable one. */
   isKept: boolean;
 }
 
 /**
- * One side of a collision, at its place among the copies claiming the path.
+ * Row of one copy in a path collision, with its rank.
  */
 export function ArchiveUnreachableSiteRow({
   "data-testid": dataTestId = "archive-unreachable-site-row",

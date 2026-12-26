@@ -27,10 +27,8 @@ import { renderWithProviders } from "@/fixtures/utils/render";
 
 import { LevelWeatherPanel } from "./LevelWeatherPanel";
 
-/** What the panel asked the viewport playing the weather for, which no viewport is attached to hear. */
 const asked: Array<string> = [];
 
-/** The services the panel reads, the viewport playing the weather stood in for. */
 function mockPanelContainer(): Container {
   jest
     .spyOn(LevelWeatherPlaybackService.prototype, "playEffect")
@@ -75,7 +73,7 @@ async function renderPanel(responses: IpcCommandMocks = {}): Promise<RenderResul
   const weather: LevelWeatherService = container.get(LevelWeatherService);
   const result: RenderResult = renderWithProviders(<LevelWeatherPanel />, { container });
 
-  // Mounting provisions the container: that restores the level the backend holds, and its weather opens with it.
+  // Mounting provisions the container, which restores the backend's level and opens its weather.
   await waitFor(() => expect(load.selection.isRestored).toBe(true));
   await waitFor(() => expect(weather.description.isLoading || weather.cycle.isLoading).toBe(false));
 
@@ -166,7 +164,7 @@ describe("LevelWeatherPanel", () => {
     expect(getByTestId("level-weather-clock-section").textContent).toContain("sun table");
   });
 
-  // A game made for the vanilla engine, opened on extended, has no table: its keyframes stand the sun, as on vanilla.
+  // A game made for the vanilla engine has no sun table.
   it("stands the sun by the keyframes on extended where the game has no table", async () => {
     const { getByRole, getByTestId } = await renderPanel({
       [ELevelsCommand.DESCRIBE_WEATHER]: mockSessionResponse(

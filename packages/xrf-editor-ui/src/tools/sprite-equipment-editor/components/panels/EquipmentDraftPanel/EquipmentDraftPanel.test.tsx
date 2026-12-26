@@ -28,14 +28,12 @@ import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/se
 
 import { EquipmentDraftPanel } from "./EquipmentDraftPanel";
 
-/** The instance the container built for the current render, so a test can show a sheet in it. */
 let rendered: Nullable<SpriteEquipmentEditorService> = null;
 
 function captureRendered(service: SpriteEquipmentEditorService): void {
   rendered = service;
 }
 
-/** A service that restores no sheet, which each case shows itself. */
 @Injectable()
 class TestSpriteEquipmentEditorService extends SpriteEquipmentEditorService {
   public override async onProvision(): Promise<void> {}

@@ -6,7 +6,9 @@ import { ReactElement } from "react";
 import { formatSceneMetres } from "@/tools/level-editor/lib/inspector/scene-object-format";
 import { TSceneSpawnKindOf } from "@/tools/level-editor/lib/inspector/scene-object-kinds";
 
-/** Digits a packed `0xAARRGGBB` colour is written with. */
+/**
+ * Hex digits of a packed `0xAARRGGBB` colour.
+ */
 const COLOR_DIGITS: number = 8;
 
 interface ILevelEditorEnvironmentModifierPropertiesProps {
@@ -14,7 +16,7 @@ interface ILevelEditorEnvironmentModifierPropertiesProps {
 }
 
 /**
- * How far and how strongly a local weather override reaches, and the values it mixes in.
+ * Inspector section of an environment modifier: its radius, power and the weather values it mixes in.
  */
 export function LevelEditorEnvironmentModifierProperties({
   spawn,

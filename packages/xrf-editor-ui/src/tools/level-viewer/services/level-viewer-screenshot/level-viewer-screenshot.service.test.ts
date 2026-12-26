@@ -52,7 +52,7 @@ function mockScreenshots(): ILevelViewContainerDescriptor & {
 
 beforeEach(() => {
   clearLocalStorage();
-  // A PNG's signature and header, 1920 by 1080.
+  // Signature and header of a PNG, 1920 by 1080.
   mockIpcBulkRoutes({
     [ELevelsBulkRoute.READ_SCREENSHOT]: Uint8Array.from([
       137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 7, 128, 0, 0, 4, 56,
@@ -89,7 +89,7 @@ describe("LevelViewerScreenshotService", () => {
     expect(renderSettings.isGpuTimed).toBe(false);
     expect(screenshots.canTake).toBe(false);
 
-    // Asked again while it is taken, it is the same screenshot.
+    // A call during a screenshot joins it.
     const again: Promise<Nullable<ILevelViewerScreenshot>> = flowResult(screenshots.take());
 
     await waitFor(() => expect(screenshots.shot.value).not.toBeNull());
@@ -177,7 +177,6 @@ describe("LevelViewerScreenshotService", () => {
     ]);
   });
 
-  // A failed screenshot leaves the one before it shown, its report with it.
   it("says why a screenshot failed from the viewer, keeping the one before it", async () => {
     mockIpcCommands({
       [ELevelsCommand.FIND_SCREENSHOT_PATH]: PATH,

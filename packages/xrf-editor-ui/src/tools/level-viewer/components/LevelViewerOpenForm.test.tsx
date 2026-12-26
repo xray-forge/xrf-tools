@@ -60,8 +60,7 @@ describe("LevelViewerOpenForm", () => {
     expect(form.getByRole("option", { name: "jupiter" })).toBeInTheDocument();
   });
 
-  // Which level is opened is the one decision this form exists to take, and a preselected first entry is one that
-  // gets submitted without being read.
+  // A preselected level would be opened without a choice.
   it("opens nothing until a level has been chosen", async () => {
     const form: RenderResult = renderForm();
 
@@ -75,7 +74,7 @@ describe("LevelViewerOpenForm", () => {
     expect(form.getByRole("button", { name: "Open" })).toBeEnabled();
   });
 
-  // A listing belongs to the root it was made from: a level of that name under another root is another file.
+  // A level of the same name under another root is another file.
   it("forgets the levels when the root changes", async () => {
     const form: RenderResult = renderForm();
 
@@ -102,7 +101,6 @@ describe("LevelViewerOpenForm", () => {
     expect(await form.findByRole("button", { name: "Open" })).toBeDisabled();
   });
 
-  // The lights of a level are read from the game's configs, which resolve as the dialect the person chose says.
   it("opens the level with the configs dialect chosen", async () => {
     mockIpcCommands({
       [ELevelsCommand.LIST_LEVELS]: [mockEntry("zaton")],
@@ -147,7 +145,6 @@ describe("LevelViewerOpenForm", () => {
     });
   });
 
-  // An override is a fact about one game: the next time that root is listed it is still read the way it was told.
   it("opens with an override and remembers it for that root alone", async () => {
     mockIpcCommands({
       [ELevelsCommand.LIST_LEVELS]: [mockEntry("zaton")],

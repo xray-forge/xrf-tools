@@ -7,13 +7,12 @@ import { ECodeLineMark, ICodeLine, ICodeLineSource } from "@xrf/ui/code/lines";
 import { toLexicalLine } from "@/tools/configs-explorer/lib/lexical";
 
 /**
- * Turn one config's text and structure into a source a viewer renders.
+ * Creates a line source of a config from its text and structure.
  *
- * @param text - The config's lines, index `n` holding line `n + 1`.
- * @param structure - What the backend made of the same file, or null when nothing judged it.
- * @param marks - What is wrong, by the line it sits on. Findings are the one source of a gutter mark, so a listing
- *   never has two answers about the same line.
- * @returns A source over its lines, numbered from one.
+ * @param text - Lines of the config; index `n` holds line `n + 1`.
+ * @param structure - Structure of the same file, or null when it was not read.
+ * @param marks - Gutter marks by line, built from findings.
+ * @returns Source whose lines are numbered from one.
  */
 export function toDocumentLineSource(
   text: ReadonlyArray<string>,
@@ -23,8 +22,7 @@ export function toDocumentLineSource(
   const sections: ReadonlyMap<number, LtxStructureSection> = new Map(
     (structure?.sections ?? []).map((section: LtxStructureSection) => [section.line, section])
   );
-  // Built after the sections and read before them, so a file declaring both on one line draws as it did when the
-  // two passes ran in order.
+  // An include wins over a section on the same line.
   const includes: ReadonlyMap<number, LtxStructureInclude> = new Map(
     (structure?.includes ?? []).map((include: LtxStructureInclude) => [include.line, include])
   );
@@ -43,7 +41,7 @@ export function toDocumentLineSource(
       return toSectionSpans(section, line ?? "");
     }
 
-    // Shared, because a config is mostly blank lines and each of them would otherwise allocate.
+    // Shared, because many lines of a config are blank and each would allocate an array.
     return line ? toLexicalLine(line) : EMPTY_ARRAY;
   }
 
@@ -54,7 +52,7 @@ export function toDocumentLineSource(
       number: index + 1,
       spans: getSpans(index + 1),
     }),
-    // The text itself, which is what a different config brings and what marks arriving do not.
+    // The text identifies the document: new marks keep it, another config replaces it.
     layout: text,
     indexOfLine: (number: number): number => (number >= 1 && number <= text.length ? number - 1 : -1),
     widestNumber: Math.max(text.length, 1),
@@ -62,7 +60,7 @@ export function toDocumentLineSource(
 }
 
 /**
- * A section header, coloured by what resolving it made of each part.
+ * Returns the spans of a section header, its parents coloured by whether they resolve.
  */
 function toSectionSpans(section: LtxStructureSection, line: string): Array<ISyntaxSpan> {
   const bracketed: string = `${section.operation}[${section.name}]`;
@@ -86,8 +84,7 @@ function toSectionSpans(section: LtxStructureSection, line: string): Array<ISynt
     return spans;
   }
 
-  // Everything after the header is the parent list and whatever comment follows it. Each declared parent is coloured
-  // by whether the resolution holds it; the separators between them stay operators.
+  // The rest holds the parents and any comment; the text between two parents is an operator.
   let cursor: number = 0;
 
   for (const parent of section.parents) {
@@ -113,7 +110,7 @@ function toSectionSpans(section: LtxStructureSection, line: string): Array<ISynt
 }
 
 /**
- * An include, coloured by whether it reached anything.
+ * Returns the span of an include, coloured by whether it reaches any file.
  */
 function toIncludeSpans(include: LtxStructureInclude, line: string): Array<ISyntaxSpan> {
   return [

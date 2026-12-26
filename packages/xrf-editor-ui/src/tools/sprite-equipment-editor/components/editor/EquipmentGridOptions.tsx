@@ -19,14 +19,18 @@ import { ReactElement, useCallback } from "react";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
-/** How much one step moves the cell size, in sheet pixels. */
+/**
+ * Change of the cell size per click, in sheet pixels.
+ */
 const GRID_SIZE_STEP: number = 5;
 
-/** One side of the sheet's grid a person grows or shrinks. */
+/**
+ * Side of the sheet's grid that can grow or shrink.
+ */
 interface IEquipmentSheetSide {
   key: keyof EquipmentSheetSize;
   label: string;
-  /** One of its cells' lines, as the actions name it. */
+  /** Name of one line of cells along it, used in the action labels. */
   line: string;
 }
 
@@ -35,13 +39,16 @@ const SHEET_SIDES: ReadonlyArray<IEquipmentSheetSide> = [
   { key: "rows", label: "Rows", line: "row" },
 ];
 
-/** Why the sheet's grid cannot be sized at all. */
+/**
+ * Reason shown when the sheet's grid cannot be resized at all.
+ */
 const SHEET_FIXED: string = "Sized only where the items can be written and the lattice is the sheet's own cells";
 
 /**
- * The lattice drawn over the sheet: whether it is shown, how big its cells are, and how many cells the sheet has. The
- * sheet grows and shrinks from its top left, one step a change, where its items can be written; it never loses cells
- * an item lies in.
+ * Options of the lattice drawn over the sheet: its visibility, its cell size and the sheet's columns and rows.
+ *
+ * Each change of the columns or rows is one undoable step at the right or bottom edge. The sheet never loses cells an
+ * item is in.
  */
 export function EquipmentGridOptions({
   "data-testid": dataTestId = "equipment-grid-options",
@@ -82,7 +89,7 @@ export function EquipmentGridOptions({
       label={"Grid"}
       description={isGridVisible ? `Grid: ${gridSize}px cells` : "Grid: hidden"}
       icon={<GridIcon />}
-      // A size the sheet is not laid out by is worth noticing from the toolbar, without opening anything.
+      // Marks on the toolbar that the lattice does not match the sheet's own cells.
       isActive={!isSheetSize}
     >
       <EditorPopoverContent
@@ -136,7 +143,9 @@ interface IEquipmentSheetSideRowProps {
   gridService: EquipmentGridService;
 }
 
-/** Grows or shrinks one side of the sheet's grid by a cell, saying why it cannot where it cannot. */
+/**
+ * Row that adds or removes one line of cells, with the reason when it cannot.
+ */
 function EquipmentSheetSideRow({ side, size, gridService }: IEquipmentSheetSideRowProps): ReactElement {
   const { key } = side;
   const fixed: Nullable<string> = gridService.canMove ? null : SHEET_FIXED;

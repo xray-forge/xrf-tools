@@ -12,7 +12,7 @@ interface IEquipmentDraftSlotDetailsProps extends BaseComponentProps {
 }
 
 /**
- * The slot being looked at, before and after, large enough to judge, with why it shows what it does.
+ * Large pictures of the selected slot on the open and the new sheet, with the reason for the new one.
  */
 export function EquipmentDraftSlotDetails({
   "data-testid": dataTestId = "equipment-draft-slot-details",

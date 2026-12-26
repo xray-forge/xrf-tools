@@ -16,8 +16,7 @@ import { LevelViewerObjectsService } from "@/tools/level-viewer/services/level-v
 import { LevelObjectDetails } from "./LevelObjectDetails";
 
 /**
- * What the selection's active level object is, whichever of the viewport and the Outliner chose it, and how many more
- * are selected with it.
+ * Inspector panel with the active object of the selection and the number of others selected.
  */
 export function LevelInspectorPanel({
   "data-testid": dataTestId = "level-inspector-panel",
@@ -34,7 +33,7 @@ export function LevelInspectorPanel({
   const sessionId: Nullable<string> = loadService.level.value?.selected.sessionId ?? null;
   const revision: Nullable<XrayRevision> = loadService.objectsRevision;
 
-  // The object shown is read again for a listing read again, which may say something else of it.
+  // A new listing can change the object, so its details are read again.
   useEffect(() => {
     void objectsService.describe(spawnIndex);
   }, [objectsService, revision, sessionId, spawnIndex]);

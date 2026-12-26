@@ -33,8 +33,6 @@ function renderSummary(
 
 describe("PackerConfirmSummary", () => {
   it("says nothing about replacing an archive when the destination holds none", () => {
-    // A warning shown every time is a warning nobody reads, and it would be untrue besides: a pack into a destination
-    // holding no set of this name replaces nothing.
     const { queryByRole, queryByText } = renderSummary([], jest.fn());
 
     expect(queryByRole("checkbox")).toBeNull();
@@ -47,7 +45,7 @@ describe("PackerConfirmSummary", () => {
 
     expect(getByText(/these header keys are not stored/)).toBeDefined();
     expect(getByText("level_ver, creator")).toBeDefined();
-    // No engine reads an xrfdb volume, so none can take it for an encrypted one.
+    // The engine never reads an `.xrfdb` volume, so it cannot take one for encrypted.
     expect(queryByText(/encrypted Shadow of Chernobyl/)).toBeNull();
   });
 

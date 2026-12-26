@@ -2,11 +2,9 @@ import { formatCount } from "@xrf/format";
 import { GamedataSurveyRow } from "@xrf/ipc/types/xrf-asset-pipeline";
 
 /**
- * How a kind's or a level's files stand against the last compile, in one line: how many are up to date, changed since
- * and never compiled, with what changed first.
+ * Describes the files of a kind or level since the last compile in one line.
  *
- * @param row - The row's counts.
- * @returns The row's state.
+ * It counts the files that are up to date, changed and never compiled, and names the first change.
  */
 export function describeSurveyRow(row: GamedataSurveyRow): string {
   const count: number = row.current + row.stale + row.unbuilt;

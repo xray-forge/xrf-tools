@@ -60,7 +60,7 @@ describe("LevelEditorViewport", () => {
     expect(queryByTestId("level-editor-viewport-state")).toBeNull();
   });
 
-  // A scene decompiled before its geometry holds helpers alone.
+  // As in a scene decompiled without its geometry.
   it("says nothing over a scene that draws helpers alone", async () => {
     const { queryByTestId } = await renderViewport({
       drawing: { ...mockSceneDrawDescription(), bounds: null },

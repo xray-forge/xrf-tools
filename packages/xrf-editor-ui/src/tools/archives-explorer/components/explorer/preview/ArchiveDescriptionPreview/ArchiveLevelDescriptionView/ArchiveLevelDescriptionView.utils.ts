@@ -7,11 +7,11 @@ import {
 import { assertExhaustive, Nullable } from "@xrf/types";
 
 /**
- * What became of a shader name, worded for a definition rather than for a file.
+ * Describes the result of looking up a shader name in the shader library.
  *
- * @param shader - Shader name as the surface carries it.
- * @param scope - What the lookups behind the description searched.
- * @returns A phrase qualifying the name, or null when it resolved and needs none.
+ * @param shader - Shader name of the surface.
+ * @param scope - Volumes or world that the lookup searched.
+ * @returns Reason the name did not resolve, or null when it did.
  */
 export function describeShaderStatus(shader: ArchiveLevelShader, scope: ArchiveDescribeScope): Nullable<string> {
   switch (shader.status) {

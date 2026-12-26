@@ -14,13 +14,15 @@ import { SpawnConversionService } from "@/core/spawn/services/spawn-conversion.s
 import { IPathField, PathFormRow, usePathField } from "@/core/ui/form";
 
 interface ISpawnPackRequest {
-  /** The directory of unpacked chunks. */
+  /** Directory of unpacked chunks. */
   source: string;
-  /** The spawn file written from them. */
+  /** Spawn file to write. */
   destination: string;
 }
 
-/** Build a packed spawn file out of unpacked chunks. */
+/**
+ * Form that packs unpacked chunks into a spawn file.
+ */
 export function SpawnPackerTool(): ReactElement {
   const conversionService: SpawnConversionService = useInjection(SpawnConversionService);
   const isLoading: boolean = conversionService.operation.isRunning;

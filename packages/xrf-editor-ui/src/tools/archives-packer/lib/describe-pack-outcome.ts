@@ -5,11 +5,11 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when a pack ends.
+ * Describes how a pack ended, for the notification centre.
  *
- * @param config - Configuration the run was given.
- * @param outcome - How the run ended.
- * @returns What to record about it.
+ * @param config - Configuration of the run.
+ * @param outcome - Outcome of the run.
+ * @returns Notice to record.
  */
 export function describePackOutcome(config: ArchivePackConfig, outcome: IJobOutcome<ArchivePackResult>): IJobNotice {
   const { result, error } = outcome;
@@ -19,9 +19,8 @@ export function describePackOutcome(config: ArchivePackConfig, outcome: IJobOutc
   }
 
   if (result?.outcome === EJobOutcome.CANCELLED) {
-    // A stopped run takes back the volumes it made, so ordinarily there is nothing to clean up. A run that was allowed
-    // to replace an existing set is the exception: there the same paths may have held a working archive, deleting them
-    // would compound the loss, and these are the files somebody has to look at.
+    // A stopped run removes its own volumes, unless it was allowed to replace an existing set. Its volumes then stay,
+    // because the same paths may have held a working archive, and the notice lists them.
     return {
       details: result.volumesOpened.length
         ? [

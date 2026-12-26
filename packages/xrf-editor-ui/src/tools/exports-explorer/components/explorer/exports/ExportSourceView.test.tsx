@@ -21,7 +21,7 @@ function mockSource(name: string, content: string, line: number = 18): ExternSou
 async function renderSource(name: string) {
   const container = mockContainer([ExportsService]);
 
-  // Restored before the view reads, as the tool shows the view only once a project is held.
+  // The tool shows this view only while a project is open.
   await container.get(ExportsService).onProvision();
 
   return renderWithProviders(<ExportSourceView name={name} />, { container });
@@ -50,7 +50,7 @@ describe("ExportSourceView", () => {
     const { findByLabelText } = await renderSource("play");
     const gutter: Nullable<Element> = (await findByLabelText("Source of play")).querySelector("pre");
 
-    // An excerpt is far more useful when its gutter still says where in the file it came from.
+    // The gutter numbers an excerpt by its lines in the file.
     expect(gutter?.textContent).toBe("18\n19\n20");
   });
 
@@ -113,8 +113,7 @@ describe("ExportSourceView", () => {
   });
 
   it("ignores a read abandoned by a newer selection", async () => {
-    // Clicking down a long list starts a read per declaration and they need not come back in order,
-    // so the body of one already navigated away from must never replace what is on screen.
+    // Reads may answer out of order, and a late one must not replace the source shown.
     const pending: Record<string, (value: ExternSourceContent) => void> = {};
 
     mockIpcCommands({
@@ -135,7 +134,7 @@ describe("ExportSourceView", () => {
 
     pending.second(mockSource("second", "body of second"));
 
-    // Asserted on the container rather than by text: colouring splits a body across spans.
+    // Colouring splits the body across spans, so the container is checked, not the text.
     expect(await findByLabelText("Source of second")).toHaveTextContent("body of second");
 
     await act(async () => pending.first(mockSource("first", "body of first")));

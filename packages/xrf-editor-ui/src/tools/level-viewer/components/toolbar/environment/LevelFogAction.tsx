@@ -32,15 +32,16 @@ import { RenderSettingEntries } from "@/core/render/components/settings/RenderSe
 import { RENDER_FOG_SETTINGS } from "@/core/render/lib/features/world/render-fog-choices";
 import { TRenderFogSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
-/** What the distance fades into: the sky as the engine fades it, or its haze. */
+/**
+ * Choices for what distant geometry fades into: the sky, as in the engine, or its haze.
+ */
 const FADE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<"sky" | "haze">> = [
   { label: "Sky (engine)", value: "sky" },
   { label: "Sky haze", value: "haze" },
 ];
 
 /**
- * The fog closing the level in, where the view ends, and what the distance fades into; whether it is drawn, and
- * whether as the engine draws it or as the height fog, thickened low down and scattering the frame's light.
+ * Toolbar popover for the weather's fog and far plane, and how the view renders the fog: the engine's or height fog.
  */
 export function LevelFogAction({
   "data-testid": dataTestId = "level-fog-action",
@@ -56,9 +57,9 @@ export function LevelFogAction({
   const { isOn, toggle } = useLevelViewToggle("isFogged");
 
   const manual: ILevelManualWeather = weatherService.shown;
-  // Whether the distance fades into the sky's haze rather than into the sky itself.
+  // Whether distant geometry fades into the sky's haze instead of the sky.
   const isHazed: boolean = viewService.options.isSkyHazed;
-  // How the view draws the fog beyond the weather's keys: the engine's, or the height fog and its strengths.
+  // Fog mode and height fog settings, apart from the weather's keys.
   const value: TRenderFogSettings = toLevelModeFeature("fog", settings, features);
   const isHeightFog: boolean = value.mode === ERenderFogMode.HEIGHT;
 

@@ -7,7 +7,9 @@ import {
 } from "@xrf/ipc/types/xrf-editor-levels";
 import { assertExhaustive, Maybe, Nullable } from "@xrf/types";
 
-/** What the editor's panels call each tool the SDK's Level Editor saves a part for. */
+/**
+ * Panel label of each tool of the SDK's Level Editor.
+ */
 export const SCENE_TOOL_LABELS: Readonly<Record<ESceneToolKind, string>> = {
   [ESceneToolKind.GROUP]: "Groups",
   [ESceneToolKind.GLOW]: "Glows",
@@ -28,8 +30,9 @@ export const SCENE_TOOL_LABELS: Readonly<Record<ESceneToolKind, string>> = {
 };
 
 /**
- * A tool's panel label, its kind found by its part-file name where none is given, since each kind crosses IPC as that
- * name; the name itself for a tool the editor does not save.
+ * Returns a tool's panel label, or its name when the tool is unknown.
+ *
+ * Without a kind, the name is matched, since a kind's IPC value is its part-file name.
  */
 export function getSceneToolLabel(kind: Nullable<SceneToolKind>, name: string): string {
   const known: Maybe<SceneToolKind> = kind ?? Object.values(ESceneToolKind).find((it: ESceneToolKind) => it === name);
@@ -38,7 +41,7 @@ export function getSceneToolLabel(kind: Nullable<SceneToolKind>, name: string): 
 }
 
 /**
- * A binary tool's counts, as its row shows them beside the name.
+ * Describes a binary tool's counts for its Outliner row.
  */
 export function describeSceneBinaryTool(tool: SceneBinaryToolDescription): string {
   switch (tool.tool) {

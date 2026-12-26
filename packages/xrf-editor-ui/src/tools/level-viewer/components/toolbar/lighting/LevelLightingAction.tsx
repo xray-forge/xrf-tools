@@ -31,8 +31,9 @@ import { LevelConsoleSliders } from "@/tools/level-viewer/components/toolbar/Lev
 import { LEVEL_CONSOLE_LIGHT_SCALE_FIELDS } from "@/tools/level-viewer/lib/console-profile/level-console-fields";
 
 /**
- * The lighting popover: what the view lights in and at which levels, the sun's tint, and the console profile's scales
- * of the sun, hemisphere and ambient, which the post-processing source presets along with the rest of the profile.
+ * Toolbar popover for the colour space, light levels, sun tint, and the console profile's light scales.
+ *
+ * Selecting a post-processing source replaces the light scales with the rest of the profile.
  */
 export function LevelLightingAction({
   "data-testid": dataTestId = "level-lighting-action",
@@ -43,7 +44,7 @@ export function LevelLightingAction({
   const viewService: LevelViewService = useInjection(LevelViewService);
   const { features, drawn } = useLevelRenderFeatures();
 
-  // What the view lights in: its own choice, else the settings'.
+  // The view's colour space, or the settings'.
   const colorSpace: RenderColorSpace = drawn.colorSpace;
   const isLinear: boolean = colorSpace === ERenderColorSpace.LINEAR;
   const lightLevel: RenderLightLevel = drawn.lightLevel;

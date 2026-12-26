@@ -88,7 +88,7 @@ describe("ArchivesMenu", () => {
 
     fireEvent.click(await render.findByText("game.ltx"));
 
-    // Selecting is inert, so it never waits on a read.
+    // Selecting does not wait for the read in progress.
     expect(fileRow(render, "game.ltx")).toHaveAttribute("aria-selected", "true");
   });
 

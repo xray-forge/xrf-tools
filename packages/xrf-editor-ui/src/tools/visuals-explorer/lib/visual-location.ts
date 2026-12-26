@@ -6,14 +6,11 @@ import { IEditorLocation } from "@xrf/ui/editor/toolbar";
 import { toAssetLocation } from "@/core/assets/lib/asset-location";
 
 /**
- * Where a single opened visual was read from, for a session that browses no root.
+ * Returns the location of a single open visual: its file, or the archive that holds it.
  *
- * The file, or the archive holding it - never the name inside that archive, which is what the preview's own header
- * says. A browsed session names its root instead and never reaches here.
- *
- * @param source - The open visual's source.
- * @param assets - Assets in the browsed roots, including their actual disk locations.
- * @returns The disk path, or null while the asset is not listed.
+ * @param source - Source of the open visual.
+ * @param assets - Assets of the browsed roots, with their locations on disk.
+ * @returns The location, or null when nothing is open or the asset is not listed.
  */
 export function toVisualLocation(
   source: Nullable<AssetSource>,
@@ -31,12 +28,12 @@ export function toVisualLocation(
 }
 
 /**
- * Where the visuals session is, which is what the toolbar crumb names.
+ * Returns the location shown in the toolbar's breadcrumb: the browsed roots, or else the open visual's own.
  *
- * @param rootsLabel - Every root being browsed as one line, or null when nothing is browsed.
- * @param source - The open visual's source.
- * @param assets - Assets in the browsed roots, including their actual disk locations.
- * @returns What to put on the crumb, or null when there is nothing to say.
+ * @param rootsLabel - Browsed roots on one line, or null when nothing is browsed.
+ * @param source - Source of the open visual.
+ * @param assets - Assets of the browsed roots, with their locations on disk.
+ * @returns The location, or null when there is none to show.
  */
 export function toVisualSessionLocation(
   rootsLabel: Nullable<string>,

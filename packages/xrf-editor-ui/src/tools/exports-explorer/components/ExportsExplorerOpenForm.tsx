@@ -21,8 +21,7 @@ export function ExportsExplorerOpenForm(): ReactElement {
     title: "Select script sources directory",
     isDirectory: true,
     isDisabled: isLoading,
-    // Unseeded on purpose: a TypeScript source tree is not a path any other tool shares, so it is asked for here
-    // rather than configured once for the one tool that reads it.
+    // No default path: no other tool uses a TypeScript source tree, so no setting holds one.
   });
 
   const onOpen = useCallback(() => {

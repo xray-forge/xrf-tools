@@ -12,7 +12,7 @@ interface IArchiveLevelPsStaticViewProps extends BaseComponentProps {
 }
 
 /**
- * The particle effects a level plants: what is planted, rather than where each copy of it stands.
+ * Description of a level's static particle effects, grouped by effect without their positions.
  */
 export function ArchiveLevelPsStaticView({
   "data-testid": dataTestId = "archive-level-ps-static-view",

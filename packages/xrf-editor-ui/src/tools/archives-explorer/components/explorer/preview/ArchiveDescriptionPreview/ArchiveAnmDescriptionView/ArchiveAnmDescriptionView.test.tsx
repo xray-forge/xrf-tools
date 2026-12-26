@@ -33,15 +33,15 @@ describe("ArchiveAnmDescriptionView", () => {
   });
 
   it("says when the keys reach past the range the file declares", () => {
-    // `camera_effects\\earthquake_00.anm` and 100 others: keys the engine never reaches, because playback stops at
-    // the declared end.
+    // As in `camera_effects\\earthquake_00.anm` and 100 others: playback stops at the declared end, before the last
+    // keys.
     const { getByText } = renderView(mockArchiveAnmDescription({ durationSeconds: 4, keyedSeconds: 9.967 }));
 
     expect(getByText("Reaching 9.97 s, past the end of the declared range")).toBeTruthy();
   });
 
   it("says when the keys stop short of it", () => {
-    // `camera_effects\\dream.anm`: every key at zero inside a range declaring three and a third seconds.
+    // As in `camera_effects\\dream.anm`: every key is at zero, in a declared range of 3.33 seconds.
     const { getByText } = renderView(mockArchiveAnmDescription({ durationSeconds: 3.333, keyedSeconds: 0 }));
 
     expect(getByText("Reaching 0.00 s, short of the declared end")).toBeTruthy();

@@ -24,7 +24,7 @@ export const container: IContainerDefinition = {
     NativeViewportService,
     VisualRenderService,
     { token: NATIVE_VIEWPORT_BEHAVIORS, factory: (container: Container) => [container.get(VisualRenderService)] },
-    // Nothing here poses a model or marks a bone: the loader alone says what the model preview draws.
+    // Nothing here poses a model or marks a bone, so the loader alone supplies what the preview draws.
     { token: VISUAL_RENDER_SOURCE, factory: (container: Container) => container.get(VisualLoadService) },
   ],
 };

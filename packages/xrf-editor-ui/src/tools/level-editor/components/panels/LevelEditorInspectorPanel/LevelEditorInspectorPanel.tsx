@@ -24,7 +24,9 @@ import { LevelEditorSelectionService } from "@/tools/level-editor/services/level
 
 import { LevelEditorObjectProperties } from "./LevelEditorObjectProperties";
 
-/** Why the selected object's description shows nothing yet: still read, unreadable, or gone from the scene. */
+/**
+ * Describes a selected object without a description: being read, unreadable or gone from the scene.
+ */
 function describePendingRead(read: AsyncState<Nullable<SceneObjectDescription>>): string {
   if (read.isFailed) {
     return `The object could not be read: ${read.error?.message ?? "no reason given"}`;
@@ -34,8 +36,9 @@ function describePendingRead(read: AsyncState<Nullable<SceneObjectDescription>>)
 }
 
 /**
- * What the selected scene object is: its name, tool and group from the outline, then where it stands and what its kind
- * keeps once its description is read.
+ * Inspector panel of the selected scene object.
+ *
+ * The name, tool and group come from the outline; the transform and the kind's properties appear once read.
  */
 export function LevelEditorInspectorPanel({
   "data-testid": dataTestId = "level-editor-inspector-panel",

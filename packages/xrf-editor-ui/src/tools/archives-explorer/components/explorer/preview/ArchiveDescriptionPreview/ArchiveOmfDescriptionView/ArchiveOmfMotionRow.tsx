@@ -11,7 +11,7 @@ interface IArchiveOmfMotionRowProps extends BaseComponentProps {
 }
 
 /**
- * One motion of a bank: its name, its length, and what qualifies it.
+ * Row of one motion of a bank, with its length and playback values.
  */
 export function ArchiveOmfMotionRow({
   "data-testid": dataTestId = "archive-omf-motion-row",

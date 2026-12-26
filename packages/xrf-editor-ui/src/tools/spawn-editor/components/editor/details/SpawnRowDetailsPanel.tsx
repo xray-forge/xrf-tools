@@ -10,10 +10,7 @@ import { ISpawnRowSelection, SpawnEditorService } from "@/tools/spawn-editor/ser
 import { formatSpawnRowDetailsValue } from "./SpawnRowDetailsPanel.utils";
 
 /**
- * Everything about the selected row.
- *
- * The tables keep their columns terse because this exists: a spawn record has more fields than fit on a
- * screen, and most of them are only wanted once you have found the row you care about.
+ * Panel with every field of the selected row, including those the tables have no column for.
  */
 export function SpawnRowDetailsPanel({
   "data-testid": dataTestId = "spawn-row-details-panel",

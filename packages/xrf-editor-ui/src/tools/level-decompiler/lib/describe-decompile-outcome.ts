@@ -7,10 +7,10 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when a decompile ends.
+ * Describes a finished decompile for the notification centre.
  *
- * Pure: the jobs service calls it when the run settles, possibly after this tool closed. A decompile that left
- * something out is a warning success, since the scene lacks what the level held.
+ * A successful decompile is a warning when it left something of the level out of the scene. The tool may already be
+ * closed, so it reads no state.
  */
 export function describeDecompileOutcome(
   request: LevelDecompileRequest,

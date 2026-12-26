@@ -23,20 +23,25 @@ import { TextureSelectionService } from "@/core/textures/services/texture-select
 import { mockContainer } from "@/fixtures/utils/container";
 import { TEXTURES_EDITOR_TOOL } from "@/tools/textures-editor/tool";
 
-/** The stamp the texture file carries as first read. */
+/**
+ * Stamp of the texture file when it is first read.
+ */
 export const MOCK_TEXTURE_STAMP: FileStamp = { modifiedMs: 1, size: 3 };
 
-/** What the editor's writes did to the files, as the mocked backend keeps them. */
+/**
+ * Files of the mocked backend after the editor's writes.
+ */
 export interface IMockTextureFiles {
-  /** The descriptor's fields each save wrote. */
+  /** Every save request, in order. */
   saves: Array<TexturesSaveRequest>;
-  /** The texture file's stamp now. */
+  /** Current stamp of the texture file. */
   stamp: FileStamp;
 }
 
 /**
+ * Creates a loose texture with writable files, whose stamp is {@link MOCK_TEXTURE_STAMP}.
+ *
  * @param overrides - Fields to replace.
- * @returns A loose texture with files of its own to write, its file stamped as first read.
  */
 export function mockWritableTexture(overrides: Partial<TextureDescription> = {}): TextureDescription {
   return mockTextureDescription(MOCK_TEXTURE, {
@@ -49,12 +54,12 @@ export function mockWritableTexture(overrides: Partial<TextureDescription> = {})
 }
 
 /**
- * Answers what the editor asks of the backend as a texture tree would: a save writes the descriptor and, where it
- * names one, the texture, which then carries a new stamp; describing reads both back.
+ * Mocks the backend commands of the editor over one texture. A save that writes the texture changes its stamp, and
+ * describing the texture returns what was saved.
  *
- * @param description - The texture as first described.
- * @param responses - Answers to replace.
- * @returns What the writes did, kept as they happen.
+ * @param description - Texture before any save.
+ * @param responses - Responses to replace.
+ * @returns The files, updated as they are written.
  */
 export function mockTextureEditorCommands(
   description: TextureDescription,
@@ -107,12 +112,12 @@ export function mockTextureEditorCommands(
 }
 
 /**
- * Builds the editor's container from the tool's own bindings with a texture open. It is not provisioned: a rendered
- * workspace provisions it, and a test of services provisions it itself.
+ * Creates the editor's container with a texture open. It is not provisioned: rendering the workspace provisions it, and
+ * a service test does so itself.
  *
- * @param description - The texture to open.
- * @param responses - Answers to replace.
- * @returns The container and what the writes did.
+ * @param description - Texture to open.
+ * @param responses - Responses to replace.
+ * @returns The container, with the files the editor writes.
  */
 export async function mockTexturesEditor(
   description: TextureDescription = mockWritableTexture(),
@@ -120,7 +125,7 @@ export async function mockTexturesEditor(
 ): Promise<{ container: Container; files: IMockTextureFiles }> {
   const files: IMockTextureFiles = mockTextureEditorCommands(description, responses);
 
-  // From the tool's own bindings, so a service that grows a dependency cannot pass here while throwing in the app.
+  // The tool's own bindings are used, so a missing dependency fails here as it would in the app.
   const runtime = await TEXTURES_EDITOR_TOOL.load?.();
   const container: Container = mockContainer([...((runtime?.container?.bindings ?? []) as Array<Binding>)]);
 

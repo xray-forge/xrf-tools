@@ -18,7 +18,7 @@ interface ILevelEditorLightPropertiesProps {
 }
 
 /**
- * What a light is, how bright and how far it lights, what it answers to and plays, and a fuzzy light's points.
+ * Inspector section of a light: its type, colour, reach, control and animation, with a fuzzy light's points.
  */
 export function LevelEditorLightProperties({ properties }: ILevelEditorLightPropertiesProps): ReactElement {
   return (

@@ -14,25 +14,31 @@ import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
 import { LevelViewService } from "@/core/level/services/level-view";
 import { EMenuEntryKind, IMenuSubmenuEntry, IMenuToggleEntry, TMenuEntry } from "@/core/shell/menu/lib";
 
-/** What the View menu is drawn from: the view as it stands and the shadings the frame offers now. */
+/**
+ * View state that the View menu shows.
+ */
 export interface ILevelViewerViewMenuState {
   options: ILevelViewOptions;
   helpers: ILevelHelperOptions;
   shading: ELevelShading;
-  /** The shadings offered, FSR's own only while FSR draws the frame. */
+  /** Shadings on offer; FSR's appear only while FSR draws the frame. */
   shadings: ReadonlyArray<ILevelShadingChoice>;
-  /** Whether the settings draw any parallax for the Parallax switch to turn. */
+  /** Whether the settings draw parallax; without it the Parallax switch is disabled. */
   isParallaxDrawn: boolean;
 }
 
-/** A heading the shadings are listed under. */
+/**
+ * Section title that groups shadings.
+ */
 type TLevelShadingSection = ILevelShadingChoice["section"];
 
-/** The section listed in the Shading submenu itself; every other section gets a submenu of its own. */
+/**
+ * Section listed directly in the Shading submenu; every other section has a nested submenu.
+ */
 const FRAME_SHADING_SECTION: TLevelShadingSection = "Frame";
 
 /**
- * The frame's View menu entries: Shading and Overlays.
+ * Returns the Shading and Overlays entries of the View menu.
  */
 export function toLevelViewerFrameEntries(
   state: ILevelViewerViewMenuState,
@@ -42,7 +48,7 @@ export function toLevelViewerFrameEntries(
 }
 
 /**
- * The level objects' View menu entries: Helpers and Objects.
+ * Returns the Helpers and Objects entries of the View menu.
  */
 export function toLevelViewerObjectEntries(
   state: ILevelViewerViewMenuState,
@@ -52,7 +58,7 @@ export function toLevelViewerObjectEntries(
 }
 
 /**
- * The Shading submenu: the frame's own shadings, a submenu per target section, then the surface switches.
+ * Returns the Shading submenu: the frame's shadings, a submenu per other section, then the surface switches.
  */
 function toShadingSubmenu(state: ILevelViewerViewMenuState, viewService: LevelViewService): IMenuSubmenuEntry {
   const targetSections: Array<TLevelShadingSection> = [
@@ -86,7 +92,9 @@ function toShadingSubmenu(state: ILevelViewerViewMenuState, viewService: LevelVi
   };
 }
 
-/** One section's shadings as choices. */
+/**
+ * Returns the shadings of one section as choices.
+ */
 function toShadingChoices(
   state: ILevelViewerViewMenuState,
   viewService: LevelViewService,
@@ -104,7 +112,9 @@ function toShadingChoices(
     }));
 }
 
-/** The Overlays submenu, as the toolbar's Show popover lists them. */
+/**
+ * Returns the Overlays submenu, with the overlays of the toolbar's Show popover.
+ */
 function toOverlaysSubmenu(state: ILevelViewerViewMenuState, viewService: LevelViewService): IMenuSubmenuEntry {
   return {
     kind: EMenuEntryKind.SUBMENU,
@@ -120,7 +130,9 @@ function toOverlaysSubmenu(state: ILevelViewerViewMenuState, viewService: LevelV
   };
 }
 
-/** The Helpers submenu: the master switch and look, then each kind's helper, disabled while helpers are off. */
+/**
+ * Returns the Helpers submenu: the main switch and look, then a switch per kind, disabled while helpers are off.
+ */
 function toHelpersSubmenu(state: ILevelViewerViewMenuState, viewService: LevelViewService): IMenuSubmenuEntry {
   const { helpers } = state;
 
@@ -170,7 +182,9 @@ function toHelpersSubmenu(state: ILevelViewerViewMenuState, viewService: LevelVi
   };
 }
 
-/** The Objects submenu: which level object kinds are drawn, as the toolbar's Show popover lists them. */
+/**
+ * Returns the Objects submenu: the kinds that draw a model, released and undetected objects, then effects.
+ */
 function toObjectsSubmenu(state: ILevelViewerViewMenuState, viewService: LevelViewService): IMenuSubmenuEntry {
   return {
     kind: EMenuEntryKind.SUBMENU,
@@ -196,7 +210,9 @@ function toObjectsSubmenu(state: ILevelViewerViewMenuState, viewService: LevelVi
   };
 }
 
-/** One of the view's switches as a menu row. */
+/**
+ * Returns a view option as a menu toggle.
+ */
 function toOptionToggle(
   state: ILevelViewerViewMenuState,
   viewService: LevelViewService,
@@ -211,7 +227,9 @@ function toOptionToggle(
   };
 }
 
-/** A camel or title case name as an entry id's kebab case. */
+/**
+ * Converts a camel or title case name to kebab case for an entry id.
+ */
 function toKebabCase(name: string): string {
   return name.replace(/(?<=[a-z0-9])(?=[A-Z])/g, "-").toLowerCase();
 }

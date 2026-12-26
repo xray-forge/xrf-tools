@@ -3,7 +3,6 @@ import { Nullable } from "@xrf/types";
 
 import { fillRect, prepareCanvas, strokeRect, toHairline } from "./EquipmentGridPainter.utils";
 
-/** A context that records what it was asked to do, since jsdom draws nothing. */
 function mockContext(): CanvasRenderingContext2D {
   return {
     clearRect: jest.fn(),
@@ -13,12 +12,6 @@ function mockContext(): CanvasRenderingContext2D {
   } as unknown as CanvasRenderingContext2D;
 }
 
-/**
- * A canvas element whose context is the recorder above.
- *
- * @param context - Context it hands out, or null to stand for a browser that refused one.
- * @returns The canvas, with its dimensions writable the way a real one is.
- */
 function mockCanvas(context: Nullable<CanvasRenderingContext2D>): HTMLCanvasElement {
   return { width: 0, height: 0, getContext: () => context } as unknown as HTMLCanvasElement;
 }
@@ -36,7 +29,7 @@ describe("prepareCanvas", () => {
 
     expect(prepareCanvas(canvas, { width: 800, height: 600 })).toBe(context);
 
-    // The buffer is device pixels so a hairline lands on one; everything drawn afterwards is in css pixels.
+    // The buffer is in device pixels, and everything is drawn in CSS pixels.
     expect(canvas.width).toBe(1600);
     expect(canvas.height).toBe(1200);
     expect(context.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
@@ -50,8 +43,7 @@ describe("prepareCanvas", () => {
 
     prepareCanvas(canvas, { width: 400, height: 300 });
 
-    // Assigning either dimension clears the canvas even when the value is unchanged, which would throw away a frame
-    // on every redraw that did not resize.
+    // Assigning a dimension clears the canvas, even when its value is unchanged.
     const cleared = jest.fn();
 
     Object.defineProperty(canvas, "width", { configurable: true, get: () => 400, set: cleared });

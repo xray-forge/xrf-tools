@@ -2,10 +2,10 @@ import { formatNumber, formatSeconds } from "@xrf/format";
 import { ArchiveLightAnimItem } from "@xrf/ipc/types/xrf-editor-archives";
 
 /**
- * How long one colour animation runs and how fast.
+ * Describes the duration and frame rate of a colour animation.
  *
  * @param item - Animation to describe.
- * @returns Its length with the rate behind it, or a phrase for one that never advances.
+ * @returns Duration, frame count and rate, or a phrase for an animation that never advances.
  */
 export function describeTiming(item: ArchiveLightAnimItem): string {
   const rate: string = `${formatNumber(item.fps, 0)} fps`;

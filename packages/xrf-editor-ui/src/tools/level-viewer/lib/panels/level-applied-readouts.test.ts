@@ -21,17 +21,11 @@ const FEATURES: IRenderFeatureSettings = {
   mipChainBloom: { ...RENDER_PRESETS[ERenderPreset.BASE].mipChainBloom, mode: ERenderBloomMode.MIP_CHAIN },
 };
 
-/** What a view asked, as far as the readouts compare against it. */
 const REQUESTED: RenderViewOptions = {
   features: FEATURES,
   output: { upscaling: FEATURES.upscaling },
 } as unknown as RenderViewOptions;
 
-/**
- * @param label - A readout's label.
- * @param applied - What the renderer reported.
- * @returns What the line reads for it.
- */
 function readLine(label: string, applied: RenderAppliedReport): string | null {
   const readout: ILevelAppliedReadout | undefined = LEVEL_APPLIED_SECTIONS.flatMap(
     (section: ILevelAppliedSection) => section.readouts

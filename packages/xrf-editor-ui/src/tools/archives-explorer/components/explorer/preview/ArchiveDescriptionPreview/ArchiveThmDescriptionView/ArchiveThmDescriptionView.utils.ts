@@ -4,14 +4,16 @@ import { Nullable } from "@xrf/types";
 
 import { NOT_DECLARED } from "../ArchiveDescriptionPreview.utils";
 
-/** The subject value `ECustomThumbnail` gives a texture; the other three name files these tools do not read. */
+/**
+ * Value of `ECustomThumbnail` for a texture. The other three name files these tools do not read.
+ */
 const THUMBNAIL_TYPE_TEXTURE: number = 1;
 
 /**
- * What the texture beside a descriptor measures, or why there is nothing to measure.
+ * Describes the size and format of the texture beside a descriptor.
  *
- * @param texture - The described texture and whatever was read of it.
- * @returns A phrase naming the shape, or the reason there is none.
+ * @param texture - Described texture.
+ * @returns Size, format and mip count, a phrase for an unreadable header, or a placeholder without a texture.
  */
 export function describeTextureShape(texture: ArchiveThmTexture): string {
   const { shape } = texture;
@@ -24,20 +26,20 @@ export function describeTextureShape(texture: ArchiveThmTexture): string {
 }
 
 /**
- * Which of the two gating flags switch a detail association on, named as the SDK names them.
+ * Describes the flags that apply a detail texture, as the SDK names them.
  *
- * @param detail - The detail association a descriptor declares.
- * @returns The flags that apply it, or a phrase for a name the engine reads past.
+ * @param detail - Detail texture of the descriptor.
+ * @returns Flags that are set, or a phrase for a detail texture the engine ignores.
  */
 export function describeDetailUsage(detail: ArchiveThmDetail): string {
   return detail.enabledBy.length ? detail.enabledBy.join(" and ") : "Neither flag; the engine reads past it";
 }
 
 /**
- * The kind of asset a thumbnail file describes.
+ * Describes the kind of asset a thumbnail file belongs to.
  *
- * @param thumbnailType - Subject value the file declares.
- * @returns The named subject, the raw value for one with no name, or that the file declares none.
+ * @param thumbnailType - Declared value, or null for none.
+ * @returns Name of the kind, the raw value for an unnamed one, or {@link NOT_DECLARED}.
  */
 export function describeThumbnailType(thumbnailType: Nullable<number>): string {
   if (thumbnailType === null) {

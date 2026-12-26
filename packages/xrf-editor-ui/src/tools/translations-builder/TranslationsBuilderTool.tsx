@@ -15,7 +15,7 @@ import { TranslationsBuildResult } from "./components/TranslationsBuildResult";
 
 interface ITranslationsBuildRequest {
   sources: string;
-  /** One language, or every language. */
+  /** Language to build, or `all`. */
   language: ETranslationLanguage;
   output: string;
   isSorted: boolean;
@@ -24,7 +24,7 @@ interface ITranslationsBuildRequest {
 export function TranslationsBuilderTool(): ReactElement {
   const builderService: TranslationsBuilderService = useInjection(TranslationsBuilderService);
 
-  // The run rather than this view's own flag: a build survives the window being reloaded.
+  // Read from the job, which survives a window reload.
   const isRunning: boolean = builderService.operation.isRunning;
 
   const [isSorted, setIsSorted] = useState<boolean>(true);

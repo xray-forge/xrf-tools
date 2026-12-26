@@ -2,8 +2,7 @@ import { Finding } from "@xrf/ipc/types/xrf-report";
 import { TranslationParseResult } from "@xrf/ipc/types/xrf-translation";
 
 /**
- * @param result - What an import run read.
- * @returns Every finding its report holds, check by check, in the order the run reported them.
+ * Lists every finding of an import, check by check, in report order.
  */
 export function listTranslationParseFindings(result: TranslationParseResult): Array<Finding> {
   return result.report.checks.flatMap((check) => check.findings);

@@ -52,7 +52,7 @@ describe("ArchiveImagePreview", () => {
   });
 
   it("gives up on a picture whose header will not parse rather than laying out against nothing", () => {
-    // The viewport needs real dimensions. A `png` this cannot measure is corrupt, and saying so beats a blank frame.
+    // The viewport needs dimensions, and a `png` without readable ones is corrupt.
     const { getByText } = renderPreview({ shape: null, mediaType: "image/png" });
 
     expect(getByText("Preview unavailable")).toBeTruthy();

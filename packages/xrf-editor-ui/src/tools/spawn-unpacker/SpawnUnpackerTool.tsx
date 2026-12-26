@@ -14,13 +14,15 @@ import { SpawnConversionService } from "@/core/spawn/services/spawn-conversion.s
 import { IPathField, PathFormRow, usePathField } from "@/core/ui/form";
 
 interface ISpawnUnpackRequest {
-  /** The packed spawn file. */
+  /** Packed spawn file. */
   source: string;
-  /** The directory its chunks are written into. */
+  /** Directory the chunks are written into. */
   destination: string;
 }
 
-/** Extract a packed spawn file into editable chunks. */
+/**
+ * Form that unpacks a spawn file into editable chunks.
+ */
 export function SpawnUnpackerTool(): ReactElement {
   const conversionService: SpawnConversionService = useInjection(SpawnConversionService);
   const isLoading: boolean = conversionService.operation.isRunning;
@@ -38,7 +40,7 @@ export function SpawnUnpackerTool(): ReactElement {
     id: "destination",
     title: "Select output directory",
     isDirectory: true,
-    // A directory to make, as one already there is written into only once the person agrees.
+    // The directory may not exist yet; an existing one is written into only after the user confirms.
     isSave: true,
     isDisabled: isLoading,
     seed: () => resolveOutputPath(EToolId.SPAWN_UNPACKER),

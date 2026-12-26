@@ -11,8 +11,7 @@ describe("texture flag words", () => {
   });
 
   it("should leave bits the sdk never named exactly as they were", () => {
-    // A word a third-party tool wrote bits into keeps them. Dropping a bit nobody here understands is the silent
-    // rewrite this editor exists to avoid.
+    // Another tool can set bits the SDK does not name, and dropping them would change its data silently.
     const unnamed: number = 1 << 30;
 
     expect(withTextureFlag(unnamed, 1, true)).toBe(unnamed | 1);
@@ -20,7 +19,7 @@ describe("texture flag words", () => {
   });
 
   it("should keep a set top bit unsigned", () => {
-    // JavaScript's bitwise operators answer signed, and the backend refuses a negative flag word.
+    // JavaScript's bitwise operators return signed numbers, and the backend refuses a negative flag word.
     const top: number = 2 ** 31;
 
     expect(withTextureFlag(top, 1, true)).toBe(top + 1);

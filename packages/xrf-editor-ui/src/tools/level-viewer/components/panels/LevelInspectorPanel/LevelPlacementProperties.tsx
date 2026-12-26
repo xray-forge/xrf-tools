@@ -15,20 +15,21 @@ import {
 } from "@/tools/level-viewer/lib/outliner/level-object-describe";
 
 interface ILevelPlacementPropertiesProps {
-  /** What its companion file records of it, for a placement. */
+  /** Placement from the level's companion file, or null for other objects. */
   placement: Nullable<LevelObjectPlacement>;
-  /** What the bundle records of it, for a static light. */
+  /** Static light from the level bundle, or null for other objects. */
   light: Nullable<LevelObjectLight>;
 }
 
-/** A quantity as the Inspector writes it: two decimals at most, no trailing zeros. */
+/**
+ * Formats a number with at most two decimals; null reads as zero.
+ */
 function formatNumber(value: Nullable<number>): string {
   return String(Number((value ?? 0).toFixed(2)));
 }
 
 /**
- * What a placement's companion file or a static light's bundle records of it, by what it is, and the shapes a
- * placement spans; nothing for any other level object.
+ * Inspector rows of a placement, with its shapes, or of a static light; nothing for other objects.
  */
 export function LevelPlacementProperties({ placement, light }: ILevelPlacementPropertiesProps): ReactElement {
   return (

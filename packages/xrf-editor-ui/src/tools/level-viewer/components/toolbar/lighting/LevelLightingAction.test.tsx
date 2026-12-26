@@ -51,8 +51,7 @@ describe("LevelLightingAction", () => {
       within(within(light).getByRole("group", { name: "Space" })).getByRole("button", { name: "Linear" })
     );
 
-    // The hemisphere's scale still scales the sky's irradiance, and the game's flat ambient stays at the authored
-    // levels.
+    // Real-world levels disable only the flat ambient; the hemisphere scale still applies to the sky's light.
     expect(within(scales).getByRole("slider", { name: "Hemisphere" })).toBeEnabled();
     expect(within(scales).getByRole("slider", { name: "Ambient" })).toBeEnabled();
     expect(within(light).getByRole("slider", { name: "Sun tint" })).toBeDisabled();

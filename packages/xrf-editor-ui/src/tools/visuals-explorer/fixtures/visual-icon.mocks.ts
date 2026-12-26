@@ -14,7 +14,9 @@ import { VisualItemsService } from "@/tools/visuals-explorer/services/visual-ite
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
 
-/** @returns A container binding what the explorer makes an icon with, as its runtime does. */
+/**
+ * Creates a container with the services that make an icon, bound as the explorer binds them.
+ */
 export function mockVisualIconContainer(): Container {
   return mockContainer([
     AssetService,

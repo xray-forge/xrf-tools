@@ -14,7 +14,7 @@ interface IArchiveOmfMotionsSectionProps extends BaseComponentProps {
 }
 
 /**
- * Every motion the bank holds, in the order it declares them.
+ * Section with the motions of a bank, in file order.
  */
 export function ArchiveOmfMotionsSection({
   "data-testid": dataTestId = "archive-omf-motions-section",

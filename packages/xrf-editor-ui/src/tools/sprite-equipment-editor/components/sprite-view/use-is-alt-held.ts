@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 
 /**
- * Whether Alt is held, for a view to tell what a press would do with it before the press.
- *
- * @returns Whether it is; not once the window loses focus.
+ * Returns whether Alt is held; false once the window loses focus.
  */
 export function useIsAltHeld(): boolean {
   const [isAltHeld, setAltHeld] = useState<boolean>(false);

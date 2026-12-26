@@ -40,8 +40,7 @@ describe("describePackOutcome", () => {
   });
 
   it("warns about a cancelled pack that published nothing without sending anyone looking for residue", () => {
-    // The ordinary stop. A run that was not allowed to replace an existing set takes back the volumes it made, so
-    // there is no wreckage to name and naming some would send the user hunting for files that are not there.
+    // A stopped run removes the volumes it made, unless it was allowed to replace an existing set.
     const notification: IJobNotice = describePackOutcome(
       CONFIG,
       outcome({ isCancelRequested: true, result: result({ outcome: "cancelled" }) })
@@ -53,8 +52,7 @@ describe("describePackOutcome", () => {
   });
 
   it("warns about a cancelled forced pack and names every volume it left behind", () => {
-    // The exception the volume list exists for. A run allowed to publish over an existing set cannot tell its own
-    // output from what it replaced, so it deletes nothing - these paths are how the user learns what to look at.
+    // A run allowed to replace a set cannot tell its volumes from the ones it replaced, so it deletes nothing.
     const notification: IJobNotice = describePackOutcome(
       CONFIG,
       outcome({
@@ -73,8 +71,7 @@ describe("describePackOutcome", () => {
   });
 
   it("reads the outcome off the result rather than off the cancel request", () => {
-    // Cancelling is a request the run may finish ahead of. A pack that completed after the control was pressed still
-    // produced a whole set, and calling that "stopped" would send the user hunting for wreckage that is not there.
+    // The run can finish before it sees the request, and the set is then whole.
     const notification: IJobNotice = describePackOutcome(
       CONFIG,
       outcome({ isCancelRequested: true, result: result() })

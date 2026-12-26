@@ -47,9 +47,10 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * What darkens creases and corners and what lights them back: the ambient occlusion, GTAO (XeGTAO), VBAO, whose
- * visibility bitmask lets light through behind thin things, or RTAO, traced against the level's geometry, which needs a
- * GPU that traces rays; the indirect light the bitmask search gathers; and the hemisphere occlusion xrLC baked.
+ * Toolbar popover for ambient occlusion, screen-space indirect light and the hemisphere occlusion baked by xrLC.
+ *
+ * The occlusion is GTAO (XeGTAO), VBAO, whose visibility bitmask lets light pass behind thin objects, or RTAO, which
+ * traces the level's geometry. RTAO needs a GPU with ray tracing and falls back to VBAO.
  */
 export function LevelOcclusionAction({
   "data-testid": dataTestId = "level-occlusion-action",
@@ -64,7 +65,7 @@ export function LevelOcclusionAction({
 
   const options: ILevelViewOptions = viewService.options;
   const hemiStrength: number = viewService.hemiStrength;
-  // The indirect light as the view draws it, which the occlusion's search gathers.
+  // Indirect light, which the occlusion's search gathers.
   const indirectLight: TRenderIndirectLightSettings = toLevelModeFeature("indirectLight", settings, features);
   const isTraceable: boolean = drawingService.isTraceable;
   const occlusion: TRenderAmbientOcclusionSettings = state.value;
@@ -72,10 +73,10 @@ export function LevelOcclusionAction({
   const isScreen: boolean = options.isOccluded && state.isAvailable;
   const isGtao: boolean = occlusion.method === ERenderAmbientOcclusionMethod.GTAO;
   const isRtao: boolean = occlusion.method === ERenderAmbientOcclusionMethod.RTAO;
-  // VBAO and RTAO both gather over frames and bounce light back from their creases.
+  // VBAO and RTAO both accumulate over frames and bounce light from creases.
   const isGathered: boolean = occlusion.method !== ERenderAmbientOcclusionMethod.GTAO;
   const isUntraced: boolean = isRtao && !isTraceable;
-  // Whether VBAO's bitmask searches: chosen, or in place of RTAO on a GPU that traces no rays.
+  // VBAO is chosen, or replaces RTAO on a GPU without ray tracing.
   const isVbaoSearched: boolean = occlusion.method === ERenderAmbientOcclusionMethod.VBAO || isUntraced;
   const isIndirect: boolean = indirectLight.mode === ERenderIndirectLightMode.SCREEN_SPACE;
 
@@ -146,7 +147,7 @@ export function LevelOcclusionAction({
             onSet={onSetGtao}
           />
         ) : (
-          // VBAO's search, which RTAO traces in place of and falls back to on a GPU that traces no rays.
+          // VBAO's search settings, disabled while RTAO traces instead.
           <RenderSettingEntries
             settings={RENDER_AMBIENT_OCCLUSION_VBAO_SETTINGS}
             names={["slices", "steps"]}

@@ -23,7 +23,7 @@ interface IArchiveLevelSurfaceRowProps extends BaseComponentProps {
 }
 
 /**
- * One row of the shader table: the blender it draws with and the textures it binds.
+ * Row of one surface in the shader table, with its blender and textures.
  */
 export function ArchiveLevelSurfaceRow({
   "data-testid": dataTestId = "archive-level-surface-row",

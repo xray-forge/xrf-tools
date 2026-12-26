@@ -10,7 +10,7 @@ interface IArchiveLevelPsStaticEffectRowProps extends BaseComponentProps {
 }
 
 /**
- * One effect the level plants, and how widely.
+ * Row of one planted effect, with the number of its placements.
  */
 export function ArchiveLevelPsStaticEffectRow({
   "data-testid": dataTestId = "archive-level-ps-static-effect-row",

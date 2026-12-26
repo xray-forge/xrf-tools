@@ -8,18 +8,20 @@ import { IDialogGraphNodeData } from "@/tools/dialogs-editor/lib";
 import { DialogGraphNodeFrame } from "./DialogGraphNodeFrame";
 
 /**
- * The accent a phrase draws in, which states which of three conditions its line is in.
+ * Returns the accent colour of a phrase: unresolved text first, then whether another phrase leads to it.
  */
 function toPhraseAccent(data: IDialogGraphNodeData): string {
   if (data.isUnresolved) {
     return "warning.main";
   }
 
-  // Dimmed rather than hidden. It is why the node sits away from the conversation instead of in it.
+  // Dimmed when no phrase leads here.
   return data.hasIncoming ? "divider" : "text.disabled";
 }
 
-/** One phrase: the line the player reads, and the behaviour selecting it carries. */
+/**
+ * Node of one phrase: its text and the elements it carries.
+ */
 export function DialogPhraseGraphNode({
   "data-testid": dataTestId = "dialog-phrase-graph-node",
   id,

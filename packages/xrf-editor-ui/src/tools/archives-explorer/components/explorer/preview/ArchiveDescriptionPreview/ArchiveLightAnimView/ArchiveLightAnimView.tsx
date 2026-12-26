@@ -15,7 +15,7 @@ interface IArchiveLightAnimViewProps extends BaseComponentProps {
 }
 
 /**
- * The colour animation library: everything in the game that pulses, and how long each pulse takes.
+ * Description of the colour animation library, with the timing of each animation.
  */
 export function ArchiveLightAnimView({
   "data-testid": dataTestId = "archive-light-anim-view",

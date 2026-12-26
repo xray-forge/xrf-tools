@@ -14,13 +14,13 @@ interface IPackerDirectoryListProps extends BaseComponentProps {
   isDisabled?: boolean;
   addLabel: string;
   emptyLabel: string;
-  /** What the per-row switch means, which differs between including and excluding. */
+  /** Label of the recursive switch in every row. */
   recursiveLabel: string;
   onChange: (directories: Array<ArchivePackDirectory>) => void;
 }
 
 /**
- * Editable list of directory rules, each a path relative to the packed root plus its recursive flag.
+ * Editable list of directory rules, each a path relative to the packed root with a recursive flag.
  */
 export function PackerDirectoryList({
   "data-testid": dataTestId = "packer-directory-list",
@@ -55,7 +55,7 @@ export function PackerDirectoryList({
             fullWidth
             disabled={isDisabled}
             value={directory.path}
-            // An empty path is the packed root itself rather than a missing value.
+            // An empty path is the packed root.
             placeholder={"root of the source directory"}
             slotProps={{ htmlInput: { "aria-label": `Directory ${index + 1}` } }}
             onChange={(event: ChangeEvent<HTMLInputElement>) =>

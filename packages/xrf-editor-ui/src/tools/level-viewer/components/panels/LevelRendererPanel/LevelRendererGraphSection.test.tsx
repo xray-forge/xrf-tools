@@ -23,7 +23,7 @@ describe("LevelRendererGraphSection", () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_RENDER_GRAPH_SETTINGS, isMerging: false });
   });
 
-  // With any off, the switch for them all turns them back on first.
+  // While any is off, the main switch turns them all on.
   it("turns them all off at once, or all back on once any is off", async () => {
     const onChange = jest.fn<(settings: RenderGraphSettings) => void>();
 

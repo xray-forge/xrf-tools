@@ -18,7 +18,7 @@ import { VisualLoadService } from "@/core/visuals/services/visual-load";
 import { VisualMotionService } from "@/core/visuals/services/visual-motion";
 
 /**
- * What one open asked for, kept so the same request can be made again.
+ * Request to open a visual, kept so a retry can repeat it.
  */
 interface IVisualOpenAttempt {
   source: AssetSource;
@@ -28,26 +28,26 @@ interface IVisualOpenAttempt {
 }
 
 /**
- * The visual the explorer has open, and everything about choosing it.
+ * Opens the explorer's visual, and highlights and hides its bones.
  */
 @Injectable()
 export class VisualsService extends VisualInspectionService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
   /**
-   * Bone the viewport marks, by name, or null when none is selected.
+   * Name of the bone highlighted in the viewport, or null.
    */
   @Observable()
   public highlightedBone: Nullable<string> = null;
 
   /**
-   * Bones the viewport collapses, by name.
+   * Names of the bones the viewport hides.
    */
   @Observable()
   public hiddenBones: ReadonlySet<string> = EMPTY_SET;
 
   /**
-   * @returns How the model stands, which here is whichever motion the motions panel is playing.
+   * Pose of the model, taken from the motion that the motions panel plays.
    */
   @Computed()
   public get pose(): IVisualPose {
@@ -55,10 +55,8 @@ export class VisualsService extends VisualInspectionService {
   }
 
   /**
-   * @returns Where the highlighted bone sits, or null when none is selected or the open model has no such bone.
-   *
-   * Resolved against the open model rather than remembered, which is what makes a selection left over from the
-   * previous model harmless: the name simply matches nothing.
+   * Position of the highlighted bone, or null when none is highlighted or the open model has no placed bone of that
+   * name.
    */
   @Computed()
   public get highlightedJoint(): Nullable<[number, number, number]> {
@@ -73,7 +71,7 @@ export class VisualsService extends VisualInspectionService {
   }
 
   /**
-   * @returns Every bone the viewport should collapse, by index, descendants included.
+   * Indices of the hidden bones, including their descendants.
    */
   @Computed()
   public get hiddenBoneIndices(): ReadonlySet<number> {
@@ -81,7 +79,7 @@ export class VisualsService extends VisualInspectionService {
   }
 
   /**
-   * @returns The addon bones this visual carries, which are the ones worth a control of their own.
+   * Names of the open model's weapon addon bones, each with its own switch.
    */
   @Computed()
   public get addonBones(): Array<string> {
@@ -89,16 +87,14 @@ export class VisualsService extends VisualInspectionService {
   }
 
   /**
-   * @returns Itself, because the explorer is a viewer: it marks and hides bones.
-   *
-   * The panels ask for this rather than for the service, so the same panels serve a surface that only inspects.
+   * Bone controls of the panels, which this service implements itself.
    */
   public get boneControls(): IVisualBoneControls {
     return this;
   }
 
   /**
-   * @returns The directory the open model sits in, or null when there is nothing to browse from.
+   * Directory of the open model's file, or null when it was not opened from a file.
    */
   @Computed()
   public get containingRoot(): Nullable<string> {
@@ -114,7 +110,7 @@ export class VisualsService extends VisualInspectionService {
   }
 
   /**
-   * @returns What the open SDK object holds beyond the model compiled from it, or null where a compiled model is open.
+   * Source data of the open SDK object, or null for a compiled model.
    */
   @Computed()
   public get object(): Nullable<SelectedObjectDescription> {
@@ -122,8 +118,9 @@ export class VisualsService extends VisualInspectionService {
   }
 
   /**
-   * The open a retry repeats, or null before anything has been asked for.
-   * Not observable: what offers the retry is the failure already on screen, so nothing renders this.
+   * Last open request, which a retry repeats, or null before the first one.
+   *
+   * It is not observable, since nothing renders it.
    */
   private attempt: Nullable<IVisualOpenAttempt> = null;
 
@@ -135,7 +132,7 @@ export class VisualsService extends VisualInspectionService {
   }
 
   /**
-   * Restore whatever the backend still has selected.
+   * Restores the visual the backend still has selected.
    */
   @OnProvision()
   public async onProvision(): Promise<void> {
@@ -143,9 +140,9 @@ export class VisualsService extends VisualInspectionService {
   }
 
   /**
-   * Marks one bone in the viewport, or clears the mark.
+   * Highlights a bone in the viewport.
    *
-   * @param name - Bone name to mark, or null to clear it.
+   * @param name - Name of the bone, or null to clear the highlight.
    */
   @BoundAction()
   public highlightBone(name: Nullable<string>): void {
@@ -153,9 +150,9 @@ export class VisualsService extends VisualInspectionService {
   }
 
   /**
-   * Collapses one bone in the viewport, or brings it back.
+   * Hides a bone in the viewport, or shows it again.
    *
-   * @param name - Bone name to toggle.
+   * @param name - Name of the bone.
    */
   @BoundAction()
   public toggleBoneVisibility(name: string): void {
@@ -168,16 +165,18 @@ export class VisualsService extends VisualInspectionService {
     this.hiddenBones = hidden;
   }
 
-  /** Brings every collapsed bone back, which is what a model looks like before anything is turned off. */
+  /**
+   * Shows every hidden bone again.
+   */
   @BoundAction()
   public showAllBones(): void {
     this.hiddenBones = EMPTY_SET;
   }
 
   /**
-   * Collapses these bones and no others.
+   * Hides the given bones and shows every other one.
    *
-   * @param names - Bone names to collapse; one the model has no bone of hides nothing.
+   * @param names - Names of the bones to hide; a name the model does not have is ignored.
    */
   @BoundAction()
   public setHiddenBones(names: ReadonlySet<string>): void {
@@ -185,24 +184,24 @@ export class VisualsService extends VisualInspectionService {
   }
 
   /**
-   * Open a loose visual from disk: a compiled model, or an SDK object compiled as it opens.
+   * Opens a loose visual from disk. An SDK object is compiled as it opens.
    *
    * @param path - Filesystem path of the `.ogf` or `.object` file.
-   * @param assetRoot - A further tree its references are searched in, or null to search only its own.
+   * @param assetRoot - Extra tree searched for its references, or null to search only the file's own.
    */
   @BoundAction()
   public async openFile(path: string, assetRoot: Nullable<string> = null): Promise<void> {
-    // Centred on the file, so its own tree is searched for its textures - and searched again when those textures are
-    // read, because the roots travel with the description. The named root falls in behind it.
+    // The file's own tree is searched first, then the extra one. The textures are read from the same roots later, since
+    // the description keeps them.
     await this.open({ kind: EAssetSource.FILE, path }, [assetRoot], path);
   }
 
   /**
-   * Open a visual of a browsed roots, loose or archived alike.
+   * Opens a visual of the browsed roots, loose or archived.
    *
-   * @param logicalPath - Engine identity of the visual, as the listing reported it.
-   * @param roots - Roots searched ahead of the project's own, usually the browsed one.
-   * @param hiddenBones - Names of the bones it opens without.
+   * @param logicalPath - Logical path of the visual, as the listing reported it.
+   * @param roots - Roots to search, highest priority first.
+   * @param hiddenBones - Names of the bones hidden from the start; none by default.
    */
   @BoundAction()
   public async openAsset(
@@ -214,7 +213,7 @@ export class VisualsService extends VisualInspectionService {
   }
 
   /**
-   * Open again whatever the last attempt asked for, or do nothing when nothing has been asked for yet.
+   * Repeats the last open request, or does nothing when there is none.
    */
   @BoundAction()
   public async retry(): Promise<void> {
@@ -225,7 +224,9 @@ export class VisualsService extends VisualInspectionService {
     }
   }
 
-  /** Close what is open, on screen and in the backend. */
+  /**
+   * Closes the open visual, on screen and in the backend.
+   */
   @BoundAction()
   public async close(): Promise<void> {
     this.motionService.clear();
@@ -234,12 +235,12 @@ export class VisualsService extends VisualInspectionService {
   }
 
   /**
-   * Load a visual in the roots this tool composes.
+   * Opens a visual, with its bones shown except the given ones.
    *
-   * @param source - Visual source to open.
-   * @param roots - Roots searched ahead of the project's own.
-   * @param asset - Asset the roots is centred on, whose own tree is searched first.
-   * @param hiddenBones - Names of the bones it opens without, none of them another model's.
+   * @param source - Source of the visual.
+   * @param roots - Roots to search, highest priority first.
+   * @param asset - File whose own tree is searched before them, or null for none.
+   * @param hiddenBones - Names of the bones hidden from the start.
    */
   private async open(
     source: AssetSource,
@@ -247,15 +248,14 @@ export class VisualsService extends VisualInspectionService {
     asset: Nullable<string> = null,
     hiddenBones: ReadonlySet<string> = EMPTY_SET
   ): Promise<void> {
-    // Recorded before the read rather than after it, so a retry repeats the request even when the read never returns.
+    // Stored before the read, so a retry works even when the read never returns.
     this.attempt = { asset, hiddenBones, roots, source };
     this.hiddenBones = hiddenBones;
 
-    // A motion belongs to the skeleton it was baked against, and the backend has just parked a different selection.
+    // A motion was baked for the skeleton of the previous model.
     this.motionService.clear();
 
-    // Whatever the caller named, in the order it named them, and nothing else: a browsed session already carries the
-    // extra root it was opened with, so there is no ambient set to fall in behind them.
+    // Only the given roots are searched; those of a browsed session already include its extra root.
     await this.loadService.open(source, createRoots(roots, asset));
   }
 }

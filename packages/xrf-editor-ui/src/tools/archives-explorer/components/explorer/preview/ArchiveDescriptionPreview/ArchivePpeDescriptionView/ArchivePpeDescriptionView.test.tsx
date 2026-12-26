@@ -29,7 +29,7 @@ describe("ArchivePpeDescriptionView", () => {
   });
 
   it("says how much of the effect is actually keyed, because most of it is not", () => {
-    // Base colour and gray value and the grading influence: 3 of the 11 parameters an effect always stores.
+    // The base colour, the gray value and the colour map's influence: 3 of the 11 parameters an effect always stores.
     const { getByText } = renderView();
 
     expect(getByText("Across 3 of the 11 parameters; the rest are stored empty")).toBeTruthy();
@@ -95,7 +95,7 @@ describe("ArchivePpeDescriptionView", () => {
 
     expect(getByText("gray value")).toBeTruthy();
     expect(getByText("noise fps")).toBeTruthy();
-    // Six empty scalars plus the blue channel of each of the three colours.
+    // Six empty scalars and the blue channel of each of the three colours.
     expect(getAllByText("No keys")).toHaveLength(9);
   });
 

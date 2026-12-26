@@ -17,7 +17,7 @@ interface IArchiveShadersBlenderRowProps extends BaseComponentProps {
 }
 
 /**
- * One blender: the shader name, the class that decides its passes, and the grid an author left behind.
+ * Row of one blender, with its class and properties.
  */
 export function ArchiveShadersBlenderRow({
   "data-testid": dataTestId = "archive-shaders-blender-row",

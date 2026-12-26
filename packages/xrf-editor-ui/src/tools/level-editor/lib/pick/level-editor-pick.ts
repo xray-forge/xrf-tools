@@ -7,16 +7,16 @@ import { toSceneRenderId, toSceneRenderObject } from "@/tools/level-editor/lib/r
 import { findSceneObject } from "@/tools/level-editor/lib/tools/scene-objects";
 
 /**
- * Whether the open scene's object outline holds an object.
+ * Returns whether the scene's object outline contains an object.
  */
 export function isSceneObjectListed(objects: Nullable<SceneObjectsOutline>, id: SceneObjectId): boolean {
   return objects !== null && findSceneObject(objects.tools, id) !== null;
 }
 
 /**
- * The listed scene object a viewport hit names by its render id, from a model or a helper alike.
+ * Finds the scene object of a viewport hit on a model or a helper.
  *
- * @returns The object, or null for a surface or an object not listed.
+ * @returns The object, or null for a surface or an object missing from the outline.
  */
 export function toLevelEditorPick(
   hit: Nullable<RenderLevelHit>,
@@ -31,9 +31,9 @@ export function toLevelEditorPick(
 }
 
 /**
- * The viewport selection outlining a selected object's model by its render id.
+ * Returns the viewport selection that outlines an object's model.
  *
- * An object drawn as no model gets no outline; its helper's own selection lifts it instead.
+ * An object without a model gets no outline; the helper options lift its helper instead.
  */
 export function toLevelEditorSelection(id: Nullable<SceneObjectId>): Nullable<RenderSelection> {
   const object: Nullable<number> = id ? toSceneRenderId(id) : null;

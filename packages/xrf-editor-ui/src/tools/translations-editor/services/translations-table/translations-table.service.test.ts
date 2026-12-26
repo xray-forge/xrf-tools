@@ -7,7 +7,6 @@ import {
   mockTranslationsEditor,
 } from "@/tools/translations-editor/fixtures/translations.mocks";
 
-/** Two files in two languages, the first entry of each translated into both. */
 function createProject(): TranslationProjectDescriptor {
   return {
     ...mockTranslationProject({

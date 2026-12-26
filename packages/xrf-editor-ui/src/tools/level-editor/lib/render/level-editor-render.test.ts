@@ -81,7 +81,7 @@ describe("toLevelEditorWorldToggles", () => {
     });
   }
 
-  // Scene objects stand in the props group, spawn point models in the items group.
+  // Scene objects use the props group and spawn point models the items group.
   it("plays the scene's objects and its spawn points' models alone, silent", () => {
     expect(toToggles({})).toMatchObject({
       hiddenSpawnObjects: [],
@@ -94,7 +94,7 @@ describe("toLevelEditorWorldToggles", () => {
     });
   });
 
-  // Collision-only surfaces stand alone in the weapons group.
+  // Collision surfaces use the weapons group.
   it("draws the surfaces the game never draws only where asked, whatever the helpers", () => {
     expect(toToggles({ isCollisionShown: true })).toMatchObject({
       isSpawnedLamps: false,
@@ -104,7 +104,7 @@ describe("toLevelEditorWorldToggles", () => {
     expect(toToggles({ helpers: none, isCollisionShown: true }).isSpawnedWeapons).toBe(true);
   });
 
-  // Marker-textured surfaces stand alone in the lamps group.
+  // Marker-textured surfaces use the lamps group.
   it("draws the surfaces dressed in marker textures only where asked, whatever the helpers", () => {
     expect(toToggles({ isEditorOnlyShown: true })).toMatchObject({
       isSpawnedLamps: true,

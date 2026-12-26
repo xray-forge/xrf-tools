@@ -7,7 +7,9 @@ import { ExportsService } from "@/tools/exports-explorer/services/exports.servic
 import { ExportsExplorerOpenForm } from "./components/ExportsExplorerOpenForm";
 import { ExportsExplorerWorkspace } from "./components/ExportsExplorerWorkspace";
 
-/** Picker until a project is open, viewer once it is. */
+/**
+ * Exports explorer: the open form until a project is open, then the workspace.
+ */
 export function ExportsExplorerTool(): ReactElement {
   const exportsService: ExportsService = useInjection(ExportsService);
 

@@ -39,7 +39,7 @@ describe("ArchiveLevelSomView", () => {
   }
 
   it("counts what the file holds and says what the loader makes of it", () => {
-    // A two-sided triangle becomes a second, reversed face, so the sound renderer ends up with more than are stored.
+    // The loader adds a reversed face for each two-sided triangle, so it has more faces than the file.
     const { getByText } = renderView();
 
     expect(getByText("218")).toBeTruthy();

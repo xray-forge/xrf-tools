@@ -1,14 +1,16 @@
 import { formatCount, formatNumber } from "@xrf/format";
 import { ArchiveDetailEntry, ArchiveDetailLibraryDescription } from "@xrf/ipc/types/xrf-editor-archives";
 
-/** Metres one slot of the grid covers, `DETAIL_SLOT_SIZE`, which is fixed by the format. */
+/**
+ * Side of one grid slot in metres, `DETAIL_SLOT_SIZE`, fixed by the format.
+ */
 export const DETAIL_SLOT_METERS: number = 2;
 
 /**
- * How much of the level the layer actually dresses.
+ * Describes the number of planted slots in a detail layer.
  *
  * @param description - Layer to describe.
- * @returns The planted count with the share it is of the grid.
+ * @returns Planted slots and their share of the grid.
  */
 export function describePlanting(description: ArchiveDetailLibraryDescription): string {
   if (!description.slots) {
@@ -21,10 +23,10 @@ export function describePlanting(description: ArchiveDetailLibraryDescription): 
 }
 
 /**
- * How much ground the grid spans.
+ * Describes the ground a detail grid covers.
  *
  * @param description - Layer to describe.
- * @returns The two extents in engine units, which are metres.
+ * @returns Extents along X and Z in metres.
  */
 export function describeCoverage(description: ArchiveDetailLibraryDescription): string {
   const x: string = formatNumber(description.coversX, 1);
@@ -34,13 +36,12 @@ export function describeCoverage(description: ArchiveDetailLibraryDescription): 
 }
 
 /**
- * How widely one object of the library is planted.
+ * Describes the number of slot corners that plant one object of the library.
  *
- * Corners rather than slots: a slot plants up to four objects, so the counts across a library sum to more than the
- * number of planted slots.
+ * A slot plants up to four objects, so the counts of a library sum to more than its planted slots.
  *
  * @param entry - Entry to describe.
- * @returns The corner count, or a phrase for an object nothing plants.
+ * @returns Corner count, or a phrase for an object that is never planted.
  */
 export function describeEntryPlanting(entry: ArchiveDetailEntry): string {
   return entry.plantedCorners

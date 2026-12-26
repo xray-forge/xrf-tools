@@ -27,8 +27,7 @@ describe("ArchiveLevelGeomView", () => {
   });
 
   it("groups 33 buffers into the two layouts the whole corpus uses", () => {
-    // A level carries up to 55 vertex buffers and only ever two strides between them, so the layouts are the answer
-    // and the buffers are not.
+    // A level has up to 55 vertex buffers but only two strides, so the view groups them by layout.
     const { getByText } = renderView();
 
     expect(getByText("Vertex layouts (2)")).toBeTruthy();

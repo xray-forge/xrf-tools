@@ -11,7 +11,7 @@ interface IArchiveShaderCompilerViewProps extends BaseComponentProps {
 }
 
 /**
- * The compiler shader library: what the level compiler was told about each surface, which is not how it is drawn.
+ * Description of the compiler shader library, which holds the baking settings the level compiler uses for each surface.
  */
 export function ArchiveShaderCompilerView({
   "data-testid": dataTestId = "archive-shader-compiler-view",

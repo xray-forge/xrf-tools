@@ -168,7 +168,7 @@ describe("ArchivePreviewService", () => {
 
     const { archivesService, previewService } = mockExplorer([descriptor]);
 
-    // A write leaves the archive and cannot be abandoned the way a read can, so it holds an open back.
+    // A write cannot be abandoned as a read can, so it blocks a selection.
     mockCommandAnswer(archivesService.fileExtraction, AsyncState.loading());
 
     await previewService.selectFile(descriptor);
@@ -207,11 +207,11 @@ describe("ArchivePreviewService", () => {
   });
 
   it("reads nothing as a write", () => {
-    // A read is superseded by the next open, so treating it as busy is what dropped the second gesture entirely.
+    // The next selection supersedes a read, so a read in progress must not block it.
     const descriptor = mockArchiveFileDescriptor({ name: "configs\\system.ltx" });
 
     mockIpcCommands({
-      // Neither settles, so both stay in flight for the length of the assertion.
+      // Neither settles, so both stay in progress during the assertion.
       [EArchivesCommand.READ_FILE]: mockSessionRead(() => new Promise(() => {})),
       [EArchivesCommand.EXTRACT_FILE]: () => new Promise(() => {}),
     });
@@ -277,7 +277,7 @@ describe("ArchivePreviewService", () => {
     service.selectDirectory("");
     expect(service.selection).toEqual({ kind: EPathEntryKind.DIRECTORY, path: "" });
 
-    // Both being set at once would leave the content area with two things claiming to be selected.
+    // The content area can show only one selection.
     await service.selectFile(entry);
     expect(service.selection).toEqual({ kind: EPathEntryKind.FILE, entry });
     expect(service.selectedEntry).toEqual(entry);

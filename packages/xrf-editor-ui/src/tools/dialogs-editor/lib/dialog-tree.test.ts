@@ -38,8 +38,7 @@ describe("toDialogTreeEntries", () => {
   });
 
   it("puts each dialog under the file declaring it, one level deep", () => {
-    // The whole point of stripping the prefix: every project shares `configs\gameplay`, so keeping it
-    // would cost two directory rows before the first file on every tree.
+    // Every project shares the `configs\gameplay` prefix, which would add two directory rows to every tree.
     const entries: Array<IDialogTreeEntry> = toDialogTreeEntries(
       project({ [`configs${SEPARATOR}gameplay${SEPARATOR}dialogs.xml`]: ["trader", "guide"] })
     );
@@ -51,7 +50,7 @@ describe("toDialogTreeEntries", () => {
   });
 
   it("carries the file's own logical path on the leaf, not the relative one", () => {
-    // The relative path is for display. A fetch addresses the file the project keyed it by.
+    // The relative path is only shown; a read uses the project's own key.
     const [entry]: Array<IDialogTreeEntry> = toDialogTreeEntries(
       project({ [`configs${SEPARATOR}gameplay${SEPARATOR}dialogs.xml`]: ["trader"] })
     );
@@ -63,7 +62,7 @@ describe("toDialogTreeEntries", () => {
   });
 
   it("keeps a nested file distinct from one sharing its name", () => {
-    // Reducing to a bare file name would merge these two into one directory row holding both dialogs.
+    // Bare file names would merge these two files into one row.
     const entries: Array<IDialogTreeEntry> = toDialogTreeEntries(
       project({
         [`configs${SEPARATOR}gameplay${SEPARATOR}dialogs.xml`]: ["a"],
@@ -86,8 +85,7 @@ describe("toDialogTreeEntries", () => {
   });
 
   it("strips a prefix the project spelled in another case", () => {
-    // Logical paths are lower case by definition, but a caller may echo a user's typing into the
-    // layout override that becomes this prefix.
+    // Logical paths are lower case, but a prefix typed by the user may not be.
     const entries: Array<IDialogTreeEntry> = toDialogTreeEntries(
       project({ [`configs${SEPARATOR}gameplay${SEPARATOR}dialogs.xml`]: ["a"] }, `CONFIGS${SEPARATOR}GAMEPLAY`)
     );

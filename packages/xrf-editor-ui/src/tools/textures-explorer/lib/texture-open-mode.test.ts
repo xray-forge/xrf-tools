@@ -42,8 +42,7 @@ describe("TEXTURE_OPEN_MODES", () => {
   });
 
   it("says what each mode reads and what its button does", () => {
-    // The facts the form used to spell in eight places. A mode missing one of them renders a blank label or a row
-    // with no description, which is the drift the table exists to prevent.
+    // A missing text would leave a blank label or description in the form.
     for (const mode of TEXTURE_OPEN_MODES) {
       expect(mode.label).toBeTruthy();
       expect(mode.description).toBeTruthy();
@@ -58,7 +57,7 @@ describe("TEXTURE_OPEN_MODES", () => {
 
     await getTextureOpenMode(ETextureOpenMode.DIRECTORY).open(PATH, session);
 
-    // The named root joins the listing here, which is what folds a mod tree with the tree behind it.
+    // The extra root is listed too, so a mod tree is merged with the tree behind it.
     expect(session.calls).toEqual(["setAssetRoot", "openRoot"]);
     expect(session.catalogService.openRoot).toHaveBeenCalledWith(PATH, ASSET_ROOT);
   });
@@ -73,7 +72,7 @@ describe("TEXTURE_OPEN_MODES", () => {
   });
 
   it("offers a probe on the modes taking a root and on no other", () => {
-    // A loose directory is not claimed to be game data, so being told it does not look like any would answer nobody.
+    // A loose directory does not have to be game data, so probing it would say nothing useful.
     expect(
       TEXTURE_OPEN_MODES.filter((it: ITextureOpenModeDescriptor) => it.isRootProbed).map(
         (it: ITextureOpenModeDescriptor) => it.id
@@ -86,15 +85,14 @@ describe("TEXTURE_OPEN_MODES", () => {
 
     await getTextureOpenMode(ETextureOpenMode.LOOSE_DIRECTORY).open(PATH, session);
 
-    // The selection is told the root so a descriptor beside a loose file can still resolve the pair it names, but the
-    // listing stays exactly what is under the directory.
+    // The selection receives the extra root, so a loose descriptor can find its bump pair, while the listing keeps to
+    // the directory.
     expect(session.calls).toEqual(["setAssetRoot", "openLooseDirectory"]);
     expect(session.catalogService.openLooseDirectory).toHaveBeenCalledWith(PATH);
   });
 
   it("closes the browsed session before opening one texture on its own", async () => {
-    // Order is the point: a texture from a previous root has nothing to do with the file being opened, and a tree
-    // left on screen beside it would be the disagreement the explorer exists to prevent.
+    // The browsed session closes first, or its tree would stay beside a texture that is not in it.
     const session = mockSession();
 
     await getTextureOpenMode(ETextureOpenMode.TEXTURE).open(PATH, session);

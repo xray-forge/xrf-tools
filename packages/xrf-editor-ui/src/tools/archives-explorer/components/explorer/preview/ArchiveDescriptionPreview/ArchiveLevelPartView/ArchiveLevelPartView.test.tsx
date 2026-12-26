@@ -48,7 +48,7 @@ describe("ArchiveLevelAiView", () => {
   });
 
   it("names the guid as what ties the grid to a spawn set", () => {
-    // The same value appears as a spawn set's graph identity, which is what makes two builds recognisable as a pair.
+    // A spawn set built against this grid carries the same value.
     const { getByText } = renderView();
 
     expect(getByText("6a0f0a1e-0000-4000-8000-000000000002")).toBeTruthy();

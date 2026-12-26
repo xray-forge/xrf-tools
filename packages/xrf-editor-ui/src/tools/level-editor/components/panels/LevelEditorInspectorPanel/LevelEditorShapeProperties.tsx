@@ -11,7 +11,7 @@ interface ILevelEditorShapePropertiesProps {
 }
 
 /**
- * What a shape is used for, and its spheres and boxes.
+ * Inspector section of a shape: its usage, spheres and boxes.
  */
 export function LevelEditorShapeProperties({ properties }: ILevelEditorShapePropertiesProps): ReactElement {
   const { shape } = properties;

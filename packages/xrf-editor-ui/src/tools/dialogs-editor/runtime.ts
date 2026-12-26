@@ -4,5 +4,5 @@ import { DialogsService } from "@/tools/dialogs-editor/services/dialogs";
 
 export { DialogsEditorTool as Component } from "./DialogsEditorTool";
 
-// The project owns which roots are open and what they hold, the view which of its dialogs is shown and how.
+// The first owns the open project, the second the dialog shown from it.
 export const container: IContainerDefinition = { bindings: [DialogsService, DialogViewService] };

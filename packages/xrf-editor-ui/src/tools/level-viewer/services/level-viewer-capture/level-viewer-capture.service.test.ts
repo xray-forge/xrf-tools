@@ -68,7 +68,7 @@ function mockCapture(
 
 beforeEach(() => {
   clearLocalStorage();
-  // A PNG's signature and header, 2048 by 2048.
+  // Signature and header of a PNG, 2048 by 2048.
   mockIpcBulkRoutes({
     [ELevelsBulkRoute.READ_SCREENSHOT]: Uint8Array.from([
       137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 8, 0, 0, 0, 8, 0,

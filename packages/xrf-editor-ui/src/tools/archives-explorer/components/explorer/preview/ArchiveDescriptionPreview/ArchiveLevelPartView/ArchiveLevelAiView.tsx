@@ -13,7 +13,7 @@ interface IArchiveLevelAiViewProps extends BaseComponentProps {
 }
 
 /**
- * A level's navigation grid, read from the header alone.
+ * Description of a level's navigation grid, read from its header alone.
  */
 export function ArchiveLevelAiView({
   "data-testid": dataTestId = "archive-level-ai-view",

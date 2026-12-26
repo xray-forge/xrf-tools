@@ -10,7 +10,7 @@ export interface IDialogInspectorSectionProps extends BaseComponentProps {
 }
 
 /**
- * One titled group of a node's elements.
+ * Titled group of a node's elements.
  */
 export function DialogInspectorSection({
   "data-testid": dataTestId,

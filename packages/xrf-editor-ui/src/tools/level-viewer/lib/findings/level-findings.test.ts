@@ -66,8 +66,7 @@ describe("listLevelFindings", () => {
     ]);
   });
 
-  // An entry naming no shader is not a problem: a level's table carries them, and holding their place is what keeps
-  // every later entry on the surface it belongs to.
+  // Entries without a shader keep the later entries at their index, so they are not a problem.
   it("passes over a table entry that declares nothing", () => {
     const surfaces: Array<XraySurfaceDescriptor> = [mockSurfaceDescriptor({ declaration: { kind: "undeclared" } })];
 
@@ -95,8 +94,7 @@ describe("listLevelFindings", () => {
     expect(listLevelFindings(mockSources({ surfaces }))[0].message).toContain("truncated chunk");
   });
 
-  // Geometry the packer could not read is simply absent from the picture, which is the hardest kind of wrong to
-  // notice: nothing is drawn oddly, something is not drawn at all.
+  // Geometry that could not be packed is missing from the picture, where nothing else shows it.
   it("names what a resident sector could not pack, and why it counts as missing", () => {
     const sectors: ReadonlyArray<WorldSectorSkip> = sectorOf(4, [
       { cause: "unsupported", drawable: 91, reason: "progressive geometry" },
@@ -134,7 +132,7 @@ describe("listLevelFindings", () => {
     ]);
   });
 
-  // A spawn that cannot be read leaves the level without a spawned object, which the picture alone never says.
+  // A spawn that cannot be read leaves no trace in the picture.
   it("names the spawn itself where it could not be read, before any visual", () => {
     const findings: Array<IEditorFinding> = listLevelFindings(
       mockSources({

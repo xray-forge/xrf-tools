@@ -33,7 +33,7 @@ import { LevelEditorOutlinerPanel } from "./LevelEditorOutlinerPanel";
 
 const OUTLINER_BINDINGS: Array<Binding> = mockSceneRenderBindings();
 
-// The fixture's objects with a group's member among its scene objects.
+// Adds a member of a group to the fixture's scene objects.
 function mockGroupedObjects(): Array<SceneObjectDescription> {
   const objects: Array<SceneObjectDescription> = mockSceneObjects();
 
@@ -263,7 +263,7 @@ describe("LevelEditorOutlinerPanel", () => {
     expect(view.queryByText(/hidden$/)).not.toBeInTheDocument();
   });
 
-  // A spawn's packet can run to hundreds of fields.
+  // A spawn's data can hold hundreds of fields.
   it("caps a long list of an object's properties with a count of the rest", async () => {
     const data: Array<SceneSpawnField> = Array.from({ length: 250 }, (_, index: number) => ({
       key: `field_${index}`,

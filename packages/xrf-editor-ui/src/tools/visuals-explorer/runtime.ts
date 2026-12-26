@@ -34,10 +34,9 @@ export const container: IContainerDefinition = {
       token: NATIVE_VIEWPORT_BEHAVIORS,
       factory: (container: Container) => [container.get(VisualRenderService), container.get(VisualIconService)],
     },
-    // Names which service the shared inspection panels read, which is the one thing a tool has to
-    // say about them.
+    // The shared inspection panels show the explorer's visual.
     { token: VISUAL_INSPECTION, factory: (container: Container) => container.get(VisualsService) },
-    // And which one the viewport draws: the same service, which also says how the picked motion poses it.
+    // The viewport draws the same visual, posed by the picked motion.
     { token: VISUAL_RENDER_SOURCE, factory: (container: Container) => container.get(VisualsService) },
   ],
 };

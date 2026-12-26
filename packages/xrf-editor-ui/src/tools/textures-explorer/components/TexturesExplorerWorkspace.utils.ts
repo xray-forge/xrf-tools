@@ -2,12 +2,12 @@ import { TextureCatalog } from "@xrf/ipc/types/xrf-editor-textures";
 import { Nullable } from "@xrf/types";
 
 /**
- * What the status bar says about the open root set.
+ * Creates the status bar segments of the open roots.
  *
- * @param catalog - The listing, or null for a single texture opened from disk.
- * @param textureCount - Textures after the fold, which is what the tree draws.
- * @param describedCount - Descriptors the sweep has read.
- * @returns The status entries.
+ * @param catalog - Listing of the roots, or null for a single texture.
+ * @param textureCount - Number of textures in the tree, without the halves of declared pairs.
+ * @param describedCount - Number of descriptors read so far.
+ * @returns The segments, in display order.
  */
 export function describeTexturesStatus(
   catalog: Nullable<TextureCatalog>,
@@ -18,9 +18,8 @@ export function describeTexturesStatus(
     return ["One texture"];
   }
 
-  // A loose listing is never swept - there are no engine references to sweep by - so a descriptor count here would be
-  // a zero that reads as "the sweep found nothing" rather than "no sweep applies". What is worth saying in its place
-  // is how these rows are named, since a directory listed by path looks much like a tree listed by reference.
+  // Descriptors are never read for a loose listing, so a count of zero would be misleading. The way its rows are named
+  // is shown instead.
   const status: Array<string> =
     catalog.mode === "looseDirectory"
       ? [`${textureCount} textures`, "listed by path"]
@@ -30,7 +29,7 @@ export function describeTexturesStatus(
     status.push(`${catalog.outsideTexturesCount} outside textures\\`);
   }
 
-  // Left out of either listing: a name that is not Unicode could not be sent back to read the file it names.
+  // Files whose name is not Unicode are not listed, since the name could not be sent back to read them.
   if (catalog.unnamedCount) {
     status.push(`${catalog.unnamedCount} unnamed files`);
   }

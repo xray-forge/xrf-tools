@@ -18,7 +18,7 @@ import { VisualMotionRow } from "./VisualMotionRow";
 import { VisualMotionTransport } from "./VisualMotionTransport";
 
 /**
- * What this visual animates from, and playing it.
+ * Panel of the visual's motions: it plays them and lists the references they come from.
  */
 export function VisualMotionsPanel({
   "data-testid": dataTestId = "visual-motions-panel",
@@ -36,9 +36,8 @@ export function VisualMotionsPanel({
   const hasMotions: boolean = visualsService.hasMotions;
   const playable: number = motionService.motions.value?.length ?? 0;
 
-  // Listed when this panel is on screen rather than when a model lands: naming motions means reading every animation
-  // file the visual references, about fifty milliseconds each, and most models are opened to be looked at. Depending
-  // on the selection is what lists the next model's motions without this panel having to unmount.
+  // Listed when this panel is shown, not when a model opens, since it reads every animation file the visual references,
+  // at about fifty milliseconds each. The `selected` dependency lists the motions of the next model.
   useEffect(() => {
     if (hasMotions) {
       void motionService.list();

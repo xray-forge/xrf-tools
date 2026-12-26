@@ -16,7 +16,7 @@ import { MotionPlaybackRate } from "@/core/visuals/components/preview";
 import { ISequenceClip, VisualSequenceService } from "@/tools/visuals-sequencer/services/visual-sequence";
 
 /**
- * Playing the track: which clip, which frame of it, and how fast.
+ * Playback controls of the track: the clip, its frame, looping and the rate.
  */
 export function SequencerTransport(): ReactElement {
   const service: VisualSequenceService = useInjection(VisualSequenceService);

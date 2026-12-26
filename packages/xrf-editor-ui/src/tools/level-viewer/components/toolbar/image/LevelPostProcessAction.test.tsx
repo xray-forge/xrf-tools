@@ -71,7 +71,6 @@ describe("LevelPostProcessAction", () => {
     expect(consoleProfileService.consoleProfile.exposure.middleGray).toBe(1);
   });
 
-  // Trying another profile does not throw away the values edited by hand.
   it("keeps the values edited by hand to go back to after another profile is picked", async () => {
     const rendered: TLevelViewRenderResult = renderAction();
     const { consoleProfileService } = rendered;
@@ -91,11 +90,10 @@ describe("LevelPostProcessAction", () => {
     expect(consoleProfileService.consoleProfile.lightScales.sun).toBe(3);
   });
 
-  // The mip-chain bloom's strengths stand in the engine bloom's place while it draws.
   it("draws the mip-chain bloom on asking, its strengths in place of the engine bloom's", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 
-    // The settings draw the engine bloom, so the view's own choice is what turns the mip chain on.
+    // The settings use the engine bloom, so the view's choice is what enables the mip chain.
     descriptor.renderSettings.setRendererOverrides({ mipChainBloom: { mode: ERenderBloomMode.SEPARABLE } });
 
     const rendered = renderWithProviders(<LevelPostProcessAction />, { container: descriptor.container });
@@ -162,7 +160,7 @@ describe("LevelPostProcessAction", () => {
     expect(descriptor.view.features.displayTransform).toBe(ERenderDisplayTransform.AGX);
     expect(descriptor.renderSettings.rendererFeatures.displayTransform).toBe(ERenderDisplayTransform.ENGINE);
     expect(within(exposure).getByRole("slider", { name: "Compensation" })).toBeEnabled();
-    // The engine meter's values, which linear lighting's histogram does not read.
+    // Linear lighting meters by histogram and ignores the engine meter's values.
     expect(within(exposure).getByRole("slider", { name: "Middle gray" })).toBeDisabled();
   });
 });

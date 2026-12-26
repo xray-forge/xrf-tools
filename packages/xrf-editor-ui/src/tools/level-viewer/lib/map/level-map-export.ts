@@ -6,30 +6,37 @@ import { assertExhaustive, Nullable } from "@xrf/types";
 
 import { LEVEL_MAP_ANNOTATIONS_EXTENSION } from "./level-map-annotations";
 
-/** What a level map is exported as, by the `kind` its export format is told apart by. */
+/**
+ * Format of a level map export, the `kind` of the backend's export format.
+ */
 export type TLevelMapExportKind = MapExportFormat["kind"];
 
-/** A level map's export, as its dialog holds it. */
+/**
+ * Export settings of a level map, as chosen in its dialog.
+ */
 export interface ILevelMapExportSettings {
   kind: TLevelMapExportKind;
-  /** The DDS's layout. */
+  /** Texture format of a DDS. */
   format: ETextureEncodingFormat;
-  /** Pixels its longer side takes, at most the capture's. */
+  /** Pixels of the longer side, at most those of the capture. */
   longSide: number;
-  /** The colour it is laid over, or null to keep its coverage in alpha. */
+  /** Colour behind the map, or null to keep its coverage in alpha. */
   backdrop: Nullable<[number, number, number]>;
-  /** Whether a DDS carries its whole mip chain. */
+  /** Whether a DDS has a full mip chain. */
   isMipmapped: boolean;
-  /** How its annotations go in, over the map or alone, or null for the map alone. */
+  /** Annotations over the map or alone, or null for the map only. */
   annotations: Nullable<EMapExportAnnotations>;
 }
 
-/** The longer sides a map is exported at, at most the capture's. */
+/**
+ * Choices of an export's longer side in pixels, limited to the capture's.
+ */
 export const LEVEL_MAP_EXPORT_LONG_SIDES: ReadonlyArray<number> = [512, 1024, 2048, 4096, 8192, RENDER_MAP_MOST_PIXELS];
 
 /**
- * A map exported at the shipped `map_zaton.dds`'s 2048 pixels across, its coverage kept and mipmapped, in BC7: sharper
- * than the shipped BC3 at the same size.
+ * Default export: 2048 pixels like the shipped `map_zaton.dds`, with coverage and mips.
+ *
+ * It uses BC7, which is sharper than the shipped BC3 at the same size.
  */
 export const DEFAULT_LEVEL_MAP_EXPORT: ILevelMapExportSettings = {
   kind: "dds",
@@ -40,13 +47,16 @@ export const DEFAULT_LEVEL_MAP_EXPORT: ILevelMapExportSettings = {
   annotations: null,
 };
 
-/** The colour a map is laid over when its coverage is dropped, unless another is picked: black, as the engine clears. */
+/**
+ * Default colour behind a map exported without its coverage: black, the engine's clear colour.
+ */
 export const LEVEL_MAP_BACKDROP: [number, number, number] = [0, 0, 0];
 
 /**
- * @param kind - What a map would be exported as.
- * @param annotations - How its annotations go in.
- * @returns Whether it can be exported so: only its annotations alone are an SVG.
+ * Returns whether a format is available for the chosen annotations; only annotations alone can be an SVG.
+ *
+ * @param kind - Export format.
+ * @param annotations - Annotations over the map or alone, or null for the map only.
  */
 export function isLevelMapExportKindOffered(
   kind: TLevelMapExportKind,
@@ -56,9 +66,12 @@ export function isLevelMapExportKindOffered(
 }
 
 /**
- * @param current - A map's export as it stands.
- * @param patch - What of it changes.
- * @returns The export changed, as one the backend writes: an SVG whose annotations no longer stand alone is a PNG.
+ * Returns changed export settings that the backend can write.
+ *
+ * An SVG becomes a PNG when its annotations are no longer exported alone.
+ *
+ * @param current - Current settings.
+ * @param patch - Settings to change.
  */
 export function toLevelMapExportSettings(
   current: ILevelMapExportSettings,
@@ -70,8 +83,7 @@ export function toLevelMapExportSettings(
 }
 
 /**
- * @param kind - What a map is exported as.
- * @returns The extension its file takes.
+ * Returns the file extension of an export format.
  */
 export function toLevelMapExportExtension(kind: TLevelMapExportKind): string {
   switch (kind) {
@@ -89,8 +101,7 @@ export function toLevelMapExportExtension(kind: TLevelMapExportKind): string {
 }
 
 /**
- * @param settings - The export asked for.
- * @returns What the backend writes it as.
+ * Returns the backend's export format for the export settings.
  */
 export function toMapExportFormat(settings: ILevelMapExportSettings): MapExportFormat {
   switch (settings.kind) {
@@ -113,11 +124,12 @@ export function toMapExportFormat(settings: ILevelMapExportSettings): MapExportF
 }
 
 /**
- * @param settings - The export asked for.
- * @param path - The capture's PNG.
- * @param target - Where it is written.
- * @param captured - The capture's longer side, which the export takes at most.
- * @returns What the backend is asked.
+ * Returns the backend request that exports a captured map.
+ *
+ * @param settings - Export settings.
+ * @param path - PNG file of the capture.
+ * @param target - File to write.
+ * @param captured - Longer side of the capture in pixels, which limits the export's.
  */
 export function toMapExportRequest(
   settings: ILevelMapExportSettings,
@@ -136,20 +148,24 @@ export function toMapExportRequest(
 }
 
 /**
- * @param settings - The export asked for.
- * @param captured - The capture's longer side.
- * @returns The export's longer side: the one asked for, at most what was captured, since an export never enlarges.
+ * Returns the longer side of an export in pixels, at most the capture's, since an export is never enlarged.
+ *
+ * @param settings - Export settings.
+ * @param captured - Longer side of the capture in pixels.
  */
 export function toLevelMapExportLongSide(settings: ILevelMapExportSettings, captured: number): number {
   return Math.min(settings.longSide, captured);
 }
 
 /**
- * @param width - A capture's pixels across.
- * @param height - Its pixels down.
- * @param longSide - The export's longer side.
- * @param kind - What it is exported as.
- * @returns The export's pixels across and down, as the backend sizes it: a DDS rounded to whole four pixel blocks.
+ * Returns the width and height of an export in pixels, as the backend computes them.
+ *
+ * A DDS is rounded to whole blocks of four pixels.
+ *
+ * @param width - Width of the capture in pixels.
+ * @param height - Height of the capture in pixels.
+ * @param longSide - Longer side of the export in pixels.
+ * @param kind - Export format.
  */
 export function toLevelMapExportSize(
   width: number,

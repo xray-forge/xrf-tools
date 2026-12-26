@@ -12,7 +12,7 @@ function mockMotion(logicalPath: string): XrayAsset {
 
 describe("VisualMotionRow", () => {
   it("names every file a masked reference resolved to, not just how many", () => {
-    // A mask answering with the wrong set looks identical to the right one from a count alone.
+    // A count alone would not show that a mask matched the wrong files.
     const render: RenderResult = renderWithProviders(
       <VisualMotionRow
         motion={{

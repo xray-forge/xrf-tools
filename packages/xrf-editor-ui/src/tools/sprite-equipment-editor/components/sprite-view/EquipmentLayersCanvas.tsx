@@ -11,12 +11,12 @@ import { EquipmentViewCanvas } from "./EquipmentViewCanvas";
 interface IEquipmentLayersCanvasProps extends BaseComponentProps {
   view: IImageViewportView;
   picture: IEquipmentSheetPicture;
-  /** Pixels of the view's content a cell spans. */
+  /** Cell side in pixels of the view's content. */
   cellSize: number;
 }
 
 /**
- * The images laid on a sheet, over the one it is.
+ * Canvas that draws the layers of a sheet's picture over its base image.
  */
 export function EquipmentLayersCanvas({
   "data-testid": dataTestId = "equipment-layers-canvas",

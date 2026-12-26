@@ -19,7 +19,7 @@ export interface ITranslationsLanguageBarProps extends BaseComponentProps {
 }
 
 /**
- * Which language is being translated, and which one from.
+ * Selectors of the reference language and the target language.
  */
 export function TranslationsLanguageBar({
   "data-testid": dataTestId = "translations-language-bar",

@@ -10,7 +10,7 @@ import { TexturesExplorerOpenForm } from "./components/TexturesExplorerOpenForm"
 import { TexturesExplorerWorkspace } from "./components/TexturesExplorerWorkspace";
 
 /**
- * Browse a root set of textures, or inspect one texture on its own.
+ * Tool that browses the textures of a root or shows a single texture.
  */
 export function TexturesExplorerTool({
   "data-testid": dataTestId = "textures-explorer-tool",

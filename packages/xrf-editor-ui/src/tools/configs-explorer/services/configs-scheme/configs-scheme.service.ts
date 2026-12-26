@@ -13,22 +13,22 @@ import { Nullable } from "@xrf/types";
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 
 /**
- * What judges the selected section, and how the section measures against it.
+ * Service that reads the scheme judging a section, and the section's fields against it.
  */
 @Injectable()
 export class ConfigsSchemeService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The entry point the held report was read from, or null when none is. */
+  /** Entry point the report belongs to, or null when there is none. */
   @Observable()
   public entry: Nullable<string> = null;
 
-  /** The section the held report is about, or null when none is. */
+  /** Section the report describes, or null when there is none. */
   @Observable()
   public section: Nullable<string> = null;
 
   /**
-   * What the selected section is judged by.
+   * Scheme report of that section; its value is null when the entry point has no such section.
    */
   @Observable()
   public report: AsyncState<LtxSectionSchemeReport> = AsyncState.idle();
@@ -36,10 +36,10 @@ export class ConfigsSchemeService {
   public constructor(private readonly projectService: ConfigsProjectService = inject(ConfigsProjectService)) {}
 
   /**
-   * Read what one section of one root is judged by.
+   * Reads the scheme report of a section, unless it is already held.
    *
-   * @param entry - Engine identity of the entry point the section belongs to.
-   * @param section - The section to explain, as the index named it.
+   * @param entry - Engine path of the entry point the section belongs to.
+   * @param section - Section name, as the index gives it.
    */
   @LatestFlow("report")
   public *read(entry: string, section: string): TFlow {
@@ -51,7 +51,6 @@ export class ConfigsSchemeService {
       return;
     }
 
-    // The same section of the same root answers the same rows: a panel closed and opened again should cost nothing.
     if (this.entry === entry && this.section === section && this.report.isReady) {
       return;
     }
@@ -85,7 +84,7 @@ export class ConfigsSchemeService {
   }
 
   /**
-   * Cancel the pending read and forget the report when its selection or project goes.
+   * Cancels the read and clears the report.
    */
   public clear(): void {
     cancelFlow(this, "report");

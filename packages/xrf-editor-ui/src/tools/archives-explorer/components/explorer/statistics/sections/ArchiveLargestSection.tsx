@@ -11,7 +11,7 @@ export interface IArchiveLargestSectionProps extends BaseComponentProps {
 }
 
 /**
- * The heaviest entries, and the only section that ends at a file rather than at a figure.
+ * Section with the largest files of the subject.
  */
 export function ArchiveLargestSection({
   "data-testid": dataTestId = "archive-largest-section",

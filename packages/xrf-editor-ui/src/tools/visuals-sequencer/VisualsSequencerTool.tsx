@@ -14,7 +14,7 @@ import { SequencerTransport } from "./components/SequencerTransport";
 import { VisualsSequencerOpenForm } from "./components/VisualsSequencerOpenForm";
 
 /**
- * Compose an ordered track out of one visual's motions and watch it play.
+ * Tool that builds an ordered track from one visual's motions and plays it.
  */
 export function VisualsSequencerTool({
   "data-testid": dataTestId = "visuals-sequencer-tool",

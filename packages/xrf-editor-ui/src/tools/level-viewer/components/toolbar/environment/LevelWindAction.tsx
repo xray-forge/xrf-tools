@@ -29,8 +29,9 @@ import { RENDER_FOLIAGE_SETTINGS } from "@/core/render/lib/features/world/render
 import { TRenderFoliageSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * The wind popover: the weather's wind keys, whether trees and grass sway, and foliage motion. The foliage reset keeps
- * the light through leaves, which the Grass popover owns.
+ * Toolbar popover for the weather's wind, the sway of trees and grass, and the foliage's motion.
+ *
+ * The foliage reset keeps the light through leaves, which the Grass popover owns.
  */
 export function LevelWindAction({
   "data-testid": dataTestId = "level-wind-action",

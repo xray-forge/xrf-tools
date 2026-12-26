@@ -11,7 +11,9 @@ export interface IArchiveDirectoriesSectionProps extends BaseComponentProps {
   view: IArchiveStatisticsView;
 }
 
-/** How much of the subject each top-level directory of the engine tree accounts for. */
+/**
+ * Section with the size of each top-level directory of the engine tree.
+ */
 export function ArchiveDirectoriesSection({
   "data-testid": dataTestId = "archive-directories-section",
   id,
@@ -24,7 +26,7 @@ export function ArchiveDirectoriesSection({
       directories.map((usage: ArchiveDirectoryUsage) => ({
         files: usage.measure.files,
         id: usage.directory ?? "",
-        // Trailing separator so a directory reads as one, and the root says what it is rather than showing nothing.
+        // The trailing separator marks a directory.
         label: usage.directory ? `${usage.directory}\\` : "(tree root)",
         sizeReal: usage.measure.sizeReal,
       })),

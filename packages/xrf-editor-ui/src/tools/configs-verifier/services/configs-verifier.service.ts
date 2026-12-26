@@ -11,7 +11,7 @@ import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { describeVerifyOutcome } from "@/tools/configs-verifier/lib/describe-verify-outcome";
 
 /**
- * The configs verification run and what it found.
+ * Service that runs the configs verifier and holds its result.
  */
 @Injectable()
 export class ConfigsVerifierService {
@@ -22,12 +22,12 @@ export class ConfigsVerifierService {
   });
 
   /**
-   * Verifies every LTX file the directory exposes.
+   * Verifies every LTX file of a directory.
    *
-   * @param directory - Configs directory to work over.
-   * @param isDltx - Whether to resolve with the extended engine's DLTX patch dialect, which applies any
-   *   `mod_<base>_*.ltx` beside a config rather than reading it as a config of its own.
-   * @param isStrict - Whether to report what only a case-sensitive file system breaks on too, such as an include
+   * @param directory - Configs directory to verify.
+   * @param isDltx - Whether to resolve with the DLTX dialect, which applies a `mod_<base>_*.ltx` file to its base
+   *   config instead of reading it as a config.
+   * @param isStrict - Whether to also report what breaks only on a case-sensitive file system, such as an include
    *   naming a file in another case.
    */
   @LeadingFlow("operation")

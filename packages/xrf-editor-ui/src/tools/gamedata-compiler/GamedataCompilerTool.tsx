@@ -42,8 +42,7 @@ export function GamedataCompilerTool(): ReactElement {
   const isRunning: boolean = compilerService.operation.isRunning;
   const compiled: Nullable<GamedataCompileSummary> = compilerService.operation.result;
 
-  // Remembered for a new gamedata, as one works on a mod in one profile until it ships; the pipeline's own default
-  // otherwise, as `xrf-cli gamedata compile` takes.
+  // Remembered for a new gamedata; the default is the one of `xrf-cli gamedata compile`.
   const [chosenProfile, setChosenProfile] = useRememberedValue<GamedataProfile>({
     tool: EToolId.GAMEDATA_COMPILER,
     id: "profile",
@@ -83,7 +82,7 @@ export function GamedataCompilerTool(): ReactElement {
     () => (survey ? listLevelEntries(survey) : []),
     [survey]
   );
-  // A gamedata keeps the profile it was first compiled with, so one compiled before is compiled with that one.
+  // A gamedata keeps the profile of its first compile.
   const recordedProfile: Nullable<GamedataProfile> = survey?.profile ?? null;
   const profile: GamedataProfile = recordedProfile ?? chosenProfile;
 
@@ -97,13 +96,13 @@ export function GamedataCompilerTool(): ReactElement {
     void compilerService.surveyTrees(rawdataPath, gamedataPath);
   }, [compilerService, gamedataPath, rawdataPath]);
 
-  // Surveyed again whenever either path changes, and after each compile, which changes what is up to date.
+  // Surveys again when a path changes and after each compile, which changes what is up to date.
   useEffect(() => {
     onSurvey();
   }, [compiled, onSurvey]);
 
-  // Kinds and levels a survey does not show are unticked, so Compile never names what the form does not show. The
-  // request keeps its identity where nothing is, since a new one would put away what the last compile answered.
+  // Unticks kinds and levels that the survey does not show. An unchanged request keeps its identity, since a new one
+  // would clear the last compile's result.
   useEffect(() => {
     if (!survey) {
       return;

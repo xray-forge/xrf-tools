@@ -18,7 +18,7 @@ export interface IExportSourceViewProps extends BaseComponentProps {
 }
 
 /**
- * The source that declares one extern, read back from the project on demand.
+ * Source that declares one extern, read from the project when shown.
  */
 export function ExportSourceView({
   "data-testid": dataTestId,
@@ -28,7 +28,7 @@ export function ExportSourceView({
 }: IExportSourceViewProps): ReactElement {
   const exportsService: ExportsService = useInjection(ExportsService);
 
-  // A refresh opens the project again under a new session, whose source may have moved since.
+  // A refresh opens a new session, in which the source may have moved.
   const sessionId: Nullable<SessionId> = exportsService.project.sessionId;
 
   const [source, setSource] = useState<AsyncState<Nullable<ExternSourceContent>>>(() =>
@@ -48,7 +48,7 @@ export function ExportSourceView({
       .then((result: ExternSourceContent) => isActive && setSource((current) => current.asReady(result)))
       .catch((error: unknown) => isActive && setSource((current) => current.asFailed(transformError(error), null)));
 
-    // Reads need not come back in order, so one abandoned by a newer selection is dropped here.
+    // Reads may answer out of order, so one superseded by a new selection is ignored.
     return () => {
       isActive = false;
     };

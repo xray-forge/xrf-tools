@@ -2,23 +2,27 @@ import { DialogFileDescriptor, DialogProjectDescriptor, DialogSummaryDescriptor 
 import { LOGICAL_PATH_SEPARATOR } from "@xrf/path";
 import { Nullable } from "@xrf/types";
 
-/** Which dialog a tree leaf stands for: the pair that addresses one. */
+/**
+ * File and id that address the dialog of a tree leaf.
+ */
 export interface IDialogTreeLeaf {
   logicalPath: string;
   id: string;
 }
 
-/** One dialog, as a path the shared tree builder can attach. */
+/**
+ * Dialog with its path in the tree.
+ */
 export interface IDialogTreeEntry {
   path: string;
   payload: IDialogTreeLeaf;
 }
 
 /**
- * Every dialog in a project as a `<file>\<dialog id>` path.
+ * Lists every dialog of a project with a `<file>\<dialog id>` path.
  *
- * @param project - The open project, or nothing.
- * @returns One entry per dialog, in the order the project listed its files.
+ * @param project - Open project, or null for none.
+ * @returns One entry per dialog, in the project's file order.
  */
 export function toDialogTreeEntries(project: Nullable<DialogProjectDescriptor>): Array<IDialogTreeEntry> {
   if (!project) {
@@ -35,7 +39,9 @@ export function toDialogTreeEntries(project: Nullable<DialogProjectDescriptor>):
   );
 }
 
-/** A file's path with the project's dialogs prefix removed, matched without case as the VFS does. */
+/**
+ * Removes the project's dialogs prefix from a file path, ignoring case as the VFS does.
+ */
 function toRelativePath(logicalPath: string, prefix: string): string {
   return prefix && logicalPath.toLowerCase().startsWith(prefix.toLowerCase())
     ? logicalPath.slice(prefix.length)

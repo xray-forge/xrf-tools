@@ -12,7 +12,7 @@ interface IArchiveLevelCollisionViewProps extends BaseComponentProps {
 }
 
 /**
- * A level's collision mesh, read from the header alone.
+ * Description of a level's collision mesh, read from its header alone.
  */
 export function ArchiveLevelCollisionView({
   "data-testid": dataTestId = "archive-level-collision-view",

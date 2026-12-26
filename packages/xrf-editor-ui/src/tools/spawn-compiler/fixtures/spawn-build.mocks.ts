@@ -3,11 +3,10 @@ import { Finding } from "@xrf/ipc/types/xrf-report";
 import { SpawnListedLevel } from "@xrf/ipc/types/xrf-spawn-builder";
 
 /**
- * A finished build of zaton and labx8 into `D:\qa\spawn\qa_levels.spawn`, its report's connections check holding
- * `findings`.
+ * Creates the result of a finished build of zaton and labx8.
  *
- * @param findings - What the connections check found.
- * @returns The build's result.
+ * @param findings - Findings of the report's connections check.
+ * @returns The result as the backend reports it.
  */
 export function mockSpawnBuildResult(findings: Array<Finding> = []): SpawnBuildResult {
   return {
@@ -32,9 +31,9 @@ export function mockSpawnBuildResult(findings: Array<Finding> = []): SpawnBuildR
 }
 
 /**
- * The levels a game data lists, zaton and labx8 built and jupiter not.
+ * Creates a level listing where zaton and labx8 are built and jupiter is not.
  *
- * @returns The listing.
+ * @returns The listing as the backend reports it.
  */
 export function mockSpawnListedLevels(): Array<SpawnListedLevel> {
   return [

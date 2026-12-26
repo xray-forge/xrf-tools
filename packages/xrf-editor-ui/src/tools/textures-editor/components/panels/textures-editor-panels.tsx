@@ -15,9 +15,7 @@ import { TextureFormatsPanel } from "@/tools/textures-editor/components/panels/T
 import { ETexturePanelId } from "@/tools/textures-editor/lib/panels/texture-panel-id";
 
 /**
- * The panels the workbench offers, all of them about the one texture that is open.
- *
- * @returns The panels to register.
+ * Panels of the textures editor, in stripe order.
  */
 export const TEXTURES_EDITOR_PANELS: Array<IShellPanel> = [
   {

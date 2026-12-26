@@ -5,9 +5,11 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";
 
 /**
- * @param section - A share of what the GPU allocator holds allocated.
- * @param allocated - All it holds allocated, or null where it reports none.
- * @returns Its bytes, its share of all of it, and how many resources make it up.
+ * Formats a section's bytes, its share of the total and its resource count.
+ *
+ * @param section - Memory section of the GPU allocator.
+ * @param allocated - Total allocated bytes, or null when not reported, which leaves the share out.
+ * @returns The formatted line.
  */
 function formatSection(section: RenderMemorySection, allocated: number | null): string {
   const share: string = allocated ? ` · ${formatPercent(section.bytes / allocated, 1)}` : "";
@@ -16,13 +18,14 @@ function formatSection(section: RenderMemorySection, allocated: number | null): 
 }
 
 interface ILevelRendererMemorySectionProps extends BaseComponentProps {
-  /** What the renderer holds on the GPU. */
+  /** GPU memory held by the renderer. */
   memory: RenderMemoryReport;
 }
 
 /**
- * What the GPU allocator holds allocated by the names the renderer made its resources under, the largest first, the
- * smallest summed into one; that it reports none where its backend does not.
+ * Allocated GPU memory by the renderer's resource names, or a note when the backend reports none.
+ *
+ * Sections come largest first, with the smallest summed into one.
  */
 export function LevelRendererMemorySection({
   "data-testid": dataTestId = "level-renderer-memory-section",

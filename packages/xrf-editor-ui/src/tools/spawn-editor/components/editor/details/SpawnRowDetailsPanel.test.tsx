@@ -15,20 +15,13 @@ interface IPanelRender {
 }
 
 /**
- * Renders the details panel with an optional selected row.
- *
- * Awaited because the panel resolves its own service: providing the container provisions it, and the restore that
- * starts there settles after the first paint.
- *
- * @param selected - Spawn row to select before rendering.
- * @returns Render result and the backing spawn editor service.
+ * Asynchronous, because the service's restore settles after the first paint.
  */
 async function renderPanel(selected?: AnyObject): Promise<IPanelRender> {
   const { container, service } = mockInjectedService(SpawnEditorService);
   const render: RenderResult = await act(async () => renderWithProviders(<SpawnRowDetailsPanel />, { container }));
 
-  // Selected after provisioning, not before: the restore that provisioning starts finds no open file and drops
-  // whatever was selected into it, which is the behaviour the last case here asserts.
+  // Selected after the restore, which finds no open file and drops any earlier selection.
   if (selected) {
     act(() => service.selectRow("Alife object", 0, selected));
   }
@@ -52,8 +45,7 @@ describe("SpawnRowDetailsPanel", () => {
   it("shows the fields the table columns deliberately leave out", async () => {
     const { render }: IPanelRender = await renderPanel(mockAlifeObject());
 
-    // `inherited`, the class payload with its update fields, and `clientData` are not columns, which is the point of
-    // the panel.
+    // The tables have no columns for `inherited` and `clientData`.
     expect(render.getByText("inherited")).toBeInTheDocument();
     expect(render.getByText("clientData")).toBeInTheDocument();
   });
@@ -76,7 +68,7 @@ describe("SpawnRowDetailsPanel", () => {
 
     await act(() => service.close());
 
-    // A selection outliving its data would render a row from a file that is no longer open.
+    // A kept selection would show a row of a file that is no longer open.
     expect(render.getByText("Nothing selected")).toBeInTheDocument();
   });
 });

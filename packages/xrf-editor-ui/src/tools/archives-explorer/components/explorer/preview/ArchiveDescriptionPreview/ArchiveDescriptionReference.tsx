@@ -13,7 +13,7 @@ interface IArchiveDescriptionReferenceProps extends BaseComponentProps {
 }
 
 /**
- * A file a description names, on a labelled line of its own.
+ * Labelled line with a file that a description names, and the result of its lookup.
  */
 export function ArchiveDescriptionReference({
   "data-testid": dataTestId = "archive-description-reference",

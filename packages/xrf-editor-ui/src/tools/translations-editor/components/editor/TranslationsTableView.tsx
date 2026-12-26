@@ -34,7 +34,7 @@ export function TranslationsTableView(): ReactElement {
 
   const file: Nullable<TranslationFile> = fileName ? (project?.files[fileName] ?? null) : null;
 
-  // Not memoised: the values come from observables, so a cache on props would keep rows from before the last edit.
+  // Not memoised: the texts come from observables, so a cache keyed on props would keep rows from before the last edit.
   const rows: Array<ITranslationRow> =
     fileName && file
       ? Object.keys(file.entries).map((id: string): ITranslationRow => {
@@ -61,8 +61,7 @@ export function TranslationsTableView(): ReactElement {
 
       documentService.edit(cell, text);
 
-      // Asked at commit rather than at save, so a character the code page cannot hold is reported
-      // where it was typed instead of at the end of a batch.
+      // Validated on commit, not on save, so a character the code page lacks is reported where it was typed.
       validate(text);
     },
     [documentService, tableService, validate]

@@ -8,16 +8,16 @@ import { toVocabularyOptions } from "@/tools/textures-editor/lib/texture-vocabul
 
 interface ITextureSelectFieldProps extends BaseComponentProps {
   label: string;
-  /** The named values the SDK offers for this field. */
+  /** Values the SDK names for this field. */
   entries: ReadonlyArray<TextureVocabularyEntry>;
   value: number;
-  /** What the field means, read on hovering its label. */
+  /** Meaning of the field, shown on hovering its label. */
   description?: string;
   onChange: (value: number) => void;
 }
 
 /**
- * One enumerated descriptor field, offering the values the SDK names plus whatever this file happens to hold.
+ * Select of an enumerated descriptor field, with the SDK's values and the stored one if the SDK does not name it.
  */
 export function TextureSelectField({
   "data-testid": dataTestId = "texture-select-field",

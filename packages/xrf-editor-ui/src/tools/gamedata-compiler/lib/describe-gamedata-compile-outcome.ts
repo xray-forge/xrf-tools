@@ -14,32 +14,31 @@ import {
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * @param result - What a compile came to.
- * @returns How many files somebody has to look at before the gamedata is the rawdata's whole build, as the command line
- *   counts them.
+ * Counts the files of a compile that need attention, as the command line does.
+ *
+ * @param result - Result of the compile.
+ * @returns Number of files to look at before the gamedata is the whole build of the rawdata.
  */
 export function countCompileFindings(result: GamedataCompileResult): number {
   return result.refused.length + result.incomplete.length + result.orphans.length + result.stale.length;
 }
 
 /**
- * @param result - What a compile came to.
- * @returns The devices that traced its levels' rays.
+ * Lists the devices that traced the rays of the compiled levels.
  */
 export function listCompileRayTraceUses(result: GamedataCompileResult): Array<IRayTraceUse> {
   return listRayTraceUses(result.timings.levelParts.flatMap((part: LevelPartTiming) => part.steps));
 }
 
 /**
- * What the notification centre says when a gamedata compile ends.
+ * Describes a finished gamedata compile for the notification centre.
  *
- * A compile that leaves files for somebody to look at is a warning success, and so is one that replaced a game spawn,
- * since a game saved with the old one does not load with the new one, and one whose rays the CPU traced in a GPU's
- * place.
+ * A successful compile is a warning when files need attention or the CPU traced rays instead of a GPU. It is also one
+ * when a game spawn was replaced, since games saved with the old spawn no longer load.
  *
- * @param request - What the compile was asked to do.
- * @param outcome - How it ended.
- * @returns What to record about it.
+ * @param request - Request of the compile.
+ * @param outcome - Outcome of the run.
+ * @returns The notice.
  */
 export function describeGamedataCompileOutcome(
   request: GamedataCompileRequest,

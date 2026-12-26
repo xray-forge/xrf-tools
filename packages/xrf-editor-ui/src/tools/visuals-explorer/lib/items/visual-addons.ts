@@ -10,7 +10,9 @@ import {
 } from "@xrf/ipc/types/xrf-weapon";
 import { Nullable } from "@xrf/types";
 
-/** An addon the weapon on screen can be shown with or without. */
+/**
+ * Addon that can be fitted to the weapon on screen.
+ */
 export interface IVisualAddon {
   slot: WeaponAddonSlot;
   label: string;
@@ -18,10 +20,12 @@ export interface IVisualAddon {
 }
 
 /**
+ * Returns the hidden bones after an addon is fitted or taken off.
+ *
  * @param hidden - Names of the bones hidden now.
- * @param slot - Addon to fit or take off.
- * @param isFitted - Whether the weapon is to have it.
- * @returns Names of the bones to hide for that.
+ * @param slot - Slot of the addon.
+ * @param isFitted - Whether to fit the addon.
+ * @returns Names of the bones to hide.
  */
 export function selectFittedBones(
   hidden: ReadonlySet<string>,
@@ -42,8 +46,10 @@ export function selectFittedBones(
 }
 
 /**
- * @param addons - What a weapon takes, or none for an item that is no weapon.
- * @returns Names of the bones hidden on it with nothing attached, so only built in addons are shown.
+ * Returns the bones hidden on a weapon with nothing attached, which still shows its built-in addons.
+ *
+ * @param addons - Addons of the weapon, or null for an item that is not a weapon.
+ * @returns Names of the bones to hide.
  */
 export function selectBareBones(addons: Nullable<WeaponAddons>): ReadonlySet<string> {
   return (addons?.slots ?? EMPTY_ARRAY).reduce(
@@ -54,10 +60,12 @@ export function selectBareBones(addons: Nullable<WeaponAddons>): ReadonlySet<str
 }
 
 /**
- * @param addons - What the weapon takes.
+ * Lists the attachable addons that a weapon's model has bones for.
+ *
+ * @param addons - Addons of the weapon.
  * @param bones - Bones of its model.
  * @param hidden - Names of the bones hidden now.
- * @returns The attachable addons its model has a part for, in the engine's order.
+ * @returns The addons, in engine order.
  */
 export function listVisualAddons(
   addons: WeaponAddons,

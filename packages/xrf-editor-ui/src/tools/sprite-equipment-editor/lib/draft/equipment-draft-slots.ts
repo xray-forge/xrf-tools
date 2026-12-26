@@ -10,33 +10,39 @@ import { ITreeNode } from "@xrf/ui/tree";
 
 import { isCellInRect, TEquipmentCell } from "@/core/sprite-equipment/lib";
 
-/** What became of a slot of a new sheet, as the editor groups and colours them. */
+/**
+ * Status of a new sheet's slot, which the editor groups and colours slots by.
+ */
 export enum EEquipmentDraftStatus {
-  /** The picture of the item it was to show could not be had. */
+  /** The chosen item could not be drawn, so the slot keeps the old picture. */
   FAILED = "failed",
-  /** Its items look unlike each other, and none of the looks is of most. */
+  /** The items look different and most share no look, so the slot keeps the old picture. */
   DISPUTED = "disputed",
-  /** It shows one of its items, and others in it look unlike that one. */
+  /** One item is shown, and others in the slot look different from it. */
   MIXED = "mixed",
-  /** It shows the one of its items a person picked. */
+  /** The item the user picked is shown. */
   PICKED = "picked",
-  /** None of its items has a picture besides the sheet's. */
+  /** No item has a model or a picture of its own, so the slot keeps the old picture. */
   UNPICTURED = "unpictured",
-  /** It shows an item's model. */
+  /** An item is shown, drawn from its model. */
   MODEL = "model",
-  /** It shows a picture an item has already. */
+  /** An item is shown by a picture it already has. */
   PICTURE = "picture",
 }
 
-/** One status as the editor names it. */
+/**
+ * Label and priority of a status.
+ */
 interface IEquipmentDraftStatusEntry {
   status: EEquipmentDraftStatus;
   label: string;
-  /** Whether its slots are worth a look before the sheet is used. */
+  /** Whether slots of this status should be checked before the sheet is used. */
   isNoteworthy: boolean;
 }
 
-/** Every status, what is worth a look first. */
+/**
+ * Every status in display order, those to check first.
+ */
 const EQUIPMENT_DRAFT_STATUSES: ReadonlyArray<IEquipmentDraftStatusEntry> = [
   { isNoteworthy: true, label: "Failed", status: EEquipmentDraftStatus.FAILED },
   { isNoteworthy: true, label: "Kept: items look different", status: EEquipmentDraftStatus.DISPUTED },
@@ -47,10 +53,12 @@ const EQUIPMENT_DRAFT_STATUSES: ReadonlyArray<IEquipmentDraftStatusEntry> = [
   { isNoteworthy: false, label: "Own pictures", status: EEquipmentDraftStatus.PICTURE },
 ];
 
-/** One slot of a new sheet. */
+/**
+ * Slot of a new sheet.
+ */
 export interface IEquipmentDraftSlot {
   id: string;
-  /** The item it shows, or the first in it where it shows none. */
+  /** Item the slot shows or failed to show, otherwise its first item. */
   section: string;
   status: EEquipmentDraftStatus;
   picture: EquipmentSheetPicture;
@@ -96,14 +104,18 @@ function toStatusId(status: EEquipmentDraftStatus): string {
   return `status:${status}`;
 }
 
-/** The groups a list of slots starts with unfolded: those worth a look. */
+/**
+ * Groups of the slot list that start unfolded: those to check.
+ */
 export const NOTEWORTHY_EQUIPMENT_DRAFT_GROUPS: ReadonlyArray<string> = EQUIPMENT_DRAFT_STATUSES.filter(
   (it: IEquipmentDraftStatusEntry) => it.isNoteworthy
 ).map((it: IEquipmentDraftStatusEntry) => toStatusId(it.status));
 
 /**
- * @param entries - Every slot of a new sheet, as the backend answered.
- * @returns The slots as the editor shows them, in the same order.
+ * Converts the entries of a new sheet to slots.
+ *
+ * @param entries - Every entry of the sheet, as the backend reports it.
+ * @returns The slots, in the same order.
  */
 export function toEquipmentDraftSlots(entries: ReadonlyArray<EquipmentDraftEntry>): Array<IEquipmentDraftSlot> {
   return entries.map(({ picture }: EquipmentDraftEntry) => {
@@ -114,10 +126,10 @@ export function toEquipmentDraftSlots(entries: ReadonlyArray<EquipmentDraftEntry
 }
 
 /**
- * Groups slots by what became of them, leaving out what became of none.
+ * Groups slots by status, without empty groups.
  *
  * @param slots - Slots of a new sheet.
- * @returns The groups, what is worth a look first.
+ * @returns The groups, those to check first.
  */
 export function toEquipmentDraftTree(slots: ReadonlyArray<IEquipmentDraftSlot>): Array<ITreeNode<IEquipmentDraftSlot>> {
   return EQUIPMENT_DRAFT_STATUSES.map(
@@ -132,17 +144,21 @@ export function toEquipmentDraftTree(slots: ReadonlyArray<IEquipmentDraftSlot>):
 }
 
 /**
- * @param slot - Slot to find the group of.
- * @returns The id of the group listing it.
+ * Returns the id of the group that lists a slot.
+ *
+ * @param slot - Slot of a new sheet.
+ * @returns Id of its node in the tree.
  */
 export function toEquipmentDraftGroup(slot: IEquipmentDraftSlot): string {
   return toStatusId(slot.status);
 }
 
 /**
+ * Finds the topmost slot that covers a cell.
+ *
  * @param slots - Slots of a new sheet, from the lowest to the topmost.
- * @param cell - Cell to look under.
- * @returns The slot seen in the cell, or null where none covers it.
+ * @param cell - Cell as `[row, column]`.
+ * @returns The slot, or null when none covers the cell.
  */
 export function findEquipmentDraftSlot(
   slots: ReadonlyArray<IEquipmentDraftSlot>,
@@ -152,10 +168,10 @@ export function findEquipmentDraftSlot(
 }
 
 /**
- * Says in a sentence or two why a slot shows what it does.
+ * Explains why a slot shows its picture.
  *
- * @param slot - Slot to explain.
- * @returns The explanation.
+ * @param slot - Slot of a new sheet.
+ * @returns One or more sentences.
  */
 export function describeEquipmentDraftSlot(slot: IEquipmentDraftSlot): string {
   const { content } = slot.picture;

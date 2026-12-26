@@ -24,7 +24,6 @@ import { LevelViewerCaptureResultService } from "@/tools/level-viewer/services/l
 
 const PATH: string = "appdata/level-viewer/screenshots/map_zaton-20261021-101500.png";
 
-/** A map captured over Zaton's own map area. */
 function mockMapCapture(url: string = "blob:map"): ILevelCapture {
   return {
     area: { minX: -600, minZ: -615, maxX: 600, maxZ: 585 },

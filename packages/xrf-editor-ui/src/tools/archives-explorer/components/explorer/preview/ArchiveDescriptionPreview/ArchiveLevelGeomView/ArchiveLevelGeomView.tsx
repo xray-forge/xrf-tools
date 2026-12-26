@@ -12,7 +12,7 @@ interface IArchiveLevelGeomViewProps extends BaseComponentProps {
 }
 
 /**
- * A level's render geometry: what it costs to draw, and the vertex layouts it is built from.
+ * Description of a level's render geometry: its totals and its vertex layouts.
  */
 export function ArchiveLevelGeomView({
   "data-testid": dataTestId = "archive-level-geom-view",

@@ -31,16 +31,17 @@ import { SessionRootResource } from "@/core/session/lib/session-root-resource";
 import { describeExtractOutcome } from "@/tools/archives-explorer/lib/describe-extract-outcome";
 
 /**
- * What the archives explorer has open, what the side panels and dialogs report of it, and what is written out of it.
- * Which file is looked at is `ArchivePreviewService`'s.
+ * Open subject of the archives explorer, its reports and the extractions from it.
+ *
+ * `ArchivePreviewService` holds the selected file.
  */
 @Injectable()
 export class ArchivesService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
   /**
-   * What the explorer is browsing: a volume set, or a mounted world. A world is listed again once a commit lists it
-   * anew; a volume set follows nothing, so no change names it.
+   * Volume set or mounted world being browsed. A world is listed again after a commit changes it; a volume set never
+   * is.
    */
   public readonly subject: SessionRootResource<ArchiveSubject> = new SessionRootResource(this.log, {
     subject: "archives",
@@ -54,51 +55,55 @@ export class ArchivesService {
     adopted: () => this.loadPanels(),
   });
 
-  /** One file written out of the open subject, to the path it answers. */
+  /** Extraction of one file, answering with the path it wrote. */
   public readonly fileExtraction: CommandOperation<string> = new CommandOperation(this.log);
 
   /**
-   * A directory, or the whole tree, written out of the open subject: as much as an unpack writes, so a job with the same
-   * identity, lease and cancel control.
+   * Extraction of a directory or the whole tree. It can write as much as an unpack, so it is a job that can be
+   * cancelled.
    */
   public readonly extraction: JobOperation<ArchiveExtractDirectoryResult> = new JobOperation(this.log, {
     kinds: [ARCHIVES_JOB_EXTRACT],
   });
 
-  /** What the open subject answers twice over, and what it cannot reach at all. */
+  /** Paths with more than one copy, and copies that no lookup reaches. */
   public readonly overrides: CommandOperation<ArchiveOverrideReport> = new CommandOperation(this.log);
 
-  /** Payloads several entries of the open volume set read at once; never read for a world, which has no name table. */
+  /** Payloads that several entries of the open volume set share; never read for a world, which has no name table. */
   public readonly sharedPayloads: CommandOperation<Array<ArchiveSharedPayload>> = new CommandOperation(this.log);
 
-  /** What the open subject holds, broken down. Read when a surface first asks, and kept while the subject is open. */
+  /** Statistics of the open subject, read on first request and kept while it is open. */
   public readonly statistics: CommandOperation<ArchiveStatistics> = new CommandOperation(this.log);
 
-  /** Where the open subject looks for an engine path, in the order it looks. Read and kept the same way. */
+  /** Sources the open subject searches for an engine path, in order. Read and kept as the statistics are. */
   public readonly resolution: CommandOperation<ArchiveResolution> = new CommandOperation(this.log);
 
   /**
-   * @returns The files the open subject holds, empty when nothing is open.
+   * Files of the open subject; empty when nothing is open.
    */
   @Computed()
   public get entries(): Array<IArchiveEntry> {
     return listSubjectEntries(this.subject.value);
   }
 
-  /** Engine paths the open subject answers with more than one copy, winner first. */
+  /**
+   * Engine paths with more than one copy, each with the copy the engine loads first.
+   */
   @Computed()
   public get overridden(): Array<ArchiveWorldEntry> {
     return this.overrides.value?.overridden ?? [];
   }
 
-  /** Copies the open subject holds that no engine lookup can reach. */
+  /**
+   * Copies that no engine lookup reaches.
+   */
   @Computed()
   public get unreachable(): Array<XrayPathCollision> {
     return this.overrides.value?.unreachable ?? [];
   }
 
   /**
-   * @returns Whether a write runs, which another would race: a file, or a directory however its run was found.
+   * Whether a file or a directory is being extracted, including a run found after a reload.
    */
   @Computed()
   public get isWriting(): boolean {
@@ -111,10 +116,10 @@ export class ArchivesService {
   }
 
   /**
-   * Opens a set of `.db` volumes at a path: one volume, or every volume beneath a directory.
+   * Opens one `.db` volume, or every volume below a directory.
    *
-   * @param path - Volume or directory of volumes to index.
-   * @returns Whether they opened.
+   * @param path - Volume, or directory of volumes.
+   * @returns Whether the set opened.
    */
   @BoundAction()
   public openVolumes(path: string): Promise<boolean> {
@@ -124,11 +129,10 @@ export class ArchivesService {
   }
 
   /**
-   * Opens a game directory as the engine mounts it, so a loose `gamedata` tree stands in front of the archives behind
-   * it.
+   * Opens a game directory as the engine mounts it, with loose `gamedata` files ahead of the archives.
    *
-   * @param roots - Where to read from, as the open form named it.
-   * @returns Whether it opened.
+   * @param roots - Roots to mount.
+   * @returns Whether the world opened.
    */
   @BoundAction()
   public openWorld(roots: XrayRoots): Promise<boolean> {
@@ -145,14 +149,13 @@ export class ArchivesService {
   }
 
   /**
-   * Extracts one file to a destination path.
+   * Extracts one file. Does nothing while another extraction runs.
    *
    * @param entry - File to extract.
    * @param destination - Output file path.
    */
   @LeadingFlow("fileExtraction")
   public *extractFile(entry: IArchiveEntry, destination: string): TFlow {
-    // One write at a time over the open subject, whichever kind runs.
     if (this.isWriting) {
       return;
     }
@@ -168,17 +171,16 @@ export class ArchivesService {
   }
 
   /**
-   * Extracts files beneath a directory into a destination root. An empty prefix extracts the whole tree.
+   * Extracts the files below a directory.
    *
-   * @param extract - The engine directory prefix, an empty string for the tree root; the output directory; and whether
-   *   files already there are replaced, which the backend refuses otherwise.
-   * @returns How the run ended, or null where none started.
+   * @param extract - Engine path of the directory, empty for the whole tree; the output directory; and whether existing
+   *   files are replaced, which the backend refuses otherwise.
+   * @returns Outcome of the run, or null when another extraction was running and none started.
    */
   @LeadingFlow("extraction")
   public *extractDirectory(
     extract: Omit<ArchivesExtractRequest, "sessionId">
   ): TFlow<Nullable<TCommandCompletion<ArchiveExtractDirectoryResult>>> {
-    // One write at a time over the open subject, whichever kind runs.
     if (this.isWriting) {
       return null;
     }
@@ -197,7 +199,9 @@ export class ArchivesService {
     });
   }
 
-  /** Forgets how the last writes ended, for a surface that no longer shows them. */
+  /**
+   * Clears the outcomes of the last extractions.
+   */
   @BoundAction()
   public clearExtractions(): void {
     this.fileExtraction.reset();
@@ -205,7 +209,7 @@ export class ArchivesService {
   }
 
   /**
-   * Reads the breakdown of the open subject, once.
+   * Reads the statistics of the open subject, unless they are read or being read.
    */
   @LatestFlow("statistics")
   public *loadStatistics(): TFlow {
@@ -220,7 +224,7 @@ export class ArchivesService {
   }
 
   /**
-   * Reads where the open subject looks for an engine path, once.
+   * Reads the search order of the open subject, unless it is read or being read.
    */
   @LatestFlow("resolution")
   public *loadResolution(): TFlow {
@@ -235,8 +239,7 @@ export class ArchivesService {
   }
 
   /**
-   * Lets every report of the subject held go, a read still running included, so a subject opened next or none at all
-   * shows none of it.
+   * Clears every report of the subject and cancels reads in progress, so the next subject shows none of them.
    */
   @BoundAction()
   private forgetReports(): void {
@@ -247,8 +250,7 @@ export class ArchivesService {
   }
 
   /**
-   * Lets the reports the dialogs read once go, a read still running included: its answer is of a listing no longer
-   * shown, and the next ask reads them of the one that is.
+   * Clears the reports of the dialogs and cancels their reads. The next request reads them again.
    */
   @BoundAction()
   private forgetDialogReports(): void {
@@ -258,7 +260,9 @@ export class ArchivesService {
     this.resolution.reset();
   }
 
-  /** A world listed anew: what describes its listing is read again, the dialogs' reports when next asked for. */
+  /**
+   * Refreshes the reports after a world is listed again. The dialogs' reports are read on their next request.
+   */
   @BoundAction()
   private onListedAgain(): void {
     this.forgetDialogReports();
@@ -266,17 +270,18 @@ export class ArchivesService {
     void flowResult(this.reloadPanels());
   }
 
-  /** Reads what the side panels report again, for a subject listed anew; a later listing supersedes it. */
+  /**
+   * Reads the side panels' reports again; a later call supersedes it.
+   */
   @LatestFlow("overrides")
   private *reloadPanels(): TFlow {
     yield* this.loadPanels();
   }
 
   /**
-   * Reads what the side panels report about the open subject, inside whichever flow opened it.
+   * Reads the side panels' reports of the open subject.
    *
-   * Undecorated on purpose: these belong to the open that asked for them, so a superseding open cancels them with the
-   * rest of its own work instead of racing it from a lane of its own.
+   * It has no flow lane, so it is cancelled with the flow that calls it, such as an open superseded by the next one.
    */
   private *loadPanels(): TFlow {
     yield* this.readReport(
@@ -286,8 +291,7 @@ export class ArchivesService {
       archivesCommands.listOverrides
     );
 
-    // A name table only. A world derives nothing about shared payloads, so asking would answer a question it cannot
-    // see rather than answer it with an empty list.
+    // A world has no name table to derive shared payloads from.
     if (this.subject.value?.kind === EArchiveSubject.VOLUMES) {
       yield* this.readReport(
         this.sharedPayloads,
@@ -299,12 +303,12 @@ export class ArchivesService {
   }
 
   /**
-   * Reads one report of the open subject into its operation.
+   * Reads one report of the open subject.
    *
-   * @param report - The operation holding the report.
-   * @param name - What the read is, as its log lines name it.
-   * @param failure - The failure notice's title.
-   * @param query - The report's query, addressed by the subject's session.
+   * @param report - Operation that holds the report.
+   * @param name - Name of the read in the log.
+   * @param failure - Title of the failure notice.
+   * @param query - Backend query, given the session of the subject.
    */
   private *readReport<T>(
     report: CommandOperation<T>,
@@ -319,7 +323,9 @@ export class ArchivesService {
     });
   }
 
-  /** The session every read and write of the open subject is addressed by. */
+  /**
+   * Returns the session of the open subject, which every read and write names.
+   */
   private requireSubjectSession(): SessionId {
     return requireSessionId(this.subject.snapshot);
   }

@@ -20,12 +20,6 @@ const MIPPED: AssetTextureDescriptor = {
   shape: { width: 256, height: 128, mipmapLevels: 9, format: "DXT5" },
 };
 
-/**
- * Renders the panel over content the service already holds, which is the state the preview reads.
- *
- * @param descriptor - Texture description to publish, or null for a selection that produced no content.
- * @returns The render result.
- */
 function renderPreview(descriptor: Nullable<AssetTextureDescriptor>): RenderResult {
   const explorer: IArchivesExplorerMock = mockArchivesExplorer();
 
@@ -47,14 +41,12 @@ describe("ArchiveTexturePreview", () => {
   it("captions the source format and mip chain, not just the size", () => {
     const { getByText } = renderPreview(MIPPED);
 
-    // Format and mip count come from the DDS header and do not survive the transcode, which is why they are described
-    // rather than read back off the png.
+    // The format and mip count come from the DDS header; the PNG has neither.
     expect(getByText("256 x 128 · DXT5 · 9 mips")).toBeTruthy();
   });
 
   it("names a missing mip chain rather than counting it as one", () => {
-    // A mipless texture has to be sampled with a linear filter or webgl renders it black, so "1 mip" would bury the
-    // one fact worth spotting.
+    // A texture without mips needs a linear filter, or WebGL renders it black, so the caption must point it out.
     const { getByText } = renderPreview({ size: 512, shape: { ...MIPPED.shape!, mipmapLevels: 1 } });
 
     expect(getByText(/no mips$/)).toBeTruthy();
@@ -67,8 +59,7 @@ describe("ArchiveTexturePreview", () => {
   });
 
   it("shows nothing to preview when the header would not parse", () => {
-    // The read succeeds and the descriptor comes back shapeless, so this state arrives as content rather than as an
-    // error - the panel still has no dimensions to lay a viewport out against.
+    // The read succeeds without a shape, so this state arrives as content, not as an error.
     const { getByText } = renderPreview({ size: 2048, shape: null });
 
     expect(getByText("Preview unavailable")).toBeTruthy();

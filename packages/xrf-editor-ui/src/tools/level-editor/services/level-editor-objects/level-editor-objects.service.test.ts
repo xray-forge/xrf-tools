@@ -54,7 +54,7 @@ describe("LevelEditorObjectsService", () => {
     ]);
 
     const [x, y, z] = lastCamera().position;
-    // No camera pose reported yet, so framing uses the default heading.
+    // No camera pose is reported yet, so framing uses the default heading.
     const expected = toLevelGoToViewpoint(
       toLevelFramedGoTo(null, toLevelEditorSceneSphere(SPHERE), DEFAULT_LEVEL_CAMERA_OPTIONS.fieldOfView)
     ).position;

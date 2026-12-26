@@ -13,21 +13,23 @@ const NODE_TYPES: NodeTypes = {
   [EDialogGraphNodeType.PHRASE]: DialogPhraseGraphNode,
 };
 
-/** `nodes` with `nodeId` selected, since a canvas seeded with none reports its selection cleared. */
+/**
+ * Marks one node as selected, since a canvas given no selected node reports its selection cleared.
+ */
 function toSeededNodes(nodes: Array<TGraphNode>, nodeId: Nullable<string>): Array<TGraphNode> {
   return nodes.map((node: TGraphNode) => (node.id === nodeId ? { ...node, selected: true } : node));
 }
 
 export interface IDialogGraphProps extends BaseComponentProps {
   dialog: DialogDescriptor;
-  /** Which node is inspected: the canvas starts with it selected, and keeps it across a rebuild of the same dialog. */
+  /** Inspected node, selected when the canvas starts and when the graph is rebuilt. */
   selectedNodeId: Nullable<string>;
-  /** Which node the canvas selected, or `null` when a click cleared the selection. */
+  /** Called with the node the canvas selected, or null when the selection was cleared. */
   onSelect: (nodeId: Nullable<string>) => void;
 }
 
 /**
- * One dialog as a layered graph.
+ * Canvas that draws one dialog as a layered graph.
  */
 export function DialogGraph({
   "data-testid": dataTestId = "dialog-graph",
@@ -42,21 +44,19 @@ export function DialogGraph({
   const [nodes, setNodes, onNodesChange] = useNodesState<TGraphNode>(toSeededNodes(graph.nodes, selectedNodeId));
   const [edges, setEdges, onEdgesChange] = useEdgesState<TGraphEdge>(graph.edges);
 
-  // Read at the rebuild rather than reseeding on every click, which would put back nodes the reader dragged.
+  // Reads the selection only on a rebuild: setting the nodes on every click would undo the user's dragging.
   const onRebuild = useEffectEvent((rebuilt: IDialogGraph) => {
     setNodes(toSeededNodes(rebuilt.nodes, selectedNodeId));
     setEdges(rebuilt.edges);
   });
 
-  // Reported from the canvas rather than tracked beside it: selection is the canvas's own state, and a
-  // second copy would drift the moment a click, a marquee and a keyboard move disagree.
+  // The canvas owns the selection, and a second copy would drift from its clicks, marquees and key moves.
   const onSelectionChange = useCallback(
     ({ nodes: selected }: OnSelectionChangeParams) => onSelect(selected[0]?.id ?? null),
     [onSelect]
   );
 
-  // Reseeded on every rebuild. Without this the hooks keep their first graph and switching dialogs
-  // draws the previous one, because `useNodesState` treats its argument as an initial value.
+  // `useNodesState` reads its argument only once, so each new graph has to be set.
   useEffect(() => onRebuild(graph), [graph]);
 
   return (

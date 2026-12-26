@@ -1,36 +1,45 @@
 import { Optional } from "@xrf/types";
 import { ITreeNode } from "@xrf/ui/tree";
 
-/** Separates a motion name's tokens, which is the only structure the format gives them. */
+/**
+ * Separator of the tokens in a motion name.
+ */
 const NAME_SEPARATOR: string = "_";
 
-/** Prefix of a group node's id, so a family and a motion of the same spelling cannot collide. */
+/**
+ * Id prefix of a group node, so a group and a motion with the same name do not collide.
+ */
 const GROUP_ID_PREFIX: string = "family:";
 
-/** Prefix of a motion node's id. */
+/**
+ * Id prefix of a motion node.
+ */
 const MOTION_ID_PREFIX: string = "motion:";
 
 /**
- * @param name - Motion name to address.
- * @returns The tree id a motion is drawn under.
+ * Returns the tree node id of a motion.
+ *
+ * @param name - Name of the motion.
  */
 export function toMotionNodeId(name: string): string {
   return `${MOTION_ID_PREFIX}${name}`;
 }
 
 /**
- * @param id - Tree id a row carries.
- * @returns The motion the row names, or null for a family row.
+ * Returns the motion name a tree node id holds.
+ *
+ * @param id - Tree node id.
+ * @returns Name of the motion, or null for a group.
  */
 export function getMotionNodeName(id: string): string | null {
   return id.startsWith(MOTION_ID_PREFIX) ? id.slice(MOTION_ID_PREFIX.length) : null;
 }
 
 /**
- * Groups motion names by the token they start with.
+ * Groups motion names by their first token. A token with a single motion gets no group.
  *
  * @param names - Motion names, in the order the backend listed them.
- * @returns Family nodes and ungrouped motions, ordered by label; each family keeps its listed order.
+ * @returns Groups and ungrouped motions, sorted by label; motions in a group keep the listed order.
  */
 export function groupMotionNames(names: ReadonlyArray<string>): Array<ITreeNode<string>> {
   const families: Map<string, Array<string>> = new Map();
@@ -60,18 +69,19 @@ export function groupMotionNames(names: ReadonlyArray<string>): Array<ITreeNode<
 }
 
 /**
- * Names every family a set of motions produces, for expanding what a filter matched.
+ * Lists the ids of the group nodes, to expand them.
  *
- * @param nodes - Nodes to read.
- * @returns Ids of the nodes that hold members.
+ * @param nodes - Nodes from {@link groupMotionNames}.
+ * @returns Ids of the nodes that have children.
  */
 export function listMotionGroupIds(nodes: ReadonlyArray<ITreeNode<string>>): Array<string> {
   return nodes.filter((node: ITreeNode<string>) => node.children?.length).map((node: ITreeNode<string>) => node.id);
 }
 
 /**
- * @param name - Motion the node stands for.
- * @returns A leaf carrying the name as both its label and its payload.
+ * Creates the leaf node of a motion, with its name as the label and the payload.
+ *
+ * @param name - Name of the motion.
  */
 function toMotionNode(name: string): ITreeNode<string> {
   return { id: toMotionNodeId(name), label: name, payload: name };

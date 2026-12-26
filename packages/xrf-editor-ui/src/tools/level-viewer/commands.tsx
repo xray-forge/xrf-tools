@@ -6,7 +6,9 @@ import { PhotoCameraOutlinedIcon as PhotoCameraIcon } from "@xrf/ui/icons/photo-
 import { defineKeybindCommand, EKeybindCommandCategory, IKeybindCommand } from "@/core/commands";
 import { LEVEL_KEYBIND_COMMANDS } from "@/core/level/commands";
 
-/** Saves the viewport's finished frame to the screenshots directory, without its overlays; helpers where asked. */
+/**
+ * Saves the viewport's finished frame to the screenshots directory without overlays, with helpers when they are chosen.
+ */
 export const TAKE_LEVEL_SCREENSHOT_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   category: EKeybindCommandCategory.VIEW,
   chords: ["F9"],
@@ -18,7 +20,9 @@ export const TAKE_LEVEL_SCREENSHOT_KEYBIND_COMMAND: IKeybindCommand = defineKeyb
   label: "Take screenshot",
 });
 
-/** Opens the capture of a level map, as `demo_record`'s F11 takes one. */
+/**
+ * Opens the capture of a level map, like F11 in `demo_record`.
+ */
 export const CAPTURE_LEVEL_MAP_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   category: EKeybindCommandCategory.VIEW,
   chords: ["F11"],
@@ -29,7 +33,7 @@ export const CAPTURE_LEVEL_MAP_KEYBIND_COMMAND: IKeybindCommand = defineKeybindC
 });
 
 /**
- * Starts or stops recording the viewport with its sound; on `shift+F9`, beside the screenshot's F9.
+ * Starts or stops recording the viewport with its sound; `shift+F9`, next to the screenshot's `F9`.
  */
 export const RECORD_LEVEL_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   category: EKeybindCommandCategory.VIEW,
@@ -43,7 +47,7 @@ export const RECORD_LEVEL_KEYBIND_COMMAND: IKeybindCommand = defineKeybindComman
 });
 
 /**
- * Copies the camera's position for Go to coordinates. On `shift+alt+c` because `mod+shift+c` is the webview's element
+ * Copies the camera's position for Go to coordinates; `shift+alt+c`, since `mod+shift+c` is the webview's element
  * picker.
  */
 export const COPY_LEVEL_COORDINATES_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
@@ -57,7 +61,9 @@ export const COPY_LEVEL_COORDINATES_KEYBIND_COMMAND: IKeybindCommand = defineKey
   label: "Copy coordinates",
 });
 
-/** Commands reachable inside the level viewer, beside the root ones. */
+/**
+ * Commands of the level viewer, added to the root commands.
+ */
 export const LEVEL_VIEWER_KEYBIND_COMMANDS: ReadonlyArray<IKeybindCommand> = [
   ...LEVEL_KEYBIND_COMMANDS,
   COPY_LEVEL_COORDINATES_KEYBIND_COMMAND,

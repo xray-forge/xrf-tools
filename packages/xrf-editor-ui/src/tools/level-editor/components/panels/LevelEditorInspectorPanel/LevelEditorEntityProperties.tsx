@@ -11,7 +11,7 @@ interface ILevelEditorEntityPropertiesProps {
 }
 
 /**
- * The server entity a spawn point places: its section, and its packet's fields as the scene saves them.
+ * Inspector section of a spawn point's server entity: its section, flags and saved spawn data.
  */
 export function LevelEditorEntityProperties({ spawn }: ILevelEditorEntityPropertiesProps): ReactElement {
   return (

@@ -6,53 +6,52 @@ import { alpha, Theme } from "@xrf/ui/theme/styles";
 import { EEquipmentDraftStatus } from "@/tools/sprite-equipment-editor/lib/draft";
 
 /**
- * What each part of the lattice is drawn in.
- *
- * Alpha throughout, because all of it is drawn over the picture being inspected: the icons have to stay readable
- * through the marks that explain them.
+ * Colours of the grid overlay, all translucent so the icons under it stay readable.
  */
 export interface IEquipmentGridPalette {
   /** Lattice lines. */
   line: string;
-  /** A slot whose section declares an icon of its own, which the packing tools act on. */
+  /** Slot whose section declares `$inventory_icon`, which the packing tools act on. */
   declared: string;
-  /** A slot inferred from grid fields alone, drawn weaker because nothing authored says an icon is there. */
+  /** Slot inferred from the grid fields alone, shaded weaker than a declared one. */
   probable: string;
-  /** Outline of a slot more than one section claims. */
+  /** Outline of a slot claimed by several sections. */
   sharedEdge: string;
-  /** A slot of a new sheet whose picture could not be had. */
+  /** Slot of a new sheet whose item could not be drawn. */
   failed: string;
-  /** A slot of a new sheet whose items look unlike each other. */
+  /** Slot of a new sheet whose items look different. */
   disputed: string;
-  /** A slot of a new sheet that has nothing better than what it showed. */
+  /** Slot of a new sheet that keeps the old picture because no item has another. */
   kept: string;
-  /** The region past the edge of the picture, which nothing can ever be drawn in. */
+  /** Area outside the sheet. */
   outside: string;
-  /** Outline of a rectangle reaching into that region. */
+  /** Outline of a sprite that reaches outside the sheet. */
   outsideEdge: string;
   /** Cell under the pointer. */
   hover: string;
-  /** Cell whose sprites are being shown. */
+  /** Selected cell. */
   selected: string;
-  /** Outline of that cell. */
+  /** Outline of the selected cell or slot, and of a valid drag target. */
   selectedEdge: string;
-  /** Outline of a slot dragged where it cannot lie. */
+  /** Outline of a drag target where the slot cannot be placed. */
   refusedEdge: string;
 }
 
-/** How one claimed slot is shaded. */
+/**
+ * Shading of one claimed slot.
+ */
 export interface IEquipmentClaimShade {
   cells: Rect<number>;
   fill: string;
-  /** Whether more than one section claims it. */
+  /** Whether several sections claim the slot. */
   isShared: boolean;
 }
 
 /**
- * Reads the overlay's colours off the active theme.
+ * Creates the overlay's colours from the theme.
  *
- * @param theme - Theme in force.
- * @returns What each part of the lattice is drawn in.
+ * @param theme - Active theme.
+ * @returns Colour of each part of the overlay.
  */
 export function toEquipmentGridPalette(theme: Theme): IEquipmentGridPalette {
   return {
@@ -62,8 +61,8 @@ export function toEquipmentGridPalette(theme: Theme): IEquipmentGridPalette {
     hover: alpha(theme.palette.common.white, 0.28),
     kept: alpha(theme.palette.common.black, 0.45),
     line: alpha(theme.palette.common.black, 0.45),
-    // Half the weight of a declared slot, and no more: on the extended tree every one of the 2,096 sprites is probable,
-    // so a treatment faint enough to read as absent would wash out the whole sheet.
+    // Half the strength of a declared slot. It has to stay visible, because all 2,096 sprites of the extended tree are
+    // probable.
     probable: alpha(theme.palette.primary.main, 0.15),
     outside: alpha(theme.palette.error.main, 0.2),
     outsideEdge: alpha(theme.palette.error.light, 0.9),
@@ -75,13 +74,14 @@ export function toEquipmentGridPalette(theme: Theme): IEquipmentGridPalette {
 }
 
 /**
- * How each slot the configuration claims is shaded: once, however many sections share it, so the icons stay readable
- * under a slot a dozen items share; declared where any of them declares it, and outlined where more than one does.
- * Slots that overlap without being the same still stack, which is how a clash shows.
+ * Creates one shade per claimed slot, regardless of how many sections share it, so shared icons stay readable.
  *
- * @param palette - Colours in force.
- * @param sprites - Sections occupying slots.
- * @returns One shade a slot.
+ * A slot is shaded as declared when any of its sections declares it. Slots that only overlap are shaded separately, so
+ * the overlap shows darker.
+ *
+ * @param palette - Colours of the overlay.
+ * @param sprites - Sprites that claim the slots.
+ * @returns The shades, in the order the slots first appear.
  */
 export function toClaimShades(
   palette: IEquipmentGridPalette,
@@ -107,12 +107,11 @@ export function toClaimShades(
 }
 
 /**
- * How a slot of a new sheet is shaded: only where it is worth a look, or shows what it did, as what was drawn speaks
- * for itself.
+ * Returns the shade of a new sheet's slot, for those to check and those that keep the old picture.
  *
- * @param palette - Colours in force.
- * @param status - What became of the slot.
- * @returns The fill, or none.
+ * @param palette - Colours of the overlay.
+ * @param status - Status of the slot.
+ * @returns The fill, or null when the slot is not shaded.
  */
 export function toDraftFill(palette: IEquipmentGridPalette, status: EEquipmentDraftStatus): Nullable<string> {
   switch (status) {

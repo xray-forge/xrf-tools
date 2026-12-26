@@ -20,15 +20,14 @@ describe("groupMotionNames", () => {
   });
 
   it("keeps a family in the order the backend listed it, since the names carry runs", () => {
-    // Alphabetically `_10` sorts before `_2`, which would break every numbered run these sets are written in.
+    // Sorted by name, `_10` would come before `_2` and break the numbered runs.
     const nodes: Array<ITreeNode<string>> = groupMotionNames(["norm_2", "norm_10", "norm_1"]);
 
     expect(nodes[0].children?.map((child: ITreeNode<string>) => child.label)).toEqual(["norm_2", "norm_10", "norm_1"]);
   });
 
   it("leaves a token holding one name as a row rather than a family of one", () => {
-    // Six of the sixty tokens a stalker's motion sets produce hold exactly one name; a directory around each is a click
-    // that reveals what it already said.
+    // A group around a single motion would only add a click.
     const nodes: Array<ITreeNode<string>> = groupMotionNames(["ragdoll_0", "ragdoll_1", "$editor"]);
 
     expect(nodes[0]).toMatchObject({ id: toMotionNodeId("$editor"), label: "$editor", payload: "$editor" });

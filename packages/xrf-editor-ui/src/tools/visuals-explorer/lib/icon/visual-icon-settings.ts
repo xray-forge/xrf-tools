@@ -14,16 +14,20 @@ import { IRenderNumberField } from "@/core/render/lib/settings/schema/render-set
 import { TRenderSettingSchema } from "@/core/render/lib/settings/schema/render-setting-schema";
 import { parseRenderSettings, resolveRenderSettings } from "@/core/render/lib/settings/schema/render-setting-values";
 
-/** How a model's icon is drawn, and the size of its picture. */
+/**
+ * View and look of a model's icon, with the size of its picture.
+ */
 export interface IVisualIconSettings extends IIconSettings {
-  /** Inventory cells the item takes. */
+  /** Width of the icon in inventory cells. */
   columns: number;
   rows: number;
-  /** Pixels a cell is drawn with on each side. */
+  /** Pixels per side of a cell. */
   density: number;
 }
 
-/** A number of the icon's size, before its bounds. */
+/**
+ * Fields shared by the size settings, without their limits.
+ */
 const NUMBER = {
   isInteger: false,
   isTuning: false,
@@ -33,7 +37,9 @@ const NUMBER = {
   wastedAbove: null,
 } as const;
 
-/** What the settings take: the icon's as any, its size the page's. */
+/**
+ * Schema of the settings: the shared icon settings, then the size in cells and the density.
+ */
 const SCHEMA: TRenderSettingSchema<IVisualIconSettings> = {
   ...ICON_SETTINGS_SCHEMA,
   columns: { ...NUMBER, isInteger: true, max: 10, min: 1 },
@@ -41,16 +47,22 @@ const SCHEMA: TRenderSettingSchema<IVisualIconSettings> = {
   rows: { ...NUMBER, isInteger: true, max: 6, min: 1 },
 };
 
-/** Every number by its place among the settings, which its slider finds its default by. */
+/**
+ * Path of every number field, by which a slider finds its default.
+ */
 const PATHS: ReadonlyMap<IRenderNumberField, TRenderFeaturePath> = listRenderNumberFieldPaths(SCHEMA);
 
-/** The bounds its size is offered between, and the step each moves by. */
+/**
+ * Slider limits of the icon's size, in cells.
+ */
 export const VISUAL_ICON_SIZE_LIMITS = {
   columns: toRenderLimits(SCHEMA.columns, 1, PATHS),
   rows: toRenderLimits(SCHEMA.rows, 1, PATHS),
 } as const;
 
-/** A rifle's, for a model opened as no item. */
+/**
+ * Default settings, sized for a rifle, used for a model that was not opened from an item.
+ */
 export const DEFAULT_VISUAL_ICON_SETTINGS: IVisualIconSettings = {
   ...DEFAULT_ICON_SETTINGS,
   columns: 5,
@@ -59,9 +71,11 @@ export const DEFAULT_VISUAL_ICON_SETTINGS: IVisualIconSettings = {
 };
 
 /**
- * @param item - Item an icon is of, or none for a model opened as no item.
- * @param render - How it is drawn, or none where that did not read.
- * @returns What its icon starts from: the cells its configs give it, drawn so or else as a model of no item is.
+ * Returns the default icon settings of an item: its size in cells and the way its configs draw it.
+ *
+ * @param item - Item the icon is for, or null for a model that was not opened from one.
+ * @param render - Icon section of the configs, or null when there is none or it could not be read.
+ * @returns The settings, with {@link DEFAULT_VISUAL_ICON_SETTINGS} for everything the configs do not give.
  */
 export function getDefaultVisualIconSettings(
   item: Nullable<Item>,
@@ -80,8 +94,10 @@ export function getDefaultVisualIconSettings(
 }
 
 /**
- * @param stored - What was stored for the icon, parsed from wherever it is kept.
- * @returns The settings, each number held to its bounds, the default for any value missing or of another type.
+ * Reads stored icon settings.
+ *
+ * @param stored - Parsed value from the storage.
+ * @returns The settings, each number clamped to its limits, with the default for a missing or mistyped value.
  */
 export function toVisualIconSettings(stored: unknown): IVisualIconSettings {
   return resolveRenderSettings(

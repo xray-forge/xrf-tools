@@ -12,7 +12,9 @@ export interface IArchiveVolumesSectionProps extends BaseComponentProps {
   view: IArchiveStatisticsView;
 }
 
-/** Each volume as its own name table recorded it, before the merge. */
+/**
+ * Section with each volume as its own name table records it, before the merge.
+ */
 export function ArchiveVolumesSection({
   "data-testid": dataTestId = "archive-volumes-section",
   id,
@@ -24,7 +26,7 @@ export function ArchiveVolumesSection({
     () =>
       volumes.map((volume: ArchiveVolumeSummary) => ({
         id: volume.path,
-        // The volume's own entry count, which includes the directory records a merged listing drops.
+        // This count includes the directory records that a merged listing drops.
         files: volume.entries,
         sizeReal: volume.sizeReal,
         label: getPathName(volume.path) || volume.path,

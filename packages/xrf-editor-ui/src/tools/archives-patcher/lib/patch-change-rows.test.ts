@@ -3,7 +3,6 @@ import { ArchivePatchChange, ArchivePatchResult } from "@xrf/ipc/types/xrf-archi
 
 import { IPatchChangeRow, toPatchChangeRows } from "./patch-change-rows";
 
-/** The table every side indexes into: a volume set at 0, a loose tree at 1. */
 const ORIGINS: ArchivePatchResult["origins"] = [
   { kind: "archive", path: "C:\\db" },
   { kind: "directory", root: "C:\\t" },
@@ -35,7 +34,7 @@ describe("toPatchChangeRows", () => {
   });
 
   it("sizes a row by the target, which is the payload the patch writes", () => {
-    // The two sides of a modification differ, and the one worth showing is what lands in the volume.
+    // The two sides differ in size, and the volume stores the target's.
     const rows: Array<IPatchChangeRow> = toPatchChangeRows(
       result({ modified: [{ name: "b.ltx", class: "modified", base: archived(20), target: loose(30) }] })
     );
@@ -44,7 +43,7 @@ describe("toPatchChangeRows", () => {
   });
 
   it("reports the size as a number rather than a formatted string, so the column sorts", () => {
-    // "9 KB" sorts above "1 MB" as text, which is exactly the ordering a size column exists to avoid.
+    // As text, "9 KB" would sort above "1 MB".
     const rows: Array<IPatchChangeRow> = toPatchChangeRows(
       result({
         added: [
@@ -70,7 +69,6 @@ describe("toPatchChangeRows", () => {
   });
 
   it("hands rows sharing an origin the same string rather than a copy each", () => {
-    // The reason the table exists: the origin is resolved once per report, not once per row.
     const rows: Array<IPatchChangeRow> = toPatchChangeRows(
       result({
         added: [
@@ -84,7 +82,6 @@ describe("toPatchChangeRows", () => {
   });
 
   it("leaves the origin empty when an index names nothing, rather than rendering undefined", () => {
-    // A row is worth showing even if the table cannot explain where it came from.
     const rows: Array<IPatchChangeRow> = toPatchChangeRows(
       result({
         origins: [],

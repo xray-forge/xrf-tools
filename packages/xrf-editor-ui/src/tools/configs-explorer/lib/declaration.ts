@@ -1,10 +1,10 @@
 import { ELtxDeclarationStatement, LtxDeclaration } from "@xrf/ipc/types/xrf-ltx-inspect";
 
 /**
- * One found statement as the file spells it: its header with prefix, then the field line with prefix and value.
+ * Formats a found statement as the file writes it: the section header, then the field line, each with its prefix.
  *
- * @param declaration - The statement to spell.
- * @returns The statement's text.
+ * @param declaration - Statement to format.
+ * @returns Text of the statement.
  */
 export function describeDeclaration(declaration: LtxDeclaration): string {
   const header: string = declaration.section === null ? "" : `${declaration.sectionOperation}[${declaration.section}]`;
@@ -18,6 +18,6 @@ export function describeDeclaration(declaration: LtxDeclaration): string {
       ? `${declaration.operation}${declaration.name}`
       : `${declaration.operation}${declaration.name} = ${declaration.value}`;
 
-  // A key written before the first header belongs to no section, and is shown as the bare line it is.
+  // A key before the first header has no section, so only its line is shown.
   return header ? `${header} ${field}` : field;
 }

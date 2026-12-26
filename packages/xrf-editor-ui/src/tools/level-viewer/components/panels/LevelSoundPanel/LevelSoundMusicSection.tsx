@@ -9,35 +9,45 @@ import { ReactElement, RefObject, useCallback, useEffect, useRef, useState } fro
 
 import { formatLevelSoundSeconds, formatLevelSoundTrackTime } from "@/tools/level-viewer/lib/sound/level-sound-format";
 
-/** A seek let go of: the point shown until a report made after the world took it replaces it. */
+/**
+ * Seek whose position the slider keeps until a later report confirms it.
+ */
 interface ILevelSoundSeek {
   position: number;
   track: Nullable<string>;
-  /** Once the world answered: the report shown then, and how many came since. */
+  /** Set once the world answers: the report shown then and the number of reports since. */
   answered: Nullable<{ last: Nullable<WorldSoundMusicReport>; reports: number }>;
 }
 
-/** What the track list holds for the game's own pick. */
+/**
+ * Select value for the game's own schedule.
+ */
 const BY_SCHEDULE: string = "";
 
-/** A second, the seek slider's step. */
+/**
+ * One second in milliseconds, the slider's step.
+ */
 const SECOND_MS: number = 1000;
 
-/** How far from a seek's point a report may stand and still be one made after it. */
+/**
+ * Largest distance from the sought position at which a report confirms the seek, in milliseconds.
+ */
 const SEEK_REACHED_MS: number = 2000;
 
-/** Reports after a seek's answer past which the slider follows them whatever they say. */
+/**
+ * Number of reports after the answer at which the slider follows them regardless.
+ */
 const SEEK_REPORTS_MOST: number = 2;
 
 interface ILevelSoundMusicSectionProps extends BaseComponentProps {
-  /** Where the level's music stands, null for a level naming none. */
+  /** State of the level's music, or null when the level has none. */
   music: Nullable<WorldSoundMusicReport>;
-  /** Asks the world, settling once it has answered. */
+  /** Sends a command to the world, resolving once it answers. */
   onCommand: (command: WorldMusicCommand) => Promise<unknown>;
 }
 
 /**
- * The level's music: the track and its position, seekable by slider, and whether the schedule or a chosen track plays.
+ * Level music: the track by schedule or by choice, and a slider to seek in it.
  */
 export function LevelSoundMusicSection({
   "data-testid": dataTestId = "level-sound-music-section",
@@ -46,12 +56,12 @@ export function LevelSoundMusicSection({
   music,
   onCommand,
 }: ILevelSoundMusicSectionProps): ReactElement {
-  // Held in a ref too: a key's step sends its change and release in one event, before the state renders. The music
-  // seeks only on release.
+  // Also kept in a ref, since a key press sends its change and release in one event, before the state renders. The
+  // music seeks only on release.
   const [dragged, setDragged] = useState<Nullable<number>>(null);
   const held: RefObject<Nullable<number>> = useRef<Nullable<number>>(null);
-  // A report asked before the seek may arrive after it, so the slider keeps the point until a report reaches it,
-  // another track plays, or a couple have come.
+  // A report requested before the seek can arrive after it. The slider keeps the sought position until a report
+  // confirms it, the track changes, or `SEEK_REPORTS_MOST` reports arrive.
   const [seek, setSeek] = useState<Nullable<ILevelSoundSeek>>(null);
   const shown: RefObject<Nullable<WorldSoundMusicReport>> = useRef<Nullable<WorldSoundMusicReport>>(music);
 
@@ -70,7 +80,7 @@ export function LevelSoundMusicSection({
       const position: number = Math.round(held.current);
 
       setSeek({ position, track: shown.current?.track ?? null, answered: null });
-      // Only the seek still waiting on this answer takes it: a later one has replaced it.
+      // A later seek replaces this one, so its answer is ignored.
       void onCommand({ kind: "seek", position }).finally(() =>
         setSeek((current) =>
           current?.position === position && current.answered === null

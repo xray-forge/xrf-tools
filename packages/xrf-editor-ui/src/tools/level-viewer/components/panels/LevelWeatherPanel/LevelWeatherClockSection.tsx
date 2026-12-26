@@ -9,16 +9,16 @@ import { LevelWeatherTime } from "@/core/level/components/weather/LevelWeatherTi
 import { ILevelWeatherControl } from "@/core/level/lib/weather/level-weather-control";
 
 interface ILevelWeatherClockSectionProps extends BaseComponentProps {
-  /** Seconds since midnight. */
+  /** Time of day in seconds since midnight. */
   time: number;
-  /** Every keyframe's time, which the slider marks. */
+  /** Keyframe times marked on the slider, in seconds since midnight. */
   keyframes: ReadonlyArray<number>;
-  /** Where the renderer's weather stood when it last reported, or null before it has. */
+  /** Last weather report of the renderer, or null before the first. */
   report: Nullable<WorldWeatherReport>;
   control: ILevelWeatherControl;
-  /** Whether the extended engine's sun table stands the sun, as it does on its engine for a game that has one. */
+  /** Whether the game's sun table positions the sun, as on the extended engine for a game that has one. */
   isSunTabled: boolean;
-  /** Whether the keyframe set by hand lights the level, standing the sun by its own angles. */
+  /** Whether the manual keyframe lights the level, which sets the sun's angles itself. */
   isManual: boolean;
   onSeek: (time: number) => void;
   onPlaying: (isPlaying: boolean) => void;
@@ -27,7 +27,7 @@ interface ILevelWeatherClockSectionProps extends BaseComponentProps {
 }
 
 /**
- * The time of day, as the Weather popover's `LevelWeatherTime` shows it, and the sun's position for it.
+ * Time of day, as in the Weather popover, and the source of the sun's position.
  */
 export function LevelWeatherClockSection({
   "data-testid": dataTestId = "level-weather-clock-section",

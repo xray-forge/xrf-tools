@@ -40,8 +40,8 @@ export const container: IContainerDefinition = {
     LevelPicksService,
     LevelWeatherPlaybackService,
     LevelCapturesService,
-    // The residency follows the scene shown before the show opens one through it; the camera stands at a level's start
-    // before the level is shown.
+    // Order matters: residency follows the scene before rendering opens one through it, and the camera is placed at the
+    // level's start before the level is shown.
     {
       token: NATIVE_VIEWPORT_BEHAVIORS,
       factory: (container: Container) => [

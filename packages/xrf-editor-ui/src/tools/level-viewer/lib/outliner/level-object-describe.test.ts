@@ -11,7 +11,7 @@ import {
 } from "@/tools/level-viewer/lib/outliner/level-object-describe";
 
 describe("describeLevelSoundWindow", () => {
-  // `SStaticSound` reads a window of noughts as the sound's own default rather than as nothing.
+  // `SStaticSound` reads a window of zeros as the sound's default.
   it("says a window of noughts as its default, an active one as the game day's hours and others in seconds", () => {
     expect(describeLevelSoundWindow({ from: 0, to: 0 }, "active")).toBe("All day");
     expect(describeLevelSoundWindow({ from: 0, to: 0 }, "play")).toBe("The whole sound");

@@ -10,8 +10,9 @@ import { createRoots } from "@/core/assets/lib/roots";
 import { SessionRootResource } from "@/core/session/lib/session-root-resource";
 
 /**
- * Owns the configs project; every read of it is addressed by `project.sessionId`. A failed replacement leaves the
- * current project usable.
+ * Service that owns the open configs project, whose reads use `project.sessionId`.
+ *
+ * A failed replacement keeps the current project.
  */
 @Injectable()
 export class ConfigsProjectService {
@@ -24,7 +25,7 @@ export class ConfigsProjectService {
   });
 
   /**
-   * @returns Whether a project is open, which is what puts the tree on screen.
+   * Whether a project is open.
    */
   @Computed()
   public get isOpen(): boolean {
@@ -32,7 +33,7 @@ export class ConfigsProjectService {
   }
 
   /**
-   * @returns Every config the project holds, or nothing when none is open.
+   * Every config of the open project, or none when nothing is open.
    */
   @Computed()
   public get files(): Array<LtxInventoryFile> {
@@ -40,10 +41,7 @@ export class ConfigsProjectService {
   }
 
   /**
-   * Restore whatever project the backend still has open.
-   *
-   * A reload loses the tree but not the session, so the descriptor comes back with its inventory and the screen
-   * returns to where it was rather than to the picker.
+   * Restores the project the backend still holds, so a window reload does not close it.
    */
   @OnProvision()
   public async onProvision(): Promise<void> {
@@ -51,10 +49,10 @@ export class ConfigsProjectService {
   }
 
   /**
-   * Open a configs tree for browsing.
+   * Opens a configs tree.
    *
-   * @param root - Filesystem path of a configs directory or a game installation root.
-   * @param isDltx - Whether to resolve with the extended engine's patch dialect.
+   * @param root - Filesystem path of a configs directory or a game installation.
+   * @param isDltx - Whether to resolve with the DLTX patch dialect.
    * @param prefix - Logical subtree holding the configs, or null for the whole root.
    * @returns Whether the project opened.
    */
@@ -68,7 +66,7 @@ export class ConfigsProjectService {
   }
 
   /**
-   * Close the project and go back to the picker.
+   * Closes the project.
    */
   @BoundAction()
   public async close(): Promise<void> {

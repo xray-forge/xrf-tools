@@ -19,8 +19,8 @@ import {
 const MAX_INDEX: number = 2 ** SCENE_RENDER_INDEX_BITS - 1;
 
 describe("scene render ids", () => {
-  // Mirrors the backend's `names_an_object_to_the_renderer_by_its_tool_and_index_both_ways`: the tool's place, 7 for a
-  // way and 2 for a scene object, above 24 bits of index.
+  // Mirrors the backend's test `names_an_object_to_the_renderer_by_its_tool_and_index_both_ways`: tool 7 for a way and
+  // 2 for a scene object, above 24 index bits.
   it("names a way's helper and a scene object's model as the backend does", () => {
     const way: SceneObjectId = { index: 5, tool: ESceneToolKind.WAY };
     const box: SceneObjectId = { index: 3, tool: ESceneToolKind.SCENE_OBJECT };
@@ -58,7 +58,7 @@ describe("scene render ids", () => {
     const stalker: SceneObjectId = { index: 2, tool: ESceneToolKind.SPAWN };
     const box: SceneObjectId = { index: 1, tool: ESceneToolKind.SCENE_OBJECT };
 
-    // A scene object's tool stands before a light's, and a light's before a spawn point's.
+    // The tools are ordered scene object, light, spawn point.
     expect(toSceneRenderIds([stalker, box, light])).toEqual([
       toSceneRenderId(box),
       toSceneRenderId(light),
@@ -66,7 +66,7 @@ describe("scene render ids", () => {
     ]);
   });
 
-  // The backend's `SceneRenderId` names each other surface kind by the object's id with a top bit set.
+  // The backend's `SceneRenderId` sets a top bit for each other kind of surface.
   it("names an object's other models with the kinds' bits, and reads a pick of any as the object", () => {
     const box: SceneObjectId = { index: 3, tool: ESceneToolKind.SCENE_OBJECT };
     const way: SceneObjectId = { index: 5, tool: ESceneToolKind.WAY };

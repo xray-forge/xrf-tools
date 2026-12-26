@@ -19,7 +19,7 @@ import {
 import { LEVEL_VIEWER_VIEW_MENU } from "@/tools/level-viewer/menus";
 
 /**
- * The level viewer's View menu, switching the same state as the toolbar's popovers.
+ * View menu of the level viewer, which shares its state with the toolbar's popovers.
  */
 export function LevelViewerViewMenu(): ReactElement {
   const viewService: LevelViewService = useInjection(LevelViewService);

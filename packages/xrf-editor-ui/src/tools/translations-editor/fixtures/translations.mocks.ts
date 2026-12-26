@@ -14,20 +14,26 @@ import { TranslationsDocumentService } from "@/tools/translations-editor/service
 import { TranslationsSaveService } from "@/tools/translations-editor/services/translations-save";
 import { TranslationsTableService } from "@/tools/translations-editor/services/translations-table";
 
-/** The file, entry and language most projects here hold. */
+/**
+ * File, entry and language of most mocked projects.
+ */
 export const MOCK_TRANSLATION_FILE: string = "st_test.json";
 export const MOCK_TRANSLATION_ID: string = "st_test";
 export const MOCK_TRANSLATION_LANGUAGE: string = "eng";
 
 export const MOCK_TRANSLATION_ROOT: string = "C:\\project";
 
-/** A file's entries: each entry's text by language. */
+/**
+ * Entries of a file: the text of each by language.
+ */
 export type TMockTranslationEntries = Record<string, Record<string, Nullable<TranslationVariant>>>;
 
 /**
- * @param files - Each file's entries; one file holding one English entry reading `opened` without them.
- * @param root - The root it is read from.
- * @returns A source project over the files, every one written in English.
+ * Creates a source project whose only listed language is English.
+ *
+ * @param files - Entries of each file; by default one file with one English entry reading `opened`.
+ * @param root - Root the project is read from.
+ * @returns The project.
  */
 export function mockTranslationProject(
   files: Record<string, TMockTranslationEntries> = {
@@ -63,16 +69,16 @@ export interface IMockTranslationsEditor {
   document: TranslationsDocumentService;
   save: TranslationsSaveService;
   table: TranslationsTableService;
-  /** The opening the project was opened as. */
+  /** Session the project was opened in. */
   sessionId: string;
 }
 
 /**
- * Provisions the editor, as its tool does, and opens a project.
+ * Provisions the editor's services, as its tool does, and opens a project.
  *
- * @param project - What the open answers.
- * @param responses - Further commands answered.
- * @returns The editor's services, the project open.
+ * @param project - Project the open command answers with.
+ * @param responses - Answers of further commands.
+ * @returns The services, with the project open.
  */
 export async function mockTranslationsEditor(
   project: TranslationProjectDescriptor = mockTranslationProject(),

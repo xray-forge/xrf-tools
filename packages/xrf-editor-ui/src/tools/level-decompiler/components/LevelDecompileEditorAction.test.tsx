@@ -36,7 +36,7 @@ describe("LevelDecompileEditorAction", () => {
     expect(remembered(ELevelEditorField.GAME)).toBe('["C:\\\\cop"]');
   });
 
-  // Roots remembered from another scene would look for this scene's objects elsewhere.
+  // Remembered roots of another scene would point to the wrong objects.
   it("empties the objects roots where the scene's objects lie beside it alone", async () => {
     setLocalStorageValue(getFieldValueStorageKey(EToolId.LEVEL_EDITOR, ELevelEditorField.OBJECTS), '["D:\\\\other"]');
 

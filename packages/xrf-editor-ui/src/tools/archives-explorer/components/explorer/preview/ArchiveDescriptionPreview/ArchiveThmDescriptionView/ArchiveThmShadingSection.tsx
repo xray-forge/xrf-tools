@@ -12,7 +12,7 @@ interface IArchiveThmShadingSectionProps extends BaseComponentProps {
 }
 
 /**
- * The one piece of authoring data that reaches the renderer through the descriptor rather than through the DDS.
+ * Section with the material, the only authored data the renderer reads from the descriptor and not from the DDS.
  */
 export function ArchiveThmShadingSection({
   "data-testid": dataTestId = "archive-thm-shading-section",

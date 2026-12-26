@@ -8,27 +8,30 @@ import { TranslationsService } from "@/tools/translations-editor/services/transl
 import { TranslationsDocumentService } from "@/tools/translations-editor/services/translations-document";
 
 /**
- * What the table shows: the file, the language translated from and into, and the entry selected. Each stays while the
- * project still holds it; an undo or a redo shows the first cell it changed.
+ * Service that holds what the table shows: the file, the two languages and the selected entry.
+ *
+ * The file and the languages stay while the project still has them. An undo or a redo shows the first cell it changed.
  */
 @Injectable()
 export class TranslationsTableService {
   @Observable()
   public file: Nullable<string> = null;
 
-  /** The language translated from. */
+  /** Language translated from. */
   @Observable()
   public reference: string = "";
 
-  /** The language translated into, whose cells are edited. */
+  /** Language translated into, whose cells can be edited. */
   @Observable()
   public target: string = "";
 
-  /** The entry selected in the file shown. */
+  /** Selected entry of the file shown, or null when none is. */
   @Observable()
   public entry: Nullable<string> = null;
 
-  /** How many times a step has shown its entry, so the table brings it into view even where it was selected already. */
+  /**
+   * Counter raised when an undo or a redo shows an entry, so the table scrolls to it even when it was already selected.
+   */
   @Observable()
   public revealed: number = 0;
 
@@ -53,9 +56,9 @@ export class TranslationsTableService {
   }
 
   /**
-   * Shows a file; an entry selected in another goes.
+   * Shows a file; another file than the current one clears the selected entry.
    *
-   * @param file - The file to show, or null for none.
+   * @param file - File to show, or null for none.
    */
   @BoundAction()
   public showFile(file: Nullable<string>): void {
@@ -65,7 +68,9 @@ export class TranslationsTableService {
     }
   }
 
-  /** Shows no file, and so selects no entry; the project, its edits and the languages stay. */
+  /**
+   * Shows no file and clears the selected entry, keeping the edits and the languages.
+   */
   @BoundAction()
   public closeFile(): void {
     this.showFile(null);
@@ -87,14 +92,18 @@ export class TranslationsTableService {
   }
 
   /**
-   * @param entry - An entry of the file shown.
-   * @returns Its cell in the language translated into, or null while no file is shown.
+   * Returns the cell of an entry in the target language.
+   *
+   * @param entry - Entry of the file shown.
+   * @returns The cell, or null when no file is shown.
    */
   public toTargetCell(entry: string): Nullable<ITranslationCell> {
     return this.file ? { file: this.file, language: this.target, id: entry } : null;
   }
 
-  /** Keeps what is shown where the project still holds it, the first file and languages otherwise. */
+  /**
+   * Keeps the file and the languages the project still has, and replaces the others with its first ones.
+   */
   @BoundAction()
   private follow(project: Nullable<TranslationProjectDescriptor>): void {
     const files: Array<string> = Object.keys(project?.files ?? {});
@@ -109,9 +118,9 @@ export class TranslationsTableService {
   }
 
   /**
-   * Shows the first cell an undo or a redo changed: its file, its language as the one translated into, and its entry.
+   * Shows the first cell an undo or a redo changed: its file, its language as the target, and its entry.
    *
-   * @param keys - The cells it changed.
+   * @param keys - Keys of the changed cells.
    */
   @BoundAction()
   private reveal(keys: ReadonlyArray<string>): void {

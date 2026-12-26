@@ -20,7 +20,7 @@ export interface IArchiveResolutionDialogProps extends BaseComponentProps {
 }
 
 /**
- * Where the open subject looks for an engine path, in the order it looks.
+ * Dialog with the sources the open subject searches for an engine path, in search order.
  */
 export function ArchiveResolutionDialog({
   "data-testid": dataTestId = "archive-resolution-dialog",

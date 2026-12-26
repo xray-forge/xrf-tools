@@ -13,7 +13,9 @@ export interface IArchiveSizesSectionProps extends BaseComponentProps {
   view: IArchiveStatisticsView;
 }
 
-/** Which size bands hold the files and the bytes. */
+/**
+ * Section with the files and bytes in each size band.
+ */
 export function ArchiveSizesSection({
   "data-testid": dataTestId = "archive-sizes-section",
   id,
@@ -31,7 +33,7 @@ export function ArchiveSizesSection({
           return `${formatBytes(band.from)} and up`;
         }
 
-        // The first band admits nothing but zero, so naming a range for it would overstate what it holds.
+        // The first band holds only files of zero bytes.
         if (band.from === 0) {
           return "Empty";
         }

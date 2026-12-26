@@ -13,8 +13,7 @@ describe("toVocabularyOptions", () => {
   });
 
   it("should keep a value the sdk never named visible rather than dropping to the first entry", () => {
-    // A newer converter or a file edited by hand can hold one, and moving it silently is how an editor corrupts
-    // somebody else's descriptor. The label names the number so a person can see what they are keeping.
+    // A newer converter or a hand edit can store such a value, and the label names its number.
     expect(toVocabularyOptions(FORMATS, 7)).toEqual([...FORMATS, { label: "Unknown (7)", value: 7 }]);
   });
 });

@@ -13,7 +13,6 @@ import { deferred } from "@/fixtures/utils/promise";
 import { mockSpawnFile, mockSpawnSession } from "@/tools/spawn-editor/fixtures/spawn.mocks";
 import { SpawnEditorService } from "@/tools/spawn-editor/services/spawn-editor.service";
 
-/** Answers `read_chunk` with the graphs a test hands it, tagged and under the opening that asked. */
 function answerGraphs(
   read: () => SpawnGraphsChunk | Promise<SpawnGraphsChunk>
 ): IpcCommandAnswer<ESpawnCommand.READ_CHUNK> {

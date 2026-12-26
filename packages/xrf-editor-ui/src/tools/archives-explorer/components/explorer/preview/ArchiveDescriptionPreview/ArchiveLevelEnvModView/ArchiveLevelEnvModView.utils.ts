@@ -1,10 +1,10 @@
 import { ArchiveLevelEnvModifier } from "@xrf/ipc/types/xrf-editor-archives";
 
 /**
- * Which of the sky's values an override mixes into.
+ * Describes the weather values an override mixes in.
  *
  * @param modifier - Override to describe.
- * @returns The names in the order the flag word carries them, or a phrase for one touching nothing.
+ * @returns Names in the order of the flag word, or a phrase for an override without any.
  */
 export function describeMixedParameters(modifier: ArchiveLevelEnvModifier): string {
   return modifier.usedParameters.length ? modifier.usedParameters.join(", ") : "Nothing at all";

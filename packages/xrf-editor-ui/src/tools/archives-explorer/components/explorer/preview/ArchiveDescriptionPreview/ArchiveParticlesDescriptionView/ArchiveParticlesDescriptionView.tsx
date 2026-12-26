@@ -22,7 +22,7 @@ interface IArchiveParticlesDescriptionViewProps extends BaseComponentProps {
 }
 
 /**
- * The particle library: the emitters it defines and the sequences that play them.
+ * Description of the particle library: its effects and the groups that play them.
  */
 export function ArchiveParticlesDescriptionView({
   "data-testid": dataTestId = "archive-particles-description-view",

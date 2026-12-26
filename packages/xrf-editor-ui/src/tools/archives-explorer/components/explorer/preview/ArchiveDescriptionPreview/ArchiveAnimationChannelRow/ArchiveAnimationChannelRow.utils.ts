@@ -7,10 +7,10 @@ import {
 import { assertExhaustive, Nullable } from "@xrf/types";
 
 /**
- * What a channel does outside its keys, in the words the engine's own name stands for.
+ * Describes the behaviour of a channel outside its keys.
  *
  * @param behavior - Behaviour declared at one end of the envelope.
- * @returns A phrase for it.
+ * @returns Lower-case phrase, with the stored number for a behaviour the engine does not name.
  */
 export function describeBehavior(behavior: ArchiveAnimationBehavior): string {
   switch (behavior.kind) {
@@ -34,10 +34,10 @@ export function describeBehavior(behavior: ArchiveAnimationBehavior): string {
 }
 
 /**
- * Whether a channel does anything outside its keys but hold, which is all any shipped file declares.
+ * Returns whether a channel does anything but hold its value outside its keys. No shipped file declares that.
  *
- * @param channel - Channel to weigh.
- * @returns Whether either end departs from the constant hold.
+ * @param channel - Channel to check.
+ * @returns Whether either end differs from the constant hold.
  */
 export function hasDecidedBehavior(channel: ArchiveAnimationChannel): boolean {
   return (
@@ -47,10 +47,10 @@ export function hasDecidedBehavior(channel: ArchiveAnimationChannel): boolean {
 }
 
 /**
- * What a channel's keys are worth: how many, and how much of the file they cover.
+ * Describes the number of keys in a channel and the time they span.
  *
  * @param channel - Channel to describe.
- * @returns A phrase for the channel's value column.
+ * @returns Phrase for the channel's value column.
  */
 export function describeChannelKeys(channel: ArchiveAnimationChannel): string {
   if (!channel.keys) {
@@ -65,10 +65,10 @@ export function describeChannelKeys(channel: ArchiveAnimationChannel): string {
 }
 
 /**
- * What qualifies a channel beneath its keys: the values it reaches, its curves, and what it does at either end.
+ * Describes the value range of a channel, its curve shapes and its behaviour outside the keys.
  *
  * @param channel - Channel to describe.
- * @returns The qualifying phrases, already in reading order, or null for a channel with nothing to qualify.
+ * @returns Phrases in reading order, or null for a channel without keys that holds at both ends.
  */
 export function describeChannelDetail(channel: ArchiveAnimationChannel): Nullable<string> {
   const detail: Array<string> = [];
@@ -80,8 +80,7 @@ export function describeChannelDetail(channel: ArchiveAnimationChannel): Nullabl
     );
   }
 
-  // Named only where it is not the constant hold every shipped file declares, for the same reason the motion bank
-  // names a replaced falloff and nothing else: a line stating the default on every channel says nothing.
+  // Every shipped file declares the constant hold, so only another behaviour is shown.
   if (hasDecidedBehavior(channel)) {
     detail.push(`${describeBehavior(channel.behaviorBefore)} before, ${describeBehavior(channel.behaviorAfter)} after`);
   }

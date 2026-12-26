@@ -7,7 +7,7 @@ import { NativeViewportService } from "@/core/render/services/native-viewport";
 import { RenderDeviceService } from "@/core/render/services/render-device";
 
 /**
- * What the frame just drawn cost, laid over the viewport that drew it.
+ * Viewport overlay with the timings of the last frame.
  */
 export function LevelViewportMetrics({
   "data-testid": dataTestId = "level-viewport-metrics",

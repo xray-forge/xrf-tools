@@ -7,21 +7,23 @@ import { ELevelConsoleFieldOff } from "@/tools/level-viewer/lib/console-profile/
 import { ILevelConsoleField } from "@/tools/level-viewer/lib/console-profile/level-console-fields";
 
 export interface ILevelConsoleSlidersProps {
-  /** The sliders, each a number of the console profile. */
+  /** Numbers of the console profile to show. */
   fields: ReadonlyArray<ILevelConsoleField>;
-  /** The console profile they read and edit. */
+  /** Console profile the sliders read and edit. */
   consoleProfile: ILevelConsoleProfile;
-  /** Whether the lighting is linear, which leaves the engine's own tonemap off. */
+  /** Whether the lighting is linear, which disables the engine's tonemap. */
   isLinear: boolean;
-  /** Whether linear lighting stands at real-world levels, which leave the game's flat ambient off too. */
+  /** Whether linear lighting uses real-world levels, which also disables the game's flat ambient. */
   isPhysicalLevels: boolean;
-  /** Whether every one is off, as where another mode draws in place of what they set. */
+  /** Whether all sliders are disabled, as while another mode replaces what they set. */
   isDisabled?: boolean;
-  /** Takes the console profile a slider edited. */
+  /** Called with the edited console profile. */
   onEdit: (consoleProfile: ILevelConsoleProfile) => void;
 }
 
-/** A run of the console profile's sliders, each off where what it sets is not read. */
+/**
+ * Sliders for numbers of the console profile, each disabled while the lighting mode ignores it.
+ */
 export function LevelConsoleSliders({
   fields,
   consoleProfile,

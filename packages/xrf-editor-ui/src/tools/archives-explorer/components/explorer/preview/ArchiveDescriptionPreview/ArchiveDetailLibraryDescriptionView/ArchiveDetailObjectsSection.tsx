@@ -10,7 +10,7 @@ interface IArchiveDetailObjectsSectionProps extends BaseComponentProps {
 }
 
 /**
- * The library the grid plants from, in the order the file numbers it.
+ * Section with the objects of a detail library, in file order.
  */
 export function ArchiveDetailObjectsSection({
   "data-testid": dataTestId = "archive-detail-objects-section",

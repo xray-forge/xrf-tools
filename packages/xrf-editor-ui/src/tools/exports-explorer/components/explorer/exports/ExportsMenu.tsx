@@ -21,7 +21,9 @@ import { EditorSearchableNavList } from "@/core/shell/chrome/EditorSearchableNav
 
 import { exportGroupsToTree, getExportSearchText, IExportGroup } from "./exports-groups";
 
-/** Hoisted so the tree is handed the same icons every render rather than a fresh set. */
+/**
+ * Icons of the exports tree, created once so every render passes the same ones.
+ */
 const EXPORT_TREE_ICONS: IVirtualizedTreeIcons = {
   collapsed: <FolderIcon />,
   expanded: <FolderOpenIcon />,
@@ -81,8 +83,7 @@ export function ExportsMenu({
     };
   }, []);
 
-  // The viewer is showing a declaration the tree did not necessarily choose - a filter result, or the first one
-  // after a refresh - so the row follows what is on screen rather than being derived from it.
+  // A filter result or a refresh can also change the declaration shown, so the tree follows it.
   useEffect(() => {
     if (openItemId) {
       reveal(openItemId);

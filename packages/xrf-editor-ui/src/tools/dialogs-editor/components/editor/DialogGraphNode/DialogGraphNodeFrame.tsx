@@ -12,16 +12,16 @@ import { IDialogGraphNodeData } from "@/tools/dialogs-editor/lib";
 export interface IDialogGraphNodeFrameProps extends BaseComponentProps {
   data: IDialogGraphNodeData;
   isSelected: boolean;
-  /** Left border colour, which is how each node kind states what it is without a second label. */
+  /** Colour of the left border, which tells node kinds and states apart. */
   accent: string;
-  /** Whether anything can lead out of this node. False only where the domain has no such edge. */
+  /** Whether edges can lead out of the node. */
   hasSource: boolean;
-  /** Whether anything can lead into it. False on the dialog root, which starts the conversation. */
+  /** Whether edges can lead into the node; false for the dialog, which starts the conversation. */
   hasTarget: boolean;
 }
 
 /**
- * The frame both dialog node kinds draw in.
+ * Frame shared by both kinds of dialog node.
  */
 export function DialogGraphNodeFrame({
   "data-testid": dataTestId = "dialog-graph-node-frame",

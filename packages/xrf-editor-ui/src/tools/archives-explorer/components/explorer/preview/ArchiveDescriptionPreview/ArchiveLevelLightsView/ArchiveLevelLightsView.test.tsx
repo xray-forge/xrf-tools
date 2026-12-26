@@ -13,7 +13,7 @@ function renderView(description: ArchiveLevelLightsDescription = mockArchiveLeve
 
 describe("ArchiveLevelLightsView", () => {
   it("separates what the compiler wrote from what the runtime takes", () => {
-    // The two differ by more than half here, which is the fact worth leading with.
+    // The two counts differ by more than half here.
     const { getByText } = renderView();
 
     expect(getByText("2,203")).toBeTruthy();

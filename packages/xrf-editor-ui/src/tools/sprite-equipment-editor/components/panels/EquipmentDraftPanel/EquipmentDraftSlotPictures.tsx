@@ -7,17 +7,19 @@ import { EquipmentSpriteIcon } from "@/core/sprite-equipment/components/Equipmen
 import { IEquipmentDraftSlot } from "@/tools/sprite-equipment-editor/lib/draft";
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 
-/** A light tile, as the dark half of an icon would be lost on the panel itself. */
+/**
+ * Light tile, because dark icons would be lost on the panel's own background.
+ */
 const TILE_CLASS_NAME: string = "rounded-control bg-viewport-backdrop-grey";
 
 interface IEquipmentDraftSlotPicturesProps extends BaseComponentProps {
   slot: IEquipmentDraftSlot;
-  /** Classes sizing each of the two. */
+  /** Classes that size each picture. */
   pictureClassName: string;
 }
 
 /**
- * One slot as the open sheet shows it, and beside it as the new one does.
+ * Pictures of one slot on the open sheet and on the new one, side by side.
  */
 export function EquipmentDraftSlotPictures({
   "data-testid": dataTestId = "equipment-draft-slot-pictures",

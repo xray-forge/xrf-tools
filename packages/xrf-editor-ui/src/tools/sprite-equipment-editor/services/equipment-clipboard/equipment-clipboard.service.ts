@@ -31,21 +31,24 @@ import {
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
-/** The items lying in one slot of the sheet shown, and its cells. */
+/**
+ * Items that share one slot of the shown sheet, and its cells.
+ */
 interface IEquipmentShownSlot {
   sections: ReadonlyArray<string>;
   cells: Rect<number>;
 }
 
 /**
- * Copying the picture the selected slot shows, pixel for pixel, and pasting the clipboard's over it. The backend
- * reads and writes the clipboard itself, so a picture never crosses to the page and back.
+ * Service that copies the selected slot's picture and pastes the clipboard's picture over it.
+ *
+ * The backend reads and writes the clipboard, so pictures do not pass through the page.
  */
 @Injectable()
 export class EquipmentClipboardService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The last copy. */
+  /** Last copy. */
   public readonly copying: CommandOperation<null> = new CommandOperation(this.log);
 
   public constructor(
@@ -57,7 +60,9 @@ export class EquipmentClipboardService {
     private readonly viewService: EquipmentSheetViewService = inject(EquipmentSheetViewService)
   ) {}
 
-  /** The slot of the selected cell, where its items lie here, or null where none lies there. */
+  /**
+   * Slot at the selected cell, with unsaved moves applied, or null when the cell is empty.
+   */
   @Computed()
   public get selected(): Nullable<IEquipmentShownSlot> {
     const cell: Nullable<TEquipmentCell> = this.gridService.selectedCell;
@@ -76,7 +81,9 @@ export class EquipmentClipboardService {
       : null;
   }
 
-  /** Where the picture the selected slot shows is held, or null where none is shown there. */
+  /**
+   * Source of the picture shown in the selected slot, or null when there is none.
+   */
   @Computed()
   public get source(): Nullable<EquipmentPictureSource> {
     const slot: Nullable<IEquipmentShownSlot> = this.selected;
@@ -105,7 +112,9 @@ export class EquipmentClipboardService {
     return sheetId && read ? { cells: read.cells, kind: EEquipmentPictureSource.SHEET, sheetId } : null;
   }
 
-  /** The slot a paste goes over, or null where none can be pasted. */
+  /**
+   * Slot to paste over, or null when nothing can be pasted now.
+   */
   @Computed()
   public get target(): Nullable<IEquipmentPictureSlot> {
     const slot: Nullable<IEquipmentShownSlot> = this.selected;
@@ -122,7 +131,9 @@ export class EquipmentClipboardService {
     };
   }
 
-  /** Puts the picture the selected slot shows on the clipboard. */
+  /**
+   * Copies the picture shown in the selected slot.
+   */
   @KeybindCommand(COPY_EQUIPMENT_PICTURE_KEYBIND_COMMAND, {
     isEnabled: (service: EquipmentClipboardService) => service.source !== null && !service.copying.isLoading,
   })
@@ -143,7 +154,9 @@ export class EquipmentClipboardService {
     });
   }
 
-  /** Gives the selected slot the clipboard's picture. */
+  /**
+   * Pastes the clipboard's picture over the selected slot.
+   */
   @KeybindCommand(PASTE_EQUIPMENT_PICTURE_KEYBIND_COMMAND, {
     isEnabled: (service: EquipmentClipboardService) => service.target !== null,
   })
@@ -155,7 +168,9 @@ export class EquipmentClipboardService {
     }
   }
 
-  /** The image of the new sheet the selected slot of it shows. */
+  /**
+   * Finds the source of the picture the new sheet shows in the selected slot.
+   */
   private findDraftSource(): Nullable<EquipmentPictureSource> {
     const slot: Nullable<IEquipmentDraftSlot> = this.viewService.selectedSlot;
     const draftId: Nullable<SessionId> = this.draftService.draftId;

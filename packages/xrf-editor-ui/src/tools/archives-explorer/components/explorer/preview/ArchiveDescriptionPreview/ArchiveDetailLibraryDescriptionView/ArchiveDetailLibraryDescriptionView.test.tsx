@@ -66,7 +66,7 @@ describe("ArchiveDetailLibraryDescriptionView", () => {
   it("qualifies an object with its mesh and scale, and names swaying only where it is off", () => {
     const { getByText, getAllByText, queryAllByText } = renderView();
 
-    // Two of the three entries draw the same mesh, which is what a library is: a few materials replanted.
+    // Two of the three entries draw the same mesh, as is common in a library.
     expect(getAllByText("12 triangles over 24 vertices · scale 0.50–1.50")).toHaveLength(2);
     expect(getByText("0 triangles over 0 vertices · scale 0.50–1.50 · does not sway")).toBeTruthy();
     expect(queryAllByText(/· sways/)).toHaveLength(0);

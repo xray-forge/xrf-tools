@@ -6,17 +6,20 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";
 
 /**
- * @param bytes - A count of bytes the report may leave out.
- * @returns Whether it holds one.
+ * Returns whether the report holds a byte count.
+ *
+ * @param bytes - Byte count, which a report may leave out.
+ * @returns Whether it is a finite number.
  */
 function isReported(bytes: unknown): bytes is number {
   return typeof bytes === "number" && Number.isFinite(bytes);
 }
 
 /**
- * @param memory - What the renderer holds on the GPU.
- * @returns What the GPU allocator holds allocated of what it reserved, or that it reports none, as a build or a backend
- *   reporting no allocator leaves it.
+ * Formats the allocated GPU memory and the reserve it comes from.
+ *
+ * @param memory - GPU memory held by the renderer.
+ * @returns The formatted sizes, or "Not reported" for a build or backend without allocator reports.
  */
 function formatAllocated(memory: RenderMemoryReport): string {
   if (!isReported(memory.allocated)) {
@@ -29,17 +32,20 @@ function formatAllocated(memory: RenderMemoryReport): string {
 }
 
 /**
- * @param memory - What the renderer holds on the GPU.
- * @returns The most the GPU allocator held allocated since the renderer started, or that it reports none.
+ * Formats the peak of allocated GPU memory since the renderer started.
+ *
+ * @param memory - GPU memory held by the renderer.
+ * @returns The formatted size, or "Not reported".
  */
 function formatPeak(memory: RenderMemoryReport): string {
   return isReported(memory.peakAllocated) ? formatBytes(memory.peakAllocated) : "Not reported";
 }
 
 /**
- * @param memory - What the renderer holds on the GPU.
- * @returns What the process holds in the GPU's own memory, DLSS's and the driver's counted, of what the system lets it
- *   hold now; or that the driver says none.
+ * Formats the video memory the process uses, DLSS and the driver included, and its current budget.
+ *
+ * @param memory - GPU memory held by the renderer.
+ * @returns The formatted sizes, or "Not reported" when the driver gives none.
  */
 function formatVideoMemory(memory: RenderMemoryReport): string {
   if (!isReported(memory.used)) {
@@ -52,15 +58,14 @@ function formatVideoMemory(memory: RenderMemoryReport): string {
 }
 
 interface ILevelRendererResidentSectionProps extends BaseComponentProps {
-  /** How far the renderer has read the level, or null until it says. */
+  /** Load progress of the level, or null before the first report. */
   load: Nullable<RenderLoadReport>;
-  /** What it holds on the GPU. */
+  /** GPU memory held by the renderer. */
   memory: RenderMemoryReport;
 }
 
 /**
- * What the level holds now, its sectors and textures, and what the GPU holds: the allocator's for everything the
- * renderer made and its peak, and the GPU's own memory as its driver tells it, all of it and what this process uses.
+ * Loaded sectors and textures, the allocated GPU memory with its peak, and the video memory.
  */
 export function LevelRendererResidentSection({
   "data-testid": dataTestId = "level-renderer-resident-section",

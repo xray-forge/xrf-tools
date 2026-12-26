@@ -18,7 +18,7 @@ export function ArchivesPackResult({
   result,
 }: IArchivesPackResultProps): ReactElement {
   const stats: Array<ICommandResultStat> = useMemo(() => {
-    // One unit for both sizes, so the compression ratio stays readable at a glance.
+    // Both sizes share one unit, so they compare at a glance.
     const [sizeSource, sizeWritten] = formatBytesPair(result.sizeSource, result.sizeWritten);
 
     return [
@@ -26,7 +26,7 @@ export function ArchivesPackResult({
       { label: "packed", value: result.filesTotal },
       { label: "compressed", value: result.filesCompressed },
       { label: "stored", value: result.filesStored },
-      // Aliased and skipped are the two counts that explain a surprising size or a missing file.
+      // The aliased and skipped counts explain an unexpected size or a missing file.
       { label: "aliased", value: result.filesAliased },
       { label: "skipped", value: result.filesSkipped },
       { label: "source", value: sizeSource },
@@ -43,8 +43,7 @@ export function ArchivesPackResult({
       headline={`Packed ${formatCount(result.filesTotal)} file(s) into ${result.volumes.length} volume(s)`}
       tone={"success"}
       stats={stats}
-      // The first volume rather than the output directory, so the file manager opens with something
-      // this run produced selected rather than with whatever else lives there.
+      // Revealing the first volume selects it in the file manager.
       actions={
         <RevealPathButton tool={EToolId.ARCHIVES_PACKER} path={result.volumes[0] ?? null} label={"Show volumes"} />
       }

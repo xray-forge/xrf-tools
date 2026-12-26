@@ -32,7 +32,7 @@ export function LevelDecompilerTool(): ReactElement {
 
   const isRunning: boolean = decompilerService.operation.isRunning;
 
-  // Remembered, as an SDK's object library is the same for every level decompiled.
+  // Remembered, since an SDK's object library is the same for every level.
   const [surfaces, setSurfaces] = useRememberedValue<LevelSurfaces>({
     tool: EToolId.LEVEL_DECOMPILER,
     id: "surfaces",

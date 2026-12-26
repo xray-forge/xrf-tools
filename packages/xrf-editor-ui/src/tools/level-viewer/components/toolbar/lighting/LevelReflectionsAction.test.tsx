@@ -19,11 +19,6 @@ import { TRenderReflectionSettings } from "@/core/render/lib/settings/choice/ren
 import { clearLocalStorage } from "@/core/storage";
 import { LevelReflectionsAction } from "@/tools/level-viewer/components/toolbar/lighting/LevelReflectionsAction";
 
-/**
- * @param reflections - The reflections the settings draw every viewport with.
- * @param waterMode - How the settings draw the water.
- * @returns The rendered action and the services behind it.
- */
 function renderAction(
   reflections: TRenderReflectionSettings = DEFAULT_RENDER_REFLECTION_SETTINGS,
   waterMode: ERenderWaterMode = ERenderWaterMode.REFRACTIVE
@@ -38,9 +33,6 @@ function renderAction(
   return renderLevelView(<LevelReflectionsAction />, descriptor);
 }
 
-/**
- * @param rendered - The rendered action.
- */
 async function open(rendered: TLevelViewRenderResult): Promise<void> {
   await userEvent.click(rendered.getByRole("button", { name: "Reflections" }));
   await rendered.findByRole("dialog", { name: "Reflections" });

@@ -14,7 +14,7 @@ import { IEquipmentSpriteRow, toEquipmentSpriteRows } from "./equipment-sprite-r
 import { EquipmentSpriteRow } from "./EquipmentSpriteRow";
 
 /**
- * Every section the configuration puts on the sheet, as a jump list.
+ * Panel that lists every section on the sheet and selects one on click.
  */
 export function EquipmentSpritesPanel({
   "data-testid": dataTestId = "equipment-sprites-panel",

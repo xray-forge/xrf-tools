@@ -10,7 +10,7 @@ import { DialogViewService } from "@/tools/dialogs-editor/services/dialog-view";
 import { DialogsService } from "@/tools/dialogs-editor/services/dialogs";
 
 /**
- * Which language the phrase lines are read in.
+ * Selector of the language phrases are shown in.
  */
 export function DialogsEditorActions({
   "data-testid": dataTestId = "dialogs-editor-actions",

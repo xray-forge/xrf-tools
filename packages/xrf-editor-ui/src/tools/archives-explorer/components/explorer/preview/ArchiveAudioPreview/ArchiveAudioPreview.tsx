@@ -23,8 +23,7 @@ import { ArchivePreviewService } from "@/tools/archives-explorer/services/archiv
 import { formatAudioChannels } from "./ArchiveAudioPreview.utils";
 
 /**
- * Plays an archived sound through the application's audio, on the Previews volume, and reports what the engine would
- * read from it.
+ * Player of an archived sound on the Previews volume, with the parameters the engine reads from it.
  */
 export function ArchiveAudioPreview({
   "data-testid": dataTestId = "archive-audio-preview",
@@ -35,7 +34,7 @@ export function ArchiveAudioPreview({
   const audioSettingsService: AudioSettingsService = useInjection(AudioSettingsService);
   const content: AsyncState<Nullable<TArchiveContent>> = previewService.content;
 
-  // The previous sound stays on screen while the next one loads, so the player is never torn down mid-selection.
+  // The previous sound stays while the next one loads, so the player is not torn down.
   const audio: Nullable<TArchiveContent & { kind: "audio" }> = useKeepPreviousValue(
     content.value?.kind === "audio" ? content.value : null,
     content.isLoading

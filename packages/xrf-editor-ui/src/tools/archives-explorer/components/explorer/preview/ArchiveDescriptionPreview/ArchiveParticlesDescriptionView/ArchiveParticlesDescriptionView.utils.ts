@@ -6,23 +6,22 @@ import {
 } from "@xrf/ipc/types/xrf-editor-archives";
 
 /**
- * How much of an emitter there is.
+ * Describes the size of an effect.
  *
  * @param effect - Effect to describe.
- * @returns The particle ceiling and the action count, which is what sizes an effect.
+ * @returns Maximum particle count and number of actions.
  */
 export function describeEffectCounts(effect: ArchiveParticlesEffect): string {
   return `${effect.maxParticles} particles · ${effect.actionsCount} ${effect.actionsCount === 1 ? "action" : "actions"}`;
 }
 
 /**
- * What an emitter is built from, beneath what it draws with.
+ * Describes the time limit and the actions of an effect.
  *
- * The action kinds rather than their operands: an action carries domains and envelopes by the dozen, and which of the
- * nineteen kinds an effect uses is what says how it behaves.
+ * Only the kinds of the actions are listed, not their operands, which can run to dozens of domains and envelopes.
  *
  * @param effect - Effect to describe.
- * @returns The qualifying phrases, already in reading order.
+ * @returns Phrases in reading order; empty for an effect with neither.
  */
 export function describeEffectDetail(effect: ArchiveParticlesEffect): string {
   const detail: Array<string> = [];
@@ -39,20 +38,20 @@ export function describeEffectDetail(effect: ArchiveParticlesEffect): string {
 }
 
 /**
- * One effect a group reaches for, saying so when this library does not define it.
+ * Describes an effect that a group names.
  *
- * @param named - Effect name as the group carries it.
- * @returns The name, qualified when the library does not define it.
+ * @param named - Effect name in the group.
+ * @returns Name, marked when this library does not define the effect.
  */
 export function describeGroupEffectName(named: ArchiveParticlesEffectName): string {
   return named.isDefined ? named.name : `${named.name} (not defined here)`;
 }
 
 /**
- * The effects one slot of a group starts alongside the one it plays.
+ * Describes the effects that one slot of a group starts beside its own.
  *
  * @param slot - Slot of the group.
- * @returns A phrase per child slot that names something, in birth, play, death order.
+ * @returns One phrase per named effect, in the order birth, play, death.
  */
 export function describeGroupEffectChildren(slot: ArchiveParticlesGroupEffect): Array<string> {
   return (

@@ -13,7 +13,7 @@ type TLanguageRow = TranslationBuildLanguageSummary & { id: string };
 
 export interface ITranslationsBuildResultProps extends BaseComponentProps {
   result: TranslationBuildResult;
-  /** Where the build was told to write; the summary does not carry an address. */
+  /** Output directory chosen in the form, since the result does not name one. */
   outputPath: Nullable<string>;
 }
 

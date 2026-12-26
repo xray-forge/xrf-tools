@@ -8,14 +8,14 @@ import { describeResolvedFieldOrigin } from "@/tools/configs-explorer/lib/resolv
 
 interface IConfigsSchemeFieldRowProps {
   field: LtxSchemeFieldReport;
-  /** Whether a scheme is judging this section at all. */
+  /** Whether a declared scheme judges the section. */
   isJudged: boolean;
-  /** Whether a missing field is a finding here, which is what strictness decides. */
+  /** Whether the scheme is strict, so an undeclared field or a missing required one is a finding. */
   isStrict: boolean;
 }
 
 /**
- * One field: what the scheme asks for, and what the section answers.
+ * Row of one field: the type its scheme declares, and the value the section resolves it to with its origin.
  */
 export function ConfigsSchemeFieldRow({ field, isJudged, isStrict }: IConfigsSchemeFieldRowProps): ReactElement {
   const isMissing: boolean = !field.resolved;

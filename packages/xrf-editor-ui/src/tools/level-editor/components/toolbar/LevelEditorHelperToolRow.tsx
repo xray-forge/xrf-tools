@@ -11,19 +11,19 @@ import { LEVEL_KIND_ICONS } from "@/core/level/components/objects/LevelKindIcon"
 import { SCENE_TOOL_LABELS } from "@/tools/level-editor/lib/tools/scene-tools";
 
 interface ILevelEditorHelperToolRowProps extends BaseComponentProps {
-  /** The helped tool's row of the helper table. */
+  /** Helper table entry of the tool. */
   entry: SceneHelperToolEntry;
-  /** How many of the open scene's objects of the tool draw a helper. */
+  /** Number of the tool's objects in the scene that draw a helper. */
   count: number;
   isOn: boolean;
   isDisabled?: boolean;
-  /** Why it cannot be switched, while it is disabled. */
+  /** Reason the switch is disabled. */
   reason?: string;
   onChange: (isOn: boolean) => void;
 }
 
 /**
- * One helped tool's switch in the Show action, with its helper's icon or colour swatch and the scene's helper count.
+ * Row of the Show popover that switches one tool's helpers, with its icon or colour and the helper count.
  */
 export function LevelEditorHelperToolRow({
   "data-testid": dataTestId = "level-editor-helper-tool-row",

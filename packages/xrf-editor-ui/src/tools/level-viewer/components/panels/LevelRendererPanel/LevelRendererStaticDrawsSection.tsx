@@ -4,7 +4,9 @@ import { EditorPanelProperty, EditorPanelSection } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";
 
-/** How full one static draw pool is: what it holds against what it has room for. */
+/**
+ * Formats the used and total capacity of a static draw pool.
+ */
 function formatPoolUse({ used, capacity }: RenderPoolUse): string {
   return `${formatCount(used)} of ${formatCount(capacity)}`;
 }
@@ -14,7 +16,7 @@ interface ILevelRendererStaticDrawsSectionProps extends BaseComponentProps {
 }
 
 /**
- * How full the static draws' pools are, and what the camera's cull kept and occlusion removed.
+ * Use of the static draw pools, with the clusters and triangles kept by culling and removed by occlusion.
  */
 export function LevelRendererStaticDrawsSection({
   "data-testid": dataTestId = "level-renderer-static-draws-section",

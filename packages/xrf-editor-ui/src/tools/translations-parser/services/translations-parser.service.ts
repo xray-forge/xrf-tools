@@ -10,25 +10,27 @@ import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { describeTranslationParseOutcome } from "@/tools/translations-parser/lib/describe-parse-outcome";
 
 /**
- * The translation import and what it wrote.
+ * Service that runs the translation import and holds its result.
  */
 @Injectable()
 export class TranslationsParserService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Each source uses a staged replace, so cancellation leaves written sources complete and the rest untouched. */
+  /**
+   * Import job. Each source is replaced whole, so a cancelled import leaves complete sources and the rest untouched.
+   */
   public readonly operation: JobOperation<TranslationParseResult> = new JobOperation(this.log, {
     kinds: [TRANSLATIONS_JOB_PARSE],
   });
 
   /**
-   * Imports one language's raw string tables into JSON sources.
+   * Imports raw string tables of one language into JSON sources.
    *
    * @param sources - Tree holding the raw tables.
-   * @param language - Language every entry read is filed under.
-   * @param outputDirectory - Directory the JSON sources are written into.
-   * @param isOverwrite - Whether incoming text may replace existing text that differs.
-   * @param isDryRun - Whether to compute the answer without writing it.
+   * @param language - Language to file every entry under.
+   * @param outputDirectory - Directory to write the JSON sources to.
+   * @param isOverwrite - Whether imported text may replace different existing text.
+   * @param isDryRun - Whether to compute the result without writing it.
    */
   @LeadingFlow("operation")
   public *parse(
@@ -45,8 +47,8 @@ export class TranslationsParserService {
       invoke: (id: string, progress) =>
         translationsCommands.parseProject(
           {
-            // Mounted through the containing installation rather than the shared root builder: raw string tables are
-            // read where the engine would find them, which for an import is commonly a tree inside a game directory.
+            // The raw tables are often inside a game directory, so its installation is mounted to read them as the
+            // engine would.
             roots: { asset: null, roots: [{ path: sources, mode: "containingInstallation" }] },
             language,
             prefix: null,

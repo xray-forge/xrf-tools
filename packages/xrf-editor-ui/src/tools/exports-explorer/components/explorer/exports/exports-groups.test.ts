@@ -50,7 +50,6 @@ describe("exportGroupsToTree", () => {
     expect(items).toHaveLength(1);
     expect(items[0].id).toBe(toDirectoryItemId("xr_effects"));
     expect(items[0].kind).toBe("directory");
-    // The count travels in the label, as it did before the tree changed shape.
     expect(items[0].label).toBe("xr_effects (2)");
 
     const children: Array<IPathTreeItem<ExternDescriptor>> =

@@ -1,7 +1,9 @@
-/** What leaves one of the console profile's sliders off: linear lighting, or only its real-world light levels. */
+/**
+ * Lighting mode that disables a slider of the console profile.
+ */
 export enum ELevelConsoleFieldOff {
-  /** The engine's own tonemap, which linear lighting's display transform replaces. */
+  /** Linear lighting, whose display transform replaces the engine's tonemap. */
   PHYSICAL_LIGHT = "physicalLight",
-  /** The game's sun and flat ambient, which linear lighting keeps at its authored levels only. */
+  /** Real-world light levels of linear lighting, which replace the game's sun and flat ambient. */
   PHYSICAL_LEVELS = "physicalLevels",
 }

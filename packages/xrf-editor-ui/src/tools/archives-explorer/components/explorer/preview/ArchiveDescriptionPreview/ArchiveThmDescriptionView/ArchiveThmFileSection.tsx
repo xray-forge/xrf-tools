@@ -12,7 +12,7 @@ interface IArchiveThmFileSectionProps extends BaseComponentProps {
 }
 
 /**
- * What the file is, apart from what it declares.
+ * Section with the version, the thumbnail and the extra data of the file.
  */
 export function ArchiveThmFileSection({
   "data-testid": dataTestId = "archive-thm-file-section",

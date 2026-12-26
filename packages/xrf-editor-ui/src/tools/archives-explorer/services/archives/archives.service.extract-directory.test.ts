@@ -43,8 +43,7 @@ describe("ArchivesService directory extraction", () => {
 
     await service.extractDirectory({ prefix: "configs", destination: "C:\\out", isForced: false });
 
-    // The identity and the channel are minted per run, so this names what the caller chose and lets the job's own two
-    // arguments be whatever the jobs service made them.
+    // The jobs service creates the last two arguments for each run.
     expect(mockInvoke).toHaveBeenCalledWith(
       EArchivesCommand.EXTRACT_DIRECTORY,
       expect.objectContaining({

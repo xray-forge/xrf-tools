@@ -36,7 +36,7 @@ describe("LevelWindAction", () => {
     expect(queryByRole("group", { name: "Light through leaves" })).not.toBeInTheDocument();
   });
 
-  // The light through leaves is the Grass popover's, so the foliage's reset here keeps it.
+  // The Grass popover owns the light through leaves.
   it("sets the foliage motion back to the preset, keeping the light through leaves and the grass", async () => {
     const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
     const FOLIAGE: TRenderFoliageSettings = descriptor.renderSettings.rendererFeatures.grass.foliage;
@@ -64,7 +64,7 @@ describe("LevelWindAction", () => {
       density: 0.5,
       foliage: { ...FOLIAGE, sssIntensity: FOLIAGE.sssIntensity + 0.25 },
     });
-    // The light through leaves and the density are the Grass popover's to reset.
+    // The Grass popover resets the light through leaves and the density.
     expect(queryByRole("button", { name: "Foliage motion: Back to the settings" })).toBeNull();
   });
 });

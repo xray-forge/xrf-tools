@@ -41,8 +41,8 @@ describe("ArchiveFileExtractAction", () => {
 
     await userEvent.click(getByLabelText("Extract file"));
 
-    // The archived name is a full path; only its leaf makes sense as a suggested file name, and the
-    // filter is what stops the dialog dropping the extension when the name is edited.
+    // The suggested name is the last segment of the engine path. The filter keeps the extension when the name is
+    // edited.
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith(
         expect.objectContaining({

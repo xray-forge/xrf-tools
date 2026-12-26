@@ -13,7 +13,7 @@ export interface IVisualMotionRowProps extends BaseComponentProps {
 }
 
 /**
- * One motion reference and whether it was found.
+ * Row of a motion reference, with the files it resolved to.
  */
 export function VisualMotionRow({
   "data-testid": dataTestId = "visual-motion-row",

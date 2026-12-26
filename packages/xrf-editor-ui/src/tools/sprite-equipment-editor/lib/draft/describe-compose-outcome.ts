@@ -6,11 +6,11 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when making a sheet from its items ends.
+ * Describes for the notification centre how making a new sheet ended.
  *
- * @param sheet - What the open sheet is called.
- * @param outcome - How the run ended.
- * @returns What to record about it.
+ * @param sheet - Path or reference of the open sheet.
+ * @param outcome - Outcome of the run.
+ * @returns The notice.
  */
 export function describeComposeOutcome(sheet: string, outcome: IJobOutcome<EquipmentSheetDrafting>): IJobNotice {
   const { result, error } = outcome;

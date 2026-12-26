@@ -3,8 +3,7 @@ import { cn } from "@xrf/ui/theme";
 import { ReactElement } from "react";
 
 /**
- * Where the spot meter reads, marked at the viewport's centre: a small square, drawn in the difference blend so it reads
- * over any light.
+ * Mark of the spot meter at the viewport's centre, in a difference blend so it shows over any light.
  */
 export function LevelViewportSpot({
   "data-testid": dataTestId = "level-viewport-spot",

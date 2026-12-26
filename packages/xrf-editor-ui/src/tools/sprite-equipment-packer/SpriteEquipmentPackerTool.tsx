@@ -15,9 +15,9 @@ import { IPathField, PathFormRow, usePathField } from "@/core/ui/form";
 import { EquipmentPackResult } from "./components/EquipmentPackResult";
 
 interface IEquipmentPackRequest {
-  /** The directory of loose icons. */
+  /** Directory of individual icon files. */
   source: string;
-  /** The sprite built from them. */
+  /** Sprite sheet to write. */
   output: string;
   systemLtx: string;
   isDltx: boolean;
@@ -28,12 +28,9 @@ export function SpriteEquipmentPackerTool(): ReactElement {
 
   const packerService: SpriteEquipmentPackerService = useInjection(SpriteEquipmentPackerService);
 
-  // Rediscover a running pack after reload so the form cannot offer a second pack against the same output.
+  // Also true for a pack found running after a reload, so the form cannot start a second one on the same output.
   const isRunning: boolean = packerService.operation.isRunning;
 
-  // The source is the directory of loose icons and the output is the single dds built from them. The
-  // dialogs used to be configured the other way round, so browsing either one offered the wrong kind of
-  // thing entirely.
   const source: IPathField = usePathField({
     tool: EToolId.SPRITE_EQUIPMENT_PACKER,
     id: "source",
@@ -59,8 +56,8 @@ export function SpriteEquipmentPackerTool(): ReactElement {
     isDisabled: isRunning,
   });
 
-  // Opt-in rather than detected: a patched extended tree and a vanilla one look alike, and resolving one under the
-  // other's rules draws a sheet from wrong icon descriptors rather than failing.
+  // Chosen by the user, because a patched extended tree looks like a vanilla one, and the wrong rules draw a sheet from
+  // wrong icon descriptors instead of failing.
   const [isDltx, setDltx] = useState<boolean>(false);
 
   const request: Nullable<IEquipmentPackRequest> = useMemo(() => {

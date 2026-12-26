@@ -10,14 +10,13 @@ import { ReactElement } from "react";
 interface IEquipmentSpriteRowProps extends BaseComponentProps {
   sprite: EquipmentSprite;
   isSelected: boolean;
-  /** Whether how the item is drawn is changed and not saved. */
+  /** Whether the item has unsaved changes of how it is drawn. */
   isUnsaved: boolean;
   onReveal: () => void;
 }
 
 /**
- * One sprite: what it is, whether it is changed and not saved, whether the packing tools act on it, where it sits, and
- * which config declared it.
+ * Row of one sprite: its section, unsaved mark, `$inventory_icon` badge, cell and the config that declares it.
  */
 export function EquipmentSpriteRow({
   "data-testid": dataTestId = "equipment-sprite-row",

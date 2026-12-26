@@ -16,14 +16,14 @@ import { ISequenceClip, VisualSequenceService } from "@/tools/visuals-sequencer/
 
 interface ISequenceClipRowProps extends BaseComponentProps {
   clip: ISequenceClip;
-  /** Where this clip sits in the track, which is what its move controls act on. */
+  /** Index of the clip in the track. */
   position: number;
-  /** How long the track is, so the last clip does not offer to move further down. */
+  /** Number of clips in the track. */
   length: number;
 }
 
 /**
- * One clip of the track: what it plays, what became of that motion, and where it sits.
+ * Row of a clip in the track: its motion, the state of that motion, and buttons that move or remove it.
  */
 export function SequenceClipRow({
   "data-testid": dataTestId = "sequence-clip-row",

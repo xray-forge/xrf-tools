@@ -7,7 +7,9 @@ import { ChangeEvent, ReactElement, useCallback, useMemo } from "react";
 import { LevelViewerImportRow } from "@/tools/level-viewer/components/snapshot/LevelViewerImportDialog/LevelViewerImportRow";
 import { ILevelViewerSnapshotEntry } from "@/tools/level-viewer/lib/snapshot/level-viewer-snapshot";
 
-/** The parts of a snapshot that are not renderer settings, by their key, as the dialog heads them. */
+/**
+ * Titles of view parts whose key does not read well as words.
+ */
 const GROUP_LABELS: Readonly<Record<string, string>> = {
   camera: "Camera",
   look: "Post-processing",
@@ -18,8 +20,10 @@ const GROUP_LABELS: Readonly<Record<string, string>> = {
 };
 
 /**
- * @param group - A part of the view as entries name it: `camera`, `settings.ambientOcclusion`.
- * @returns Its heading: a fixed name, or a renderer group's key in words.
+ * Returns the title of a view part.
+ *
+ * @param group - Part key, such as `camera` or `settings.ambientOcclusion`.
+ * @returns The fixed title, or the key of a renderer group in words.
  */
 function toLevelViewerImportGroupLabel(group: string): string {
   const words: string = group
@@ -32,15 +36,15 @@ function toLevelViewerImportGroupLabel(group: string): string {
 
 export interface ILevelViewerImportGroupProps extends BaseComponentProps {
   group: string;
-  /** The part's entries that apply. */
+  /** Changed values of the part. */
   entries: ReadonlyArray<ILevelViewerSnapshotEntry>;
-  /** The keys chosen to apply, of every part. */
+  /** Keys chosen to apply, across all parts. */
   chosen: ReadonlySet<string>;
   onToggle: (keys: ReadonlyArray<string>, isChosen: boolean) => void;
 }
 
 /**
- * A part of the view an import changes: a heading choosing all of it, then each value it changes.
+ * Changed values of one view part, with a checkbox for all of them.
  */
 export function LevelViewerImportGroup({
   "data-testid": dataTestId = "level-viewer-import-group",

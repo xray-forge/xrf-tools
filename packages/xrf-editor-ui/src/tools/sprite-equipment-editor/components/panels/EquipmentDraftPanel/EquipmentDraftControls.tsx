@@ -17,7 +17,9 @@ import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
-/** The sheet the viewport shows. */
+/**
+ * Sheet shown in the viewport.
+ */
 enum EShownSheet {
   OPEN = "open",
   NEW = "new",
@@ -29,7 +31,7 @@ const SHOWN_SHEET_OPTIONS: ReadonlyArray<IChoiceFormRowOption<EShownSheet>> = [
 ];
 
 /**
- * How the next sheet is made and which of the two is on screen.
+ * Controls that make a new sheet and choose which of the two sheets is shown.
  */
 export function EquipmentDraftControls({
   "data-testid": dataTestId = "equipment-draft-controls",

@@ -15,7 +15,7 @@ import { useAssetUrl } from "@/core/assets/lib/use-asset-url";
 import { ArchivePreviewService } from "@/tools/archives-explorer/services/archive-preview";
 
 /**
- * Shows a picture the webview draws as it stands, which the engine does not load.
+ * Preview of a picture that the webview draws itself. The engine does not load these formats.
  */
 export function ArchiveImagePreview({
   "data-testid": dataTestId = "archive-image-preview",
@@ -25,7 +25,7 @@ export function ArchiveImagePreview({
   const previewService: ArchivePreviewService = useInjection(ArchivePreviewService);
   const content: AsyncState<Nullable<TArchiveContent>> = previewService.content;
 
-  // The previous picture stays on screen while the next one loads, the same courtesy the other previews extend.
+  // The previous picture stays on screen while the next one loads.
   const image: Nullable<TArchiveContent & { kind: "image" }> = useKeepPreviousValue(
     content.value?.kind === "image" ? content.value : null,
     content.isLoading
@@ -34,7 +34,7 @@ export function ArchiveImagePreview({
   const shape: Nullable<ImageShape> = image?.descriptor.shape ?? null;
   const bytes: Nullable<TArchiveBytes> = image?.bytes ?? null;
 
-  // The type comes from the backend rather than a table here, so one spelling decides how the bytes are handed over.
+  // The backend decides the media type.
   const url: Nullable<string> = useAssetUrl(`${__MODULE_NAME__}/archive-image`, bytes, image?.descriptor.mediaType);
 
   return (

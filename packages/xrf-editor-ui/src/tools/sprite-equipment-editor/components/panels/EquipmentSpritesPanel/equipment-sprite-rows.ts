@@ -3,19 +3,21 @@ import { Nullable } from "@xrf/types";
 
 import { IEquipmentLayout, TEquipmentCell } from "@/core/sprite-equipment/lib";
 
-/** One sprite as the list shows it, with the cell revealing it lands on. */
+/**
+ * Row of the sprite list.
+ */
 export interface IEquipmentSpriteRow {
   sprite: EquipmentSprite;
-  /** Top left cell of the rectangle, which is where revealing this row goes. */
+  /** Top left cell of the sprite, selected when the row is clicked. */
   cell: TEquipmentCell;
 }
 
 /**
- * Every sprite of a sheet, in declaration order, filtered by what someone typed.
+ * Lists the sprites of a sheet in declaration order.
  *
- * @param layout - The lattice and its sprites, or null while nothing is open.
- * @param filter - What to match, or empty for everything.
- * @returns The rows to list.
+ * @param layout - Lattice of the sheet and its sprites, or null while nothing is open.
+ * @param filter - Part of a section name or config path, in any case; empty matches every sprite.
+ * @returns The matching rows.
  */
 export function toEquipmentSpriteRows(layout: Nullable<IEquipmentLayout>, filter: string): Array<IEquipmentSpriteRow> {
   if (!layout) {

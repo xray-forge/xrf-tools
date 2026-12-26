@@ -5,7 +5,9 @@ import { FolderIcon } from "@xrf/ui/icons/folder";
 import { FolderOpenIcon } from "@xrf/ui/icons/folder-open";
 import { ITreeIconDecoration, ITreeNode, IVirtualizedTreeIcons } from "@xrf/ui/tree";
 
-/** Hoisted so the tree is handed the same icons every render rather than a fresh set. */
+/**
+ * Icons of the config tree, created once so every render passes the same ones.
+ */
 export const CONFIG_TREE_ICONS: IVirtualizedTreeIcons = {
   collapsed: <FolderIcon />,
   expanded: <FolderOpenIcon />,
@@ -28,14 +30,13 @@ const ATTACHMENT_DECORATION: ITreeIconDecoration = {
 };
 
 /**
- * How a row is tinted by what the config is to the project.
+ * Returns the icon tint of a tree row by its config's role in the project.
  *
- * @param item - Row the tree is about to draw.
- * @returns How to tint its icon, or null to leave it in the neutral colour.
+ * @param item - Row to draw.
+ * @returns Tint and title of the icon, or null for the neutral colour.
  */
 export function decorateConfigIcon(item: ITreeNode<LtxInventoryFile>): Nullable<ITreeIconDecoration> {
-  // Switched on the role's own discriminator rather than tested against it three times, so adding a role to the
-  // inventory is a compiler error here instead of a row that silently loses its mark.
+  // Switched on the role's kind, so a role added to the inventory fails to compile here.
   switch (item.payload?.role.kind) {
     case "entryPoint":
       return ENTRY_POINT_DECORATION;
@@ -49,7 +50,7 @@ export function decorateConfigIcon(item: ITreeNode<LtxInventoryFile>): Nullable<
     case "included":
       return null;
 
-    // A directory row, which stands for no config at all.
+    // A directory row has no config.
     case undefined:
       return null;
   }

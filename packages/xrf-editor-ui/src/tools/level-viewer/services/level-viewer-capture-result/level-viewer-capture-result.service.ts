@@ -29,42 +29,43 @@ import {
 } from "@/tools/level-viewer/lib/map/level-map-export";
 
 /**
- * What the level viewer's capture wrote, while its dialog shows it: the map, the annotations drawn over it and written
- * beside it, how it is exported and where it last was, and deleting, revealing and copying it.
+ * Service that holds the captured level map while its dialog shows it.
+ *
+ * It draws the map's annotations and writes them beside it, exports the map, and deletes, reveals and copies it.
  */
 @Injectable()
 export class LevelViewerCaptureResultService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** What was last captured, until it is deleted, left or the dialog closes. */
+  /** Last captured map, until it is deleted, left, or the dialog closes. */
   @RefObservable()
   public captured: Nullable<ILevelCapture> = null;
 
-  /** What of a map's annotations is drawn over it, and the SVG drawn of them, as an object URL, until it changes. */
+  /** Annotations drawn over the map, and the SVG drawn from them as an object URL until they change. */
   @RefObservable()
   public mapAnnotations: ILevelMapAnnotations = DEFAULT_LEVEL_MAP_ANNOTATIONS;
 
   @RefObservable()
   public annotationsUrl: Nullable<string> = null;
 
-  /** How the map's next export is written. */
+  /** Settings of the map's next export. */
   @RefObservable()
   public mapExport: ILevelMapExportSettings = DEFAULT_LEVEL_MAP_EXPORT;
 
-  /** The capture's export: where the last was written, until another capture is shown. */
+  /** Export of the map with the path of the last written file, cleared when another map is shown. */
   public readonly exported: CommandOperation<string> = new CommandOperation(this.log);
 
-  /** Reports what else is done with the capture: its annotations drawn, deleting, showing and copying it. */
+  /** Reports the other actions on the map: drawing its annotations, deleting, revealing and copying it. */
   private readonly reporter: CommandReporter = new CommandReporter(this.log);
 
-  /** Deletes, shows and copies what was captured. */
+  /** Delete, reveal and copy actions on the captured map. */
   private readonly capturedFile: WrittenFileActions<ILevelCapture> = new WrittenFileActions(this.reporter, {
     nouns: { name: "capture" },
     current: () => this.captured,
     toPath: ({ image }) => image.path,
   });
 
-  /** Shows the last export. */
+  /** Reveal action on the last export. */
   private readonly exportedFile: WrittenFileActions<string> = new WrittenFileActions(this.reporter, {
     nouns: { name: "export" },
     current: () => this.exported.value,
@@ -72,8 +73,9 @@ export class LevelViewerCaptureResultService {
   });
 
   /**
-   * The last of the annotations' writes beside the map, each sent once the one before it ended, so the file on disk is
-   * the last drawn, which an export reads.
+   * Last write of the annotations beside the map.
+   *
+   * Each write starts after the one before it, so the file on disk is the last one drawn, which an export reads.
    */
   private annotationsWritten: Promise<unknown> = Promise.resolve();
 
@@ -87,23 +89,28 @@ export class LevelViewerCaptureResultService {
     this.show(null);
   }
 
-  /** The backend's opening of the level, which its annotations are drawn from, or null for none. */
+  /**
+   * Session of the open level, which the annotations are drawn from, or null without one.
+   */
   @Computed()
   public get sessionId(): Nullable<string> {
     return this.loadService.level.value?.selected.sessionId ?? null;
   }
 
-  /** Whether the capture is being exported, during which it is neither deleted nor left. */
+  /**
+   * Whether the map is being exported, which prevents deleting or leaving it.
+   */
   @Computed()
   public get isExporting(): boolean {
     return this.exported.isLoading;
   }
 
   /**
-   * Shows `captured`, or nothing, letting what it replaces go with the export written of it: an export still running
-   * lands on no other capture.
+   * Shows a captured map in place of the current one.
    *
-   * @param captured - What was captured, or null for nothing.
+   * It drops the current map's annotations and export, and cancels an export that is still running.
+   *
+   * @param captured - Captured map, or null for none.
    */
   @BoundAction()
   public show(captured: Nullable<ILevelCapture>): void {
@@ -118,8 +125,9 @@ export class LevelViewerCaptureResultService {
   }
 
   /**
-   * Shows nothing and puts every export setting back, for a dialog opened afresh, its annotations on the view's helper
-   * choices: the dialog overrides them for its own maps and changes nothing of the view's.
+   * Clears the map and resets the export settings when the dialog opens.
+   *
+   * The annotations start from the view's helpers. The dialog changes them for its own maps and never changes the view.
    */
   @BoundAction()
   public reset(): void {
@@ -128,7 +136,9 @@ export class LevelViewerCaptureResultService {
     this.mapAnnotations = toLevelMapAnnotationsOf(this.viewService.helpers);
   }
 
-  /** Goes back to the parameters from what was captured, which stays in its directory; nothing while it is exported. */
+  /**
+   * Returns from the map to the parameters and keeps its file. It does nothing during an export.
+   */
   @BoundAction()
   public back(): void {
     if (!this.isExporting) {
@@ -137,7 +147,7 @@ export class LevelViewerCaptureResultService {
   }
 
   /**
-   * @param annotations - What of a map's annotations is drawn from now on, which draws them again.
+   * Changes the map's annotations and draws them again.
    */
   @BoundAction()
   public setMapAnnotations(annotations: ILevelMapAnnotations): void {
@@ -145,7 +155,9 @@ export class LevelViewerCaptureResultService {
     void this.drawAnnotations();
   }
 
-  /** Draws the annotations asked for over the map shown and writes them beside it, then shows them while it is. */
+  /**
+   * Draws the current map's annotations and writes them beside it, then shows them if the map is still open.
+   */
   @LatestFlow()
   public *drawAnnotations(): TFlow {
     const captured: Nullable<ILevelCapture> = this.captured;
@@ -175,14 +187,18 @@ export class LevelViewerCaptureResultService {
   }
 
   /**
-   * @param patch - What of the map's export changes, kept to an export the backend writes.
+   * Changes the export settings, limited to an export that the backend can write.
+   *
+   * @param patch - Settings to change.
    */
   @BoundAction()
   public setMapExport(patch: Partial<ILevelMapExportSettings>): void {
     this.mapExport = toLevelMapExportSettings(this.mapExport, patch);
   }
 
-  /** Writes the map again as its export settings ask, to the file a save dialog answers. */
+  /**
+   * Exports the map with the current settings to a file chosen in a save dialog.
+   */
   @LeadingFlow()
   public *exportAs(): TFlow {
     const captured: Nullable<ILevelCapture> = this.captured;
@@ -210,7 +226,9 @@ export class LevelViewerCaptureResultService {
     });
   }
 
-  /** Deletes what was captured for good, with its annotations once they are written; nothing while it is exported. */
+  /**
+   * Deletes the map permanently, with its annotations once they are written. It does nothing during an export.
+   */
   @LeadingFlow()
   public *remove(): TFlow {
     if (this.isExporting) {
@@ -222,55 +240,67 @@ export class LevelViewerCaptureResultService {
     }
   }
 
-  /** Shows what was captured selected in its directory. */
+  /**
+   * Shows the map's file selected in its directory.
+   */
   @LeadingFlow()
   public *reveal(): TFlow {
     yield* this.capturedFile.reveal();
   }
 
-  /** Shows the last export selected in its directory. */
+  /**
+   * Shows the last export selected in its directory.
+   */
   @LeadingFlow()
   public *revealExport(): TFlow {
     yield* this.exportedFile.reveal();
   }
 
-  /** Puts the capture's path on the clipboard. */
+  /**
+   * Copies the map's path to the clipboard.
+   */
   @LeadingFlow()
   public *copyPath(): TFlow {
     yield* this.capturedFile.copyPath();
   }
 
-  /** Puts the capture's image on the clipboard. */
+  /**
+   * Copies the map's image to the clipboard.
+   */
   @LeadingFlow()
   public *copyImage(): TFlow {
     yield* this.capturedFile.copyImage(({ image }) => image);
   }
 
   /**
-   * Writes a captured map again as its export settings ask.
+   * Writes a captured map with the current export settings.
    *
-   * @param captured - The map captured.
-   * @param captured.image - Its picture, as the dialog shows it.
-   * @param target - The file the save dialog answered.
-   * @returns The file it was written to.
+   * @param captured - Captured map.
+   * @param captured.image - Image of the map.
+   * @param target - Path from the save dialog.
+   * @returns Path of the written file.
    */
   private async writeExport({ image }: ILevelCapture, target: string): Promise<string> {
     const request = toMapExportRequest(this.mapExport, image.path, target, Math.max(image.width, image.height));
 
-    // The annotations drawn last are on disk before the export reads them.
+    // The export reads the annotations from disk, so the last write must finish first.
     await this.annotationsWritten;
     await levelsCommands.exportMap(request);
 
     return target;
   }
 
-  /** Deletes `captured` once the annotations drawn over it are written. */
+  /**
+   * Deletes a captured map once its annotations are written.
+   */
   private async delete({ image }: ILevelCapture): Promise<void> {
     await this.annotationsWritten;
     await levelsCommands.deleteScreenshot(image.path);
   }
 
-  /** Shows the annotations drawn at `url`, or none, letting the ones they replace go. */
+  /**
+   * Replaces the shown annotations and revokes the previous object URL.
+   */
   @BoundAction()
   private showAnnotations(url: Nullable<string>): void {
     if (this.annotationsUrl) {

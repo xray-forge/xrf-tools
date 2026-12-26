@@ -10,8 +10,9 @@ import { LevelEditorOpenForm } from "./components/LevelEditorOpenForm";
 import { LevelEditorWorkspace } from "./components/LevelEditorWorkspace";
 
 /**
- * Opens a Level Editor scene to inspect, read-only. A failed open shows why in the viewport, with a retry, and the open
- * form one step back.
+ * Level editor tool: opens a Level Editor scene for read-only inspection.
+ *
+ * A failed open shows its error in the viewport with a retry; going back leads to the open form.
  */
 export function LevelEditorTool({
   "data-testid": dataTestId = "level-editor-tool",

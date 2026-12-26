@@ -27,11 +27,6 @@ const CURRENT: ILevelViewerSnapshot = {
   weather: { time: 3600 },
 };
 
-/**
- * @param file - What the file holds besides its format.
- * @param level - The level open.
- * @returns Each value of the file by its key, compared.
- */
 function compare(
   file: Omit<ILevelViewerSnapshot, "format">,
   level: string = "levels/zaton"

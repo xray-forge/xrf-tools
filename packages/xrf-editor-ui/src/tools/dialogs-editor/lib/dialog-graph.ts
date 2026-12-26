@@ -2,24 +2,29 @@ import { DialogDescriptor, DialogElementDescriptor, DialogPhraseDescriptor } fro
 import { Nullable } from "@xrf/types";
 import { layoutGraphNodes, TGraphEdge, TGraphNode } from "@xrf/ui/graph";
 
-/** Node kinds the dialog canvas draws. */
+/**
+ * Node kinds of the dialog canvas.
+ */
 export enum EDialogGraphNodeType {
   DIALOG = "dialog",
   PHRASE = "phrase",
 }
 
-/** The id of the single dialog node, which no phrase can collide with: phrase ids never contain `:`. */
+/**
+ * Id of the dialog's own node. Phrase ids never contain `:`, so none equals it.
+ */
 export const DIALOG_NODE_ID: string = "dialog:root";
 
-/** The phrase the engine starts a conversation at. */
+/**
+ * Phrase the engine starts every conversation at.
+ */
 const ENTRY_PHRASE_ID: string = "0";
 
 /**
- * Element kinds worth a badge on a node.
+ * Element kinds shown as badges on a node.
  *
- * Behaviour, not content. `text` and `next` are already the node's line and its edges, so badging them
- * would repeat what the graph draws; `container` is structure the reader classified, not something the
- * file says about the phrase.
+ * `text` and `next` are left out because the node shows them as its label and edges, and `container` because it is only
+ * structure.
  */
 const BADGE_KINDS: ReadonlySet<DialogElementDescriptor["kind"]> = new Set<DialogElementDescriptor["kind"]>([
   "action",
@@ -34,29 +39,25 @@ const BADGE_KINDS: ReadonlySet<DialogElementDescriptor["kind"]> = new Set<Dialog
 ]);
 
 export interface IDialogGraphNodeData extends Record<string, unknown> {
-  /** The line to read: resolved text where there is any, the key where there is not. */
+  /** Resolved text, or the text key when nothing resolved it. */
   label: string;
-  /** Whether `label` is the key standing in for a line nothing resolved. */
+  /** Whether `label` is not resolved text. */
   isUnresolved: boolean;
-  /** Phrase id, or the dialog id on the root node. */
+  /** Phrase id, or the dialog id on the dialog's node. */
   name: string;
-  /** Element names the node carries, in document order and repeated as the file repeats them. */
+  /** Names of the badged elements, in document order, repeats included. */
   badges: Array<string>;
-  /** Whether selecting this phrase ends the conversation, because it says `is_final`. */
+  /** Whether the phrase says `is_final`. */
   isFinal: boolean;
   /**
-   * Whether the conversation can end here.
+   * Whether the conversation can end here: the phrase says `is_final` or leads nowhere, and the engine closes the
+   * dialog either way.
    *
-   * True for a phrase that says `is_final` and for one that simply offers nothing: the engine closes
-   * the dialog either way, so both are exits. **Not a defect** — measured across the reference trees,
-   * 36–40% of every phrase has no `next`, and that is simply how a branch ends. `is_final` is the rare
-   * spelling at 1–2%, and the two never co-occur.
-   *
-   * One state rather than two, because the graph question is "where can this end?" and both answer it.
-   * The explicit spelling stays visible through [`isFinal`], where it is rare enough to be worth saying.
+   * Leading nowhere is not a defect: 36–40% of the phrases in the reference trees end that way, and only 1–2% say
+   * `is_final`.
    */
   isTerminal: boolean;
-  /** Whether anything leads here. False for the entry phrase and for a phrase nothing references. */
+  /** Whether any phrase leads here; the dialog's edge to the entry phrase does not count. */
   hasIncoming: boolean;
 }
 
@@ -65,7 +66,9 @@ export interface IDialogGraph {
   edges: Array<TGraphEdge>;
 }
 
-/** Element names a node badges, in document order, repeats included. */
+/**
+ * Lists the names of the elements shown as badges, in document order, repeats included.
+ */
 function toBadges(elements: ReadonlyArray<DialogElementDescriptor>): Array<string> {
   return elements
     .filter((element: DialogElementDescriptor) => BADGE_KINDS.has(element.kind))
@@ -73,11 +76,7 @@ function toBadges(elements: ReadonlyArray<DialogElementDescriptor>): Array<strin
 }
 
 /**
- * What a phrase node reads as.
- *
- * The resolved line where the text tree had one, the key where it did not, and a stated absence where
- * there is no key at all. Never empty: a node with no label is a box a reader cannot identify, and the
- * three cases are exactly what a writer needs to tell apart.
+ * Returns the label of a phrase: its resolved text, else its text key, else a note that script builds it.
  */
 function toLabel(phrase: DialogPhraseDescriptor): { label: string; isUnresolved: boolean } {
   if (phrase.text) {
@@ -92,17 +91,12 @@ function toLabel(phrase: DialogPhraseDescriptor): { label: string; isUnresolved:
 }
 
 /**
- * Turn one dialog into the graph its canvas draws.
+ * Builds the graph of a dialog, laid out for its canvas.
  *
- * Pure, and separate from the canvas, because this is where every decision worth testing lives: which
- * edges exist, what a node says, and what order things are laid out in.
+ * A phrase nothing leads to gets no edge, so it is laid out apart and does not look reachable.
  *
- * **No edge is invented.** A phrase nothing references stays unreferenced and dagre parks it in its own
- * component; drawing it from the dialog root instead would make an unreachable phrase look reachable,
- * which is the one thing validation later has to be able to say about it.
- *
- * @param dialog - The dialog to draw, as `get_dialog` described it.
- * @returns Nodes carrying computed positions, and the edges that ranked them.
+ * @param dialog - Dialog to draw, or null for an empty graph.
+ * @returns Nodes with computed positions, and their edges.
  */
 export function buildDialogGraph(dialog: Nullable<DialogDescriptor>): IDialogGraph {
   if (!dialog) {
@@ -118,15 +112,14 @@ export function buildDialogGraph(dialog: Nullable<DialogDescriptor>): IDialogGra
     phrase.next.forEach((target: string, index: number) => {
       referenced.add(target);
 
-      // An edge to a phrase the dialog does not declare is a broken link. It is dropped rather than
-      // drawn, because the canvas cannot place an endpoint that does not exist — validation reports it.
+      // The canvas cannot draw an edge to a phrase the dialog does not declare; gamedata verification reports it.
       if (!declared.has(target)) {
         return;
       }
 
       edges.push({
         id: `${phrase.id}->${target}#${index}`,
-        // Only where there is a choice to order. One option has no sequence worth reading.
+        // A single option needs no number.
         label: phrase.next.length > 1 ? String(index + 1) : undefined,
         source: phrase.id,
         target,
@@ -134,7 +127,7 @@ export function buildDialogGraph(dialog: Nullable<DialogDescriptor>): IDialogGra
     });
   }
 
-  // The dialog itself, holding the conditions that gate the whole conversation.
+  // The dialog's node carries the conditions of the whole conversation.
   const nodes: Array<TGraphNode<IDialogGraphNodeData>> = [
     {
       data: {
@@ -150,7 +143,7 @@ export function buildDialogGraph(dialog: Nullable<DialogDescriptor>): IDialogGra
       position: { x: 0, y: 0 },
       type: EDialogGraphNodeType.DIALOG,
     },
-    // Document order, which is what makes the layout of a disconnected phrase stable across runs.
+    // Document order keeps the layout of unconnected phrases stable.
     ...phrases.map((phrase: DialogPhraseDescriptor) => ({
       data: {
         badges: toBadges(phrase.elements),
@@ -166,9 +159,7 @@ export function buildDialogGraph(dialog: Nullable<DialogDescriptor>): IDialogGra
     })),
   ];
 
-  // The conversation starts at the entry phrase, which the engine fixes as `0`. Attached only when the
-  // dialog declares one, so a dialog building its phrases from script draws a lone root rather than an
-  // edge to nothing.
+  // A dialog that builds its phrases from script declares no entry phrase, so its node stays alone.
   if (declared.has(ENTRY_PHRASE_ID)) {
     edges.unshift({ id: `${DIALOG_NODE_ID}->${ENTRY_PHRASE_ID}`, source: DIALOG_NODE_ID, target: ENTRY_PHRASE_ID });
   }

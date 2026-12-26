@@ -7,7 +7,9 @@ import { SpawnEditorService } from "@/tools/spawn-editor/services/spawn-editor.s
 import { SpawnEditorOpenForm } from "./components/SpawnEditorOpenForm";
 import { SpawnEditorWorkspace } from "./components/SpawnEditorWorkspace";
 
-/** Picker until a spawn file is open, editor once it is. */
+/**
+ * Spawn editor, or its open form while no file is open.
+ */
 export function SpawnEditorTool(): ReactElement {
   const spawnEditorService: SpawnEditorService = useInjection(SpawnEditorService);
 

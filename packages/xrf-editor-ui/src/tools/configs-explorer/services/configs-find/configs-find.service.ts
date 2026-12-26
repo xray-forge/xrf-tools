@@ -12,7 +12,9 @@ import { Nullable } from "@xrf/types";
 
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 
-/** What a reader asks the project for, as typed: an empty field asks nothing of that kind. */
+/**
+ * Search query as typed; an empty field is not searched for.
+ */
 export interface IConfigsFindQuery {
   /** Section name without brackets or operation prefix. */
   section: string;
@@ -23,23 +25,23 @@ export interface IConfigsFindQuery {
 }
 
 /**
- * Where the open project writes a section, a field or a value.
+ * Service that finds the statements writing a section, a field or a value in the open project.
  *
- * Finds authored statements, declarations and patches alike, not what survives resolution. Kept while the panel is
- * closed, so a reopened search shows its last answer.
+ * It searches declarations and patches as written, not the resolved result. The last answer stays while the panel is
+ * closed.
  */
 @Injectable()
 export class ConfigsFindService {
-  /** The query nothing has been typed into. */
+  /** Query with every field empty. */
   private static readonly EMPTY_QUERY: IConfigsFindQuery = { field: "", section: "", value: "" };
 
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The query as the panel shows it, searched or not. */
+  /** Query shown in the panel, searched or not. */
   @Observable()
   public query: IConfigsFindQuery = ConfigsFindService.EMPTY_QUERY;
 
-  /** What the last search found. */
+  /** Result of the last search. */
   @Observable()
   public results: AsyncState<ConfigsDeclarationSearch> = AsyncState.idle();
 
@@ -50,7 +52,7 @@ export class ConfigsFindService {
   @OnProvision()
   public onProvision(): void {
     this.stopFollowing?.();
-    // Rows point into one session of the project; in another session their lines and files may have moved.
+    // Rows point to files and lines of one session, which may have moved in another.
     this.stopFollowing = reaction(
       () => this.projectService.project.sessionId,
       () => this.clear()
@@ -64,9 +66,9 @@ export class ConfigsFindService {
   }
 
   /**
-   * Change part of the query without searching.
+   * Changes fields of the query without searching.
    *
-   * @param query - The fields to replace.
+   * @param query - Fields to replace.
    */
   @BoundAction()
   public setQuery(query: Partial<IConfigsFindQuery>): void {
@@ -74,7 +76,7 @@ export class ConfigsFindService {
   }
 
   /**
-   * Search the open project for the current query.
+   * Searches the open project for the current query; an empty query clears the result.
    */
   @LatestFlow("results")
   public *find(): TFlow {
@@ -89,7 +91,7 @@ export class ConfigsFindService {
       return;
     }
 
-    // Nothing asked is not a search that found nothing, and the backend refuses it.
+    // The backend refuses an empty query.
     if (section === null && field === null && value === null) {
       this.results = this.results.asIdle(null);
 
@@ -116,7 +118,7 @@ export class ConfigsFindService {
   }
 
   /**
-   * Search for every header of one section, replacing whatever was asked before.
+   * Searches for every header of one section, replacing the current query.
    *
    * @param section - Section name, as the document names it.
    */
@@ -127,7 +129,7 @@ export class ConfigsFindService {
   }
 
   /**
-   * Cancel the pending search and forget the query and its answer.
+   * Cancels the search and clears the query and its result.
    */
   @BoundAction()
   public clear(): void {
@@ -138,12 +140,12 @@ export class ConfigsFindService {
   }
 
   /**
-   * One field of the query as the backend takes it: as typed, or null when empty.
+   * Converts a query field to the backend's form.
    *
-   * Not trimmed: `[ wpn_base ]` is a section of its own, and the panel answers exactly what `ltx find` would.
+   * Text is not trimmed: `[ wpn_base ]` is a section of its own, and `ltx find` treats it the same way.
    *
-   * @param typed - The field's text.
-   * @returns The text to ask for, or null for nothing of that kind.
+   * @param typed - Text of the field.
+   * @returns The text as typed, or null when it is empty.
    */
   private static toAsked(typed: string): Nullable<string> {
     return typed === "" ? null : typed;

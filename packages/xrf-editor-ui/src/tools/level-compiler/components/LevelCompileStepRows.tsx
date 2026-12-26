@@ -8,18 +8,22 @@ import { COMPILE_STEPS, toggleCompileStep } from "@/tools/level-compiler/lib/com
 
 interface ILevelCompileStepRowsProps {
   steps: ReadonlySet<LevelCompileStep>;
-  /** Whether the scene holds details; null while unknown, which offers the step. */
+  /** Whether the scene holds details, or null while unknown, which offers the step. */
   hasDetails: Nullable<boolean>;
   isDisabled: boolean;
   onChange: (steps: ReadonlySet<LevelCompileStep>) => void;
 }
 
-/** Why the details box is disabled for a scene without details. */
+/**
+ * Description of the disabled details step for a scene without details.
+ */
 const NO_DETAILS_DESCRIPTION: string = "The scene holds no details, so its build writes no build.details to light";
 
 /**
- * One box per compile step, in run order. The light box is disabled without the geometry it is baked with, and ticking
- * either changes both as {@link toggleCompileStep} decides; the details box is disabled for a scene without details.
+ * Checkboxes of the compile steps, in run order.
+ *
+ * The light step is disabled without the geometry it is baked with, and {@link toggleCompileStep} changes both
+ * together. The details step is disabled for a scene without details.
  */
 export function LevelCompileStepRows({
   steps,

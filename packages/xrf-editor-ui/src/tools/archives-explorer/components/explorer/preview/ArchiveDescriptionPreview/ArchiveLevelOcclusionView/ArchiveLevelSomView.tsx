@@ -13,7 +13,7 @@ interface IArchiveLevelSomViewProps extends BaseComponentProps {
 }
 
 /**
- * A level's sound occlusion mesh: the geometry that muffles what is heard through it.
+ * Description of a level's sound occlusion mesh, which muffles the sound that passes through it.
  */
 export function ArchiveLevelSomView({
   "data-testid": dataTestId = "archive-level-som-view",

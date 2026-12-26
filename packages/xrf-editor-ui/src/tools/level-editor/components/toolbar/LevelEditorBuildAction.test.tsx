@@ -21,16 +21,12 @@ import { LevelEditorSceneService } from "@/tools/level-editor/services/level-edi
 
 import { LevelEditorBuildAction } from "./LevelEditorBuildAction";
 
-/** The game root the scene was opened over besides the gamedata beside its rawdata. */
 const GAME_ROOT: string = "C:\\Games\\CoP";
 
 function handed(field: ELevelCompilerField): unknown {
   return getLocalStorageValue(getFieldValueStorageKey(EToolId.LEVEL_COMPILER, field));
 }
 
-/**
- * Opens the scene over {@link GAME_ROOT}, its probe answering `kind` or failing where null, and builds it.
- */
 async function build(kind: XrayRootKind | null): Promise<void> {
   mockIpcCommands({
     [ELevelsCommand.OPEN_SCENE]: mockSessionResponse(

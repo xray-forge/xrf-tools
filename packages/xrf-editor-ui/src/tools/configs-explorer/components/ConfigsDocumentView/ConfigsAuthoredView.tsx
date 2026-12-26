@@ -20,7 +20,7 @@ interface IConfigsAuthoredViewProps extends BaseComponentProps {
 }
 
 /**
- * The open config as written, coloured by what it says and by what resolving it found.
+ * Open config as written, coloured by its syntax, its resolved parents and includes, and its findings.
  */
 export function ConfigsAuthoredView({
   "data-testid": dataTestId = "configs-authored-view",
@@ -31,27 +31,23 @@ export function ConfigsAuthoredView({
 
   const revealed: Nullable<TConfigsReveal> = useRevealed();
 
-  // The root's findings, which arrive when the Problems panel asks for them - usually after this config was opened.
-  // Depended on by value rather than through the service, or the gutter of the file on screen would keep the marks it
-  // had at open.
+  // Read as a value, because the root's findings usually arrive after the config opens and must redraw its gutter.
   const found: Nullable<Array<LtxAnchoredFinding>> = findingsService.findings.value;
 
-  // The file's own findings and the root's, drawn from one list: a gutter with two sources has two answers about the
-  // same line. `toFindingMarks` keeps only what belongs to this config.
+  // Both sources go through one list, so a line has one mark. `toFindingMarks` keeps only this config's findings.
   const marks: ReadonlyMap<number, ECodeLineMark> = useMemo(
     () => toFindingMarks([...document.findings, ...(found ?? [])], document.text.path),
     [document, found]
   );
 
-  // Built a line at a time, so the largest config in a tree opens at the cost of the screenful on show. Marks
-  // arriving make a new source over the same text, which the listing reads as the same document and does not
-  // scroll back to the top of.
+  // Lines are built as they are shown, so the largest config opens fast. New marks make a new source over the same
+  // text, which keeps the scroll position.
   const source: ICodeLineSource = useMemo(
     () => toDocumentLineSource(document.text.lines, document.structure, marks),
     [document, marks]
   );
 
-  // Sections carry their own line here, because this view shows the file rather than a resolution of it.
+  // This view shows the file, so a section is at the line that declares it.
   const revealedLine: Nullable<number> = useMemo(() => {
     if (!revealed) {
       return null;
@@ -62,8 +58,8 @@ export function ConfigsAuthoredView({
       : (document.structure.sections.find((section) => section.name === revealed.section)?.line ?? null);
   }, [document, revealed]);
 
-  // The section a click landed in: the last header at or above it, which is what the engine would call that line's
-  // section too. A click above the first header is in none.
+  // Selects the last header at or above the click, which is the line's section for the engine too. Above the first
+  // header there is none.
   const onSelectLine = useCallback(
     (line: ICodeLine) => {
       const holding: Nullable<LtxStructureSection> = document.structure.sections.reduce<Nullable<LtxStructureSection>>(

@@ -13,7 +13,7 @@ import { TextureSelectionService } from "@/core/textures/services/texture-select
 import { IPathField, PathFormRow, usePathField } from "@/core/ui/form";
 
 /**
- * The way into the editor: one texture.
+ * Form that opens a texture to edit.
  */
 export function TexturesEditorOpenForm({
   "data-testid": dataTestId = "textures-editor-open-form",

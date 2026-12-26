@@ -23,12 +23,12 @@ import { ArchiveUnreachableSection } from "./ArchiveUnreachableSection";
 export interface IArchiveOverridesDialogProps extends BaseComponentProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Opens the file a row names, which is what closes this dialog. */
+  /** Opens the file a row names; the dialog then closes. */
   onOpenFile: (name: string) => void;
 }
 
 /**
- * Which engine paths this subject holds more than once, and what each contest buries.
+ * Dialog with the engine paths the open subject holds more than once, and the copies each one hides.
  */
 export function ArchiveOverridesDialog({
   "data-testid": dataTestId = "archive-overrides-dialog",
@@ -87,7 +87,7 @@ export function ArchiveOverridesDialog({
 
   const onFilterChange = useCallback((event: ChangeEvent<HTMLInputElement>) => setFilter(event.target.value), []);
 
-  // The aggregate is the backend's, so the two halves of this dialog cannot disagree about what a source hides.
+  // The table by source shows the statistics' own totals of what each source hides.
   useEffect(() => {
     if (isOpen) {
       void archivesService.loadStatistics();

@@ -13,7 +13,9 @@ import { pathColumn } from "@xrf/ui/table";
 import { Typography } from "@xrf/ui/typography";
 import { ReactElement, useEffect, useEffectEvent, useMemo, useState } from "react";
 
-/** One id, as the pair of languages currently in view sees it. */
+/**
+ * Table row of one entry, with its texts in the reference and target languages.
+ */
 export interface ITranslationRow {
   id: string;
   reference: Nullable<string>;
@@ -27,7 +29,7 @@ const EDITED_ROW_CLASS: string = "xrf-translation-row-edited";
 const PAGE_SIZES: Array<number> = [100, 250, 500];
 
 function renderValue(value: Nullable<string>): ReactElement {
-  // Absent is not empty: the engine falls back to the id, so the gap is a real state worth seeing.
+  // Null is not an empty text: the engine shows the id instead, so the gap is marked.
   if (value === null) {
     return (
       <Typography className={"text-text-disabled italic"} variant={"body2"}>
@@ -50,7 +52,7 @@ export interface ITranslationsTableProps {
   onCommit: (id: string, value: string) => void;
   onSelect: (id: string) => void;
   selectedId: Nullable<string>;
-  /** Changes each time a step shows the selected entry, which is then brought into view again. */
+  /** Counter that changes when an undo or a redo shows the selected entry, which scrolls it into view again. */
   revealed: number;
 }
 
@@ -116,7 +118,7 @@ export function TranslationsTable({
     [isDisabled, targetLanguage]
   );
 
-  // Brings a row selected into view: one an undo shows may lie on another page, or behind the filter, which lets it go.
+  // Scrolls to a selected row, which can be on another page or hidden by the filter; a filter hiding it is cleared.
   const onSelected = useEffectEvent((id: string) => {
     if (!filtered.some((row: ITranslationRow) => row.id === id)) {
       if (!rows.some((row: ITranslationRow) => row.id === id)) {
@@ -126,7 +128,7 @@ export function TranslationsTable({
       setSearch("");
     }
 
-    // Once the grid holds the row: its place in the grid's own order, sorted as the user sorted it, names the page.
+    // Waits until the grid has the row, whose place in the grid's sorted order gives the page.
     requestAnimationFrame(() => {
       const index: number = apiRef.current?.getSortedRowIds().indexOf(id) ?? -1;
 
@@ -135,12 +137,12 @@ export function TranslationsTable({
       }
 
       setPagination((current: GridPaginationModel) => ({ ...current, page: Math.floor(index / current.pageSize) }));
-      // Once the page holding it is drawn.
+      // Waits until that page is drawn.
       requestAnimationFrame(() => apiRef.current?.scrollToIndexes({ rowIndex: index % pagination.pageSize }));
     });
   });
 
-  // Keyed on the selection and each reveal alone, so paging or filtering by hand afterwards stays where it is put.
+  // Runs only for a new selection or reveal, so later paging and filtering by hand stay.
   useEffect(() => {
     if (selectedId) {
       onSelected(selectedId);

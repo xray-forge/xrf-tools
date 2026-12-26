@@ -31,14 +31,12 @@ import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/se
 
 import { EquipmentIconPanel } from "./EquipmentIconPanel";
 
-/** The instances the container built for the current render, so a test can show a sheet and pick an item on it. */
 let rendered: Nullable<{ editor: SpriteEquipmentEditorService; grid: EquipmentGridService }> = null;
 
 function captureRendered(editor: SpriteEquipmentEditorService, grid: EquipmentGridService): void {
   rendered = { editor, grid };
 }
 
-/** A service that restores no sheet, which each case shows itself. */
 @Injectable()
 class TestSpriteEquipmentEditorService extends SpriteEquipmentEditorService {
   public override async onProvision(): Promise<void> {}
@@ -78,7 +76,6 @@ function renderPanel(sheet: EquipmentSpriteMetadata): ReturnType<typeof renderWi
 
 const BREAD: EquipmentSprite = mockEquipmentSprite("bread");
 
-/** Answers reading a bread that keeps its own picture, and drawing it. */
 function mockAnswers(): void {
   mockIpcCommands({
     [ESpriteEquipmentCommand.READ_ITEMS]: () => ({
@@ -134,7 +131,7 @@ describe("EquipmentIconPanel", () => {
 
     act(() => rendered?.grid.revealSprite(OLD_BREAD));
 
-    // Which item a shared slot shows is picked once there is a new sheet to show it.
+    // The choice of the shown item needs a new sheet.
     expect(queryByText("Shown")).toBeNull();
 
     await userEvent.click(getByRole("button", { name: "Give its own slot" }));

@@ -6,12 +6,12 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when a translations formatting run ends.
+ * Describes a finished translations formatting run for the notification centre.
  *
- * @param directory - Translations directory the run was pointed at.
- * @param isCheck - Whether the run reported the formatting rather than repairing it.
- * @param outcome - How the run ended.
- * @returns What to record about it.
+ * @param directory - Translations directory of the run.
+ * @param isCheck - Whether the run only reported the formatting.
+ * @param outcome - Outcome of the run.
+ * @returns Notice of the outcome.
  */
 export function describeFormatOutcome(
   directory: string,

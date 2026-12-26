@@ -59,7 +59,7 @@ describe("LevelSoundMusicSection", () => {
     expect(onCommand).toHaveBeenLastCalledWith({ kind: "seek", position: 66_000 });
   });
 
-  // A report asked before the seek can arrive after it, still at the old position.
+  // A report requested before the seek can arrive after it with the old position.
   it("holds the point let go of until a report made after the seek comes", async () => {
     const onCommand = jest.fn(answer);
     const { getByRole, getByText, rerender } = renderWithProviders(

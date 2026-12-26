@@ -13,7 +13,9 @@ import { EToolId } from "@/core/routing/tool";
 import { describePackOutcome } from "@/tools/archives-packer/lib/describe-pack-outcome";
 import { FALLBACK_PACK_CONFIG } from "@/tools/archives-packer/lib/pack-config";
 
-/** Sections of the packing configuration, in the order they are edited. */
+/**
+ * Sections of the packing configuration, in editing order.
+ */
 export enum EPackerSection {
   OUTPUT = "output",
   SELECTION = "selection",
@@ -22,11 +24,7 @@ export enum EPackerSection {
 }
 
 /**
- * The packing configuration being edited, and what was done with it.
- *
- * A service rather than editor state because the shell draws the section navigation outside this
- * tool's tree, and because import, export and what counts as unsaved are worth testing without a
- * rendered editor around them.
+ * Open packing configuration of the archives packer, and its runs.
  */
 @Injectable()
 export class ArchivesPackerService extends ArchiveConfigEditorService<
@@ -44,7 +42,7 @@ export class ArchivesPackerService extends ArchiveConfigEditorService<
   }
 
   /**
-   * Opens the editor on the packer's own defaults.
+   * Opens the packer's own defaults.
    */
   @OnProvision()
   public async onProvision(): Promise<void> {
@@ -52,9 +50,9 @@ export class ArchivesPackerService extends ArchiveConfigEditorService<
   }
 
   /**
-   * Reads the packing defaults the backend reports.
+   * Opens the backend's packing defaults, or {@link FALLBACK_PACK_CONFIG} when they cannot be read.
    *
-   * Defaults, configuration I/O and packing share a leading lane so they cannot overwrite each other's state.
+   * It shares a leading lane with configuration files and packing, so none of them overwrites the state of another.
    */
   @LeadingFlow("isBusy")
   private *restore(): TFlow {
@@ -68,13 +66,10 @@ export class ArchivesPackerService extends ArchiveConfigEditorService<
   }
 
   /**
-   * Packs a resolved configuration.
+   * Packs a configuration.
    *
-   * Takes the configuration to pack rather than reading its own, because the paths come from the
-   * editor's pickers and never belong to the configuration itself.
-   *
-   * @param config - Configuration with the source and destination filled in.
-   * @param isForced - Whether the user agreed to replace volumes the destination already holds.
+   * @param config - Configuration with the source and output paths filled in, which the open one does not hold.
+   * @param isForced - Whether volumes already in the output are replaced.
    */
   @LeadingFlow("isBusy")
   public *pack(config: ArchivePackConfig, isForced: boolean): TFlow {
@@ -90,7 +85,7 @@ export class ArchivesPackerService extends ArchiveConfigEditorService<
         describe: (outcome: IJobOutcome<ArchivePackResult>): IJobNotice => describePackOutcome(config, outcome),
       });
     } finally {
-      // Releasing this view unlocks the form; the job continues through JobsService.
+      // This unlocks the form; the job goes on in `JobsService`.
       this.isBusy = false;
     }
   }

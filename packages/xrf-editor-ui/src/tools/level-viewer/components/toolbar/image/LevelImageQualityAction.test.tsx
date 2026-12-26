@@ -29,7 +29,6 @@ import { ERenderResolution } from "@/core/render/lib/settings/device/render-reso
 import { clearLocalStorage } from "@/core/storage";
 import { LevelImageQualityAction } from "@/tools/level-viewer/components/toolbar/image/LevelImageQualityAction";
 
-/** What the settings draw with, what the GPU can do, and what the view already sets, as one case needs them. */
 interface IImageQualitySetup {
   mode?: RenderAntialiasing;
   scale?: RenderScale;
@@ -42,10 +41,6 @@ interface IImageQualitySetup {
   backends?: Array<RenderBackendAvailability>;
 }
 
-/**
- * @param setup - The case: SMAA at the native scale on a GPU with DLSS, drawn smaller than the viewport, unless said.
- * @returns The rendered action and the services behind it.
- */
 function renderAction(setup: IImageQualitySetup = {}): TLevelViewRenderResult {
   if (setup.backends) {
     mockIpcCommands({ [ERenderCommand.LIST_BACKENDS]: setup.backends });
@@ -78,7 +73,6 @@ function renderAction(setup: IImageQualitySetup = {}): TLevelViewRenderResult {
   return renderLevelView(<LevelImageQualityAction />, descriptor);
 }
 
-/** Opens the popover by its settings gesture. */
 async function openSettings(rendered: TLevelViewRenderResult): Promise<void> {
   await userEvent.pointer({ keys: "[MouseRight]", target: rendered.getByRole("button", { name: "Image quality" }) });
   await rendered.findByRole("dialog", { name: "Image quality" });
@@ -218,7 +212,7 @@ describe("LevelImageQualityAction", () => {
     expect(rendered.view.features.upscaling).toEqual({ dlssPreset: ERenderDlssPreset.K, scale: ERenderScale.BALANCED });
   });
 
-  // The graphics API is every viewport's, so only Settings sets it.
+  // The graphics API applies to every viewport, so only Settings changes it.
   it("greys sharpening out where nothing is upscaled or resolved temporally, and offers no graphics API", async () => {
     const rendered = renderAction({
       dlss: ERenderDlssAvailability.UNSUPPORTED,

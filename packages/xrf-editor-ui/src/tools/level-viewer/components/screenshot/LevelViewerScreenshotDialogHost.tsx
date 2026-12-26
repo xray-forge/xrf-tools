@@ -6,7 +6,9 @@ import { LevelViewerScreenshotDialog } from "@/tools/level-viewer/components/scr
 import { ILevelViewerScreenshot } from "@/tools/level-viewer/lib/screenshot/level-viewer-screenshot";
 import { LevelViewerScreenshotService } from "@/tools/level-viewer/services/level-viewer-screenshot";
 
-/** The last screenshot's dialog, while it is shown; what fails with one is noticed. */
+/**
+ * Host that shows the dialog of the last screenshot while it is open.
+ */
 export function LevelViewerScreenshotDialogHost(): ReactElement {
   const screenshotService: LevelViewerScreenshotService = useInjection(LevelViewerScreenshotService);
   const shot: Nullable<ILevelViewerScreenshot> = screenshotService.shot.value;

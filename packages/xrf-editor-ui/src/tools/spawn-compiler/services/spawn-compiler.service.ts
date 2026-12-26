@@ -13,32 +13,35 @@ import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { describeSpawnBuildOutcome } from "@/tools/spawn-compiler/lib/describe-spawn-build-outcome";
 
 /**
- * Lists the levels a spawn can be built from, and runs a game spawn's build over the ones chosen as a job.
+ * Service that lists the levels available for a spawn and builds the spawn as a job.
  */
 @Injectable()
 export class SpawnCompilerService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The levels the game data lists, each marked by whether the levels directory holds it built. */
+  /** Levels the game data lists, each marked whether the levels directory holds it built. */
   public readonly levels: CommandOperation<Array<SpawnListedLevel>> = new CommandOperation(this.log);
 
-  /** A cancel stops the build between reading the levels, building and writing; once it writes, it finishes. */
+  /** Build in progress. It can be cancelled between reading, building and writing; a started write finishes. */
   public readonly operation: JobOperation<SpawnBuildResult> = new JobOperation(this.log, {
     kinds: [SPAWN_JOB_BUILD],
   });
 
-  /** Forgets the listing, for paths it was not made for. */
+  /**
+   * Clears the level listing.
+   */
   @BoundAction()
   public resetLevels(): void {
     this.levels.reset();
   }
 
   /**
-   * Lists the levels the game data's `configs/game_levels.ltx` names. Clears the last listing first, so a failure
-   * never offers another directory's levels.
+   * Lists the levels named by the game data's `configs/game_levels.ltx`.
    *
-   * @param gamedata - The game data holding the level list.
-   * @param levelsRoot - The directory holding the built levels' directories.
+   * The previous listing is cleared first, so a failure never leaves another directory's levels on offer.
+   *
+   * @param gamedata - Game data directory with the level list.
+   * @param levelsRoot - Directory that contains the built levels' directories.
    */
   @LatestFlow()
   public *listLevels(gamedata: string, levelsRoot: string): TFlow {
@@ -49,16 +52,16 @@ export class SpawnCompilerService {
       subject: levelsRoot,
       command: () => spawnCommands.listLevels(gamedata, levelsRoot),
       failure: "Could not list the levels",
-      // A warning: the listing runs as paths are named, unasked, and the form shows why beside the levels.
+      // Only a warning, because the listing runs unasked when a path changes, and the form shows the error too.
       failureSeverity: ENotificationSeverity.WARNING,
     });
   }
 
   /**
-   * Builds a game spawn from the levels `request` names and writes it.
+   * Builds a game spawn and writes it.
    *
-   * @param request - The levels, where they and the level list are read from, and the spawn to write.
-   * @param isDltx - Whether the game's configs are read with the DLTX patch dialect, which a mod built on it needs.
+   * @param request - Levels to build from, source paths and the spawn to write.
+   * @param isDltx - Whether to read the game's configs with DLTX patches, which mods built on them need.
    */
   @LeadingFlow("operation")
   public *build(request: GameSpawnRequest, isDltx: boolean): TFlow {

@@ -1,8 +1,8 @@
 /**
- * What a panel asked the open view to bring into sight.
+ * Place in the open config that a panel asks the view to show.
  */
 export type TConfigsReveal =
-  /** A section, wherever the open view draws it. */
+  /** Section, in either view. */
   | { kind: "section"; section: string }
-  /** One line of the authored config, which is where a finding is anchored. */
+  /** Line of the authored config, from one. */
   | { kind: "line"; line: number };

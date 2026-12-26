@@ -31,14 +31,13 @@ interface IViewerKeys {
   viewService: LevelViewService;
 }
 
-/** Stands in for the scene taking the keyboard, or letting it go. */
 function noteFocused(host: NativeViewportService, isFocused: boolean): void {
   runInAction(() => {
     host.isFocused = isFocused;
   });
 }
 
-// Provisioned rather than merely resolved: provisioning is what binds the handlers and their guards to the buses.
+// Provisioning binds the handlers and their guards to the buses, which resolving alone does not.
 function provisionViewer(): IViewerKeys {
   const { container, host } = mockLevelViewContainer([LevelViewerObjectsService, LevelViewerSnapshotService]);
 
@@ -59,7 +58,7 @@ describe("the level viewer's keys", () => {
     mockIpcCommands({ [ELevelsCommand.RESTORE_LEVEL]: null });
   });
 
-  // `Escape` belongs to whatever has the keyboard: a panel's field or a popover keeps it, the scene clears with it.
+  // A panel's field or a popover with the keyboard keeps its own `Escape`.
   it("clears the selection on `Escape` only while the scene has the keyboard and something is selected", () => {
     const { commandsService, host, viewportService } = provisionViewer();
 
@@ -113,7 +112,7 @@ describe("the level viewer's keys", () => {
     expect(viewService.helpers.isShown).toBe(!isShown);
   });
 
-  // The field starts where the camera stands, so it waits for the viewport's report.
+  // The field starts at the camera's place, which is unknown before the viewport reports it.
   it("opens the go-to field once the camera has reported", () => {
     const { commandsService, host, viewportService } = provisionViewer();
 
@@ -125,7 +124,7 @@ describe("the level viewer's keys", () => {
   });
 });
 
-// Core's level services answer no key: a tool binds its own over them, as the viewer's objects service does.
+// The core level services bind no keys, so each tool binds its own over them.
 describe("a tool providing the core level services alone", () => {
   it("takes none of the viewer's keys", () => {
     const container: Container = mockContainer([LevelViewService, LevelViewportService]).provision();

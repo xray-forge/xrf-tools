@@ -22,18 +22,19 @@ import { describeTextureSaveOutcome } from "@/tools/textures-editor/lib/describe
 import { ITextureSource, TextureDocumentService } from "@/tools/textures-editor/services/texture-document";
 
 /**
- * How the open texture is written: its descriptor and, where what it holds changed, its texture, as one job and one
- * commit, refused where either file changed since it was read. The document it publishes to the shell saves through
- * here, so the panel's Save, the toolbar, a keybind and the leave prompt save alike.
+ * Saves the open texture as one job: its descriptor, and its texture file when the content changed.
+ *
+ * Both files are written in one commit, which is refused when either changed on disk since it was read. Every save of
+ * the shell goes through the document published here.
  */
 @Injectable()
 export class TextureSaveService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The document as the shell sees it, whose save is this service's. */
+  /** Document the shell shows and saves. */
   public readonly published: WrittenDocument<ITextureSource>;
 
-  /** The last save. */
+  /** Last save. */
   public readonly saving: JobOperation<TextureSaveOutcome> = new JobOperation(this.log, { kinds: [TEXTURES_JOB_SAVE] });
 
   public constructor(
@@ -41,7 +42,7 @@ export class TextureSaveService {
     private readonly documentService: TextureDocumentService = inject(TextureDocumentService)
   ) {
     this.published = new WrittenDocument(documentService.document, {
-      // A texture served out of an archive has no file to write; a changed texture is written from its document.
+      // An archived texture has no file to write, and changed content needs the backend's document.
       canWrite: (source: ITextureSource) =>
         source.description.targets !== null &&
         (!documentService.texture.isEdited("content") || documentService.held.isReady),
@@ -50,7 +51,7 @@ export class TextureSaveService {
   }
 
   /**
-   * Saves what is unsaved.
+   * Saves the unsaved changes.
    *
    * @returns Whether nothing is left unsaved.
    */
@@ -59,9 +60,9 @@ export class TextureSaveService {
   }
 
   /**
-   * Writes the descriptor as edited, every field, and the texture where what it holds changed. Then reads the texture
-   * again: a written texture changes the format its descriptor names, and every write the stamps the next save is
-   * guarded by.
+   * Writes every field of the descriptor, and the texture when its content changed, then reads the texture again.
+   *
+   * The new reading holds the stamps that guard the next save, and the format a written texture gives its descriptor.
    */
   private *write(source: ITextureSource): TFlow<Nullable<ITextureSource>> {
     const targets: Nullable<TextureDescription["targets"]> = source.description.targets;
@@ -82,13 +83,13 @@ export class TextureSaveService {
         describeTextureSaveOutcome(source.description.reference, outcome),
     });
 
-    // A stopped save published neither file.
+    // A cancelled save wrote neither file.
     if (!completion || completion.error || completion.result.outcome === EJobOutcome.CANCELLED) {
       return null;
     }
 
-    // Through `flowResult`, because the lane decorator hands back a cancellable rather than a generator: `yield*` on it
-    // iterates nothing and the re-read silently never happens.
+    // `flowResult` is needed because the decorator returns a cancellable promise, which `yield*` would skip without an
+    // error.
     yield* call(flowResult(this.selectionService.retry()));
 
     const described: Nullable<TextureDescription> = this.selectionService.selected.value;

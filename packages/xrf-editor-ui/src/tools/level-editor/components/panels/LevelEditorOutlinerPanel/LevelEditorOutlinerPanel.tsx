@@ -35,7 +35,9 @@ import { LevelEditorSelectionService } from "@/tools/level-editor/services/level
 
 import { LevelEditorOutlinerToolLabel } from "./LevelEditorOutlinerToolLabel";
 
-/** What the panel says while the scene's objects are not listed: the read error, or that they are being read. */
+/**
+ * Returns the text of an empty panel: the read error, or that the objects are being read.
+ */
 function toEmptyLabel(objects: AsyncState<SceneObjectsOutline>): string {
   return objects.error
     ? `The scene's objects could not be read: ${objects.error.message}`
@@ -43,9 +45,10 @@ function toEmptyLabel(objects: AsyncState<SceneObjectsOutline>): string {
 }
 
 /**
- * The open scene as a `tool -> object` tree, in the SDK's tool order, filterable by name, reference or section.
+ * Outliner panel: the open scene as a `tool -> object` tree in the SDK's tool order.
  *
- * Its selection is shared with the viewport and the Inspector; activating a row frames it, and each row can be hidden.
+ * The filter matches a name, reference or section. The selection is shared with the viewport and the Inspector;
+ * activating a row frames its object, and each object can be hidden.
  */
 export function LevelEditorOutlinerPanel({
   "data-testid": dataTestId = "level-editor-outliner-panel",
@@ -65,7 +68,7 @@ export function LevelEditorOutlinerPanel({
   const objects: Nullable<SceneObjectsOutline> = sceneService.objects.value;
   const binaryTools: Nullable<SceneBinaryToolsDescription> = sceneService.binaryTools.value;
   const selectedId: Nullable<SceneObjectId> = selectionService.selectedId;
-  // Read here rather than in the rows' callbacks, so hiding one redraws the rows' eyes.
+  // Read here, not in the row callbacks, so hiding an object redraws the rows.
   const hidden: ReadonlyArray<SceneObjectId> = selectionService.hidden;
 
   const sources: ILevelEditorOutlinerSources = useMemo(
@@ -86,7 +89,7 @@ export function LevelEditorOutlinerPanel({
   const hiddenRowIds: ReadonlySet<string> = useMemo(() => new Set(hidden.map(toLevelEditorOutlinerObjectId)), [hidden]);
   const activeId: Nullable<string> = selectedId ? toLevelEditorOutlinerObjectId(selectedId) : null;
 
-  // The row the tree chose last, so it ignores its own choice echoed back from the selection.
+  // Row last selected in the tree, so the tree ignores its own selection when it is reported back.
   const chosen = useRef<Nullable<string>>(null);
 
   const onSelect = useCallback(
@@ -146,13 +149,13 @@ export function LevelEditorOutlinerPanel({
     [hiddenRowIds, selectionService]
   );
 
-  // The tree's cursor belongs to the scene it was chosen in.
+  // The tree's selection belongs to one scene.
   useEffect(() => {
     chosen.current = null;
     select(null);
   }, [sessionId, select]);
 
-  // A selection made elsewhere, such as a viewport pick, clears the filter and opens its tool to reveal the row.
+  // A selection made elsewhere, such as in the viewport, clears the filter and opens its tool to show the row.
   useEffect(() => {
     const rowId: Nullable<string> = selectedId ? toLevelEditorOutlinerObjectId(selectedId) : null;
 
@@ -171,7 +174,7 @@ export function LevelEditorOutlinerPanel({
     }
   }, [expandAll, select, selectedId]);
 
-  // A filter that matched inside a tool opens it, because a closed tool answering a query looks like no answer.
+  // Filtered tools open, so the matches are visible.
   useEffect(() => {
     if (text.trim()) {
       expandAll(listLevelEditorOutlinerParentIds(items));

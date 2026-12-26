@@ -10,7 +10,7 @@ import { ExportDeclarationView } from "./ExportDeclarationView";
 export interface IExportsViewerProps extends BaseComponentProps {
   declaration: Nullable<ExternDescriptor>;
   exportCount: number;
-  /** Ends the selection without closing the project, which the header offers. */
+  /** Clears the selection without closing the project. */
   onDeselect: () => void;
 }
 

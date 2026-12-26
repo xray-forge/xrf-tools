@@ -21,7 +21,7 @@ export function DialogsEditorOpenForm(): ReactElement {
 
   const isLoading: boolean = dialogsService.project.isLoading;
 
-  // Gamedata rather than source, matching the crate: dialog tooling aims at shipped game data first.
+  // Gamedata is the backend's default layout too.
   const [mode, setMode] = useState<DialogProjectMode>("gamedata");
 
   const dialogs: IPathField = usePathField({
@@ -42,9 +42,8 @@ export function DialogsEditorOpenForm(): ReactElement {
     }
   }, [dialogs.value, dialogsService, log, mode]);
 
-  // Probing only moves the control the user can still move back. It never decides the mode, because
-  // the two layouts read text from different places and a wrong guess would show every phrase as
-  // untranslated.
+  // Detection only preselects the layout, and the user can change it. The two layouts keep text in different places, so
+  // a wrong one shows every phrase as untranslated.
   useEffect(() => {
     let isCurrent: boolean = true;
 

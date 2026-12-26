@@ -14,17 +14,17 @@ import {
 } from "@/core/render/lib/settings/device/render-graph-settings";
 
 interface ILevelRendererGraphSectionProps extends BaseComponentProps {
-  /** What the frame graph made of the latest described frame, null before the first. */
+  /** Report of the latest frame's graph, or null before the first. */
   graph: Nullable<RenderGraphReport>;
-  /** Which of the frame graph's optimizations the frames compile with. */
+  /** Frame graph optimizations in use. */
   settings: RenderGraphSettings;
   onChange: (settings: RenderGraphSettings) => void;
 }
 
 /**
- * What the frame graph made of the frame: the passes the viewport and its window ran and those culled, the encode groups
- * and render passes, and the resources the frame made for itself, apart and as pooled; and its optimizations, each
- * turned off alone or all at once to bisect a difference in a capture.
+ * Frame graph counts and memory, with switches for its optimizations.
+ *
+ * Turn the optimizations off one by one, or all at once, to bisect a difference in a capture.
  */
 export function LevelRendererGraphSection({
   "data-testid": dataTestId = "level-renderer-graph-section",

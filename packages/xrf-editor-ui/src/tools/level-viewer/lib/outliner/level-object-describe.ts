@@ -15,14 +15,15 @@ import { assertExhaustive, Maybe, Nullable } from "@xrf/types";
 
 import { toLevelObjectKey } from "@/core/level/lib/objects/level-object-kinds";
 
-/** Metres as the Inspector writes them: two decimals, no trailing zeros. */
+/**
+ * Formats metres with up to two decimals.
+ */
 function formatMetres(value: number): string {
   return `${Number(value.toFixed(2))} m`;
 }
 
 /**
- * @param restriction - Whom a logic volume keeps where.
- * @returns It as the Inspector says it.
+ * Describes a restrictor's effect for the Inspector.
  */
 export function describeLevelRestriction(restriction: LevelRestriction): string {
   switch (restriction) {
@@ -38,10 +39,11 @@ export function describeLevelRestriction(restriction: LevelRestriction): string 
 }
 
 /**
- * @param point - A patrol point.
- * @param objects - The level's objects, its path and the path's other points among them.
- * @returns Each point its path leads on to from it, by name, with how likely that way is taken; none for an object
- *   that is no patrol point.
+ * Lists the points that a patrol point leads to, by name and with the probability of each way.
+ *
+ * @param point - Patrol point.
+ * @param objects - Objects of the level, including the path and its points.
+ * @returns The descriptions, empty for an object that is not a patrol point.
  */
 export function listLevelPatrolLeads(point: LevelObject, objects: ReadonlyArray<LevelObject>): Array<string> {
   if (point.id.source !== ELevelObjectId.PATROL_POINT || !point.parent) {
@@ -67,12 +69,16 @@ export function listLevelPatrolLeads(point: LevelObject, objects: ReadonlyArray<
     );
 }
 
-/** A count of milliseconds as the Inspector writes it: seconds, a decimal at most. */
+/**
+ * Formats milliseconds as seconds with up to one decimal.
+ */
 function formatSeconds(milliseconds: number): string {
   return `${Number((milliseconds / 1000).toFixed(1))} s`;
 }
 
-/** A time of the game day, from its milliseconds past midnight, as a clock writes it. */
+/**
+ * Formats a time of the game day from its milliseconds since midnight.
+ */
 function formatDayTime(milliseconds: number): string {
   const minutes: number = Math.floor(milliseconds / 60_000) % (24 * 60);
 
@@ -80,13 +86,13 @@ function formatDayTime(milliseconds: number): string {
 }
 
 /**
- * A static sound's window, from and to in milliseconds, as `SStaticSound` reads it: both nought means the sound's own
- * default.
+ * Describes a time window of a static sound for the Inspector.
  *
- * @param window - From and to, in milliseconds.
- * @param kind - What the window measures: the game day's hours the sound plays in, how long each play lasts, or the
- *   pause between plays.
- * @returns It as the Inspector says it.
+ * `SStaticSound` reads a window of two zeros as the sound's default.
+ *
+ * @param window - Start and end in milliseconds.
+ * @param kind - Meaning of the window: hours of the game day when the sound plays, length of a play, or pause between
+ *   plays.
  */
 export function describeLevelSoundWindow(window: LevelSoundWindow, kind: "active" | "play" | "pause"): string {
   const { from, to } = window;
@@ -101,16 +107,16 @@ export function describeLevelSoundWindow(window: LevelSoundWindow, kind: "active
 }
 
 /**
- * @param color - An authored colour's channels, linear, from nought to one.
- * @returns Its channels as the Inspector writes them, two decimals each.
+ * Formats the channels of an authored colour with two decimals each.
+ *
+ * @param color - Linear channels, from 0 to 1.
  */
 export function describeLevelColor(color: ReadonlyArray<Nullable<number>>): string {
   return color.map((channel: Nullable<number>) => (channel ?? 0).toFixed(2)).join(" ");
 }
 
 /**
- * @param shape - One shape of a logic volume, in its own space.
- * @returns Its kind and size: a sphere's radius, a box's three sides.
+ * Describes the kind and size of a volume's shape: a sphere's radius or a box's three sides.
  */
 export function describeLevelShape(shape: LevelObjectShape): string {
   if (shape.kind === ELevelObjectShape.SPHERE) {

@@ -7,8 +7,7 @@ import { ReactElement } from "react";
 import { LevelViewerCaptureService } from "@/tools/level-viewer/services/level-viewer-capture";
 
 /**
- * What stands in the viewport while a level map is captured: the view is held meanwhile in the look it is captured in,
- * so it is covered, opaque and taking the pointer, until it is put back.
+ * Opaque cover over the viewport while a level map is captured, when the view is held in the capture's look.
  */
 export function LevelViewerCaptureCover({
   "data-testid": dataTestId = "level-viewer-capture-cover",

@@ -24,7 +24,6 @@ export function SpawnEditorHeaderTable({
     () => [
       textColumn("version", "Version"),
       textColumn("objectsCount", "Objects", 110),
-      // Was `levelCount`, which is not a field the header carries - the column read empty in every file.
       textColumn("levelsCount", "Levels", 110),
       identifierColumn("guid", "Guid", 260),
       identifierColumn("graphGuid", "Graph guid", 260),

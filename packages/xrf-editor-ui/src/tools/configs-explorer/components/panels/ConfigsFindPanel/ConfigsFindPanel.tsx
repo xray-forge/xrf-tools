@@ -22,9 +22,9 @@ import { ConfigsFindService, IConfigsFindQuery } from "@/tools/configs-explorer/
 import { ConfigsFindRow } from "./ConfigsFindRow";
 
 /**
- * Where the open project writes a section, a field or a value, each row opening the config at its line.
+ * Panel that finds the statements writing a section, a field or a value; a row opens its config at that line.
  *
- * Rows show what is written, not resolved; the Resolved view says which write the engine ends up with.
+ * Rows show the text as written. The resolved view shows which statement the engine ends up with.
  */
 export function ConfigsFindPanel({
   "data-testid": dataTestId = "configs-find-panel",
@@ -51,7 +51,7 @@ export function ConfigsFindPanel({
   const onFieldChange = useCallback((field: string) => findService.setQuery({ field }), [findService]);
   const onValueChange = useCallback((value: string) => findService.setQuery({ value }), [findService]);
 
-  // Every config declaring or patching the selected section, archived ones included.
+  // Finds every config that declares or patches the selected section, archived ones included.
   const onFindSelected = useCallback(() => {
     if (selectedSection) {
       void findService.findSection(selectedSection);

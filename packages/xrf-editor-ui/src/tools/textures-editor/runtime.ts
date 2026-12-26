@@ -15,8 +15,8 @@ import { TextureSaveService } from "@/tools/textures-editor/services/texture-sav
 import { TextureSaveAsService } from "@/tools/textures-editor/services/texture-save-as";
 
 export const container: IContainerDefinition = {
-  // No catalog service: this tool opens one file and never lists a root. `AssetService` owns the object URL the
-  // decoded texture is shown through, so the preview cannot resolve without it.
+  // The tool opens a single file, so it needs no catalog service. `AssetService` holds the object URL of the decoded
+  // texture, so the preview needs it.
   bindings: [
     AssetService,
     TextureSelectionService,

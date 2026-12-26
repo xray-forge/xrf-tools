@@ -7,14 +7,14 @@ import { ReactElement } from "react";
 
 interface ILevelEditorOutlinerToolLabelProps {
   label: string;
-  /** What the tool holds, said beside its label; none before it is read. */
+  /** Object or element counts shown beside the label, or null before they are read. */
   caption: Nullable<string>;
-  /** How many of the scene's problems are the tool's. */
+  /** Number of scene problems on the tool. */
   findings: number;
 }
 
 /**
- * A tool's Outliner row: its name, what it holds, and a mark where it has problems.
+ * Label of a tool's Outliner row: its name, counts, and a mark when it has problems.
  */
 export function LevelEditorOutlinerToolLabel({
   label,

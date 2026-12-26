@@ -13,44 +13,45 @@ import { Nullable } from "@xrf/types";
 import { ConfigsProjectService } from "@/tools/configs-explorer/services/configs-project";
 
 /**
- * What one entry point resolves to, indexed once and paged on demand.
+ * Service that resolves one entry point: an index of its sections, then their bodies as they are requested.
  */
 @Injectable()
 export class ConfigsResolvedService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The entry point being read, or null when nothing is. */
+  /** Entry point being resolved, or null when there is none. */
   @Observable()
   public entry: Nullable<string> = null;
 
-  /** Every section the entry point resolves to, named and counted. */
+  /** Every section of the resolution, with its field count. */
   @Observable()
   public index: AsyncState<LtxResolvedIndex> = AsyncState.idle();
 
-  /** How many pages have landed, which is what a consumer re-reads `sections` on. */
+  /** Counter raised whenever `sections` changes, by a landed page or a reset. */
   @Observable()
   public revision: number = 0;
 
-  /** Bodies that have arrived, by section name. Read it alongside `revision`. */
+  /** Section bodies read so far, by name. Not observable: read `revision` with it. */
   public readonly sections: Map<string, LtxResolvedSection> = new Map();
 
   /**
-   * The config the view is narrowed to, or null for the whole root.
+   * Config the view is narrowed to, or null for the whole root.
    */
   @Observable()
   public narrowedTo: Nullable<string> = null;
 
-  /** Sections asked for and not yet answered, so a second viewport does not ask again. */
+  /** Sections requested but not answered yet, so none is requested twice. */
   private readonly pending: Set<string> = new Set();
 
   /**
-   * Identifies each opening, including reopening the same entry after clear.
-   * Page completion must belong to this generation before publishing or releasing pending names.
+   * Number of the current opening, raised even when the same entry point opens again.
+   *
+   * A page requested by an earlier opening is dropped.
    */
   private generation: number = 0;
 
   /**
-   * @returns Whether an index is on screen, which is what makes the resolved view showable.
+   * Whether an index is held, so the resolved view can be shown.
    */
   @Computed()
   public get isReady(): boolean {
@@ -58,7 +59,7 @@ export class ConfigsResolvedService {
   }
 
   /**
-   * @returns The sections the view shows: the whole root, or only those the narrowed config declared.
+   * Sections the view shows: the whole root, or only those the narrowed config declares.
    */
   @Computed()
   public get visibleSections(): Array<LtxResolvedIndexEntry> {
@@ -70,9 +71,9 @@ export class ConfigsResolvedService {
   public constructor(private readonly projectService: ConfigsProjectService = inject(ConfigsProjectService)) {}
 
   /**
-   * Narrow the view to one config's own sections, or widen it back to the whole root.
+   * Narrows the view to the sections one config declares.
    *
-   * @param path - Engine identity of the config to narrow to, or null for the whole root.
+   * @param path - Engine path of the config, or null for the whole root.
    */
   public narrowTo(path: Nullable<string>): void {
     runInAction(() => {
@@ -81,9 +82,9 @@ export class ConfigsResolvedService {
   }
 
   /**
-   * Read one entry point's resolution, replacing whatever was open.
+   * Resolves an entry point and reads its index, unless it is already held.
    *
-   * @param entry - Engine identity of the entry point to resolve.
+   * @param entry - Engine path of the entry point.
    */
   @LatestFlow("index")
   public *open(entry: string): TFlow {
@@ -121,13 +122,12 @@ export class ConfigsResolvedService {
   }
 
   /**
-   * Fetch the bodies of sections that have scrolled into view.
+   * Reads the bodies of the sections scrolled into view.
    *
-   * Not a flow, because neither lane policy fits: superseding would cancel a page for a different part of the document,
-   * and ignoring would drop one the viewport is waiting on. Pages are additive and addressed by name, so the guard is
-   * what has already been asked for rather than what is already running.
+   * It is not a flow, because a later request must neither cancel a page for another part of the document nor be
+   * ignored.
    *
-   * @param names - Sections the viewport needs, in any order. Ones already held or in flight are dropped.
+   * @param names - Sections to read, in any order; those held or in flight are skipped.
    */
   public async request(names: ReadonlyArray<string>): Promise<void> {
     const sessionId: Nullable<string> = this.projectService.project.sessionId;
@@ -157,7 +157,7 @@ export class ConfigsResolvedService {
         });
 
       runInAction(() => {
-        // An entry path can be reopened while an earlier read is still in flight.
+        // The same entry point can be opened again while an earlier read is in flight.
         if (this.generation !== generation) {
           return;
         }
@@ -180,7 +180,7 @@ export class ConfigsResolvedService {
   }
 
   /**
-   * Cancel the index read, abandon pending pages, and forget the resolution when its project closes.
+   * Cancels the index read, drops pending pages and clears the resolution.
    */
   public clear(): void {
     cancelFlow(this, "index");
@@ -188,9 +188,9 @@ export class ConfigsResolvedService {
   }
 
   /**
-   * Abandon previous page requests and drop everything held for the previous entry point.
+   * Drops everything held for the previous entry point and its pending pages.
    *
-   * @param entry - Entry point taking its place, or null when none is.
+   * @param entry - Entry point that replaces it, or null for none.
    */
   private reset(entry: Nullable<string>): void {
     this.generation += 1;

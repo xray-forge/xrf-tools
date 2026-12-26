@@ -6,15 +6,14 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when a translation check ends.
+ * Describes a finished translation check for the notification centre.
  *
- * A stopped run is information rather than a verdict: it read part of the tree, so its silence about the rest says
- * nothing, and reporting it as complete would be the one way a partial check can mislead. What the game would refuse
- * or show wrong outranks a missing translation, which the game shows as its id.
+ * A cancelled check is reported as information, since it read only part of the tree. A problem in the game outranks a
+ * missing translation, which the game shows as its id.
  *
- * @param sources - Source tree the run was pointed at.
- * @param outcome - How the run ended.
- * @returns What to record about it.
+ * @param sources - Source tree of the run.
+ * @param outcome - Outcome of the run.
+ * @returns Notice of the outcome.
  */
 export function describeTranslationVerifyOutcome(
   sources: string,

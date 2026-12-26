@@ -1,11 +1,11 @@
 import { EWeaponAddonStatus, WEAPON_ADDON_KINDS, WeaponAddonKind, WeaponAddonSlot } from "@xrf/ipc/types/xrf-weapon";
 
 /**
- * An attachable addon's slot, shown by the first bone of its kind.
+ * Creates the slot of an attachable addon, shown by the first bone of its kind.
  *
  * @param kind - Addon kind.
- * @param overrides - What this case varies.
- * @returns The slot as the backend would report it.
+ * @param overrides - Fields to change.
+ * @returns The slot, as the backend reports it.
  */
 export function mockWeaponAddonSlot(
   kind: WeaponAddonKind,

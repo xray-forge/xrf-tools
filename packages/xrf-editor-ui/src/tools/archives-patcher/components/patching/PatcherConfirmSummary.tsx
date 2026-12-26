@@ -14,18 +14,18 @@ import { ARCHIVE_VOLUME_FORMAT, ARCHIVE_VOLUME_SUFFIX } from "@/core/archive/lib
 
 interface IPatcherConfirmSummaryProps extends BaseComponentProps {
   config: ArchivePatchConfig;
-  /** Whether the run reports the difference or writes it, which changes almost everything below. */
+  /** Whether the run only reports the difference and writes nothing. */
   isPreviewOnly: boolean;
-  /** Volumes of this set the output already holds, which publishing refuses to replace unasked. */
+  /** Volumes of this set already in the output, which a run replaces only when forced. */
   publishedVolumes: ReadonlyArray<string>;
-  /** Keys of the header the volumes will not hold, as the backend answers. */
+  /** Keys of the configured header that the volumes will not store. */
   unstoredHeaderKeys: ReadonlyArray<string>;
   isForced: boolean;
   onForceChange: (isForced: boolean) => void;
 }
 
 /**
- * What a run is about to do, read from the configuration it will be given.
+ * Summary of the run a configuration describes, shown for confirmation before it starts.
  */
 export function PatcherConfirmSummary({
   "data-testid": dataTestId = "patcher-confirm-summary",

@@ -13,7 +13,7 @@ interface IArchivePpeDescriptionViewProps extends BaseComponentProps {
 }
 
 /**
- * A post-process effect: how long it runs, and what each of its parameters does over that time.
+ * Description of a post-process effect: its duration and its parameters over that time.
  */
 export function ArchivePpeDescriptionView({
   "data-testid": dataTestId = "archive-ppe-description-view",

@@ -5,10 +5,10 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * What the notification centre says when a level map's capture ends.
+ * Describes a finished level map capture for the notification centre.
  *
- * @param path - The PNG it was written to.
- * @param outcome - How the run ended.
+ * @param path - PNG file of the map.
+ * @param outcome - Outcome of the run.
  * @returns The notice.
  */
 export function describeLevelCaptureOutcome(path: string, outcome: IJobOutcome<CaptureOutcome>): IJobNotice {

@@ -14,7 +14,9 @@ import { LevelEditorCameraService } from "@/tools/level-editor/services/level-ed
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 import { LevelEditorSelectionService } from "@/tools/level-editor/services/level-editor-selection";
 
-/** Frames scene objects with the camera, by where the backend says they stand. */
+/**
+ * Selects and frames scene objects, using the bounds the backend reports.
+ */
 @Injectable()
 export class LevelEditorObjectsService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
@@ -26,8 +28,9 @@ export class LevelEditorObjectsService {
   ) {}
 
   /**
-   * Frames one object of the open scene by its model's or helper's sphere. An object drawing nothing, such as a sector
-   * or a group, leaves the camera where it is.
+   * Frames an object of the open scene by the sphere of its model or helper.
+   *
+   * An object that draws nothing, such as a sector or a group, leaves the camera in place.
    */
   @LatestFlow()
   public *goTo(id: SceneObjectId): TFlow {
@@ -48,21 +51,23 @@ export class LevelEditorObjectsService {
       )
     );
 
-    // Another scene may have opened while the backend answered.
+    // Another scene may have opened during the request.
     if (sphere && this.sceneService.scene.sessionId === sessionId) {
       this.cameraService.frameSphere(sphere);
     }
   }
 
   /**
-   * Selects and frames one object of the open scene, as activating its Outliner row does.
+   * Selects and frames an object of the open scene.
    */
   public focus(id: SceneObjectId): void {
     this.selectionService.select(id);
     void this.goTo(id);
   }
 
-  /** Frames the selection, as Unreal's `F` does. */
+  /**
+   * Frames the selected object.
+   */
   @KeybindCommand(FRAME_LEVEL_SELECTION_KEYBIND_COMMAND, {
     isEnabled: (service: LevelEditorObjectsService) => service.selectionService.selectedId !== null,
   })

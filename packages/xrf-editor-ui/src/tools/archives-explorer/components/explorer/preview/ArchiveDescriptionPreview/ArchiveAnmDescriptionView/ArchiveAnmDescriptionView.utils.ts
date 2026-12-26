@@ -2,14 +2,16 @@ import { formatNumber } from "@xrf/format";
 import { ArchiveAnmDescription } from "@xrf/ipc/types/xrf-editor-archives";
 import { Nullable } from "@xrf/types";
 
-/** How far a keyed reach may sit from the declared end before it is worth saying so, in seconds. */
+/**
+ * Largest difference between the last key and the declared end that is not reported, in seconds.
+ */
 const REACH_TOLERANCE: number = 0.05;
 
 /**
- * How far the keys reach against the range the file declares, where the two disagree.
+ * Describes a difference between the last key and the end of the declared range.
  *
- * @param description - Animation to weigh.
- * @returns A phrase for the disagreement, or null where the keys end where the range does.
+ * @param description - Animation to describe.
+ * @returns Phrase for the difference, or null when the two agree or either is unknown.
  */
 export function describeKeyedReach(description: ArchiveAnmDescription): Nullable<string> {
   const { keyedSeconds, durationSeconds } = description;

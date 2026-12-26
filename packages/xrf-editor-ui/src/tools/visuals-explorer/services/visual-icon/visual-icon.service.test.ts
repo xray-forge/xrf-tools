@@ -35,7 +35,6 @@ import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 const VIEWPORT: number = 3;
 const SCENE: number = 4;
 
-/** Past any edit's rest. */
 const RESTED: number = 1000;
 
 interface IMockIcon {
@@ -54,7 +53,6 @@ function getShownOptions(): RenderViewOptions {
   return listMockInvokeCalls(ERenderCommand.SET_VIEW_OPTIONS).at(-1)?.options as RenderViewOptions;
 }
 
-/** A model drawn whole in a viewport, its icon view off. */
 async function mockIcon(
   measure: () => unknown = () => ({ center: { x: 1, y: 2, z: 3 }, radius: 0.5 })
 ): Promise<IMockIcon> {
@@ -226,7 +224,6 @@ describe("VisualIconService", () => {
   });
 });
 
-/** Forgets the pictures taken so far, the route still answering. */
 function resetMockBulkCalls(): void {
   resetMockBulk();
   mockIpcBulkRoutes({ [EVisualsBulkRoute.CAPTURE_ICON]: new Uint8Array([1, 2, 3]) });

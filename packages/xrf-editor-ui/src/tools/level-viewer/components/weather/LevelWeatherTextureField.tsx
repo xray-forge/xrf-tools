@@ -10,18 +10,19 @@ import { ReactElement, SyntheticEvent, useCallback } from "react";
 
 interface ILevelWeatherTextureFieldProps extends BaseComponentProps {
   label: string;
-  /** Read on hovering its label, such as the config key it is written under. */
+  /** Tooltip of the label, such as the config key. */
   hint?: string;
-  /** The reference, empty for none. */
+  /** Texture reference, or empty for none. */
   value: string;
-  /** Every texture of its kind the game's weather names. */
+  /** Textures of this kind named by the game's weather. */
   textures: ReadonlyArray<LevelWeatherTexture>;
   onChange: (reference: string) => void;
 }
 
 /**
- * A weather texture key in a popover row: a texture the game's weather names, with its use count and whether it
- * resolves, or any typed reference.
+ * Popover row for a weather texture: one named by the game's weather, or any typed reference.
+ *
+ * Each option shows its number of uses, or that its file is missing.
  */
 export function LevelWeatherTextureField({
   "data-testid": dataTestId = "level-weather-texture-field",
@@ -63,7 +64,7 @@ export function LevelWeatherTextureField({
           getOptionLabel={(option: string | LevelWeatherTexture) =>
             typeof option === "string" ? option : option.texture.reference
           }
-          // Matched by reference, so the current texture is marked and scrolled to when the list opens.
+          // Compares references, so the list marks the current texture and scrolls to it.
           isOptionEqualToValue={(option: LevelWeatherTexture, current: string | LevelWeatherTexture) =>
             option.texture.reference === (typeof current === "string" ? current : current.texture.reference)
           }

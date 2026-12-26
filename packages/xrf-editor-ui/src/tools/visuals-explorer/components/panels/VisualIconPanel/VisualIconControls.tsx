@@ -21,13 +21,13 @@ const DENSITY_OPTIONS = ICON_DENSITIES.map((density: number) => ({
 
 interface IVisualIconControlsProps extends BaseComponentProps {
   settings: IVisualIconSettings;
-  /** What each value is marked by and goes back to. */
+  /** Values that a changed setting is marked against and reset to. */
   defaults: IVisualIconSettings;
   onChange: (settings: IVisualIconSettings) => void;
 }
 
 /**
- * Everything an icon is made by, each value with its way back to the default, under the addons the weapon is shown with.
+ * Settings of the icon, each with a reset to its default, below the weapon's addons.
  */
 export function VisualIconControls({
   "data-testid": dataTestId = "visual-icon-controls",

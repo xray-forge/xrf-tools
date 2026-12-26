@@ -16,7 +16,9 @@ import {
 } from "@/tools/level-viewer/lib/screenshot/level-viewer-screenshot";
 import { LevelViewerScreenshotService } from "@/tools/level-viewer/services/level-viewer-screenshot";
 
-/** What a screenshot's frame cost, as its report holds it; null until the report is written or where it was not. */
+/**
+ * Formats the frame rate and timings from a screenshot's report, or returns null without a report.
+ */
 function toFrameLine(frame: Nullable<RenderFrameReport>): Nullable<string> {
   if (!frame?.framesPerSecond) {
     return null;
@@ -38,8 +40,9 @@ export interface ILevelViewerScreenshotDialogProps extends BaseComponentProps {
 }
 
 /**
- * A screenshot whole: its image, its file and size, what its frame cost, and what can be done with it, its deletion
- * confirmed in place.
+ * Dialog with a screenshot at full size, its file details, frame timings and file actions.
+ *
+ * Deletion is confirmed in place.
  */
 export function LevelViewerScreenshotDialog({
   "data-testid": dataTestId = "level-viewer-screenshot-dialog",

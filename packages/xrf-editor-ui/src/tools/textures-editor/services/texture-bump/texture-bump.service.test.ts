@@ -52,8 +52,7 @@ describe("TextureBumpService", () => {
   beforeEach(() => resetMockInvoke());
 
   it("writes the pair beside the texture, without being told where", async () => {
-    // The pair belongs to the texture that is open and its two names are derived, so there is no destination to get
-    // wrong. The backend appends `_bump` and `_bump#` to what this answers.
+    // The backend appends `_bump` and `_bump#` to this path.
     const { bumpService } = await mockService();
 
     expect(bumpService.destination).toBe("C:\\gamedata\\textures\\ston\\ston_beton05");
@@ -68,8 +67,7 @@ describe("TextureBumpService", () => {
   });
 
   it("points the descriptor at the pair it wrote as one step, and leaves it unsaved", async () => {
-    // The pair is on disk the moment the run finishes; the descriptor naming it is not. That gap is the one state a
-    // generation leaves behind, and it is an ordinary save away from closing.
+    // The pair is on disk when the run ends, but the descriptor names it only after a save.
     const { bumpService, documentService } = await mockService();
 
     expect(documentService.document.unsavedCount).toBe(0);
@@ -87,8 +85,7 @@ describe("TextureBumpService", () => {
   });
 
   it("touches the descriptor for a run that was stopped", async () => {
-    // A cancelled generation wrote neither half, so pointing a descriptor at a pair that is not there would be worse
-    // than doing nothing.
+    // A cancelled run wrote neither half, so the descriptor must not name the pair.
     const { bumpService, documentService } = await mockService(mockOutcome({ outcome: "cancelled" }));
 
     await bumpService.run(SOURCES);

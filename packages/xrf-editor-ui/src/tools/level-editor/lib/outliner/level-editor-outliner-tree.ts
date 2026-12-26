@@ -15,74 +15,86 @@ import { ITreeNode } from "@xrf/ui/tree";
 
 import { describeSceneBinaryTool, getSceneToolLabel } from "@/tools/level-editor/lib/tools/scene-tools";
 
-/** What one row of the editor's Outliner stands for. */
+/**
+ * Kind of an Outliner row.
+ */
 export enum ELevelEditorOutlinerRow {
-  /** A tool of the scene: an object tool holding its objects, or a binary tool counted. */
+  /** Tool of the scene: an object tool with its objects, or a binary tool with its counts. */
   TOOL = "tool",
-  /** One object of an object tool. */
+  /** Object of an object tool. */
   OBJECT = "object",
 }
 
-/** An Outliner row standing for one object of an object tool. */
+/**
+ * Outliner row of a scene object.
+ */
 export interface ILevelEditorOutlinerObjectRow {
   kind: ELevelEditorOutlinerRow.OBJECT;
   id: SceneObjectId;
   object: SceneObjectOutline;
 }
 
-/** One row of the editor's Outliner. */
+/**
+ * Outliner row of the level editor.
+ */
 export type TLevelEditorOutlinerRow =
   | {
       kind: ELevelEditorOutlinerRow.TOOL;
-      /** The tool's name, as its part files carry it. */
+      /** Tool name, as in its part files. */
       tool: string;
-      /** Its object count or binary tool counts, beside the label; null before it is read. */
+      /** Object count or binary tool counts shown beside the label, or null before they are read. */
       caption: Nullable<string>;
-      /** How many of the scene's problems are the tool's. */
+      /** Number of scene problems on the tool. */
       findings: number;
     }
   | ILevelEditorOutlinerObjectRow;
 
-/** What the Outliner is built from: the open scene's tools, what was read of them, and their problems. */
+/**
+ * Data the Outliner is built from.
+ */
 export interface ILevelEditorOutlinerSources {
-  /** Every tool the scene holds part files of, in the order the backend lists them. */
+  /** Tools with part files in the scene, in the backend's order. */
   tools: ReadonlyArray<SceneToolDescription>;
-  /** The object tools' objects as outlined, once read. */
+  /** Outline of the object tools, or null before it is read. */
   objects: Nullable<SceneObjectsOutline>;
-  /** The binary tools' counts, once read. */
+  /** Counts of the binary tools, or null before they are read. */
   binaryTools: Nullable<SceneBinaryToolsDescription>;
-  /** Every problem found in the scene, each naming its tool. */
+  /** Problems found in the scene, each with its tool. */
   findings: ReadonlyArray<SceneFinding>;
 }
 
-/** What the Outliner lists of the scene's objects. */
+/**
+ * Filter of the Outliner's objects.
+ */
 export interface ILevelEditorOutlinerFilter {
-  /** What an object's name, reference or section must hold, case aside; empty keeps everything. */
+  /** Text to find in an object's name, reference or section, ignoring case; empty keeps every object. */
   text: string;
 }
 
-/** Orders names as a reader does: `box_2` before `box_10`. */
+/**
+ * Name order that compares numbers by value, so `box_2` comes before `box_10`.
+ */
 const NAME_ORDER: Intl.Collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 /**
- * The row id of a tool, by its name.
+ * Returns the row id of a tool, by its name.
  */
 export function toLevelEditorOutlinerToolId(tool: string): string {
   return `tool:${tool}`;
 }
 
 /**
- * The row id of a scene object.
+ * Returns the row id of a scene object.
  */
 export function toLevelEditorOutlinerObjectId(id: SceneObjectId): string {
   return `object:${id.tool}:${id.index}`;
 }
 
 /**
- * The scene as a `tool -> object` tree: tools in the backend's order, each tool's objects by name.
+ * Builds the scene's `tool -> object` tree, with tools in the backend's order and objects by name.
  *
- * Every tool is listed, a binary tool as a leaf with its counts, then any tool named only by objects (a group's members
- * of a tool with no part) or problems. A filter keeps the objects it matches and only the tools holding one.
+ * Binary tools are leaves with their counts. Tools without part files follow when objects, such as a group's members,
+ * or problems name them. A filter keeps only matching objects and the tools that hold them.
  */
 export function toLevelEditorOutlinerTree(
   sources: ILevelEditorOutlinerSources,
@@ -101,7 +113,7 @@ export function toLevelEditorOutlinerTree(
     findings.set(finding.tool, (findings.get(finding.tool) ?? 0) + 1);
   }
 
-  // Keyed by name, which every source shares.
+  // Every source names its tools the same way.
   const tools: Map<string, Nullable<SceneToolKind>> = new Map(
     sources.tools.map((it: SceneToolDescription) => [it.name, it.kind])
   );
@@ -148,7 +160,7 @@ export function toLevelEditorOutlinerTree(
 }
 
 /**
- * The ids of rows holding others, which a filter opens so its matches show.
+ * Lists the ids of rows with children, which a filter opens to show its matches.
  */
 export function listLevelEditorOutlinerParentIds(
   nodes: ReadonlyArray<ITreeNode<TLevelEditorOutlinerRow>>
@@ -157,13 +169,15 @@ export function listLevelEditorOutlinerParentIds(
 }
 
 /**
- * How many objects an Outliner tree lists.
+ * Counts the objects in an Outliner tree.
  */
 export function countLevelEditorOutlinerObjects(nodes: ReadonlyArray<ITreeNode<TLevelEditorOutlinerRow>>): number {
   return nodes.reduce((sum: number, node: ITreeNode<TLevelEditorOutlinerRow>) => sum + (node.children?.length ?? 0), 0);
 }
 
-/** One tool's objects as rows, each object's index its place in the tool's outline. */
+/**
+ * Creates the rows of a tool's objects, whose index is the place in the tool's outline.
+ */
 function toObjectRows(tool: SceneObjectToolOutline): Array<ILevelEditorOutlinerObjectRow> {
   return tool.objects.map((object: SceneObjectOutline, index: number): ILevelEditorOutlinerObjectRow => ({
     id: { index, tool: tool.tool },
@@ -172,7 +186,9 @@ function toObjectRows(tool: SceneObjectToolOutline): Array<ILevelEditorOutlinerO
   }));
 }
 
-/** Object rows as tree nodes, by name. */
+/**
+ * Converts object rows to tree nodes, sorted by name.
+ */
 function toObjectNodes(rows: ReadonlyArray<ILevelEditorOutlinerObjectRow>): Array<ITreeNode<TLevelEditorOutlinerRow>> {
   return [...rows]
     .sort((first: ILevelEditorOutlinerObjectRow, second: ILevelEditorOutlinerObjectRow) =>
@@ -185,7 +201,9 @@ function toObjectNodes(rows: ReadonlyArray<ILevelEditorOutlinerObjectRow>): Arra
     }));
 }
 
-/** Whether an object's name, or what it places (a library object, an effect, an entity's section), holds `needle`. */
+/**
+ * Returns whether an object's name, or the library object, effect or section it places, contains `needle`.
+ */
 function isMatched(object: SceneObjectOutline, needle: string): boolean {
   return [object.name, object.placed ?? ""].some((text: string) => text.toLowerCase().includes(needle));
 }

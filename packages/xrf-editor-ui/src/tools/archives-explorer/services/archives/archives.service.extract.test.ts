@@ -50,7 +50,7 @@ describe("ArchivesService extraction", () => {
 
     await service.extractFile(FILE, "C:\\out\\system.ltx");
 
-    // Left loading, the header's extract control stays disabled with no way back.
+    // A state left loading would keep the extract action disabled.
     expect(service.fileExtraction.isLoading).toBe(false);
     expect(String(service.fileExtraction.error)).toContain("read only");
   });

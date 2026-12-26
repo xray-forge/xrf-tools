@@ -18,7 +18,7 @@ export interface IExportsSaveActionProps extends BaseComponentProps {
 }
 
 /**
- * Writes the open project's externs out as one of the manifests `xrf-cli externs export` publishes.
+ * Button that saves the open project's externs as a manifest, in a format `xrf-cli externs export` writes.
  */
 export function ExportsSaveAction({
   "data-testid": dataTestId = "exports-save-action",
@@ -39,7 +39,7 @@ export function ExportsSaveAction({
       return;
     }
 
-    // The extension is what names the format, and a save dialog answers with whatever was typed.
+    // The extension chooses the format, and the save dialog returns whatever name was typed.
     await exportsService.exportManifest(withExternManifestExtension(selected));
   }, [exportsService]);
 

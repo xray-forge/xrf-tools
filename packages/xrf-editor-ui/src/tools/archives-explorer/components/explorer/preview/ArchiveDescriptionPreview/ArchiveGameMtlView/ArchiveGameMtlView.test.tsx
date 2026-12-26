@@ -13,7 +13,7 @@ function renderView(description: ArchiveGameMtlDescription = mockArchiveGameMtlD
 
 describe("ArchiveGameMtlView", () => {
   it("counts the pairings rather than listing them", () => {
-    // A library carries up to 1,550 pairings; what a reader asks is how many declare anything of their own.
+    // A library has up to 1,550 pairings, so the view counts those that declare a property.
     const { getByText, queryByText } = renderView();
 
     expect(getByText("1,421")).toBeTruthy();

@@ -6,8 +6,7 @@ import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
 
 /**
- * @param summary - Verdict to count.
- * @returns Checks that did not pass and were not skipped.
+ * Returns the checks that did not pass and were not skipped.
  */
 export function selectFailedChecks(summary: GamedataVerifySummary): Array<GamedataCheckSummary> {
   return summary.checks.filter(
@@ -16,17 +15,14 @@ export function selectFailedChecks(summary: GamedataVerifySummary): Array<Gameda
 }
 
 /**
- * What the notification centre says when a gamedata verification ends.
+ * Describes a finished gamedata verification for the notification centre.
  *
- * A stopped run is information rather than a verdict. The checks that ran are real answers, but the ones that never
- * started said nothing — and reporting that silence as a pass is the one way a partial check can do harm.
+ * A stopped run is reported as information, since checks that never started must not count as passed. `incomplete` is
+ * separate from `failed`: such a check could not read everything it needed, so it found no problem.
  *
- * `incomplete` is kept distinct from `failed`: a check that could not read everything it needed has not found a
- * problem, it has found that it could not look.
- *
- * @param root - Gamedata root the run was pointed at.
- * @param outcome - How the run ended.
- * @returns What to record about it.
+ * @param root - Verified gamedata root.
+ * @param outcome - Outcome of the run.
+ * @returns The notice.
  */
 export function describeGamedataVerifyOutcome(root: string, outcome: IJobOutcome<GamedataVerifySummary>): IJobNotice {
   const { result, error } = outcome;

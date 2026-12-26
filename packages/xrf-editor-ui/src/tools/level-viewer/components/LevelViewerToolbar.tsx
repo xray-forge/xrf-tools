@@ -32,10 +32,9 @@ interface ILevelViewerToolbarProps extends BaseComponentProps {
 }
 
 /**
- * The level view's toolbar actions, in the order a look at a level is made: viewport, world, lighting, environment,
- * image, then sound. Captures live in the Actions menu.
+ * Toolbar of the level viewer: viewport, world, lighting, environment, image and sound actions.
  *
- * Each action owns its state; its sliders are measured against the settings, which its popover resets to.
+ * Sliders mark the value from the settings, which a popover's reset returns to. Captures are in the Actions menu.
  */
 export function LevelViewerToolbar({
   "data-testid": dataTestId,

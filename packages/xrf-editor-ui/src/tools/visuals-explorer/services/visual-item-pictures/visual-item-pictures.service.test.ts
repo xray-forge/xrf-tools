@@ -21,7 +21,6 @@ import { VisualItemPicturesService } from "./visual-item-pictures.service";
 
 const TEXTURE: string = "textures\\ui\\item_icons\\wpn_pm.dds";
 
-/** The pictures of a folder that is open. */
 async function mockPictures(): Promise<{ assets: AssetService; service: VisualItemPicturesService }> {
   const container: Container = mockVisualIconContainer();
 

@@ -53,7 +53,7 @@ describe("useTranslationValidation", () => {
     expect(hook.result.current.getErrorOf(null)).toBeNull();
   });
 
-  // A cell an undo puts back shows the error its text had, without asking again.
+  // An undo restores a text, whose error must show without another validation.
   it("keeps a text's error for as long as the language stays", async () => {
     const { hook, asked } = renderValidation({ language: "eng" });
 

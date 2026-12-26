@@ -12,11 +12,13 @@ import { SequenceMotionRow } from "@/tools/visuals-sequencer/components/panels/S
 import { VisualSequenceService } from "@/tools/visuals-sequencer/services/visual-sequence";
 import { VisualsSequencerService } from "@/tools/visuals-sequencer/services/visuals-sequencer";
 
-/** How many matches are drawn at once. */
+/**
+ * Maximum number of matches shown at once.
+ */
 const SHOWN_LIMIT: number = 200;
 
 /**
- * Every motion the open visual can play, filtered by name, each one addable to the track.
+ * Panel of the motions the open visual can play, filtered by name, each with a button that adds it to the track.
  */
 export function SequenceMotionsPanel({
   "data-testid": dataTestId = "sequence-motions-panel",
@@ -35,7 +37,9 @@ export function SequenceMotionsPanel({
     return filterByName(listed ?? [], filter, (name: string) => name);
   }, [filter, listed]);
 
-  /** How many clips already name each motion, so a track built by clicking the same row twice says so. */
+  /**
+   * Number of clips in the track that play each motion.
+   */
   const used: Map<string, number> = useMemo(() => {
     const counts: Map<string, number> = new Map();
 

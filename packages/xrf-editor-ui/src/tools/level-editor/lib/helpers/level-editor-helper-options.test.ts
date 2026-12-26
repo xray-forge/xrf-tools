@@ -83,7 +83,7 @@ describe("toLevelEditorHelperRenderOptions", () => {
       hovered: toSceneRenderId(stalker),
       selected: [toSceneRenderId(light)],
     });
-    // A spawn point drawn as its model also marks its volume selected.
+    // A spawn point drawn as its model also marks its volume as selected.
     expect(
       toLevelEditorHelperRenderOptions(DEFAULT_LEVEL_EDITOR_HELPER_OPTIONS, {
         hidden: [],

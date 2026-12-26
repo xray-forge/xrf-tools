@@ -24,7 +24,7 @@ import { TextureEncodingService } from "@/tools/textures-editor/services/texture
 import { TextureFormatRow } from "./TextureFormatRow";
 
 /**
- * What every format would cost this texture, and which one a save would write.
+ * Panel that compares the texture in every candidate format and chooses the one a save writes.
  */
 export function TextureFormatsPanel({
   "data-testid": dataTestId = "texture-formats-panel",

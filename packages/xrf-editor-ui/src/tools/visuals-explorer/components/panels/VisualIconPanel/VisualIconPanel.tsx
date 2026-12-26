@@ -33,8 +33,9 @@ const BACKDROP_OPTIONS: ReadonlyArray<IChoiceFormRowOption<EPictureBackdrop>> = 
 ];
 
 /**
- * Makes the open model's inventory icon: shows it in the viewport, turns, lights and sizes it, and saves it. The
- * picture stays in sight over the settings it is made by.
+ * Panel that makes the open model's inventory icon: it shows the icon in the viewport, edits it and saves it.
+ *
+ * The picture stays visible above the settings.
  */
 export function VisualIconPanel({
   "data-testid": dataTestId = "visual-icon-panel",

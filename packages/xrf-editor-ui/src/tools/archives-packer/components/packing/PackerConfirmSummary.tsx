@@ -17,19 +17,16 @@ import { PackerDirectoryChips } from "./PackerDirectoryChips";
 
 interface IPackerConfirmSummaryProps extends BaseComponentProps {
   config: ArchivePackConfig;
-  /** Volumes of this set the destination already holds, which packing refuses to replace unasked. */
+  /** Volumes of this set already in the output, which a run replaces only when forced. */
   publishedVolumes: ReadonlyArray<string>;
-  /** Keys of the header the volumes will not hold, as the backend answers. */
+  /** Keys of the configured header that the volumes will not store. */
   unstoredHeaderKeys: ReadonlyArray<string>;
   isForced: boolean;
   onForceChange: (isForced: boolean) => void;
 }
 
 /**
- * What a pack run is about to do, read from the configuration it will be given.
- *
- * Shown before packing because the selection rules are easy to get wrong in ways that only surface as a missing file
- * in game.
+ * Summary of the pack a configuration describes, shown for confirmation before the run.
  */
 export function PackerConfirmSummary({
   "data-testid": dataTestId = "packer-confirm-summary",
@@ -128,7 +125,7 @@ export function PackerConfirmSummary({
         isInline
       />
 
-      {/* Only the engine reads an archive without a header as encrypted: it never reads an xrfdb one at all. */}
+      {/* The engine takes a .db volume without an entry point as encrypted. It never reads an .xrfdb volume. */}
       {entryPoint || config.volumeExtension === EArchiveVolumeExtension.XDB || isXrfdb ? null : (
         <Alert severity={"error"}>
           Without an entry point the engine reads these as encrypted Shadow of Chernobyl archives.

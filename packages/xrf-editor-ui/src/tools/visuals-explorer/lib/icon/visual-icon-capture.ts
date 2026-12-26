@@ -10,9 +10,10 @@ import { IVisualCameraFit } from "@/core/visuals/lib/visual-views";
 import { IVisualIconSettings } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 
 /**
- * @param settings - How the icon is turned, lit and sized.
- * @param fit - The sphere the model is drawn within as it stands.
- * @returns The picture to ask the renderer for, which its viewport can also show live.
+ * Creates the picture request for an icon, which the viewport can also show live.
+ *
+ * @param settings - View, look and size of the icon.
+ * @param fit - Bounding sphere of the model in its current pose.
  */
 export function toVisualIconCapture(settings: IVisualIconSettings, fit: IVisualCameraFit): RenderObjectCapture {
   const { columns, density, fieldOfView, look, margin, pitch, roll, rows, yaw } = settings;
@@ -21,7 +22,7 @@ export function toVisualIconCapture(settings: IVisualIconSettings, fit: IVisualC
     center: [...fit.center],
     fieldOfView,
     height: rows * density,
-    // The contract's own type, whose colours are only not marked read-only.
+    // The cast only drops the read-only mark of the colours.
     look: look as RenderObjectLook,
     margin,
     pitch,

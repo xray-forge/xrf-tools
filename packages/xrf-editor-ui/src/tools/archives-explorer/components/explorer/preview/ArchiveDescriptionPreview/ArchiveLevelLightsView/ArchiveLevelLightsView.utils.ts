@@ -2,10 +2,10 @@ import { formatCount } from "@xrf/format";
 import { ArchiveLevelLightsGroup } from "@xrf/ipc/types/xrf-editor-archives";
 
 /**
- * What one chunk of the file holds.
+ * Describes the content of one chunk.
  *
  * @param group - Chunk to describe.
- * @returns The lights it holds, or a phrase for a payload that was not a run of lights at all.
+ * @returns Light count, or a phrase for a chunk that does not hold lights.
  */
 export function describeGroupContents(group: ArchiveLevelLightsGroup): string {
   if (!group.isLights) {
@@ -16,10 +16,10 @@ export function describeGroupContents(group: ArchiveLevelLightsGroup): string {
 }
 
 /**
- * What becomes of a chunk at play time.
+ * Describes how the runtime uses one chunk.
  *
  * @param group - Chunk to describe.
- * @returns Why the runtime does or does not open it, and what it takes from it when it does.
+ * @returns Number of point lights the runtime keeps, or the reason it does not read the chunk.
  */
 export function describeGroupUse(group: ArchiveLevelLightsGroup): string {
   if (!group.isReadByEngine) {

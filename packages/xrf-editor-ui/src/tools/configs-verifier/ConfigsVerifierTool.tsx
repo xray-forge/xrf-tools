@@ -24,8 +24,7 @@ export function ConfigsVerifierTool(): ReactElement {
 
   const verifierService: ConfigsVerifierService = useInjection(ConfigsVerifierService);
 
-  // The run rather than this view's own flag: a verification survives the window being reloaded, so returning here
-  // finds it again instead of showing an idle form over a project it is still reading.
+  // Read from the job, which survives a window reload, so the form is not shown idle over a running job.
   const isRunning: boolean = verifierService.operation.isRunning;
 
   const configs: IPathField = usePathField({

@@ -12,14 +12,14 @@ export interface IArchiveBreakdownSectionProps extends BaseComponentProps {
   fact?: Nullable<string>;
   rows: Array<IStatBreakdownRow>;
   view: IArchiveStatisticsView;
-  /** Keeps the rows in the order the report gave them. See {@link StatBreakdownTable}. */
+  /** Whether the rows keep the order of the report. See {@link StatBreakdownTable}. */
   isPreordered?: boolean;
-  /** Figures stated above the table, where the rows alone do not carry the answer. */
+  /** Figures shown above the table. */
   children?: ReactNode;
 }
 
 /**
- * A titled breakdown: the chrome, the measurement toggle, and the table, in the one arrangement every breakdown uses.
+ * Section of the statistics dialog with a breakdown table and its measurement toggle.
  */
 export function ArchiveBreakdownSection({
   "data-testid": dataTestId,

@@ -65,8 +65,7 @@ describe("ArchiveAudioPreview", () => {
   });
 
   it("says nothing rather than zero when the stream header would not parse", () => {
-    // Zero channels at zero hertz is a claim about the sound; the backend reports absence precisely so the panel does
-    // not have to make one.
+    // The backend reports an unreadable header as absent values, never as zero channels at zero hertz.
     const { getAllByText } = renderPreview({
       channels: null,
       sampleRate: null,

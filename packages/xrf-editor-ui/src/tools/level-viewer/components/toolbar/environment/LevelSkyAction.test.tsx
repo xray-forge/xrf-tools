@@ -15,10 +15,6 @@ import { mockLevelTextureReference } from "@/core/level/fixtures/level.mocks";
 import { clearLocalStorage } from "@/core/storage";
 import { LevelSkyAction } from "@/tools/level-viewer/components/toolbar/environment/LevelSkyAction";
 
-/**
- * @param opening - The level and weather to open; none unless given.
- * @returns The sky's action, its popover open, and the services behind it.
- */
 async function renderOpenAction(opening?: ILevelViewOpening): Promise<TLevelViewRenderResult> {
   const descriptor: ILevelViewContainerDescriptor = mockLevelViewContainer();
 

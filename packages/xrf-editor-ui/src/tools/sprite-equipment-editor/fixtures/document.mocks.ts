@@ -34,14 +34,16 @@ export const RIFLE: EquipmentSprite = mockEquipmentSprite("wpn_ak74", { cells: m
 export const BREAD: EquipmentSprite = mockEquipmentSprite("bread", { cells: mockRect({ x: 6 }) });
 export const OLD_BREAD: EquipmentSprite = mockEquipmentSprite("bread_old", { cells: mockRect({ x: 7 }) });
 
-/** The model every item names, and the sections each item is drawn as while its own says nothing. */
+/**
+ * Model of every item, and the sections an item follows when its own section sets nothing.
+ */
 export const VISUAL: string = "meshes\\item.ogf";
 export const FOLLOWS: Record<string, Array<string>> = { bread_new: ["bread_old", "bread"], bread_old: ["bread"] };
 
 export interface IMockEquipmentServices {
   clipboard: EquipmentClipboardService;
   commandBus: CommandBus;
-  /** How each item's configs draw it, as saves leave them. */
+  /** Render settings of each saved item, by section. */
   configs: Map<string, IconRenderConfig>;
   document: EquipmentDocumentService;
   editor: SpriteEquipmentEditorService;
@@ -52,11 +54,10 @@ export interface IMockEquipmentServices {
 }
 
 /**
- * The tool's services over a sheet of a rifle, a bread and an old bread drawn as the bread is, whose configs keep
- * saves, followed as the tool follows them.
+ * Creates the tool's services over a sheet with a rifle, a bread and an old bread that is drawn like the bread.
  *
- * @param open - How the sheet is opened.
- * @returns The services.
+ * @param open - Request the sheet was opened with.
+ * @returns The services, already following the open sheet, and the configs that keep the saves.
  */
 export function mockEquipmentServices(open: EquipmentSpriteOpen = mockEquipmentSpriteOpen()): IMockEquipmentServices {
   const configs: Map<string, IconRenderConfig> = new Map();
@@ -101,7 +102,9 @@ export function mockEquipmentServices(open: EquipmentSpriteOpen = mockEquipmentS
   };
 }
 
-/** Reads the items `sections`, one looked at after another. */
+/**
+ * Looks at each item in turn until it is read.
+ */
 export async function readItems(document: EquipmentDocumentService, ...sections: Array<string>): Promise<void> {
   for (const section of sections) {
     document.look(section);
@@ -109,7 +112,9 @@ export async function readItems(document: EquipmentDocumentService, ...sections:
   }
 }
 
-/** Turns an item as one step. */
+/**
+ * Changes an item's yaw as one step.
+ */
 export function turnItem(document: EquipmentDocumentService, section: string, yaw: number): void {
   const render: IconRenderConfig = document.getRender(section) as IconRenderConfig;
 
@@ -122,7 +127,9 @@ export function getYaw(document: EquipmentDocumentService, section: string): Nul
   return document.getRender(section)?.view.yaw ?? null;
 }
 
-/** Every request a command was sent, in order. */
+/**
+ * Lists the requests sent with a command, in order.
+ */
 export function listRequests<T>(command: ESpriteEquipmentCommand): Array<T> {
   return mockInvoke.mock.calls
     .filter(([asked]) => asked === command)
@@ -134,10 +141,10 @@ export function countReads(): number {
 }
 
 /**
- * Drags the slot under one cell by it onto another, both as `[row, column]`, the sheet's cells fifty pixels; with Alt
- * held, the item picked alone.
+ * Drags the slot at one cell to another, both as `[row, column]` on 50 pixel cells; with Alt held, only the picked
+ * item.
  *
- * @returns Why it was refused as it was let go, or null.
+ * @returns The refusal at the target cell, or null.
  */
 export function dragSlot(
   grid: EquipmentGridService,

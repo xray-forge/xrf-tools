@@ -12,44 +12,51 @@ import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { IDialogTreeEntry } from "@/tools/dialogs-editor/lib/dialog-tree";
 import { DialogsService } from "@/tools/dialogs-editor/services/dialogs";
 
-/** Which dialog is open, by the pair that addresses one: the file holding it and its id. */
+/**
+ * File and id of the selected dialog.
+ */
 export interface IDialogSelection {
   logicalPath: string;
   id: string;
 }
 
-/** What the reader looks at, in the project they chose it in. */
+/**
+ * Selection, inspected node and language, chosen in one opening of a project.
+ */
 interface IDialogView {
-  /** The opening of the project it was chosen in; another project shows a view of its own. */
+  /** Session the view was chosen in; another session starts with an empty view. */
   sessionId: Nullable<SessionId>;
   selection: Nullable<IDialogSelection>;
-  /** Which node of the open dialog the inspector describes. */
+  /** Node the inspector describes. */
   inspectedNodeId: Nullable<string>;
-  /** Which language phrase text is shown in. */
+  /** Language chosen for phrase text, or null while none is chosen. */
   language: Nullable<string>;
 }
 
 /**
- * Which dialog of the open project is shown and how: the selection, the node inspected, the language, and the dialog
- * read for them. Kept with the project it was chosen in, so a project opened or closed since shows none of it.
+ * Service that holds the dialog shown, its inspected node and its language.
+ *
+ * The view belongs to the project it was chosen in, so another project starts without it.
  */
 @Injectable()
 export class DialogViewService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The selected dialog's phrases, fetched on selection. */
+  /** Read of the selected dialog. */
   private readonly read: CommandOperation<DialogDescriptor> = new CommandOperation(this.log);
 
   @Observable()
   private view: IDialogView = { inspectedNodeId: null, language: null, selection: null, sessionId: null };
 
-  /** The opening the read was asked of. */
+  /** Session the last read was made in. */
   @Observable()
   private readFor: Nullable<SessionId> = null;
 
   public constructor(private readonly dialogsService: DialogsService = inject(DialogsService)) {}
 
-  /** The dialog being looked at, fetched on selection. */
+  /**
+   * Read of the selected dialog, idle when it was made in another session.
+   */
   @Computed()
   public get dialog(): AsyncState<DialogDescriptor> {
     return this.readFor !== null && this.readFor === this.dialogsService.project.sessionId
@@ -62,25 +69,34 @@ export class DialogViewService {
     return this.held.selection;
   }
 
-  /** Which node of the open dialog the inspector describes. */
+  /**
+   * Node the inspector describes, or null when none is picked.
+   */
   @Computed()
   public get inspectedNodeId(): Nullable<string> {
     return this.held.inspectedNodeId;
   }
 
-  /** Which language phrase text is shown in. */
+  /**
+   * Language chosen for phrase text, or null while none is chosen.
+   */
   @Computed()
   public get language(): Nullable<string> {
     return this.held.language;
   }
 
-  /** The language phrase text is actually resolved in, once a dialog has come back. */
+  /**
+   * Language of the dialog shown. Before one is read it is the chosen language or the project's first, or null when the
+   * project has no text.
+   */
   @Computed()
   public get resolvedLanguage(): Nullable<string> {
     return this.dialog.value?.language ?? this.language ?? this.dialogsService.languages[0] ?? null;
   }
 
-  /** @returns The path, or null while nothing is open or the selection names no dialog this project holds. */
+  /**
+   * Tree path of the selected dialog, or null when nothing is selected or the project does not hold it.
+   */
   @Computed()
   public get selectedPath(): Nullable<string> {
     const selection: Nullable<IDialogSelection> = this.selection;
@@ -96,7 +112,9 @@ export class DialogViewService {
     );
   }
 
-  /** The view of the project held now, empty for one it was not chosen in. */
+  /**
+   * View of the current project, empty when it was chosen in another session.
+   */
   @Computed()
   private get held(): IDialogView {
     const sessionId: Nullable<SessionId> = this.dialogsService.project.sessionId;
@@ -107,11 +125,9 @@ export class DialogViewService {
   }
 
   /**
-   * Fetch one dialog's phrases.
+   * Selects a dialog and reads its phrases, superseding an earlier read.
    *
-   * Latest rather than leading: clicking through a tree starts a fetch per row, and the one that matters is the last
-   * one clicked. The selection is set before the call so the tree highlights immediately rather than after the round
-   * trip.
+   * The selection changes before the read, so the tree highlights the dialog at once.
    */
   @LatestFlow("dialog")
   public *selectDialog(logicalPath: string, id: string): TFlow {
@@ -122,8 +138,8 @@ export class DialogViewService {
       return;
     }
 
-    // A language switch re-fetches the same dialog through here: it stays drawn and inspected while its text in the
-    // other language comes back, or the panel the reader compares languages in would close.
+    // A language switch reads the same dialog again; it stays drawn and inspected meanwhile, so the inspector does not
+    // close.
     const isSame: boolean = held.selection?.logicalPath === logicalPath && held.selection.id === id;
 
     this.view = { ...held, inspectedNodeId: isSame ? held.inspectedNodeId : null, selection: { id, logicalPath } };
@@ -142,7 +158,7 @@ export class DialogViewService {
   }
 
   /**
-   * Close the open dialog without closing the project.
+   * Closes the dialog, keeping the project open.
    */
   @BoundAction()
   public clearSelection(): void {
@@ -152,14 +168,16 @@ export class DialogViewService {
     this.view = { ...this.held, inspectedNodeId: null, selection: null };
   }
 
-  /** Point the inspector at one node of the open dialog, or at nothing. */
+  /**
+   * Selects the node the inspector describes, or none.
+   */
   @BoundAction()
   public inspectNode(nodeId: Nullable<string>): void {
     this.view = { ...this.held, inspectedNodeId: nodeId };
   }
 
   /**
-   * Show phrase text in another language.
+   * Changes the language of phrase text and reads the selected dialog again.
    */
   @BoundAction()
   public setLanguage(language: Nullable<string>): void {

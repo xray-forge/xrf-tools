@@ -8,7 +8,6 @@ import { toEquipmentDraftSlots } from "@/tools/sprite-equipment-editor/lib/draft
 import { IEquipmentGridPalette } from "./equipment-grid-palette";
 import { IEquipmentGridFrame, paintEquipmentGrid } from "./EquipmentGridPainter";
 
-/** Named rather than themed, so an assertion says which mark it is looking at. */
 const PALETTE: IEquipmentGridPalette = {
   hover: "hover",
   line: "line",
@@ -26,11 +25,7 @@ const PALETTE: IEquipmentGridPalette = {
 };
 
 /**
- * A context that records what it was asked to do, since jsdom draws nothing.
- *
- * @param fills - Collects the fill in force at each `fillRect`, which a plain recorder cannot answer because
- *   `fillStyle` is assigned immediately before every call and only the last one survives.
- * @returns The recorder.
+ * Records the fill of each `fillRect` in `fills`, because a plain mock keeps only the last `fillStyle`.
  */
 function mockContext(fills: Array<string> = []): CanvasRenderingContext2D {
   const context = {
@@ -45,12 +40,6 @@ function mockContext(fills: Array<string> = []): CanvasRenderingContext2D {
   return context;
 }
 
-/**
- * One frame over a twenty by ten cell sheet, drawn at one to one with no camera offset.
- *
- * @param overrides - What this case varies.
- * @returns The frame to paint.
- */
 function mockFrame(overrides: Partial<IEquipmentGridFrame> = {}): IEquipmentGridFrame {
   return {
     draggedCells: null,
@@ -90,7 +79,7 @@ describe("paintEquipmentGrid", () => {
   });
 
   it("shades a slot many sections share once, as declared where one declares it, and outlines it", () => {
-    // Stacked, a slot a dozen items share would turn solid and hide the icon under it.
+    // Shaded once per item, a slot shared by a dozen would turn solid and hide the icon under it.
     const fills: Array<string> = [];
     const context: CanvasRenderingContext2D = mockContext(fills);
     const shared = mockRect({ x: 2, y: 1, width: 2, height: 1 });
@@ -143,7 +132,7 @@ describe("paintEquipmentGrid", () => {
       })
     );
 
-    // The strip past the right edge of a twenty column sheet, and the rectangle sitting out in it.
+    // The strip past the right edge of a twenty column sheet, and the outline of the rectangle in it.
     expect(context.fillRect).toHaveBeenCalledWith(1000, 0, 100, 500);
     expect(context.strokeRect).toHaveBeenCalledWith(1050.5, 0.5, 49, 49);
   });
@@ -159,7 +148,7 @@ describe("paintEquipmentGrid", () => {
   it("draws no lattice once a cell is narrower than the lines around it", () => {
     const context: CanvasRenderingContext2D = mockContext();
 
-    // Fifty pixel cells at a twelfth of their size are four pixels across, which is the floor.
+    // Fifty pixel cells at this scale are 2.5 pixels wide, below the limit of four.
     paintEquipmentGrid(context, mockFrame({ transform: { offsetX: 0, offsetY: 0, scale: 0.05 } }));
 
     expect(context.stroke).not.toHaveBeenCalled();
@@ -176,7 +165,7 @@ describe("paintEquipmentGrid", () => {
       })
     );
 
-    // Five columns and three rows of boundary fit a 200x100 pane, not the two thousand the sheet holds.
+    // Only the lines within the 200x100 viewport are drawn.
     expect((context.moveTo as jest.Mock).mock.calls).toHaveLength(5 + 3);
   });
 
@@ -187,7 +176,7 @@ describe("paintEquipmentGrid", () => {
 
     expect(context.fillRect).toHaveBeenCalledWith(100, 50, 50, 50);
     expect(context.fillRect).toHaveBeenCalledWith(200, 150, 50, 50);
-    // The open cell is outlined as well as shaded, so it stays distinct from the one merely under the pointer.
+    // The outline tells the selected cell apart from the hovered one.
     expect(context.strokeRect).toHaveBeenCalledWith(200.5, 150.5, 49, 49);
   });
 
@@ -210,7 +199,7 @@ describe("paintEquipmentGrid", () => {
   it("marks the region past the picture even while the occupancy is hidden", () => {
     const context: CanvasRenderingContext2D = mockContext();
 
-    // Absence of picture rather than an annotation over it, so hiding the shading does not hide this.
+    // The area outside the sheet is not part of the shading, so it stays marked.
     paintEquipmentGrid(
       context,
       mockFrame({

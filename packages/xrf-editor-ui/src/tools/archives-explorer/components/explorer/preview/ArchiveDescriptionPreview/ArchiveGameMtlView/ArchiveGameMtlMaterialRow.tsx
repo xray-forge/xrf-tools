@@ -12,7 +12,7 @@ interface IArchiveGameMtlMaterialRowProps extends BaseComponentProps {
 }
 
 /**
- * One game material: what it is called, what it does to what meets it, and what qualifies it.
+ * Row of one game material, with its physics values, factors and flags.
  */
 export function ArchiveGameMtlMaterialRow({
   "data-testid": dataTestId = "archive-game-mtl-material-row",

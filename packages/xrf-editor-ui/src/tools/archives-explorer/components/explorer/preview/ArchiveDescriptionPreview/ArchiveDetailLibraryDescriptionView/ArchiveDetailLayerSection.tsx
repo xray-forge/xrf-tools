@@ -11,7 +11,7 @@ interface IArchiveDetailLayerSectionProps extends BaseComponentProps {
 }
 
 /**
- * What the detail layer covers, taken over the whole grid.
+ * Section with the totals of a detail layer.
  */
 export function ArchiveDetailLayerSection({
   "data-testid": dataTestId = "archive-detail-layer-section",

@@ -10,12 +10,16 @@ import { TSceneObjectPropertiesOf } from "@/tools/level-editor/lib/inspector/sce
 
 const SECONDS_PER_DAY: number = 24 * 60 * 60;
 
-/** A span of seconds, from and to, a decimal each. */
+/**
+ * Formats a range of seconds with one decimal.
+ */
 function formatSecondsWindow(window: Vector2d): string {
   return `${formatNumber(window.x, 1)} to ${formatNumber(window.y, 1)} s`;
 }
 
-/** A time of the game day, from its seconds past midnight, as a clock writes it. */
+/**
+ * Formats seconds since midnight as a time of the game day.
+ */
 function formatDayTime(seconds: Nullable<number>): string {
   if (seconds === null || !Number.isFinite(seconds)) {
     return ABSENT_VALUE;
@@ -31,7 +35,7 @@ interface ILevelEditorSoundSourcePropertiesProps {
 }
 
 /**
- * The sound a source plays, where it stands, how loud and how far it is heard, and when and how long it plays.
+ * Inspector section of a sound source: its sound, position, volume, range and schedule.
  */
 export function LevelEditorSoundSourceProperties({ properties }: ILevelEditorSoundSourcePropertiesProps): ReactElement {
   return (

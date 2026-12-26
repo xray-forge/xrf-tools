@@ -26,8 +26,7 @@ import { EquipmentIconPictures } from "./EquipmentIconPictures";
 import { EquipmentIconSlot } from "./EquipmentIconSlot";
 
 /**
- * Changes how the picked item's icon is drawn from its model and shows it at once; the tool's Save writes it into the
- * item's configs. The pictures stay in sight over the settings they are drawn by.
+ * Panel that changes how the selected item's icon is drawn from its model, with a live picture above the settings.
  */
 export function EquipmentIconPanel({
   "data-testid": dataTestId = "equipment-icon-panel",

@@ -13,22 +13,24 @@ import {
   isLevelEditorHelperOn,
 } from "@/tools/level-editor/lib/helpers/level-editor-helper-options";
 
-/** Why an open scene draws nothing. */
+/**
+ * Reason an open scene draws nothing.
+ */
 export enum ELevelEditorSceneBlank {
-  /** None of its object tools holds an object. */
+  /** No object tool holds an object. */
   EMPTY = "empty",
-  /** It places library objects, none was drawn, and nothing it holds draws a helper. */
+  /** The scene places library objects, but none is drawn and no object has a helper. */
   NOTHING_FOUND = "nothing-found",
-  /** Its objects are of tools drawing neither a model nor a helper: sectors, groups and the like. */
+  /** The scene holds only objects without a model or helper, such as sectors and groups. */
   NOTHING_DRAWN = "nothing-drawn",
-  /** It draws helpers alone, all switched off in the Show action. */
+  /** The scene draws only helpers, and all of them are switched off. */
   HELPERS_HIDDEN = "helpers-hidden",
 }
 
 /**
- * Why the open scene draws nothing.
+ * Finds the reason the open scene draws nothing.
  *
- * @returns The reason, or null while any part is unread or where the scene draws an object or a helper.
+ * @returns The reason, or null while a part is unread or when the scene draws an object or a helper.
  */
 export function toLevelEditorSceneBlank(
   objects: Nullable<SceneObjectsOutline>,

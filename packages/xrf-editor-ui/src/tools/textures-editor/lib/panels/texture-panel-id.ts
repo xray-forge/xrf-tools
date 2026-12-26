@@ -1,4 +1,6 @@
-/** The panels the textures editor contributes to the panel stripe, by the id each is opened under. */
+/**
+ * Ids of the textures editor's panels.
+ */
 export enum ETexturePanelId {
   BUMP = "bump",
   CHANNELS = "channels",

@@ -44,10 +44,12 @@ import { LevelCompilerService } from "@/tools/level-compiler/services/level-comp
 import { LevelBuildResultView } from "./components/LevelBuildResultView";
 import { LevelCompileStepRows } from "./components/LevelCompileStepRows";
 
-/** A build and the compile run after it, as one job. */
+/**
+ * Build request with the compile that follows it, run as one job.
+ */
 interface ILevelCompilerRequest {
   build: LevelBuildRequest;
-  /** None to build alone. */
+  /** Compile request, or null to build only. */
   compile: Nullable<LevelCompileRequest>;
 }
 
@@ -59,7 +61,7 @@ export function LevelCompilerTool(): ReactElement {
 
   const isRunning: boolean = compilerService.operation.isRunning;
 
-  // Remembered, so a scene handed over from the editor arrives with the roots it was opened with.
+  // Remembered, so a scene passed from the editor arrives with the roots it was opened with.
   const [objects, setObjects] = useRememberedPaths({ tool: EToolId.LEVEL_COMPILER, id: ELevelCompilerField.OBJECTS });
   const [isSdkImpostorAtlas, setIsSdkImpostorAtlas] = useState<boolean>(false);
   const [isForced, setIsForced] = useState<boolean>(false);
@@ -116,7 +118,7 @@ export function LevelCompilerTool(): ReactElement {
   const levelPath: Nullable<string> = destination.value;
   const hasDetails: Nullable<boolean> = useSceneDetails(scenePath);
   const steps: ReadonlySet<LevelCompileStep> = useMemo(() => getOfferedSteps(ticked, hasDetails), [hasDetails, ticked]);
-  // The rays trace on the GPU the renderer's settings choose, the automatic one where they choose none.
+  // GPU of the renderer settings that traces the rays, or null for the automatic choice.
   const rayGpu: Nullable<RenderGpu> = renderSettingsService.renderGpu;
   const isTracing: boolean =
     steps.has(ELevelCompileStep.LIGHT) ||
@@ -305,7 +307,7 @@ export function LevelCompilerTool(): ReactElement {
         label={"Game data"}
         description={describeFinding(
           ELevelCompilerField.GAMEDATA,
-          // The steps chosen have no row of their own to say what they lack.
+          // Problems with the chosen steps are shown here, since the steps have no path row.
           describeFinding(
             null,
             "Where the compilers read gamemtl.xr, shaders_xrlc.xr and the textures from, after the textures root above"

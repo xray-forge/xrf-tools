@@ -8,7 +8,7 @@ import { formatLevelFacing, formatLevelPosition, ILevelCamera } from "@/core/lev
 import { LevelCameraService } from "@/core/level/services/level-camera";
 
 /**
- * Where the camera stands, over the scene it is standing in.
+ * Viewport overlay with the camera's position and facing.
  */
 export function LevelViewportCoordinates({
   "data-testid": dataTestId = "level-viewport-coordinates",

@@ -46,7 +46,7 @@ describe("SpawnEditorService notifications", () => {
 
     expect(raised).toHaveLength(1);
     expect(raised[0].severity).toBe(ENotificationSeverity.SUCCESS);
-    // Every notice names the tool it came from, not the group the spawn tools share.
+    // The source is the tool, not the group the spawn tools share.
     expect(raised[0].source).toBe(EToolId.SPAWN_EDITOR);
     expect(raised[0].details).toContain("C:\\out\\all.spawn");
   });
@@ -65,7 +65,7 @@ describe("SpawnEditorService notifications", () => {
 
     await service.saveFile("C:\\out\\all.spawn", true);
 
-    // The failure is now carried by the operation rather than dropped, so the toolbar can report it.
+    // The operation keeps the failure, so the toolbar can show it.
     expect(service.operation.isLoading).toBe(false);
     expect(String(service.operation.error)).toContain("read only");
     expect(raised).toHaveLength(1);
@@ -133,7 +133,7 @@ describe("SpawnEditorService notifications", () => {
 
     await service.onProvision();
 
-    // Left unready, the editor parks on a spinner with no route back to the open form.
+    // Otherwise the editor would show a spinner with no way back to the open form.
     expect(service.file.isRestored).toBe(true);
     expect(service.isOpen).toBe(false);
   });

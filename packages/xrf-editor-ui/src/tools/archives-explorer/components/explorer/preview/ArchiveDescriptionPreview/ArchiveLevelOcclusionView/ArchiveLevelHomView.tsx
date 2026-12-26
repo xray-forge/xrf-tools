@@ -12,7 +12,7 @@ interface IArchiveLevelHomViewProps extends BaseComponentProps {
 }
 
 /**
- * A level's occlusion mesh: the geometry the renderer hides the world behind.
+ * Description of a level's occlusion mesh, which the renderer culls geometry behind.
  */
 export function ArchiveLevelHomView({
   "data-testid": dataTestId = "archive-level-hom-view",

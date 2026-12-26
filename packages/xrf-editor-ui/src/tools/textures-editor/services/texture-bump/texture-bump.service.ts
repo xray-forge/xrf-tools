@@ -22,26 +22,26 @@ import { toBumpTarget } from "@/tools/textures-editor/lib/texture-bump-target";
 import { TextureDescriptorService } from "@/tools/textures-editor/services/texture-descriptor";
 import { TextureDocumentService } from "@/tools/textures-editor/services/texture-document";
 
-/** What a generation was asked to build the pair from. */
+/**
+ * Sources and settings of a bump generation.
+ */
 export interface ITextureBumpSources {
-  /** The relief, averaged across its colour channels. Required; everything else refines it. */
+  /** Path of the height map, averaged across its colour channels. */
   height: string;
-  /** Where the gloss comes from: the height map's own alpha, as the SDK reads it, a mask, or one level everywhere. */
+  /** Source of the gloss: the height map's alpha, a mask or one level for the whole surface. */
   gloss: TextureBumpGloss;
-  /** Normals to use instead of the ones the height implies, of the same size. */
+  /** Path of a normal map that replaces the normals of the height map, of the same size; null for none. */
   normalMap: Nullable<string>;
-  /** `bump_virtual_height` of the descriptor, which decides how deep the relief is derived at; null for the SDK's. */
+  /** Depth of the relief, as the descriptor's `bump_virtual_height`; null for the SDK's default. */
   virtualHeight: Nullable<number>;
-  /** What both halves are written in, which the error plane is measured against. */
+  /** Format of both halves, which the error plane is measured against. */
   format: GenerateBumpFormat;
 }
 
 /**
- * Generating the `_bump` and `_bump#` pair the open texture binds.
+ * Generates the `_bump` and `_bump#` pair of the open texture.
  *
- * Unlike a format choice, this is not pending: the pair is written the moment the run finishes, beside the texture it
- * belongs to. What it leaves pending is the descriptor - a pair on disk that no `.thm` points at binds nothing - so a
- * successful run points the descriptor's fields at the pair, as one step, and leaves them for an ordinary save.
+ * The pair is written beside the texture when the run ends. The descriptor is then pointed at it as one unsaved step.
  */
 @Injectable()
 export class TextureBumpService {
@@ -52,7 +52,7 @@ export class TextureBumpService {
   });
 
   /**
-   * @returns Where the pair would be written, or null when the open texture has no file on disk.
+   * Base path of the pair, or null when the open texture has no file on disk.
    */
   @Computed()
   public get destination(): Nullable<string> {
@@ -60,7 +60,7 @@ export class TextureBumpService {
   }
 
   /**
-   * @returns Whether a pair can be generated for what is on screen.
+   * Whether a pair can be generated for the open texture.
    */
   @Computed()
   public get canGenerate(): boolean {
@@ -74,12 +74,10 @@ export class TextureBumpService {
   ) {}
 
   /**
-   * Build the pair, then point the descriptor at it.
+   * Generates the pair, then points the descriptor at it. The descriptor is only edited, so the change can be undone
+   * before a save.
    *
-   * The descriptor is edited rather than written. A generation that also saved would be two acts behind one button,
-   * and the fields it touches are ones a person may want to look at - or undo - before they reach disk.
-   *
-   * @param sources - What to build the pair from.
+   * @param sources - Sources and settings of the generation.
    */
   @LeadingFlow("generate")
   public *run(sources: ITextureBumpSources): TFlow {
@@ -101,7 +99,7 @@ export class TextureBumpService {
             format: sources.format,
             gloss: sources.gloss,
             height: sources.height,
-            // The backend's own chain, the Box the SDK's generator leaves its parameters at.
+            // Null selects the backend's default filter, Box, as in the SDK's generator.
             mipFilter: null,
             normalMap: sources.normalMap,
             quality: "slow",
@@ -122,7 +120,7 @@ export class TextureBumpService {
       return;
     }
 
-    // The pair exists on disk and the descriptor does not name it yet, which is the one state this leaves behind.
+    // The pair is on disk now, but the descriptor does not name it yet.
     this.documentService.document.step("Use the generated bump pair", () =>
       this.documentService.fields.change({
         bumpMode: this.descriptorService.bumpUseMode,
@@ -131,8 +129,8 @@ export class TextureBumpService {
       })
     );
 
-    // Through `flowResult`, because the lane decorator hands back a cancellable rather than a generator:
-    // `yield*` on it iterates nothing and the re-read silently never happens.
+    // `flowResult` is needed because the decorator returns a cancellable promise, which `yield*` would skip without an
+    // error.
     yield* call(flowResult(this.selectionService.retry()));
   }
 }

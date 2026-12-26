@@ -33,7 +33,7 @@ export function SpawnEditorWorkspace({
   const header: Nullable<SpawnHeaderChunk> = spawnEditorService.chunks.header.value;
   const path: Nullable<string> = spawnEditorService.path;
 
-  // Closing does not navigate: the tool shows its own picker again once nothing is open.
+  // Does not navigate, because the tool shows its open form once nothing is open.
   const onClose = useCallback(() => spawnEditorService.close(), [spawnEditorService]);
 
   useShellPanels(

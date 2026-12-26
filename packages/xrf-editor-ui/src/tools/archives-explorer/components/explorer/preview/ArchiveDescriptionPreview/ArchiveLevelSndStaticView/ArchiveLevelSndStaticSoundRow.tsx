@@ -15,7 +15,7 @@ interface IArchiveLevelSndStaticSoundRowProps extends BaseComponentProps {
 }
 
 /**
- * One sound the level plants: what it plays, how it plays it, and when it is allowed to.
+ * Row of one planted sound, with its playback values and the hours it plays in.
  */
 export function ArchiveLevelSndStaticSoundRow({
   "data-testid": dataTestId = "archive-level-snd-static-sound-row",

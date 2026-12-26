@@ -10,7 +10,9 @@ interface ILevelEditorGroupPropertiesProps {
 }
 
 /**
- * How many objects a group holds, each listed under its own tool with the group's name.
+ * Inspector section of a group: its object count.
+ *
+ * The Outliner lists each member under its own tool, with the group's name.
  */
 export function LevelEditorGroupProperties({ properties }: ILevelEditorGroupPropertiesProps): ReactElement {
   return (

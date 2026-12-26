@@ -2,21 +2,26 @@ import { TextureDescriptorForm } from "@xrf/ipc/types/xrf-editor-textures";
 import { Nullable } from "@xrf/types";
 import { useCallback, useEffect, useId } from "react";
 
-/** How a revealed field's row is marked. */
+/**
+ * Classes that mark the row of a revealed field.
+ */
 const REVEALED_CLASS_NAME: string = "rounded-surface bg-action-selected transition-colors";
 
-/** What a field's row carries, so an undo or a redo of it finds and marks the row. */
+/**
+ * Props of a field's row, by which a revealed field is found and marked.
+ */
 export interface IRevealedFieldProps {
   id: string;
   className?: string;
 }
 
 /**
- * Shows the fields an undo or a redo changed: the first scrolled into view, and every one marked while they are
- * revealed. A field is never focused, which would hand the next undo to the text field's own.
+ * Marks the fields an undo or a redo changed and scrolls to the first one.
  *
- * @param revealed - The fields revealed now, or null.
- * @returns What each field's row carries.
+ * A field is never focused, since a focused text field would take the next undo as its own.
+ *
+ * @param revealed - Fields to mark, or null for none.
+ * @returns Function that returns the row props of a field.
  */
 export function useRevealedFields(
   revealed: Nullable<ReadonlyArray<keyof TextureDescriptorForm>>

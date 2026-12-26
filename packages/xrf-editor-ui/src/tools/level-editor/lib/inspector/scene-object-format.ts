@@ -17,19 +17,19 @@ import { assertExhaustive, Nullable } from "@xrf/types";
 import { formatLevelPoint } from "@/core/level/lib/camera/level-camera";
 
 /**
- * Entries of a list the Inspector writes out before counting the rest; a way or a sector can hold thousands.
+ * Number of list entries the Inspector shows before counting the rest, since a way or sector can hold thousands.
  */
 export const SCENE_LIST_LIMIT: number = 20;
 
 /**
- * A point in the scene's space, one decimal an axis.
+ * Formats a point in scene space with one decimal per axis.
  */
 export function formatScenePoint(vector: Vector3d): string {
   return formatLevelPoint(toPoint3(vector));
 }
 
 /**
- * Radian angles about `x`, `y` and `z` in degrees, one decimal each.
+ * Formats radian angles about `x`, `y` and `z` in degrees with one decimal.
  */
 export function formatSceneRotation(rotation: Vector3d): string {
   const { x, y, z }: IPoint3 = toPoint3(rotation);
@@ -38,7 +38,7 @@ export function formatSceneRotation(rotation: Vector3d): string {
 }
 
 /**
- * The editor camera's radian heading, pitch and bank in degrees, one decimal each.
+ * Formats the editor camera's radian heading, pitch and bank in degrees with one decimal.
  */
 export function formatSceneFacing(rotation: Vector3d): string {
   const { x, y, z }: IPoint3 = toPoint3(rotation);
@@ -47,28 +47,28 @@ export function formatSceneFacing(rotation: Vector3d): string {
 }
 
 /**
- * A scale, two decimals an axis.
+ * Formats a scale with two decimals per axis.
  */
 export function formatSceneScale(scale: Vector3d): string {
   return `x ${formatNumber(scale.x, 2)} y ${formatNumber(scale.y, 2)} z ${formatNumber(scale.z, 2)}`;
 }
 
 /**
- * A length in metres to two decimals, or the absent mark for null or a non-finite value.
+ * Formats metres with two decimals, or the absent mark for null or a non-finite value.
  */
 export function formatSceneMetres(value: Nullable<number>): string {
   return value === null || !Number.isFinite(value) ? ABSENT_VALUE : `${formatNumber(value, 2)} m`;
 }
 
 /**
- * A colour's channels, space-separated, `digits` decimals each: zero for bytes.
+ * Formats colour channels, separated by spaces, with `digits` decimals; use zero for bytes.
  */
 export function formatSceneColor(channels: ReadonlyArray<Nullable<number>>, digits: number = 2): string {
   return channels.map((channel: Nullable<number>) => formatNumber(channel, digits)).join(" ");
 }
 
 /**
- * A list one entry a line, entries past the limit counted rather than described; `None` for an empty list.
+ * Formats a list with one entry per line, counting those past the limit; `None` for an empty list.
  */
 export function formatSceneList<T>(
   items: ReadonlyArray<T>,
@@ -87,7 +87,7 @@ export function formatSceneList<T>(
 }
 
 /**
- * A light type's Inspector name; an unnamed type by its number.
+ * Returns the Inspector name of a light type, or its number when unnamed.
  */
 export function describeSceneLightType(lightType: SceneLightType): string {
   switch (lightType.kind) {
@@ -109,7 +109,7 @@ export function describeSceneLightType(lightType: SceneLightType): string {
 }
 
 /**
- * A shape usage's Inspector name; an unnamed usage by its number.
+ * Returns the Inspector name of a shape usage, or its number when unnamed.
  */
 export function describeSceneShapeUsage(usage: SceneShapeUsage): string {
   switch (usage.kind) {
@@ -128,7 +128,7 @@ export function describeSceneShapeUsage(usage: SceneShapeUsage): string {
 }
 
 /**
- * A way type's Inspector name; an unnamed type by its number.
+ * Returns the Inspector name of a way type, or its number when unnamed.
  */
 export function describeSceneWayType(wayType: SceneWayType): string {
   switch (wayType.kind) {
@@ -144,7 +144,7 @@ export function describeSceneWayType(wayType: SceneWayType): string {
 }
 
 /**
- * A shape's sphere or box: kind, size and position in its object's space.
+ * Describes a shape's sphere or box: its kind, size and position in the object's space.
  */
 export function describeSceneShapeElement(element: SceneShapeElement): string {
   switch (element.kind) {
@@ -167,7 +167,7 @@ export function describeSceneShapeElement(element: SceneShapeElement): string {
 }
 
 /**
- * A shape's spheres and boxes, one a line.
+ * Describes a shape's spheres and boxes, one per line.
  */
 export function describeSceneShape(shape: SceneShape): string {
   return formatSceneList(shape.elements, describeSceneShapeElement);

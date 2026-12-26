@@ -7,7 +7,9 @@ import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/se
 import { SpriteEquipmentEditorOpenForm } from "./components/SpriteEquipmentEditorOpenForm";
 import { SpriteEquipmentEditorWorkspace } from "./components/SpriteEquipmentEditorWorkspace";
 
-/** Picker until a sprite is open, editor once it is. */
+/**
+ * Equipment sprite editor, or its open form while no sheet is open.
+ */
 export function SpriteEquipmentEditorTool(): ReactElement {
   const spriteEquipmentService: SpriteEquipmentEditorService = useInjection(SpriteEquipmentEditorService);
 

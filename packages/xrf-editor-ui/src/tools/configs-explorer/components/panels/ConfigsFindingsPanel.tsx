@@ -13,10 +13,10 @@ import { ConfigsDocumentService } from "@/tools/configs-explorer/services/config
 import { ConfigsFindingsService } from "@/tools/configs-explorer/services/configs-findings";
 
 /**
- * One finding as a row: what broke, where it is written, and where opening it leads.
+ * Converts a finding to a row of the panel.
  *
- * @param finding - The finding to draw.
- * @returns The row.
+ * @param finding - Finding to show.
+ * @returns Row with the problem, its place and the location it opens.
  */
 function toFinding(finding: LtxAnchoredFinding): IEditorFinding {
   return {
@@ -28,7 +28,7 @@ function toFinding(finding: LtxAnchoredFinding): IEditorFinding {
 }
 
 /**
- * Everything wrong with the root the open config belongs to.
+ * Panel of the findings of the open config and of its entry point's root.
  */
 export function ConfigsFindingsPanel({
   "data-testid": dataTestId = "configs-problems-panel",
@@ -41,20 +41,19 @@ export function ConfigsFindingsPanel({
   const own: Nullable<Array<LtxAnchoredFinding>> = documentService.document.value?.findings ?? null;
 
   const findings: Array<IEditorFinding> = useMemo(
-    // The file's own findings are its parse failure and the includes that reached nothing, which verifying a root does
-    // not raise; nothing is in both lists.
+    // The file's own findings are its parse error and the includes that reach nothing. Verifying the root reports
+    // neither, so no finding is listed twice.
     () => toOrderedFindings([...(found ?? []), ...(own ?? [])]).map(toFinding),
     [found, own]
   );
 
-  // The jump is the point of the panel: a finding names a config and a line, and both usually belong to a config that
-  // is not the one on screen.
+  // Opens the config the finding names, which is usually not the open one.
   const onSelect = useCallback(
     (location: IEditorFindingLocation) => void documentService.openAt(location.path, location.line ?? 1),
     [documentService]
   );
 
-  // Asked for by this panel being on screen, which is what "on demand" means here.
+  // The root is verified only when this panel is shown.
   useEffect(() => {
     if (entry) {
       void findingsService.open(entry);

@@ -9,11 +9,9 @@ interface IArchiveThmEngineSectionProps extends BaseComponentProps {
 }
 
 /**
- * The gate `LoadTHM` reads before anything else, and what it means for the rest of the file.
+ * Section with the texture type, which `LoadTHM` reads first, and a note when the engine reads nothing after it.
  *
- * 743 of vanilla's 2,736 descriptors are a bump map or a cube map, for which the engine reads nothing past this type
- * however complete the chunks below are. Saying so is the point of the section: it is not derivable from anything else
- * on screen.
+ * That is the case for a bump map or a cube map, which are 743 of vanilla's 2,736 descriptors.
  */
 export function ArchiveThmEngineSection({
   "data-testid": dataTestId = "archive-thm-engine-section",

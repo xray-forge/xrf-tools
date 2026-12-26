@@ -3,38 +3,45 @@ import { EXrayExtension } from "@xrf/ipc/types/xrf-extension";
 import { withSupportedExtension } from "@/core/path/extension";
 import { IFileFilter, toFormatFilters } from "@/core/path/file-filters";
 
-/** Formats the extern manifest can be written as, in the order the save dialog offers them. */
+/**
+ * Formats of the extern manifest, in the order the save dialog offers them.
+ */
 export const EXTERN_MANIFEST_FORMATS: ReadonlyArray<EXrayExtension> = [
   EXrayExtension.JSON,
   EXrayExtension.XML,
   EXrayExtension.HTML,
 ];
 
-/** The format a destination takes when the save dialog returned a name with nothing the backend can read. */
+/**
+ * Format used when the chosen name has no extension the backend knows.
+ */
 export const DEFAULT_EXTERN_MANIFEST_FORMAT: EXrayExtension = EXrayExtension.JSON;
 
-/** Name the artifact is checked in under, which is what a project already has beside its declarations. */
+/**
+ * Default name of the manifest, the one projects check in.
+ */
 export const DEFAULT_MANIFEST_NAME: string = `extern.${DEFAULT_EXTERN_MANIFEST_FORMAT}`;
 
-/** Filters the save dialog offers, one entry per format, so the chosen extension is what picks the writer. */
+/**
+ * Filters of the save dialog, one per format.
+ */
 export const MANIFEST_FILTERS: Array<IFileFilter> = toFormatFilters(
   EXTERN_MANIFEST_FORMATS,
   (format: EXrayExtension) => `${format.toUpperCase()} manifest`
 );
 
 /**
- * Extensions the backend infers a format from.
+ * Extensions the backend takes a format from.
  *
- * `htm` is accepted but not offered: a person can type it, and turning it into `.htm.json` would write HTML's twin
- * under a name saying otherwise.
+ * `htm` is accepted but not offered. Left out, a typed `.htm` name would become `.htm.json`.
  */
 const SUPPORTED_EXTENSIONS: ReadonlyArray<EXrayExtension> = [...EXTERN_MANIFEST_FORMATS, EXrayExtension.HTM];
 
 /**
- * Appends the default format when the destination names none the backend can read.
+ * Appends the default format's extension to a path whose own names no format.
  *
- * @param path - Destination as the save dialog returned it.
- * @returns The original path when its extension names a format, otherwise the path with `.json` appended.
+ * @param path - Path the save dialog returned.
+ * @returns The path as given when its extension names a format, otherwise with `.json` appended.
  */
 export function withExternManifestExtension(path: string): string {
   return withSupportedExtension(path, SUPPORTED_EXTENSIONS, DEFAULT_EXTERN_MANIFEST_FORMAT);

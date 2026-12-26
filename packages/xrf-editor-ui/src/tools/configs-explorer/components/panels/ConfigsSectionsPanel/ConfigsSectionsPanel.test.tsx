@@ -51,8 +51,7 @@ function renderPanel(structure: LtxFileStructure): { render: RenderResult; servi
 
 describe("ConfigsSectionsPanel", () => {
   it("lists what a list config declares instead of reporting that it declares no sections", async () => {
-    // The extended tree's `valid_item_sections.ltx` and its kind: names outside any section, which is all the file
-    // holds. Saying "no sections" about it describes the one thing it does not have and none of what it does.
+    // A config such as `valid_item_sections.ltx` has only names outside any section.
     const {
       render: { getAllByRole, getByText, queryByText },
       service,
@@ -72,7 +71,7 @@ describe("ConfigsSectionsPanel", () => {
     expect(queryByText("This document declares no sections.")).not.toBeInTheDocument();
     expect(getAllByRole("treeitem")).toHaveLength(3);
 
-    // An entry belongs to no section, so it is opened at the line it is written on rather than revealed by name.
+    // An entry belongs to no section, so it opens at its line.
     await userEvent.click(getByText("ammo_9x18_ap_bad"));
 
     expect(openAt).toHaveBeenCalledWith(PATH, 2);
@@ -121,7 +120,6 @@ describe("ConfigsSectionsPanel", () => {
 
     await userEvent.click(getByText("wpn_child"));
 
-    // By name, because that is what both views address a section by and what the Scheme panel explains.
     expect(service.selectedSection).toBe("wpn_child");
   });
 

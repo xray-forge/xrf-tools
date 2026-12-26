@@ -48,18 +48,22 @@ import {
 import { LevelViewerCaptureResultService } from "@/tools/level-viewer/services/level-viewer-capture-result";
 import { LevelViewerRecordingService } from "@/tools/level-viewer/services/level-viewer-recording";
 
-/** The weather cycle `CDemoRecord` captures a level map under. */
+/**
+ * Weather cycle that `CDemoRecord` captures a level map in.
+ */
 const MAP_WEATHER_CYCLE: string = "map";
 
 /**
- * The level viewer's captures of a level map: the dialog's parameters, and the capture run as a job under the look
- * asked for with the view put back after. What a capture wrote is `LevelViewerCaptureResultService`'s.
+ * Service that captures level maps: it holds the dialog's parameters and runs the capture as a job.
+ *
+ * A capture changes the view to the map's look and restores it afterwards. `LevelViewerCaptureResultService` holds the
+ * captured map.
  */
 @Injectable()
 export class LevelViewerCaptureService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The capture's job: its progress, and stopping it. */
+  /** Capture job, with its progress and cancellation. */
   public readonly operation: JobOperation<CaptureOutcome> = new JobOperation(this.log, {
     kinds: [LEVELS_JOB_CAPTURE_MAP],
   });
@@ -67,15 +71,15 @@ export class LevelViewerCaptureService {
   @RefObservable()
   public isOpen: boolean = false;
 
-  /** What the next map takes, set when the dialog opens. */
+  /** Parameters of the next map, set when the dialog opens. */
   @RefObservable()
   public mapParameters: Nullable<ILevelMapParameters> = null;
 
-  /** Whether a capture has the view, from its look applied until the view is put back as it was. */
+  /** Whether a capture has changed the view and not restored it yet. */
   @RefObservable()
   private isViewHeld: boolean = false;
 
-  /** Tells what fails around a capture's job: naming its file, applying its look and putting the view back. */
+  /** Reports failures around the job: naming the file, applying the look and restoring the view. */
   private readonly reporter: CommandReporter = new CommandReporter(this.log);
 
   public constructor(
@@ -89,32 +93,40 @@ export class LevelViewerCaptureService {
     private readonly recordingService: LevelViewerRecordingService = inject(LevelViewerRecordingService)
   ) {}
 
-  /** The level open, or null for none. */
+  /**
+   * Open level, or null for none.
+   */
   @Computed()
   public get level(): Nullable<SelectedLevelDescription> {
     return this.loadService.level.value?.selected.value ?? null;
   }
 
-  /** Where the open level's `level.ltx` places its map, or null where it places none or it is not read yet. */
+  /**
+   * Map placement in the open level's `level.ltx`, or null without one or before it is read.
+   */
   @Computed()
   public get levelMap(): Nullable<LevelMapDescription> {
     return this.loadService.levelMap.value;
   }
 
-  /** Where the open level's `level.ltx` lays its map, or null where it lays none. */
+  /**
+   * Area of the open level's own map, or null without one.
+   */
   @Computed()
   public get levelMapRect(): Nullable<ILevelMapRect> {
     return toLevelMapRect(this.levelMap);
   }
 
-  /** The box the open level's sectors cover, engine space, or null for none. */
+  /**
+   * Box around the open level's sectors, in engine space, or null for none.
+   */
   @Computed()
   public get volume(): Nullable<ILevelMapVolume> {
     return toLevelMapVolume(this.level?.bounds ?? null);
   }
 
   /**
-   * Whether a capture runs, from its look applied until the view is put back, or a capture job found running.
+   * Whether a capture runs, from changing the view until it is restored, including a job found running.
    */
   @Computed()
   public get isCapturing(): boolean {
@@ -122,26 +134,32 @@ export class LevelViewerCaptureService {
   }
 
   /**
-   * Whether the dialog can open: the level open has sectors that cover a box to map, and no capture or recording runs.
+   * Whether the dialog can open: the level has a box to map, and no capture or recording runs.
    */
   @Computed()
   public get canOpen(): boolean {
     return this.volume !== null && !this.isCapturing && !this.recordingService.isRecording;
   }
 
-  /** Whether the parameters ask for a map that can be captured, and no capture runs. */
+  /**
+   * Whether the parameters describe a map that can be captured and no capture runs.
+   */
   @Computed()
   public get canCapture(): boolean {
     return !this.isCapturing && this.mapParameters !== null && isLevelMapCapturable(this.mapParameters);
   }
 
-  /** The map's pixels across and down the parameters ask for, or null with none. */
+  /**
+   * Width and height of the map in pixels, or null without parameters.
+   */
   @Computed()
   public get mapSize(): Nullable<[number, number]> {
     return this.mapParameters ? toLevelMapSize(this.mapParameters.rect, this.mapParameters.longSide) : null;
   }
 
-  /** Opens the dialog on the defaults: the level's map where it lays one, its whole box otherwise. */
+  /**
+   * Opens the dialog with default parameters: the level's own map, or its whole box when it has none.
+   */
   @KeybindCommand(CAPTURE_LEVEL_MAP_KEYBIND_COMMAND, {
     isEnabled: (service: LevelViewerCaptureService) => service.canOpen,
   })
@@ -159,7 +177,9 @@ export class LevelViewerCaptureService {
     });
   }
 
-  /** Closes the dialog, letting what it showed go; nothing while a capture or an export runs. */
+  /**
+   * Closes the dialog and clears the captured map. It does nothing during a capture or an export.
+   */
   @BoundAction()
   public close(): void {
     if (!this.isCapturing && !this.resultService.isExporting) {
@@ -169,8 +189,11 @@ export class LevelViewerCaptureService {
   }
 
   /**
-   * @param patch - What of the map's parameters changes; a new size takes its default supersampling unless it says
-   *   one.
+   * Changes the map's parameters.
+   *
+   * A new size also sets its default supersampling, unless the patch has one.
+   *
+   * @param patch - Parameters to change.
    */
   @BoundAction()
   public setMapParameters(patch: Partial<ILevelMapParameters>): void {
@@ -186,7 +209,7 @@ export class LevelViewerCaptureService {
   }
 
   /**
-   * @param area - Where the map's area comes from from now on.
+   * Changes the source of the map's area.
    */
   @BoundAction()
   public setArea(area: ELevelMapArea): void {
@@ -201,7 +224,9 @@ export class LevelViewerCaptureService {
     }
   }
 
-  /** Takes a custom area from the ground about the camera. */
+  /**
+   * Sets a custom area from the ground around the camera.
+   */
   @BoundAction()
   public takeAreaFromView(): void {
     const camera: Nullable<ILevelCamera> = this.cameraService.reading;
@@ -215,7 +240,9 @@ export class LevelViewerCaptureService {
     }
   }
 
-  /** Cuts the level away above the camera's height. */
+  /**
+   * Sets the map's top to the camera's height, so everything above it is cut away.
+   */
   @BoundAction()
   public takeTopFromCamera(): void {
     const camera: Nullable<ILevelCamera> = this.cameraService.reading;
@@ -228,7 +255,9 @@ export class LevelViewerCaptureService {
     }
   }
 
-  /** Puts the map's heights back to the level's whole box. */
+  /**
+   * Resets the map's heights to the level's whole box.
+   */
   @BoundAction()
   public resetHeights(): void {
     const volume: Nullable<ILevelMapVolume> = this.volume;
@@ -239,8 +268,10 @@ export class LevelViewerCaptureService {
   }
 
   /**
-   * Captures the map the parameters ask for into the screenshots directory, then reads it back for the dialog: under
-   * the look it asks for, the weather held meanwhile, and the view put back after, however it ends.
+   * Captures a map into the screenshots directory and reads it back for the dialog.
+   *
+   * The view gets the map's look and its weather is held during the capture. Both are restored afterwards, even when
+   * the capture fails.
    */
   @LeadingFlow()
   public *capture(): TFlow {
@@ -281,7 +312,7 @@ export class LevelViewerCaptureService {
         describe: (outcome: IJobOutcome<CaptureOutcome>): IJobNotice => describeLevelCaptureOutcome(path, outcome),
       });
 
-      // A job that failed or stopped is told by its own notice.
+      // The job reports a failure or a stop in its own notice.
       if (completion?.result?.outcome === EJobOutcome.COMPLETED) {
         this.resultService.show({ image: yield* call(readLevelViewerImage(path)), area: parameters.rect });
         this.log.info("Captured a level map:", path);
@@ -295,16 +326,18 @@ export class LevelViewerCaptureService {
     }
   }
 
-  /** Stops the capture running, which writes nothing. */
+  /**
+   * Stops the running capture, which then writes nothing.
+   */
   public stop(): void {
     this.operation.cancel();
   }
 
   /**
-   * Shows and lights the view as a map's look asks: the map's weather, or the view's own as the hold keeps it.
+   * Applies a map's look to the view: the map's weather or the view's held one, and the switches of what is drawn.
    *
-   * @param parameters - The map's parameters.
-   * @param options - The view's options as they stand, which the switches change.
+   * @param parameters - Parameters of the map.
+   * @param options - Current options of the view, which the switches change.
    */
   private async applyMapLook(parameters: ILevelMapParameters, options: ILevelViewOptions): Promise<void> {
     const { isSpawned, isWatered, isShadowed, look } = parameters;
@@ -326,17 +359,17 @@ export class LevelViewerCaptureService {
     try {
       await flowResult(this.weatherService.cutTo(MAP_WEATHER_CYCLE));
     } catch (error: unknown) {
-      // A game with no map weather is captured under its own at noon, its clock held there.
+      // A game without a map weather is captured in its current one, held at noon.
       this.log.warn("No map weather to capture under, the current one at noon instead:", error);
       this.weatherPlaybackService.seek(LEVEL_WEATHER_NOON);
     }
   }
 
   /**
-   * Puts the view back as it was before the capture; a weather that cannot be played again is noticed.
+   * Restores the view after a capture, with a notice when its weather cannot be played again.
    *
-   * @param options - Its options then.
-   * @param weather - Its weather then.
+   * @param options - Options of the view before the capture.
+   * @param weather - Weather of the view before the capture.
    */
   private async restoreLook(options: ILevelViewOptions, weather: ILevelSavedWeather): Promise<void> {
     this.viewService.setOptions(options);
@@ -351,8 +384,10 @@ export class LevelViewerCaptureService {
   }
 
   /**
-   * @param what - What failed, as a sentence goes on from "Could not": `capture the level map`.
-   * @param error - Why.
+   * Reports a failure.
+   *
+   * @param what - Failed action, as it follows "Could not": `capture the level map`.
+   * @param error - Cause of the failure.
    */
   private fail(what: string, error: unknown): void {
     const failure: Error = transformError(error);

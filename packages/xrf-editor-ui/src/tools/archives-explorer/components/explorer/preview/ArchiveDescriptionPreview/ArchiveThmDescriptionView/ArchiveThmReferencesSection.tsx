@@ -22,7 +22,7 @@ interface IArchiveThmReferencesSectionProps extends BaseComponentProps {
 }
 
 /**
- * The textures a descriptor names, each resolved against the subject being browsed.
+ * Section with the textures a descriptor names, looked up in the open subject.
  */
 export function ArchiveThmReferencesSection({
   "data-testid": dataTestId = "archive-thm-references-section",

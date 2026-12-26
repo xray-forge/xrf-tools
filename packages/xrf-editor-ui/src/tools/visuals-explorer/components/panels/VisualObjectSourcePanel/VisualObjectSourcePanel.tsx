@@ -17,8 +17,8 @@ import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 import { describeObjectInference } from "./VisualObjectSourcePanel.utils";
 
 /**
- * What an SDK object holds that the model compiled from it does not show: its surfaces and bones as authored, and where
- * a decompiled one came from and what was guessed in it.
+ * Panel of what an SDK object holds beyond the model compiled from it: its surfaces and bones as authored, and the
+ * values that were guessed when it was decompiled.
  */
 export function VisualObjectSourcePanel({
   "data-testid": dataTestId = "visual-object-source-panel",
