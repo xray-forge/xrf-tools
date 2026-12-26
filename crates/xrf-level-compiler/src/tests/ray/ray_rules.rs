@@ -6,7 +6,7 @@ use xrf_math::glam::Vec3;
 use crate::ray::ray_rules::RayRules;
 use crate::ray::ray_transmission::RayTransmission;
 
-/// Floors at `heights`, two faces each, the faces of floor `n` numbered `2n` and `2n + 1`.
+/// Makes floors at `heights`; floor `n` has the faces `2n` and `2n + 1`.
 fn floors(heights: &[f32]) -> BvhTracer {
   BvhTracer::of_triangles(
     heights
@@ -54,7 +54,7 @@ fn multiplies_the_light_each_face_lets_through() {
 fn ends_the_walk_at_the_face_stopping_the_light_whole() {
   let tracer: BvhTracer = floors(&[0.0, 2.0, 4.0]);
   let visited: RefCell<Vec<u32>> = RefCell::new(Vec::new());
-  // The middle floor stops the light whole; the others dim it.
+  // The middle floor blocks all light; the others dim it.
   let transmission: RayTransmission = RayRules::LEVEL.trace(&tracer, &down(), |hit: &TraceHit| {
     visited.borrow_mut().push(hit.face);
 

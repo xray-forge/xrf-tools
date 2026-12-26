@@ -1,8 +1,8 @@
-//! What the rules left out of one packing run, and how much of it is worth keeping.
+//! Collection of what the rules left out of a packing run.
 
 use crate::pack::source::{ArchivePackExcludedDirectory, ArchivePackSkipReason, ArchivePackSkippedFile};
 
-/// Everything one walk rejected, counted always and named only for a run that is going to say them.
+/// Omissions of one walk: files are always counted, but names are kept only when recording is on.
 #[derive(Debug, Default)]
 pub(crate) struct ArchivePackOmissions {
   is_recording: bool,
@@ -19,12 +19,12 @@ impl ArchivePackOmissions {
     }
   }
 
-  /// A second collector under the same policy, for a caller that cannot reach this one while it is walking.
+  /// Returns an empty collector with the same recording setting.
   pub(crate) fn new_sibling(&self) -> Self {
     Self::new(self.is_recording)
   }
 
-  /// Count a file the rules rejected, keeping its name only if it will be said.
+  /// Counts a skipped file, keeping its name when recording is on.
   pub(crate) fn record_file(&mut self, name: String, reason: ArchivePackSkipReason) {
     self.count += 1;
 
@@ -33,21 +33,21 @@ impl ArchivePackOmissions {
     }
   }
 
-  /// Record a directory the rules rejected.
+  /// Keeps an excluded directory when recording is on.
   pub(crate) fn record_directory(&mut self, directory: ArchivePackExcludedDirectory) {
     if self.is_recording {
       self.directories.push(directory);
     }
   }
 
-  /// Take everything a sibling collected.
+  /// Adds everything another collector holds.
   pub(crate) fn absorb(&mut self, other: Self) {
     self.count += other.count;
     self.files.extend(other.files);
     self.directories.extend(other.directories);
   }
 
-  /// Close the collection: order both groups by name, so two runs over one tree say the same things in the same order.
+  /// Returns the omissions sorted by name, so equal trees report them in the same order.
   pub(crate) fn finish(mut self) -> Self {
     self.files.sort_unstable_by(|left, right| left.name.cmp(&right.name));
     self.files.dedup_by(|later, earlier| later.name == earlier.name);
@@ -60,7 +60,7 @@ impl ArchivePackOmissions {
     self
   }
 
-  /// How many files the rules rejected, which is reported whether or not their names were kept.
+  /// Returns the number of skipped files, whether or not their names were kept.
   pub(crate) const fn get_count(&self) -> usize {
     self.count
   }
@@ -95,7 +95,7 @@ mod tests {
       name: String::from("misc"),
       is_recursive: true,
     });
-    // The same directory reached again through a second included root.
+    // Reached again through a second included root.
     pruned.record_directory(ArchivePackExcludedDirectory {
       name: String::from("misc"),
       is_recursive: true,
@@ -123,7 +123,7 @@ mod tests {
       omitted.get_files().iter().map(|file| &file.name).collect::<Vec<_>>(),
       ["notes.md", "readme.txt"]
     );
-    // Whichever root reached `misc` first, it is one line, and the two kinds order together.
+    // `misc` is listed once, and both kinds of exclusion sort together.
     assert_eq!(
       omitted
         .get_directories()

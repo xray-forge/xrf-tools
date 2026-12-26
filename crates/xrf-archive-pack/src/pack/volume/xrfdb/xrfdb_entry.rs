@@ -4,17 +4,17 @@ use crate::pack::ArchivePackEntryOutcome;
 use crate::pack::config::ArchivePackMode;
 use crate::pack::volume::ArchiveEncodedEntry;
 
-/// One entry encoded for an `.xrfdb` volume, whatever kind of file it is: LZ4 where that pays, as read otherwise.
+/// One entry encoded for an `.xrfdb` volume: LZ4 where that saves enough, as read otherwise, for any kind of file.
 pub(crate) struct XrfdbEntry {
   payload: XrfdbPayload,
   outcome: ArchivePackEntryOutcome<'static>,
 }
 
 impl XrfdbEntry {
-  /// Bytes an entry is compressed by several workers from: less is done before it could hold the others up.
+  /// Minimum bytes of an entry that several workers compress together, so a large one does not hold up the rest.
   const PARALLEL_SIZE_MIN: usize = 4 * xrf_units::BYTES_PER_MEGABYTE as usize;
 
-  /// Encodes one entry, building `encoder` for the first that is compressed.
+  /// Encodes one entry, creating `encoder` when it is first needed.
   pub(super) fn encode(mode: ArchivePackMode, encoder: &mut Option<XrfdbEncoder>, contents: Vec<u8>) -> Self {
     if mode == ArchivePackMode::Store {
       return Self {

@@ -9,14 +9,14 @@ use crate::instance::level_library_triangle::LevelLibraryTriangle;
 use crate::instance::level_tree_match::LevelTreeMatch;
 use crate::trees::level_tree_decompile::LevelTreeDecompile;
 
-/// Finds the level's tree models that library trees draw, searching each model as [`LevelInstanceMatcher`] searches a
-/// level.
+/// Finds the tree models that library trees draw, searching each model with [`LevelInstanceMatcher`].
 pub(crate) struct LevelTreeNaming;
 
 impl LevelTreeNaming {
-  /// Replaces each model of `trees` that a library tree stands for whole: its placements place the library tree
-  /// instead, and its impostor strips are named for it. A model any of whose placements composes into no transform the
-  /// editor saves stays as decompiled.
+  /// Replaces each model of `trees` that a library tree matches whole: its placements place the library tree, and its
+  /// impostor strips take the tree's name.
+  ///
+  /// A model stays as decompiled when one of its placements would have no transform the editor can save.
   pub(crate) fn name(library: &LevelInstanceLibrary, trees: &mut LevelTreeDecompile) -> Vec<LevelTreeMatch> {
     let mut matches: Vec<LevelTreeMatch> = Vec::new();
     let mut kept: Vec<LevelDecompiledObject> = Vec::with_capacity(trees.models.len());
@@ -34,7 +34,7 @@ impl LevelTreeNaming {
             .map(|triangle| LevelLibraryTriangle::get_area(&triangle.points))
             .sum();
 
-          // The library tree must stand for the whole model, not a branch of it.
+          // The library tree must match the whole model, not a branch of it.
           (claimed >= LevelInstanceMatcher::COVERAGE * object.area)
             .then(|| found.into_iter().next())
             .flatten()
@@ -45,7 +45,7 @@ impl LevelTreeNaming {
       };
       let tree = &library.trees[found.object];
       let fit = found.fit.to_matrix();
-      // An uneven scale and the library tree's turn compose into a shear no scene object holds; the model then stays.
+      // An uneven scale and the library tree's rotation can compose into a shear, which no scene object holds.
       let Ok(placed) = trees
         .placements
         .iter()
@@ -87,11 +87,11 @@ impl LevelTreeNaming {
     matches
   }
 
-  /// Gives the strips cut for `model` to the library tree `reference` standing for it; a tree standing for two models
-  /// keeps the first one's.
+  /// Names the strips cut for `model` after the library tree `reference`; a tree matching two models keeps the first
+  /// one's.
   ///
   /// The Build loads strips by the library name (`CEditableObject::GetLODTextureName`), and libraries need not ship
-  /// them, so the strips the atlas holds for that tree are the ones it needs.
+  /// them.
   fn rename_impostor(trees: &mut LevelTreeDecompile, model: &str, reference: &str) {
     let is_held: bool = trees.impostors.iter().any(|held| held.reference == reference);
 

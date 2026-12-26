@@ -1,7 +1,4 @@
-//! Two files in one mount claiming one engine identity, and prefixes a mount omits.
-//!
-//! Both are properties of a single source: a collision has no priority order to appeal to inside one mount, and
-//! ignoring is per source so an override tree can skip what the installation beneath it still serves.
+//! Collisions within one mount, ignored prefixes and skipped sources.
 
 use std::path::PathBuf;
 
@@ -14,22 +11,17 @@ use crate::source::XraySourceKind;
 use crate::vfs::XrayVfs;
 use crate::vfs::tests::fixtures::FakeArchiveSource;
 
-/// A search over every mount, which is what reports what all of them collide on.
 fn search_all(vfs: XrayVfs) -> XraySearch {
   XraySearch::new(vfs).with_search_path("all", XrayLookupScope::all())
 }
 
-/// Writes a tree whose file names differ only by case, which normalize to one logical path.
 fn tree(name: &str, files: &[&str]) -> PathBuf {
   GeneratedTree::fill_with(&format!("xray_vfs_collisions/{name}"), files, "payload").expect("tree is creatable")
 }
 
 #[test]
 fn reports_collisions_from_every_mount_in_scope() {
-  // A real directory collision needs two paths that differ only by case, which a case-insensitive filesystem cannot
-  // hold — so it is a *cross-platform* authoring lint: authored on Windows, surfaced when the tree is read on Linux.
-  // That makes a source double the only way to exercise the reporting path here, and the aggregation is what this crate
-  // owns.
+  // A case-insensitive filesystem cannot hold two paths differing only by case, so a source double reports them.
   let mut vfs: XrayVfs = XrayVfs::new();
 
   vfs
@@ -107,7 +99,7 @@ fn an_ignored_prefix_is_absent_from_the_mount() {
 
 #[test]
 fn ignoring_matches_on_component_boundaries() {
-  // `textures\wip` must not omit `textures\wipers`, or an ignore list would silently hide neighbours.
+  // `textures\wip` must not omit `textures\wipers`.
   let root: PathBuf = tree(
     "ignored_boundary",
     &["textures/wip/draft.dds", "textures/wipers/blade.dds"],
@@ -147,8 +139,7 @@ fn rejects_an_ignored_prefix_that_is_not_a_logical_path() {
 
 #[test]
 fn a_source_that_cannot_be_opened_is_recorded_rather_than_silently_dropped() {
-  // Tolerance is only honest if it is visible: a check enumerating a mount that never opened would report its assets
-  // as missing content rather than as an unread source.
+  // A skipped source must be reported, or its assets would look like missing content.
   let root: PathBuf = tree("skipped", &["configs/system.ltx"]);
   let absent: PathBuf = root.join("nonexistent-volumes");
 
@@ -168,7 +159,6 @@ fn a_source_that_cannot_be_opened_is_recorded_rather_than_silently_dropped() {
     "the reason is what a report shows a person"
   );
 
-  // The rest of the installation still resolves, which is why skipping rather than failing is the right default.
   assert!(
     vfs
       .find_in(&XrayLookupScope::all(), "configs\\system.ltx")
@@ -181,8 +171,7 @@ fn a_source_that_cannot_be_opened_is_recorded_rather_than_silently_dropped() {
 
 #[test]
 fn enumeration_is_ordered_by_logical_path() {
-  // Archive sources key their name tables by hash, so without this the order differs between runs and every consumer
-  // that prints or diffs a listing has to remember to sort.
+  // Entries are inserted out of order; the listing must sort them.
   let mut vfs: XrayVfs = XrayVfs::new();
 
   vfs

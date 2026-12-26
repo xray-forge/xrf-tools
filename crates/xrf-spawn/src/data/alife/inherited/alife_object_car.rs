@@ -18,7 +18,7 @@ pub struct AlifeObjectCar {
 }
 
 impl AlifePacketsReadWrite for AlifeObjectCar {
-  /// Read car data from the chunk.
+  /// Reads the car from the chunk.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -31,7 +31,7 @@ impl AlifePacketsReadWrite for AlifeObjectCar {
     })
   }
 
-  /// Write car data into the chunk.
+  /// Writes the car into the chunk.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -45,7 +45,7 @@ impl AlifePacketsReadWrite for AlifeObjectCar {
     Ok(())
   }
 
-  /// Import car object data from ltx config section.
+  /// Imports the car from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -62,7 +62,7 @@ impl AlifePacketsReadWrite for AlifeObjectCar {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
     self.skeleton.export(section_name, ltx)?;
@@ -90,7 +90,7 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-  // Shaped like the version 128 cars in the Call of Chernobyl and extended tree spawns.
+  // Matches version 128 cars found in mod spawns.
   fn new_mock(health: f32) -> AlifeObjectCar {
     AlifeObjectCar {
       base: AlifeObjectDynamicVisual {
@@ -125,7 +125,7 @@ mod tests {
     Ok(())
   }
 
-  // The engine divides health above one; keeping the stored value keeps unpack and pack byte identical.
+  // The engine divides health above one; the stored value is kept so that unpack and pack stay byte identical.
   #[test]
   fn test_read_write_preserves_health_above_one() -> XrfResult {
     let original: AlifeObjectCar = new_mock(85.0);

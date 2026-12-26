@@ -6,7 +6,7 @@ use crate::source::XrayAssetSource;
 use crate::vfs::XrayVfs;
 
 impl XrayVfs {
-  /// A snapshot holding what a plan mounts, for a test about one plan's sources.
+  /// Creates a snapshot of the sources one plan mounts.
   #[cfg(test)]
   pub(crate) fn from_plan(plan: &XrayMountPlan) -> XrfResult<Self> {
     let mut vfs: Self = Self::new();
@@ -16,8 +16,8 @@ impl XrayVfs {
     Ok(vfs)
   }
 
-  /// Mounts each planned source that can be opened, in plan order, behind the mounts already present: as `opened` holds
-  /// it, or opened here where it does not.
+  /// Mounts each planned source that opens, in plan order and behind the existing mounts. Sources missing from `opened`
+  /// are opened here, and one that fails is recorded as skipped.
   pub(crate) fn mount_plan(
     &mut self,
     plan: &XrayMountPlan,
@@ -57,8 +57,7 @@ impl XrayVfs {
     Ok(mounted)
   }
 
-  /// The mounts a plan produced, in plan order, where every source it names is settled already; `None` where one is
-  /// not, which only [`Self::mount_plan`] can settle.
+  /// Returns the mounts of a plan, in plan order, or `None` when a source is neither mounted nor recorded as failed.
   pub(crate) fn find_mounted_plan(&self, plan: &XrayMountPlan) -> Option<Vec<XrayMountId>> {
     let mut mounted: Vec<XrayMountId> = Vec::with_capacity(plan.len());
 
@@ -74,8 +73,7 @@ impl XrayVfs {
     Some(mounted)
   }
 
-  /// Forgets the recorded failures among the sources a plan names, so mounting it again tries them, and leaves every
-  /// other plan's settled.
+  /// Forgets the recorded failures of a plan's sources, so mounting it tries them again. Other plans keep theirs.
   pub(crate) fn forget_skipped_mounts_of(&mut self, plan: &XrayMountPlan) {
     self.forget_skipped(|path, kind| {
       plan
@@ -85,7 +83,7 @@ impl XrayVfs {
     });
   }
 
-  /// The recorded failures among the sources a plan names, in plan order.
+  /// Returns the recorded failures of a plan's sources, in plan order.
   pub(crate) fn list_skipped_mounts_of(&self, plan: &XrayMountPlan) -> Vec<XraySkippedMount> {
     plan
       .get_mounts()
@@ -96,7 +94,7 @@ impl XrayVfs {
       .collect()
   }
 
-  /// The sources a plan names that are neither mounted nor recorded as failed, in plan order.
+  /// Lists the sources of a plan that are neither mounted nor recorded as failed, in plan order.
   pub(crate) fn list_unsettled_of<'a>(&self, plan: &'a XrayMountPlan) -> impl Iterator<Item = &'a XrayPlannedMount> {
     plan.get_mounts().iter().filter(|planned| {
       self.planned_mount(planned).is_none() && self.skipped_mount(&planned.path, planned.kind).is_none()
@@ -105,7 +103,7 @@ impl XrayVfs {
 
   /// Mounts one planned source, or reuses the mount an earlier plan opened from its path.
   fn mount_planned(&mut self, planned: &XrayPlannedMount, opened: &mut XrayOpenedSources) -> XrfResult<XrayMountId> {
-    // Checked before opening the source, because opening it is what indexes the tree or the name table.
+    // Checked first, because opening the source indexes the whole tree or name table.
     if let Some(existing) = self.planned_mount(planned) {
       log::debug!(
         "Reusing mount {existing:?} for already-mounted {} at {}",

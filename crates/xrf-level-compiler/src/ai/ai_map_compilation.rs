@@ -2,7 +2,7 @@ use crate::ai::ai_map::AiMap;
 use crate::ai::ai_map_guid::AiMapGuid;
 use crate::ray::ray_trace_device::RayTraceDevice;
 
-/// A compiled `level.ai`, where its identity came from, what traced its covers where rays were.
+/// Compiled `level.ai` with the origin of its identity and the device that traced its covers, if any were traced.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AiMapCompilation {
   pub map: AiMap,

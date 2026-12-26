@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-/// How a game spawn is built beyond its levels.
+/// Options of a game spawn build.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameSpawnOptions {
-  /// The level the actor starts on, if not its own: xrAI's `-start`.
+  /// Level the actor starts on, xrAI's `-start`; `None` keeps the actor's own level.
   pub start: Option<String>,
-  /// Refuse, rather than report, a restrictor cutting an AI map apart: xrAI's check without `-no_separator_check`,
-  /// kept to real cuts.
+  /// Whether a restrictor that cuts an AI map apart is an error rather than a warning, as in xrAI without
+  /// `-no_separator_check`.
   pub is_separator_strict: bool,
 }

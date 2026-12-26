@@ -1,9 +1,9 @@
 use xrf_math::{Aabb, EPS_L, Vector3d};
 
-/// A visual's or node's header bounds (`OGF_Base::CalcBounds`): its geometry's box grown by `EPS_L`, and a sphere.
+/// Header bounds of a visual or node (`OGF_Base::CalcBounds`): its geometry's box grown by `EPS_L`, and a sphere.
 ///
-/// The box is xrLC's exactly. The sphere is the smaller of the box-centred one and Ritter's; xrLC also tries two
-/// minimal spheres, so its radius may be smaller, and a larger sphere only culls later.
+/// The box equals xrLC's. The sphere is the smaller of the box-centred one and Ritter's; xrLC also tries two minimal
+/// spheres, so its radius may be smaller. A larger sphere only culls later.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GeometryBounds {
   pub bounds: Aabb,
@@ -12,7 +12,7 @@ pub struct GeometryBounds {
 }
 
 impl GeometryBounds {
-  /// The bounds of `points`, of which there is at least one, each pass walking a clone of it.
+  /// Returns the bounds of `points`, which must hold at least one; each pass walks a clone of the iterator.
   #[expect(
     clippy::manual_midpoint,
     reason = "`Fbox::getcenter` sums and halves in single precision, which `f32::midpoint` does not"
@@ -54,7 +54,9 @@ impl GeometryBounds {
     }
   }
 
-  /// `bounds` with Ritter's sphere: the farthest pair from the first point's farthest, grown to take in each point
+  /// Returns `bounds` with Ritter's sphere.
+  ///
+  /// It spans the point farthest from the first and the point farthest from that one, then grows to take in each point
   /// outside it.
   #[expect(
     clippy::manual_midpoint,

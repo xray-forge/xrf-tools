@@ -7,19 +7,19 @@ use xrf_spawn::{
 use crate::entity::spawn_level_entities::SpawnLevelEntities;
 use crate::merge::spawn_merge_level::SpawnMergeLevel;
 
-/// Level changer linking, `CLevelSpawnConstructor::fill_level_changers`: each changer takes the named graph point of
-/// the level it leads to, the game vertex at that point and the vertex's node.
+/// Links level changers to their destinations, `CLevelSpawnConstructor::fill_level_changers`: the named graph point of
+/// the target level, its game vertex and node.
 pub(crate) struct SpawnLevelChangerLinks;
 
 impl SpawnLevelChangerLinks {
-  /// Per-axis tolerance between a vertex's level point and its graph point, `Fvector::similar`.
+  /// Tolerance per axis between a vertex's level point and its graph point, `Fvector::similar`.
   const SIMILAR: f32 = 0.001;
 
-  /// Links every level changer of `entities`, beside its level in `levels`, through the merged `graph`.
+  /// Links every level changer of `entities`, which parallel `levels`, through the merged `graph`.
   ///
   /// # Errors
   ///
-  /// Returns an error when a level changer leads to a level not built, names a graph point its level lacks, or the
+  /// Returns an error when a level changer leads to a level not built or a graph point its level lacks, or when the
   /// point has no game vertex. xrAI's release build lists the first two unlinked and asserts on the third.
   pub(crate) fn fill(
     levels: &[SpawnMergeLevel<'_>],
@@ -70,13 +70,13 @@ impl SpawnLevelChangerLinks {
     Ok(())
   }
 
-  /// The first vertex of the level whose level point stands at `position`.
+  /// Finds the first vertex of the level whose level point is at `position`.
   fn find_vertex<'a>(
     graph: &'a SpawnGraphsChunk,
     level_id: u8,
     position: &Vector3d<f32>,
   ) -> Option<(u16, &'a GraphVertex)> {
-    // A game graph numbers its vertices in 16 bits, as the merge that built it checked.
+    // The merge checked that vertex ids fit in 16 bits.
     (0..=u16::MAX)
       .zip(&graph.vertices)
       .find(|(_, vertex)| vertex.level_id == level_id && vertex.level_point.similar(position, Self::SIMILAR))

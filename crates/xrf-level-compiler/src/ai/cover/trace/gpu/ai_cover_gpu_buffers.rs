@@ -5,12 +5,12 @@ use crate::ai::cover::trace::gpu::ai_cover_gpu_group::AiCoverGpuGroup;
 use crate::ai::cover::trace::gpu::ai_cover_gpu_target::AiCoverGpuTarget;
 use crate::ray::gpu::ray_gpu_scene::RayGpuScene;
 
-/// A batch's buffers on the GPU and the bind group over them.
+/// GPU buffers of a batch and their bind group.
 #[derive(Debug)]
 pub(crate) struct AiCoverGpuBuffers {
-  /// How many groups they hold.
+  /// Number of groups the buffers can hold.
   group_capacity: usize,
-  /// How many targets they hold, and the rays of each.
+  /// Number of targets the buffers can hold, with the rays of each.
   target_capacity: usize,
   pub(crate) groups: wgpu::Buffer,
   pub(crate) targets: wgpu::Buffer,
@@ -20,8 +20,7 @@ pub(crate) struct AiCoverGpuBuffers {
 }
 
 impl AiCoverGpuBuffers {
-  /// Buffers of `scene` holding `group_count` groups and `target_count` targets, with room to grow by half, bound as
-  /// `layout`.
+  /// Creates buffers for half again as many groups and targets as given.
   pub(crate) fn new(
     scene: &RayGpuScene,
     layout: &wgpu::BindGroupLayout,
@@ -66,7 +65,7 @@ impl AiCoverGpuBuffers {
     }
   }
 
-  /// Whether they hold `group_count` groups and `target_count` targets.
+  /// Returns whether `group_count` groups and `target_count` targets fit.
   pub(crate) fn is_holding(&self, group_count: usize, target_count: usize) -> bool {
     self.group_capacity >= group_count && self.target_capacity >= target_count
   }

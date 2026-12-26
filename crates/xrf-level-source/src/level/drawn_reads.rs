@@ -11,7 +11,7 @@ use crate::level::recorded_read::RecordedRead;
 use crate::level::{LevelBundle, LevelSource};
 use crate::parts::{LevelGeometryPart, LevelSurfacesPart, LevelTextureReference, LevelTexturesPart};
 
-/// What an open reads of the level it draws: its bundle beside its geometry, then its surfaces and their textures.
+/// Reads an open makes to draw the level: its bundle, geometry, surfaces and textures.
 pub(crate) struct DrawnReads {
   pub bundle: LevelBundle,
   pub geometry: RecordedRead<Arc<LevelGeomSource<InMemoryChunkDataSource>>>,
@@ -20,12 +20,11 @@ pub(crate) struct DrawnReads {
 }
 
 impl DrawnReads {
-  /// Reads `source` through `search`, which records the bundle alone.
+  /// Reads `source` through `search`, which records only the bundle.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bundle or the geometry cannot be read: a level without its geometry draws nothing, so it
-  /// does not open, while one that loses it later keeps its part's failure.
+  /// Returns an error when the bundle or the geometry cannot be read.
   pub(crate) fn read(source: &LevelSource, search: &XraySearch) -> XrfResult<Self> {
     let scope: XrayTextureScope = source.get_texture_scope();
     let (bundle, geometry) = parallel::join(
@@ -37,7 +36,7 @@ impl DrawnReads {
       || {
         xrf_profiler::scope!("level geometry");
 
-        // An open holds no lock, so the largest file of a level decodes on every worker.
+        // An open holds no lock, so the file is decoded on every worker.
         RecordedRead::of(search, |search| LevelGeometryPart::read_parallel(source, search))
       },
     );
@@ -52,7 +51,7 @@ impl DrawnReads {
     let surfaces: RecordedRead<Vec<XraySurfaceDescriptor>> = RecordedRead::of(search, |search| {
       LevelSurfacesPart::resolve(&bundle.level, search, &scope)
     });
-    // Textures resolve over the surfaces, so the surfaces' inputs invalidate them too.
+    // Textures are resolved from the surfaces, so the surfaces' inputs invalidate them too.
     let textures: RecordedRead<Vec<LevelTextureReference>> = RecordedRead::over(&surfaces, search, |search| {
       LevelTexturesPart::resolve(&bundle.level, &surfaces.value, search, &scope)
     });

@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use crate::volume::{ArchiveEntryNaming, ArchiveVolumeFormat};
 
-/// One volume of a set: where it is, where it mounts, and what it holds, counted at read time.
+/// One volume of a set: its file, mount prefix and totals.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,25 +14,26 @@ pub struct ArchiveDescriptor {
   pub created_at: Option<u64>,
   /// Volume file modification time in Unix milliseconds, when the filesystem reports one.
   pub modified_at: Option<u64>,
-  /// Entries this volume's name table holds, before any merge shadows one of them.
+  /// Rows in the volume's own name table, before merging.
   pub entries: usize,
-  /// How the volume file is laid out, which its extension says.
+  /// Layout of the volume file, taken from its extension.
   pub format: ArchiveVolumeFormat,
-  /// Root the volume unpacks under: a `.db` volume's `[header] entry_point` with its alias stripped, an `.xrfdb`
-  /// volume's mount prefix.
+  /// Directory the volume unpacks under: the `[header] entry_point` of a `.db` volume without its alias, or the mount
+  /// prefix of an `.xrfdb` one.
   pub output_root_path: PathBuf,
-  /// Backslash prefix the engine puts before every entry name under `$fs_root$`
-  /// (`ArchiveMetadata::resolve_mount_prefix`). It is the entry point without its alias, or `gamedata\` for the
-  /// `gamedata` literal and volumes without metadata. Unlike `output_root_path`, it tells a volume without metadata
-  /// from an entry point of `$fs_root$\`. An `.xrfdb` volume records it as it stands here.
+  /// Prefix the engine puts before every entry name under `$fs_root$`, with backslashes
+  /// (`ArchiveMetadata::resolve_mount_prefix`).
+  ///
+  /// It is the entry point without its alias, or `gamedata\` for the `gamedata` literal and volumes without metadata.
+  /// Unlike `output_root_path`, it tells a volume without metadata from an entry point of `$fs_root$\`.
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub mount_prefix: String,
-  /// The volume file this descriptor was read from.
+  /// Path of the volume file.
   pub path: PathBuf,
-  /// Bytes this volume's entries occupy as stored, summed while its name table was read.
+  /// Stored bytes of the volume's entries, before merging.
   pub size_compressed: u64,
-  /// Bytes this volume's entries occupy once unpacked, summed while its name table was read.
+  /// Unpacked bytes of the volume's entries, before merging.
   pub size_real: u64,
 }
 
@@ -43,8 +44,7 @@ impl ArchiveDescriptor {
   /// Alias prefixing entry names registered outside [`Self::GAMEDATA_DIRECTORY`].
   pub const FS_ROOT_ALIAS: &'static str = "$fs_root$";
 
-  /// Whether a path names an archive volume of either format by its extension alone, matching `.db*`, `.xdb*` and
-  /// `.xrfdb*` without case.
+  /// Returns whether the extension of a path is `.db*`, `.xdb*` or `.xrfdb*`, ignoring case.
   pub fn is_volume_path(path: impl AsRef<Path>) -> bool {
     ArchiveVolumeFormat::of_path(path).is_some()
   }
@@ -54,7 +54,7 @@ impl ArchiveDescriptor {
   pub fn join_registered_path(&self, authored_name: &str) -> String {
     let mut registered: String = String::with_capacity(self.mount_prefix.len() + authored_name.len());
 
-    // ASCII only, as `CLocatorAPI::Register` lowers the path with `xr_fs_strlwr` in the "C" locale.
+    // ASCII only, as `CLocatorAPI::Register` lowercases the path with `xr_fs_strlwr` in the "C" locale.
     registered.extend(
       self
         .mount_prefix
@@ -72,12 +72,12 @@ impl ArchiveDescriptor {
     ArchiveEntryNaming::of(self).name(authored_name)
   }
 
-  /// Bytes this volume's entries occupy once unpacked.
+  /// Returns the unpacked bytes of the volume's entries, before merging.
   pub fn get_real_size(&self) -> u64 {
     self.size_real
   }
 
-  /// Bytes this volume's entries occupy as stored.
+  /// Returns the stored bytes of the volume's entries, before merging.
   pub fn get_compressed_size(&self) -> u64 {
     self.size_compressed
   }
@@ -132,7 +132,7 @@ mod tests {
 
   #[test]
   fn folds_only_ascii_letters_of_the_mount_prefix() {
-    // `CLocatorAPI::Register` lowers the registered path with `xr_fs_strlwr`, which folds only ASCII in the "C" locale.
+    // `CLocatorAPI::Register` lowercases the path with `xr_fs_strlwr`, which folds only ASCII in the "C" locale.
     assert_eq!(
       mounted_at("Моды\\Levels\\").join_registered_path("l01_escape\\level"),
       "Моды\\levels\\l01_escape\\level"
@@ -209,7 +209,7 @@ mod tests {
     assert!(ArchiveDescriptor::is_volume_path("db/.db0"));
     assert!(ArchiveDescriptor::is_volume_path(".xdb1"));
 
-    // A dot in a directory name is still not the extension of an extensionless file.
+    // A dot in a directory name is not an extension of the file.
     assert!(!ArchiveDescriptor::is_volume_path("game.db0/header"));
   }
 }

@@ -8,7 +8,7 @@ use xrf_ltx::{DirectoryImportExport, Ltx, LtxRecordWriter};
 
 use crate::data::patrols::patrol::Patrol;
 
-/// `CPatrolPathStorage::load` in xray engine.
+/// Patrol paths of a spawn set (`CPatrolPathStorage::load`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct SpawnPatrolsChunk {
@@ -22,7 +22,7 @@ impl SpawnPatrolsChunk {
 }
 
 impl ChunkReadWrite for SpawnPatrolsChunk {
-  /// Read patrols list from the chunk.
+  /// Reads the patrols from the chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     log::debug!("Reading patrols chunk, bytes {}", reader.read_bytes_remain());
 
@@ -41,7 +41,7 @@ impl ChunkReadWrite for SpawnPatrolsChunk {
     Ok(Self { patrols })
   }
 
-  /// Write patrols data into chunk writer.
+  /// Writes the patrols into the chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut meta_writer: ChunkWriter = ChunkWriter::new();
     let mut data_writer: ChunkWriter = ChunkWriter::new();
@@ -59,7 +59,7 @@ impl ChunkReadWrite for SpawnPatrolsChunk {
 }
 
 impl DirectoryImportExport for SpawnPatrolsChunk {
-  /// Import patrols data from the unpacked directory.
+  /// Imports the patrols from the unpacked directory.
   fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
     let patrols_ltx: Ltx = Ltx::read_from_unpacked(directory, "patrols.ltx")?;
     let patrol_points_ltx: Ltx = Ltx::read_from_unpacked(directory, "patrol_points.ltx")?;
@@ -81,7 +81,7 @@ impl DirectoryImportExport for SpawnPatrolsChunk {
     Ok(Self { patrols })
   }
 
-  /// Export patrols data into the unpacked directory.
+  /// Exports the patrols into the unpacked directory.
   fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut patrols_ltx: LtxRecordWriter = LtxRecordWriter::new();
     let mut patrol_points_ltx: LtxRecordWriter = LtxRecordWriter::new();

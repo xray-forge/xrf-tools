@@ -2,18 +2,18 @@ use xrf_chunk::FormatWidth;
 use xrf_error::XrfResult;
 
 /// A level's shader table, `fsL_SHADERS`, as `RegisterShader` fills it: each `<render shader>/<textures>` once, in
-/// first-use order, compared without case.
+/// first-use order, ignoring case.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct GeometryShaderTable {
   entries: Vec<String>,
 }
 
 impl GeometryShaderTable {
-  /// The id of entry `name`, registered where new.
+  /// Returns the id of entry `name`, adding it when new.
   ///
   /// # Errors
   ///
-  /// Returns an error when the id would pass a visual's 16-bit shader id.
+  /// Returns an error when the id does not fit a visual's 16-bit shader id.
   pub(crate) fn register(&mut self, name: &str) -> XrfResult<u16> {
     let index: usize = match self.entries.iter().position(|entry| entry.eq_ignore_ascii_case(name)) {
       Some(index) => index,
@@ -26,7 +26,7 @@ impl GeometryShaderTable {
     u16::narrow(index, "A shader table id")
   }
 
-  /// The entries, by id.
+  /// Returns the entries by id.
   pub(crate) fn get_entries(&self) -> &[String] {
     &self.entries
   }

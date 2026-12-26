@@ -1,7 +1,7 @@
-/// What a sound occluder's decompile could not give back exactly.
+/// Counts of a sound occluder decompile, and the factors it could not match.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LevelSoundOccluderStats {
   pub polygons: usize,
-  /// Occlusion factors no game material of the library has, whose polygons take `default`.
+  /// Occlusion factors that no game material has; their polygons take the material `default`.
   pub unmatched_factors: Vec<f32>,
 }

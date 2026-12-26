@@ -1,22 +1,21 @@
 use xrf_math::Vector3d;
 
-/// The spawn packet fields xrAI fills in when it builds a game spawn from the levels' spawn lists
-/// (`CLevelSpawnConstructor`, `CGameSpawnConstructor`), whatever the Level Editor wrote. Each is `None` for a class
-/// without the field.
+/// Spawn packet fields xrAI fills in when it builds a game spawn (`CLevelSpawnConstructor`, `CGameSpawnConstructor`),
+/// replacing the Level Editor's values. A field is `None` for a class without it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AlifeBuiltFields {
   pub spawn_id: u16,
   pub game_vertex_id: Option<u16>,
-  /// The distance to the game vertex.
+  /// Distance to the game vertex.
   pub distance: Option<f32>,
   pub level_vertex_id: Option<u32>,
-  /// A level changer's destination, which xrAI takes from its destination graph point.
+  /// Destination of a level changer, taken from its destination graph point.
   pub destination: Option<AlifeBuiltDestination>,
-  /// An anomalous zone's offset into the game spawn's artefact spawn points.
+  /// Offset of an anomalous zone into the game spawn's artefact spawn points.
   pub artefact_position_offset: Option<u32>,
 }
 
-/// A level changer's destination as xrAI fills it in.
+/// Destination of a level changer as xrAI fills it in.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AlifeBuiltDestination {
   pub game_vertex_id: u16,
@@ -26,7 +25,7 @@ pub struct AlifeBuiltDestination {
 }
 
 impl AlifeBuiltFields {
-  /// What a server entity's constructor holds before xrAI fills the fields in, set on every class that has them.
+  /// Values set by a server entity's constructor, before xrAI fills them in.
   pub const UNBUILT: Self = Self {
     spawn_id: u16::MAX,
     game_vertex_id: Some(u16::MAX),

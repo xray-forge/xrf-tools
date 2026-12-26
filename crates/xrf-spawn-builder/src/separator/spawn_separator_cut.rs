@@ -5,15 +5,15 @@ use xrf_math::Vector3d;
 pub struct SpawnSeparatorCut {
   pub level: String,
   pub restrictor: String,
-  /// How many nodes, outside the restrictor, no path reaches without crossing its border.
+  /// Number of nodes outside the restrictor that are cut off by its border.
   pub nodes: u32,
-  /// The first of them, in node order.
+  /// Lowest cut node.
   pub first_node: u32,
   pub first_position: Vector3d,
 }
 
 impl SpawnSeparatorCut {
-  /// The message of a finding or a refusal for this cut. It leaves the level out, which each caller names.
+  /// Describes the cut for a finding or an error, without the level's name.
   pub fn describe(&self) -> String {
     let Vector3d { x, y, z } = self.first_position;
     let restrictor: &str = &self.restrictor;

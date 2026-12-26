@@ -15,7 +15,7 @@ use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObjectItemWeaponMagazined {
   pub base: AlifeObjectItemWeapon,
-  /// The fire mode selected, `m_u8CurFireMode`.
+  /// Selected fire mode, `m_u8CurFireMode`.
   pub update_fire_mode: u8,
 }
 
@@ -24,7 +24,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponMagazined {
     self.base.set_spawned_update(header);
   }
 
-  /// Read a magazined weapon from both packets; its fire mode ends the update packet's weapon fields.
+  /// Reads a magazined weapon from both packets; the fire mode ends the update packet.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -36,7 +36,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponMagazined {
     })
   }
 
-  /// Write a magazined weapon into both packets.
+  /// Writes a magazined weapon into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -49,7 +49,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponMagazined {
     Ok(())
   }
 
-  /// Import a magazined weapon from ltx config section.
+  /// Imports a magazined weapon from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -65,7 +65,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponMagazined {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 
@@ -79,7 +79,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponMagazined {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeObjectItemWeaponMagazined {
-  /// A magazined weapon placed at `position`, firing in its second mode.
+  /// Creates a magazined weapon at `position` in its second fire mode.
   pub fn new_mock(position: Vector3d) -> Self {
     Self {
       base: AlifeObjectItemWeapon::new_mock(position),
@@ -108,7 +108,7 @@ mod tests {
     Ok(())
   }
 
-  // The ten-byte update packet most placed magazined weapons carry.
+  // Most placed magazined weapons have this ten-byte update packet.
   #[test]
   fn reads_a_weapon_without_a_physics_state() -> XrfResult {
     let mut original: AlifeObjectItemWeaponMagazined = AlifeObjectItemWeaponMagazined::new_mock(Vector3d::ZERO);

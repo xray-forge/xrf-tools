@@ -5,18 +5,18 @@ use xrf_fs::{File, StagedFile, format_path};
 
 use crate::change::disk::XrayJournalEntry;
 
-/// One file a commit swaps: its target, the new content staged beside it, and where the file it replaces is kept.
+/// File a commit swaps: its target, the new content staged beside it, and the kept copy of the old file.
 #[derive(Debug)]
 pub(crate) struct XraySwappedFile {
   pub(crate) target: PathBuf,
-  /// The new content beside the target, `None` for a delete.
+  /// New content beside the target; `None` for a delete.
   pub(crate) staged: Option<StagedFile>,
-  /// Where the file the target held is kept until the commit is done, for one that was there.
+  /// Path that keeps the old file until the commit is done; `None` when the target did not exist.
   pub(crate) backup: Option<PathBuf>,
 }
 
 impl XraySwappedFile {
-  /// The file as the commit's journal names it.
+  /// Returns the journal entry of this file.
   pub(crate) fn to_entry(&self) -> XrayJournalEntry {
     XrayJournalEntry {
       target: self.target.clone(),
@@ -28,7 +28,7 @@ impl XraySwappedFile {
     }
   }
 
-  /// Keeps the file the target holds, then moves the staged content over it, or deletes it.
+  /// Keeps the old file, then moves the staged content over the target or deletes the target.
   ///
   /// # Errors
   ///
@@ -50,8 +50,8 @@ impl XraySwappedFile {
     .map_err(|error| XrfError::invalid(format!("failed to write '{}': {error}", format_path(&self.target))))
   }
 
-  /// A second name for the file at `target`, so it survives being replaced: a hard link where the volume takes one, else
-  /// a synced copy.
+  /// Keeps the file at `target` under the name `backup`, as a hard link or, where the volume refuses one, a synced
+  /// copy.
   fn keep(target: &Path, backup: &Path) -> XrfResult<()> {
     if xrf_fs::hard_link(target, backup).is_ok() {
       return Ok(());

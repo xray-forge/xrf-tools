@@ -29,13 +29,12 @@ use crate::parts::level_spawn_point_conversion::LevelSpawnPointConversion;
 use crate::parts::level_wallmark_conversion::LevelWallmarkConversion;
 use crate::parts::level_way_conversion::LevelWayConversion;
 
-/// Exports a scene's parts into the level files the Build writes with no compiler between, as
-/// `SceneBuilder::BuildGame` and `BuildWallmarks` do, plus `level.snd_env`, whose export the SDK leaves commented out.
-/// The inverse of [`LevelSceneDecompiler`](crate::LevelSceneDecompiler) for those files.
+/// Exports a scene's parts into the level files the Build writes without a compiler (`SceneBuilder::BuildGame`,
+/// `BuildWallmarks`), and into `level.snd_env`, whose export the SDK leaves commented out.
 pub struct LevelSceneExporter;
 
 impl LevelSceneExporter {
-  /// Every file [`Self::export`] may write, sorted by name.
+  /// Every file [`Self::export`] can write, sorted by name.
   pub const FILE_NAMES: [&'static str; 9] = [
     LevelEnvModFile::FILE_NAME,
     LevelFogVolFile::FILE_NAME,
@@ -48,20 +47,18 @@ impl LevelSceneExporter {
     LevelEntityConversion::RESPAWN_FILE_NAME,
   ];
 
-  /// Each file the build writes from the scene, by name:
+  /// Exports the scene's files, by name:
   ///
-  /// - `level.game`, `level.env_mod` and `level.fog_vol` for every scene, from its way and spawn parts and its fog
-  ///   volumes, each empty where the scene has no such tool;
-  /// - `level.spawn` and `level_rs.spawn` where the spawn part places an entity there, `level.spawn` opening with
-  ///   `built`, the entities a build cut from the geometry ([`LevelBuildExport`](crate::LevelBuildExport)), as the
-  ///   object tool exports before the spawn tool;
-  /// - `level.ps_static` and `level.snd_static` where the scene places a particle or a sound;
-  /// - `level.snd_env` where it holds a sound environment;
-  /// - `level.wallmarks` where its wall mark tool exports a slot (the build exports only a tool holding slots).
+  /// - `level.game`, `level.env_mod` and `level.fog_vol` always, empty where the scene has nothing for them;
+  /// - `level.spawn` and `level_rs.spawn` where entities go there, `level.spawn` opening with `built`, the entities a
+  ///   build cut from the geometry ([`LevelBuildExport::entities`](crate::LevelBuildExport::entities));
+  /// - `level.ps_static`, `level.snd_static` and `level.snd_env` where the scene has a particle, sound or sound
+  ///   environment;
+  /// - `level.wallmarks` where the wall mark tool exports a slot.
   ///
   /// # Errors
   ///
-  /// Returns an error when the scene's GUID or a tool's part does not read, or a conversion refuses what a part holds.
+  /// Returns an error when the scene's GUID or a tool's part does not read, or a conversion refuses a part.
   pub fn export(scene: &EditableLevelScene, built: &[AlifeObject]) -> XrfResult<BTreeMap<&'static str, Vec<u8>>> {
     let guid: EditableLevelGuid = scene.level.get_guid()?;
     let mut files: BTreeMap<&'static str, Vec<u8>> = BTreeMap::new();
@@ -131,14 +128,15 @@ impl LevelSceneExporter {
     Ok(files)
   }
 
-  /// Writes an export's files into a level directory together, saying of each what it replaced. Whether files
-  /// already there may be replaced, and which of the build's own it no longer writes go, is the caller's
-  /// ([`LevelBuildRequest::get_outputs`](crate::LevelBuildRequest::get_outputs)).
+  /// Writes an export's files into a level directory together, and returns what each replaced.
+  ///
+  /// It replaces existing files without asking and removes none; check
+  /// [`LevelBuildRequest::get_outputs`](crate::LevelBuildRequest::get_outputs) first.
   ///
   /// # Errors
   ///
-  /// Returns an error, with no file changed, when a file there cannot be read or one cannot be staged; or when a staged
-  /// file cannot be put in place.
+  /// Returns an error, with no file changed, when an existing file does not read or a new one cannot be staged, and
+  /// also when a staged file cannot be put in place.
   pub fn write_to_directory<K: Borrow<str> + Ord>(
     files: &BTreeMap<K, Vec<u8>>,
     directory: &Path,
@@ -174,8 +172,8 @@ impl LevelSceneExporter {
     Ok(written)
   }
 
-  /// The scene's part of tool `O` as the editor holds it once loaded ([`EditableToolObjects::into_part`]): an empty
-  /// one where the scene has no such tool, its objects the groups' members of the tool's class, then the part's own.
+  /// Returns the scene's part of tool `O` as the editor holds it once loaded: the groups' members of its class, then
+  /// its own objects, or an empty part where the scene has no such tool.
   pub(crate) fn get_part<O: EditableToolObject>(
     scene: &EditableLevelScene,
     guid: EditableLevelGuid,
@@ -183,7 +181,7 @@ impl LevelSceneExporter {
     Ok(EditableToolObjects::<O>::read(scene, guid)?.into_part())
   }
 
-  /// `list` with `built` before its entities, every one numbered again in order; none where both are empty.
+  /// Puts `built` before the entities of `list` and renumbers them all, or returns `None` when both are empty.
   fn prepend_built(built: &[AlifeObject], list: Option<LevelSpawnFile>) -> XrfResult<Option<LevelSpawnFile>> {
     if built.is_empty() {
       return Ok(list);
@@ -208,7 +206,7 @@ impl LevelSceneExporter {
     Ok(Some(LevelSpawnFile { objects }))
   }
 
-  /// The bytes `write` puts into a new chunk writer.
+  /// Returns the bytes `write` puts into a new chunk writer.
   fn encode(write: impl FnOnce(&mut ChunkWriter) -> XrfResult) -> XrfResult<Vec<u8>> {
     let mut writer: ChunkWriter = ChunkWriter::new();
 

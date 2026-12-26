@@ -3,22 +3,21 @@ use xrf_error::XrfResult;
 
 use crate::level::visuals::level_visual::LevelVisual;
 
-/// Every visual of a compiled level, the `fsL_VISUALS` chunk.
+/// Visuals of a compiled level, the `fsL_VISUALS` chunk.
 #[derive(Debug)]
 pub struct LevelVisualsChunk {
   pub visuals: Vec<LevelVisual>,
 }
 
 impl LevelVisualsChunk {
-  /// `fsL_VISUALS` (`xray-16/src/Common/LevelStructure.hpp:8`).
+  /// `fsL_VISUALS` (`Common/LevelStructure.hpp`).
   pub const CHUNK_ID: u32 = 3;
 
   /// Reads every visual from a reader positioned at the visuals chunk.
   ///
   /// # Errors
   ///
-  /// Returns an error when any visual cannot be read. One unreadable visual fails the chunk rather than being
-  /// skipped: a gap in the run would silently renumber every visual after it, and the number is the identity.
+  /// Returns an error when any visual cannot be read, since skipping one would renumber every visual after it.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
     let mut visuals: Vec<LevelVisual> = Vec::with_capacity(chunks.len());
@@ -30,12 +29,12 @@ impl LevelVisualsChunk {
     Ok(Self { visuals })
   }
 
-  /// Visuals that draw from the level's shared buffers, which is fewer than the run holds.
+  /// Returns the number of visuals that draw from the level's shared buffers.
   pub fn count_drawable(&self) -> usize {
     self.visuals.iter().filter(|it| it.is_drawable()).count()
   }
 
-  /// Visuals the compiler gave a `level.geomX` fast path.
+  /// Returns the number of visuals with a `level.geomx` fast path.
   pub fn count_fastpath(&self) -> usize {
     self.visuals.iter().filter(|it| it.fastpath.is_some()).count()
   }

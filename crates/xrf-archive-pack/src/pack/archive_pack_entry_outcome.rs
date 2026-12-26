@@ -1,23 +1,16 @@
-//! The decisions one packing run makes about a file, named so the run can say them and count them the same way.
-//!
-//! Finer than the counts a result carries: a reverted or an empty entry is counted as stored, because that is what the
-//! volume holds, while the line about it says why it was not compressed. [`crate::ArchivePackPrinter`] says
-//! them and [`crate::pack::ArchivePackResult::record_outcome`] counts them, so neither can invent a sixth answer.
+//! Outcomes of packing one file, finer than the counts of a result: reverted and empty entries are counted as stored.
 
-/// How one file reached the archive.
-///
-/// Aliasing carries the entry it points at, because a placement is only worth saying with the source that explains it,
-/// and because a variant nobody can construct without that source cannot be reported without it either.
+/// Outcome of packing one file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ArchivePackEntryOutcome<'e> {
-  /// Smaller than the file by more than its volume's format requires.
+  /// Written compressed, because that saved more than the volume's format requires.
   Compressed,
   /// Written as read, because the engine does not expect this kind of file compressed or the run stores everything.
   Stored,
-  /// Written as read after compression saved nothing worth the round trip, `VFS (R)` in xrCompress.
+  /// Written as read, because compression saved too little; `VFS (R)` in xrCompress.
   Reverted,
-  /// A zero-byte file, which has nothing to compress.
+  /// A zero-byte file.
   Empty,
-  /// A descriptor row pointing at an identical payload already in this volume, written for `source`.
+  /// A row pointing at the identical payload already written to this volume for `source`.
   Aliased { source: &'e str },
 }

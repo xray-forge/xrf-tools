@@ -13,24 +13,20 @@ use crate::light::source::light_source::LightSource;
 use crate::light::source::light_sources::LightSources;
 use crate::shadow::shadow_materials::ShadowMaterials;
 
-/// Every vertex's sky term as xrLC computes it before the smoothing split (`xrPhase_AdaptiveHT`), kept by every vertex
-/// split from it, as `base_color` stores it.
+/// Computes each welded vertex's sky term as xrLC does before the smoothing split (`xrPhase_AdaptiveHT`).
 ///
-/// Each welded vertex of the cut mesh, its normal its faces' summed (`normalFromAdj`), is lit by the sky alone through
-/// that mesh's ray model ([`GeometryRayModel::build_welded`]) and halved; then in `Self::SMOOTHING_ROUNDS` rounds each
-/// vertex takes the mean of every vertex of its faces, itself included (`u_SmoothVertColors`).
+/// Each vertex of the cut mesh, its normal summed from its faces (`normalFromAdj`), is lit by the sky alone through
+/// that mesh's ray model (`GeometryRayModel::build_welded`) and halved. In each of `Self::SMOOTHING_ROUNDS` rounds a
+/// vertex then takes the mean of every vertex of its faces, itself included (`u_SmoothVertColors`).
 ///
-/// Vertices are lit as `LightPoint::light_all` lights them, neighbours in order sharing each sky light's last blocker.
-///
-/// [`GeometryRayModel::build_welded`]: crate::geometry::collision::geometry_ray_model::GeometryRayModel::build_welded
+/// Vertices split from it keep the term, stored as `base_color` does.
 pub struct LightHemisphere;
 
 impl LightHemisphere {
-  /// `u_SmoothVertColors(5)`.
+  /// Rounds of smoothing, `u_SmoothVertColors(5)`.
   pub const SMOOTHING_ROUNDS: usize = 5;
 
-  /// The sky term of each of `mesh`'s vertices, by index, the sky's lights `sky`, the welded mesh's ray model in
-  /// `tracer`.
+  /// Returns the sky term of each vertex of `mesh`, lit by `sky` through the welded mesh's ray model in `tracer`.
   pub fn of(
     mesh: &GeometryMesh,
     sky: &[LightSource],
@@ -51,7 +47,7 @@ impl LightHemisphere {
     }
 
     let lights: LightSources = LightSources::only_sky(sky);
-    // A vertex no face holds takes no sky.
+    // A vertex in no face gets no sky.
     let held: Vec<usize> = (0..mesh.vertices.len())
       .filter(|vertex| !adjacent[*vertex].is_empty())
       .collect();

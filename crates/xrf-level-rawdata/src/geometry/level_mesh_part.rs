@@ -1,8 +1,6 @@
 use xrf_object_rawdata::ObjectDecompile;
 
-/// An object whose meshes join another's under one name ([`LevelMeshMerge::merge`]).
-///
-/// [`LevelMeshMerge::merge`]: crate::geometry::level_mesh_merge::LevelMeshMerge::merge
+/// Object to merge into another, with the name its meshes take there.
 pub(crate) struct LevelMeshPart {
   pub(crate) name: String,
   pub(crate) decompile: ObjectDecompile,

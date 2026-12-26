@@ -13,7 +13,6 @@ fn touch(tree: &FixtureTree, path: &str) {
   xrf_fs::write(file, []).expect("file written");
 }
 
-// A picker offers a directory only for a level it can open, and says before it is opened whether it draws anything.
 #[test]
 fn lists_each_directory_holding_a_bundle_and_whether_it_draws() {
   let tree: FixtureTree = FixtureTree::new("level_entries");

@@ -19,13 +19,12 @@ pub struct SpawnHeaderChunk {
 impl SpawnHeaderChunk {
   pub const CHUNK_ID: u32 = 0;
 
-  /// The header's file in a game spawn's unpacked directory, which is what tells that directory from a level list's.
+  /// Header file of an unpacked game spawn; a level spawn list has none.
   pub const UNPACKED_FILE_NAME: &'static str = "header.ltx";
 }
 
 impl ChunkReadWrite for SpawnHeaderChunk {
-  /// Read header chunk by position descriptor.
-  /// Parses binary data into header chunk representation object.
+  /// Reads the header chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     log::debug!("Parsing header chunk, {} bytes", reader.read_bytes_remain());
 
@@ -42,8 +41,7 @@ impl ChunkReadWrite for SpawnHeaderChunk {
     Ok(header)
   }
 
-  /// Write header data into chunk writer.
-  /// Writes header data in binary format.
+  /// Writes the header into the chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u32(self.version)?;
     writer.write_u128(self.guid.as_u128())?;
@@ -58,8 +56,7 @@ impl ChunkReadWrite for SpawnHeaderChunk {
 }
 
 impl DirectoryImportExport for SpawnHeaderChunk {
-  /// Import header data from the unpacked directory.
-  /// Parse ltx files and populate spawn file.
+  /// Imports the header from the unpacked directory.
   fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
     let ltx: Ltx = Ltx::read_from_unpacked(directory, Self::UNPACKED_FILE_NAME)?;
     let section: &Section = ltx
@@ -79,8 +76,7 @@ impl DirectoryImportExport for SpawnHeaderChunk {
     Ok(header)
   }
 
-  /// Export header data into the unpacked directory.
-  /// Creates ltx file config with header chunk description.
+  /// Exports the header into the unpacked directory.
   fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut ltx: LtxRecordWriter = LtxRecordWriter::new();
 
@@ -116,7 +112,7 @@ mod tests {
 
   #[test]
   fn test_read_empty() -> XrfResult {
-    // One child of id 0 and size 0: the read must fail rather than answer a default header.
+    // One child of id 0 and size 0 must fail to read rather than give a default header.
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&[0; 8])?.read_child_by_index(0)?;
 
     let original: XrfResult<SpawnHeaderChunk> = SpawnHeaderChunk::read(&mut reader);

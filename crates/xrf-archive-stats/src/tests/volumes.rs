@@ -20,7 +20,6 @@ fn descriptor(name: &str, size_real: u64, size_compressed: u64, is_directory: bo
   descriptor
 }
 
-/// A volume holding one of each thing a breakdown has to treat differently.
 fn textures_volume() -> ArchiveVolumeContents {
   ArchiveVolumeContents {
     descriptor: ArchiveDescriptor {
@@ -47,7 +46,6 @@ fn textures_volume() -> ArchiveVolumeContents {
   }
 }
 
-/// A volume set of [`textures_volume`] alone.
 fn project() -> ArchiveProject {
   ArchiveProject::from_volumes(vec![textures_volume()], PathBuf::from("C:/game/db")).expect("the fixture merges")
 }
@@ -79,8 +77,7 @@ fn an_overview_counts_files_and_leaves_directories_out_of_the_bytes() {
 fn an_undeclared_spelling_is_reported_as_itself() {
   let statistics: ArchiveStatistics = ArchiveStatistics::of_volumes(&project());
 
-  // `mdl` is a spelling the workspace trees ship and the extension vocabulary does not declare: folding it into an
-  // `Other` row would hide the one row worth acting on.
+  // The workspace trees ship `mdl` files, and the extension vocabulary does not declare `mdl`.
   let undeclared: &ArchiveExtensionUsage = row(&statistics.extensions, Some("mdl"));
 
   assert!(!undeclared.is_declared, "the vocabulary does not declare it");
@@ -181,8 +178,6 @@ fn a_volume_row_reads_the_volume_descriptor_rather_than_recounting_the_merged_ta
 fn a_volume_set_answers_where_its_entries_come_from() {
   let statistics: ArchiveStatistics = ArchiveStatistics::of_volumes(&project());
 
-  // A volume set is an ordered stack of volumes exactly as a world is an ordered stack of mounts, so it answers the
-  // same question. Nothing here is loose, which is a fact rather than a gap.
   assert!(statistics.origins.loose.is_empty());
   assert_eq!(statistics.origins.archived, statistics.overview.total);
   assert!(
@@ -207,7 +202,7 @@ fn a_volume_set_answers_where_its_entries_come_from() {
 
 #[test]
 fn a_volume_set_reports_the_copies_its_merge_displaced() {
-  // A base volume behind the textures volume, holding the copy a patch displaced in it.
+  // A base volume holding a copy the textures volume displaces.
   let base: ArchiveVolumeContents = ArchiveVolumeContents {
     descriptor: ArchiveDescriptor {
       created_at: None,
@@ -228,12 +223,12 @@ fn a_volume_set_reports_the_copies_its_merge_displaced() {
 
   let statistics: ArchiveStatistics = ArchiveStatistics::of_volumes(&project);
 
-  // Counted apart from the totals: the merged table never held it, so no other section can see it.
+  // Counted apart from the totals, because the merged table never held it.
   assert_eq!(statistics.origins.hidden.files, 1);
   assert_eq!(statistics.origins.hidden.size_real, 900);
   assert_eq!(statistics.origins.archived, statistics.overview.total);
 
-  // Reverse merge order, so the volume that wins leads and the one it buried sits under it.
+  // Reverse merge order, so the winning volume comes first.
   assert_eq!(
     statistics
       .origins

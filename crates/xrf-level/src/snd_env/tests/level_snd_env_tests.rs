@@ -5,7 +5,6 @@ use crate::snd_env::level_snd_env_face::LevelSndEnvFace;
 use crate::snd_env::level_snd_env_file::LevelSndEnvFile;
 use crate::tests::fixtures::{chunk, floats, string};
 
-/// A mesh of one triangle between `front` and `back`, over the names given, with a version-4 header.
 fn file_bytes(names: &[&str], face: (u32, u16, u16)) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = chunk(
     LevelSndEnvFile::NAMES_CHUNK_ID,

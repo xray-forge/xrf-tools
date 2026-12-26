@@ -9,15 +9,16 @@ use crate::geometry::visual::geometry_visual_vertex::GeometryVisualVertex;
 use crate::light::point::light_color::LightColor;
 
 impl GeometryVisual {
-  /// `OGF::CalculateTB`, as a multi-use model's visuals take their basis: the mender run over the visual alone, each
-  /// vertex it splits a copy of its source, the vertices ordered by first use before and after.
+  /// Computes a multi-use visual's basis by running the mender over the visual alone (`OGF::CalculateTB`).
+  ///
+  /// Each vertex the mender splits is a copy of its source. Vertices are ordered by first use before and after.
   ///
   /// # Errors
   ///
-  /// Returns an error when the mended visual outgrows 16-bit indices, which one of at most
-  /// [`GeometryVisual::FACE_LIMIT`] faces never does: each vertex mending leaves is a face's corner.
+  /// Returns an error when the mended visual outgrows 16-bit indices, which cannot happen within
+  /// [`GeometryVisual::FACE_LIMIT`] faces.
   pub(crate) fn mend_basis(&mut self) -> XrfResult {
-    // A mended vertex is a copy of a source with its place, normal and coordinate, whose light it keeps.
+    // A mended vertex keeps the light of the source with its position, normal and coordinate.
     let key = |position: &Vector3d, normal: &Vector3d, coordinate: &Vector2d| {
       [
         position.x,

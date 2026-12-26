@@ -31,7 +31,7 @@ fn a_closed_size_holds_whatever_is_written() {
 #[test]
 fn a_file_saving_less_than_an_eighth_stays_raw() {
   let mut encoder: XrfdbEncoder = XrfdbEncoder::new();
-  // Noise but for a run of zeros, which is all that shrinks.
+  // Noise with a run of zeros, the only part that shrinks.
   let mut contents: Vec<u8> = create_noise(8000);
 
   contents[..900].fill(0);

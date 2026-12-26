@@ -4,41 +4,41 @@ use xrf_math::Vector2d;
 use crate::build::level_build_atlas_place::LevelBuildAtlasPlace;
 use crate::build::level_build_atlas_sizes::LevelBuildAtlasSizes;
 
-/// Textures merged into one image per layer, `CImageManager::CreateMergedTexture`, as for `build_details.dds` and
-/// `level_lods.dds` with `level_lods_nm.dds`.
+/// Textures merged into one image per layer, as `CImageManager::CreateMergedTexture` merges them for
+/// `build_details.dds` and `level_lods.dds`.
 ///
-/// Each texture goes largest first to the first free spot of a row-by-row scan, turned only where that alone fits.
+/// Textures go largest first into the first free spot of a row-by-row scan, turned only where they fit no other way.
 pub(crate) struct LevelBuildAtlas {
-  /// One merged image per layer the textures hold.
+  /// Merged image of each layer.
   pub(crate) layers: Vec<RgbaImage>,
-  /// Each texture's place, in the order the textures were given.
+  /// Place of each texture, in the order the textures were given.
   pub(crate) places: Vec<LevelBuildAtlasPlace>,
 }
 
 impl LevelBuildAtlas {
-  /// The atlas sizes `EDetailManager::Export` allows, 256 to 1024 a side.
+  /// Detail atlas sizes of `EDetailManager::Export`, 256 to 1024 a side.
   pub(crate) const DETAIL_SIZES: LevelBuildAtlasSizes = LevelBuildAtlasSizes {
     smallest: (256, 256),
     largest: (1024, 1024),
   };
 
-  /// The atlas sizes the Build allows its impostors, one strip to 2048 a side.
+  /// Impostor atlas sizes of the SDK's Build, one strip to 2048 a side.
   pub(crate) const LOD_SIZES: LevelBuildAtlasSizes = LevelBuildAtlasSizes {
     smallest: (512, 64),
     largest: (2048, 2048),
   };
 
-  /// The impostor sizes past SDK 0.7's, to 4096 a side.
+  /// Impostor atlas sizes up to 4096 a side, past SDK 0.7's limit.
   pub(crate) const EXTENDED_LOD_SIZES: LevelBuildAtlasSizes = LevelBuildAtlasSizes {
     smallest: (512, 64),
     largest: (4096, 4096),
   };
 
-  /// `textures` merged, each given as its layers of one size and every texture with as many; `None` where they do not
-  /// fit the largest of `sizes`.
+  /// Merges `textures` into the smallest atlas that holds them, or returns `None` where the largest of `sizes` does
+  /// not.
   ///
-  /// The editor's sort predicate is no ordering, so its order is its sort's own. This one places the larger area
-  /// first, then the longer edge, then the given order.
+  /// Every texture needs the same number of layers, all of one size. The larger area goes first, then the longer edge,
+  /// then the given order; the editor's own sort predicate is no strict ordering, so its order cannot be repeated.
   pub(crate) fn merge(textures: &[&[RgbaImage]], sizes: &LevelBuildAtlasSizes) -> Option<Self> {
     let (mut width, mut height) = sizes.smallest;
 
@@ -57,7 +57,7 @@ impl LevelBuildAtlas {
     }
   }
 
-  /// `textures` merged into an atlas `width` by `height`, or `None` where they do not fit.
+  /// Merges `textures` into an atlas `width` by `height`, or returns `None` where they do not fit.
   fn merge_into(textures: &[&[RgbaImage]], width: u32, height: u32) -> Option<Self> {
     let size = |index: usize| textures[index].first().map_or((0, 0), RgbaImage::dimensions);
     let area: u64 = (0..textures.len())
@@ -118,8 +118,7 @@ impl LevelBuildAtlas {
     })
   }
 
-  /// `_rect_place`: marks taken the first free spot, scanning rows top down, where `size` fits, else where it fits
-  /// turned.
+  /// Takes the first free spot for `size`, scanning rows top down, then tries it turned (`_rect_place`).
   fn place(mask: &mut [bool], (width, height): (u32, u32), size: (u32, u32)) -> Option<(u32, u32, bool)> {
     for (is_rotated, (rect_width, rect_height)) in [(false, size), (true, (size.1, size.0))] {
       if rect_width > width || rect_height > height {

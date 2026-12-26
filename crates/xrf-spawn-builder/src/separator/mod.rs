@@ -1,4 +1,4 @@
-//! xrAI's separator check: the space restrictors whose border cuts an AI map apart.
+//! Separator check of xrAI: space restrictors whose border cuts an AI map apart.
 
 pub(crate) mod spawn_restrictor;
 pub(crate) mod spawn_restrictor_shape;

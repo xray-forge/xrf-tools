@@ -7,20 +7,19 @@ use crate::geometry::surface::geometry_normals::GeometryNormals;
 use crate::input::compiler_shaders::CompilerShaders;
 use crate::ray::ray_tracing::RayTracing;
 
-/// What [`crate::light::bake::light_baker::LightBaker::bake`] lights: a compile's request and the geometry it has
-/// made so far.
+/// Input of [`crate::light::bake::light_baker::LightBaker::bake`]: a compile's request and its geometry so far.
 #[derive(Clone, Copy)]
 pub(crate) struct LightBakeInput<'a> {
   pub(crate) level: &'a GeometryLevelRequest<'a>,
-  /// What traces the lightmaps' and implicit maps' shadow rays.
+  /// Tracer of the lightmaps' and implicit maps' shadow rays.
   pub(crate) tracing: &'a RayTracing,
-  /// The welded, optimised and tessellated mesh.
+  /// Welded, optimised and tessellated mesh.
   pub(crate) mesh: &'a GeometryMesh,
   pub(crate) normals: &'a GeometryNormals,
   pub(crate) coordinates: &'a GeometryBaseCoordinates,
   pub(crate) shaders: &'a CompilerShaders,
-  /// `build.cform`, which every shadow ray is traced through.
+  /// Contents of `build.cform`, which the shadow rays trace through.
   pub(crate) ray_model: &'a BuildCformFile,
-  /// `build.lights`, the lights the level is lit by.
+  /// Contents of `build.lights`.
   pub(crate) lights: &'a LevelLightsFile,
 }

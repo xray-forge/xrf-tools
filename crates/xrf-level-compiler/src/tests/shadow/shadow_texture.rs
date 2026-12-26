@@ -4,7 +4,7 @@ use xrf_math::Vector2d;
 use crate::shadow::shadow_texture::ShadowTexture;
 
 fn texture(width: u32, height: u32) -> ShadowTexture {
-  // Each texel's alpha is its index, so a lookup names the texel it took.
+  // Each texel's alpha is its index, which identifies the texel a lookup took.
   ShadowTexture {
     name: String::from("test"),
     alpha: GrayImage::from_raw(width, height, (0..width * height).map(|index| index as u8).collect())
@@ -37,7 +37,7 @@ fn wraps_coordinates_past_either_edge() {
 
 #[test]
 fn wraps_a_negative_texel_as_its_unsigned_remainder_on_other_sides() {
-  // -1 is 2^32 - 1 as an unsigned value, which leaves 0 by 3 where a Euclidean remainder leaves 2.
+  // -1 is 2^32 - 1 unsigned, which leaves 0 by 3, unlike a Euclidean remainder's 2.
   let texture: ShadowTexture = texture(3, 1);
 
   assert_eq!(texel(&texture, -1.0 / 3.0, 0.0), 0);

@@ -1,15 +1,15 @@
 use serde::{Deserialize, Serialize};
 use xrf_archive::ArchiveVolumeFormat;
 
-/// Extension the produced volumes carry, which decides their format and how the engine treats a missing header.
+/// Extension of the written volumes, which decides their format and how the engine treats a missing header.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ArchiveVolumeExtension {
   #[default]
   Db,
-  /// A `.db` volume the engine reads as plain without a header.
+  /// Engine volume that the engine reads as unencrypted even without a header.
   Xdb,
-  /// Compressed throughout and of any size, which only these tools and the native game read.
+  /// Volume of any size with every kind of file compressed, read only by these tools and the native game.
   Xrfdb,
 }
 
@@ -22,7 +22,7 @@ impl ArchiveVolumeExtension {
     }
   }
 
-  /// How the volumes are laid out inside.
+  /// Returns the volume format of the extension.
   pub fn get_format(&self) -> ArchiveVolumeFormat {
     match self {
       Self::Db | Self::Xdb => ArchiveVolumeFormat::Db,

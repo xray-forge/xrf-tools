@@ -1,15 +1,14 @@
 use crate::volume::ArchiveDescriptor;
 
-/// Gamedata location under `$fs_root$`, which decides what a `$game_data$` lookup reaches.
+/// Location of gamedata under `$fs_root$`, where `$game_data$` lookups search.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ArchiveDataRoot {
-  /// Lower-case backslash path below `$fs_root$`, empty when gamedata is `$fs_root$`; `None` when gamedata lies outside
-  /// it.
+  /// Lowercase backslash path below `$fs_root$`, empty when gamedata is `$fs_root$`, or `None` when it lies outside.
   below_fs_root: Option<String>,
 }
 
 impl ArchiveDataRoot {
-  /// Creates gamedata at `directory` below `$fs_root$`, with either separator, compared with ASCII letters folded.
+  /// Creates gamedata at `directory` below `$fs_root$`, with either separator and any ASCII case.
   pub fn at(directory: &str) -> Self {
     let directory: String = directory
       .split(['\\', '/'])
@@ -23,13 +22,15 @@ impl ArchiveDataRoot {
     }
   }
 
-  /// Creates gamedata outside `$fs_root$`, below which no archived entry lies.
+  /// Creates gamedata outside `$fs_root$`, where no archived entry lies.
   pub fn outside() -> Self {
     Self { below_fs_root: None }
   }
 
-  /// Returns the part of `registered` below this root, empty for the root itself. `None` when it lies elsewhere or is
-  /// not spellable ([`Self::is_spelled`]); directories compare with ASCII letters folded.
+  /// Returns the part of `registered` below this root, empty for the root itself.
+  ///
+  /// Returns `None` when the path lies elsewhere or no lookup can spell it ([`Self::is_spelled`]). Directories compare
+  /// without ASCII case.
   pub fn find_below<'a>(&self, registered: &'a str) -> Option<&'a str> {
     let directory: &str = self.below_fs_root.as_deref()?;
     let mut rest: &str = registered;
@@ -47,11 +48,11 @@ impl ArchiveDataRoot {
     (rest.is_empty() || Self::is_spelled(rest)).then_some(rest)
   }
 
-  /// Returns whether a lookup can spell `path`: no leading or doubled separator, no `.` or `..` component, and no `:`.
-  /// One trailing separator is allowed for a directory.
+  /// Returns whether a lookup can spell `path`: not empty, no leading or doubled separator, no `.` or `..` component,
+  /// and no `:`. One trailing separator is allowed for a directory.
   pub fn is_spelled(path: &str) -> bool {
-    // By bytes: every character it judges is ASCII, which no byte of a longer UTF-8 sequence can equal. It runs for
-    // every entry a volume names, where a `str` split by two separators decodes each character on the way.
+    // Compared by bytes, because this runs for every entry and splitting a `str` decodes each character. Every byte
+    // looked for is ASCII, so none can match inside a longer UTF-8 sequence.
     let path: &[u8] = path.as_bytes();
     let path: &[u8] = path
       .strip_suffix(b"\\")
@@ -65,14 +66,14 @@ impl ArchiveDataRoot {
         .all(|part| !matches!(part, b"" | b"." | b".."))
   }
 
-  /// Returns whether a volume with `mount_prefix` registers its entries at this root itself.
+  /// Returns whether a volume with `mount_prefix` mounts exactly at this root.
   pub fn is_mounted_at(&self, mount_prefix: &str) -> bool {
     self.find_below(mount_prefix) == Some("")
   }
 }
 
 impl Default for ArchiveDataRoot {
-  /// Default gamedata location, where a volume without metadata registers its entries.
+  /// Returns `gamedata`, where a volume without metadata registers its entries.
   fn default() -> Self {
     Self::at(ArchiveDescriptor::GAMEDATA_DIRECTORY)
   }
@@ -116,7 +117,7 @@ mod tests {
 
   #[test]
   fn a_declared_root_folds_only_ascii_letters() {
-    // The engine's `xr_fs_strlwr` folds only ASCII, so `Данные` and `данные` are two directories to it.
+    // `xr_fs_strlwr` folds only ASCII, so `Данные` and `данные` are two directories to the engine.
     let root: ArchiveDataRoot = ArchiveDataRoot::at("Данные\\Sub\\");
 
     assert_eq!(root.find_below("Данные\\sub\\a.ltx"), Some("a.ltx"));

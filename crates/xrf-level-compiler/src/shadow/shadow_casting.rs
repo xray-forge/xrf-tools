@@ -1,14 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-/// How a ray model face treats a light ray crossing it, as the SDK's lighters do (`getLastRP_Scale`).
+/// Effect of a ray model face on a light ray, as in the SDK's lighters (`getLastRP_Scale`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ShadowCasting {
-  /// Its compiler shader casts no shadow: the ray passes.
+  /// The ray passes, because the compiler shader casts no shadow.
   None,
-  /// Its texture has alpha and an image: the light is dimmed by `1 - alpha` or `1 - alpha²` where the ray crosses,
-  /// as the tracing's rules say.
+  /// The texture's alpha dims the ray, letting `1 - alpha` or `1 - alpha²` through depending on the ray rules.
   AlphaTested,
-  /// Anything else: the ray is blocked.
+  /// The ray is blocked.
   Opaque,
 }

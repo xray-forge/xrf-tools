@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 
-/// One file as a commit's journal names it: its target, the staged content beside it and the kept file it replaced.
+/// File named by a commit's journal: its target, the staged content beside it, and the kept file it replaces.
 pub(crate) struct XrayJournalEntry {
   pub(crate) target: PathBuf,
   pub(crate) staged: Option<PathBuf>,
@@ -11,7 +11,7 @@ pub(crate) struct XrayJournalEntry {
 }
 
 impl XrayJournalEntry {
-  /// The journal line naming the entry: target, staged and kept file, tab-separated, `-` for none.
+  /// Renders the journal line: target, staged and kept file, separated by tabs, with `-` for none.
   ///
   /// # Errors
   ///
@@ -38,7 +38,7 @@ impl XrayJournalEntry {
     Ok(line)
   }
 
-  /// The entry a journal line names, none where the line names no target.
+  /// Parses a journal line, or returns `None` when it names no target.
   pub(crate) fn from_line(line: &str) -> Option<Self> {
     let mut fields = line
       .split('\t')
@@ -51,14 +51,14 @@ impl XrayJournalEntry {
     })
   }
 
-  /// Puts every file back as it was before the commit, as far as the swap got: a kept file over its target, a created
-  /// one removed, and every staged file gone.
+  /// Restores every file to its state before the commit, however far the swap got: moves kept files back, removes
+  /// created ones, and removes every staged file.
   pub(crate) fn roll_back(entries: &[Self]) {
     for entry in entries.iter().rev() {
       match &entry.backup {
         Some(backup) if backup.exists() => match xrf_fs::rename(backup, &entry.target) {
-          // POSIX `rename` does nothing when both names link one file, as they do where the swap kept the target as a
-          // hard link and failed before replacing it: the target is then already as it was, and only the kept name goes.
+          // POSIX `rename` does nothing when both names link one file. That happens when the target was kept as a hard
+          // link and never replaced, so only the kept name is removed.
           Ok(()) if backup.exists() => {
             if let Err(error) = xrf_fs::remove_file(backup) {
               log::warn!("Could not remove {} after a rollback: {error}", format_path(backup));
@@ -73,9 +73,9 @@ impl XrayJournalEntry {
             );
           }
         },
-        // Kept nothing: the target was not touched.
+        // No file was kept, so the target was not touched.
         Some(_) => {}
-        // Nothing was there before, so a target there now is the commit's, once its staged file has moved.
+        // Nothing was there before, so once the staged file has moved, the target belongs to the commit.
         None => {
           if entry.staged.as_ref().is_some_and(|staged| !staged.exists()) {
             let _ = xrf_fs::remove_file(&entry.target);
@@ -89,7 +89,7 @@ impl XrayJournalEntry {
     }
   }
 
-  /// Removes what a done commit kept beside its files.
+  /// Removes the files a done commit kept or left staged.
   pub(crate) fn roll_forward(entries: &[Self]) {
     for path in entries
       .iter()

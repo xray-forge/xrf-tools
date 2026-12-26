@@ -5,7 +5,6 @@ use crate::ps_static::level_ps_static_file::LevelPsStaticFile;
 use crate::ps_static::level_ps_static_placement::PS_STATIC_ALL_GAME_TYPES;
 use crate::tests::fixtures::{chunk, string};
 
-/// One static particle placement, at the width its version gives it.
 fn placement_bytes(game_types: Option<u16>, effect: &str) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -22,7 +21,6 @@ fn placement_bytes(game_types: Option<u16>, effect: &str) -> Vec<u8> {
   bytes
 }
 
-/// A placement list: a version chunk, then one numbered chunk per record.
 fn file_bytes(placements: &[(Option<u16>, &str)]) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = chunk(0, &1u32.to_le_bytes())?;
 
@@ -45,7 +43,7 @@ fn a_static_particle_reads_its_effect_and_the_place_it_sits() -> XrfResult {
   assert_eq!(file.version, LevelPsStaticFile::CURRENT_VERSION);
   assert_eq!(file.placements.len(), 2);
   assert_eq!(file.placements[0].effect, "zones\\zone_acidic_idle");
-  // The translation is the fourth row, which is elements twelve through fourteen.
+  // The translation is the fourth row, elements twelve to fourteen.
   assert_eq!(file.placements[0].get_position().x, 12.0);
 
   Ok(())

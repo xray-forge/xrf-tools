@@ -1,5 +1,4 @@
-//! How a level's lightmapped faces are cut into charts and sized, as xrLC cuts and sizes them, the texels each
-//! takes, and the points those are lit at.
+//! Lightmap charts, cut and sized as xrLC does, with their masks and the points they are lit at.
 
 pub(crate) mod light_chart;
 pub(crate) mod light_chart_mask;

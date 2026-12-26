@@ -2,17 +2,17 @@ use serde::Serialize;
 
 use crate::report::archive_measure::ArchiveMeasure;
 
-/// How much of a subject one source accounts for, and how much of itself it loses to the sources above it.
+/// Winning and hidden copies of one source.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveSourceUsage {
-  /// The volume file, or the loose root, a copy sits in — the grain a container names, not the mount's.
+  /// Path of the volume file or loose root; a mount of several volumes gives one row per volume.
   pub source: String,
-  /// Whether this source is a loose tree rather than a volume.
+  /// Whether the counted copies are loose files; false when nothing was counted.
   pub is_loose: bool,
-  /// Entries of this source a lookup reaches.
+  /// Copies in this source that win.
   pub wins: ArchiveMeasure,
-  /// Entries of this source no lookup reaches, because a higher-priority source claims their engine path.
+  /// Copies in this source hidden by a higher-priority source.
   pub hides: ArchiveMeasure,
 }

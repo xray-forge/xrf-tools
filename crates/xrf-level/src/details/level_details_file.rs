@@ -11,12 +11,12 @@ use crate::details::level_details_slot::LevelDetailsSlot;
 /// Metres one slot of the detail grid covers, `DETAIL_SLOT_SIZE` (`Layers/xrRender/DetailFormat.h`).
 pub const DETAIL_SLOT_METERS: f32 = 2.0;
 
-/// The 24 bytes `CDetailManager::Load` casts onto, `DetailHeader`.
+/// Header of a `level.details`, the 24 bytes `CDetailManager::Load` casts to `DetailHeader`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelDetailsHeader {
   pub version: u32,
-  /// Detail objects the library holds, which the slot grid indexes into with six bits.
+  /// Number of library objects, which the slot grid indexes with six bits.
   pub object_count: u32,
   pub offset_x: i32,
   pub offset_z: i32,
@@ -53,23 +53,23 @@ impl ChunkReadWrite for LevelDetailsHeader {
   }
 }
 
-/// The detail object library and planting grid of a level, `level.details`.
+/// Detail object library and planting grid of a level, `level.details`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelDetailsFile {
   pub header: LevelDetailsHeader,
-  /// The library the grid indexes into, in the order the file numbers its chunks.
+  /// Object library, in the order the file numbers its chunks.
   pub objects: Vec<DetailModel>,
-  /// The grid, `size_x * size_z` slots of [`LevelDetailsSlot::WORDS`] words each.
+  /// Slot grid, `size_x * size_z` slots of [`LevelDetailsSlot::WORDS`] words each.
   #[serde(skip)]
   pub slots: Vec<[u32; LevelDetailsSlot::WORDS]>,
 }
 
 impl LevelDetailsFile {
-  /// The file a level's detail objects are shipped as, in its directory.
+  /// File name of a level's detail objects, in its directory.
   pub const FILE_NAME: &'static str = "level.details";
 
-  /// The version `CDetailManager::Load` asserts on, `DETAIL_VERSION`.
+  /// Version `CDetailManager::Load` asserts, `DETAIL_VERSION`.
   pub const CURRENT_VERSION: u32 = 3;
 
   /// `DETMGR_CHUNK_HEADER`.
@@ -78,10 +78,10 @@ impl LevelDetailsFile {
   /// `DETMGR_CHUNK_OBJECTS`, whose children are numbered by library index.
   pub const OBJECTS_CHUNK_ID: u32 = 1;
 
-  /// `DETMGR_CHUNK_SLOTS`, whose payload is the grid and nothing else.
+  /// `DETMGR_CHUNK_SLOTS`, which holds only the grid.
   pub const SLOTS_CHUNK_ID: u32 = 2;
 
-  /// The largest library index the grid's six bits can address, one of which means "nothing".
+  /// Most objects a library can hold: the grid's six bits address 64, and one value means "nothing".
   pub const MAXIMUM_OBJECTS: u32 = 63;
 
   /// Reads a detail library from a path.
@@ -102,7 +102,7 @@ impl LevelDetailsFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived library arrives.
+  /// Reads from bytes in memory.
   ///
   /// # Errors
   ///
@@ -115,8 +115,8 @@ impl LevelDetailsFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when a chunk is absent, the version is one this does not read, the object chunk does not hold
-  /// exactly what the header declares, or the grid is not the size the header gives it.
+  /// Returns an error when a chunk is absent, the version is unknown, the object chunk does not hold exactly what the
+  /// header declares, or the grid is not the size the header gives.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
@@ -168,7 +168,7 @@ impl LevelDetailsFile {
     Ok(Self { header, objects, slots })
   }
 
-  /// Writes the library back in the layout the engine reads.
+  /// Writes the library in the layout the engine reads.
   ///
   /// # Errors
   ///
@@ -220,12 +220,12 @@ impl LevelDetailsFile {
 }
 
 impl LevelDetailsFile {
-  /// Slots the grid holds.
+  /// Returns the slot count of the grid.
   pub const fn get_slots_count(&self) -> u64 {
     self.header.size_x as u64 * self.header.size_z as u64
   }
 
-  /// How much ground the grid covers, in engine units, which are metres.
+  /// Returns the ground the grid covers along x and z, in metres.
   pub fn get_covered_meters(&self) -> (f32, f32) {
     (
       self.header.size_x as f32 * DETAIL_SLOT_METERS,
@@ -233,27 +233,27 @@ impl LevelDetailsFile {
     )
   }
 
-  /// Every slot of the grid, decoded in the order the file stores them.
+  /// Iterates the decoded slots in file order.
   pub fn iter_slots(&self) -> impl Iterator<Item = LevelDetailsSlot> + '_ {
     self.slots.iter().map(LevelDetailsSlot::of)
   }
 
-  /// One cell's slot as its words, by its index in the grid, for a reader passing them on rather than decoding them.
+  /// Returns the stored words of the slot at `cell`, its index in the grid.
   pub fn get_stored_slot(&self, cell: usize) -> Option<&[u32; LevelDetailsSlot::WORDS]> {
     self.slots.get(cell)
   }
 
-  /// One cell's slot, decoded, by its index in the grid.
+  /// Decodes the slot at `cell`, its index in the grid.
   pub fn get_slot(&self, cell: usize) -> Option<LevelDetailsSlot> {
     self.get_stored_slot(cell).map(LevelDetailsSlot::of)
   }
 
-  /// Slots planting at least one object, which is what decides how much of a level is actually dressed.
+  /// Returns the number of slots planting at least one object.
   pub fn get_planted_slots_count(&self) -> u64 {
     self.iter_slots().filter(LevelDetailsSlot::is_planted).count() as u64
   }
 
-  /// How many corners across the whole grid each library object is planted in, by library index.
+  /// Returns the number of corners each library object is planted in, by library index.
   pub fn get_object_usage(&self) -> Vec<u64> {
     let mut usage: Vec<u64> = vec![0; self.objects.len()];
 

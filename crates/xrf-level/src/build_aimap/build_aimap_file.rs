@@ -9,26 +9,26 @@ use xrf_math::{Aabb, Vector3d};
 use crate::build_aimap::build_aimap_node::BuildAimapNode;
 use crate::build_aimap::build_aimap_params::BuildAimapParams;
 
-/// The AI map the level editor hands xrAI, `build.aimap` (`ESceneAIMapTool::Export`).
+/// AI map the level editor writes for xrAI, `build.aimap` (`ESceneAIMapTool::Export`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildAimapFile {
-  /// `E_AIMAP_VERSION`, which decides how wide a link is.
+  /// `E_AIMAP_VERSION`, which sets the width of a link.
   pub version: u16,
-  /// The box around every node, which a node's height is packed across.
+  /// Box around every node, across which node heights are packed.
   pub bounds: Aabb,
   pub params: BuildAimapParams,
   pub nodes: Vec<BuildAimapNode>,
 }
 
 impl BuildAimapFile {
-  /// The file the level editor leaves its AI map as, in a level's directory.
+  /// File name of the editor's AI map in a level's directory.
   pub const FILE_NAME: &'static str = "build.aimap";
 
-  /// The version the SDK writes, with three-byte links.
+  /// Version the SDK writes, with three-byte links.
   pub const NARROW_LINKS_VERSION: u16 = 1;
 
-  /// The version a later level editor writes unless asked for the old one, with four-byte links.
+  /// Version later level editors write by default, with four-byte links.
   pub const WIDE_LINKS_VERSION: u16 = 2;
 
   pub const VERSION_CHUNK_ID: u32 = 1;
@@ -57,7 +57,7 @@ impl BuildAimapFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand.
+  /// Reads an editor AI map from bytes in memory.
   ///
   /// # Errors
   ///
@@ -119,12 +119,11 @@ impl BuildAimapFile {
     })
   }
 
-  /// Writes the map back in the layout the editor writes it in.
+  /// Writes the map in the layout the editor uses.
   ///
   /// # Errors
   ///
-  /// Returns an error when the version is one this does not write, a link does not fit its version, or the writer
-  /// refuses the bytes.
+  /// Returns an error when the version is unknown, a link does not fit its version, or the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let has_wide_links: bool = Self::has_wide_links(self.version)?;
 
@@ -156,13 +155,13 @@ impl BuildAimapFile {
     Ok(())
   }
 
-  /// Where a node sits in the world, as the editor unpacks it (`ESceneAIMapTool::UnpackPosition`): its cell scaled by
-  /// the patch size, and its height spread across the box.
+  /// Returns a node's world position as the editor unpacks it (`ESceneAIMapTool::UnpackPosition`): the cell scaled by
+  /// the patch size, and the height spread across the box.
   pub fn get_node_position(&self, node: &BuildAimapNode) -> Vector3d<f32> {
     node.position.unpack(self.params.patch_size, &self.bounds)
   }
 
-  /// Whether a map of `version` stores four-byte links rather than three-byte ones.
+  /// Returns whether a map of `version` stores four-byte links rather than three-byte ones.
   ///
   /// # Errors
   ///

@@ -33,7 +33,7 @@ struct Scene {
 }
 
 impl Scene {
-  // The leaf's image in the second root and every `.thm` in the first.
+  // The leaf's image is in the second root and every `.thm` in the first.
   fn new(name: &str) -> XrfResult<Self> {
     let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), name))?;
     let roots: Vec<PathBuf> = vec![root.join("first"), root.join("second")];
@@ -239,7 +239,7 @@ fn passes_blocks_or_dims_the_light_where_a_ray_crosses_a_face() -> XrfResult {
 
   assert_eq!(transmittance(hit(0, 0.0, 0.0)), 0.0);
   assert_eq!(transmittance(hit(2, 0.5, 0.5)), 1.0);
-  // The leaf's first corner sits in its clear block, its second in its opaque one.
+  // The leaf's first corner is in its clear block, its second in its opaque one.
   assert_eq!(transmittance(hit(1, 0.0, 0.0)), 1.0);
   assert_eq!(transmittance(hit(1, 1.0, 0.0)), 0.0);
 
@@ -251,7 +251,7 @@ fn refuses_what_stops_the_sdk_s_lighter() -> XrfResult {
   let scene: Scene = Scene::new("refusals")?;
   let error = |result: XrfResult<ShadowMaterials>| result.map(|_| ()).unwrap_err().to_string();
 
-  // A face of a material with no compiler shader, or one the project does not hold.
+  // A material with no compiler shader, and one the project lacks.
   assert!(error(scene.load(&Scene::faces(&[5]))).contains("material 5"));
   assert!(error(scene.load(&Scene::faces(&[9]))).contains("material 9"));
 
@@ -267,7 +267,7 @@ fn refuses_what_stops_the_sdk_s_lighter() -> XrfResult {
   xrf_fs::remove_file(unthumbed.roots[0].join("wall.thm"))?;
   assert!(error(unthumbed.load(&Scene::faces(&[0]))).contains("such as wall"));
 
-  // An alpha image missing. One of another size than its .thm is taken as it is.
+  // A missing alpha image is refused; one of another size than its .thm is used as it is.
   let unimaged: Scene = Scene::new("refusals_image")?;
 
   xrf_fs::remove_file(unimaged.roots[1].join("trees").join("leaf.dds"))?;

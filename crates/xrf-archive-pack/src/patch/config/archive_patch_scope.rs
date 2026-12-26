@@ -3,17 +3,17 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::archive_extension_pattern::ArchiveExtensionPattern;
 
-/// What a comparison is allowed to look at, in engine terms and decided once.
+/// Entries a comparison may look at.
 #[derive(Debug, Default)]
 pub(crate) struct ArchivePatchScope {
   include: Vec<String>,
   ignore: Vec<String>,
-  /// Extension patterns as authored, matched the way a packing configuration matches the same field.
+  /// Extension patterns as authored, matched as in a packing configuration.
   extensions: Vec<String>,
 }
 
 impl ArchivePatchScope {
-  /// Fold the authored prefixes into the form the predicate compares, keeping the extension patterns as written.
+  /// Creates a scope from authored prefixes, folded to engine names, and extension patterns kept as written.
   ///
   /// # Errors
   ///
@@ -26,10 +26,8 @@ impl ArchivePatchScope {
     })
   }
 
-  /// Whether one engine identity is in scope.
-  ///
-  /// Include, then ignore, then extensions. An empty include list means the whole world, and an ignore always beats an
-  /// include, so the narrowing rule can be read without knowing what the other list holds.
+  /// Whether an engine name is in scope. An empty include list covers everything, and an ignored prefix wins over an
+  /// included one.
   pub(crate) fn admits(&self, name: &str) -> bool {
     if !self.include.is_empty() && !self.matches_any(&self.include, name) {
       return false;
@@ -42,7 +40,7 @@ impl ArchivePatchScope {
     !ArchiveExtensionPattern::is_any_matched(name, &self.extensions)
   }
 
-  /// Whether the scope names a subtree, which is what tells an empty answer from a selection matching nothing.
+  /// Whether the scope names any prefix to include.
   pub(crate) fn is_narrowed(&self) -> bool {
     !self.include.is_empty()
   }

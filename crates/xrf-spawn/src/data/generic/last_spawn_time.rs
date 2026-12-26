@@ -5,24 +5,24 @@ use xrf_error::XrfResult;
 use crate::constants::NIL;
 use crate::data::generic::time::Time;
 
-/// Trailing spawn time a fork's script class appends after the engine server class payload.
+/// Last spawn time the script class `se_zone_anom` appends after the server class's fields.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", content = "value")]
 pub enum LastSpawnTime {
-  /// The script class wrote nothing past the engine payload.
+  /// The packet ends after the server class's fields.
   Absent,
-  /// The script class wrote its flag with no time behind it.
+  /// A flag without a time.
   Unset,
-  /// The script class wrote its flag and a time.
+  /// A flag and a time.
   Set(Time),
 }
 
 impl LastSpawnTime {
-  /// Serialized form of an absent tail, distinct from `NIL`, which is a written flag of zero.
+  /// LTX value of [`Self::Absent`]; `NIL` stands for [`Self::Unset`].
   pub const ABSENT: &'static str = "absent";
 
-  /// Cast an optional ltx value to a tail, where a missing key means the script wrote nothing.
+  /// Parses an LTX value; a missing key gives [`Self::Absent`].
   pub fn from_str_optional(value: Option<&str>) -> XrfResult<Self> {
     Ok(match value.map(str::trim) {
       None | Some(Self::ABSENT) => Self::Absent,
@@ -31,7 +31,7 @@ impl LastSpawnTime {
     })
   }
 
-  /// Cast the tail to its ltx value, where an absent tail still round trips through a written key.
+  /// Returns the LTX value.
   pub fn to_ltx_string(&self) -> String {
     match self {
       Self::Absent => String::from(Self::ABSENT),
@@ -42,7 +42,7 @@ impl LastSpawnTime {
 }
 
 impl ChunkFieldReadWrite for LastSpawnTime {
-  /// Read the trailing spawn time from whatever budget the object chunk has left; a flag other than 0 or 1 is refused.
+  /// Reads the time from the rest of the packet, refusing a flag other than 0 or 1.
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
     if reader.is_ended() {
       return Ok(Self::Absent);
@@ -54,7 +54,7 @@ impl ChunkFieldReadWrite for LastSpawnTime {
     })
   }
 
-  /// Write the trailing spawn time back exactly as it was stored.
+  /// Writes the time in the form it was stored.
   fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
     match self {
       Self::Absent => {}

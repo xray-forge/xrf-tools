@@ -13,8 +13,8 @@ use crate::scene::level_scene_draft::LevelSceneDraft;
 use crate::scene::level_scene_sources::LevelSceneSources;
 use crate::scene::steps::level_scene_step::LevelSceneStep;
 
-/// The files the build writes each straight from one part (`BuilderGame.cpp`), each back into its part: particles,
-/// sounds, sound environments, fog volumes and wall marks.
+/// Decompiles the files the Build writes from one part each (`BuilderGame.cpp`): particles, sounds, sound environments,
+/// fog volumes and wall marks.
 pub(crate) struct LevelCompanionStep;
 
 impl LevelSceneStep for LevelCompanionStep {

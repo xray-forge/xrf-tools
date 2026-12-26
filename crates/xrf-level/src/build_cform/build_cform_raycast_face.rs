@@ -3,20 +3,20 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayR
 use xrf_error::XrfResult;
 use xrf_math::Vector2d;
 
-/// What the light and AI compilers know of one collision triangle's surface, `b_rc_face` (`communicate.h`).
+/// Surface of one collision triangle for the light and AI compilers, `b_rc_face` (`communicate.h`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildCformRaycastFace {
-  /// The face's material, by index into `build.prj`'s material table.
+  /// Material, by index into `build.prj`'s material table.
   pub material: u16,
-  /// The two bytes `#pragma pack(4)` puts before the game material, kept so a rewrite gives back what was read.
+  /// Two bytes `#pragma pack(4)` puts before the game material, kept for a byte-for-byte rewrite.
   pub material_padding: u16,
-  /// The game material it is made of, by its id in `gamemtl.xr`.
+  /// Game material, by its id in `gamemtl.xr`.
   pub game_material: u32,
-  /// The texture coordinates of its three corners.
+  /// Texture coordinates of the three corners.
   pub texture_coordinates: [Vector2d; 3],
   pub reserved: u16,
-  /// The bytes closing the record after `reserved`.
+  /// Padding that ends the record, after `reserved`.
   pub trailing_padding: u16,
 }
 

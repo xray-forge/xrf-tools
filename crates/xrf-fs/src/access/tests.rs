@@ -10,7 +10,6 @@ use crate::host_path::format_path;
 
 const FAILURE: &str = "Test file was not read";
 
-/// The kind of the IO error an open and a read of `path` both answer, whose text must name the file and its kind.
 fn read_failure_kind(path: &Path) -> ErrorKind {
   let opened: XrfError = open_file(path, FAILURE).expect_err("the file does not open");
   let read: XrfError = read_file(path, FAILURE).expect_err("the file does not read");
@@ -33,8 +32,8 @@ fn read_failure_kind(path: &Path) -> ErrorKind {
   }
 }
 
-/// A path that is there and that this process may not open: a directory on Windows, a file of no permissions on Unix.
-/// None where the process may open it all the same, as root may.
+/// Creates a directory on Windows and a file without permissions on Unix; `None` where the process can still open it,
+/// as root can.
 fn create_unreadable(directory: &Path) -> XrfResult<Option<PathBuf>> {
   let path: PathBuf = directory.join("unreadable");
 

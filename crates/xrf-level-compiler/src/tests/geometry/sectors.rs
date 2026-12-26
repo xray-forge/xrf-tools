@@ -79,7 +79,7 @@ fn builds_a_models_visuals_by_material_once_and_places_them_by_each_reference() 
   };
   let mut file: BuildPrjFile = project(&[[0.0; 3]], &[])?;
 
-  // The wall, of material 0, comes later but sorts first by material.
+  // The wall's material 0 comes second but sorts first.
   file.mu_models = vec![BuildPrjMuModel {
     name: String::from("bush"),
     vertices: vec![
@@ -138,8 +138,7 @@ fn builds_a_models_visuals_by_material_once_and_places_them_by_each_reference() 
   Ok(())
 }
 
-// A LOD made for a model drawing nothing would stop every later reference's LOD, and its trees, from reaching the
-// hierarchy.
+// A LOD made for a model that draws nothing would keep every later reference's LOD and trees out of the hierarchy.
 #[test]
 fn gives_no_lod_to_a_model_that_draws_nothing_and_keeps_the_lods_after_it() -> XrfResult {
   use xrf_level::{BuildPrjFace, BuildPrjLod, BuildPrjLodFace, BuildPrjMuModel, BuildPrjMuReference};
@@ -176,7 +175,7 @@ fn gives_no_lod_to_a_model_that_draws_nothing_and_keeps_the_lods_after_it() -> X
   };
   let mut file: BuildPrjFile = project(&[[0.0; 3]], &[])?;
 
-  // Material 2's compiler shader, `ghost`, is neither drawn nor collides in this library.
+  // Material 2's compiler shader, `ghost`, neither renders nor collides in this library.
   file.mu_models = vec![model("hidden", 2), model("bush", 0)];
   file.mu_references = vec![reference(0, 0.0), reference(1, 10.0)];
   file.lods = vec![BuildPrjLod {
@@ -241,13 +240,13 @@ fn bounds_a_geometry_in_its_grown_box_and_a_sphere_holding_every_point() {
       .iter()
       .all(|point| bounds.center.distance(point) <= bounds.radius + EPS_L)
   );
-  // No larger than the box's half diagonal.
+  // At most the box's half diagonal.
   assert!(bounds.radius <= (4.0f32 * 4.0 + 2.0 * 2.0 + 1.0).sqrt() / 2.0 + EPS_L);
 }
 
 #[test]
 fn joins_a_sectors_near_visuals_under_a_node_and_lists_each_portal_on_both_sides() -> XrfResult {
-  // Sector 0 holds two triangles a metre apart, sector 1 one, far off; a portal joins them.
+  // Sector 0 has two triangles a metre apart, sector 1 has one far off, and a portal joins them.
   let visuals: GeometryVisuals = GeometryVisuals {
     visuals: vec![visual_at(0.0, 0), visual_at(2.0, 0), visual_at(100.0, 1)],
   };
@@ -271,8 +270,8 @@ fn joins_a_sectors_near_visuals_under_a_node_and_lists_each_portal_on_both_sides
 
 #[test]
 fn grows_each_sector_by_the_smallest_joined_box_and_a_size_at_a_time() -> XrfResult {
-  // Sector 0 holds three visuals within the first size, the nearest listed last, and one within a later size; sector 1
-  // holds a pair.
+  // Sector 0 has three visuals within the first size, the nearest listed last, and one within a later size; sector 1
+  // has a pair.
   let visuals: GeometryVisuals = GeometryVisuals {
     visuals: vec![
       visual_at(0.0, 0),

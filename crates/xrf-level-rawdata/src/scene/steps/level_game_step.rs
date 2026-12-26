@@ -13,9 +13,8 @@ use crate::scene::level_scene_draft::LevelSceneDraft;
 use crate::scene::level_scene_sources::LevelSceneSources;
 use crate::scene::steps::level_scene_step::LevelSceneStep;
 
-/// What `level.game`, `level.env_mod` and the draft's spawn lists give: ways, spawn points (respawn points, environment
-/// modifiers and entities, from the game spawn where the draft holds one), and the game modes the level serves where
-/// no `level.ltx` named them.
+/// Decompiles `level.game`, `level.env_mod` and the spawn lists into ways and spawn points, and picks the level's game
+/// modes where no `level.ltx` names them.
 pub(crate) struct LevelGameStep;
 
 impl LevelSceneStep for LevelGameStep {
@@ -90,7 +89,7 @@ impl LevelSceneStep for LevelGameStep {
 }
 
 impl LevelGameStep {
-  /// The game modes the level serves: those its respawn points answer to, or single player for a level of none.
+  /// Returns the game modes of the level's respawn points, or single player without any.
   fn get_game_types(respawn_points: &[LevelGameRPoint]) -> u16 {
     respawn_points
       .iter()

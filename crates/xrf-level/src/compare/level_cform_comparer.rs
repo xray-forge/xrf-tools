@@ -4,19 +4,18 @@ use xrf_math::Vector3d;
 use crate::cform::level_cform_face::LevelCformFace;
 use crate::cform::level_cform_geometry::LevelCformGeometry;
 
-/// Compares two collision forms by the triangles the game collides with, each by where it stands, which way it faces
-/// and what it is made of, in whatever order.
+/// Compares two collision forms by their triangles' corners, facing and material, in any order.
 pub struct LevelCformComparer;
 
 impl LevelCformComparer {
-  /// The share of triangles that may be only in either: the level compiler splits and merges faces by the order it
-  /// meets them in, which moves the cuts between faces and not the surface they cover.
+  /// Share of both forms' triangles that may be in only one. The level compiler splits and merges faces by the order it
+  /// meets them, which moves the cuts but not the surface.
   const FACE_SHARE: f64 = 0.03;
 
-  /// How many steps a metre is told by: each corner is rounded to a centimetre.
+  /// Steps per metre each corner is rounded to, a centimetre each.
   const STEPS: f32 = 100.0;
 
-  /// How `form` differs from `reference`, in words; none where the game takes one for the other.
+  /// Describes how `form` differs from `reference`, with nothing for differences the game does not notice.
   pub fn list_differences(form: &LevelCformGeometry, reference: &LevelCformGeometry) -> Vec<String> {
     let mut counts: HashMap<([[i32; 3]; 3], u16), i64> = HashMap::new();
 
@@ -36,8 +35,8 @@ impl LevelCformComparer {
     }
   }
 
-  /// A face by its corners, whichever is the first, and its material. Their order round it stays, as a ray or a step
-  /// meets a face from the front alone.
+  /// Returns a face's material and its corners rotated to a canonical first one. Their order is kept, since a ray meets
+  /// a face from the front alone.
   fn get_key(form: &LevelCformGeometry, face: &LevelCformFace) -> ([[i32; 3]; 3], u16) {
     let [first, second, third]: [[i32; 3]; 3] = form.get_triangle(face).map(Self::round);
 

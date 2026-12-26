@@ -2,21 +2,19 @@ use serde::{Deserialize, Serialize};
 
 use crate::details::level_details_light::LevelDetailsLight;
 
-/// One cell of a level's detail grid, `DetailSlot` (`Layers/xrRender/DetailFormat.h`): what it plants and how high.
-/// Densities and light are decoded on the GPU.
+/// One cell of a level's detail grid, `DetailSlot` (`Layers/xrRender/DetailFormat.h`), without its densities and light.
 ///
-/// The associated functions are the one rule every crate packs a slot's words by. The first two words hold the base
-/// height (12 bits), height (8), four corners' objects (6 each) and light (4 each, from bit 44); the last two hold the
+/// The associated functions read and write a slot's packed words. The first two hold the base height (12 bits), the
+/// height (8), the four corners' objects (6 each) and the light (five values of 4, from bit 44). The last two hold the
 /// corners' palettes, 16 bits each of four 4-bit densities.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelDetailsSlot {
-  /// Detail objects planted in the slot's four corners, by index into the level's own library; `None` for a corner
-  /// planting nothing.
+  /// Objects planted in the four corners, by library index; `None` for a corner planting nothing.
   pub objects: [Option<u8>; 4],
-  /// Packed ground height of the slot, in metres.
+  /// Ground height of the slot, in metres.
   pub base_height: f32,
-  /// Packed height the planting occupies above the base, in metres.
+  /// Height of the planting above the base, in metres.
   pub height: f32,
 }
 
@@ -24,31 +22,31 @@ impl LevelDetailsSlot {
   /// Bytes one slot occupies: a packed word and a palette per corner.
   pub const SERIALIZED_SIZE: usize = 16;
 
-  /// `u32` words one slot is read as: the bitfield's two, then the palettes two to a word.
+  /// `u32` words in one slot: two for the bitfield, then two palettes to a word.
   pub const WORDS: usize = 4;
 
-  /// Corners a slot plants, an object each.
+  /// Corners in a slot, each planting one object.
   pub const CORNERS: usize = 4;
 
-  /// The id a slot uses to say a corner plants nothing, `DetailSlot::ID_Empty`.
+  /// Object id of a corner planting nothing, `DetailSlot::ID_Empty`.
   pub const EMPTY_ID: u8 = 0x3F;
 
-  /// The bit a slot's first corner's object starts at, each next corner six bits on.
+  /// First bit of the first corner's object; each next corner is six bits on.
   const OBJECT_SHIFT: usize = 20;
 
-  /// The bit a slot's light starts at, `c_dir`, each next value four bits on.
+  /// First bit of the light, `c_dir`; each next value is four bits on.
   const LIGHT_SHIFT: usize = 44;
 
-  /// What one unit of the packed base height is worth, in metres.
+  /// Metres per unit of the packed base height.
   const BASE_STEP: f32 = 0.2;
 
-  /// Where the packed base height counts from, in metres.
+  /// Base height of a packed zero, in metres.
   const BASE_ORIGIN: f32 = -200.0;
 
-  /// What one unit of the packed height is worth, in metres.
+  /// Metres per unit of the packed height.
   const HEIGHT_STEP: f32 = 0.1;
 
-  /// Reads one slot out of its words.
+  /// Decodes a slot from its words.
   pub fn of(words: &[u32; Self::WORDS]) -> Self {
     let word: u64 = Self::get_bitfield(words);
 
@@ -59,12 +57,12 @@ impl LevelDetailsSlot {
     }
   }
 
-  /// Whether anything at all is planted here.
+  /// Returns whether any corner plants an object.
   pub fn is_planted(&self) -> bool {
     self.objects.iter().any(Option::is_some)
   }
 
-  /// The object a slot's corner plants, by its index in the library; `None` for a corner planting nothing.
+  /// Returns the library index of a corner's object; `None` for a corner planting nothing.
   ///
   /// # Panics
   ///
@@ -77,7 +75,7 @@ impl LevelDetailsSlot {
     (id != Self::EMPTY_ID).then_some(id)
   }
 
-  /// `words` planting `object` in its corner `corner`, [`Self::EMPTY_ID`] for none, as `DetailSlot::w_id` writes it.
+  /// Returns `words` with `object` planted in `corner`, [`Self::EMPTY_ID`] for none, as `DetailSlot::w_id` writes it.
   ///
   /// # Panics
   ///
@@ -91,7 +89,7 @@ impl LevelDetailsSlot {
     Self::with_bitfield(words, word)
   }
 
-  /// Whether a corner's palette plants anything: any of its four densities above zero.
+  /// Returns whether any of a corner's four densities is above zero.
   ///
   /// # Panics
   ///
@@ -102,7 +100,7 @@ impl LevelDetailsSlot {
     (words[2 + corner / 2] >> (16 * (corner % 2))) & 0xFFFF != 0
   }
 
-  /// `words` with each corner whose densities are all zero planting nothing, as the detail lighter leaves every slot
+  /// Returns `words` with every corner of zero densities planting nothing, as the detail lighter leaves a slot
   /// (`process_pallete`).
   pub fn with_bare_corners_cleared(words: [u32; Self::WORDS]) -> [u32; Self::WORDS] {
     (0..Self::CORNERS).fold(words, |words, corner| {
@@ -114,7 +112,7 @@ impl LevelDetailsSlot {
     })
   }
 
-  /// A slot's light.
+  /// Returns a slot's light.
   pub fn get_light(words: &[u32; Self::WORDS]) -> LevelDetailsLight {
     let word: u64 = Self::get_bitfield(words);
 
@@ -123,7 +121,7 @@ impl LevelDetailsSlot {
     }))
   }
 
-  /// `words` lit by `light`, [`LevelDetailsLight::UNLIT`] for the zeroed light the Build exports.
+  /// Returns `words` with `light` in place of their own.
   pub fn with_light(words: [u32; Self::WORDS], light: LevelDetailsLight) -> [u32; Self::WORDS] {
     let word: u64 = light.get_values().iter().enumerate().fold(
       Self::get_bitfield(&words) & ((1 << Self::LIGHT_SHIFT) - 1),
@@ -133,7 +131,7 @@ impl LevelDetailsSlot {
     Self::with_bitfield(words, word)
   }
 
-  /// The slot's first two words as the one 64-bit field they pack.
+  /// Returns the slot's first two words as the 64-bit field they pack.
   fn get_bitfield(words: &[u32; Self::WORDS]) -> u64 {
     u64::from(words[0]) | (u64::from(words[1]) << 32)
   }

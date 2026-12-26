@@ -14,34 +14,33 @@ use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::physics::physics_net_state::PhysicsNetState;
 
-/// An item, `CSE_ALifeItem`: a dynamic visual and an inventory item. Up to spawn version 123 the packet stores no
-/// upgrades, and the item holds none, as `CSE_ALifeInventoryItem`'s constructor leaves `m_upgrades`.
+/// An item, `CSE_ALifeItem`: a dynamic visual and an inventory item. Packets up to spawn version 123 store no upgrades,
+/// so the list is empty.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObjectItem {
   pub base: AlifeObjectDynamicVisual,
   pub condition: f32,
-  /// The upgrade sections installed on the item (`CSE_ALifeInventoryItem::m_upgrades`).
+  /// Installed upgrade sections (`CSE_ALifeInventoryItem::m_upgrades`).
   pub upgrades: Vec<String>,
-  /// The physics state the update packet carries, whose position the engine moves the item to over the spawn
-  /// packet's.
+  /// Physics state of the update packet. The engine moves the item to its position, over the spawn packet's.
   pub update_state: Option<PhysicsNetState>,
 }
 
 impl AlifeObjectItem {
-  /// The condition a byte `NET_Packet::r_float_q8` reads over `0..=1` stands for, as an item's update packet stores it.
+  /// Converts an update packet's condition byte to a value in `0..=1`, as `NET_Packet::r_float_q8` does.
   pub fn dequantize_condition(stored: u8) -> f32 {
     f32::from(stored) / 255.0001
   }
 
-  /// The byte `NET_Packet::w_float_q8` stores a condition over `0..=1` as: `u8(iFloor(c * 255 + 0.5))`, wrapping as
-  /// the engine's cast does.
+  /// Converts a condition in `0..=1` to a byte, as `NET_Packet::w_float_q8` does: `u8(iFloor(c * 255 + 0.5))`, with the
+  /// engine's wrapping cast.
   pub fn quantize_condition(condition: f32) -> u8 {
     (condition * 255.0 + 0.5).floor() as i32 as u8
   }
 
-  /// Refuse upgrades the layout has no place for unless there are none, as the constructor leaves them.
+  /// Refuses upgrades the layout cannot store, unless there are none.
   fn ensure_upgrades_fit(&self, layout: SpawnLayout) -> XrfResult {
     if layout.has_item_upgrades() {
       return Ok(());
@@ -50,7 +49,7 @@ impl AlifeObjectItem {
     layout.ensure_absent_default("upgrades", &self.upgrades, &Vec::new())
   }
 
-  /// Read the upgrade count and that many sections, as `load_data` reads `m_upgrades`.
+  /// Reads a count and that many upgrade sections (`load_data` of `m_upgrades`).
   fn read_upgrades<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Vec<String>> {
     let count: u32 = reader.read_u32()?;
     // An upgrade is at least the terminator of an empty name.
@@ -65,11 +64,11 @@ impl AlifeObjectItem {
 }
 
 impl AlifePacketsReadWrite for AlifeObjectItem {
-  /// Nothing to set: a fresh item's physics state byte is zero, no state (`CSE_ALifeInventoryItem`'s constructor in
-  /// the vanilla engine; GSC's leaves it uninitialised).
+  /// Sets nothing: a new item has no physics state. The vanilla engine's `CSE_ALifeInventoryItem` constructor zeroes
+  /// the state byte; GSC's leaves it uninitialised.
   fn set_spawned_update(&mut self, _: &SpawnPacketHeader) {}
 
-  /// Read the item's condition and upgrades, then the physics state of its update packet.
+  /// Reads the item's condition and upgrades, then the physics state of its update packet.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -87,7 +86,7 @@ impl AlifePacketsReadWrite for AlifeObjectItem {
     })
   }
 
-  /// Write the item's condition and upgrades, then the physics state of its update packet.
+  /// Writes the item's condition and upgrades, then the physics state of its update packet.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -109,7 +108,7 @@ impl AlifePacketsReadWrite for AlifeObjectItem {
     update.write_xr_optional(self.update_state.as_ref())
   }
 
-  /// Import ALife item object data from ltx config section.
+  /// Imports the item from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -131,7 +130,7 @@ impl AlifePacketsReadWrite for AlifeObjectItem {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.ensure_upgrades_fit(layout)?;
     self.base.export(section_name, ltx, layout)?;
@@ -152,7 +151,7 @@ impl AlifePacketsReadWrite for AlifeObjectItem {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeObjectItem {
-  /// An item placed at `position` with a physics state there, as most placed items carry one.
+  /// Creates an item at `position` with a physics state there, as most placed items have.
   pub fn new_mock(position: Vector3d) -> Self {
     Self {
       base: AlifeObjectDynamicVisual {
@@ -199,7 +198,6 @@ mod tests {
     }
   }
 
-  // The upgrade count is the one spawn field the layout gates.
   #[test]
   fn writes_upgrades_above_version_123_only() -> XrfResult {
     let original: AlifeObjectItem = AlifeObjectItem::new_mock(Vector3d::new(1.0, 2.0, 3.0));
@@ -284,7 +282,7 @@ mod tests {
     assert!((AlifeObjectItem::dequantize_condition(128) - 0.502).abs() < 1e-3);
   }
 
-  // Wrapped as the engine's `u8` cast wraps a value outside `0..=1`.
+  // The engine's `u8` cast wraps a value outside `0..=1`.
   #[test]
   fn quantizes_a_condition_as_the_engine_does() {
     assert_eq!(AlifeObjectItem::quantize_condition(0.0), 0);

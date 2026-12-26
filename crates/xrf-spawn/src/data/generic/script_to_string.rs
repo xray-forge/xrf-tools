@@ -2,12 +2,12 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::constants::NIL;
 
-/// How script server classes store a value that may be `nil`: `tostring` of it, a number's digits or the text `nil`.
-/// A value reads as `None` for `nil`, and one `tostring` would not write is refused, since a rewrite would change it.
+/// Values script classes store with `tostring`: a number's digits, text, or `nil` read as `None`. An id that `tostring`
+/// would not write is refused, since a rewrite would change it.
 pub(crate) struct ScriptToString;
 
 impl ScriptToString {
-  /// Parse an id the script wrote, `None` for `nil`.
+  /// Parses an id, `None` for `nil`.
   pub(crate) fn parse_id(value: &str, what: &str) -> XrfResult<Option<u32>> {
     if value == NIL {
       return Ok(None);
@@ -19,17 +19,17 @@ impl ScriptToString {
     }
   }
 
-  /// The string the script writes for an id.
+  /// Formats an id as the script writes it.
   pub(crate) fn format_id(value: Option<u32>) -> String {
     value.map_or_else(|| String::from(NIL), |id| id.to_string())
   }
 
-  /// Parse text the script wrote, `None` for `nil`.
+  /// Parses text, `None` for `nil`.
   pub(crate) fn parse_text(value: String) -> Option<String> {
     (value != NIL).then_some(value)
   }
 
-  /// The string the script writes for text.
+  /// Formats text as the script writes it.
   pub(crate) fn format_text(value: Option<&str>) -> &str {
     value.unwrap_or(NIL)
   }
@@ -57,7 +57,6 @@ mod tests {
     );
   }
 
-  // `tostring` never writes an id this way, so reading one would not write back.
   #[test]
   fn refuses_an_id_it_would_not_write_back() {
     for value in ["0012", "-1", "12.5", ""] {

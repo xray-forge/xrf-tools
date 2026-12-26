@@ -1,6 +1,6 @@
-//! What two mounted worlds differ by, and the vocabulary the difference is reported in.
+//! Comparison of two mounted sides and the types it reports.
 //!
-//! - [`deferred`] — the pairs the merge hands to the parallel checksum phase.
+//! - [`deferred`] holds the pairs compared by checksum in parallel.
 
 mod archive_patch_change;
 mod archive_patch_class;

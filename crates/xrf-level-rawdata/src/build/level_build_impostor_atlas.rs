@@ -1,5 +1,4 @@
-/// The impostor atlas a build writes beside `build.prj`, as the level ships it: `level_lods.dds` and
-/// `level_lods_nm.dds`, DXT5 with mips.
+/// Impostor atlas of a level, `level_lods.dds` and `level_lods_nm.dds`, as DXT5 files with mips.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LevelBuildImpostorAtlas {
   pub color: Vec<u8>,

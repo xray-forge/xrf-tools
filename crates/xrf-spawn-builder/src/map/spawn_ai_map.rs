@@ -5,8 +5,7 @@ use xrf_geometry::Box2Pick;
 use xrf_level::{LevelAiGrid, LevelAiHeader, LevelAiNode, LevelAiNodes};
 use xrf_math::{Aabb, AiNodePosition, Vector3d};
 
-/// A level's AI map, `CLevelGraph`: its nodes in file order, sorted by packed cell, with the lookups that place points
-/// on nodes.
+/// AI map of a level, `CLevelGraph`: nodes in file order, sorted by packed cell, and lookups from positions to nodes.
 pub struct SpawnAiMap {
   header: LevelAiHeader,
   grid: LevelAiGrid,
@@ -14,10 +13,12 @@ pub struct SpawnAiMap {
 }
 
 impl SpawnAiMap {
-  /// How many cells from the grid's corner a position may lie for [`Self::find_nearest_node`] to search it ring by
-  /// ring: far enough for any map, near enough that ring arithmetic cannot overflow.
+  /// Largest distance in cells from the grid's corner at which [`Self::find_nearest_node`] searches by rings. It covers
+  /// any map and keeps the ring arithmetic from overflowing.
   const RING_REACH: u64 = 1 << 40;
 
+  /// Creates the map from the header and nodes of a `level.ai`.
+  ///
   /// # Errors
   ///
   /// Returns an error when the header's grid does not unpack ([`LevelAiHeader::get_grid`]) or its node count differs
@@ -45,12 +46,12 @@ impl SpawnAiMap {
     self.nodes.len()
   }
 
-  /// The nodes a node links to, skipping `u24::MAX` and links past the map.
+  /// Returns the nodes a node links to, skipping `u24::MAX` and links past the map.
   pub fn get_neighbours(&self, node: u32) -> impl Iterator<Item = u32> + '_ {
     self.nodes[node as usize].get_neighbours(self.nodes.len() as u32)
   }
 
-  /// `vertex_plane_y`: the height at `x`, `z` of the node's plane through [`Self::get_node_position`].
+  /// Returns the height at `x`, `z` of the node's plane through [`Self::get_node_position`] (`vertex_plane_y`).
   pub fn get_plane_y(&self, node: u32, x: f32, z: f32) -> f32 {
     let point: Vector3d<f32> = self.get_node_position(node);
     let normal: Vector3d<f32> = self.nodes[node as usize].get_normal();
@@ -58,7 +59,7 @@ impl SpawnAiMap {
     point.y - (normal.x * (x - point.x) + normal.z * (z - point.z)) / normal.y
   }
 
-  /// `valid_vertex_position`: whether the position lies over the map's grid, its box grown by half a cell.
+  /// Whether a position is over the map's grid, extended by half a cell (`valid_vertex_position`).
   pub fn is_valid_position(&self, position: &Vector3d<f32>) -> bool {
     let (min, max) = (&self.header.bounds.min, &self.header.bounds.max);
     let half: f32 = self.header.size * 0.5;
@@ -73,10 +74,10 @@ impl SpawnAiMap {
     z < self.get_row_length() && x < i64::from(self.grid.get_column_length())
   }
 
-  /// `CLevelGraph::vertex_id(position)`: the node of the position's cell nearest at or under it, else nearest over it;
-  /// `None` for an empty cell.
+  /// Finds the node in the position's cell that is nearest at or below it, or else nearest above it
+  /// (`CLevelGraph::vertex_id(position)`); `None` for an empty cell.
   ///
-  /// The caller checks the position lies over the grid.
+  /// The position must be over the grid.
   pub fn find_node(&self, position: &Vector3d<f32>) -> Option<u32> {
     let packed: u32 = self.get_packed_xz(position.x, position.z);
     let first: usize = self.nodes.partition_point(|node| node.packed_xz < packed);
@@ -109,14 +110,14 @@ impl SpawnAiMap {
     Some(best as u32)
   }
 
-  /// `inside(vertex, position)`: whether the position lies over the grid in the node's cell.
+  /// Whether a position is over the grid and in the node's cell (`inside(vertex, position)`).
   pub fn is_inside(&self, node: u32, position: &Vector3d<f32>) -> bool {
     self.is_valid_position(position)
       && self.nodes[node as usize].packed_xz == self.get_packed_xz(position.x, position.z)
   }
 
-  /// `CLevelGraph::vertex(u32(-1), position)`: [`Self::find_node`], else [`Self::find_nearest_node`] for an empty
-  /// cell or a position off the grid.
+  /// Finds the node for a position (`CLevelGraph::vertex(u32(-1), position)`) with [`Self::find_node`], or with
+  /// [`Self::find_nearest_node`] for an empty cell or a position off the grid.
   pub fn place(&self, position: &Vector3d<f32>) -> u32 {
     self
       .is_valid_position(position)
@@ -125,18 +126,17 @@ impl SpawnAiMap {
       .unwrap_or_else(|| self.find_nearest_node(position))
   }
 
-  /// `CLevelGraph::vertex(position)`, the slow search: the node whose cell contour comes nearest the position, the
-  /// lowest-numbered of equals, which is the first the engine's walk over every node keeps.
+  /// Finds the node whose cell contour is nearest to a position, the lowest-numbered of equals
+  /// (`CLevelGraph::vertex(position)`).
   ///
-  /// Rather than walk every node, the search measures the cells in rings around the position's cell and stops at the
-  /// first ring whose cells all lie farther across the ground than the best contour distance so far: the floor
-  /// distance never exceeds the contour distance, so no node past it can come nearer. The engine's walk skips a node
-  /// by the same floor and margin, which keeps rounding from passing over an equal; both find the same node.
+  /// The engine measures every node. This measures cells in rings around the position's cell and stops when the next
+  /// ring is farther across the ground than the best contour, since the ground distance never exceeds the contour
+  /// distance. The result matches [`Self::find_nearest_node_by_scan`].
   pub fn find_nearest_node(&self, position: &Vector3d<f32>) -> u32 {
     let (columns, rows): (i64, i64) = (i64::from(self.grid.get_column_length()), self.get_row_length());
     let (centre_x, centre_z) = self.grid.find_cell(position.x, position.z);
 
-    // A position past the cells the rings count in, infinite included, is measured node by node.
+    // A position too far for the ring arithmetic, infinite included, is measured against every node.
     if centre_x.unsigned_abs() > Self::RING_REACH || centre_z.unsigned_abs() > Self::RING_REACH {
       return self.find_nearest_node_by_scan(position);
     }
@@ -145,7 +145,7 @@ impl SpawnAiMap {
     let across = |from: f32, to: f32| (f64::from(to - from).abs() - half).max(0.0);
     let reach = |distance: f32| f64::from(distance) * 1.001 + 0.01;
     let (mut nearest, mut nearest_distance): (u32, f32) = (0, f32::MAX);
-    // The first ring holding a cell of the grid, for a position off it.
+    // First ring that holds a cell of the grid, for a position off it.
     let first: i64 = [-centre_x, centre_x - (columns - 1), -centre_z, centre_z - (rows - 1)]
       .into_iter()
       .fold(0, i64::max);
@@ -171,8 +171,7 @@ impl SpawnAiMap {
         && centre_z - radius <= 0
         && centre_z + radius >= rows - 1;
 
-      // Every cell past this ring lies a ring farther along x or along z, and so at least as far as the next ring's
-      // nearer side along that axis.
+      // Every cell past this ring is at least as far as the nearer side of the next ring along x or z.
       let next: i64 = radius + 1;
       let (low_x, low_z) = self.grid.get_cell_position(centre_x - next, centre_z - next);
       let (high_x, high_z) = self.grid.get_cell_position(centre_x + next, centre_z + next);
@@ -189,9 +188,10 @@ impl SpawnAiMap {
     nearest
   }
 
-  /// [`Self::find_nearest_node`] as the engine walks it, every node in turn: the first node whose cell contour comes
-  /// nearest. A node whose cell is clearly farther across the ground than the best so far is skipped unmeasured; the
-  /// margin keeps rounding from skipping an equal.
+  /// Finds the same node as [`Self::find_nearest_node`] by scanning every node, as the engine does.
+  ///
+  /// Skips a node whose cell is farther across the ground than the best so far, with a margin so that rounding cannot
+  /// skip an equal.
   pub fn find_nearest_node_by_scan(&self, position: &Vector3d<f32>) -> u32 {
     let half: f64 = f64::from(self.header.size) / 2.0;
     let across = |from: f32, to: f32| (f64::from(to - from).abs() - half).max(0.0);
@@ -216,8 +216,8 @@ impl SpawnAiMap {
     nearest
   }
 
-  /// The nodes of the cells on the square ring `radius` cells around the cell at `column`, `row`, which may lie off the
-  /// grid; the ring of radius 0 is that cell alone.
+  /// Returns the nodes of the cells on the square ring `radius` cells around a cell, which may be off the grid. Radius
+  /// 0 is the cell itself.
   fn get_ring_nodes(&self, column: i64, row: i64, radius: i64) -> impl Iterator<Item = u32> + '_ {
     let columns: i64 = i64::from(self.grid.get_column_length());
     let edges: Vec<i64> = if radius == 0 {
@@ -241,8 +241,8 @@ impl SpawnAiMap {
       .flatten()
   }
 
-  /// The nodes of the cells in `column` from row `from` to row `to`, both included, each clipped to the grid: with
-  /// nodes sorted by packed cell, those of a run of cells along z lie together.
+  /// Returns the nodes of the cells in `column` from row `from` to row `to`, both included, clipped to the grid. Nodes
+  /// are sorted by packed cell, so a run of cells along z is contiguous.
   fn get_row_nodes(&self, column: i64, from: i64, to: i64) -> Range<u32> {
     let rows: i64 = self.get_row_length();
     let (from, to) = (from.max(0), to.min(rows - 1));
@@ -258,12 +258,12 @@ impl SpawnAiMap {
       ..self.nodes.partition_point(|node| node.packed_xz < end) as u32
   }
 
-  /// `CLevelGraph::distance(position, vertex)`: the squared distance to the nearest edge of the node's cell contour
-  /// projected onto its plane.
+  /// Returns the squared distance from a position to the nearest edge of the node's cell contour, projected onto its
+  /// plane (`CLevelGraph::distance(position, vertex)`).
   ///
-  /// The plane offset and corner heights are computed in `f64` and rounded once, as the 2009 build's x87 code keeps
-  /// them in registers. In single precision the dot products lose tens of ulps, enough to pick the other of two cells
-  /// sharing an edge.
+  /// The plane offset and corner heights are computed in `f64` and rounded once, because the 2009 build's x87 code
+  /// keeps them in registers. In single precision the dot products lose tens of ulps, enough to pick the other of two
+  /// cells sharing an edge.
   fn get_contour_distance(&self, node: u32, position: &Vector3d<f32>) -> f32 {
     let centre: Vector3d<f64> = Self::widen(&self.get_node_position(node));
     let normal: Vector3d<f64> = Self::widen(&self.nodes[node as usize].get_normal());
@@ -296,7 +296,7 @@ impl SpawnAiMap {
     }
   }
 
-  /// The squared distance from a point to a segment, `CLevelGraph::distance(position, point0, point1)`.
+  /// Returns the squared distance from a point to a segment (`CLevelGraph::distance(position, point0, point1)`).
   fn get_segment_distance(position: &Vector3d<f32>, start: &Vector3d<f32>, end: &Vector3d<f32>) -> f32 {
     let squared = |a: &Vector3d<f32>, b: &Vector3d<f32>| {
       let (dx, dy, dz) = (a.x - b.x, a.y - b.y, a.z - b.z);
@@ -321,15 +321,15 @@ impl SpawnAiMap {
     }
   }
 
-  /// A node's cell along x and z, `unpack_xz` into whole cells.
+  /// Returns the node's cell along x and z (`unpack_xz`).
   pub fn get_node_cell(&self, node: u32) -> (i64, i64) {
     self.grid.unpack_cell(self.nodes[node as usize].packed_xz)
   }
 
-  /// A node's position, `vertex_position`: its cell centre at its packed height, unpacked as the shipped game does
-  /// ([`AiNodePosition::unpack_height_as_built`]).
+  /// Returns the node's position, its cell centre at the packed height (`vertex_position`), unpacked as the shipped
+  /// game does ([`AiNodePosition::unpack_height_as_built`]).
   ///
-  /// Every lookup here takes a node's height from it, as the engine's do.
+  /// Every lookup must take node heights from here, as the engine's do.
   pub fn get_node_position(&self, node: u32) -> Vector3d<f32> {
     let (x, z) = self.get_node_xz(node);
     let height: f32 = AiNodePosition::unpack_height_as_built(
@@ -341,17 +341,17 @@ impl SpawnAiMap {
     Vector3d::new(x, height, z)
   }
 
-  /// Where a node's cell centre stands across the ground, `unpack_xz`.
+  /// Returns the x and z of the node's cell centre (`unpack_xz`).
   pub fn get_node_xz(&self, node: u32) -> (f32, f32) {
     self.grid.unpack(self.nodes[node as usize].packed_xz)
   }
 
-  /// `CLevelGraph::check_position_in_direction`: the node at `to` that a flat straight walk from node `start`, at
-  /// `from`, reaches; `None` where it gets stuck or `to` lies off the grid.
+  /// Walks straight over the ground from node `start` at `from` and returns the node at `to`
+  /// (`CLevelGraph::check_position_in_direction`); `None` when the walk is blocked or `to` is off the grid.
   ///
-  /// Each step takes the first link, never straight back, whose cell the line crosses (`Fbox2::pick_exact`) and whose
-  /// centre comes no farther from `to`. A walk circling cells equally far from `to`, which never returns in the
-  /// engine, gives up after as many steps as there are nodes.
+  /// Each step takes the first link, except straight back, whose cell the line crosses (`Fbox2::pick_exact`) and whose
+  /// centre is no farther from `to`. The engine never returns from a walk that circles cells equally far from `to`;
+  /// this one stops after as many steps as there are nodes.
   pub fn find_straight_walk(&self, start: u32, from: (f32, f32), to: (f32, f32)) -> Option<u32> {
     let target: u32 = self.get_packed_xz(to.0, to.1);
 
@@ -413,7 +413,7 @@ impl SpawnAiMap {
     None
   }
 
-  /// The nodes, in node order, whose cells lie across the ground within `bounds` grown by a cell.
+  /// Returns the nodes, in node order, whose cells are within `bounds` across the ground, extended by a cell.
   pub fn get_nodes_within(&self, bounds: &Aabb) -> Vec<u32> {
     let size: f32 = self.grid.get_cell_size();
     let (min_x, min_z) = self.grid.find_cell(bounds.min.x - size, bounds.min.z - size);
@@ -424,14 +424,14 @@ impl SpawnAiMap {
       .collect()
   }
 
-  /// The packed cell a point across the ground falls in.
+  /// Returns the packed cell of a point.
   fn get_packed_xz(&self, x: f32, z: f32) -> u32 {
     let (cell_x, cell_z) = self.grid.find_cell(x, z);
 
     (cell_x * self.get_row_length() + cell_z) as u32
   }
 
-  /// Cells along z, the stride of x in a packed cell.
+  /// Returns the number of cells along z, the stride of x in a packed cell.
   fn get_row_length(&self) -> i64 {
     i64::from(self.grid.get_row_length())
   }

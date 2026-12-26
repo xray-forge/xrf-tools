@@ -1,10 +1,10 @@
-/// What a visual is lit by.
+/// Source of a visual's light.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GeometryVisualLight {
-  /// Its vertices' colour, the compiler shader's `bLIGHT_Vertex`.
+  /// Vertex colours, for a compiler shader with `bLIGHT_Vertex`.
   Vertex,
-  /// A lightmap, or an implicitly lit texture's map.
+  /// Lightmap, or an implicitly lit texture's map.
   Lightmap,
-  /// Its placements' tree colours, a multi-use model's visual.
+  /// Tree colours of the placements, for a multi-use model's visual.
   Tree,
 }

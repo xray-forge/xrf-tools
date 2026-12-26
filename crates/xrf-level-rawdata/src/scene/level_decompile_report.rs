@@ -6,8 +6,7 @@ use crate::scene::level_decompile_game_spawn::LevelDecompileGameSpawn;
 use crate::scene::level_decompile_geometry::LevelDecompileGeometry;
 use crate::scene::level_decompile_report_tool::LevelDecompileReportTool;
 
-/// What a decompile into a scene on disk wrote ([`crate::LevelSceneDecompiler::decompile_to_path`]), as the front-ends
-/// report it.
+/// Report of a decompile into a scene on disk ([`crate::LevelSceneDecompiler::decompile_to_path`]).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -15,21 +14,22 @@ pub struct LevelDecompileReport {
   pub source: String,
   pub destination: String,
   pub sidecar: String,
-  /// The compiled files the scene came from.
+  /// Compiled files the scene came from.
   pub sources: Vec<String>,
   pub tools: Vec<LevelDecompileReportTool>,
   pub inferred: Vec<LevelSceneInference>,
-  /// What the scene leaves out, such as an entity of a class the decompile cannot type.
+  /// Items left out of the scene, such as an entity of an unknown class.
   pub findings: Vec<LevelSceneFinding>,
-  /// The game spawn read, where one was; the sidecar lists what is counted here.
+  /// Game spawn read, `None` where none was given.
   pub game_spawn: Option<LevelDecompileGameSpawn>,
-  /// The objects root the scene's objects were written under.
+  /// Root the scene's objects were written under.
   pub objects_root: String,
-  /// The game textures root the objects' textures were written under, and how many.
+  /// Game textures root the objects' textures were written under.
   pub textures_root: String,
+  /// Number of textures the objects need.
   pub textures: usize,
-  /// The parts and objects of the level's own an earlier decompile wrote and this forced one does not, removed.
+  /// Parts and objects of an earlier decompile that this forced one removed.
   pub removed: Vec<String>,
-  /// The static geometry, counted, where the level held `level.geom`; the sidecar lists each object.
+  /// Counts of the static geometry, `None` where the level had no `level.geom`.
   pub geometry: Option<LevelDecompileGeometry>,
 }

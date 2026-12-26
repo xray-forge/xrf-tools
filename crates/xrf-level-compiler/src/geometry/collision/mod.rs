@@ -1,4 +1,4 @@
-//! The two collision forms, the game's and the compilers' ray model, and the vertex packing both take.
+//! The game's collision form, the compilers' ray model, and the vertex packing they share.
 
 pub(crate) mod geometry_collector;
 pub(crate) mod geometry_collision;

@@ -19,7 +19,7 @@ use crate::detail::detail_step::DetailStep;
 use crate::tests::ai::ai_map::aimap;
 use crate::tests::detail::detail_step::Fixture;
 
-// Textures that keep the name of every file a compile read through them.
+// Records the name of every file a compile reads through it.
 struct RecordedTextures {
   textures: DirectorySource,
   reads: Mutex<BTreeSet<String>>,

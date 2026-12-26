@@ -3,8 +3,8 @@ use xrf_enum_derive::EnumDisplay;
 use crate::data::alife::script_dialect::ScriptDialect;
 use crate::data::meta::cls_id::ClsId;
 
-/// The server class a spawned object is read as: Call of Pripyat's spawnable classes (`object_factory_register.cpp`,
-/// `class_registrator.script`), and Clear Sky's script classes that save other fields.
+/// Server class an object is read as: Call of Pripyat's spawnable classes (`object_factory_register.cpp`,
+/// `class_registrator.script`) and Clear Sky's script classes that save other fields.
 #[derive(Clone, Debug, PartialEq, Eq, EnumDisplay)]
 pub enum AlifeClass {
   CseAlifeAnomalousZone,
@@ -50,22 +50,23 @@ pub enum AlifeClass {
   SeSmartTerrain,
   SeStalker,
   SimSquadScripted,
-  /// Clear Sky's `se_actor`.
+  /// `se_actor` of Clear Sky.
   ClearSkySeActor,
-  /// Clear Sky's `se_monster`.
+  /// `se_monster` of Clear Sky.
   ClearSkySeMonster,
-  /// Clear Sky's `se_sim_faction`, which Call of Pripyat has no class for.
+  /// `se_sim_faction` of Clear Sky; Call of Pripyat has no such class.
   ClearSkySeSimFaction,
-  /// Clear Sky's `se_smart_terrain`.
+  /// `se_smart_terrain` of Clear Sky.
   ClearSkySeSmartTerrain,
-  /// Clear Sky's `se_stalker`.
+  /// `se_stalker` of Clear Sky.
   ClearSkySeStalker,
-  /// A class no spawn can hold, such as a rocket's `CSE_Temporary`, which is no alife object.
+  /// A class no spawn can hold, such as a rocket's `CSE_Temporary`, which is not an alife object.
   Unknown,
 }
 
 impl AlifeClass {
-  /// The class Call of Pripyat reads an object of `cls_id` as, every class named so a new one cannot go unmapped.
+  /// Returns the class Call of Pripyat reads an object of `cls_id` as. The match is exhaustive, so a new id must be
+  /// mapped.
   pub fn from_cls_id(cls_id: &ClsId) -> Self {
     match cls_id {
       ClsId::AiCrow => Self::CseAlifeCreatureCrow,
@@ -104,7 +105,7 @@ impl AlifeClass {
       ClsId::PSkelet => Self::CseAlifePhSkeletonObject,
       ClsId::SActor => Self::SeActor,
       ClsId::SExplo => Self::CseAlifeItemExplosive,
-      // Call of Pripyat registers no `SFACTION`; Clear Sky's faction resolves by its dialect.
+      // Call of Pripyat registers no `SFACTION`; only the Clear Sky dialect resolves it.
       ClsId::SFaction => Self::Unknown,
       ClsId::SFood => Self::CseAlifeItem,
       ClsId::SInvBox => Self::CseAlifeInventoryBox,
@@ -181,8 +182,8 @@ impl AlifeClass {
     }
   }
 
-  /// The class an object of `cls_id` is read as under `dialect`: Clear Sky's own script class where it saves other
-  /// fields than Call of Pripyat's.
+  /// Returns the class of `cls_id` under `dialect`: Clear Sky's own script class where it saves other fields than Call
+  /// of Pripyat's.
   pub fn from_dialect_cls_id(cls_id: &ClsId, dialect: ScriptDialect) -> Self {
     let class: Self = Self::from_cls_id(cls_id);
 
@@ -199,7 +200,7 @@ impl AlifeClass {
     }
   }
 
-  /// Whether an object of this class is an inventory item, one `CSE_ALifeInventoryItem` makes, which an owner can hold.
+  /// Whether the class is an inventory item (`CSE_ALifeInventoryItem`), which an owner can hold.
   pub fn is_inventory_item(&self) -> bool {
     matches!(
       self,
@@ -222,8 +223,8 @@ impl AlifeClass {
     )
   }
 
-  /// Whether an object of this class is a creature, one `CSE_ALifeCreatureAbstract` makes, which has health and may
-  /// walk: the actor, stalkers, monsters, crows and phantoms, as `AlifeObjectInherited::get_creature` reads them.
+  /// Whether the class is a creature (`CSE_ALifeCreatureAbstract`), which has health: the actor, stalkers, monsters,
+  /// crows and phantoms. Matches `AlifeObjectInherited::get_creature`.
   pub fn is_creature(&self) -> bool {
     matches!(
       self,
@@ -238,7 +239,7 @@ impl AlifeClass {
     )
   }
 
-  /// Whether an object of this class is a weapon, one `CSE_ALifeItemWeapon` makes, which keeps a magazine.
+  /// Whether the class is a weapon (`CSE_ALifeItemWeapon`), which has a magazine.
   pub fn is_weapon(&self) -> bool {
     matches!(
       self,
@@ -256,7 +257,6 @@ mod tests {
   use crate::data::meta::alife_class::AlifeClass;
   use crate::data::meta::cls_id::ClsId;
 
-  // The script classes the two games disagree on resolve by dialect; the engine classes they share do not.
   #[test]
   fn resolves_the_script_classes_the_games_disagree_on() {
     for (cls_id, call_of_pripyat, clear_sky) in [
@@ -291,7 +291,7 @@ mod tests {
     }
   }
 
-  // Creatures are what has health: crows and phantoms with the characters; a trader's class and a squad hold none.
+  // Crows and phantoms count too; traders and squads have no health.
   #[test]
   fn counts_the_classes_with_health_as_creatures() {
     for cls_id in [

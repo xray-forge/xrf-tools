@@ -1,13 +1,9 @@
-//! Writing a source tree into a volume set, `.db` or `.xrfdb`.
+//! Packing of a source tree into a volume set, `.db` or `.xrfdb`.
 //!
-//! The run is grouped by the question each part answers:
-//!
-//! - [`config`] — what a run was asked to pack, and the two files that configuration is authored in.
-//! - [`source`] — what the source tree holds, folded to the engine names one archive may register.
-//! - [`volume`] — how selected entries become volumes, and what the destination already publishes.
-//!
-//! [`ArchivePacker`] is the operation itself, ordering those three; it prints nothing and hands its decisions out as
-//! [`events`], which [`events::ArchivePackPrinter`] says, so a transcript reads the same whichever phase decided.
+//! - [`config`] holds the packing configuration and its file formats.
+//! - [`source`] selects the entries and registers their engine names.
+//! - [`volume`] writes the entries into volumes and reads what the destination already holds.
+//! - [`events`] reports the decisions of a run.
 
 pub(crate) mod config;
 pub(crate) mod events;

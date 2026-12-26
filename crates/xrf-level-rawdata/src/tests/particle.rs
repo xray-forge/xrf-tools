@@ -39,7 +39,7 @@ fn decompile(file: &LevelPsStaticFile) -> XrfResult<EditableObjectPart<EditableP
 
 #[test]
 fn particles_come_back_to_the_same_file_through_the_parts_text() -> XrfResult {
-  // Angles on every axis: decomposed, they land units in the last place off the saved ones until rounded.
+  // Angles on every axis decompose a few units in the last place off the saved ones until rounded.
   let file: LevelPsStaticFile = LevelPsStaticFile {
     version: LevelPsStaticFile::CURRENT_VERSION,
     placements: vec![
@@ -81,8 +81,8 @@ fn particles_come_back_to_the_same_file_through_the_parts_text() -> XrfResult {
 
 #[test]
 fn a_particle_pointing_straight_down_comes_back_within_float_precision() -> XrfResult {
-  // At a right-angle pitch `getHPB` takes no bank, so the angles saved are not the ones decomposed: the transform is
-  // the same one, its bits a few units in the last place off. No vanilla level plants such a particle.
+  // At a right-angle pitch `getHPB` returns no bank, so other angles give the same transform a few units in the last
+  // place off.
   let file: LevelPsStaticFile = LevelPsStaticFile {
     version: LevelPsStaticFile::CURRENT_VERSION,
     placements: vec![placement(

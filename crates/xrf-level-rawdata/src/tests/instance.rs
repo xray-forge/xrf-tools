@@ -9,7 +9,7 @@ use crate::instance::level_instance_triangles::LevelInstanceTriangles;
 use crate::instance::level_library_object::LevelLibraryObject;
 use crate::instance::level_library_triangle::LevelLibraryTriangle;
 
-// Five faces, no two alike, so a placement fits it one way only.
+// Five different faces, so a placement fits only one way.
 fn wedge(texture: u32, uv_offset: f64) -> Vec<([DVec3; 3], [DVec2; 3])> {
   let p = |x: f64, y: f64, z: f64| DVec3::new(x, y, z);
   let uv = |u: f64, v: f64| DVec2::new(u * 0.37 + uv_offset, v * 0.61);
@@ -72,7 +72,7 @@ fn fit(degrees: f64, scale: f64, translation: DVec3) -> LevelInstanceFit {
   }
 }
 
-// `is_split` cuts the largest triangle in four at its edges' middles, as xrLC cuts long faces.
+// `is_split` cuts the largest triangle in four at its edges' midpoints, as xrLC cuts long faces.
 fn place(object: &LevelLibraryObject, fit: &LevelInstanceFit, is_split: bool) -> Vec<LevelLibraryTriangle> {
   object
     .triangles
@@ -173,7 +173,7 @@ fn finds_each_placement_rigid_scaled_and_cut_and_claims_its_triangles() {
     .collect();
   let count: usize = triangles.len();
 
-  // Structure of the same texture beside them, which no placement may claim.
+  // Other structure of the same texture, which no placement may claim.
   triangles.push(LevelLibraryTriangle {
     mesh: 0,
     texture: 0,

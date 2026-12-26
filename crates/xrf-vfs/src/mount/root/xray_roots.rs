@@ -7,19 +7,19 @@ use xrf_fs::format_path;
 use crate::mount::{FsgameFile, XrayMountMode, XrayRoot};
 use crate::search::XraySearchPlan;
 
-/// Everywhere a caller wants read: an optional subject asset, then ordered roots.
+/// Places to read from: an optional asset, then ordered roots.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, Eq, Hash, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct XrayRoots {
-  /// Native asset address whose own X-Ray root and installation are searched first, when the read is centred on one.
+  /// Host path of an asset whose own X-Ray root and installation are searched first.
   pub asset: Option<PathBuf>,
-  /// Roots searched after the asset's own, in the order given.
+  /// Roots searched after the asset's own, in this order.
   pub roots: Vec<XrayRoot>,
 }
 
 impl XrayRoots {
-  /// One root, read the given way.
+  /// Creates a set with one root, read as `mode`.
   pub fn one(path: PathBuf, mode: XrayMountMode) -> Self {
     Self {
       asset: None,
@@ -27,7 +27,7 @@ impl XrayRoots {
     }
   }
 
-  /// Several roots, in search order.
+  /// Creates a set of roots in search order.
   pub fn new(roots: impl IntoIterator<Item = XrayRoot>) -> Self {
     Self {
       asset: None,
@@ -35,12 +35,12 @@ impl XrayRoots {
     }
   }
 
-  /// A root for each of `paths`, in search order, every one read as `mode`.
+  /// Creates a root for each of `paths`, in search order, all read as `mode`.
   pub fn from_paths(paths: impl IntoIterator<Item = PathBuf>, mode: XrayMountMode) -> Self {
     Self::new(paths.into_iter().map(|path| XrayRoot::new(path, mode)))
   }
 
-  /// The same roots, centred on an asset when it does not already name one.
+  /// Returns the same roots with `asset` searched first, unless they already name one.
   pub fn centred_on(&self, asset: Option<&Path>) -> Self {
     Self {
       asset: self.asset.clone().or_else(|| asset.map(Path::to_path_buf)),
@@ -48,8 +48,8 @@ impl XrayRoots {
     }
   }
 
-  /// Each installation these roots sit in, asset's first, once each: a root holding an fsgame file, or the nearest
-  /// ancestor that does.
+  /// Lists the installations these roots sit in, the asset's first and each once. An installation is the path itself or
+  /// its nearest ancestor with an fsgame file.
   pub fn list_installations(&self) -> Vec<PathBuf> {
     let mut installations: Vec<PathBuf> = Vec::new();
 
@@ -64,12 +64,12 @@ impl XrayRoots {
     installations
   }
 
-  /// Whether this names nowhere at all.
+  /// Whether neither an asset nor a root is named.
   pub fn is_empty(&self) -> bool {
     self.asset.is_none() && self.roots.is_empty()
   }
 
-  /// Name these roots for a log line or an error message.
+  /// Renders the roots for a log line or an error message.
   pub fn describe(&self) -> String {
     if self.roots.is_empty() {
       return match &self.asset {
@@ -86,13 +86,12 @@ impl XrayRoots {
       .join(", ")
   }
 
-  /// The ordered search these roots mean: the asset's own root and installation, then each root, named by its path.
+  /// Plans the search: the asset's own root and installation, then each root, labelled by its path.
   ///
   /// # Errors
   ///
-  /// Returns an error when the asset's own sources or one of the roots cannot be planned — `Installation` on a path
-  /// declaring none, or an fsgame file that cannot be read. A root that is not there is an empty search path reported
-  /// as skipped, not an error.
+  /// Returns an error when a source cannot be planned, such as `Installation` on a path declaring none or an unreadable
+  /// fsgame file. A missing root is not an error: its search path is empty and reported as skipped.
   pub fn to_search_plan(&self) -> XrfResult<XraySearchPlan> {
     let mut plan: XraySearchPlan = XraySearchPlan::new();
 

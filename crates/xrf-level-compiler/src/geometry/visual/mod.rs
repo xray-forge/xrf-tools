@@ -1,4 +1,4 @@
-//! The level's static visuals, made from the splits.
+//! Static visuals of the level, made from the splits.
 
 pub(crate) mod geometry_fast_path;
 pub(crate) mod geometry_visual;

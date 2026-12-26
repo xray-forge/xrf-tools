@@ -11,26 +11,27 @@ use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::generic::script_to_string::ScriptToString;
 
-/// A monster as Clear Sky's `se_monster` saves one (`se_monster.script`): the server class's spawn fields, then,
-/// unmarked, whether its job keeps it online, its squad and whether the simulation forces it online. It adds nothing to
-/// the update packet.
+/// A monster as Clear Sky's script class `se_monster` saves it (`se_monster.script`).
+///
+/// After the server class's fields, the spawn packet adds the job's online state, the squad and the forced online flag,
+/// without a save marker. The update packet adds nothing.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeClearSkyMonster {
   pub base: AlifeObjectMonsterBase,
   pub job_online: ClearSkyJobOnline,
-  /// `squad_id` as the script writes it, `tostring` of the squad's id; `None` for `nil`.
+  /// Squad id, `squad_id` saved with `tostring`; `None` for `nil`.
   pub squad_id: Option<String>,
-  /// `sim_forced_online`, a `w_bool`.
+  /// Whether the simulation forces the monster online, `sim_forced_online`, a `w_bool`.
   pub sim_forced_online: u8,
 }
 
 impl AlifeClearSkyMonster {
-  /// The script class the trailing fields belong to, named in a refusal.
+  /// Script class name used in errors.
   const SCRIPT_CLASS: &'static str = "se_monster";
 
-  /// Place the monster at `position`, facing `direction`.
+  /// Moves the monster to `position`, facing `direction`.
   pub fn move_to(&mut self, position: &Vector3d, direction: &Vector3d) {
     self.base.move_to(position, direction);
   }
@@ -38,7 +39,7 @@ impl AlifeClearSkyMonster {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeClearSkyMonster {
-  /// A monster at `position` as a Clear Sky level spawns one.
+  /// Creates a monster at `position` as in a Clear Sky level.
   pub fn new_mock(position: Vector3d) -> Self {
     Self {
       base: AlifeObjectMonsterBase::new_mock(position),
@@ -54,7 +55,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyMonster {
     self.base.set_spawned_update(header);
   }
 
-  /// Read the monster from both packets; the script class adds to the spawn packet alone.
+  /// Reads the monster from both packets; the script class adds fields to the spawn packet only.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -70,7 +71,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyMonster {
     })
   }
 
-  /// Write the monster into both packets.
+  /// Writes the monster into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -86,7 +87,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyMonster {
     spawn.write_u8(self.sim_forced_online)
   }
 
-  /// Import monster data from ltx file section.
+  /// Imports the monster from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
@@ -106,7 +107,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyMonster {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
     self.job_online.export(section_name, "monster", ltx);
@@ -135,7 +136,7 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-  // A level's monster: the job byte for `nil`, the squad as `nil` and the forced flag close the spawn packet.
+  // A level's monster ends with the job byte for `nil`, a `nil` squad and the forced flag.
   #[test]
   fn writes_the_tail_in_the_script_order() -> XrfResult {
     let original: AlifeClearSkyMonster = AlifeClearSkyMonster::new_mock(Vector3d::new(-12.5, 0.75, 310.0));

@@ -7,8 +7,8 @@ use xrf_error::{XrfError, XrfResult};
 use crate::data::alife::script_dialect::ScriptDialect;
 use crate::data::meta::map::{CLEAR_SKY_SECTION_TO_CLS_ID, SECTION_TO_CLS_ID};
 
-/// The class a spawned object is created as, named by the configs' `class` key; `SpawnSectionClasses` says which a
-/// section is.
+/// Class id of a spawned object, set by the `class` key of its config section. `SpawnSectionClasses` maps sections to
+/// class ids.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, EnumVariants, PartialEq, Serialize, Deserialize, Eq)]
 pub enum ClsId {
@@ -47,7 +47,7 @@ pub enum ClsId {
   PSkelet,
   SActor,
   SExplo,
-  /// `SFACTION`, Clear Sky's `se_sim_faction`.
+  /// `SFACTION`, `se_sim_faction` of Clear Sky.
   SFaction,
   SFood,
   SInvBox,
@@ -124,7 +124,7 @@ pub enum ClsId {
 }
 
 impl ClsId {
-  /// The class's name as the configs' `class` key spells it: `xray::make_clsid`'s eight characters, unpadded.
+  /// Returns the name used by the configs' `class` key: up to eight characters of `xray::make_clsid`, unpadded.
   pub fn get_class_name(&self) -> &'static str {
     match self {
       Self::AiCrow => "AI_CROW",
@@ -238,8 +238,8 @@ impl ClsId {
     }
   }
 
-  /// The class a `class` key names: each class by its own name ([`Self::get_class_name`]), plus the engine, multiplayer
-  /// and Clear Sky spellings of the class with the same payload. `None` for a class no spawned object is read as.
+  /// Finds the class id for a `class` key. Accepts each id's own name ([`Self::get_class_name`]) and the engine,
+  /// multiplayer and Clear Sky names of classes with the same payload. `None` for a class no spawned object uses.
   pub fn from_class_name(class: &str) -> Option<Self> {
     let class: &str = match class.trim() {
       "AMMO" => "AMMO_S",
@@ -280,12 +280,12 @@ impl ClsId {
     Self::all().find(|cls_id| cls_id.get_class_name() == class)
   }
 
-  /// Every class, in declaration order.
+  /// Returns every class id in declaration order.
   pub fn all() -> impl Iterator<Item = Self> {
     Self::VARIANTS.iter().cloned()
   }
 
-  /// The class a section declares in Call of Pripyat's configs, which the games after it keep.
+  /// Returns the class id a section has in Call of Pripyat's configs.
   pub fn from_section(section_name: &str) -> XrfResult<Self> {
     SECTION_TO_CLS_ID.get(section_name).cloned().ok_or_else(|| {
       XrfError::invalid(format!(
@@ -294,7 +294,7 @@ impl ClsId {
     })
   }
 
-  /// The class a section declares under `dialect`: Clear Sky's configs declare a few otherwise, and some only there
+  /// Returns the class id a section has under `dialect`. Clear Sky's configs change some sections and add others
   /// (`CLEAR_SKY_SECTION_TO_CLS_ID`).
   pub fn from_dialect_section(section_name: &str, dialect: ScriptDialect) -> XrfResult<Self> {
     match dialect {
@@ -320,7 +320,6 @@ mod tests {
     assert_eq!(ClsId::from_class_name("Z_ZONE"), None);
   }
 
-  // A class added without a name would go unread from the configs.
   #[test]
   fn reads_every_class_by_its_own_name() {
     for cls_id in ClsId::all() {

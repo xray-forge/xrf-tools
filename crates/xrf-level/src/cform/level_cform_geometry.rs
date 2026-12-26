@@ -10,13 +10,13 @@ use xrf_math::glam::Vec3;
 use crate::cform::level_cform_face::LevelCformFace;
 use crate::cform::level_cform_file::LevelCformHeader;
 
-/// The collision form's payload, which follows its header: `Fvector[vertcount]` then `CDB::TRI[facecount]`.
+/// Payload of a collision form after its header: `Fvector[vertcount]`, then `CDB::TRI[facecount]`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelCformGeometry {
-  /// Every vertex, in the engine's own space.
+  /// Vertices, in the engine's own space.
   vertices: Vec<Vector3d<f32>>,
-  /// Every face, each naming only vertices the form holds.
+  /// Faces, each naming only vertices the form holds.
   faces: Vec<LevelCformFace>,
 }
 
@@ -24,10 +24,10 @@ impl LevelCformGeometry {
   /// Bytes one vertex occupies.
   pub const VERTEX_SIZE: usize = 12;
 
-  /// How many vertices or faces [`Self::hash_content`] lays out at a time, so the words it keys stay in cache.
+  /// Vertices or faces [`Self::hash_content`] lays out at a time, so the hashed words stay in cache.
   const HASH_BATCH: usize = 4096;
 
-  /// Faces one job looks through for those above a point: enough that a level's two million make a hundred jobs.
+  /// Faces one job scans for those above a point; a level's two million make about a hundred jobs.
   const SCAN_BLOCK: usize = 16 * 1024;
 
   /// Reads the payload the header counts, from just after the header.
@@ -41,7 +41,7 @@ impl LevelCformGeometry {
     Self::new(vertices, faces)
   }
 
-  /// A form of the given vertices and the faces between them.
+  /// Creates a form from vertices and the faces between them.
   ///
   /// # Errors
   ///
@@ -61,7 +61,7 @@ impl LevelCformGeometry {
     Ok(Self { vertices, faces })
   }
 
-  /// Writes the payload, every vertex then every face, as [`Self::read_from_chunk`] reads it.
+  /// Writes every vertex, then every face.
   ///
   /// # Errors
   ///
@@ -71,20 +71,20 @@ impl LevelCformGeometry {
     writer.write_records(&self.faces)
   }
 
-  /// Every vertex, in the engine's own space.
+  /// Returns every vertex, in the engine's own space.
   pub fn get_vertices(&self) -> &[Vector3d<f32>] {
     &self.vertices
   }
 
-  /// Every face.
+  /// Returns every face.
   pub fn get_faces(&self) -> &[LevelCformFace] {
     &self.faces
   }
 
-  /// The [`ContentKey`](xrf_hash::ContentKey) of the form as read: every vertex and each field of every face, by
-  /// value, not the file's bytes. Data derived from the form and cached under it is then named by what was read, so a
-  /// change to how a form is read names it afresh with no revision to raise. Each record is laid out as one 16-byte
-  /// word, a face's flags after its batch, so a batch is written in whole words.
+  /// Returns the [`ContentKey`](xrf_hash::ContentKey) of the form as read.
+  ///
+  /// It hashes every vertex and face field by value rather than the file's bytes, so a change to how a form is read
+  /// changes the key. Each record is one 16-byte word, and a batch of faces is followed by their flags.
   pub fn hash_content(&self) -> [u8; 16] {
     let mut hasher: ContentKeyHasher = ContentKeyHasher::new();
     let mut words: Vec<[u8; 16]> = vec![[0; 16]; Self::HASH_BATCH];
@@ -125,12 +125,12 @@ impl LevelCformGeometry {
     hasher.finalize()
   }
 
-  /// A face's three corners.
+  /// Returns a face's three corners.
   pub fn get_triangle(&self, face: &LevelCformFace) -> [Vector3d<f32>; 3] {
     face.vertices.map(|index| self.vertices[index as usize])
   }
 
-  /// Whether no face lies straight above each of `points`, which is under the open sky; a face seen edge-on from above
+  /// Returns whether each of `points` is under open sky, with no face straight above it. A face seen edge-on from above
   /// covers nothing.
   pub fn list_open_above(&self, points: &[Vector3d<f32>]) -> Vec<bool> {
     self
@@ -143,7 +143,7 @@ impl LevelCformGeometry {
       )
   }
 
-  /// Whether none of `faces` lies straight above each of `points`.
+  /// Returns whether each of `points` has none of `faces` straight above it.
   fn list_open_above_among(&self, faces: &[LevelCformFace], points: &[Vector3d<f32>]) -> Vec<bool> {
     let mut open: Vec<bool> = vec![true; points.len()];
 
@@ -160,7 +160,7 @@ impl LevelCformGeometry {
     open
   }
 
-  /// The form's faces in a tracer for the engine's ray and box queries, each named by its index here.
+  /// Builds a tracer over the faces for the engine's ray and box queries, which names a face by its index in the form.
   pub fn build_tracer(&self) -> BvhTracer {
     BvhTracer::of_triangles(
       (0..self.faces.len() as u32)
@@ -169,12 +169,12 @@ impl LevelCformGeometry {
     )
   }
 
-  /// The tracer [`Self::build_tracer`] builds, with the hierarchy it saved (`BvhTracer::save_hierarchy`) taken back,
-  /// each face's corners read from the form as the hierarchy names it.
+  /// Restores the tracer [`Self::build_tracer`] builds from its saved hierarchy (`BvhTracer::save_hierarchy`), reading
+  /// the corners from the form.
   ///
   /// # Errors
   ///
-  /// Returns an error when the hierarchy is refused, as `BvhTracer::restore_hierarchy` refuses one.
+  /// Returns an error when `BvhTracer::restore_hierarchy` refuses the hierarchy.
   pub fn restore_tracer(&self, hierarchy: &[u8]) -> XrfResult<BvhTracer> {
     BvhTracer::restore_hierarchy(self.faces.len(), |face| self.get_face_triangle(face), hierarchy)
   }
@@ -187,7 +187,7 @@ impl LevelCformGeometry {
     )
   }
 
-  /// Whether a vertical line through a point crosses a triangle above it: a face seen edge-on from above covers
+  /// Returns whether a vertical line through a point crosses a triangle above it. A face seen edge-on from above covers
   /// nothing.
   fn is_triangle_above(a: &Vector3d<f32>, b: &Vector3d<f32>, c: &Vector3d<f32>, point: &Vector3d<f32>) -> bool {
     if point.x < a.x.min(b.x).min(c.x)

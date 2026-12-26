@@ -1,5 +1,4 @@
-//! Level weather as the page describes it: game cycles and effects, their textures, the level's choice and file
-//! lookup.
+//! Level weather: game cycles and effects, their textures, and the level's choice of them.
 
 mod environment_cycle_entry;
 mod level_weather_cycle;

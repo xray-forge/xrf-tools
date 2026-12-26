@@ -6,10 +6,10 @@ use crate::ai::ai_map_compiler::AiMapCompiler;
 use crate::ai::ai_vertex::AiVertex;
 
 impl AiMapCompiler {
-  /// The map's nodes as xrAI loads them (`xrLoad`, `xrAI/compiler_load.cpp`), in `build.aimap`'s order.
+  /// Loads the nodes in `build.aimap`'s order, as xrAI does (`xrLoad`, `xrAI/compiler_load.cpp`).
   ///
-  /// Each position goes through the save's packed form over the map's box and back, and each plane normal is
-  /// decompressed and normalised again (`Fplane::build`), so both land where xrAI's do.
+  /// Each position is packed and unpacked over the map's box, and each plane normal is decompressed and normalised
+  /// again (`Fplane::build`), so both take xrAI's rounding.
   pub(crate) fn load(aimap: &BuildAimapFile) -> XrfResult<Vec<AiVertex>> {
     if aimap.version != BuildAimapFile::NARROW_LINKS_VERSION {
       return Err(XrfError::invalid(format!(
@@ -36,7 +36,7 @@ impl AiMapCompiler {
           grid.unpack(grid.compress_cell(f32::from(node.position.x) * size, f32::from(node.position.z) * size)?);
         let links: [u32; 4] = node.links.map(|link| link & AiVertex::NO_LINK);
 
-        // The later passes walk the links by index, so one past the nodes is refused here rather than read there.
+        // Later passes index nodes by link, so a link past the last node is refused here.
         if let Some(link) = links
           .iter()
           .find(|link| **link != AiVertex::NO_LINK && **link as usize >= count)

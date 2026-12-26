@@ -1,4 +1,4 @@
-//! A level's spawn list, `level.spawn`: its objects, their packed and unpacked forms, and what an unpack wrote.
+//! Spawn list of a level, `level.spawn`, with its packed and unpacked forms.
 
 pub(crate) mod level_spawn_export;
 pub(crate) mod level_spawn_file;

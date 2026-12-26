@@ -16,18 +16,18 @@ use crate::data::generic::script_save_marker::ScriptSaveMarker;
 #[serde(rename_all = "camelCase")]
 pub struct AlifeActor {
   pub base: AlifeObjectActor,
-  /// The script class's own field, `se_actor` in vanilla.
+  /// Script class field, saved by `se_actor`.
   pub start_position_filled: u8,
 }
 
 impl AlifeActor {
-  /// The script class the trailing field belongs to, named in a refused save marker.
+  /// Script class name used in save marker errors.
   const SCRIPT_CLASS: &'static str = "se_actor";
 }
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeActor {
-  /// An actor at `position` as a new game places one, with no body saved.
+  /// Creates an actor at `position` as in a new game, with no saved body.
   pub fn new_mock(position: Vector3d) -> Self {
     Self {
       base: AlifeObjectActor::new_mock(position),
@@ -41,7 +41,7 @@ impl AlifePacketsReadWrite for AlifeActor {
     self.base.set_spawned_update(header);
   }
 
-  /// Read actor data from both packets; the script class adds to the spawn packet alone.
+  /// Reads the actor from both packets; the script class adds fields to the spawn packet only.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -58,7 +58,7 @@ impl AlifePacketsReadWrite for AlifeActor {
     })
   }
 
-  /// Write actor data into both packets.
+  /// Writes the actor into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -72,7 +72,7 @@ impl AlifePacketsReadWrite for AlifeActor {
     })
   }
 
-  /// Import actor data from ltx file section.
+  /// Imports the actor from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -88,7 +88,7 @@ impl AlifePacketsReadWrite for AlifeActor {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 
@@ -118,7 +118,7 @@ mod tests {
     actor
   }
 
-  // The script class's byte and its marker close the spawn packet; the update gains nothing.
+  // The script class's byte and its marker close the spawn packet; the update packet has no script fields.
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeActor = new_object();

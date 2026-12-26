@@ -1,8 +1,8 @@
-//! What the per-level stages of a spawn build cost, over a level made here.
+//! Cost of the per-level stages of a spawn build over a synthetic level: placing positions on the map, flooding the
+//! cross table and weighing the level's game graph.
 //!
-//! The level is a flat AI map of 600² one-metre cells, 360,000 nodes as a mid-sized level holds, each linked across its
-//! four sides, with 196 graph points on a 14² lattice over it. Each bench is one stage `GameSpawnBuilder` runs a level
-//! through: placing positions on the map, flooding the cross table, and weighing the level's game graph.
+//! The level is a flat AI map of 600 by 600 one-metre cells, 360,000 nodes as in a mid-sized level, each linked to its
+//! four neighbours, with 196 graph points on a 14 by 14 lattice.
 
 use std::hint::black_box;
 
@@ -13,16 +13,16 @@ use xrf_math::{Aabb, Vector3d};
 use xrf_spawn::GraphCrossTableCell;
 use xrf_spawn_builder::{SpawnAiMap, SpawnCrossTable, SpawnGraphPoint, SpawnLevelGameGraph};
 
-/// Cells a side of the map.
+/// Cells along each side of the map.
 const SIDE: u32 = 600;
 
-/// Graph points a side of their lattice.
+/// Graph points along each side of the lattice.
 const LATTICE: u32 = 14;
 
-/// Positions placed a measurement.
+/// Positions placed per measurement.
 const PLACED: usize = 1_000;
 
-/// No neighbour across an edge.
+/// Link to no neighbour.
 const NONE: u32 = (1 << 23) - 1;
 
 fn map() -> SpawnAiMap {
@@ -91,7 +91,7 @@ fn points(map: &SpawnAiMap) -> Vec<SpawnGraphPoint> {
     .collect()
 }
 
-/// A position over the map, hashed from `index`, standing a little above its cell.
+/// Returns a pseudo-random position over the map, slightly above its cell.
 fn position(index: usize) -> Vector3d<f32> {
   let hash: u32 = (index as u32).wrapping_mul(0x9E37_79B1);
 

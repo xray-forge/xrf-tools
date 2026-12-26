@@ -12,7 +12,7 @@ use crate::parts::LevelSpawnChunks;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_GRAPH_PART: &str = "graph";
 
-/// Level graph points, patrols and every level's world placement, drawn by map annotations.
+/// Graph points and patrols of a level, and every level's world placement.
 pub struct LevelGraphPart;
 
 impl SessionPart for LevelGraphPart {
@@ -22,7 +22,8 @@ impl SessionPart for LevelGraphPart {
 }
 
 impl LevelGraphPart {
-  /// Returns the open level's graph points, patrols and level placements, read from the spawn on first draw and kept.
+  /// Returns the open level's graph points, patrols and level placements, read from the spawn on first request and
+  /// kept.
   ///
   /// # Errors
   ///

@@ -1,20 +1,11 @@
-//! What a lightmap chart costs the CPU besides its light, over charts made here.
+//! CPU cost of a lightmap chart beside its light, at the largest side a chart takes and at a common small one.
 //!
-//! - **Points.** `LightChartScene::get_points` gives each texel of a rolling ground's chart the points it is lit at,
-//!   four samples a texel over 128 faces. The largest chart is shared between the workers; the small one is one
-//!   thread's.
-//!
-//! Then once its points are lit, half of each chart lit, below its diagonal, as a triangle's chart is, by light that
-//! varies from texel to texel:
-//!
-//! - **Borders.** `LightmapLayer::fill_borders` fills the unlit half ring by ring.
-//! - **Resampling.** `LightmapResampler` takes the chart to half its width and back, as a chart is tried at a smaller
-//!   size.
-//!
-//! Each at the largest side a chart takes and at a common small one.
-//!
-//! - **Packing.** `LightmapPage` is offered 4,000 charts of 6 to 69 texels a side, squares and wedges, larger first,
-//!   far more than it holds, so most searches end on a page nearly full, as a level's do.
+//! - **Points.** `LightChartScene::get_points` over a rolling ground's chart of 128 faces, four samples a texel. The
+//!   large chart is shared between threads, the small one runs on one.
+//! - **Borders.** `LightmapLayer::fill_borders` over a chart lit below its diagonal, as a triangle's is.
+//! - **Resampling.** `LightmapResampler` takes that chart to half its width and back.
+//! - **Packing.** `LightmapPage` is offered 4,000 charts of 6 to 69 texels a side, squares and wedges, larger first.
+//!   That is far more than it holds, so most searches end on a nearly full page, as a level's do.
 
 use std::cmp::Reverse;
 use std::hint::black_box;
@@ -28,24 +19,23 @@ use xrf_level_compiler::{
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector2d, Vector3d};
 
-/// Texels a side: the most a chart takes, and a common small chart's.
+/// Sides of the charts in texels: the largest a chart takes, and a common small one.
 const SIDES: [u32; 2] = [510, 32];
 
-/// Quads a side of the ground a chart's points are made over, and the samples a texel takes, xrLC's count unless
-/// a level asks for 1 or 9.
+/// Quads a side of the ground, and the samples a texel, xrLC's count unless a level asks for 1 or 9.
 const GROUND: u32 = 8;
 const SAMPLES: u32 = 4;
 
-/// The charts a page is offered.
+/// Charts offered to a page.
 const CHARTS: u32 = 4_000;
 
-/// The texels a chart takes on a page: each row's first and last.
+/// Texels a chart takes on a page, as each row's first and last.
 struct Mask {
   width: u32,
   rows: Vec<Option<(u32, u32)>>,
 }
 
-/// Every chart a page is offered, larger first.
+/// Returns the charts offered to a page, larger first.
 fn masks() -> Vec<Mask> {
   let mut masks: Vec<Mask> = (0..CHARTS)
     .map(|chart| {
@@ -70,7 +60,7 @@ fn masks() -> Vec<Mask> {
   masks
 }
 
-/// How many of `masks` a page takes, each at the first place it fits.
+/// Returns the number of `masks` a page takes, each at the first place it fits.
 fn pack(masks: &[Mask]) -> usize {
   let mut page: LightmapPage = LightmapPage::default();
 
@@ -88,7 +78,7 @@ fn pack(masks: &[Mask]) -> usize {
     .count()
 }
 
-/// Ground rolling gently enough to be one chart, two faces a quad.
+/// Creates a ground that rolls gently enough to be one chart, two faces a quad.
 fn ground() -> GeometryMesh {
   let side: u32 = GROUND + 1;
   let vertices: Vec<Vector3d> = (0..side * side)
@@ -124,7 +114,7 @@ fn ground() -> GeometryMesh {
   }
 }
 
-/// What `mesh`, of one lightmapped material, is cut into charts by.
+/// Creates the scene that cuts `mesh`, of one lightmapped material, into charts.
 fn scene<'a>(mesh: &'a GeometryMesh, normals: &'a GeometryNormals) -> LightChartScene<'a> {
   let corners: Vec<[Vector3d; 3]> = mesh.faces.iter().map(|face| face.get_corners(&mesh.vertices)).collect();
 
@@ -143,7 +133,7 @@ fn scene<'a>(mesh: &'a GeometryMesh, normals: &'a GeometryNormals) -> LightChart
   }
 }
 
-/// A layer `side` texels a side lit below its diagonal.
+/// Creates a layer `side` texels a side, lit below its diagonal.
 fn half_lit(side: u32) -> LightmapLayer {
   let mut layer: LightmapLayer = LightmapLayer::new(side, side);
 

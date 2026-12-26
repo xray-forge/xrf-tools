@@ -15,7 +15,7 @@ use crate::data::meta::alife_class::AlifeClass;
 use crate::level::level_spawn_object::LevelSpawnObject;
 use crate::spawn_file::SpawnFile;
 
-/// A game spawn holding nothing: no objects, levels, artefact points, patrols or graph vertices.
+/// Creates an empty game spawn: no objects, levels, artefact points, patrols or graph vertices.
 pub(crate) struct EmptySpawnFile;
 
 impl EmptySpawnFile {
@@ -52,14 +52,15 @@ impl EmptySpawnFile {
   }
 }
 
-/// Packets the game wrote for new objects, created through `alife():create` in a running XRF game and written by
-/// `STATE_Write` and `UPDATE_Write` before any went online, so xrf-engine's script classes wrote their tails and no
-/// skeleton carried saved bones. No shipped spawn set holds these classes, which makes these the bytes to read against.
+/// Packets a running XRF game wrote for new objects of classes no shipped spawn holds.
+///
+/// The objects came from `alife():create` and were saved with `STATE_Write` and `UPDATE_Write` before going online, so
+/// xrf-engine's script classes wrote their fields and no skeleton holds saved bones.
 pub(crate) struct GameWrittenPackets;
 
 impl GameWrittenPackets {
-  /// A new object of each class Call of Pripyat creates from a spawn and no shipped spawn holds, but the stalker and
-  /// the monster: the section it was created from, its class, and its spawn and update packets.
+  /// A new object of each class Call of Pripyat can spawn but no shipped spawn holds, except the stalker and the
+  /// monster: the section, the class, and the spawn and update packets.
   pub(crate) const CLASSES: &'static [(&'static str, AlifeClass, &'static str, &'static str)] = &[
     (
       "bolt",
@@ -144,7 +145,7 @@ impl GameWrittenPackets {
         "d40000000000010000001fac0400bfffffff00ffffffffffffffff64796e616d6963735c776561706f6e735c77706e5f6d6f756e74",
         "65645c77706e5f6d6f756e7465645f706b6d5f7472656e6f67610000",
       ),
-      // The gun's working byte and aim, which the engine never initialised.
+      // Working byte and aim of the gun, which the engine never initialised.
       "01db0400003183793900000000",
     ),
     (
@@ -178,7 +179,7 @@ impl GameWrittenPackets {
   pub(crate) const MONSTER_UPDATE: &'static str =
     "0000803ffa405338000000c8c30000a04100002f44000000000000000000000000000000002b0000ffffffff0000000000000000";
 
-  /// The bytes a packet's hex spells.
+  /// Decodes a packet from hex.
   pub(crate) fn bytes(hex: &str) -> Vec<u8> {
     (0..hex.len())
       .step_by(2)
@@ -187,8 +188,8 @@ impl GameWrittenPackets {
   }
 }
 
-/// Spawn packet states of Clear Sky's level lists (`levels/<level>/level.spawn`), script version 8, each opening with
-/// the `u16` size `Spawn_Write` patches in: `agroprom`'s at spawn version 124, the others at the version each names.
+/// Spawn packet states from Clear Sky's level lists (`levels/<level>/level.spawn`) at script version 8. Each opens with
+/// its `u16` size. States of `agroprom` have spawn version 124; the others name theirs.
 pub(crate) struct ClearSkyStates;
 
 impl ClearSkyStates {
@@ -347,11 +348,11 @@ impl ClearSkyStates {
   );
 }
 
-/// Objects of a level's spawn list, each a spawn packet's header followed by the state its class stores.
+/// Creates objects of a level's spawn list from a packet header and the class's state.
 pub(crate) struct LevelSpawnObjects;
 
 impl LevelSpawnObjects {
-  /// The header `section`'s object `name` opens with at spawn `version` and `script_version`.
+  /// Creates the header of object `name` of `section` at spawn `version` and `script_version`.
   pub(crate) fn header(section: &str, name: &str, version: u16, script_version: u16) -> SpawnPacketHeader {
     SpawnPacketHeader {
       id: u16::MAX,
@@ -374,7 +375,7 @@ impl LevelSpawnObjects {
     }
   }
 
-  /// The object listed under chunk `id` whose packet is `header` followed by `state`, its size first.
+  /// Creates the object under chunk `id` with `header` and `state`, which starts with its size.
   pub(crate) fn of_state(id: u32, header: &SpawnPacketHeader, state: &[u8]) -> XrfResult<LevelSpawnObject> {
     let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -384,7 +385,7 @@ impl LevelSpawnObjects {
     LevelSpawnObject::read(id, &mut ChunkReader::from_bytes(&writer.buffer)?)
   }
 
-  /// A Call of Pripyat bolt, as the game writes a new one: its fields behind the size `Spawn_Write` patches in.
+  /// Creates a Call of Pripyat bolt as the game writes a new one.
   pub(crate) fn bolt(id: u32) -> XrfResult<LevelSpawnObject> {
     let fields: Vec<u8> = GameWrittenPackets::bytes(GameWrittenPackets::CLASSES[0].2);
     let mut state: Vec<u8> = Vec::new();
@@ -395,7 +396,7 @@ impl LevelSpawnObjects {
     Self::of_state(id, &Self::header("bolt", "zat_bolt", 128, 12), &state)
   }
 
-  /// Clear Sky's `agr_smart_cover`, at spawn version 124.
+  /// Creates Clear Sky's `agr_smart_cover` at spawn version 124.
   pub(crate) fn clear_sky_smart_cover(id: u32) -> XrfResult<LevelSpawnObject> {
     Self::of_state(
       id,
@@ -404,7 +405,7 @@ impl LevelSpawnObjects {
     )
   }
 
-  /// Clear Sky's `esc_flashman_1`, a stalker at spawn version 123.
+  /// Creates Clear Sky's `esc_flashman_1`, a stalker at spawn version 123.
   pub(crate) fn clear_sky_stalker(id: u32) -> XrfResult<LevelSpawnObject> {
     Self::of_state(
       id,
@@ -413,12 +414,12 @@ impl LevelSpawnObjects {
     )
   }
 
-  /// A graph point of Shadow of Chernobyl's spawn version 118, which the typed read refuses: its header stores no game
-  /// type, which `CSE_Abstract::Spawn_Read` reads only above version 120.
+  /// Creates a graph point at Shadow of Chernobyl's spawn version 118, which the typed read refuses. The header stores
+  /// no game type, as `CSE_Abstract::Spawn_Read` reads one only above version 120.
   pub(crate) fn shadow_of_chernobyl_graph_point(id: u32, name: &str) -> XrfResult<LevelSpawnObject> {
     let mut payload: Vec<u8> = Vec::new();
 
-    // Respawn time, id, parent, phantom, the flags storing the version, the version and the script version.
+    // Respawn time, id, parent, phantom, flags with the version bit, version and script version.
     for value in [
       0,
       u16::MAX,
@@ -431,7 +432,7 @@ impl LevelSpawnObjects {
       payload.write_u16(value)?;
     }
 
-    // No client data, the spawn id, then the state's size and a graph point's two empty names and four locations.
+    // No client data, the spawn id, the state's size, then a graph point's two empty names and four locations.
     payload.write_u16(0)?;
     payload.write_u16(u16::MAX)?;
     payload.extend([8, 0, 0, 0, 1, 0, 0, 0]);

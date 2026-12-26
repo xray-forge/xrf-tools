@@ -23,12 +23,12 @@ pub struct GraphVertex {
 }
 
 impl GraphVertex {
-  /// Two points, the level id and its packed vertex id, the vertex type, both offsets, and both counts.
+  /// Size of one vertex: two points, the level id and packed node id, the vertex type, both offsets and both counts.
   pub const MIN_SERIALIZED_SIZE: u64 = 12 + 12 + 1 + 3 + 4 + 4 + 4 + 1 + 1;
 }
 
 impl ChunkReadWrite for GraphVertex {
-  /// Read graph vertex data from the chunk.
+  /// Reads the graph vertex from the chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       level_point: reader.read_xr()?,
@@ -43,7 +43,7 @@ impl ChunkReadWrite for GraphVertex {
     })
   }
 
-  /// Write graph vertex data into chunk writer.
+  /// Writes the graph vertex into the chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_xr(&self.level_point)?;
     writer.write_xr(&self.game_point)?;
@@ -60,7 +60,7 @@ impl ChunkReadWrite for GraphVertex {
 }
 
 impl LtxImportExport for GraphVertex {
-  /// Import graph vertex from ltx file.
+  /// Imports the graph vertex from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -83,7 +83,7 @@ impl LtxImportExport for GraphVertex {
     })
   }
 
-  /// Export graph vertex data into ltx.
+  /// Exports the graph vertex into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

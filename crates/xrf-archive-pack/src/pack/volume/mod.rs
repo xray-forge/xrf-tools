@@ -1,10 +1,7 @@
-//! How selected entries become volumes: where each lands, what it shares, and how each volume format writes it.
+//! Writing of the selected entries into volumes, and the volumes a destination already holds.
 //!
-//! [`ArchivePublishedSet`] is the other direction — what the destination already holds under the run's own name,
-//! which is both what a run refuses to overwrite and what a failed run takes back.
-//!
-//! - [`alias`] — payloads already written to a volume, which an identical file points at instead of repeating.
-//! - [`db`], [`xrfdb`] — the two formats, behind [`ArchiveSetFormat`] and [`ArchiveSetVolume`].
+//! - [`alias`] shares identical payloads within a volume.
+//! - [`db`] and [`xrfdb`] are the two formats, behind [`ArchiveSetFormat`] and [`ArchiveSetVolume`].
 
 mod alias;
 mod archive_encoded_entry;

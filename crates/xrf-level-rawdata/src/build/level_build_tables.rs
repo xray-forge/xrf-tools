@@ -5,14 +5,13 @@ use xrf_level::{BuildPrjMaterial, BuildPrjName, BuildPrjShader, BuildPrjTexture}
 use crate::build::level_build_names::LevelBuildNames;
 use crate::build::level_build_table_records::LevelBuildTableRecords;
 
-/// The material, shader and texture tables of a build, filled as faces and glows name them
-/// (`SceneBuilder::BuildMaterial`, `BuildShader`, `BuildShaderXRLC`, `BuildTexture`).
+/// Material, shader and texture tables of a build, filled as faces and glows name them (`SceneBuilder::BuildMaterial`,
+/// `BuildShader`, `BuildShaderXRLC`, `BuildTexture`).
 ///
-/// Each name is kept once in the order first named, shaders compared exactly and textures without case; a material
-/// once per texture, shaders and sector. Every table is indexed by hash, as a large level names thousands.
+/// Each name is kept once in the order first named, and a material once per texture, shaders and sector.
 pub(crate) struct LevelBuildTables {
   materials: Vec<BuildPrjMaterial>,
-  /// Each material's index by its texture, shader, compiler shader and sector.
+  /// Index of each material by its texture, shader, compiler shader and sector.
   material_indexes: HashMap<[u16; 4], u16>,
   render_shaders: LevelBuildNames,
   compiler_shaders: LevelBuildNames,
@@ -32,14 +31,14 @@ impl Default for LevelBuildTables {
 }
 
 impl LevelBuildTables {
-  /// The compiler shader index of a glow's material, which has none: `u16(-1)`.
+  /// Compiler shader index of a material without one, such as a glow's: `u16(-1)`.
   pub(crate) const NO_COMPILER_SHADER: u16 = LevelBuildNames::NO_INDEX;
 
-  /// The index of the material of `texture`, `shader`, `compiler_shader` (none for a glow) and `sector`.
+  /// Returns the index of a material, adding it when new; a glow or impostor passes no `compiler_shader`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the texture name is empty, as the editor refuses one, or a table outgrows its `u16` indices.
+  /// Returns an error when the texture name is empty, as in the editor, or a table outgrows its `u16` indices.
   pub(crate) fn get_material(
     &mut self,
     shader: &str,
@@ -82,8 +81,9 @@ impl LevelBuildTables {
     Ok(index)
   }
 
-  /// The tables as records, each name in a fresh `string128`, each texture's size, alpha and surface left zero for the
-  /// compiler to read, as the editor leaves them.
+  /// Returns the tables as records, each name in its own `string128`.
+  ///
+  /// As the editor does, it leaves each texture's size, alpha and surface zero for the compiler to read.
   ///
   /// # Errors
   ///

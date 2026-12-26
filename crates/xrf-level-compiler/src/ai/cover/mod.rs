@@ -1,4 +1,4 @@
-//! The AI map's covers, as xrAI's `xrCover` computes them: the corner nodes' traced, every other node's mixed from them.
+//! Covers of the AI map as xrAI's `xrCover` computes them, traced at corner nodes and mixed at the others.
 
 pub(crate) mod ai_cover_node;
 pub(crate) mod ai_cover_pass;

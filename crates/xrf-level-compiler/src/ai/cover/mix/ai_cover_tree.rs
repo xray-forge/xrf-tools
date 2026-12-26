@@ -1,30 +1,29 @@
 use xrf_math::{Aabb, Vector3d};
 
-/// xrAI's quadtree of cover points (`CQuadTree`, `xrAI/quadtree_inline.h`), so its query lists points in the engine's
-/// order, which the other nodes' mix sums in. Its query prunes as the engine's does, which can leave out a point within
-/// reach, as the engine's mix does too. Unlike the engine's it is built whole, and a cell lying within reach as a whole
-/// is listed without walking it.
+/// Quadtree of cover points that lists them in the order of xrAI's (`CQuadTree`, `xrAI/quadtree_inline.h`).
+///
+/// The mix sums in that order. A query prunes as the engine's does, so it can leave out a point within reach, as the
+/// engine's mix does. A cell lying wholly within reach is listed without walking it.
 pub(crate) struct AiCoverTree {
   center: Vector3d,
   radius: f32,
   max_depth: u32,
-  /// The cells holding points; the first is the root, or an empty cell where the tree holds none.
+  /// Non-empty cells with the root first, or one empty cell when the tree has no points.
   cells: Vec<AiCoverTreeCell>,
-  /// Every cell's points, its children's in turn, a leaf's last inserted first, as the engine lists a cell it walks
-  /// whole.
+  /// Points grouped by cell, each child's in turn and a leaf's last inserted first, as the engine lists a whole cell.
   points: Vec<AiCoverTreePoint>,
 }
 
-/// A cell of the tree, a quarter of its parent.
+/// Cell of the tree, a quarter of its parent.
 #[derive(Clone, Copy, Debug, Default)]
 struct AiCoverTreeCell {
-  /// 0 for a quarter holding no point, as for every one of a leaf's.
+  /// Child cell indices, 0 for a quarter with no point.
   children: [u32; 4],
   first_point: u32,
   point_count: u32,
 }
 
-/// A point and where it stands across the ground.
+/// Point with its horizontal position.
 #[derive(Clone, Copy, Debug)]
 struct AiCoverTreePoint {
   point: u32,
@@ -32,24 +31,25 @@ struct AiCoverTreePoint {
   z: f32,
 }
 
-/// What one query of the tree looks for: the points within `radius` of `position` across the ground.
+/// Query for the points within `radius` of `position`, measured horizontally.
 struct AiCoverTreeSearch<'a> {
   position: &'a Vector3d,
   radius: f32,
 }
 
 impl AiCoverTree {
-  /// How much nearer than the reach a cell's farthest corner lies for the cell to be listed whole, in meters: far more
-  /// than a level's coordinate rounding, so none of its points would fail the test alone.
+  /// Margin in metres by which a cell's farthest corner must lie within reach for the cell to be listed whole.
+  ///
+  /// It is far above the rounding of level coordinates, so no point of such a cell would fail the test alone.
   const REACH_MARGIN: f32 = 0.01;
 
-  /// A tree of `points` over `bounds`, each named by its place among them, its leaves at least `min_cell_size` across
-  /// (the patch size halved).
+  /// Creates a tree of `points` over `bounds`, indexed in their order, with leaves about `min_cell_size` across, half
+  /// the patch size.
   pub(crate) fn new(bounds: &Aabb, min_cell_size: f32, points: impl IntoIterator<Item = Vector3d>) -> Self {
     let radius: f32 = (bounds.max.x - bounds.min.x).max(bounds.max.z - bounds.min.z) * 0.5;
     let center: Vector3d = bounds.min.midpoint(&bounds.max);
     let depth: f32 = ((2.0 * radius / min_cell_size).ln() / 2.0f32.ln() + 0.5).floor();
-    // The engine inserts ahead of what a leaf holds.
+    // The engine inserts at the front of a leaf's list.
     let mut points: Vec<AiCoverTreePoint> = points
       .into_iter()
       .zip(0..)
@@ -75,8 +75,8 @@ impl AiCoverTree {
     tree
   }
 
-  /// Adds the cell of `points` around `center`, half of it `distance` across, with the cells below it, and answers its
-  /// index.
+  /// Adds the cell of `points` around `center` with the cells below it, `distance` being half its width, and returns
+  /// its index.
   fn add_cell(&mut self, points: Vec<AiCoverTreePoint>, center: Vector3d, distance: f32, depth: u32) -> u32 {
     let cell: usize = self.cells.len();
     let first_point: u32 = self.points.len() as u32;
@@ -116,7 +116,7 @@ impl AiCoverTree {
     cell as u32
   }
 
-  /// `neighbour_index`: the quarter of the cell around `center` that a point at `x` and `z` falls in.
+  /// Returns the quarter around `center` that holds the point at `x` and `z` (`neighbour_index`).
   fn get_quarter(x: f32, z: f32, center: &Vector3d) -> usize {
     match (x <= center.x, z <= center.z) {
       (true, true) => 0,
@@ -126,7 +126,7 @@ impl AiCoverTree {
     }
   }
 
-  /// The middle of quarter `quarter` of the cell around `center`, half the quarter `distance` across.
+  /// Returns the middle of a quarter of the cell around `center`, `distance` being half the quarter's width.
   fn get_middle(center: &Vector3d, quarter: usize, distance: f32) -> Vector3d {
     Vector3d::new(
       center.x + if quarter < 2 { -distance } else { distance },
@@ -135,8 +135,8 @@ impl AiCoverTree {
     )
   }
 
-  /// The points within `radius` of `position` across the ground, in the order the engine's `nearest` lists them, in
-  /// place of what `found` held.
+  /// Replaces `found` with the points within `radius` of `position`, measured horizontally, in the order of the
+  /// engine's `nearest`.
   pub(crate) fn find_nearest(&self, position: &Vector3d, radius: f32, found: &mut Vec<u32>) {
     found.clear();
     self.visit(
@@ -149,7 +149,7 @@ impl AiCoverTree {
     );
   }
 
-  /// One cell of `nearest` (`xrAI/quadtree_inline.h`), its children walked as the engine walks them.
+  /// Visits one cell of `nearest` (`xrAI/quadtree_inline.h`), its children in the engine's order.
   fn visit(
     &self,
     search: &AiCoverTreeSearch<'_>,
@@ -168,7 +168,8 @@ impl AiCoverTree {
       (position.z - center.z).abs() + distance + Self::REACH_MARGIN,
     );
 
-    // The engine walks the four quarters in turn of every cell whose middle is within reach, down to each leaf.
+    // The engine walks the four quarters of such a cell in turn, down to each leaf, so listing it whole keeps its
+    // order.
     if far_x * far_x + far_z * far_z <= radius * radius {
       found.extend(points.iter().map(|point| point.point));
 
@@ -201,7 +202,7 @@ impl AiCoverTree {
         self.visit(search, found, child, middle, distance, depth + 1);
       }
     };
-    // The quarters beside the one the position falls in, across z and across x.
+    // Quarters beside the position's own, across z and across x.
     let across_z: usize = index ^ 1;
     let across_x: usize = index ^ 2;
     let is_z_ahead: bool = position.z > center.z;

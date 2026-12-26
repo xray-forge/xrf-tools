@@ -1,5 +1,5 @@
-//! What traces the compile's rays through the ray model, for the light baker's lightmaps, the detail lighter and the
-//! AI map's covers: the rules a ray follows, the backend and device tracing it, and the plans' ray groups.
+//! Ray layer of the light baker, the detail lighter and the AI map's covers: ray rules, backends, devices and ray
+//! groups.
 
 pub(crate) mod gpu;
 pub(crate) mod ray_alpha;

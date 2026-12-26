@@ -6,19 +6,19 @@ use xrf_error::{XrfError, XrfResult};
 use crate::asset::{XrayAssetContainer, XrayAssetType};
 use crate::path::XrayLogicalPath;
 
-/// One asset a mount resolved: its engine identity plus the container it came out of.
+/// Asset resolved by a mount: its engine identity and the container that holds it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct XrayAsset {
   /// Lower-case, backslash-separated engine identity, including the mount's logical base.
   logical_path: XrayLogicalPath,
-  /// Physical container reported by the source that resolved the asset.
+  /// Physical container that holds the asset.
   container: XrayAssetContainer,
 }
 
 impl XrayAsset {
-  /// Creates a location from an engine path and a source-reported container.
+  /// Creates an asset from an engine path and its container.
   pub fn new(logical_path: XrayLogicalPath, container: XrayAssetContainer) -> Self {
     Self {
       logical_path,
@@ -31,17 +31,17 @@ impl XrayAsset {
     &self.logical_path
   }
 
-  /// Returns the physical container that supplied this location.
+  /// Returns the physical container that holds this asset.
   pub fn get_container(&self) -> &XrayAssetContainer {
     &self.container
   }
 
-  /// Takes the container, for a consumer rebuilding this asset into a shape of its own.
+  /// Consumes the asset and returns its container.
   pub fn into_container(self) -> XrayAssetContainer {
     self.container
   }
 
-  /// Returns the kind this asset's extension identifies, when it is one the tools recognize.
+  /// Returns the kind this asset's extension identifies, or `None` when the tools do not recognize it.
   pub fn get_asset_type(&self) -> Option<XrayAssetType> {
     XrayAssetType::from_logical_path(self.logical_path.as_str())
   }
@@ -51,7 +51,7 @@ impl XrayAsset {
     self.get_asset_type() == Some(asset_type)
   }
 
-  /// The engine reference this asset answers to, for a kind with one canonical home.
+  /// Returns the engine reference for this asset, or `None` when its kind has no single home directory.
   pub fn to_reference(&self) -> Option<String> {
     self.get_asset_type()?.get_rules()?.to_reference(&self.logical_path)
   }
@@ -64,7 +64,7 @@ impl XrayAsset {
     }
   }
 
-  /// Returns a readable filesystem path for a loose asset.
+  /// Returns the host path of a loose asset, or `None` for an archived one.
   pub fn to_physical_path(&self) -> Option<PathBuf> {
     match &self.container {
       XrayAssetContainer::Directory { relative_path, root } => Some(root.join(relative_path)),
@@ -72,22 +72,22 @@ impl XrayAsset {
     }
   }
 
-  /// Returns the path an in-place edit would write to, refusing an archived winner by name.
+  /// Returns the host path an in-place edit writes to.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when this asset is served out of an archive.
+  /// Returns an invalid error naming the asset when it is in an archive.
   pub fn to_writable_path(&self) -> XrfResult<PathBuf> {
     require_writable_path(self.logical_path.as_str(), self.to_physical_path())
   }
 
-  /// Describes the containing tree or archive volume for display.
+  /// Renders the containing tree or archive volume for display.
   pub fn format_container(&self) -> String {
     self.container.format()
   }
 }
 
-/// The host path an in-place edit would write to, or one refusal for the case there is none.
+/// Returns `physical_path` as the path an in-place edit writes to.
 ///
 /// # Errors
 ///
@@ -109,8 +109,7 @@ mod tests {
 
   #[test]
   fn a_directory_asset_answers_a_physical_path() {
-    // Host paths are built from components, never from a `\`-joined literal: `PathBuf::join` inserts the platform separator,
-    // so a Windows-shaped literal compares unequal to a joined path on Linux while passing here.
+    // Built from components: a `\`-joined literal would differ from a joined path on Linux.
     let root: PathBuf = PathBuf::from("gamedata");
     let relative: PathBuf = Path::new("textures").join("wpn").join("wpn_ak74.dds");
     let asset: XrayAsset = XrayAsset::new(
@@ -166,7 +165,7 @@ mod tests {
 
   #[test]
   fn an_archived_asset_answers_no_physical_path_rather_than_a_plausible_one() {
-    // Archive entries have no physical path; joining the volume directory to the logical path would invent one.
+    // Archive entries have no physical path, and joining the volume directory to the logical path would invent one.
     let location: XrayAsset = XrayAsset::new(
       XrayLogicalPath::new("textures\\wpn\\wpn_ak74.dds").expect("valid logical path"),
       XrayAssetContainer::Archive {

@@ -1,13 +1,13 @@
 use std::fmt;
 
-/// Why the spawn build leaves a graph point out of the game graph, as xrAI does with a message.
+/// Reason a graph point is left out of the game graph; xrAI prints a message for it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SpawnGraphPointRemoval {
-  /// Within a millimetre of a graph point kept before it (`distance_to_sqr < EPS_L`).
+  /// Too close to an earlier graph point (`distance_to_sqr < EPS_L`).
   TooClose,
   /// Over no node of the AI map.
   OutsideMap,
-  /// Over the node of a graph point kept before it.
+  /// Over the node of an earlier graph point.
   SharedNode,
 }
 

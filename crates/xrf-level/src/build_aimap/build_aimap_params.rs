@@ -2,17 +2,17 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// The settings the level editor generated an AI map with, `SAIParams` (`ESceneAIMapTools_Export.h`).
+/// Settings the level editor generated an AI map with, `SAIParams` (`ESceneAIMapTools_Export.h`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildAimapParams {
-  /// The side of one node's square cell, in metres; the editor's default is 0.7.
+  /// Side of one node's square cell, in metres; the editor's default is 0.7.
   pub patch_size: f32,
-  /// The height of the centre of the tester the editor walks over the scene.
+  /// Height of the centre of the tester the editor walks over the scene.
   pub test_height: f32,
-  /// How far up a neighbour may lie and still be reached.
+  /// Largest height step up to a reachable neighbour.
   pub can_up: f32,
-  /// How far down a neighbour may lie and still be reached.
+  /// Largest height step down to a reachable neighbour.
   pub can_down: f32,
 }
 

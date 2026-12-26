@@ -1,24 +1,25 @@
 use std::ops::ControlFlow;
 
-/// xrLC's image rescaler (`imf_Process`, `xrLC_Light/xrImage_Resampler.cpp`, Dale Schumacher's "Filtered Image
-/// Rescaling"), with which RMS compression tries a chart at a smaller size: rows then columns, each output byte the sum
-/// of its source bytes by their filter weights, not normalised, rounded and clamped, the fourth with half a step more,
-/// a source pixel past an edge mirrored back.
+/// Filter of xrLC's image rescaler (`imf_Process`, `xrLC_Light/xrImage_Resampler.cpp`), which tests a chart at a
+/// smaller size.
+///
+/// Rows are rescaled first, then columns. Each output byte is the weighted sum of its source bytes, not normalised,
+/// rounded and clamped; the fourth channel gets half a step more. Source pixels past an edge are mirrored back.
 pub enum LightmapResampler {
-  /// `imf_filter`: the cubic `2|t|³ - 3|t|² + 1` within one pixel, which grows a chart back.
+  /// Cubic `2|t|³ - 3|t|² + 1` within one pixel (`imf_filter`), which grows a chart back.
   Cubic,
-  /// `imf_lanczos3`: Lanczos within three pixels, which shrinks a chart.
+  /// Lanczos within three pixels (`imf_lanczos3`), which shrinks a chart.
   Lanczos3,
 }
 
-/// One source pixel's weight in an output pixel.
+/// Weight of one source pixel in an output pixel.
 struct Contribution {
   pixel: usize,
   weight: f32,
 }
 
 impl LightmapResampler {
-  /// `pixels`, `width` by `height`, rescaled to `to_width` by `to_height`. Each side must be over one.
+  /// Rescales `pixels` from `width` by `height` to `to_width` by `to_height`; every side must be over one.
   pub fn resample(&self, pixels: &[[u8; 4]], width: u32, height: u32, to_width: u32, to_height: u32) -> Vec<[u8; 4]> {
     let mut result: Vec<[u8; 4]> = Vec::with_capacity((to_width * to_height) as usize);
     let _: ControlFlow<()> = self.try_for_each_row(pixels, width, height, to_width, to_height, |row| {
@@ -30,7 +31,7 @@ impl LightmapResampler {
     result
   }
 
-  /// [`Self::resample`] a row at a time, each given to `visit` from the first until it breaks.
+  /// Rescales as [`Self::resample`], passing each output row to `visit` until it breaks.
   pub(crate) fn try_for_each_row<B>(
     &self,
     pixels: &[[u8; 4]],
@@ -42,7 +43,7 @@ impl LightmapResampler {
   ) -> ControlFlow<B> {
     let (width, height, to_width, to_height) = (width as usize, height as usize, to_width as usize, to_height as usize);
     let columns: Vec<Vec<Contribution>> = self.get_contributions(width, to_width);
-    // Each source row rescaled, its bytes held as the floats the columns sum.
+    // Rescaled source rows, kept as the floats the columns sum.
     let mut across: Vec<[f32; 4]> = Vec::with_capacity(to_width * height);
     let mut source: Vec<[f32; 4]> = Vec::with_capacity(width);
 
@@ -82,7 +83,7 @@ impl LightmapResampler {
     ControlFlow::Continue(())
   }
 
-  /// The filter's reach, in source pixels at full scale.
+  /// Returns the filter's reach in source pixels at full scale.
   fn get_support(&self) -> f32 {
     match self {
       Self::Cubic => 1.0,
@@ -121,8 +122,7 @@ impl LightmapResampler {
     if x != 0.0 { x.sin() / x } else { 1.0 }
   }
 
-  /// Each output pixel's source pixels of some weight, and their weights, along a side of `from` pixels rescaled to
-  /// `to`.
+  /// Returns the weighted source pixels of each output pixel along a side rescaled from `from` to `to` pixels.
   fn get_contributions(&self, from: usize, to: usize) -> Vec<Vec<Contribution>> {
     let scale: f32 = to as f32 / from as f32;
     let support: f32 = self.get_support();
@@ -155,7 +155,8 @@ impl LightmapResampler {
             };
 
             Contribution {
-              // The source reads before its row where a far edge mirrors past the near one; the near edge here.
+              // The source reads before its row when a far edge mirrors past the near one; this clamps to the near
+              // edge.
               pixel: mirrored.clamp(0, from - 1) as usize,
               weight,
             }
@@ -166,14 +167,14 @@ impl LightmapResampler {
       .collect()
   }
 
-  /// Adds `source` by `weight` to `sums`, channel by channel.
+  /// Adds `source` times `weight` to `sums`, channel by channel.
   fn add_weighted(sums: &mut [f32; 4], source: &[f32; 4], weight: f32) {
     for (sum, channel) in sums.iter_mut().zip(source) {
       *sum += weight * channel;
     }
   }
 
-  /// The output pixel of `sums`, each rounded and clamped to a byte, as a float's cast to one clamps.
+  /// Returns the output pixel of `sums`, each rounded and clamped to a byte.
   fn get_pixel(sums: &[f32; 4]) -> [u8; 4] {
     [
       (sums[0] + 0.5) as u8,

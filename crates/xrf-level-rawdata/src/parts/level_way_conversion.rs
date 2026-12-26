@@ -7,18 +7,18 @@ use xrf_level::{LevelGameWay, LevelGameWayLink, LevelGameWayPoint};
 
 use crate::level_decompile_context::LevelDecompileContext;
 
-/// A level's patrol paths, between the scene's `way.part` and `level.game`'s patrol path table, which
-/// `CWayObject::ExportGame` fills. The file's respawn point table comes from the spawn tool.
+/// Converts patrol paths between the scene's `way.part` and the patrol path table of `level.game`
+/// (`CWayObject::ExportGame`).
 pub struct LevelWayConversion;
 
 impl LevelWayConversion {
-  /// The way part the patrol paths were exported from: a way per path under its name, of the type a path keeps (none
-  /// ships one, so a patrol path), each link appended to the point it leaves in the file's order.
+  /// Decompiles each patrol path into a way under its name, its links on the points they leave, in the file's order.
+  ///
+  /// A way takes the path's type, or a patrol path's where it has none, as every shipped path.
   ///
   /// # Errors
   ///
-  /// Returns an error naming a path with a link to a point it lacks or to its own point, which the editor never
-  /// exports.
+  /// Returns an error naming a path with a link to a missing point or to its own point, which the editor never exports.
   pub fn decompile(
     ways: &[LevelGameWay],
     context: &mut LevelDecompileContext,
@@ -69,12 +69,12 @@ impl LevelWayConversion {
     Ok(EditableObjectPart::new(context.guid, objects))
   }
 
-  /// The patrol paths `ExportGame` writes from the part, one per way in the part's order, with no type chunk.
+  /// Exports a patrol path per way, in the part's order, without a type chunk.
   ///
   /// # Errors
   ///
-  /// Returns an error when a way's link leads to its own point or past its points
-  /// ([`EditableWayObject::check_links`]), or a way holds more points than `u16` indices name.
+  /// Returns an error when a way's link leads to its own point or past its points ([`EditableWayObject::check_links`]),
+  /// or a way holds more points than `u16` indices name.
   pub fn export(part: &EditableObjectPart<EditableWayObject>) -> XrfResult<Vec<LevelGameWay>> {
     part
       .objects

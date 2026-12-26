@@ -16,25 +16,25 @@ use crate::ray::ray_device::RayDevice;
 use crate::ray::ray_trace_device::RayTraceDevice;
 use crate::ray::ray_tracing::RayTracing;
 
-/// What lights the light step's points through the level's ray model, for the lightmaps, the implicit maps and the
-/// placements' vertices: the CPU, a run of points on each thread, every light first tested against the face that last
-/// stopped it; or a GPU (`LightGpu`), points in batches. Started from a lighter's own ray scene
-/// and lights, it lights with that lighter alone.
+/// Lights points of the lightmaps, the implicit maps and the placements' vertices through the level's ray model.
+///
+/// The CPU lights runs of points on its threads, first testing each light against the face that last stopped it. A GPU
+/// (`LightGpu`) lights points in batches. A backend works only with the lighter it was started from.
 pub(crate) struct LightBackend {
   device: RayDevice<LightGpu>,
 }
 
 impl LightBackend {
-  /// What a job reports the lightmaps under: the charts lit.
+  /// Progress label of lighting the lightmap charts.
   pub(crate) const PROGRESS_CHARTS: &'static str = "lightmap charts";
 
-  /// The backend `tracing` names, started with `lighter`'s ray scene where it traces on a GPU; `Auto` on the CPU where
-  /// the GPU does not start.
+  /// Starts the backend of `tracing` with `lighter`'s ray scene, falling back to the CPU under `Auto` when the GPU does
+  /// not start.
   ///
   /// # Errors
   ///
-  /// Returns an error for the GPU backend where no GPU traces rays, or the GPU refuses the ray
-  /// model or the light shader.
+  /// Returns an error for the GPU backend when no GPU traces rays, or the GPU refuses the ray model or the light
+  /// shader.
   pub(crate) fn start(tracing: &RayTracing, lighter: &LightChartLighter<'_>) -> XrfResult<Self> {
     let what: &str = "the light step's shadow rays";
 
@@ -45,13 +45,13 @@ impl LightBackend {
     })
   }
 
-  /// The device lighting, as a report names it.
+  /// Returns the tracing device, for reports.
   pub(crate) fn get_traced_on(&self) -> &RayTraceDevice {
     self.device.get_traced_on()
   }
 
-  /// Every one of `charts` lit and bordered by `lighter`, the one the backend was started with, each counted to `job`
-  /// as it is done.
+  /// Returns every chart lit and bordered, counting each to `job`; `lighter` must be the one the backend was started
+  /// with.
   ///
   /// # Errors
   ///
@@ -82,7 +82,7 @@ impl LightBackend {
       .collect()
   }
 
-  /// The implicit map of texture `name` by `implicit` ([`ImplicitLighter::light`]), whose lighter is the one the
+  /// Returns the implicit map of texture `name` ([`ImplicitLighter::light`]); `implicit` must hold the lighter the
   /// backend was started with.
   ///
   /// # Errors
@@ -104,8 +104,9 @@ impl LightBackend {
     implicit.light(name, base, width, height, faces)
   }
 
-  /// Each of `samples`' light from every light of `lighter`, the one the backend was started with, in their order:
-  /// points lying on no face of the ray model, such as a placement's vertex samples.
+  /// Returns the light of each of `samples` from every light, in order, skipping no face of the ray model.
+  ///
+  /// `lighter` must be the one the backend was started with.
   ///
   /// # Errors
   ///

@@ -10,12 +10,11 @@ use crate::vfs::XrayVfs;
 use crate::vfs::cache::XrayStampedCopy;
 
 impl XrayVfs {
-  /// The loose copies the lineage retains values of, in the mounts `scopes` reach, whose file no longer looks as it did
-  /// when it was read, each as the change [`Self::apply`] takes. Bounded by what is retained: nothing else is looked
-  /// at, so a file changed behind every reader that nothing retains is not seen.
-  // todo: Watch the mounted loose roots and apply each change as it lands, which also sees files created and deleted
-  //  behind every reader, so an open need not look.
+  /// Lists retained loose copies whose file changed on disk since it was read, in the mounts `scopes` reach, as changes
+  /// for [`Self::apply`]. Files without a retained value are not checked.
   pub(crate) fn list_changed_on_disk(&self, scopes: &[XrayLookupScope]) -> Vec<XrayChange> {
+    // todo: Watch the mounted loose roots and apply each change as it lands, which also sees files created and deleted
+    //  behind every reader, so an open need not look.
     let started: Instant = Instant::now();
     let mounts: HashMap<u64, &XrayMount> = scopes
       .iter()
@@ -24,7 +23,7 @@ impl XrayVfs {
       .map(|mount| (mount.get_opening(), mount))
       .collect();
     let copies: Vec<XrayStampedCopy> = self.get_cache().list_stamped(|opening| mounts.contains_key(&opening));
-    // One look per file, however many values were parsed from it.
+    // Each file is checked once, however many values were parsed from it.
     let mut looked: HashMap<(u64, &str), Option<XrayFileStamp>> = HashMap::new();
     let mut changed: BTreeSet<(XrayMountId, String)> = BTreeSet::new();
 
@@ -34,7 +33,7 @@ impl XrayVfs {
         continue;
       };
 
-      // A value read at an older revision is one no reader of this snapshot is served.
+      // A value of an older revision is never served to readers of this snapshot.
       if copy.revision != self.get_revisions().get_file(mount.get_id(), &logical_path) {
         continue;
       }

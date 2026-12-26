@@ -2,7 +2,7 @@ use xrf_math::Vector3d;
 
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 
-/// A box as xrLC's split phases reckon it (`Fbox`), each operation in its single-precision order, with indexable axes.
+/// Box as xrLC's split phases compute it (`Fbox`), each operation in its single-precision order, with indexable axes.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GeometrySplitBox {
   pub(crate) min: [f32; 3],
@@ -10,7 +10,7 @@ pub(crate) struct GeometrySplitBox {
 }
 
 impl GeometrySplitBox {
-  /// The box of `faces`' corners (`Fbox::modify` from `invalidate`).
+  /// Creates the box of `faces`' corners (`Fbox::modify` from `invalidate`).
   pub(crate) fn of(mesh: &GeometryMesh, faces: &[u32]) -> Self {
     let mut bounds: Self = Self {
       min: [f32::MAX; 3],
@@ -29,19 +29,19 @@ impl GeometrySplitBox {
     bounds
   }
 
-  /// `getsize`.
+  /// Returns the size on each axis (`getsize`).
   pub(crate) fn get_size(&self) -> [f32; 3] {
     std::array::from_fn(|axis| self.max[axis] - self.min[axis])
   }
 
-  /// `getvolume`.
+  /// Returns the volume (`getvolume`).
   pub(crate) fn get_volume(&self) -> f32 {
     let [x, y, z] = self.get_size();
 
     x * y * z
   }
 
-  /// `grow`.
+  /// Returns the box grown by `by` on every side (`grow`).
   pub(crate) fn grow(&self, by: f32) -> Self {
     Self {
       min: self.min.map(|value| value - by),
@@ -49,7 +49,7 @@ impl GeometrySplitBox {
     }
   }
 
-  /// `merge`: the box around both.
+  /// Returns the box around both (`merge`).
   pub(crate) fn merge(&self, other: &Self) -> Self {
     Self {
       min: std::array::from_fn(|axis| self.min[axis].min(other.min[axis])),
@@ -57,7 +57,7 @@ impl GeometrySplitBox {
     }
   }
 
-  /// `contains`: `point` within the closed box.
+  /// Returns whether `point` is within the closed box (`contains`).
   pub(crate) fn contains(&self, point: &Vector3d) -> bool {
     point
       .to_array()
@@ -66,7 +66,7 @@ impl GeometrySplitBox {
       .all(|(axis, value)| value >= self.min[axis] && value <= self.max[axis])
   }
 
-  /// `setup_bbs`: the lower and upper halves on `axis`.
+  /// Returns the lower and upper halves on `axis` (`setup_bbs`).
   pub(crate) fn halve(&self, axis: usize) -> [Self; 2] {
     let half: f32 = self.get_size()[axis] / 2.0;
     let (mut lower, mut upper): (Self, Self) = (*self, *self);
@@ -77,7 +77,7 @@ impl GeometrySplitBox {
     [lower, upper]
   }
 
-  /// `MakeCube`: the cube about the box's centre reaching its widest half-side.
+  /// Returns the cube around the box's centre that reaches its widest half-side (`MakeCube`).
   pub(crate) fn get_cube(&self) -> Self {
     let half: [f32; 3] = std::array::from_fn(|axis| (self.max[axis] - self.min[axis]) * 0.5);
     let center: [f32; 3] = std::array::from_fn(|axis| self.min[axis] + half[axis]);

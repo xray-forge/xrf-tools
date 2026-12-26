@@ -2,12 +2,12 @@ use crate::mount::{XrayMountId, XrayMountPlan, XraySkippedMount};
 use crate::search::{XrayLookupScope, XraySearchPath};
 use crate::vfs::XrayVfs;
 
-/// One declared place to search, before it has been mounted.
+/// Declared search path, not yet mounted.
 #[derive(Clone, Debug)]
 pub(crate) struct PlannedSearchPath {
   pub(crate) label: String,
   pub(crate) plan: XrayMountPlan,
-  /// A root the caller named that is not there, which the search path reports as skipped instead of searching.
+  /// Named root that does not exist, reported as skipped.
   pub(crate) missing: Option<XraySkippedMount>,
 }
 
@@ -20,7 +20,7 @@ impl PlannedSearchPath {
     }
   }
 
-  /// The search path this declaration mounted as, carrying every source it could not open.
+  /// Creates the search path over the mounts of this declaration, with every source that could not be opened.
   pub(crate) fn to_step(&self, vfs: &XrayVfs, mounts: Vec<XrayMountId>) -> XraySearchPath {
     let mut skipped: Vec<XraySkippedMount> = vfs.list_skipped_mounts_of(&self.plan);
 

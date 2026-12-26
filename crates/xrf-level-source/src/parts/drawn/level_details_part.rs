@@ -17,8 +17,8 @@ use crate::report::LevelReport;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_DETAILS_PART: &str = "details";
 
-/// Inputs of a level's grass: `level.details`, its collision form, game materials, shaders and textures; the renderer
-/// holds the grass.
+/// Inputs of a level's grass: `level.details`, its collision form, game materials, shaders and textures. The renderer
+/// keeps the grass itself.
 pub struct LevelDetailsPart;
 
 impl SessionPart for LevelDetailsPart {
@@ -43,7 +43,7 @@ impl LevelDetailsPart {
       .record_read::<Self, _>(search, |search| Self::pack_recorded(current, search))
   }
 
-  /// Packs the grass, reading everything through `search`.
+  /// Packs the grass from what `search` reads.
   fn pack_recorded(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
@@ -85,8 +85,7 @@ impl LevelDetailsPart {
     }))
   }
 
-  /// Returns the ids of game materials grass falls through; empty when the library is unreadable, which the engine
-  /// would refuse anyway.
+  /// Returns the ids of game materials grass falls through; empty when the library is unreadable.
   fn read_passable_materials(search: &XraySearch) -> HashSet<u16> {
     let materials: GameMtlFile = match search
       .read(GameMtlFile::FILE_NAME)

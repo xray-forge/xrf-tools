@@ -3,13 +3,14 @@ use std::fmt::Debug;
 use xrf_chunk::ChunkFieldReader;
 use xrf_error::{XrfError, XrfResult};
 
-/// A script class's field only a running simulation fills: a list's count, a time's `nil` mark, a nested object's `nil`
-/// name. A spawn holds its empty form, read and checked but not kept; any other value is refused, as the records behind
-/// it are not read and a rewrite would drop them.
+/// Reads script class fields that only a running simulation fills, such as a list's count or a `nil` time.
+///
+/// A spawn holds the empty value, which is checked and not kept. Any other value is refused, because the records after
+/// it are not supported and a rewrite would drop them.
 pub(crate) struct ScriptAbsentState;
 
 impl ScriptAbsentState {
-  /// Read a byte `field` of `owner`, refusing any value but `absent`.
+  /// Reads a byte `field` of `owner`, refusing any value but `absent`.
   ///
   /// # Errors
   ///
@@ -18,7 +19,7 @@ impl ScriptAbsentState {
     Self::ensure_absent(owner, field, &reader.read_u8()?, &absent)
   }
 
-  /// Read a `u16` `field` of `owner`, refusing any value but `absent`.
+  /// Reads a `u16` `field` of `owner`, refusing any value but `absent`.
   ///
   /// # Errors
   ///
@@ -27,7 +28,7 @@ impl ScriptAbsentState {
     Self::ensure_absent(owner, field, &reader.read_u16()?, &absent)
   }
 
-  /// Read a string `field` of `owner`, refusing any text but `absent`.
+  /// Reads a string `field` of `owner`, refusing any text but `absent`.
   ///
   /// # Errors
   ///

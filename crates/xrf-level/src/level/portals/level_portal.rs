@@ -3,15 +3,15 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayR
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
 
-/// One portal of a compiled level: the polygon two sectors see each other through.
+/// One portal of a compiled level, the polygon two sectors see each other through.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelPortal {
-  /// The sector on the facing side, by its index in the sectors chunk.
+  /// Sector on the facing side, by index in the sectors chunk.
   pub sector_front: u16,
-  /// The sector behind, by the same index.
+  /// Sector behind, by index in the sectors chunk.
   pub sector_back: u16,
-  /// The polygon's vertices, only the first [`Self::vertex_count`] of which are the portal.
+  /// Vertices of the record; only the first [`Self::vertex_count`] are the portal.
   pub vertices: Vec<Vector3d>,
   pub vertex_count: u32,
 }
@@ -23,12 +23,12 @@ impl LevelPortal {
   /// Bytes one record occupies: two ids, six vectors, and the count.
   pub const SERIALIZED_SIZE: u64 = 2 + 2 + (Self::MAXIMUM_VERTICES as u64 * 12) + 4;
 
-  /// The vertices the portal actually spans, which is fewer than it has room for.
+  /// Returns the vertices the portal spans, or `None` when its count is not a polygon's.
   pub fn get_polygon(&self) -> Option<&[Vector3d]> {
     self.vertices.get(..self.vertex_count as usize)
   }
 
-  /// Whether the count names a polygon at all: three vertices at least, and no more than there is room for.
+  /// Returns whether the count is a polygon's: at least three vertices, and no more than the record holds.
   pub const fn is_polygon(&self) -> bool {
     self.vertex_count >= 3 && self.vertex_count as usize <= Self::MAXIMUM_VERTICES
   }

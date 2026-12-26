@@ -2,18 +2,18 @@ use crate::details::level_details_file::LevelDetailsFile;
 use crate::details::level_details_light::LevelDetailsLight;
 use crate::details::level_details_slot::LevelDetailsSlot;
 
-/// Compares two detail grids by what they plant and how it is lit.
+/// Compares two detail grids by their planted objects and light.
 pub struct LevelDetailsComparer;
 
 impl LevelDetailsComparer {
-  /// The share of planted slots whose light may be another: the sky's rays take a slot's light a step past its
-  /// rounding.
+  /// Share of planted slots whose light may differ by more than [`Self::LIGHT_STEPS`], from the rounding of the sky's
+  /// rays.
   const LIGHT_SHARE: f64 = 0.01;
 
-  /// How many of its 16 steps a light may be off.
+  /// Steps, of 16, a light value may differ by.
   const LIGHT_STEPS: u8 = 1;
 
-  /// How `details` differ from `reference`, in words; none where the game takes one for the other.
+  /// Describes how `details` differ from `reference`, with nothing for differences the game does not notice.
   pub fn list_differences(details: &LevelDetailsFile, reference: &LevelDetailsFile) -> Vec<String> {
     if details.header != reference.header || details.slots.len() != reference.slots.len() {
       return vec![String::from(

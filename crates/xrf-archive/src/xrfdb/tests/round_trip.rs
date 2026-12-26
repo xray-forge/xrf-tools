@@ -9,7 +9,6 @@ use crate::payload::ArchiveOpenVolumes;
 use crate::volume::{ArchiveDescriptor, ArchiveEntryCoding, ArchiveFileDescriptor, ArchiveVolumeFormat};
 use crate::xrfdb::{XrfdbEncoder, XrfdbPayload, XrfdbPayloadLocation, XrfdbVolumeWriter};
 
-/// Writes one volume holding `contents` as `entry.bin`.
 fn write_one(path: &Path, contents: &[u8]) {
   let mut writer: XrfdbVolumeWriter = XrfdbVolumeWriter::create(path, "gamedata\\").expect("volume created");
 
@@ -24,7 +23,7 @@ fn every_kind_of_entry_comes_back() {
   let root: PathBuf = create_root("every_kind");
   let text: Vec<u8> = create_text(1000);
   let noise: Vec<u8> = create_noise(1000);
-  // Its middle block does not shrink, and its last is cut short.
+  // The middle block does not shrink, and the last one is shorter than a block.
   let mixed: Vec<u8> = [create_text(BLOCK), create_noise(BLOCK), create_text(BLOCK / 2 + 1)].concat();
   let mut encoder: XrfdbEncoder = XrfdbEncoder::new();
   let mut writer: XrfdbVolumeWriter =
@@ -173,7 +172,7 @@ fn a_range_reads_no_block_outside_it() {
 
   write_one(&path, &contents);
 
-  // The first block becomes one no decoder takes.
+  // The first block is overwritten with bytes that do not decode.
   let offset: usize = find(&ArchiveProject::new(&path).expect("the volume opens"), "entry.bin").offset as usize;
   let mut bytes: Vec<u8> = xrf_fs::read(&path).expect("the volume reads");
 

@@ -9,13 +9,11 @@ use crate::volume::{ArchiveEntryCoding, ArchiveFileDescriptor};
 use crate::xrfdb::xrfdb_header::XrfdbHeader;
 use crate::xrfdb::{XrfdbEncoder, XrfdbPayload, XrfdbPayloadLocation, XrfdbVolumeWriter};
 
-/// A change to a whole volume's header and what its refusal says.
 struct HeaderCase {
   edit: fn(&mut XrfdbHeader),
   expected: &'static str,
 }
 
-/// Checks that a forged volume of one row is refused with words of `expected`.
 fn assert_row_refused(root: &Path, blocks: &[usize], location: XrfdbPayloadLocation, expected: &str) {
   let path: PathBuf = root.join("forged.xrfdb");
 
@@ -122,7 +120,7 @@ fn a_row_that_disagrees_with_the_volume_is_refused() {
     assert_row_refused(&root, &[], location, expected);
   }
 
-  // Two blocks, 256 KiB and 10 bytes of them, in the 100 bytes the row takes.
+  // Two blocks of 256 KiB and 10 bytes, in a row that takes 100 bytes.
   let many: XrfdbPayloadLocation = XrfdbPayloadLocation {
     size_real: u64::MAX,
     ..lz4
@@ -145,7 +143,7 @@ fn a_file_list_cut_inside_a_row_is_refused() {
   let root: PathBuf = create_root("cut_list");
   let path: PathBuf = root.join("forged.xrfdb");
 
-  // A block count no list of this size could hold: the payload is taken for the list.
+  // The payload is read as the list, with a block count no list of this size could hold.
   forge_volume(&path, &[0xFF; 100], &[], &[], |header| {
     header.table_offset -= 100;
     header.table_size_compressed += 100;
@@ -227,7 +225,7 @@ fn a_volume_of_the_other_format_than_its_name_says_is_refused() {
 fn a_set_of_both_formats_is_refused() {
   let root: PathBuf = create_root("mixed");
 
-  // Neither is even a volume: the set is refused before either is read.
+  // Neither file is a valid volume: the set is refused before either is read.
   xrf_fs::write(root.join("a.db0"), b"").expect("a file is written");
   xrf_fs::write(root.join("b.xrfdb0"), b"").expect("a file is written");
 
@@ -241,7 +239,7 @@ fn volumes_of_one_set_merge_as_db_ones_do() {
   let root: PathBuf = create_root("merged");
   let mut encoder: XrfdbEncoder = XrfdbEncoder::new();
 
-  // The second volume's entries take blocks of their own table, not the first's.
+  // The entries of the second volume use its own block table, not the first one's.
   for (volume, size) in [("base.xrfdb0", 3 * BLOCK), ("base.xrfdb1", 2000)] {
     let mut writer: XrfdbVolumeWriter = XrfdbVolumeWriter::create(root.join(volume), "gamedata\\").expect("created");
 

@@ -1,6 +1,6 @@
 use xrf_spawn::LevelSpawnFile;
 
-/// The spawn lists a scene's entities export to, each `None` where no entity goes there, as the build then writes none.
+/// Spawn lists of a scene's entities, each `None` when empty, which the Build does not write.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelEntityExport {
   pub spawn: Option<LevelSpawnFile>,

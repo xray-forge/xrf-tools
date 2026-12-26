@@ -7,28 +7,28 @@ use xrf_error::XrfResult;
 use crate::lights::level_light::LevelLight;
 use crate::lights::level_light_role::LevelLightRole;
 
-/// One chunk of a compiled light list, which is a run of lights or something this does not read.
+/// One chunk of a compiled light list.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum LevelLightsChunk {
-  /// A run of compiled lights, under the id the file stores it at.
+  /// Whole lights, with the chunk's id in the file.
   Lights { id: u32, lights: Vec<LevelLight> },
-  /// A payload that is not whole lights, kept exactly as the file holds it.
+  /// Payload that is not whole lights, kept as the file holds it.
   Opaque { id: u32, data: Vec<u8> },
 }
 
 impl LevelLightsChunk {
-  /// `fsL_HEADER`, which is the one chunk `CLight_DB::LoadHemi` opens: xrLC's hemisphere lights.
+  /// `fsL_HEADER`, the hemisphere lights, the only chunk `CLight_DB::LoadHemi` opens.
   pub const HEMI_CHUNK_ID: u32 = LevelLightRole::Hemi.get_chunk_id();
 
-  /// The id this chunk was found under, written back unchanged.
+  /// Returns the chunk's id in the file.
   pub const fn get_id(&self) -> u32 {
     match self {
       Self::Lights { id, .. } | Self::Opaque { id, .. } => *id,
     }
   }
 
-  /// The lights this chunk holds, which is none for a payload that is not a run of them.
+  /// Returns the chunk's lights, empty for a payload that is not whole lights.
   pub fn get_lights(&self) -> &[LevelLight] {
     match self {
       Self::Lights { lights, .. } => lights,
@@ -36,7 +36,7 @@ impl LevelLightsChunk {
     }
   }
 
-  /// Reads one chunk, taking it as lights only where its payload divides into whole records.
+  /// Reads one chunk, as lights only when its payload divides into whole records.
   ///
   /// # Errors
   ///
@@ -63,11 +63,11 @@ impl LevelLightsChunk {
     Ok(Self::Lights { id, lights })
   }
 
-  /// Writes the chunk's payload back.
+  /// Writes the chunk's payload.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes.
+  /// Returns an error when the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     match self {
       Self::Lights { lights, .. } => {

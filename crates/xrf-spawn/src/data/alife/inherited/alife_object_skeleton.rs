@@ -7,7 +7,7 @@ use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrit
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObjectSkeleton {
-  /// The visual's startup animation (`CSE_Visual::startup_animation`), which `CSE_PHSkeleton::STATE_Read` reads first.
+  /// Startup animation of the visual (`CSE_Visual::startup_animation`), read first by `CSE_PHSkeleton::STATE_Read`.
   pub name: String,
   pub flags: u8,
   pub source_id: u16,
@@ -17,7 +17,7 @@ impl AlifeObjectSkeleton {
   /// `CSE_PHSkeleton::flSavedData`: saved bone data follows the source id.
   pub const FLAG_SAVED_DATA: u8 = 4;
 
-  /// Reject a skeleton that promises saved bone data.
+  /// Refuses a skeleton whose flags declare saved bone data.
   // todo: Read and write the saved bone payload described by `CSE_PHSkeleton::data_load`.
   fn ensure_no_saved_bone_data(&self) -> XrfResult {
     if self.flags & Self::FLAG_SAVED_DATA == 0 {
@@ -32,7 +32,7 @@ impl AlifeObjectSkeleton {
 }
 
 impl ChunkFieldReadWrite for AlifeObjectSkeleton {
-  /// Read skeleton data from the chunk reader.
+  /// Reads the skeleton from the chunk.
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
     let object = Self {
       name: reader.read_w1251_string()?,
@@ -45,7 +45,7 @@ impl ChunkFieldReadWrite for AlifeObjectSkeleton {
     Ok(object)
   }
 
-  /// Write skeleton data into the chunk writer.
+  /// Writes the skeleton into the chunk.
   fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
     self.ensure_no_saved_bone_data()?;
 
@@ -58,7 +58,7 @@ impl ChunkFieldReadWrite for AlifeObjectSkeleton {
 }
 
 impl LtxImportExport for AlifeObjectSkeleton {
-  /// Import skeleton data from ltx config section.
+  /// Imports the skeleton from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -79,7 +79,7 @@ impl LtxImportExport for AlifeObjectSkeleton {
     Ok(object)
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

@@ -8,24 +8,24 @@ use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use crate::instance::level_library_object::LevelLibraryObject;
 use crate::instance::level_library_triangle::LevelLibraryTriangle;
 
-/// The library objects a decompile looks for in a level: each added object the Build merges into the geometry with a
-/// surface that renders, multi-use ones kept apart as trees, and the textures they draw, each numbered once.
+/// Library objects to look for in a level: those the Build puts into the geometry with a surface that renders, and the
+/// textures they draw.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LevelInstanceLibrary {
-  /// The objects the Build merges into the static geometry, and the multi-use ones it builds once and references; each
-  /// list the largest first.
+  /// Objects the Build merges into the static geometry, largest first once sorted.
   pub objects: Vec<LevelLibraryObject>,
+  /// Multi-use objects, which the Build builds once and references, in the same order.
   pub trees: Vec<LevelLibraryObject>,
-  /// Textures by their lowercased name.
+  /// Texture numbers by lowercased name.
   textures: HashMap<String, u32>,
 }
 
 impl LevelInstanceLibrary {
-  /// Object flags that keep an object out of the level's geometry.
+  /// Flags of an object the Build keeps out of the level's geometry.
   const UNBUILT_FLAGS: u32 =
     EditableObjectFile::DYNAMIC_FLAG | EditableObjectFile::HOM_FLAG | EditableObjectFile::SOUND_OCCLUDER_FLAG;
 
-  /// Orders the objects and trees as they are tried, largest first, then by reference; call once all are added.
+  /// Sorts the objects and trees largest first, then by reference; call it once all are added.
   pub fn sort(&mut self) {
     for objects in [&mut self.objects, &mut self.trees] {
       objects.sort_by(|left, right| {
@@ -37,13 +37,15 @@ impl LevelInstanceLibrary {
     }
   }
 
-  /// The number `texture` takes in the table, any case; none where no library object draws it.
+  /// Returns the number of `texture`, ignoring case, or `None` when no library object draws it.
   pub fn get_texture(&self, texture: &str) -> Option<u32> {
     self.textures.get(&texture.to_lowercase()).copied()
   }
 
-  /// Adds `object` where the Build builds it and it renders: to the trees where it is multi-use, else to the objects.
-  /// A surface whose compiler shader `compiler_shaders` lacks, or with none given, is taken to draw and collide.
+  /// Adds `object` to the trees if it is multi-use, else to the objects; one the Build leaves out or that renders
+  /// nothing is skipped.
+  ///
+  /// A surface whose compiler shader is not in `compiler_shaders` counts as rendering and colliding.
   pub fn add(
     &mut self,
     reference: String,
@@ -68,16 +70,16 @@ impl LevelInstanceLibrary {
     }
   }
 
-  /// A decompiled model as the library would hold it, to look for library objects in; surfaces of textures no library
-  /// object draws are left out.
+  /// Converts a decompiled model to a library object, without the surfaces whose texture no library object draws.
   pub(crate) fn get_object(&self, reference: String, object: &EditableObjectFile) -> Option<LevelLibraryObject> {
     Self::read_object(reference, PathBuf::new(), object, None, &mut |texture| {
       self.get_texture(texture)
     })
   }
 
-  /// `object`'s rendered triangles, each surface's texture numbered by `number` (left out where it gives none), and
-  /// its collision-only ones; none where nothing renders.
+  /// Reads the rendered and collision-only triangles of `object`, or returns `None` when nothing renders.
+  ///
+  /// `number` returns a texture's number, or `None` to leave its surface out.
   fn read_object(
     reference: String,
     path: PathBuf,
@@ -156,7 +158,7 @@ impl LevelInstanceLibrary {
     })
   }
 
-  /// A face's corners in the mesh's space, none where a corner names a point the mesh does not hold.
+  /// Returns a face's corners in the mesh's space, or `None` when one names a missing point.
   fn get_points(mesh: &EditableMesh, corners: [u32; 3]) -> Option<[DVec3; 3]> {
     let point = |index: u32| -> Option<DVec3> {
       let point = mesh.points.get(index as usize)?;
@@ -167,8 +169,8 @@ impl LevelInstanceLibrary {
     Some([point(corners[0])?, point(corners[1])?, point(corners[2])?])
   }
 
-  /// A face's corners' texture coordinates, each from the first map of two coordinates its vertex map reference names;
-  /// none where a corner has none.
+  /// Returns the texture coordinates of a face's corners, each from the first two-dimensional map its vertex map
+  /// reference names, or `None` when a corner has none.
   fn get_uvs(mesh: &EditableMesh, corners: &[EditableFaceCorner; 3]) -> Option<[DVec2; 3]> {
     let vmaps = mesh.vmaps.as_deref()?;
     let uv = |corner: &EditableFaceCorner| -> Option<DVec2> {

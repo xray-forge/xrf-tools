@@ -12,20 +12,20 @@ use crate::ai::cover::trace::gpu::ai_cover_gpu_tracer::AiCoverGpuTracer;
 use crate::compile::compile_pipeline::CompilePipeline;
 use crate::ray::gpu::ray_gpu_scene::RayGpuScene;
 
-/// The corner nodes' rays traced on a started GPU by xrAI's rules, answered as the CPU's pass answers them: the CPU's
-/// threads find each node's targets and aim at them, the GPU traces ([`AiCoverGpuTracer`]), and the CPU sums the covers
-/// in its own pass's order.
+/// Traces the corner nodes' rays on a GPU ([`AiCoverGpuTracer`]) for the same covers as the CPU's pass.
+///
+/// The CPU finds and aims at each node's targets, and sums the covers in its own pass's order.
 pub(crate) struct AiCoverGpu {
   tracer: AiCoverGpuTracer,
-  /// Batches none is using, each with its memory; as many as were ever traced at once.
+  /// Batches not in use, kept with their memory; at most as many as were traced at once.
   idle: Mutex<Vec<AiCoverGpuBatch>>,
 }
 
 impl AiCoverGpu {
-  /// Corner nodes traced together.
+  /// Corner nodes in a batch.
   const BATCH_NODES: usize = 256;
 
-  /// What traces through `scene`.
+  /// Creates a tracer over `scene`.
   ///
   /// # Errors
   ///
@@ -37,8 +37,8 @@ impl AiCoverGpu {
     })
   }
 
-  /// Every corner node's covers, in the order `corners` lists them, batch by batch, a few at once
-  /// ([`CompilePipeline`]), each counted to `scope`.
+  /// Returns the covers of `corners` in their order, a few batches at once ([`CompilePipeline`]), counting each to
+  /// `scope`.
   ///
   /// # Errors
   ///
@@ -50,7 +50,7 @@ impl AiCoverGpu {
     job: &JobHandle,
     scope: &JobScope,
   ) -> XrfResult<Vec<AiNodeCovers>> {
-    // One flood's marks a thread, kept across batches: a node count's worth is too large to make again each time.
+    // One query a thread, reused across batches: its marks cover every node of the map.
     let queries: Vec<Mutex<AiCoverQuery>> = (0..parallel::current_num_threads())
       .map(|_| Mutex::new(AiCoverQuery::new(nodes.len())))
       .collect();
@@ -75,7 +75,7 @@ impl AiCoverGpu {
     Ok(covers.into_iter().flatten().collect())
   }
 
-  /// The nodes each of `corners` traces to, itself left out, in the flood's order.
+  /// Returns the nodes each of `corners` traces to, without itself, in query order.
   fn find_targets(nodes: &[AiCoverNode], corners: &[u32], queries: &[Mutex<AiCoverQuery>]) -> XrfResult<Vec<Vec<u32>>> {
     xrf_profiler::scope!("cover targets");
 
@@ -93,7 +93,7 @@ impl AiCoverGpu {
       .collect()
   }
 
-  /// The idle batches, locked only to take or give back one.
+  /// Locks the idle batches; hold the lock only to take or return one.
   fn lock_idle(&self) -> XrfResult<MutexGuard<'_, Vec<AiCoverGpuBatch>>> {
     self
       .idle

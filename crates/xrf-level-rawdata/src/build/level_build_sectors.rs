@@ -4,23 +4,23 @@ use xrf_math::{Aabb, Sphere, Vector3d};
 
 use crate::build::level_build_visibility::LevelBuildVisibility;
 
-/// A scene's sectors as the Build numbers and tests them (`SceneBuilder::RenumerateSectors`), in the scene's order.
+/// Sectors of a scene, numbered in its order (`SceneBuilder::RenumerateSectors`).
 ///
-/// The default sector is the one marked so, else one past the last. Each sector's volume is the box of its items'
-/// placed mesh boxes (`CSector::UpdateVolume`).
+/// The default sector is the one marked so, else one past the last. A sector's volume is the box of its items' placed
+/// mesh boxes (`CSector::UpdateVolume`).
 pub(crate) struct LevelBuildSectors {
   numbers: HashMap<String, u16>,
-  /// Each item, object then mesh name, by the sector naming it first.
+  /// First sector naming each item, by object name and mesh name.
   items: HashMap<(String, String), u16>,
   volumes: Vec<Option<(Aabb, Sphere)>>,
   default: u16,
 }
 
 impl LevelBuildSectors {
-  /// `svector<u16, 16>`'s capacity.
+  /// Most sectors a dynamic light names, the capacity of `svector<u16, 16>`.
   const LIGHT_SECTORS: usize = 16;
 
-  /// The sectors of `sectors`, `place` giving each item's placed mesh box, or `None` to add nothing to the volume.
+  /// Numbers `sectors`; `place` returns an item's placed mesh box, or `None` to leave it out of the volume.
   pub(crate) fn new(sectors: &[EditableSectorObject], place: impl Fn(&str, &str) -> Option<Aabb>) -> Self {
     let mut numbers: HashMap<String, u16> = HashMap::with_capacity(sectors.len());
     let mut items: HashMap<(String, String), u16> = HashMap::new();
@@ -65,7 +65,7 @@ impl LevelBuildSectors {
     self.numbers.get(name).copied()
   }
 
-  /// The sector of a placed object's mesh, `PortalUtils.FindSector`: the first naming it, else the default.
+  /// Returns the first sector naming the mesh of a placed object, else the default (`PortalUtils.FindSector`).
   pub(crate) fn find(&self, object: &str, mesh: &str) -> u16 {
     self
       .items
@@ -74,8 +74,8 @@ impl LevelBuildSectors {
       .unwrap_or(self.default)
   }
 
-  /// The sector a sphere lies in, `SceneBuilder::CalculateSector`: the first other than the default it lies inside,
-  /// partly or fully, else the default.
+  /// Returns the first sector other than the default that holds the sphere's centre, else the default
+  /// (`SceneBuilder::CalculateSector`).
   pub(crate) fn calculate(&self, center: &Vector3d, radius: f32) -> u16 {
     (0..self.volumes.len())
       .filter_map(|index| u16::try_from(index).ok())
@@ -89,9 +89,11 @@ impl LevelBuildSectors {
       .unwrap_or(self.default)
   }
 
-  /// The sectors a dynamic light of range `radius` at `center` reaches, as `SceneBuilder::BuildLight` finds them:
-  /// those it lies inside, then those it reaches from outside, at most 16. The default alone for a scene of no sector;
-  /// empty where it reaches none, which the Build refuses.
+  /// Returns the sectors a dynamic light reaches, at most 16: those holding `center`, then those its `radius` reaches
+  /// from outside (`SceneBuilder::BuildLight`).
+  ///
+  /// A scene without sectors gives the default alone. An empty list means the light reaches none, which the Build
+  /// refuses.
   pub(crate) fn get_light_sectors(&self, center: &Vector3d, radius: f32) -> Vec<u16> {
     if self.volumes.is_empty() {
       return vec![self.default];
@@ -110,7 +112,7 @@ impl LevelBuildSectors {
     inside.chain(outside).take(Self::LIGHT_SECTORS).collect()
   }
 
-  /// `CSector::Intersect(center, radius)`.
+  /// Tests a sphere against the volume of sector `number` (`CSector::Intersect`).
   fn intersect(&self, number: u16, center: &Vector3d, radius: f32) -> LevelBuildVisibility {
     let Some(Some((volume, sphere))) = self.volumes.get(usize::from(number)) else {
       return LevelBuildVisibility::None;

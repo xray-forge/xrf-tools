@@ -23,8 +23,7 @@ use crate::ray::ray_backend::RayBackend;
 use crate::ray::ray_trace_device::RayTraceDevice;
 use crate::tests::detail::detail_lighter::{details, lighting, lights, triangles};
 
-// Game data of one shadow-casting compiler shader and one opaque texture, its level the detail lighter tests' grid,
-// ground, roof and lights.
+// Game data of one shadow-casting compiler shader and one opaque texture, with a level from the detail lighter tests.
 pub(crate) struct Fixture {
   pub(crate) gamedata: PathBuf,
   pub(crate) level: PathBuf,
@@ -84,7 +83,7 @@ impl Fixture {
       gamedata: self.gamedata.clone(),
       textures: vec![self.gamedata.join("textures")],
       is_forced,
-      // The reference, whatever the build: the light and the report alike on every machine.
+      // The CPU gives the same light and report on every machine.
       backend: RayBackend::Cpu,
       ..LevelCompileRequest::default()
     }

@@ -1,4 +1,4 @@
-//! Payloads one volume already holds, so a later identical file costs a descriptor row and nothing else.
+//! Sharing of identical payloads within one volume.
 
 mod archive_alias;
 mod archive_alias_candidate;

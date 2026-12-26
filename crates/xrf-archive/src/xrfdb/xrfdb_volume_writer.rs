@@ -11,22 +11,23 @@ use crate::xrfdb::payload::{XrfdbEncoder, XrfdbPayload, XrfdbPayloadLocation};
 use crate::xrfdb::table::XrfdbTableBuilder;
 use crate::xrfdb::xrfdb_header::XrfdbHeader;
 
-/// Writes one `.xrfdb` volume: payloads to disk as they come, then the file list.
+/// Writes one `.xrfdb` volume: the payloads as they come, then the file list.
 ///
-/// The header says where the list is only once [`Self::finish`] has written it, so a volume dropped before that is
-/// refused when it is read, not read short of its entries.
+/// [`Self::finish`] records the list's offset in the header. A volume dropped before that is refused when read.
 pub struct XrfdbVolumeWriter {
   file: BufWriter<File>,
   header: XrfdbHeader,
-  /// Where the next payload lands.
+  /// Offset of the next payload in the volume.
   position: u64,
   table: XrfdbTableBuilder,
 }
 
 impl XrfdbVolumeWriter {
-  /// Creates the volume file at `path`, over any already there, for entries mounted at `mount_prefix` under
-  /// `$fs_root$`: empty, or directories each closed by a `\`, as [`crate::ArchiveMetadata::resolve_mount_prefix`] makes
-  /// one of an entry point.
+  /// Creates the volume file at `path`, replacing an existing one, for entries mounted at `mount_prefix` under
+  /// `$fs_root$`.
+  ///
+  /// The prefix is empty or directories each ending in `\`, as [`crate::ArchiveMetadata::resolve_mount_prefix`]
+  /// returns.
   ///
   /// # Errors
   ///
@@ -56,12 +57,12 @@ impl XrfdbVolumeWriter {
     })
   }
 
-  /// Writes a file's payload and its row, and returns where the payload lies, for [`Self::write_alias`].
+  /// Writes the payload and row of a file, and returns the payload's location for [`Self::write_alias`].
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the name is a directory's or too long, and an IO error when the write fails. The
-  /// volume is then not worth finishing.
+  /// Returns an invalid error when the name is a directory's or too long, and an IO error when writing fails. The
+  /// volume must then be discarded.
   pub fn write_entry(&mut self, name: &str, payload: &XrfdbPayload) -> XrfResult<XrfdbPayloadLocation> {
     Self::ensure_file_name(name)?;
 
@@ -91,7 +92,7 @@ impl XrfdbVolumeWriter {
     Ok(location)
   }
 
-  /// Writes the row of a file whose contents this volume already holds at `location`.
+  /// Writes the row of a file whose contents the volume already holds at `location`.
   ///
   /// # Errors
   ///
@@ -102,7 +103,7 @@ impl XrfdbVolumeWriter {
     self.table.push_row(name, location)
   }
 
-  /// Writes a directory's row, its name closed by a `\`.
+  /// Writes the row of a directory, whose name must end in a separator.
   ///
   /// # Errors
   ///
@@ -127,8 +128,7 @@ impl XrfdbVolumeWriter {
     )
   }
 
-  /// The most bytes a volume takes that mounts at `mount_prefix` and holds the rows of `names` without a payload, for
-  /// asking what a set repeats in every volume before one exists.
+  /// Returns the most bytes a finished volume takes with `mount_prefix` and the rows of `names`, without any payload.
   pub fn measure_rows<'n>(mount_prefix: &str, names: impl IntoIterator<Item = &'n str>) -> u64 {
     XrfdbHeader::SIZE as u64
       + mount_prefix.len() as u64
@@ -139,14 +139,13 @@ impl XrfdbVolumeWriter {
         .sum::<u64>()
   }
 
-  /// The most bytes the volume takes if it is finished now. The file list is counted unpacked, as how far it shrinks is
-  /// known only once it is whole.
+  /// Returns the most bytes the volume takes when finished now, counting the file list uncompressed.
   pub(super) fn get_closed_size(&self) -> u64 {
     self.position + self.table.get_size()
   }
 
-  /// The most bytes the volume takes if it is finished once an entry named `name` is written: with its `payload`, or
-  /// without one for an alias or a directory.
+  /// Returns the most bytes the volume takes when finished right after an entry `name`, with `payload`, or `None` for
+  /// an alias or a directory.
   pub fn get_closed_size_with(&self, name: &str, payload: Option<&XrfdbPayload>) -> u64 {
     let blocks: usize = payload.map_or(0, |payload| payload.get_blocks().len());
     let stored: usize = payload.map_or(0, |payload| payload.get_stored().len());
@@ -154,15 +153,15 @@ impl XrfdbVolumeWriter {
     self.get_closed_size() + XrfdbTableBuilder::measure_row(name, blocks) + stored as u64
   }
 
-  /// Writes the file list and points the header at it. Returns the bytes the volume takes.
+  /// Writes the file list, records it in the header, and returns the size of the volume in bytes.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the file list is 4 GiB or more, and an IO error when a write fails.
+  /// Returns an invalid error when the file list is 4 GiB or more, and an IO error when writing fails.
   pub fn finish(mut self) -> XrfResult<u64> {
     let table: Vec<u8> = self.table.into_bytes()?;
 
-    // What the LZ4 encoder takes.
+    // The LZ4 encoder takes at most 4 GiB.
     u32::narrow(table.len(), "archive file list")?;
 
     let compressed: Vec<u8> = Lz4Encoder::new().compress(&table);
@@ -189,7 +188,7 @@ impl XrfdbVolumeWriter {
     Ok(self.position + stored.len() as u64)
   }
 
-  /// Whether `prefix` is nothing or whole directories, so that it joins every name at a separator.
+  /// Returns whether `prefix` is empty or whole directories, so that any name can be joined to it.
   pub(super) fn is_mount_prefix(prefix: &str) -> bool {
     prefix.is_empty() || (prefix.ends_with('\\') && !prefix.contains('/') && ArchiveDataRoot::is_spelled(prefix))
   }

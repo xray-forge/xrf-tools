@@ -3,19 +3,17 @@ use std::path::PathBuf;
 use serde::Serialize;
 use xrf_vfs::XrayAssetContainer;
 
-/// One place a comparison read entries from, listed once per report and referred to by index.
+/// Volume or loose root that a comparison read entries from, listed once per report and referred to by index.
 ///
-/// Mirrors [`XrayAssetContainer`] without its `relative_path`. That field is the reason a container cannot simply be
-/// shared — it differs per entry — and it is also the reason sharing is worth arranging: nothing downstream reads it,
-/// because the logical name is the identity every consumer of a comparison already works in.
+/// Mirrors [`XrayAssetContainer`] without its `relative_path`, which differs per entry.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, Hash, PartialEq, Serialize)]
-// `rename_all_fields` keeps struct-variant fields camel-cased alongside the variants, as the container it mirrors does.
+// `rename_all_fields` also renames the fields of struct variants to camel case.
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ArchivePatchOrigin {
-  /// A loose tree, named by the root it mounted at.
+  /// Loose tree mounted at `root`.
   Directory { root: PathBuf },
-  /// The archive volume at `path`.
+  /// Archive volume at `path`.
   Archive { path: PathBuf },
 }
 

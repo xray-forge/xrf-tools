@@ -70,13 +70,13 @@ fn reads_the_lists_as_the_level_dialect_patches_them() {
 
   let patched: HashMap<String, LevelSpawnRelease> = released(&tree, true);
 
-  // As the extended tree's `ini_file` reads them: the mod adds one object and keeps another on the level.
+  // As the extended tree's `ini_file` reads them: the mod adds one object and keeps another.
   assert_eq!(patched.get("esc_btr"), Some(&LevelSpawnRelease::RemoveObjects));
   assert_eq!(patched.get("esc_mod_added"), Some(&LevelSpawnRelease::RemoveObjects));
   assert_eq!(patched.get("esc_trader"), None);
   assert_eq!(patched.get("esc_medkit"), Some(&LevelSpawnRelease::ReplaceItems));
 
-  // Without the dialect a `mod_` file is just another file, and the list stays as written.
+  // Without the dialect a `mod_` file patches nothing.
   let plain: HashMap<String, LevelSpawnRelease> = released(&tree, false);
 
   assert_eq!(plain.get("esc_trader"), Some(&LevelSpawnRelease::RemoveObjects));

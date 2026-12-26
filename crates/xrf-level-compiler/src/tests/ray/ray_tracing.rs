@@ -20,7 +20,7 @@ fn starts_one_gpu_for_every_step_asking_at_once() {
       assert!(std::ptr::eq(first, second));
       assert!(tracing.is_on_gpu());
     }
-    // On a machine where no GPU traces rays, both are told why alike.
+    // Without a GPU that traces rays, both get the same error.
     (Err(first), Err(second)) => {
       assert_eq!(first.to_string(), second.to_string());
       assert!(!tracing.is_on_gpu());

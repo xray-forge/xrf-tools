@@ -6,7 +6,7 @@ use xrf_fs::HostFileName;
 
 use crate::pack::config::{ArchivePackDirectory, ArchiveVolumeSettings};
 
-/// Everything needed to pack one archive volume set.
+/// Configuration of one packed volume set.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,16 +14,17 @@ pub struct ArchivePackConfig {
   /// Root the archived names are relative to, normally a `gamedata` directory.
   pub source: PathBuf,
   pub destination: PathBuf,
-  /// Base name of the volumes, which become `<name>.db`, or `<name>.db0`, `<name>.db1` and so on for several.
+  /// Base name of the volumes: `<name>.db` for one, `<name>.db0`, `<name>.db1` and so on for several, with the
+  /// configured extension.
   pub name: String,
   pub include_files: Vec<String>,
   pub include_directories: Vec<ArchivePackDirectory>,
   pub exclude_directories: Vec<ArchivePackDirectory>,
   /// Extension patterns from `[options] exclude_exts`, matched against the extension with its dot.
   pub exclude_extensions: Vec<String>,
-  /// Apply the skip rules xrCompress hard-codes for editor and source leftovers.
+  /// Whether to apply the skip rules xrCompress hard-codes for editor and source leftovers.
   pub is_with_skip_list: bool,
-  /// How the volumes are written.
+  /// Settings of the written volumes.
   #[serde(flatten)]
   pub volume_settings: ArchiveVolumeSettings,
 }
@@ -43,15 +44,15 @@ impl ArchivePackConfig {
     }
   }
 
-  /// Reject a configuration that cannot produce an engine-mountable archive, or that would publish outside the
-  /// destination the caller was shown.
+  /// Refuses volume settings no engine-mountable archive can have, and a name that is not a plain file name and could
+  /// publish outside the destination.
   pub(crate) fn validate_for_packing(&self) -> XrfResult {
     HostFileName::new(&self.name, "Archive name")?;
 
     self.volume_settings.validate()
   }
 
-  /// Name of one volume of a set, as `<base>.db<index>`.
+  /// Returns the name of one volume of a set, `<name>.<extension><index>`.
   pub fn volume_name(&self, index: usize) -> String {
     format!(
       "{}.{}{index}",
@@ -60,7 +61,7 @@ impl ArchivePackConfig {
     )
   }
 
-  /// Name of a set that turned out to hold one volume, as `<base>.db`.
+  /// Returns the name of a set of one volume, `<name>.<extension>`.
   pub fn single_volume_name(&self) -> String {
     format!("{}.{}", self.name, self.volume_settings.volume_extension.as_str())
   }
@@ -110,7 +111,7 @@ mod tests {
 
   #[test]
   fn reads_a_configuration_written_before_the_oversized_flag_existed() {
-    // The shape is a file on disk as well as a wire contract, so an older one must still load, safe side up.
+    // An older file without the newer fields must still load with safe defaults.
     let config: ArchivePackConfig = serde_json::from_str(
       r#"{"source":"gamedata","destination":"db","name":"configs","includeFiles":[],"includeDirectories":[],
           "excludeDirectories":[],"excludeExtensions":[],"isWithSkipList":true,"header":null,"mode":"Compress",
@@ -125,7 +126,7 @@ mod tests {
 
   #[test]
   fn writes_the_volume_settings_beside_its_own_fields() {
-    // Flattened, so the wire names `maxVolumeSize` where it always did rather than under a nested object.
+    // The volume settings are flattened, so `maxVolumeSize` is a top-level field.
     let mut config: ArchivePackConfig = ArchivePackConfig::new("gamedata", "db", "configs");
 
     config.volume_settings.max_volume_size = Some(1024);

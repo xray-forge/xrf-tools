@@ -1,9 +1,7 @@
-//! What reading, writing and serving a level's render geometry cost, and what the surface survey that probes it against
-//! the collision form costs, over a level made here.
+//! Costs of reading, writing and serving a level's render geometry, and of surveying its surface materials.
 //!
-//! The level is a flat floor of square tiles, each one drawable visual of 32² quads in the vertex-lit declaration,
-//! about the vertices and indices of Zaton's `level.geom`. The collision form lies under it, coarser, as the survey's
-//! probes find it on a shipped level. The survey reads its ranges through the geometry, so both live in this file.
+//! The generated level is a flat floor about the size of Zaton's `level.geom`, one drawable visual per tile, over a
+//! coarser collision form for the survey's probes.
 
 use std::hint::black_box;
 
@@ -18,14 +16,14 @@ use xrf_level::{
 /// 36² visuals of 33² vertices are 1.41 million vertices and 8 million indices.
 const FLOOR: LevelFloorFixture = LevelFloorFixture { tile: 32, tiles: 36 };
 
-/// The collision form under the floor, two metres a cell.
+/// Collision form under the floor, with two-metre cells.
 const COLLISION: LevelCollisionFixture = LevelCollisionFixture {
   cells: FLOOR.tiles * FLOOR.tile / 2,
   cell_size: 2.0,
   origin: 0.0,
 };
 
-/// The floor's tiles as a level build hands them to the packer.
+/// Floor tiles as the packer takes them.
 struct Tiles {
   declaration: Vec<LevelGeomVertexElement>,
   vertices: Vec<Vec<u8>>,
@@ -59,7 +57,7 @@ fn bench_geom(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("geom");
 
   group.throughput(Throughput::Elements(vertices));
-  // The bytes are cloned outside the measurement, since a read takes them by value as a level open does.
+  // Cloned outside the measurement, since the read takes the bytes by value.
   group.bench_function("read_layout", |bencher| {
     bencher.iter_batched(
       || bytes.clone(),
@@ -107,7 +105,7 @@ fn bench_geom(criterion: &mut Criterion) {
       black_box(packer)
     });
   });
-  // Every visual's range, as the surface survey and the sector packer read them.
+  // Reads every visual's range, as the surface survey does.
   group.bench_function("read_vertices", |bencher| {
     bencher.iter(|| {
       floor

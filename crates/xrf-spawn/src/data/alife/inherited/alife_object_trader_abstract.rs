@@ -6,8 +6,8 @@ use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-/// `CSE_ALifeTraderAbstract`, the trading part of a trader, a human and the actor. Up to spawn version 124 the packet
-/// stores neither of its corpse's access fields, which hold the constructor's: open to taking, not closed.
+/// Trading part of a trader, a human and the actor, `CSE_ALifeTraderAbstract`. Packets up to spawn version 124 store no
+/// corpse access fields, so they take the constructor's values: can take, not closed.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -25,13 +25,13 @@ pub struct AlifeObjectTraderAbstract {
 }
 
 impl AlifeObjectTraderAbstract {
-  /// `dead_body_can_take` where the packet does not store it.
+  /// `dead_body_can_take` of an object whose packet does not store it.
   pub(crate) const DEFAULT_DEAD_BODY_CAN_TAKE: u8 = 1;
 
-  /// `dead_body_closed` where the packet does not store it.
+  /// `dead_body_closed` of an object whose packet does not store it.
   pub(crate) const DEFAULT_DEAD_BODY_CLOSED: u8 = 0;
 
-  /// Refuse corpse access fields the layout has no place for unless they hold the constructor's values.
+  /// Refuses corpse access fields the layout cannot store, unless they hold the constructor's values.
   fn ensure_corpse_access_fits(&self, layout: SpawnLayout) -> XrfResult {
     if layout.has_trader_corpse_access() {
       return Ok(());

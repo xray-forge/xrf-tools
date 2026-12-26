@@ -15,14 +15,14 @@ use crate::data::generic::last_spawn_time::LastSpawnTime;
 pub struct AlifeZoneVisual {
   pub base: AlifeObjectAnomalyZone,
   pub visual: AlifeObjectVisual,
-  /// The animation the zone idles in (`CSE_Visual::startup_animation`).
+  /// Idle animation of the zone (`CSE_Visual::startup_animation`).
   pub idle_animation: String,
   pub attack_animation: String,
   pub last_spawn_time: LastSpawnTime,
 }
 
 impl AlifePacketsReadWrite for AlifeZoneVisual {
-  /// Read visual zone data from the chunk.
+  /// Reads the visual zone from the chunk.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -37,7 +37,7 @@ impl AlifePacketsReadWrite for AlifeZoneVisual {
     })
   }
 
-  /// Write visual zone data into the writer.
+  /// Writes the visual zone into the chunk.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -53,7 +53,7 @@ impl AlifePacketsReadWrite for AlifeZoneVisual {
     Ok(())
   }
 
-  /// Import visual zone data from ltx config section.
+  /// Imports the visual zone from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -76,7 +76,7 @@ impl AlifePacketsReadWrite for AlifeZoneVisual {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
     self.visual.export(section_name, ltx)?;

@@ -8,40 +8,39 @@ use xrf_text::vector_to_string;
 use crate::constants::NIL;
 use crate::data::physics::raw_float::RawFloat;
 
-/// The physics state, `SPHNetState`, an inventory item's and a physic object's update packets carry behind an opening
-/// byte (`CSE_ALifeInventoryItem::UPDATE_Write`, `CSE_ALifeObjectPhysic::UPDATE_Write`).
+/// Physics state in the update packet of an inventory item or a physic object, `SPHNetState`
+/// (`CSE_ALifeInventoryItem::UPDATE_Write`, `CSE_ALifeObjectPhysic::UPDATE_Write`).
 ///
-/// That byte packs the item count into its low five bits and a mask above them: whether the body is enabled, and
-/// whether each velocity is left out as zero. A zero byte means no state, so an object without one holds `None`; a
-/// physic object's closing state differs (`PhysicsClosingState`). The SDK writes some states uninitialised, so each
-/// float keeps its stored bits.
+/// The opening byte holds the item count in its low five bits, then a flag for an enabled body and one for each zero
+/// velocity left out. A zero byte means no state; a physic object's packet has more cases (`PhysicsClosingState`).
+/// Floats keep their raw bits because the SDK writes some states uninitialised.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PhysicsNetState {
-  /// The synchronised items, `m_u8NumItems`, at most the 31 its five bits hold.
+  /// Number of synchronised items, `m_u8NumItems`, at most 31.
   pub item_count: u8,
   pub enabled: bool,
   pub force: [RawFloat; 3],
   pub torque: [RawFloat; 3],
-  /// Where the body stands; an item's `UPDATE_Read` moves the object here (`o_Position`).
+  /// Position of the body. An item's `UPDATE_Read` moves the object here (`o_Position`).
   pub position: [RawFloat; 3],
-  /// The orientation quaternion as x, y, z and w.
+  /// Orientation quaternion as x, y, z and w.
   pub rotation: [RawFloat; 4],
-  /// `None` where the mask leaves the angular velocity out as zero.
+  /// Angular velocity; `None` when the opening byte marks it as zero.
   pub angular_velocity: Option<[RawFloat; 3]>,
-  /// `None` where the mask leaves the linear velocity out as zero.
+  /// Linear velocity; `None` when the opening byte marks it as zero.
   pub linear_velocity: Option<[RawFloat; 3]>,
-  /// The closing byte: zero freezes the object, anything else leaves it awake. `None` where the packet ends before it,
-  /// which the engine reads as awake (`r_eof`) and which writes back without it.
+  /// Closing byte: zero freezes the object, any other value leaves it awake. `None` when the packet ends before it,
+  /// which the engine reads as awake (`r_eof`).
   pub awake: Option<u8>,
 }
 
 impl PhysicsNetState {
-  /// The largest count the byte's five bits hold.
+  /// Largest item count that fits in five bits.
   pub const MAX_ITEM_COUNT: u8 = (1 << 5) - 1;
 
-  /// What the engine writes to close a state.
+  /// Closing byte the engine writes.
   pub const AWAKE: u8 = 1;
 
   /// `inventory_item_state_enabled`, above the five count bits.
@@ -51,17 +50,17 @@ impl PhysicsNetState {
   /// `inventory_item_linear_null`.
   const FLAG_LINEAR_NULL: u8 = 1 << 7;
 
-  /// Where the state places the object.
+  /// Returns the position as a vector.
   pub fn get_position(&self) -> Vector3d {
     Vector3d::new(self.position[0].get(), self.position[1].get(), self.position[2].get())
   }
 
-  /// Place the object at `position`.
+  /// Sets the position.
   pub fn set_position(&mut self, position: &Vector3d) {
     self.position = [position.x, position.y, position.z].map(RawFloat::from);
   }
 
-  /// The opening byte, refused where it packs to zero, which reads back as no state.
+  /// Returns the opening byte, refusing a zero, which would read back as no state.
   fn get_packed(&self) -> XrfResult<u8> {
     let packed: u8 = self.pack()?;
 
@@ -74,7 +73,7 @@ impl PhysicsNetState {
     Ok(packed)
   }
 
-  /// The count and mask packed into the opening byte, whatever they come to.
+  /// Packs the count and flags into the opening byte, which may be zero.
   pub(crate) fn pack(&self) -> XrfResult<u8> {
     if self.item_count > Self::MAX_ITEM_COUNT {
       return Err(XrfError::invalid(format!(
@@ -100,7 +99,7 @@ impl PhysicsNetState {
     Ok(packed)
   }
 
-  /// The state behind its opening byte `packed`; its closing byte is `None` where the packet ends first.
+  /// Reads the state after its opening byte `packed`. The closing byte is `None` when the packet ends first.
   pub(crate) fn read_after<R: ChunkFieldReader>(reader: &mut R, packed: u8) -> XrfResult<Self> {
     Ok(Self {
       item_count: packed & Self::MAX_ITEM_COUNT,
@@ -127,7 +126,7 @@ impl PhysicsNetState {
     })
   }
 
-  /// Writes the opening byte `packed` and the state behind it, as read.
+  /// Writes the opening byte `packed`, then the state.
   pub(crate) fn write_after<W: ChunkFieldWriter>(&self, writer: &mut W, packed: u8) -> XrfResult {
     writer.write_u8(packed)?;
 
@@ -151,9 +150,9 @@ impl PhysicsNetState {
   }
 }
 
-/// The state an update packet carries, or the zero byte standing in for none.
+/// State of an update packet, or a zero byte for none.
 impl ChunkFieldReadWriteOptional for PhysicsNetState {
-  /// A state ending its packet before the closing byte reads without it.
+  /// Accepts a state without its closing byte at the end of the packet.
   fn read_field_optional<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Option<Self>> {
     let packed: u8 = reader.read_u8()?;
 
@@ -164,7 +163,7 @@ impl ChunkFieldReadWriteOptional for PhysicsNetState {
     Self::read_after(reader, packed).map(Some)
   }
 
-  /// Refuses a count past [`Self::MAX_ITEM_COUNT`], and a state packing into the zero byte of no state.
+  /// Refuses a count above [`Self::MAX_ITEM_COUNT`] and a state whose opening byte would be zero.
   fn write_field_optional<W: ChunkFieldWriter>(writer: &mut W, state: Option<&Self>) -> XrfResult {
     match state {
       Some(state) => state.write_after(writer, state.get_packed()?),
@@ -174,7 +173,7 @@ impl ChunkFieldReadWriteOptional for PhysicsNetState {
 }
 
 impl PhysicsNetState {
-  /// Import the state kept under `prefix`, where `prefix = nil` stands for none.
+  /// Imports the state stored under `prefix`; `prefix = nil` means none.
   pub fn import_optional(section: &impl LtxSectionRead, prefix: &str) -> XrfResult<Option<Self>> {
     if section.get(prefix).map(str::trim) == Some(NIL) {
       return Ok(None);
@@ -193,7 +192,7 @@ impl PhysicsNetState {
     }))
   }
 
-  /// Export the state under `prefix`, or `prefix = nil` for none.
+  /// Exports the state under `prefix`, or `prefix = nil` for none.
   pub fn export_optional(state: Option<&Self>, section_name: &str, prefix: &str, ltx: &mut impl LtxWrite) {
     let Some(state) = state else {
       ltx.with_section(section_name).set(prefix, NIL);
@@ -223,7 +222,7 @@ impl PhysicsNetState {
       );
   }
 
-  /// The closing byte under `key`, where `nil`, or no key, stands for a packet ending before it.
+  /// Imports the closing byte under `key`; `nil` or a missing key means the packet ends before it.
   fn import_awake(section: &impl LtxSectionRead, key: &str) -> XrfResult<Option<u8>> {
     match section.get(key).map(str::trim) {
       None | Some(NIL) => Ok(None),
@@ -246,7 +245,7 @@ impl PhysicsNetState {
 
 #[cfg(any(test, feature = "mocks"))]
 impl PhysicsNetState {
-  /// A state at `position` with both velocities left out, as most placed items carry one.
+  /// Creates a state at `position` with both velocities zero, as most placed items have.
   pub fn new_mock(position: Vector3d) -> Self {
     let zero: [RawFloat; 3] = [RawFloat::from(0.0); 3];
     let mut state: Self = Self {
@@ -290,7 +289,7 @@ mod tests {
     Ok((writer.buffer.len(), read))
   }
 
-  // The 54-byte update most placed items carry.
+  // Most placed items have this 54-byte update.
   #[test]
   fn reads_and_writes_a_state_without_velocities() -> XrfResult {
     let state: PhysicsNetState = PhysicsNetState::new_mock(Vector3d::new(1.0, 2.0, 3.0));
@@ -316,7 +315,7 @@ mod tests {
     Ok(())
   }
 
-  // Vanilla spawns hold states the SDK never initialised, their floats `0xffffffff`.
+  // Vanilla spawns hold states the SDK never initialised, with floats of `0xffffffff`.
   #[test]
   fn keeps_the_bits_of_an_uninitialised_state() -> XrfResult {
     let mut state: PhysicsNetState = PhysicsNetState::new_mock(Vector3d::ZERO);
@@ -359,7 +358,7 @@ mod tests {
     Ok(())
   }
 
-  // The mask bits keep a zero count off the zero byte.
+  // The flag bits keep the opening byte above zero.
   #[test]
   fn reads_a_state_counting_no_items() -> XrfResult {
     let mut state: PhysicsNetState = PhysicsNetState::new_mock(Vector3d::ZERO);

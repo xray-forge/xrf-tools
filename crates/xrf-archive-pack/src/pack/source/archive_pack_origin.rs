@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 
-/// Where one selected entry's bytes are, in the terms its own run reads them by.
+/// Place an entry's bytes are read from.
 #[derive(Clone, Debug)]
 pub(crate) enum ArchivePackOrigin {
-  /// A file on the host filesystem, at the path the source walk reached it by.
+  /// File on the host at the path the source walk found.
   Host(PathBuf),
-  /// An entry of the mounted world this run compares, under its own name.
+  /// File of the mounted world, under the entry's own name.
   Mounted,
 }

@@ -6,7 +6,6 @@ use crate::level::sectors::level_sector_composition::LevelSectorComposition;
 use crate::level::visuals::level_visuals_chunk::LevelVisualsChunk;
 use crate::tests::fixtures::{chunk, floats};
 
-/// An OGF header of the given model type, which is all a composition walk reads of one.
 fn new_header(model_type: u8) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = vec![4, model_type, 0, 0];
 
@@ -15,7 +14,6 @@ fn new_header(model_type: u8) -> XrfResult<Vec<u8>> {
   chunk(OgfHeaderChunk::CHUNK_ID, &bytes)
 }
 
-/// A geometry container, which is what makes a visual drawable.
 fn new_container() -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -26,7 +24,6 @@ fn new_container() -> XrfResult<Vec<u8>> {
   chunk(OgfGeometryContainerChunk::CHUNK_ID, &bytes)
 }
 
-/// The ids a hierarchy visual links to.
 fn new_links(children: &[u32]) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = (children.len() as u32).to_le_bytes().to_vec();
 
@@ -37,7 +34,6 @@ fn new_links(children: &[u32]) -> XrfResult<Vec<u8>> {
   chunk(OgfChildrenLinkChunk::CHUNK_ID, &bytes)
 }
 
-/// A visuals run of the given visuals, each already framed as its own numbered chunk payload.
 fn new_visuals(run: &[Vec<u8>]) -> XrfResult<LevelVisualsChunk> {
   let mut body: Vec<u8> = Vec::new();
 
@@ -50,7 +46,6 @@ fn new_visuals(run: &[Vec<u8>]) -> XrfResult<LevelVisualsChunk> {
   Ok(LevelFile::read_visuals_from_bytes(level)?.expect("a run of visuals"))
 }
 
-/// One hierarchy linking two drawables, which is the shape every shipped sector has.
 fn new_tree() -> XrfResult<LevelVisualsChunk> {
   let mut root: Vec<u8> = new_header(1)?;
 

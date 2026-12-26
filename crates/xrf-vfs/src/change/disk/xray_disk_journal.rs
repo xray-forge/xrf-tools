@@ -5,30 +5,32 @@ use xrf_fs::{StagedFile, format_path};
 
 use crate::change::disk::XrayJournalEntry;
 
-/// A commit's journal beside its first target, naming every file it swaps: a crash leaves it for the next mount of the
-/// directory to settle, rolled back while the swap was under way and forward once every file was swapped.
+/// Journal of a commit, written beside its first target and naming every file it swaps.
+///
+/// After a crash the next mount of the directory settles it: rolled back while files were being swapped, rolled forward
+/// once all were.
 pub(crate) struct XrayDiskJournal {
   path: PathBuf,
 }
 
 impl XrayDiskJournal {
-  /// The first line while a commit's files are being swapped, which a recovery rolls back.
+  /// First line while files are being swapped; recovery rolls the commit back.
   const PENDING: &str = "xrf-commit pending";
-  /// The first line once every file is swapped, which a recovery rolls forward by removing what was set aside.
+  /// First line once every file is swapped; recovery rolls forward by removing the kept files.
   const DONE: &str = "xrf-commit done";
 
-  /// The journal of a commit whose first target is `target`.
+  /// Creates the journal of a commit whose first target is `target`, without writing it.
   ///
   /// # Errors
   ///
-  /// Returns an error when `target` names no file a sibling can sit beside.
+  /// Returns an error when `target` has no file name or parent directory.
   pub(crate) fn beside(target: &Path) -> XrfResult<Self> {
     Ok(Self {
       path: StagedFile::name_sibling(target, "commit")?,
     })
   }
 
-  /// Writes and syncs the journal naming `entries`, as under way, or done.
+  /// Writes and syncs the journal naming `entries`, marked done or pending.
   ///
   /// # Errors
   ///
@@ -50,7 +52,7 @@ impl XrayDiskJournal {
     .map_err(|error| XrfError::invalid(format!("failed to journal a commit: {error}")))
   }
 
-  /// Removes the journal once what it names is settled.
+  /// Removes the journal of a settled commit; a failure is only logged.
   pub(crate) fn remove(&self) {
     if let Err(error) = xrf_fs::remove_file(&self.path) {
       log::warn!(
@@ -62,13 +64,13 @@ impl XrayDiskJournal {
     StagedFile::sync_parent_directory(&self.path);
   }
 
-  /// Whether a file name is a commit journal's.
+  /// Whether a file name is that of a commit journal.
   pub(crate) fn is_journal(name: &str) -> bool {
     name.starts_with('.') && name.contains(".xrf-commit-")
   }
 
-  /// Settles what a commit cut short left: rolled back where the journal at `path` says its swap was under way, rolled
-  /// forward where every swap was done, then the journal removed. An unreadable journal is left for a person to look at.
+  /// Settles the commit named by the journal at `path` and removes the journal: a pending commit is rolled back, a done
+  /// one rolled forward. An unreadable or unrecognized journal is left in place with a warning.
   pub(crate) fn recover(path: &Path) {
     let journal: Self = Self {
       path: path.to_path_buf(),
@@ -106,7 +108,7 @@ impl XrayDiskJournal {
     journal.remove();
   }
 
-  /// Writes the journal a commit cut short at `is_done` would leave at `path`, for a test standing in for a crash.
+  /// Writes the journal an interrupted commit would leave at `path`.
   #[cfg(test)]
   pub(crate) fn write_for_test(path: &Path, is_done: bool, files: &[(&Path, Option<&Path>, Option<&Path>)]) {
     let entries: Vec<XrayJournalEntry> = files

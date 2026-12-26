@@ -1,5 +1,5 @@
-//! The engine's own volume, which `xrf_archive::DbVolumeWriter` lays out: entries LZO-compressed as xrCompress
-//! decides, and the header and directory rows every volume of a set repeats.
+//! The engine's volume format, written by [`xrf_archive::DbVolumeWriter`] with entries LZO-compressed as xrCompress
+//! decides.
 
 mod db_entry;
 mod db_set_format;

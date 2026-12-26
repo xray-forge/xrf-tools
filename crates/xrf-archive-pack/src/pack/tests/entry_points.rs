@@ -1,5 +1,4 @@
-//! Volumes of one set under different entry points. The engine registers each entry under its volume's entry point, so
-//! the same authored name in two volumes is two files, and an entry outside gamedata is unreachable.
+//! Tests of volumes of one set under different entry points.
 
 use std::path::PathBuf;
 
@@ -16,7 +15,6 @@ use crate::unpack::{ArchiveUnpackResult, ArchiveUnpacker};
 const CONFIGS: &[u8] = b"[configs]\n";
 const SCRIPTS: &[u8] = b"[scripts]\n";
 
-/// Packs `files` into their own volume under `entry_point` and returns it.
 fn pack_at(scope: &str, name: &str, entry_point: &str, files: &[(&str, &[u8])]) -> PathBuf {
   pack_volume(&format!("entry_points/{scope}"), name, files, |config| {
     config.volume_settings.header =
@@ -24,7 +22,6 @@ fn pack_at(scope: &str, name: &str, entry_point: &str, files: &[(&str, &[u8])]) 
   })
 }
 
-/// Volume files registered outside gamedata, as a search reports them.
 fn outside(volume: PathBuf, count: usize, directories: &[&str]) -> XrayOutsideEntries {
   XrayOutsideEntries {
     volume,
@@ -83,7 +80,7 @@ fn the_same_entry_point_still_uses_the_later_volume() {
   let scope: &str = "same";
   let destination: PathBuf = empty_destination(&format!("entry_points/{scope}"));
 
-  // Spelled differently on purpose: the engine compares its paths without case, and `gamedata` is
+  // Two spellings of one mount point: the engine compares paths without case, and `gamedata` means
   // `$fs_root$\gamedata\`.
   pack_at(scope, "a", "$fs_root$\\gamedata\\", &[("configs\\common.ltx", CONFIGS)]);
   pack_at(scope, "b", "gamedata", &[("configs\\common.ltx", SCRIPTS)]);
@@ -113,7 +110,7 @@ fn a_volume_mounted_below_gamedata_is_found_at_its_engine_path() {
 
   let project: ArchiveProject = open(&destination);
 
-  // Named where it registers, alone in its set or not: the name never depends on the volumes beside it.
+  // An entry's name never depends on the other volumes of the set.
   assert_eq!(read(&project, "configs\\common.ltx"), CONFIGS);
   assert_eq!(
     &*project.find_file("configs\\common.ltx").expect("named").authored_name,
@@ -206,7 +203,7 @@ fn a_volume_at_the_fs_root_patches_one_mounted_in_gamedata() {
   pack_at(scope, "a", "$fs_root$\\gamedata\\", &[("configs\\common.ltx", CONFIGS)]);
   pack_at(scope, "b", "$fs_root$\\", &[("gamedata\\configs\\common.ltx", SCRIPTS)]);
 
-  // Both register at `$fs_root$\gamedata\configs\common.ltx`, so the later volume wins as a patch does.
+  // Both register at `$fs_root$\gamedata\configs\common.ltx`, so the later volume wins.
   assert_eq!(
     read_mounted(&destination, "configs\\common.ltx").as_deref(),
     Some(SCRIPTS)
@@ -250,8 +247,8 @@ fn an_installation_places_gamedata_where_its_fsgame_file_declares() {
     vec![outside(gamedata, 1, &["gamedata"])]
   );
 
-  // The bare volumes have no installation behind them, so they are seen from the engine's default gamedata: in a
-  // snapshot already holding them as the installation sees them, they are opened again rather than reused.
+  // Bare volumes use the engine's default gamedata, so they are opened again and not shared with the installation's
+  // mounts.
   let installed: XraySearchPlan = XrayRoots::one(installation, XrayMountMode::Installation)
     .to_search_plan()
     .expect("installation plans");
@@ -265,7 +262,7 @@ fn an_installation_places_gamedata_where_its_fsgame_file_declares() {
 
   let opened: usize = vfs.get_mounts().len();
 
-  // Asked again in turn, each plan finds what it opened rather than opening it once more.
+  // Each plan reuses the volumes it opened before.
   installed.mount_into(&mut vfs).expect("installation mounts again");
 
   let steps: Vec<XraySearchPath> = bare.mount_into(&mut vfs).expect("volumes mount again");
@@ -284,8 +281,8 @@ fn an_installation_places_gamedata_where_its_fsgame_file_declares() {
 
 #[test]
 fn a_volume_without_a_header_keeps_its_name_table_plain() {
-  // With no metadata chunk, `CLocatorAPI::LoadArchive` takes a compressed name table for Shadow of Chornobyl's and
-  // deciphers it, which garbles one that was never enciphered and fails the load: only a plain table reads as written.
+  // Without a metadata chunk, `CLocatorAPI::LoadArchive` deciphers a compressed name table as a Shadow of Chernobyl
+  // one, so only a plain table reads correctly.
   let names: Vec<String> = (0..32)
     .map(|index| format!("configs\\misc\\entry_{index:02}.ltx"))
     .collect();

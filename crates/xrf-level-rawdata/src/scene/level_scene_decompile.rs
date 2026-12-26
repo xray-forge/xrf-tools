@@ -15,30 +15,30 @@ use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
 use crate::scene::level_scene_texture_write::LevelSceneTextureWrite;
 use crate::scene::level_scene_write::LevelSceneWrite;
 
-/// A decompiled level: its scene, the provenance written beside it, the objects it places, and the textures they need.
+/// Decompiled level: the scene, its provenance, the objects it places and the textures they need.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelSceneDecompile {
   pub scene: EditableLevelScene,
   pub provenance: LevelSceneProvenance,
   pub objects: Vec<LevelSceneObjectFile>,
-  /// The library objects it places by reference, copied beside the objects.
+  /// Library objects the scene places by reference, to copy beside its objects.
   pub library: Vec<LevelSceneLibraryFile>,
   pub textures: Vec<LevelSceneTextureFile>,
 }
 
 impl LevelSceneDecompile {
-  /// The directories of a rawdata tree the SDK's `fs.ltx` puts scenes, objects and game textures in, the last where a
-  /// tree holds them too.
+  /// Directory of the scenes in a rawdata tree, as the SDK's `fs.ltx` has it.
   const LEVELS_DIRECTORY: &'static str = "levels";
+  /// Directory of the objects in a rawdata tree.
   const OBJECTS_DIRECTORY: &'static str = "objects";
+  /// Directory of the game textures in a tree that holds them too.
   const TEXTURES_DIRECTORY: &'static str = "textures";
 
-  /// Every file of a rawdata tree the decompile gives, as [`Self::write_to_path`] writes them to `levels/<name>.level`,
-  /// `objects` and `textures`, held in memory.
+  /// Returns every file of the decompile in memory, under `levels`, `objects` and `textures`.
   ///
   /// # Errors
   ///
-  /// Returns an error when a name from data leaves its directory, or a file does not write.
+  /// Returns an error when a name from data leaves its directory, or a file does not encode.
   pub fn into_rawdata_files(self) -> XrfResult<Vec<LevelRawdataFile>> {
     let file = |path: PathBuf, bytes: Vec<u8>| LevelRawdataFile { path, bytes };
     let level: PathBuf =
@@ -88,12 +88,13 @@ impl LevelSceneDecompile {
     Ok(files)
   }
 
-  /// What a write would replace of the textures the objects need, under `textures_root`, found in any case; a library
-  /// object's own texture the root holds is kept, so replaces nothing.
+  /// Returns the textures under `textures_root` that a write would replace, matched in any case.
+  ///
+  /// A library object's own texture is kept, so it is not listed.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when a texture's name names no file below the root.
+  /// Returns an invalid error when a texture's name is not a valid path below the root.
   pub fn get_existing_texture_paths(&self, textures_root: &Path) -> XrfResult<Vec<PathBuf>> {
     let written: Vec<PathBuf> = self
       .get_written_textures(textures_root)?
@@ -109,8 +110,8 @@ impl LevelSceneDecompile {
     )
   }
 
-  /// Each of `paths`, which lie below `root`, as the file system holds it there in any case, as the game and Windows
-  /// match names; none where it is not there.
+  /// Finds each of `paths` below `root` in any case, as the game and Windows match names, with `None` for a missing
+  /// one.
   fn find_held(root: &Path, paths: &[PathBuf]) -> XrfResult<Vec<Option<PathBuf>>> {
     let mut outputs: WrittenFiles = WrittenFiles::new(root);
 
@@ -129,8 +130,7 @@ impl LevelSceneDecompile {
     outputs.find_each()
   }
 
-  /// The textures a write puts under `textures_root`: all but a library object's own the root
-  /// already holds.
+  /// Returns the textures a write puts under `textures_root`, without the library objects' own that are there already.
   fn get_written_textures(&self, textures_root: &Path) -> XrfResult<Vec<LevelSceneTextureWrite<'_>>> {
     let mut written: Vec<LevelSceneTextureWrite<'_>> = Vec::new();
 
@@ -145,13 +145,13 @@ impl LevelSceneDecompile {
     Ok(written)
   }
 
-  /// What a write would replace of the objects the scene places, under `objects_root`, and their sidecars, found in any
-  /// case; a library copy that would write a file's own bytes again replaces nothing, as where the objects root is the
-  /// library's.
+  /// Returns the objects and sidecars under `objects_root` that a write would replace, matched in any case.
+  ///
+  /// A library copy with the same bytes replaces nothing, as when the objects root is the library's.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when an object's reference names no file below the root.
+  /// Returns an invalid error when an object's reference is not a valid path below the root.
   pub fn get_existing_object_paths(&self, objects_root: &Path) -> XrfResult<Vec<PathBuf>> {
     let mut written: Vec<(PathBuf, Option<&[u8]>)> = Vec::new();
 
@@ -179,16 +179,16 @@ impl LevelSceneDecompile {
     )
   }
 
-  /// Whether the file at `path` holds `bytes`.
+  /// Returns whether the file at `path` holds `bytes`.
   fn is_same_file(path: &Path, bytes: &[u8]) -> bool {
     xrf_fs::read(path).is_ok_and(|held| held == bytes)
   }
 
-  /// What a write to `level_path` writes of the scene: its main file, its sidecar and each of its parts.
+  /// Returns the scene's files for `level_path`: its main file, its sidecar and its parts.
   ///
   /// # Errors
   ///
-  /// As [`EditableLevelScene::get_part_paths`].
+  /// Returns the errors of [`EditableLevelScene::get_part_paths`].
   pub fn get_written_scene_paths(&self, level_path: &Path) -> XrfResult<Vec<PathBuf>> {
     Ok(
       [level_path.to_path_buf(), LevelSceneProvenance::sidecar_path(level_path)]
@@ -198,11 +198,11 @@ impl LevelSceneDecompile {
     )
   }
 
-  /// What a write writes of the level's own objects under `objects_root`: each object's sidecar, then the object.
+  /// Returns the files of the level's own objects under `objects_root`, each sidecar before its object.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when an object's reference names no file below the root.
+  /// Returns an invalid error when an object's reference is not a valid path below the root.
   pub fn get_written_object_paths(&self, objects_root: &Path) -> XrfResult<Vec<PathBuf>> {
     let mut paths: Vec<PathBuf> = Vec::new();
 
@@ -216,28 +216,27 @@ impl LevelSceneDecompile {
     Ok(paths)
   }
 
-  /// [`Self::write_to_path_with`], following any link below the roots as the filesystem resolves it.
+  /// Writes the decompile as [`Self::write_to_path_with`] does, following links below the roots.
   ///
   /// # Errors
   ///
-  /// As [`Self::write_to_path_with`].
+  /// Returns the errors of [`Self::write_to_path_with`].
   pub fn write_to_path(&self, level_path: &Path, objects_root: &Path, textures_root: &Path) -> XrfResult {
     self.write_to_path_with(level_path, objects_root, textures_root, HostLinkPolicy::Follow)
   }
 
-  /// Writes the decompile: the sidecars of the scene and its objects, the objects, the library copies (skipping files
-  /// that already hold them), the textures but a library object's own the root holds, then the scene at `level_path`
-  /// with its parts beside it.
+  /// Writes the scene to `level_path`, with its parts and sidecar beside it, and its objects, library copies and
+  /// textures under their roots.
   ///
-  /// Each file goes through a [`HostDestination`] at its root (the scene's directory, the objects root, the textures
-  /// root) under `link_policy`. All are staged before the first is put in place, and each sidecar goes before what it
-  /// describes, so a write that fails part way leaves a stray sidecar, never a decompile taken for authored work.
+  /// Library copies that would not change a file, and library objects' own textures already there, are skipped. All
+  /// files are staged before the first is put in place, and each sidecar goes before what it describes, so a failed
+  /// write can leave a stray sidecar but never a decompile that looks like authored work.
   ///
   /// # Errors
   ///
   /// Returns an error, writing nothing, when [`EditableLevelScene::check_writable`] refuses the scene, a name from data
-  /// leaves its root, or a refused link already stands where a file goes; with no file changed, when one does not
-  /// encode or cannot be staged; or when a staged file cannot be put in place.
+  /// leaves its root, a link is refused by `link_policy`, or a file does not encode or cannot be staged. Also returns
+  /// an error when a staged file cannot be put in place.
   pub fn write_to_path_with(
     &self,
     level_path: &Path,
@@ -254,13 +253,13 @@ impl LevelSceneDecompile {
     Ok(())
   }
 
-  /// Resolves every path a write writes and checks each against its root's link policy, creating nothing, so a caller
-  /// can refuse before it changes anything on disk. Whether the scene's part directory holds parts it would not write
-  /// is left to [`EditableLevelScene::check_writable`].
+  /// Resolves every path of a write and checks it against the link policy, creating nothing.
+  ///
+  /// It does not check the scene's part directory for foreign parts, which [`EditableLevelScene::check_writable`] does.
   ///
   /// # Errors
   ///
-  /// Returns an error when a name from data leaves its root, or a refused link already stands where a file goes.
+  /// Returns an error when a name from data leaves its root, or a refused link stands where a file goes.
   pub(crate) fn check_write(
     &self,
     level_path: &Path,
@@ -315,13 +314,14 @@ impl LevelSceneDecompile {
     })
   }
 
-  /// Stages `write`, which [`Self::check_write`] made of this decompile, for the caller to publish once
-  /// [`EditableLevelScene::check_writable`] accepts the scene: a forced decompile removes an earlier scene's stale parts
-  /// between the two.
+  /// Stages a write that [`Self::check_write`] made of this decompile.
+  ///
+  /// Publish it once [`EditableLevelScene::check_writable`] accepts the scene; a forced decompile removes an earlier
+  /// scene's stale parts between the two.
   ///
   /// # Errors
   ///
-  /// Returns an error, with no file changed, when one does not encode or cannot be staged.
+  /// Returns an error, with no file changed, when a file does not encode or cannot be staged.
   pub(crate) fn stage_checked(&self, write: LevelSceneWrite<'_>) -> XrfResult<StagedBatch> {
     let LevelSceneWrite {
       level_path,
@@ -352,7 +352,7 @@ impl LevelSceneDecompile {
       )?;
     }
 
-    // Every sidecar is staged by now, so the objects may follow in any order.
+    // All sidecars are staged by now, so the objects can follow in any order.
     self
       .objects
       .par_iter()
@@ -384,7 +384,7 @@ impl LevelSceneDecompile {
       Self::stage_file(&batch, &textures_root, &path, &texture.bytes)?;
     }
 
-    // The scene stages its own files, into the directories made and through the slots checked here.
+    // The scene stages its own files, into the directories and slots checked here.
     scene_root.create_root()?;
 
     for path in &scene {
@@ -396,7 +396,7 @@ impl LevelSceneDecompile {
     Ok(batch)
   }
 
-  /// `path`, which a getter joined below `destination`'s root, as the path below it.
+  /// Returns `path` relative to the root of `destination`.
   fn get_relative(destination: &HostDestination, path: &Path) -> XrfResult<HostRelativePath> {
     let relative: Option<&str> = path.strip_prefix(destination.get_root()).ok().and_then(Path::to_str);
 
@@ -410,15 +410,14 @@ impl LevelSceneDecompile {
     }
   }
 
-  /// Checks `path` against `destination`'s link policy as far as it exists, creating nothing.
+  /// Checks the existing part of `path` against the link policy of `destination`, creating nothing.
   fn check_file(destination: &HostDestination, path: &Path) -> XrfResult {
     destination.resolve_file(&Self::get_relative(destination, path)?)?;
 
     Ok(())
   }
 
-  /// Stages `bytes` for `path` below `destination` into `batch`, creating the root where this is its first file: a root
-  /// is made only where something is written into it.
+  /// Stages `bytes` for `path` below `destination`, creating the root with its first file.
   fn stage_file(batch: &StagedBatch, destination: &HostDestination, path: &Path, bytes: &[u8]) -> XrfResult {
     let relative: HostRelativePath = Self::get_relative(destination, path)?;
 

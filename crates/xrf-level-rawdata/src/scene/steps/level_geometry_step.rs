@@ -41,11 +41,10 @@ use crate::surfaces::level_shader_pairings::LevelShaderPairings;
 use crate::surfaces::level_surface_inference::LevelSurfaceInference;
 use crate::trees::level_tree_impostor_atlas::LevelTreeImpostorAtlas;
 
-/// The level's geometry ([`LevelGeometryConversion`]): its objects, the scene objects placing them, and the sectors and
-/// portals.
+/// Decompiles the level's geometry ([`LevelGeometryConversion`]) into objects, scene objects, sectors and portals.
 ///
-/// It runs right after the map step, so the sectors take the first names of their prefix, and records the folded
-/// ladders' and breakables' packets in the draft for the game step to leave out.
+/// It runs right after the map step, so sectors take the first names of their prefix. It records the ladders and
+/// breakables it replaced in the draft, for the game step to leave out.
 pub(crate) struct LevelGeometryStep;
 
 impl LevelSceneStep for LevelGeometryStep {
@@ -85,7 +84,7 @@ impl LevelSceneStep for LevelGeometryStep {
     })?;
     let hom: Option<LevelHomFile> = sources.take_read(LevelHomFile::FILE_NAME, LevelHomFile::read_from_bytes)?;
     let som: Option<LevelSomFile> = sources.take_read(LevelSomFile::FILE_NAME, LevelSomFile::read_from_bytes)?;
-    // Read, not taken: the companion step decompiles the wall marks into their part.
+    // Peeked, since the companion step decompiles the wall marks.
     let decals: Option<LevelDecalIndex> = sources
       .peek_read(LevelWallmarksFile::FILE_NAME, LevelWallmarksFile::read_from_bytes)?
       .map(|wallmarks| LevelDecalIndex::new(&wallmarks));
@@ -140,7 +139,7 @@ impl LevelSceneStep for LevelGeometryStep {
       &mut draft.context,
     )?;
 
-    // Each sector takes its part of the map `level.ltx` names for its number, which is its place in the scene.
+    // `level.ltx` numbers sectors by their place in the scene.
     if let Some(map) = &draft.map {
       for (sector, number) in geometry.sectors.objects.iter_mut().zip(0u16..) {
         if let Some(map_index) = map.sector_maps.get(&number) {
@@ -172,7 +171,7 @@ impl LevelSceneStep for LevelGeometryStep {
       draft.add(geometry.scene_objects.to_scene_tool()?, Self::FILES, sources);
     }
 
-    // A sector names the shells of its geometry and the collision meshes of its faces; the occluders are in none.
+    // A sector names its shells and collision meshes, and never the occluders.
     if !geometry.sectors.objects.is_empty() {
       draft.add(
         geometry.sectors.to_scene_tool()?,
@@ -228,7 +227,7 @@ impl LevelSceneStep for LevelGeometryStep {
 }
 
 impl LevelGeometryStep {
-  /// Each placed library object read with its thumbnail for copying beside the scene, and the sidecar's record of them.
+  /// Reads each placed library object and its thumbnail for copying, and records them for the sidecar.
   ///
   /// # Errors
   ///
@@ -288,9 +287,10 @@ impl LevelGeometryStep {
     Ok(LevelLibraryCopy { files, record })
   }
 
-  /// Reads each library object once for the shader pairings, where `is_inferring`, the objects to look for in the
-  /// static geometry, where a root is named, and the detail objects the detail step matches, which it then need not
-  /// read again. The walk stops once `job` is cancelled.
+  /// Reads each library object once: for shader pairings when `is_inferring`, to look for in the static geometry, and
+  /// as detail objects for the detail step.
+  ///
+  /// Cancelling `job` stops the walk.
   fn read_object_library(
     options: &LevelDecompileOptions,
     library: &mut LevelObjectLibrary,
@@ -324,7 +324,7 @@ impl LevelGeometryStep {
     )?;
 
     if let Some(instances) = &mut instances {
-      // An earlier decompile's own objects would be found whole as placements.
+      // An earlier decompile's own objects would match as placements.
       let own: String = format!("levels\\{}\\", options.name).to_lowercase();
 
       instances.sort();
@@ -340,8 +340,8 @@ impl LevelGeometryStep {
     })
   }
 
-  /// The trees' impostor atlas, where the level has one. One missing a file or not reading is refused, and the trees
-  /// come back without impostors.
+  /// Reads the trees' impostor atlas, or records a finding when a file is missing or does not read; the trees then have
+  /// no impostors.
   fn read_impostors(sources: &mut LevelSceneSources, draft: &mut LevelSceneDraft) -> Option<LevelTreeImpostorAtlas> {
     let color: Option<Vec<u8>> = sources.take(LevelTreeImpostorAtlas::COLOR_FILE_NAME);
     let normal: Option<Vec<u8>> = sources.take(LevelTreeImpostorAtlas::NORMAL_FILE_NAME);
@@ -377,8 +377,9 @@ impl LevelGeometryStep {
     }
   }
 
-  /// The breakable parts the directory holds, by their paths in it; one that is no OGF is refused, and its breakable
-  /// stays an entity.
+  /// Reads the breakable parts by path in the level's directory.
+  ///
+  /// A part that is not a readable OGF becomes a finding, and its breakable stays an entity.
   fn read_breakable_parts(sources: &mut LevelSceneSources, draft: &mut LevelSceneDraft) -> BTreeMap<String, OgfFile> {
     let mut parts: BTreeMap<String, OgfFile> = BTreeMap::new();
 
@@ -402,17 +403,17 @@ impl LevelGeometryStep {
   }
 }
 
-/// What one walk of the object library gives a level's geometry and details.
+/// Results of one walk of the object library.
 struct LevelObjectLibraryRead {
-  /// Where surfaces are inferred, how the objects pair engine and compiler shaders.
+  /// Engine and compiler shader pairings, where surfaces are inferred.
   pairings: Option<LevelShaderPairings>,
-  /// Where a root is named, the objects looked for in the static geometry.
+  /// Objects to look for in the static geometry, where a library root is named.
   instances: Option<LevelInstanceLibrary>,
-  /// The detail objects the detail step matches.
+  /// Detail objects for the detail step.
   details: LevelDetailLibrary,
 }
 
-/// The library objects a level places, read for copying beside its scene, and the sidecar's record of them.
+/// Library objects a level places, read for copying, and the sidecar's record of them.
 struct LevelLibraryCopy {
   files: Vec<LevelSceneLibraryFile>,
   record: LevelSceneInstances,

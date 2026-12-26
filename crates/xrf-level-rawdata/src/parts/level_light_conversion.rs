@@ -6,17 +6,17 @@ use xrf_math::{Vector2d, Vector3d};
 
 use crate::level_decompile_context::LevelDecompileContext;
 
-/// A level's authored lights, from the compiled `build.lights` and the bundle's `fsL_LIGHT_DYNAMIC` back into the
-/// scene's `light.part`.
+/// Converts a level's lights, from `build.lights` and the bundle's `fsL_LIGHT_DYNAMIC`, back to the scene's
+/// `light.part`.
 ///
-/// The build hands each light to the compiler as static, dynamic or both (`SceneBuilder::BuildLight`). The compiler
-/// writes static ones into `build.lights` by layer, chunk 0 for `$static` and 1 for `$hemi`, each diffuse divided by
-/// its energy and its range times 1.1; dynamic ones into `fsL_LIGHT_DYNAMIC` as given. Neither keeps colour and
-/// brightness apart, fuzzy points, or a dynamic light's control.
+/// The Build hands each light to the compiler as static, dynamic or both (`SceneBuilder::BuildLight`). Static ones go
+/// into `build.lights` by layer, chunk 0 for `$static` and 1 for `$hemi`, with the diffuse divided by its energy and
+/// the range times 1.1. Dynamic ones go into `fsL_LIGHT_DYNAMIC` unchanged. Brightness apart from colour, fuzzy points
+/// and a dynamic light's control are lost.
 pub struct LevelLightConversion;
 
 impl LevelLightConversion {
-  /// The authored layers of `build.lights`.
+  /// Authored layers of `build.lights`.
   const LAYERS: [LevelLightLayer; 2] = [
     LevelLightLayer {
       chunk: 0,
@@ -28,14 +28,14 @@ impl LevelLightConversion {
     },
   ];
 
-  /// How far a static light's diffuse, after its energy round trip, may stand from its dynamic twin's.
+  /// Largest difference between the diffuse of a static light, after its energy round trip, and of its dynamic twin.
   const DIFFUSE_TOLERANCE: f32 = 1e-5;
 
-  /// The light part a level was built from: a light per compiled point light of an authored layer, affecting dynamic
-  /// lighting too where a dynamic light matches its position and diffuse, then one per remaining dynamic point light
-  /// under `$static`.
+  /// Decompiles the light part of a level, with a new scene's tool data.
   ///
-  /// A fuzzy light comes back as one light per point it was spread over. The tool data is a new scene's.
+  /// Each point light of an authored layer gives a light, which affects dynamic lighting too where a dynamic light
+  /// matches its position and diffuse. Each remaining dynamic point light gives one under `$static`. A fuzzy light
+  /// comes back as one light per point.
   pub fn decompile(
     lights: Option<&LevelLightsFile>,
     level: &LevelFile,
@@ -114,8 +114,8 @@ impl LevelLightConversion {
     part
   }
 
-  /// The hemisphere quality `build.lights` chunk 1's sky was generated at (`SceneBuilder::BuildHemiLights`): 0 to 3
-  /// for 1, 26, 91 or 196 lights; none for another count.
+  /// Returns the hemisphere quality that generated the sky of chunk 1 (`SceneBuilder::BuildHemiLights`): 0 to 3 for 1,
+  /// 26, 91 or 196 lights, `None` for another count.
   pub fn get_hemi_quality(lights: &LevelLightsFile) -> Option<u8> {
     let sky: usize = Self::get_chunk_lights(lights, 1)
       .filter(|light| light.kind != LevelLight::KIND_POINT)
@@ -127,8 +127,8 @@ impl LevelLightConversion {
       .map(|quality| quality as u8)
   }
 
-  /// The sun quality chunk 2's sun was spread at (`SceneBuilder::BuildSun`): 0 to 3 for 1, 3, 4 or 7 samples a side;
-  /// none for another count.
+  /// Returns the sun quality that generated the sun of chunk 2 (`SceneBuilder::BuildSun`): 0 to 3 for 1, 3, 4 or 7
+  /// samples a side, `None` for another count.
   pub fn get_sun_quality(lights: &LevelLightsFile) -> Option<u8> {
     let sun: usize = Self::get_chunk_lights(lights, 2).count();
 
@@ -138,8 +138,8 @@ impl LevelLightConversion {
       .map(|quality| quality as u8)
   }
 
-  /// The light tool's `sun_shadow_dir`, pitch then heading, that the build pointed the dynamic sun along; the heading
-  /// in `[0, 2π)`, as the editor's default of 292 degrees is.
+  /// Returns the light tool's `sun_shadow_dir`, pitch then heading in radians, from the dynamic sun, the heading in
+  /// `[0, 2π)`.
   fn get_sun_direction(level: &LevelFile) -> Option<Vector2d> {
     let sun: &LevelDynamicLight = level.lights.as_ref()?.lights.iter().find(|light| light.is_sun())?;
     let heading: f32 = (-sun.direction.x).atan2(sun.direction.z);
@@ -166,7 +166,7 @@ impl LevelLightConversion {
     Vector3d::new(light.diffuse.r, light.diffuse.g, light.diffuse.b)
   }
 
-  /// A dynamic point light as the build was given it, under `$static`.
+  /// Decompiles a dynamic point light, under `$static`.
   fn from_dynamic(light: &LevelDynamicLight, context: &mut LevelDecompileContext) -> EditableLightObject {
     let mut object: EditableLightObject = Self::new_light(light.position, &Self::get_diffuse(light), context);
 
@@ -177,8 +177,9 @@ impl LevelLightConversion {
     object
   }
 
-  /// A new light `light_NNNN` at `position` of `diffuse`: its brightness the channel of largest magnitude, sign kept
-  /// so a darkening light stays one, and its colour the diffuse over that.
+  /// Creates a light at `position`, splitting `diffuse` into brightness and colour.
+  ///
+  /// Brightness is the channel of the largest magnitude with its sign, so a darkening light stays one.
   fn new_light(position: Vector3d, diffuse: &Vector3d, context: &mut LevelDecompileContext) -> EditableLightObject {
     let mut object: EditableLightObject = EditableLightObject::new(EditableCustomObject::new(
       context.names.get_next("light"),
@@ -213,8 +214,8 @@ impl LevelLightConversion {
     object
   }
 
-  /// The authored range of a static light compiled at 1.1 times it: the float nearest the quotient whose product
-  /// gives the compiled bits, else the quotient.
+  /// Returns the authored range of a static light: the float nearest `compiled / 1.1` that multiplies back to the same
+  /// bits, else that quotient.
   fn get_saved_range(compiled: f32) -> f32 {
     let quotient: f32 = compiled / 1.1;
 
@@ -226,7 +227,7 @@ impl LevelLightConversion {
   }
 }
 
-/// An authored light layer, by its `build.lights` chunk and the control its lights were built under.
+/// Authored light layer: its `build.lights` chunk and the control of its lights.
 struct LevelLightLayer {
   chunk: u32,
   control: u32,

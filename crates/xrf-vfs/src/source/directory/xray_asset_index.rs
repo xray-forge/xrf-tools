@@ -12,21 +12,21 @@ use crate::path::{
 };
 use crate::source::directory::{DirectoryAssetIndex, IndexedAsset, WalkedDirectory};
 
-/// Maps X-Ray logical paths onto the files of one physical directory.
+/// Index from X-Ray logical paths to the files of one physical directory.
 #[derive(Clone, Debug)]
 pub(crate) struct XrayAssetIndex {
   directory: DirectoryAssetIndex,
   assets: BTreeMap<String, usize>,
   collisions: Vec<XrayPathCollision>,
-  /// Normalized prefixes left out of the index, kept so a file created under one later stays out too.
+  /// Normalized prefixes left out of the index, also for files created later.
   ignored: Vec<String>,
 }
 
 impl XrayAssetIndex {
-  /// Suffixes `ignore_name` drops a loose file or directory by, matched against its lowercased path.
+  /// Suffixes that the engine's `ignore_name` drops, matched against the lowercased path.
   const ENGINE_IGNORED_SUFFIXES: [&str; 4] = [".sln", ".pdb", ".ipdb", ".iobj"];
 
-  /// Builds a logical-path index over a directory index.
+  /// Indexes the files of a directory index by logical path.
   ///
   /// # Errors
   ///
@@ -51,7 +51,7 @@ impl XrayAssetIndex {
       found.push((logical_path, index));
     }
 
-    // Files of one identity stand together in index order, and the first keeps it.
+    // Files of one identity are adjacent in index order, and the first keeps the identity.
     found.sort();
 
     let mut unreachable: Vec<(usize, usize, String)> = Vec::new();
@@ -85,13 +85,12 @@ impl XrayAssetIndex {
     })
   }
 
-  /// Whether the engine registers a normalized path as a loose file, as `CLocatorAPI::ProcessOne` decides it: not
-  /// under or at `.git` ([`WalkedDirectory::GIT_NAME`]) or a name `ignore_name` drops, and not a volume, which is
-  /// opened as an archive. It looks for the extension after the path's last dot, as `strext` does, wherever that dot
-  /// stands.
+  /// Whether the engine registers a normalized path as a loose file, as `CLocatorAPI::ProcessOne` decides: not `.git`
+  /// or below it ([`WalkedDirectory::GIT_NAME`]), not a name `ignore_name` drops, and not a volume. The extension
+  /// starts at the path's last dot, wherever it is, as in `strext`.
   ///
   /// `ignore_name` also lists `Thumbs.db` and `.VC.db`, but compares them with the lowercased path, so they never
-  /// match; both are volumes by extension anyway.
+  /// match. Both are volumes by extension anyway.
   fn is_registered_loose(logical_path: &str) -> bool {
     let is_ignored: bool = logical_path.split('\\').any(|part| {
       part == WalkedDirectory::GIT_NAME
@@ -106,7 +105,7 @@ impl XrayAssetIndex {
     !is_ignored && !is_volume
   }
 
-  /// The ignored prefix a normalized path lies under, if it lies under one.
+  /// Finds the ignored prefix a normalized path lies under.
   pub(crate) fn find_ignored_prefix(&self, path: &str) -> Option<&str> {
     self
       .ignored
@@ -115,7 +114,7 @@ impl XrayAssetIndex {
       .map(String::as_str)
   }
 
-  /// This index once the `created` paths were added and the `deleted` ones removed, walking nothing again.
+  /// Returns this index with the `created` paths added and the `deleted` ones removed, without a new walk.
   ///
   /// # Errors
   ///
@@ -149,7 +148,7 @@ impl XrayAssetIndex {
     Ok(next)
   }
 
-  /// Gives a deleted identity to the first file that collided with it, the others now colliding with that file.
+  /// Gives a deleted identity to the first file that collided with it; the others now collide with that file.
   fn promote_unreachable(&mut self, logical_path: &str) {
     let Some(position) = self
       .collisions
@@ -176,7 +175,7 @@ impl XrayAssetIndex {
     }
   }
 
-  /// Files this index could not reach, because another file already claimed their engine identity.
+  /// Returns the files no lookup reaches, because another file has their engine identity.
   pub(crate) fn collisions(&self) -> &[XrayPathCollision] {
     &self.collisions
   }
@@ -186,7 +185,7 @@ impl XrayAssetIndex {
     self.directory.root()
   }
 
-  /// How many logical paths the index answers for, which is fewer than the files walked when two folded onto one.
+  /// Returns the number of indexed logical paths, fewer than the files walked when some collide.
   pub(crate) fn len(&self) -> usize {
     self.assets.len()
   }
@@ -205,11 +204,11 @@ impl XrayAssetIndex {
       .map(|(path, index)| self.asset(path, *index))
   }
 
-  /// Finds an asset by a path normalized to the engine's lower-case backslash form.
+  /// Finds an asset by path, normalizing it first.
   ///
   /// # Errors
   ///
-  /// Returns an error when `path` contains invalid or ambiguous components.
+  /// Returns an error when `path` is not a valid X-Ray logical path.
   pub(crate) fn find(&self, path: &str) -> XrfResult<Option<IndexedAsset<'_>>> {
     let path = normalize(path)?;
 
@@ -238,7 +237,6 @@ mod tests {
   use crate::path::XrayCollisionSite;
   use crate::source::directory::DirectoryAssetIndex;
 
-  /// Three files folding onto one identity, as a case-sensitive filesystem holds them and a walk sorts them.
   fn colliding() -> XrayAssetIndex {
     XrayAssetIndex::new(
       DirectoryAssetIndex::of(
@@ -252,8 +250,8 @@ mod tests {
 
   #[test]
   fn leaves_out_what_the_engine_never_registers_as_a_loose_file() {
-    // `CLocatorAPI::ProcessOne` opens a `.db*` or `.xdb*` file as an archive and `ignore_name` drops the build
-    // leftovers, so none of these is a file the game reads.
+    // `CLocatorAPI::ProcessOne` opens `.db*` and `.xdb*` files as archives, and `ignore_name` drops the build
+    // leftovers.
     let index: XrayAssetIndex = XrayAssetIndex::new(
       DirectoryAssetIndex::of(
         "gamedata",
@@ -346,7 +344,7 @@ mod tests {
 
   #[test]
   fn a_deleted_identity_answers_with_the_file_that_collided_with_it() {
-    // What a walk after the delete finds: the next file in walk order wins, and the last collides with it alone.
+    // The same result as a walk after the delete: the next file wins, and the last collides with it alone.
     let changed: XrayAssetIndex = colliding()
       .with_changes(&[], &["configs\\system.ltx"])
       .expect("the index takes the delete");

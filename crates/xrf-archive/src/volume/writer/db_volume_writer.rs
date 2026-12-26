@@ -10,32 +10,29 @@ use crate::volume::ArchiveFileDescriptor;
 use crate::volume::archive_constants::{CHUNK_ID_DATA, CHUNK_ID_METADATA};
 use crate::volume::writer::{ArchiveDescriptorTable, DbPayload, DbPayloadLocation, DescriptorName};
 
-/// Writes one `.db` volume as the engine reads it: the header chunk, payloads to disk as they come, then the descriptor
-/// table.
+/// Writes one `.db` volume: the header chunk, the payloads as they come, then the descriptor table.
 ///
-/// The data chunk's size is patched in by [`Self::finish`], so a volume dropped before that is not one the engine
-/// mounts.
+/// [`Self::finish`] fills in the size of the data chunk. The engine does not mount a volume dropped before that.
 pub struct DbVolumeWriter {
   file: BufWriter<File>,
   /// Bytes before the first payload.
   opening: u64,
   is_headed: bool,
-  /// Where the next payload lands, which is what descriptor offsets record.
+  /// Offset of the next payload in the volume.
   position: u64,
   descriptors: ArchiveDescriptorTable,
 }
 
 impl DbVolumeWriter {
-  /// Cheapest row an entry can cost: the leading size field, the numeric fields, and a one-character name.
+  /// Smallest size of a descriptor row in bytes: the size field, the numeric fields and a one-character name.
   pub const ROW_SIZE_MIN: u64 = ArchiveDescriptorTable::ROW_SIZE_MIN;
 
-  /// Creates the volume file at `path`, over any already there, opening with `header` as chunk 666 where one is given:
-  /// the `[header]` text the engine reads the entry point from.
+  /// Creates the volume file at `path`, replacing an existing one, with the `[header]` text of `header` as chunk 666.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a header that is not windows-1251, and an IO error when the file cannot be created
-  /// or written.
+  /// Returns an invalid error for a header that is not Windows-1251, and an IO error when the file cannot be created or
+  /// written.
   pub fn create(path: impl AsRef<Path>, header: Option<&str>) -> XrfResult<Self> {
     let header: Option<Vec<u8>> = header.map(Self::encode_header).transpose()?;
     let mut file: BufWriter<File> = BufWriter::new(File::create(path.as_ref())?);
@@ -46,7 +43,7 @@ impl DbVolumeWriter {
       file.write_all(header)?;
     }
 
-    // The data chunk's size is only known once every payload is in, so leave room and patch it later.
+    // The size of the data chunk is left blank until `finish` knows it.
     file.write_all(&CHUNK_ID_DATA.to_le_bytes())?;
     file.write_all(&0u32.to_le_bytes())?;
 
@@ -61,13 +58,12 @@ impl DbVolumeWriter {
     })
   }
 
-  /// Writes a file's payload and its row, and returns where the payload lies, for [`Self::write_alias`]. A stored
-  /// payload is written from the bytes given, never a copy, which would double the largest entry's memory.
+  /// Writes the payload and row of a file, and returns the payload's location for [`Self::write_alias`].
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the name is a directory's or not one the engine reads, or the volume passes the 4 GiB
-  /// its offsets address, and an IO error when the write fails. The volume is then not worth finishing.
+  /// Returns an invalid error when the name is a directory's or not one the engine reads, or the payload ends past 4
+  /// GiB, and an IO error when writing fails. The volume must then be discarded.
   pub fn write_entry(&mut self, name: &str, payload: &DbPayload<'_>) -> XrfResult<DbPayloadLocation> {
     Self::ensure_file_name(name)?;
 
@@ -86,7 +82,7 @@ impl DbVolumeWriter {
     Ok(location)
   }
 
-  /// Writes the row of a file whose contents this volume already holds at `location`.
+  /// Writes the row of a file whose contents the volume already holds at `location`.
   ///
   /// # Errors
   ///
@@ -99,8 +95,9 @@ impl DbVolumeWriter {
     Ok(())
   }
 
-  /// Writes a directory's row, its name closed by a `\`: `CLocatorAPI` tells an archived directory by that delimiter,
-  /// not by its empty payload.
+  /// Writes the row of a directory, whose name must end in a separator.
+  ///
+  /// `CLocatorAPI` recognizes an archived directory by that separator, not by its empty payload.
   ///
   /// # Errors
   ///
@@ -119,12 +116,11 @@ impl DbVolumeWriter {
     Ok(())
   }
 
-  /// The most bytes a volume takes that opens with `header` and holds the rows of `names` without a payload, for
-  /// asking what a set repeats in every volume before one exists.
+  /// Returns the most bytes a finished volume takes with `header` and the rows of `names`, without any payload.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a header that is not windows-1251 or a name no row can record.
+  /// Returns an invalid error for a header that is not Windows-1251 or a name no row can record.
   pub fn measure_rows<'n>(header: Option<&str>, names: impl IntoIterator<Item = &'n str>) -> XrfResult<u64> {
     let header: Option<Vec<u8>> = header.map(Self::encode_header).transpose()?;
     let mut rows: u64 = 0;
@@ -136,11 +132,10 @@ impl DbVolumeWriter {
     Ok(Self::measure_closed(Self::measure_opening(header.as_deref()), rows))
   }
 
-  /// The most bytes the volume takes if it is finished once an entry named `name` is written: with its `payload`, or
-  /// without one for an alias or a directory.
+  /// Returns the most bytes the volume takes when finished right after an entry `name`, with `payload`, or `None` for
+  /// an alias or a directory.
   ///
-  /// The descriptor chunk is counted as the plain table, which the written one never exceeds, so this is an upper bound
-  /// on a coded length nothing can know before the table is whole.
+  /// This is an upper bound: it counts the descriptor table uncompressed.
   ///
   /// # Errors
   ///
@@ -154,17 +149,17 @@ impl DbVolumeWriter {
     ))
   }
 
-  /// Writes the descriptor table and patches the data chunk's size. Returns the bytes the volume takes.
+  /// Writes the descriptor table, fills in the size of the data chunk, and returns the size of the volume in bytes.
   ///
-  /// A headed volume's table is LZHUF-compressed where that shrinks it; a headless one's stays plain, as
-  /// `CLocatorAPI::LoadArchive` takes a compressed table there for an enciphered one.
+  /// The table is LZHUF-compressed when that is smaller, but only in a volume with a header: `CLocatorAPI::LoadArchive`
+  /// takes a compressed table without one as enciphered.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the payloads pass what the data chunk's size declares, and an IO error when a
-  /// write fails.
+  /// Returns an invalid error when the payloads exceed the 32-bit size of the data chunk, and an IO error when writing
+  /// fails.
   pub fn finish(mut self) -> XrfResult<u64> {
-    // Everything past the opening is payload, since the descriptor chunk has yet to be written.
+    // Everything after the opening is payload, as the descriptor chunk is not written yet.
     let data_size: u32 = Self::narrow_position(self.position - self.opening)?;
 
     self.position += if self.is_headed {
@@ -180,12 +175,12 @@ impl DbVolumeWriter {
     Ok(self.position)
   }
 
-  /// Bytes a volume holds the moment it opens: the optional header chunk, then the data chunk's id and blank size.
+  /// Returns the bytes before the first payload: the optional header chunk, then the id and size of the data chunk.
   fn measure_opening(header: Option<&[u8]>) -> u64 {
     header.map_or(0, |header| CHUNK_HEADER_SIZE + header.len() as u64) + CHUNK_HEADER_SIZE
   }
 
-  /// Bytes a volume occupies once closed, from how far its payloads reach and how large its plain table is.
+  /// Returns the size of a finished volume whose payloads end at `position`, with an uncompressed table.
   fn measure_closed(position: u64, table_size: u64) -> u64 {
     position + CHUNK_HEADER_SIZE + table_size
   }

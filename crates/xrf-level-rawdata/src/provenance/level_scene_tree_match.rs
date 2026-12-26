@@ -1,13 +1,15 @@
 use serde::{Deserialize, Serialize};
 
-/// A tree model a decompile found to be a library tree.
+/// Tree model replaced by a library tree.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSceneTreeMatch {
-  /// The model it stands for, by the reference the decompile would have given it, and the library tree.
+  /// Reference the decompiled model would have had.
   pub model: String,
+  /// Reference of the library tree.
   pub reference: String,
-  /// How much of the tree's rendered area the model holds, and how far its corners stood from the model's, metres.
+  /// Share of the tree's rendered area found in the model, from 0 to 1.
   pub coverage: f64,
+  /// Root mean square distance, in metres, between the tree's corners and the model's.
   pub error: f64,
 }

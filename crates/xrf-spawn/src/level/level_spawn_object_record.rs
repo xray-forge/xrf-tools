@@ -7,12 +7,11 @@ use crate::data::alife::alife_object::AlifeObject;
 use crate::level::level_spawn_export::LevelSpawnExport;
 use crate::level::level_spawn_object::LevelSpawnObject;
 
-/// An object's record in a level list's unpacked file: a section named by the object's place in the list.
+/// LTX record of an object in an unpacked level list, a section named by the object's index.
 ///
-/// A typed object is written as a game spawn writes an ALife object ([`AlifeObject::export`]), so both unpacked forms
-/// share keys. One the typed read refuses is written under `form = verbatim`, which a typed record never carries: its
-/// head under the typed keys, the rest of its packet in base64, and the reason. Either holds `chunk_id` only where it
-/// differs from the object's place.
+/// A typed object uses the keys of a game spawn's ALife object ([`AlifeObject::export`]). An object the typed read
+/// refuses has `form = verbatim`: the common fields under the typed keys, the rest of the packet in base64, and the
+/// reason. `chunk_id` is written only when it differs from the index.
 impl LevelSpawnObject {
   const FORM: &'static str = "form";
   const VERBATIM_FORM: &'static str = "verbatim";
@@ -20,7 +19,7 @@ impl LevelSpawnObject {
   const PAYLOAD: &'static str = "payload";
   const CHUNK_ID: &'static str = "chunk_id";
 
-  /// Writes the object's record as section `index`, counting into `export` the form it was written in.
+  /// Writes the object's record as section `index` and counts its form in `export`.
   ///
   /// # Errors
   ///
@@ -61,13 +60,13 @@ impl LevelSpawnObject {
     Ok(())
   }
 
-  /// Reads the object a record holds, under its `chunk_id` or else its section's index. A verbatim record packs from
-  /// its payload as written, even where it would now read typed; its reason is not read.
+  /// Reads an object from its record, with the chunk id from `chunk_id` or else from the section's index. A verbatim
+  /// record is packed as written, even if the typed read would now accept it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the section is not named by an index, names a form other than none or `verbatim`, or its
-  /// fields do not read.
+  /// Returns an error when a section without `chunk_id` is not named by an index, it names an unknown form, or a field
+  /// does not read.
   pub(crate) fn import_record<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -104,8 +103,8 @@ impl LevelSpawnObject {
     }
   }
 
-  /// The object typed, when the typed read accepts it and writes back the same bytes; otherwise the reason it is
-  /// written verbatim ([`Self::format_reason`]).
+  /// Returns the typed object when it writes back the same bytes, otherwise the reason to write it verbatim
+  /// ([`Self::format_reason`]).
   fn read_typed_record(&self) -> Result<AlifeObject, String> {
     let object: AlifeObject = self
       .read_alife_object()
@@ -123,9 +122,9 @@ impl LevelSpawnObject {
     Ok(object)
   }
 
-  /// The record's reason for a refusal `message`: without the object's name, so objects refused alike share one, on one
-  /// line, and with double quotes made single. A packet's text can carry an odd number of quotes, and a value leaving
-  /// one open is refused on import, as the engine reads the following lines into it or drops the quote.
+  /// Formats a refusal `message` as a record's reason: without the object's name, so that equal reasons group together,
+  /// on one line, and with double quotes replaced by single ones. A value with an odd number of double quotes would be
+  /// refused on import, since the engine would read the following lines into it.
   fn format_reason(&self, message: &str) -> String {
     message
       .replace(&format!(" '{}'", self.name), "")
@@ -146,7 +145,7 @@ mod tests {
   use crate::level::level_spawn_file::LevelSpawnFile;
   use crate::level::level_spawn_object::LevelSpawnObject;
 
-  // A script class's absent state quotes the packet's text, which can carry an odd number of double quotes.
+  // The reason quotes the packet's text, which can hold an odd number of double quotes.
   #[test]
   fn writes_a_reason_quoting_a_value_as_a_record_that_reads_back() -> XrfResult {
     let object: LevelSpawnObject = LevelSpawnObjects::shadow_of_chernobyl_graph_point(0, "l04u_graph_point_0")?;

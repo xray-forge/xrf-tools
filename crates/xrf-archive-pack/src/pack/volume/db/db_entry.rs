@@ -6,27 +6,25 @@ use crate::pack::ArchivePackEntryOutcome;
 use crate::pack::config::ArchivePackMode;
 use crate::pack::volume::ArchiveEncodedEntry;
 
-/// One entry encoded for a `.db` volume: LZO where the engine expects it and it pays, as read otherwise.
+/// One entry encoded for a `.db` volume: LZO where the engine expects it and it saves enough, as read otherwise.
 pub(crate) struct DbEntry {
   contents: Vec<u8>,
   size_real: u32,
   crc: u32,
-  /// The compressed bytes, where compressing paid.
+  /// Compressed bytes, or `None` for a payload stored as read.
   coded: Option<Vec<u8>>,
   outcome: ArchivePackEntryOutcome<'static>,
 }
 
 impl DbEntry {
-  /// Extensions the engine expects compressed, as xrCompress's `testVFS` decides; everything else is stored.
-  ///
-  /// Only text the engine parses is worth the LZO round trip: meshes, textures and sounds are compressed in their own
-  /// formats.
+  /// Extensions the engine expects compressed, as `testVFS` of xrCompress decides. Meshes, textures and sounds are
+  /// already compressed in their own formats.
   const COMPRESSED_EXTENSIONS: &[XrayExtension] = &[XrayExtension::Xml, XrayExtension::Ltx, XrayExtension::Script];
 
-  /// Compression must save more than this to be worth keeping, matching xrCompress.
+  /// Bytes that compression must save more than to be kept, as in xrCompress.
   const COMPRESSION_MARGIN: usize = 16;
 
-  /// Encodes one entry, building `compressor` for the first that is compressed.
+  /// Encodes one entry, creating `compressor` when it is first needed.
   ///
   /// # Errors
   ///
@@ -59,7 +57,7 @@ impl DbEntry {
     })
   }
 
-  /// What the volume holds for it: compressed where that paid, as read otherwise.
+  /// Returns the payload a volume stores for the entry.
   pub(super) fn get_payload(&self) -> DbPayload<'_> {
     DbPayload {
       stored: self.get_stored(),
@@ -79,8 +77,8 @@ impl DbEntry {
       .is_some_and(|extension| Self::COMPRESSED_EXTENSIONS.contains(&extension))
   }
 
-  /// The compressed payload where compressing pays, with how the payload came to be. The sizes alone cannot tell a
-  /// payload that reverted from one that was empty, hence the outcome.
+  /// Returns the compressed payload, or `None` when it saves too little, with the outcome. The sizes alone cannot tell
+  /// a reverted payload from an empty one.
   fn compress(
     compressor: &mut Option<ArchiveCompressor>,
     contents: &[u8],
@@ -91,8 +89,8 @@ impl DbEntry {
 
     let compressed: Vec<u8> = compressor.get_or_insert_with(ArchiveCompressor::new).compress(contents);
 
-    // A payload that barely shrinks costs more to decompress than it saves, so it reverts to stored.
-    // The reader tells the two apart by the sizes alone, so this must stay a real size difference.
+    // A payload that barely shrinks costs more to decompress than it saves. The reader recognizes compression only by
+    // the two sizes, so they must differ.
     if compressed.len() + Self::COMPRESSION_MARGIN >= contents.len() {
       return (None, ArchivePackEntryOutcome::Reverted);
     }

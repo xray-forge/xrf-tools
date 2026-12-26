@@ -16,80 +16,78 @@ use crate::level::sectors::level_sectors_chunk::LevelSectorsChunk;
 use crate::level::shaders::level_shaders_chunk::LevelShadersChunk;
 use crate::level::visuals::level_visuals_chunk::LevelVisualsChunk;
 
-/// Descriptor of the compiled `level` file used by xray game engine.
+/// Compiled `level` file, the render bundle of a level.
 ///
-/// Root level chunks by ID:
-/// 1 - header
-/// 2 - shaders
-/// 3 - visuals
-/// 4 - portals
-/// 6 - dynamic light
-/// 7 - glows
-/// 8 - sectors
+/// Root chunks by id:
+/// - 1: header
+/// - 2: shaders
+/// - 3: visuals
+/// - 4: portals
+/// - 6: dynamic lights
+/// - 7: glows
+/// - 8: sectors
 ///
-/// The buffers the visuals draw from (chunks 9 to 11) live in `level.geom`, read by [`crate::LevelGeomFile`].
+/// The buffers the visuals draw from (chunks 9 to 11) are in `level.geom`, read by [`crate::LevelGeomFile`]. The
+/// visuals run is read separately, through the `read_visuals_*` functions.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelFile {
   pub header: LevelHeaderChunk,
-  /// Absent shaders chunk is a fatal defect rather than a read failure, so it is reported as data
-  /// instead of an error. The renderer asserts on it with `Level doesn't builded correctly.` -
-  /// quoted verbatim from `r2_loader.cpp` so it matches what the engine prints to the log.
+  /// Shader table. The engine refuses a level without it (`Level doesn't builded correctly.`, `r2_loader.cpp`), which
+  /// is reported here as `None` rather than as an error.
   pub shaders: Option<LevelShadersChunk>,
-  /// The sectors the renderer culls by, absent for a level built without them.
+  /// Sectors the renderer culls by, absent for a level built without them.
   pub sectors: Option<LevelSectorsChunk>,
-  /// The portals sectors see each other through.
+  /// Portals connecting the sectors.
   pub portals: Option<LevelPortalsChunk>,
-  /// The static lights the renderer loads, one of which may be the level's sun.
+  /// Static lights the renderer loads, one of which may be the level's sun.
   pub lights: Option<LevelDynamicLightsChunk>,
-  /// The light flares the static-lighting renderer draws; every shipped level carries the chunk.
+  /// Light flares the static-lighting renderer draws, present in every shipped level.
   pub glows: Option<LevelGlowsChunk>,
 }
 
 impl LevelFile {
-  /// The file a compiled level's bundle is shipped as, in its directory.
+  /// File name of the render bundle in a level's directory.
   pub const FILE_NAME: &'static str = "level";
 
-  /// The glows the level names, none for a level built without them.
+  /// Returns the glows, empty for a level built without them.
   pub fn get_glows(&self) -> &[LevelGlow] {
     self.glows.as_ref().map_or(&[], |chunk| &chunk.glows)
   }
 
-  /// The sectors the level names, none for a level built without them.
+  /// Returns the sectors, empty for a level built without them.
   pub fn get_sectors(&self) -> &[LevelSector] {
     self.sectors.as_ref().map_or(&[], |chunk| &chunk.sectors)
   }
 
-  /// The portals the level names, none for a level built without them.
+  /// Returns the portals, empty for a level built without them.
   pub fn get_portals(&self) -> &[LevelPortal] {
     self.portals.as_ref().map_or(&[], |chunk| &chunk.portals)
   }
 
-  /// Read level file from provided path.
+  /// Reads the bundle, without its visuals, from a path.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(open_file(path, "Level file was not read")?)
   }
 
-  /// Read level file from file.
+  /// Reads the bundle, without its visuals, from an open file.
   pub fn read_from_file(file: File) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived bundle arrives: a volume holds no file to open.
+  /// Reads the bundle, without its visuals, from bytes in memory.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// Reads from a chunk reader over any data source.
-  ///
-  /// The route an archived entry takes: a volume holds no file to slice, only bytes.
+  /// Reads the bundle, without its visuals, from a chunk reader over any data source.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
     Self::read_from_chunks(&chunks)
   }
 
-  /// Read every visual of a level from its path.
+  /// Reads every visual of a level from its path.
   ///
   /// # Errors
   ///
@@ -98,16 +96,16 @@ impl LevelFile {
     Self::read_visuals_from_file(open_file(path, "Level file was not read")?)
   }
 
-  /// Read every visual of a level from an open file.
+  /// Reads every visual of a level from an open file.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read or a visual cannot be read.
+  /// Returns an error when the file or a visual cannot be read.
   pub fn read_visuals_from_file(file: File) -> XrfResult<Option<LevelVisualsChunk>> {
     Self::read_visuals_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Read every visual of a level from bytes already in hand, which is how an archived level arrives.
+  /// Reads every visual of a level from bytes in memory.
   ///
   /// # Errors
   ///
@@ -116,18 +114,18 @@ impl LevelFile {
     Self::read_visuals_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// Read every visual of a level from a chunk reader over any data source.
+  /// Reads every visual of a level from a chunk reader over any data source.
   ///
   /// # Errors
   ///
-  /// Returns an error when the source cannot be read or a visual cannot be read.
+  /// Returns an error when the source or a visual cannot be read.
   pub fn read_visuals_from_chunk<D: ChunkDataSource>(
     reader: &mut ChunkReader<D>,
   ) -> XrfResult<Option<LevelVisualsChunk>> {
     Self::read_visuals_from_chunks(&reader.read_children()?)
   }
 
-  /// Read every visual of a level from chunks already read from it.
+  /// Reads every visual of a level from its root chunks.
   ///
   /// # Errors
   ///
@@ -138,7 +136,7 @@ impl LevelFile {
     ChunkReader::read_optional_by_id(chunks, LevelVisualsChunk::CHUNK_ID, LevelVisualsChunk::read_from_chunk)
   }
 
-  /// Read level file from chunks.
+  /// Reads the bundle, without its visuals, from its root chunks.
   pub fn read_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
     Ok(Self {
       header: ChunkReader::find_required_by_id(chunks, LevelHeaderChunk::CHUNK_ID)?.read_xr()?,

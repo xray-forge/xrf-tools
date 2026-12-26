@@ -26,7 +26,7 @@ use crate::trees::level_tree_conversion::LevelTreeConversion;
 use crate::trees::level_tree_impostor::LevelTreeImpostor;
 use crate::trees::level_tree_impostor_atlas::LevelTreeImpostorAtlas;
 
-// Every pixel names its place and its strip, so a cut that reads one pixel amiss shows.
+// Every pixel is unique to its place and strip, so a cut that is one pixel off fails.
 pub(super) fn strip(seed: u8) -> RgbaImage {
   RgbaImage::from_fn(LevelLodStrip::WIDTH, LevelLodStrip::HEIGHT, |x, y| {
     Rgba([(x % 256) as u8, (x / 256) as u8 * 64 + y as u8, seed, 255])
@@ -104,7 +104,7 @@ fn stands_each_frame_through_the_box_and_reads_the_box_back() {
   );
 }
 
-// One strip past the 128 a 2048 atlas holds; the extended tree's largest levels ship a 4096 by 2048 atlas.
+// A 2048 atlas holds 128 strips.
 #[test]
 fn grows_the_impostor_atlas_past_the_sdks_limit_by_default() {
   let strips: Vec<[RgbaImage; 2]> = (0..129).map(|_| [strip(1), strip(2)]).collect();
@@ -137,7 +137,7 @@ fn cuts_each_strip_back_out_of_the_atlas_where_its_facets_name_it() -> XrfResult
     );
   }
 
-  // An atlas holding the strip turned a quarter, its rows as the atlas's columns.
+  // The strip turned a quarter, its rows as the atlas's columns.
   let turned: RgbaImage = RgbaImage::from_fn(LevelLodStrip::HEIGHT, LevelLodStrip::WIDTH, |x, y| {
     *first[0].get_pixel(y, x)
   });
@@ -159,7 +159,7 @@ fn cuts_each_strip_back_out_of_the_atlas_where_its_facets_name_it() -> XrfResult
   Ok(())
 }
 
-// The impostor's box held geometry the level does not draw.
+// The impostor's box holds geometry the level does not draw.
 #[test]
 fn widens_the_models_box_to_the_one_its_impostor_stood_in() -> XrfResult {
   let triangle: [[Vector3d; 3]; 1] = [[
@@ -289,7 +289,6 @@ fn builds_an_impostor_from_the_strips_the_decompile_writes() -> XrfResult {
 
   assert_eq!(models.models[0].lod, 0);
 
-  // The decompile's strips held in memory build the same impostor as written under the root.
   let mut held: LevelBuildModels = LevelBuildModels::default();
 
   held.add(

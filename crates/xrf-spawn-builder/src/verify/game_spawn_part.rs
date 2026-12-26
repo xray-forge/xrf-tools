@@ -2,7 +2,7 @@ use xrf_collections::HashMap;
 
 use crate::verify::game_spawn_difference::GameSpawnDifference;
 
-/// One kind of thing two game spawns hold, of which to tell those that differ.
+/// One kind of item held by two game spawns, for comparison.
 pub(crate) struct GameSpawnPart<'a, T> {
   pub(crate) name: &'static str,
   pub(crate) built: &'a [T],
@@ -13,7 +13,7 @@ impl<T> GameSpawnPart<'_, T> {
   const ONLY_BUILT: &'static str = "only the built spawn holds it";
   const ONLY_REFERENCE: &'static str = "the built spawn lacks it";
 
-  /// How the two stand, each thing against the one in its place, which its index names.
+  /// Compares the items at equal indices.
   pub(crate) fn compare_by_place(&self, compare: impl Fn(&T, &T) -> Option<String>) -> Option<GameSpawnDifference> {
     let mut differing = (0..self.built.len().max(self.reference.len())).filter_map(|index| {
       Self::compare_pair(self.built.get(index), self.reference.get(index), &compare)
@@ -23,8 +23,7 @@ impl<T> GameSpawnPart<'_, T> {
     self.summarize(&mut differing)
   }
 
-  /// As [`Self::compare_by_place`], each thing against the one of its name; of those sharing one, the first against the
-  /// first.
+  /// Compares the items of equal names; items that share a name are paired in order.
   pub(crate) fn compare_by_name(
     &self,
     get_name: impl Fn(&T) -> &str,

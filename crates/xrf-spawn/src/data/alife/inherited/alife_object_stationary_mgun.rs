@@ -10,24 +10,24 @@ use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::physics::raw_float::RawFloat;
 
-/// A stationary machine gun, `CSE_ALifeStationaryMgun`: a visual whose update packet carries whether it fires and
-/// where it aims. The engine leaves both uninitialised in a new gun, so the aim keeps the bits it is stored in.
+/// A stationary machine gun, `CSE_ALifeStationaryMgun`: a visual whose update packet holds the firing flag and the aim.
+/// The engine leaves both uninitialised in a new gun, so the aim is kept as raw bits.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObjectStationaryMgun {
   pub base: AlifeObjectDynamicVisual,
-  /// Whether it fires, `m_bWorking`, one byte.
+  /// Whether the gun fires, `m_bWorking`, one byte.
   pub update_working: u8,
-  /// The direction it aims at its enemy in, `m_destEnemyDir`.
+  /// Direction to the enemy, `m_destEnemyDir`.
   pub update_enemy_direction: [RawFloat; 3],
 }
 
 impl AlifePacketsReadWrite for AlifeObjectStationaryMgun {
-  /// Nothing to set: whether it fires and where it aims are uninitialised in a new gun.
+  /// Sets nothing: the firing flag and the aim are uninitialised in a new gun.
   fn set_spawned_update(&mut self, _: &SpawnPacketHeader) {}
 
-  /// Read the gun from both packets.
+  /// Reads the gun from both packets.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -40,7 +40,7 @@ impl AlifePacketsReadWrite for AlifeObjectStationaryMgun {
     })
   }
 
-  /// Write the gun into both packets.
+  /// Writes the gun into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -54,7 +54,7 @@ impl AlifePacketsReadWrite for AlifeObjectStationaryMgun {
     RawFloat::write_array(update, &self.update_enemy_direction)
   }
 
-  /// Import the gun from ltx config section.
+  /// Imports the gun from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -71,7 +71,7 @@ impl AlifePacketsReadWrite for AlifeObjectStationaryMgun {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 
@@ -99,7 +99,6 @@ mod tests {
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::physics::raw_float::RawFloat;
 
-  // A new gun's working byte and aim are never initialised.
   fn new_object() -> AlifeObjectStationaryMgun {
     AlifeObjectStationaryMgun {
       base: AlifeObjectDynamicVisual {
@@ -135,7 +134,7 @@ mod tests {
     Ok(())
   }
 
-  // The uninitialised aim keeps its bits through text and JSON, a NaN's payload included.
+  // The uninitialised aim keeps its bits through text and JSON, including a NaN's payload.
   #[test]
   fn test_import_export() -> XrfResult {
     let original: AlifeObjectStationaryMgun = new_object();

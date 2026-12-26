@@ -1,4 +1,4 @@
-//! The retained values themselves, and what each weighs against the budget.
+//! Retained values and their size against the budget.
 
 mod xray_cache_entries;
 mod xray_cache_entry;

@@ -1,15 +1,14 @@
 use std::fs::File;
 use std::io::Result as IoResult;
 
-/// Reads exactly `buffer.len()` bytes from `offset`, whatever the file's cursor says, so threads sharing one handle each
-/// read their own range.
+/// Reads exactly `buffer.len()` bytes from `offset`, whatever the file's cursor says, so threads can share one handle.
 ///
 /// Unix leaves the cursor where it was; Windows moves it to the end of the read. Do not mix these reads with cursor
 /// reads on one handle.
 ///
 /// # Errors
 ///
-/// Returns an IO error when the read fails, and `UnexpectedEof` when the file ends before `buffer` is filled.
+/// Returns an IO error when the read fails, or `UnexpectedEof` when the file ends before `buffer` is filled.
 #[cfg(unix)]
 pub fn read_exact_at(file: &File, buffer: &mut [u8], offset: u64) -> IoResult<()> {
   use std::os::unix::fs::FileExt;

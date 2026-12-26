@@ -595,7 +595,7 @@ const SECTION_CLS_IDS: &[(&str, ClsId)] = &[
   ("zone_mine_steam_average", ClsId::ZsMBald),
   ("zone_mine_steam_strong", ClsId::ZsMBald),
   ("zone_mine_steam_weak", ClsId::ZsMBald),
-  // CoC and the extended tree:
+  // Call of Pripyat mods:
   ("agru_door", ClsId::OPhysS),        // O_PHYSIC in CoC
   ("ammo_12x76_dart", ClsId::AmmoS),   // AMMO
   ("ammo_7.62x54_7h14", ClsId::AmmoS), // AMMO
@@ -628,8 +628,8 @@ const SECTION_CLS_IDS: &[(&str, ClsId)] = &[
   ("zone_mosquito_bald_strong", ClsId::ZsMBald),
   ("zone_mosquito_bald_weak", ClsId::ZsMBald),
   ("zone_zhar", ClsId::ZsMBald),
-  // Multiplayer, CoP's `configs/mp`, by the `class` each declares or inherits: a launcher's `W_AK74` and `W_GROZA`
-  // read one more byte than `W_PM`, `W_VAL` or `W_SVD`.
+  // Multiplayer sections of CoP's `configs/mp`, by the `class` each declares or inherits. Launcher classes `W_AK74` and
+  // `W_GROZA` read one more byte than `W_PM`, `W_VAL` or `W_SVD`.
   ("mp_af_electra_flash", ClsId::ScrptArt),               // ARTEFACT
   ("mp_ammo_11.43x23_fmj", ClsId::AmmoS),                 // AMMO
   ("mp_ammo_11.43x23_hydro", ClsId::AmmoS),               // AMMO
@@ -767,8 +767,8 @@ const CLEAR_SKY_SECTION_CLS_IDS: &[(&str, ClsId)] = &[
   ("zone_mine_thermal_firetube", ClsId::ZsMBald), // gamedata-cs/configs/zones/zone_mine_thermal.ltx
 ];
 
-/// Sections whose `class` Clear Sky's configs declare otherwise than Call of Pripyat's (`SECTION_TO_CLS_ID`), and
-/// those only Clear Sky declares, by the `class` each inherits.
+/// Sections that have another `class` in Clear Sky than in Call of Pripyat (`SECTION_TO_CLS_ID`), or exist only in
+/// Clear Sky.
 pub(crate) static CLEAR_SKY_SECTION_TO_CLS_ID: LazyLock<HashMap<&'static str, ClsId>> =
   LazyLock::new(|| CLEAR_SKY_SECTION_CLS_IDS.iter().cloned().collect());
 
@@ -781,14 +781,15 @@ mod tests {
     CLEAR_SKY_SECTION_CLS_IDS, CLEAR_SKY_SECTION_TO_CLS_ID, SECTION_CLS_IDS, SECTION_TO_CLS_ID,
   };
 
-  // A section listed twice would keep only its last class, silently.
+  // A section listed twice would silently keep only its last class.
   #[test]
   fn lists_each_section_once_per_table() {
     assert_eq!(SECTION_TO_CLS_ID.len(), SECTION_CLS_IDS.len());
     assert_eq!(CLEAR_SKY_SECTION_TO_CLS_ID.len(), CLEAR_SKY_SECTION_CLS_IDS.len());
   }
 
-  // Groups, Shadow of Chernobyl sections and the spectator have no class; rockets are `CSE_Temporary`, no alife object.
+  // Groups, Shadow of Chernobyl sections and the spectator have no class; rockets are `CSE_Temporary`, not alife
+  // objects.
   #[test]
   fn refuses_what_call_of_pripyat_creates_from_no_spawn() {
     for section in [
@@ -810,7 +811,7 @@ mod tests {
     }
   }
 
-  // Not by the single-player parent: `mp_wpn_mp5` is a `W_AK74` with a launcher's byte though `wpn_mp5` is not.
+  // The single-player parent does not decide: `mp_wpn_mp5` is a `W_AK74` with a launcher's byte, `wpn_mp5` is not.
   #[test]
   fn maps_a_multiplayer_section_by_the_class_it_declares() {
     let class = |section: &str| AlifeClass::from_cls_id(&ClsId::from_section(section).expect("a multiplayer section"));
@@ -821,7 +822,7 @@ mod tests {
     assert_eq!(class("mp_exo_outfit"), AlifeClass::CseAlifeItemCustomOutfit);
   }
 
-  // Of these, only `sim_faction` names a Call of Pripyat section, as a space restrictor.
+  // Only `sim_faction` is also a Call of Pripyat section, where it is a space restrictor.
   #[test]
   fn resolves_every_clear_sky_section_under_its_own_dialect_alone() {
     for (section, clsid) in CLEAR_SKY_SECTION_TO_CLS_ID.iter() {
@@ -868,7 +869,7 @@ mod tests {
     }
   }
 
-  // As `object_factory_register.cpp` registers them: no shipped spawn declares a section for most of these.
+  // Classes as registered in `object_factory_register.cpp`; no shipped spawn has a section for most of these.
   #[test]
   fn maps_every_engine_zone_clsid_to_its_server_class() {
     for (cls_id, class) in [

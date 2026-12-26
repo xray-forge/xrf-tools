@@ -15,7 +15,7 @@ pub struct AlifeObjectShape {
 }
 
 impl ChunkFieldReadWrite for AlifeObjectShape {
-  /// Read shape object data from the chunk.
+  /// Reads the shape object from the chunk.
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
     Ok(Self {
       base: reader.read_xr()?,
@@ -23,7 +23,7 @@ impl ChunkFieldReadWrite for AlifeObjectShape {
     })
   }
 
-  /// Write shape object data into the writer.
+  /// Writes the shape object into the chunk.
   fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
     writer.write_xr(&self.base)?;
     writer.write_xr_list(&self.shape)
@@ -31,7 +31,7 @@ impl ChunkFieldReadWrite for AlifeObjectShape {
 }
 
 impl LtxImportExport for AlifeObjectShape {
-  /// Import ALife shape object data from ltx config.
+  /// Imports the shape object from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -47,7 +47,7 @@ impl LtxImportExport for AlifeObjectShape {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     self.base.export(section_name, ltx)?;
 

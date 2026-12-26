@@ -14,7 +14,7 @@ pub struct PatrolLink {
 }
 
 impl ChunkReadWriteList for PatrolLink {
-  /// Read links from chunk file.
+  /// Reads the links from the chunk.
   fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<Self>> {
     let mut links: Vec<Self> = Vec::new();
 
@@ -27,7 +27,7 @@ impl ChunkReadWriteList for PatrolLink {
     Ok(links)
   }
 
-  /// Write list patrol links into chunk writer.
+  /// Writes the links into the chunk.
   fn write_list(writer: &mut ChunkWriter, list: &[Self]) -> XrfResult {
     for link in list {
       link.write(writer)?;
@@ -38,12 +38,12 @@ impl ChunkReadWriteList for PatrolLink {
 }
 
 impl PatrolLink {
-  /// One link is a destination index and its weight.
+  /// Size of one link: a destination index and its weight.
   pub const MIN_LINK_SIZE: u64 = 4 + 4;
 }
 
 impl ChunkReadWrite for PatrolLink {
-  /// Read patrol link from chunk.
+  /// Reads the patrol link from the chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let index: u32 = reader.read_u32()?;
     let count: u32 = reader.read_u32()?;
@@ -62,7 +62,7 @@ impl ChunkReadWrite for PatrolLink {
     Ok(Self { index, links: vertices })
   }
 
-  /// Write patrol link data into chunk writer.
+  /// Writes the patrol link into the chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u32(self.index)?;
     writer.write_u32(u32::narrow(self.links.len(), "patrol links")?)?;
@@ -77,7 +77,7 @@ impl ChunkReadWrite for PatrolLink {
 }
 
 impl LtxImportExport for PatrolLink {
-  /// Import patrol point link from ltx config.
+  /// Imports the patrol point link from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -104,7 +104,7 @@ impl LtxImportExport for PatrolLink {
     Ok(Self { index, links })
   }
 
-  /// Export patrol link data into ltx.
+  /// Exports the patrol link into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

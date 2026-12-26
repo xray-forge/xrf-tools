@@ -5,24 +5,22 @@ use crate::scene::level_scene_draft::LevelSceneDraft;
 use crate::scene::level_scene_listing::LevelSceneListing;
 use crate::scene::level_scene_sources::LevelSceneSources;
 
-/// One step of a level's decompile: the files it reads, and how it turns them into the draft's parts, objects and
-/// level options.
+/// Step of a level decompile, which reads its files into the draft.
 ///
-/// The decompile reads and hashes every step's declared files into the scene's GUID before running the steps in order,
-/// so a step names its files here and nowhere else.
+/// All declared files are read and hashed into the scene's GUID before the first step runs, so a step can read only
+/// those it declares.
 pub(crate) trait LevelSceneStep {
-  /// The files the step reads, by their names in the level's directory.
+  /// Names of the files the step reads in the level's directory.
   const FILES: &'static [&'static str];
 
-  /// The files the step reads by what their names hold, read and hashed with [`Self::FILES`] under their path in the
-  /// level's directory, `<directory>/<name>`.
+  /// Files the step reads by name pattern, under `<directory>/<name>`.
   const LISTINGS: &'static [LevelSceneListing] = &[];
 
-  /// Adds what the step makes of `sources` to `draft`.
+  /// Decompiles the step's files from `sources` into `draft`.
   ///
   /// # Errors
   ///
-  /// Returns an error when a file it reads is not the file its name says, or a conversion refuses what it holds.
+  /// Returns an error when a file does not read, or a conversion refuses its data.
   fn decompile(
     sources: &mut LevelSceneSources,
     options: &LevelDecompileOptions,

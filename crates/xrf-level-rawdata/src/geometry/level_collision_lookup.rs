@@ -1,17 +1,17 @@
-/// Where a render triangle lies on a level's collision form.
+/// Result of looking for the collision face under a render triangle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LevelCollisionLookup {
-  /// On a collision face of the very same three points, of this game material.
+  /// Game material of a face with the same three points.
   Exact(u16),
-  /// On the face its normal through its centre crosses nearest, where xrLC split the render face but kept the
-  /// collision face whole, or moved its points.
+  /// Game material of the nearest face along the triangle's normal, where xrLC split the render face or moved its
+  /// points.
   Traced(u16),
-  /// On none: the surface was built with a compiler shader of no collision.
+  /// No face: the surface's compiler shader has no collision.
   None,
 }
 
 impl LevelCollisionLookup {
-  /// The game material it lies on, if any.
+  /// Returns the game material found, if any.
   pub const fn get_material(self) -> Option<u16> {
     match self {
       Self::Exact(material) | Self::Traced(material) => Some(material),

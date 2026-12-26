@@ -1,15 +1,15 @@
 use std::path::{Path, PathBuf};
 
-/// One `.object` file under an object library root, and the reference a scene object names it by.
+/// `.object` file under a library root, and the reference that names it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LevelObjectLibraryEntry {
   pub path: PathBuf,
-  /// Its path under the root without the extension, directories joined by `\`, as `$objects$` references name it.
+  /// Path under the root without the extension, joined by `\`, as `$objects$` references are written.
   pub reference: String,
 }
 
 impl LevelObjectLibraryEntry {
-  /// The entry of the file at `path` under `root`.
+  /// Creates the entry of the file at `path` under `root`.
   pub(crate) fn new(root: &Path, path: PathBuf) -> Self {
     let reference: String =
       Self::format_relative(path.strip_prefix(root).unwrap_or(&path).with_extension("").as_path());
@@ -17,7 +17,7 @@ impl LevelObjectLibraryEntry {
     Self { path, reference }
   }
 
-  /// `relative`, a path under a root, with its directories joined by `\` on every host.
+  /// Joins the directories of a relative path by `\` on every host.
   pub(crate) fn format_relative(relative: &Path) -> String {
     relative
       .components()
@@ -26,7 +26,7 @@ impl LevelObjectLibraryEntry {
       .join("\\")
   }
 
-  /// Whether it stands in `directory` of its root, or one below it, any case.
+  /// Returns whether the file is in `directory` of its root or below it, ignoring case.
   pub(crate) fn is_under(&self, directory: &str) -> bool {
     self
       .reference

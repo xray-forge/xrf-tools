@@ -5,16 +5,16 @@ use serde::Serialize;
 use crate::geom::buffers::level_geom_vertex_buffer::LevelGeomVertexBuffer;
 use crate::geom::vertex::level_vertex_layout::LevelVertexLayout;
 
-/// The kind of vertex declaration a level stores a visual's geometry in, so two buffers sharing one count once.
+/// Kind of vertex declaration a visual's geometry is stored in.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum LevelGeometryLayoutKind {
-  /// Positions alone, the fast path the engine draws depth and shadows from.
+  /// Positions only, the fast path the engine draws depth and shadows from.
   PositionsOnly,
   Tree,
   Lightmapped,
   VertexLit,
-  /// A declaration no layout reader accepts.
+  /// Declaration that cannot be read as a level vertex layout.
   Unreadable,
 }
 
@@ -31,7 +31,7 @@ impl LevelGeometryLayoutKind {
 }
 
 impl Display for LevelGeometryLayoutKind {
-  /// The kind as a person reads it on the console.
+  /// Writes the kind as the console shows it.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
     formatter.write_str(match self {
       Self::PositionsOnly => "positions only",

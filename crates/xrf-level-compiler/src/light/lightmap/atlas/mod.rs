@@ -1,4 +1,4 @@
-//! Lit charts packed onto lightmap pages, and the pages' textures composed.
+//! Packing of lit charts onto lightmap pages, and the pages' textures.
 
 pub(crate) mod lightmap_atlas;
 pub(crate) mod lightmap_faces;

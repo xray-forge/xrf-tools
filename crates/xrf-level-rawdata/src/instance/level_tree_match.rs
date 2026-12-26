@@ -1,15 +1,16 @@
 use std::path::PathBuf;
 
-/// A library tree a decompile found a level's tree model to be, which the scene places by reference instead of the
-/// model.
+/// Library tree the scene places instead of a decompiled tree model.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelTreeMatch {
-  /// The model it stands for, by the reference the decompile would have given it.
+  /// Reference the decompiled model would have had.
   pub model: String,
-  /// The library tree, by its reference, and the file it was read from.
+  /// Reference of the library tree.
   pub reference: String,
+  /// File the library tree was read from.
   pub path: PathBuf,
-  /// How much of the tree's rendered area the model holds, and how far its corners stood from the model's, metres.
+  /// Share of the tree's rendered area found in the model, from 0 to 1.
   pub coverage: f64,
+  /// Root mean square distance, in metres, between the tree's corners and the model's.
   pub error: f64,
 }

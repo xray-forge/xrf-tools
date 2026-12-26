@@ -1,4 +1,4 @@
-//! Access to stored entry payloads, including decompression, copying, and shared payload identification.
+//! Reads, decompresses and copies stored payloads, and finds shared ones.
 
 mod archive_block_piece;
 mod archive_compressor;

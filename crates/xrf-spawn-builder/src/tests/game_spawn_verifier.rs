@@ -5,7 +5,6 @@ use xrf_spawn::{AlifeObject, AlifeObjectInherited, SpawnFile};
 use crate::tests::game_spawn::{build, levels};
 use crate::{GameSpawnDifference, GameSpawnVerifier};
 
-/// A spawn of two levels, and what the verifier says of it once `change` has edited it.
 fn verify(change: impl Fn(&mut SpawnFile)) -> XrfResult<Vec<String>> {
   let (a, b) = levels()?;
   let reference: SpawnFile = build(&a, &b, None)?;
@@ -96,7 +95,6 @@ fn lets_an_entity_stand_where_its_level_held_its_placement_otherwise() -> XrfRes
 
   assert_eq!(verify(&level), Vec::<GameSpawnDifference>::new());
 
-  // Held on another level, its placement is no other's.
   let differences: Vec<GameSpawnDifference> = verify("another");
 
   assert_eq!(differences.len(), 1, "{differences:?}");

@@ -1,8 +1,8 @@
-/// How much of a shadow ray an alpha texel lets through, by the alpha `a` it reads.
+/// Share of a shadow ray that passes an alpha texel of alpha `a`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RayAlpha {
-  /// `1 - a`: xrDO_Light's and xrAI's.
+  /// `1 - a`, as in xrDO_Light and xrAI.
   Linear,
-  /// `1 - a²`: xrLC's.
+  /// `1 - a²`, as in xrLC.
   Squared,
 }

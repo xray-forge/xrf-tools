@@ -6,7 +6,7 @@ use xrf_vfs::XraySearch;
 
 use crate::parts::LevelTextureReference;
 
-/// Context the open level's cycles are read against: the game catalog and the level's texture lookup.
+/// Game catalog and texture lookup the open level's cycles are read with.
 pub struct LevelWeatherSource<'a> {
   pub catalog: &'a EnvironmentCatalog,
   pub search: &'a XraySearch,
@@ -14,7 +14,7 @@ pub struct LevelWeatherSource<'a> {
 }
 
 impl LevelWeatherSource<'_> {
-  /// Locates a keyframe texture as the level locates its own.
+  /// Locates a keyframe texture in the level's texture scope.
   pub fn locate(&self, reference: &str) -> LevelTextureReference {
     LevelTextureReference::locate(&self.scope, self.search, reference.to_owned())
   }

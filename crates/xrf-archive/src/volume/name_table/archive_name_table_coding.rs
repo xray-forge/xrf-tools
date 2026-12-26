@@ -1,11 +1,10 @@
-/// How a volume stores its name table, which decides how the table is read back.
+/// Storage of a volume's name table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ArchiveNameTableCoding {
-  /// Rows as they stand.
+  /// Uncompressed rows.
   Plain,
-  /// Rows LZH-compressed, as the chunk id's compression bit declares.
+  /// LZH-compressed rows, marked by the compression bit of the chunk id.
   Compressed,
-  /// Rows LZH-compressed and then enciphered under one of Shadow of Chornobyl's keys, which nothing in the chunk
-  /// declares: the volume's lack of metadata is what says so.
+  /// LZH-compressed rows enciphered with a Shadow of Chornobyl key. No flag marks it; the volume only lacks metadata.
   Enciphered,
 }

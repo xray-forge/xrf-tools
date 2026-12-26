@@ -10,21 +10,22 @@ use crate::ai::ai_map_guid::AiMapGuid;
 use crate::ai::ai_vertex::AiVertex;
 
 impl AiMapCompiler {
-  /// The layout xrAI writes, `XRAI_CURRENT_VERSION` of Clear Sky and Call of Pripyat.
+  /// Layout xrAI writes, `XRAI_CURRENT_VERSION` of Clear Sky and Call of Pripyat.
   const VERSION: LevelAiVersion = LevelAiVersion::CsCop;
 
-  /// The light every node is saved with (`xrAI/compiler_save.cpp`); the 2009 binary leaves whatever its stack held.
+  /// Light stored in every node (`xrAI/compiler_save.cpp`); the 2009 binary stores uninitialised stack bytes instead.
   const LIGHT: u8 = 15;
 
-  /// A link of [`Self::VERSION`] at full width; xrAI's `InvalidNode` is stored cut to it.
+  /// Widest link of [`Self::VERSION`]; xrAI's `InvalidNode` is stored cut to it.
   const LINK_MASK: u32 = (1 << Self::VERSION.get_link_bits()) - 1;
 
-  /// Saves the nodes as xrAI does (`xrSaveNodes`, `xrAI/compiler_save.cpp`): the header's box around every node with
-  /// its height grown by `EPS_L` (`CalculateHeight`), each node compressed over it, then the nodes stably sorted by
-  /// packed cell with their links renumbered (`CNodeRenumberer`).
+  /// Saves the nodes as xrAI does (`xrSaveNodes`, `xrAI/compiler_save.cpp`).
   ///
-  /// The map takes the GUID of `identity` while its graph is the one that names, so a game spawn built against the
-  /// map carrying it still loads the level, and else the name of its own graph.
+  /// The header's box holds every node, its height grown by `EPS_L` (`CalculateHeight`). Nodes are compressed over that
+  /// box, then stably sorted by packed cell with their links renumbered (`CNodeRenumberer`).
+  ///
+  /// The map keeps the GUID of `identity` while the graph matches, so an existing game spawn still loads the level.
+  /// Otherwise its GUID is derived from the graph.
   pub(crate) fn save(
     cell_size: f32,
     vertices: &[AiVertex],
@@ -60,7 +61,7 @@ impl AiMapCompiler {
       renumbering[*index] = position as u32;
     }
 
-    // Each link is cut to the layout's width as it is compressed, then renumbered when it names a node.
+    // Each link is cut to the layout's width, then renumbered when it names a node.
     let nodes: Vec<LevelAiNode> = sorted
       .iter()
       .map(|index| {

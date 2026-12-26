@@ -12,7 +12,7 @@ pub struct AlifeObjectVisual {
 }
 
 impl ChunkFieldReadWrite for AlifeObjectVisual {
-  /// Read visual object data from the chunk.
+  /// Reads the visual object from the chunk.
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
     Ok(Self {
       visual_name: reader.read_w1251_string()?,
@@ -20,7 +20,7 @@ impl ChunkFieldReadWrite for AlifeObjectVisual {
     })
   }
 
-  /// Write visual ALife object data into the writer.
+  /// Writes the visual object into the chunk.
   fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
     writer.write_w1251_string(&self.visual_name)?;
     writer.write_u8(self.visual_flags)?;
@@ -30,7 +30,7 @@ impl ChunkFieldReadWrite for AlifeObjectVisual {
 }
 
 impl LtxImportExport for AlifeObjectVisual {
-  /// Import visual object data from ltx config section.
+  /// Imports the visual object from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -46,7 +46,7 @@ impl LtxImportExport for AlifeObjectVisual {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

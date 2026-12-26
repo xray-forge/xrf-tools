@@ -7,7 +7,6 @@ use crate::search::{
 use crate::vfs::XrayVfs;
 use crate::vfs::tests::fixtures::{FakeArchiveSource, directory};
 
-/// A loose tree in front of a volume set, which is what an installation with unpacked files is.
 fn layered(name: &str) -> XrayVfs {
   let loose: PathBuf = directory(name, &["configs/system.ltx", "configs/only_loose.ltx"]);
 
@@ -58,7 +57,6 @@ fn a_winner_carries_the_copies_it_hides() {
     XrayAssetContainer::Archive { .. }
   ));
 
-  // The entries held once are exactly the ones nothing hides, which is what a badge in a browser reads.
   assert!(!entries[0].is_shadowing());
   assert!(!entries[1].is_shadowing());
   assert!(shared.is_shadowing());
@@ -174,9 +172,7 @@ fn a_scope_narrows_the_listing_the_way_it_narrows_a_lookup() {
 
 #[test]
 fn a_search_folds_a_later_step_behind_an_earlier_one() {
-  // Two search paths holding one path is the search's own shadowing: the asset's own tree answers before the
-  // installation behind it, and reporting only the winner would hide that arrangement exactly as dropping a mount
-  // would.
+  // A copy in a later search path is hidden just as one in a later mount.
   let front: PathBuf = directory("mounted_entries_search_front", &["configs/system.ltx"]);
   let back: PathBuf = directory(
     "mounted_entries_search_back",
@@ -213,7 +209,6 @@ fn a_search_folds_a_later_step_behind_an_earlier_one() {
     "a copy hidden across search_paths is measured by the search_path that holds it"
   );
 
-  // The plain listing folds the same search paths and keeps the same winner, holding nothing behind it.
   let lean: Vec<XrayMountedEntry> = search.list_entries();
 
   assert_eq!(

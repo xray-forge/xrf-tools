@@ -1,17 +1,15 @@
 use xrf_collections::BTreeMap;
 use xrf_fs::FileSource;
 
-/// What a level's compile reads, held or handed over: the level's files as its build made them, the compiler shader
-/// library, and the textures, read by name as a step needs each. A level may so come from a directory, from memory, or
-/// from a tree that keeps account of every texture read.
+/// Files a level compiles from, held in memory or read through a [`FileSource`].
 pub struct LevelCompileSources<'a> {
-  /// The level's name, which its report knows it by.
+  /// Level's name in the report.
   pub level: String,
-  /// The level's files by their paths in its directory, `/` between directories: what `level build` made, and a
+  /// Level's files by path in its directory with `/` separators: the output of `level build`, and an existing
   /// `level.ai` whose identity the AI step keeps.
   pub files: BTreeMap<String, Vec<u8>>,
-  /// The compiler shader library, `shaders_xrlc.xr`, which every step but an AI map with no covers reads.
+  /// Bytes of `shaders_xrlc.xr`, needed by every step except an AI map with no covers.
   pub compiler_shaders: Option<Vec<u8>>,
-  /// The textures (`$game_textures$`), each `.thm` and image read by its name.
+  /// Textures (`$game_textures$`), each `.thm` and image read by name when a step needs it.
   pub textures: &'a dyn FileSource,
 }

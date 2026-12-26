@@ -11,11 +11,11 @@ use crate::geom::level_geom_vertex_data::LevelGeomVertexData;
 use crate::geom::window::level_geom_slide_window_item::LevelGeomSlideWindowItem;
 use crate::level::level_header_chunk::LevelHeaderChunk;
 
-/// A level's render geometry with every buffer's bytes, as xrLC writes `level.geom` or `level.geomx` (`SaveGEOMs`);
-/// [`LevelGeomFile`] reads only its shape.
+/// Render geometry of a level with the bytes of every buffer, as xrLC writes `level.geom` or `level.geomx`
+/// (`SaveGEOMs`). [`LevelGeomFile`] reads only its layout.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LevelGeomBuffers {
-  /// `hdrLEVEL`, of which xrLC sets the version and leaves the quality as it finds it.
+  /// `hdrLEVEL`; xrLC sets only the version in it.
   pub header: LevelHeaderChunk,
   pub vertex_buffers: Vec<LevelGeomVertexData>,
   pub index_buffers: Vec<Vec<u16>>,
@@ -23,7 +23,7 @@ pub struct LevelGeomBuffers {
 }
 
 impl LevelGeomBuffers {
-  /// Reads render geometry whole from a path.
+  /// Reads whole render geometry from a path.
   ///
   /// # Errors
   ///
@@ -32,7 +32,7 @@ impl LevelGeomBuffers {
     Self::read_from_bytes(read_file(path, "Level render geometry was not read")?)
   }
 
-  /// Reads render geometry whole from bytes in hand.
+  /// Reads whole render geometry from bytes in memory.
   ///
   /// # Errors
   ///
@@ -81,7 +81,7 @@ impl LevelGeomBuffers {
 
     let mut vertices: ChunkWriter = ChunkWriter::new();
 
-    // Reserved once: a level's vertex bytes run to tens of megabytes, which growing by doubling copies again.
+    // Reserved once, since growing tens of megabytes of vertices by doubling copies them again.
     vertices
       .buffer
       .reserve(self.vertex_buffers.iter().map(|buffer| buffer.bytes.len()).sum());

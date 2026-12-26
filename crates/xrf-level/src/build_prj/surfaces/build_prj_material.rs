@@ -2,19 +2,19 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// One material of the scene, `b_material` (`communicate.h`): a texture under a render and a compiler shader.
+/// One material of the scene, `b_material` (`communicate.h`): a texture, a render shader and a compiler shader.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildPrjMaterial {
-  /// The texture, by index into the texture table.
+  /// Texture, by index into the texture table.
   pub texture: u16,
-  /// The render shader, by index into the render shader table.
+  /// Render shader, by index into the render shader table.
   pub shader: u16,
-  /// The compiler shader, by index into the compiler shader table.
+  /// Compiler shader, by index into the compiler shader table.
   pub compiler_shader: u16,
   pub sector: u16,
   pub reserved: u16,
-  /// The two bytes `#pragma pack(4)` puts before the area, kept so a rewrite gives back what was read.
+  /// Two bytes `#pragma pack(4)` puts before the area, kept for a byte-for-byte rewrite.
   pub area_padding: u16,
   pub internal_max_area: u32,
 }

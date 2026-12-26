@@ -1,9 +1,7 @@
-/// One mesh of a library object's placement and the compiled sector naming it, since the Build sectors each mesh's
-/// faces apart (`SceneBuilder::BuildObject`).
+/// Mesh of a library object's placement and the compiled sector naming it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LevelInstanceMesh {
   pub name: String,
-  /// The compiled sector holding most of the mesh's taken triangles, or of the placement's where it took none, as the
-  /// editor puts a scene object's meshes in sectors one by one (`CSector::AddMesh`).
+  /// Compiled sector holding most of the mesh's triangles, or most of the placement's when the mesh took none.
   pub sector: u16,
 }

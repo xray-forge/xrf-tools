@@ -2,21 +2,21 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
 
-/// One sector of a compiled level: the portals it is seen through, and the visual it draws.
+/// One sector of a compiled level: its portals and its root visual.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSector {
-  /// Portals of this sector, by their index in the portals chunk.
+  /// Portals of this sector, by index in the portals chunk.
   pub portals: Vec<u16>,
-  /// The visual this sector draws, by its index in the visuals run.
+  /// Root visual of this sector, by index in the visuals run.
   pub root: u32,
 }
 
 impl LevelSector {
-  /// `fsP_Portals` (`xray-16/src/Common/LevelStructure.hpp`).
+  /// `fsP_Portals` (`Common/LevelStructure.hpp`).
   pub const PORTALS_CHUNK_ID: u32 = 1;
 
-  /// `fsP_Root`, whose payload the engine asserts is exactly four bytes.
+  /// `fsP_Root`, whose payload the engine asserts is four bytes.
   pub const ROOT_CHUNK_ID: u32 = 2;
 
   /// Bytes one portal id occupies.
@@ -27,7 +27,7 @@ impl LevelSector {
   /// # Errors
   ///
   /// Returns an error when either chunk is absent, the portal run does not divide into ids, or the root is not one
-  /// `u32` - each of which the engine asserts on rather than tolerates.
+  /// `u32`; the engine asserts on each.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
     let mut portals_chunk: ChunkReader<D> = ChunkReader::find_required_by_id(&chunks, Self::PORTALS_CHUNK_ID)?;

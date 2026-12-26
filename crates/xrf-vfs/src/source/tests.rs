@@ -6,8 +6,7 @@ use xrf_testing::GeneratedResources;
 
 use crate::source::XrayFileStamp;
 
-/// Creates a file of `contents` in its own directory, modified `modified_ms` after the Unix epoch. Own directories keep
-/// parallel tests from removing each other's files.
+/// Each file gets its own directory, so parallel tests do not remove each other's files.
 fn stamp_of(name: &str, contents: &str, modified_ms: u64) -> XrayFileStamp {
   let directory: PathBuf =
     GeneratedResources::create_dir(&format!("vfs/file_stamp/{name}")).expect("the directory is made");
@@ -28,7 +27,6 @@ fn stamp_of(name: &str, contents: &str, modified_ms: u64) -> XrayFileStamp {
   XrayFileStamp::of(&metadata)
 }
 
-/// The fingerprint folds the millisecond time, rotated by 24 bits, over the size, matching the old texture stamp.
 #[test]
 fn folds_the_time_and_the_size_into_a_fingerprint() {
   let modified_ms: u64 = 1_700_000_000_123;

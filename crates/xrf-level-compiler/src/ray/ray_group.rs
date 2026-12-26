@@ -1,11 +1,12 @@
 use xrf_geometry::Ray;
 use xrf_math::glam::Vec3;
 
-/// Rays of a plan made and traced together, numbered in the plan's order.
+/// Rays of a plan that are made and traced together.
 #[derive(Clone, Debug)]
 pub(crate) enum RayGroup {
-  /// A directional light's packet: a ray from each point `facing` marks, toward `toward` for `range`, starting `lift`
-  /// along it from the point's origin, numbered from `first` in the points' order.
+  /// Packet of a directional light: a ray toward `toward` for `range` from each point marked in `facing`.
+  ///
+  /// Each ray starts `lift` along its direction from the point's origin. Rays are numbered from `first` in point order.
   Directional {
     toward: Vec3,
     lift: f32,
@@ -13,20 +14,20 @@ pub(crate) enum RayGroup {
     facing: [u32; Self::FACING_WORDS],
     first: u32,
   },
-  /// One ray toward a light at a position, numbered `index`.
+  /// One ray toward a positioned light, numbered `index`.
   Single { ray: Ray, index: u32 },
 }
 
 impl RayGroup {
-  /// Words of a packet's facing points' bits: room for a detail slot's 225 points.
+  /// Words of a packet's point bits, enough for a detail slot's 225 points.
   pub(crate) const FACING_WORDS: usize = 8;
 
-  /// Whether point `point` is among `facing`'s.
+  /// Returns whether `facing` marks point `point`.
   pub(crate) fn is_facing(facing: &[u32; Self::FACING_WORDS], point: usize) -> bool {
     facing[point / 32] & (1 << (point % 32)) != 0
   }
 
-  /// Whether the group is traced as a packet rather than a single ray.
+  /// Returns whether the group is a packet rather than a single ray.
   pub(crate) fn is_packet(&self) -> bool {
     matches!(self, Self::Directional { .. })
   }

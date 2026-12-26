@@ -3,15 +3,18 @@ use xrf_geometry::Box2Pick;
 use crate::ai::ai_vertex::AiVertex;
 use crate::ai::cover::ai_cover_node::AiCoverNode;
 
-/// Whether a node reaches a cover node by walking straight toward it across the map (`vertex_in_direction`,
-/// `xrAI/compiler_cover.cpp`): from the node, each step takes the first link whose cell the line toward the cover
-/// node crosses and whose cell's middle comes no farther from it, never stepping straight back.
+/// Tests whether a node reaches a cover node by walking straight toward it (`vertex_in_direction`,
+/// `xrAI/compiler_cover.cpp`).
+///
+/// Each step takes the first link whose cell crosses the line to the cover node and whose middle is no farther from it,
+/// never stepping straight back.
 pub(crate) struct AiCoverWalk;
 
 impl AiCoverWalk {
-  /// Whether the walk from `start` toward `target` of `nodes` reaches it, the cells `half_cell` across from their
-  /// middles. A walk going round in cells equally far from the target, where the engine would never return, ends
-  /// unreached once it has taken as many steps as there are nodes.
+  /// Returns whether the walk from `start` reaches `target`, with cells `half_cell` from middle to side.
+  ///
+  /// A walk circling through equally distant cells stops as unreached after as many steps as there are nodes; the
+  /// engine would never return.
   pub(crate) fn is_reaching(nodes: &[AiCoverNode], start: u32, target: u32, half_cell: f32) -> bool {
     let from: (f32, f32) = Self::flatten(&nodes[start as usize]);
     let to: (f32, f32) = Self::flatten(&nodes[target as usize]);

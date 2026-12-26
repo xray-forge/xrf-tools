@@ -1,4 +1,4 @@
-//! Whole-level shapes the benches of this crate and its dependants measure, behind the `fixtures` feature.
+//! Generated whole-level shapes for benches, behind the `fixtures` feature.
 
 mod level_collision_fixture;
 mod level_details_fixture;

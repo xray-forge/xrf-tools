@@ -20,19 +20,19 @@ use crate::data::meta::alife_class::AlifeClass;
 use crate::data::meta::cls_id::ClsId;
 use crate::data::meta::spawn_section_classes::SpawnSectionClasses;
 
-/// An object of a spawn set (`all.spawn`): its spawn packet, the spawn packet header's fields then the class's spawn
-/// fields, and its update packet, the class's update fields, each in a chunk of its own behind a `u16` length.
+/// An object of a spawn set (`all.spawn`), stored as two chunks with a `u16` length each.
+///
+/// The spawn packet holds the header and the class's spawn fields; the update packet holds the class's update fields.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObject {
-  /// The spawn packet's opening fields, `CSE_Abstract::Spawn_Write`'s own, flattened beside the object's in every
-  /// serialized form.
+  /// Header fields of the spawn packet (`CSE_Abstract::Spawn_Write`), flattened into the object when serialized.
   #[serde(flatten)]
   pub header: SpawnPacketHeader,
   pub clsid: ClsId,
-  /// The server class payload, its fields from both packets. The engine applies the update packet over the spawn
-  /// packet when it creates the object, so where both carry a field the update packet's is the one the game uses.
+  /// Class payload with the fields of both packets. The engine applies the update packet after the spawn packet, so its
+  /// value wins when both store a field.
   pub inherited: AlifeObjectInherited,
 }
 
@@ -40,30 +40,29 @@ impl AlifeObject {
   pub const DATA_SPAWN_CHUNK_ID: u32 = 0;
   pub const DATA_UPDATE_CHUNK_ID: u32 = 1;
 
-  /// One framed object chunk: its own header, plus the header and payload of the index chunk it must carry.
+  /// Size of the smallest object chunk: its header, then the header and payload of the index chunk.
   pub const MIN_SERIALIZED_SIZE: u64 = 8 + 8 + 2;
 
-  /// Moves the object to `position`, facing `direction` as the spawn packet's angles give it, in every packet that
-  /// stores where it stands: `CALifeSimulatorBase::create` reads the update packet over the spawn packet.
+  /// Moves the object to `position`, facing `direction` in the spawn packet's angles. Updates both packets, since the
+  /// engine reads the update packet over the spawn packet (`CALifeSimulatorBase::create`).
   pub fn move_to(&mut self, position: Vector3d, direction: Vector3d) {
     self.inherited.move_to(&position, &direction);
     self.header.position = position;
     self.header.direction = direction;
   }
 
-  /// The fields xrAI fills in when it builds the object into a game spawn ([`AlifeBuiltFields`]).
+  /// Returns the fields xrAI fills in when it builds the object into a game spawn.
   pub fn get_built_fields(&self) -> AlifeBuiltFields {
     self.inherited.get_built_fields(self.header.spawn_id)
   }
 
-  /// Sets the fields xrAI fills in, such as another packet of the object holds them or as
-  /// [`AlifeBuiltFields::UNBUILT`] before any build; the update packet is left as it is.
+  /// Sets the fields xrAI fills in, or clears them with [`AlifeBuiltFields::UNBUILT`]. Leaves the update packet as is.
   pub fn set_built_fields(&mut self, fields: &AlifeBuiltFields) {
     self.header.spawn_id = fields.spawn_id;
     self.inherited.set_built_fields(fields);
   }
 
-  /// Writes the object's update packet alone, as a game spawn stores it after its length and `M_UPDATE`.
+  /// Writes the object's update packet without its length and `M_UPDATE` action.
   ///
   /// # Errors
   ///
@@ -72,9 +71,10 @@ impl AlifeObject {
     self.write_packets(&mut ChunkWriter::new(), writer)
   }
 
-  /// The object as a fresh server entity holds it, read back from its own spawn packet ([`Self::read_spawn_packet`]):
-  /// update fields derived from the spawn packet, zero where the engine leaves them uninitialised. A game spawn xrAI
-  /// builds anew stores this update packet.
+  /// Returns the object with the update packet a new server entity has, as xrAI stores it in a game spawn.
+  ///
+  /// Update fields are derived from the spawn packet ([`Self::read_spawn_packet`]); those the engine leaves
+  /// uninitialised are zero.
   ///
   /// # Errors
   ///
@@ -89,9 +89,9 @@ impl AlifeObject {
     })
   }
 
-  /// Refuses a payload shaped for another class than the section's under its spawn version's dialect, such as a Clear
-  /// Sky script class's payload under a Call of Pripyat header. A section the table does not know, as a mod's, is held
-  /// to the class it was read as.
+  /// Refuses a payload of another class than its section has under the spawn version's dialect, such as a Clear Sky
+  /// script class under a Call of Pripyat header. A section missing from the table, as in a mod, keeps the class it was
+  /// read as.
   fn ensure_class_matches_payload(&self) -> XrfResult {
     let dialect: ScriptDialect = SpawnLayout::from(&self.header).script_dialect();
     let clsid: ClsId =
@@ -111,8 +111,8 @@ impl AlifeObject {
     Ok(())
   }
 
-  /// Reads an object from its spawn packet alone, as `level.spawn` holds it and the Level Editor saves it, typed by the
-  /// default section table ([`Self::read_spawn_packet_by`]).
+  /// Reads an object from a spawn packet alone, as in `level.spawn`, with the class the default section table gives it
+  /// ([`Self::read_spawn_packet_by`]).
   ///
   /// # Errors
   ///
@@ -121,9 +121,10 @@ impl AlifeObject {
     Self::read_spawn_packet_by(reader, &SpawnSectionClasses::default())
   }
 
-  /// Reads an object from its spawn packet alone, bytes or fields, typed as `classes` gives its section. Its update
-  /// fields are those xrAI's fresh server entity holds when it writes a game spawn
-  /// (`AlifeObjectInherited::set_spawned_update`), with members the engine leaves uninitialised zero.
+  /// Reads an object from a spawn packet alone, in bytes or fields, with the class `classes` gives its section.
+  ///
+  /// The update fields take the values xrAI writes for a new server entity
+  /// (`AlifeObjectInherited::set_spawned_update`); those the engine leaves uninitialised are zero.
   ///
   /// # Errors
   ///
@@ -132,7 +133,7 @@ impl AlifeObject {
     Self::read_spawn_packet_as(reader, |section, dialect| classes.get_cls_id(section, dialect))
   }
 
-  /// The spawn packet alone, its class as `cls_id` answers for its section and dialect.
+  /// Reads a spawn packet alone; `cls_id` gives the class for its section and dialect.
   fn read_spawn_packet_as<R: ChunkFieldReader>(
     reader: &mut R,
     cls_id: impl FnOnce(&str, ScriptDialect) -> XrfResult<ClsId>,
@@ -144,7 +145,7 @@ impl AlifeObject {
     Ok(object)
   }
 
-  /// Writes the object's spawn packet alone, as `level.spawn` holds it and the Level Editor saves it.
+  /// Writes the object's spawn packet alone, as in `level.spawn`.
   ///
   /// # Errors
   ///
@@ -153,7 +154,7 @@ impl AlifeObject {
     self.write_packets(writer, &mut ChunkWriter::new())
   }
 
-  /// The spawn packet from `spawn`, its class's update fields from `update`, the class as `cls_id` answers for its
+  /// Reads the spawn packet from `spawn` and the class's update fields from `update`; `cls_id` gives the class for the
   /// section and dialect.
   fn read_packets<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
@@ -178,7 +179,7 @@ impl AlifeObject {
     })
   }
 
-  /// The spawn packet into `spawn`, its class's update fields into `update`.
+  /// Writes the spawn packet into `spawn` and the class's update fields into `update`.
   fn write_packets<S: ChunkFieldWriter, U: ChunkFieldWriter>(&self, spawn: &mut S, update: &mut U) -> XrfResult {
     self.ensure_class_matches_payload()?;
     spawn.write_xr(&self.header)?;
@@ -189,8 +190,8 @@ impl AlifeObject {
 }
 
 impl ChunkReadWrite for AlifeObject {
-  /// Read the object's two chunks: the spawn packet behind its length, then the update packet behind its length and
-  /// `M_UPDATE`, each read whole.
+  /// Reads the object's two chunks: the spawn packet after its length, then the update packet after its length and
+  /// `M_UPDATE`. Both must be read to the end.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let mut spawn_reader: ChunkReader<D> = reader.read_child_by_index(Self::DATA_SPAWN_CHUNK_ID)?;
     let data_length: u16 = spawn_reader.read_u16()?;
@@ -221,8 +222,7 @@ impl ChunkReadWrite for AlifeObject {
     Ok(object)
   }
 
-  /// Write the object's two chunks: the spawn packet, `Spawn_Write`'s header and state, and the update packet, each
-  /// behind its length.
+  /// Writes the object's two chunks: the spawn packet and the update packet, each after its length.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut spawn: ChunkWriter = ChunkWriter::new();
     let mut update: ChunkWriter = ChunkWriter::new();
@@ -249,7 +249,7 @@ impl ChunkReadWrite for AlifeObject {
 }
 
 impl LtxImportExport for AlifeObject {
-  /// Import ALife object data from ltx file section.
+  /// Imports the ALife object from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let header: SpawnPacketHeader = SpawnPacketHeader::import(section_name, ltx)?;
     let layout: SpawnLayout = SpawnLayout::from(&header);
@@ -269,7 +269,7 @@ impl LtxImportExport for AlifeObject {
     })
   }
 
-  /// Export ALife object data into ltx file.
+  /// Exports the ALife object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     self.header.export(section_name, ltx)?;
     self
@@ -436,7 +436,7 @@ mod tests {
 
     original.write(&mut writer)?;
 
-    // The outfit's update packet is its physics state, then its quantised condition: 55 bytes past its action.
+    // The outfit's update packet is a physics state and a quantised condition: 55 bytes after the action.
     assert_eq!(writer.bytes_written(), 223);
 
     let bytes_written: usize = writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
@@ -654,7 +654,6 @@ mod tests {
     );
   }
 
-  // The actor starts where its update packet says.
   #[test]
   fn moves_an_actor_in_both_packets() -> XrfResult {
     let mut original: AlifeObject = new_graph_point_object();
@@ -901,7 +900,7 @@ mod tests {
     Ok(())
   }
 
-  // An item's `UPDATE_Read` moves it to its physics state's position.
+  // `UPDATE_Read` moves an item to its physics state's position.
   #[test]
   fn moves_an_item_and_its_physics_state() {
     let mut original: AlifeObject = new_graph_point_object();
@@ -989,8 +988,8 @@ mod tests {
 
     let bytes: Vec<u8> = writer.flush_chunk_into_buffer(0)?;
 
-    // The inherited payload ends the spawn chunk, so its size prefix is the two bytes before it. Eight bytes of outer
-    // chunk header, then the spawn chunk's own header, then its payload.
+    // The payload ends the spawn chunk, and its size prefix is the two bytes before it. Offset 16 skips the outer
+    // chunk's header and the spawn chunk's own.
     let spawn_end: usize = 16 + XrayBytes::read_u32(&bytes[12..16]) as usize;
     let prefix_at: usize = spawn_end - inherited_length - 2;
 
@@ -1041,7 +1040,6 @@ mod tests {
     Ok(())
   }
 
-  // The engine picks the payload's reader by section.
   #[test]
   fn refuses_to_write_a_payload_its_section_does_not_read() {
     let mut original: AlifeObject = new_graph_point_object();
@@ -1091,7 +1089,7 @@ mod tests {
     Ok(object)
   }
 
-  // The engine copies the combat cover flag into `can_fire`; the script keeps its constructor's empty values.
+  // The engine copies the combat cover flag into `can_fire`; the script fields keep the constructor's empty values.
   #[test]
   fn reads_and_writes_a_clear_sky_smart_cover() -> XrfResult {
     assert_eq!(GameWrittenPackets::bytes(ClearSkyStates::SMART_COVER).len(), 77);
@@ -1113,7 +1111,7 @@ mod tests {
     Ok(())
   }
 
-  // The fields the packet lacks hold `CSE_ALifeInventoryBox`'s constructor values.
+  // Fields missing from the packet take `CSE_ALifeInventoryBox`'s constructor values.
   #[test]
   fn reads_and_writes_a_clear_sky_inventory_box() -> XrfResult {
     assert_eq!(GameWrittenPackets::bytes(ClearSkyStates::INVENTORY_BOX).len(), 77);
@@ -1148,7 +1146,7 @@ mod tests {
     Ok(())
   }
 
-  // The material the packet lacks holds `CSE_ALifeObjectClimable`'s constructor value.
+  // The missing material takes `CSE_ALifeObjectClimable`'s constructor value.
   #[test]
   fn reads_and_writes_a_clear_sky_climable_object() -> XrfResult {
     assert_eq!(GameWrittenPackets::bytes(ClearSkyStates::CLIMABLE).len(), 79);
@@ -1272,7 +1270,7 @@ mod tests {
     Ok(())
   }
 
-  // Sections only Clear Sky's configs declare, or besides them only a Call of Pripyat mod's.
+  // Sections declared only by Clear Sky's configs, or by those and a Call of Pripyat mod's.
   #[test]
   fn reads_and_writes_clear_sky_sections_by_their_class() -> XrfResult {
     for (section, name, state, size, clsid, class) in [
@@ -1441,7 +1439,7 @@ mod tests {
     Ok(())
   }
 
-  // Clear Sky's scripts read fewer fields below their version, a layout no shipped object holds.
+  // Clear Sky's scripts read fewer fields below their version; no shipped object has that layout.
   #[test]
   fn refuses_clear_sky_script_fields_of_another_script_version() -> XrfResult {
     let mut packet: Vec<u8> = new_clear_sky_packet("dog_weak", "esc_dog_weak", 123, ClearSkyStates::MONSTER)?;
@@ -1459,7 +1457,6 @@ mod tests {
     Ok(())
   }
 
-  // A rewrite would drop update bytes the class does not read.
   #[test]
   fn refuses_update_bytes_its_class_does_not_read() -> XrfResult {
     let original: AlifeObject = new_graph_point_object();
@@ -1470,7 +1467,7 @@ mod tests {
     let mut bytes: Vec<u8> = writer.flush_chunk_into_buffer(0)?;
     let update_at: usize = 16 + XrayBytes::read_u32(&bytes[12..16]) as usize;
 
-    // One stray byte: the outer chunk, the update chunk and its length each grow by one.
+    // One stray byte grows the outer chunk, the update chunk and its length by one each.
     bytes.push(7);
 
     for at in [4, update_at + 4] {

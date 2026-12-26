@@ -1,4 +1,4 @@
-//! What one search path means before anything is opened, and how a snapshot mounts it.
+//! Mounts planned for one search path before anything is opened, and the code that opens and mounts them.
 
 mod volume_scan;
 mod xray_mount_plan;

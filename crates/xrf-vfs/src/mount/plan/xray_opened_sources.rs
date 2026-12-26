@@ -4,12 +4,12 @@ use xrf_job::parallel::prelude::*;
 use crate::mount::XrayPlannedMount;
 use crate::source::XrayAssetSource;
 
-/// Planned sources opened ahead of their mounting, so that walking a tree holds no lock and can use every worker. The
-/// default holds none, which leaves each to be opened where it is mounted.
+/// Planned sources opened before they are mounted, so a tree is walked under no lock and on every worker. The default
+/// holds none, so each source is opened when it is mounted.
 #[derive(Debug, Default)]
 pub(crate) struct XrayOpenedSources {
   sources: Vec<OpenedSource>,
-  /// Whether every source asked for is here, opened or failed.
+  /// Whether every source asked for is held here, opened or failed.
   is_whole: bool,
 }
 
@@ -20,12 +20,13 @@ struct OpenedSource {
 }
 
 impl XrayOpenedSources {
-  /// Opens each of `planned` once, in parallel on the caller's pool, leaving out a directory with a commit's journal in
-  /// it, which only its mounting may settle. The caller holds no lock: its thread may take other jobs meanwhile.
+  /// Opens each distinct source of `planned` in parallel on the caller's pool. A directory holding a commit journal is
+  /// left out, because only mounting may settle it. Call it under no lock: the calling thread may run other jobs
+  /// meanwhile.
   pub(crate) fn open<'a>(planned: impl Iterator<Item = &'a XrayPlannedMount>) -> Self {
     let mut distinct: Vec<&XrayPlannedMount> = Vec::new();
 
-    // The first of two naming one source decides what it leaves out, as the first mounted of them does.
+    // Of two mounts naming one source, the first decides the ignored prefixes, as when mounting.
     for planned in planned {
       if !distinct.iter().any(|other| other.is_same_source(planned)) {
         distinct.push(planned);
@@ -48,12 +49,12 @@ impl XrayOpenedSources {
     }
   }
 
-  /// Whether mounting what was asked for opens nothing more.
+  /// Whether mounting the requested sources opens nothing more.
   pub(crate) fn is_whole(&self) -> bool {
     self.is_whole
   }
 
-  /// Takes what opening `planned` answered; `None` where it was not opened.
+  /// Takes the result of opening `planned`, or `None` when it was not opened here.
   pub(crate) fn take(&mut self, planned: &XrayPlannedMount) -> Option<XrfResult<Box<dyn XrayAssetSource>>> {
     let index: usize = self
       .sources

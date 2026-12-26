@@ -5,7 +5,7 @@ use xrf_error::XrfResult;
 
 use crate::mount::{FsgameFile, XrayMountPlan};
 
-/// The kind a probed path belongs to.
+/// Kind of a probed path.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,12 +18,13 @@ pub enum XrayRootKind {
   Root,
   /// The path is a directory, but nothing beneath it looks like game data.
   Unrecognized,
-  /// Nothing is there, or it cannot be read.
+  /// Nothing is there, or it cannot be inspected.
   Missing,
 }
 
 impl XrayRootKind {
-  /// What a path is, before anything is opened or judged by its contents.
+  /// Returns the kind of a path from its fsgame file and volumes; never `Unrecognized` or `Missing`, which only a probe
+  /// reports.
   pub(crate) fn of(path: &Path) -> Self {
     if FsgameFile::find(path).is_some() {
       Self::Installation
@@ -34,17 +35,17 @@ impl XrayRootKind {
     }
   }
 
-  /// The plan this kind means for `path`.
+  /// Plans the mounts of `path` as this kind.
   ///
   /// # Errors
   ///
-  /// Returns an error when a declared fsgame file cannot be read, decoded, or parsed.
+  /// Returns an error when a declared fsgame file cannot be read, decoded, or parsed, or the volumes are of two
+  /// formats.
   pub(crate) fn plan(self, path: &Path) -> XrfResult<XrayMountPlan> {
     match self {
       Self::Installation => XrayMountPlan::from_fsgame(path),
       Self::Volumes => XrayMountPlan::volumes(path),
-      // A directory nothing identifies is still mounted as the root it was named as. The two kinds only a probe
-      // reports mean the same thing here, because each still describes a path a caller may ask to mount.
+      // A directory nothing identifies is still mounted as the root it was named as.
       Self::Root | Self::Unrecognized | Self::Missing => XrayMountPlan::root(path),
     }
   }

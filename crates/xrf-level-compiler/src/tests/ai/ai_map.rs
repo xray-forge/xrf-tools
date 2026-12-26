@@ -14,8 +14,8 @@ use crate::ray::ray_tracing::RayTracing;
 
 const NO_LINK: u32 = BuildAimapNode::NARROW_LINK_MASK;
 
-// From xrAI's round trip of every plane value: one it keeps, one it moves a step down (`(0, 1, 110)` to
-// `(0, 0, 109)`), and one on the fold's edge it moves to the other sign (`(1, 0, 127)` to `(1, 2, 127)`).
+// Plane values from xrAI's round trip: one kept, one moved a step down (`(0, 1, 110)` to `(0, 0, 109)`), and one on the
+// fold's edge moved to the other sign (`(1, 0, 127)` to `(1, 2, 127)`).
 const PLANES: [(u16, u16); 3] = [
   ((4 << 13) | (1 << 7) | 79, (4 << 13) | (1 << 7) | 79),
   ((1 << 7) | 110, 109),
@@ -30,7 +30,7 @@ fn node(x: i16, z: i16, y: u16, plane: u16, links: [u32; 4]) -> BuildAimapNode {
   }
 }
 
-// Out of the save's order, so the save sorts them.
+// Not in the save's order, so the save must sort them.
 pub(crate) fn aimap() -> BuildAimapFile {
   BuildAimapFile {
     version: BuildAimapFile::NARROW_LINKS_VERSION,
@@ -79,7 +79,7 @@ fn saves_the_nodes_sorted_by_cell_with_links_renumbered() -> XrfResult {
   let compiled: AiMapCompilation = compile(None)?;
   let header = &compiled.map.file.header;
   let saved: Vec<LevelAiNode> = nodes(&compiled.map);
-  // Saved: the x 2 node, then the x 3 row by z: the input's 3, 2, 1, 0.
+  // Saved as the x 2 node, then the x 3 row by z: the input's 3, 2, 1, 0.
   let invalid: u32 = (1 << LevelAiVersion::CsCop.get_link_bits()) - 1;
 
   assert_eq!(header.version, LevelAiVersion::CsCop as u32);
@@ -168,7 +168,7 @@ fn keeps_the_replaced_identity_while_the_graph_stands() -> XrfResult {
   assert_eq!(kept.guid, AiMapGuid::Kept);
   assert_eq!(kept.map.file.header.guid, guid);
 
-  // A link changed is another graph.
+  // A changed link makes another graph.
   let mut changed: Vec<LevelAiNode> = nodes(&replaced);
 
   changed[0].links[2] = (1 << LevelAiVersion::CsCop.get_link_bits()) - 1;

@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 
 use crate::build_prj::build_prj_name::BuildPrjName;
 
-/// One shader the scene's materials name, `b_shader` (`communicate.h`): a render shader or a compiler one, by name.
+/// Name of a render or compiler shader the scene's materials use, `b_shader` (`communicate.h`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildPrjShader {
@@ -12,7 +12,7 @@ pub struct BuildPrjShader {
 }
 
 impl BuildPrjShader {
-  /// Bytes one shader occupies, which is its name field alone.
+  /// Bytes one shader occupies, its name field alone.
   pub const SERIALIZED_SIZE: u64 = BuildPrjName::LONG_SIZE as u64;
 }
 

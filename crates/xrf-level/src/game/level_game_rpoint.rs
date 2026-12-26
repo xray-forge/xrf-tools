@@ -11,9 +11,9 @@ pub struct LevelGameRPoint {
   pub rotation: Vector3d<f32>,
   pub team: u8,
   pub kind: u8,
-  /// Modes this point answers to; `0xFFFF` is every one of them.
+  /// Game modes the point is used in; `0xFFFF` for all of them.
   pub game_types: u16,
-  /// The spawn preset an item point names, empty on every other kind.
+  /// Spawn preset an item point names, empty on every other kind.
   pub profile: String,
 }
 
@@ -21,7 +21,8 @@ impl LevelGameRPoint {
   /// Bytes a point occupies before its profile string.
   pub const FIXED_SIZE: u64 = 12 + 12 + 1 + 1 + 2;
 
-  /// What this point spawns, `ERPpointType` (`Common/LevelGameDef.h`), or `None` for a kind the engine gives no name.
+  /// Returns the name of the point's kind, `ERPpointType` (`Common/LevelGameDef.h`), or `None` for a kind the engine
+  /// does not name.
   pub const fn get_kind_label(&self) -> Option<&'static str> {
     match self.kind {
       0 => Some("actor spawn"),

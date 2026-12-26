@@ -2,14 +2,14 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// One triangle of the compiler's collision form, `CDB::TRI` (`xrCore/Collision/xrCDB.h`) as xrLC's `BuildRapid`
-/// leaves it.
+/// One triangle of the compiler's collision form, `CDB::TRI` (`xrCore/Collision/xrCDB.h`), as xrLC's `BuildRapid`
+/// writes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildCformFace {
-  /// Its corners, by index into the form's vertices.
+  /// Corners, by index into the form's vertices.
   pub vertices: [u32; 3],
-  /// The compiler's handle on the face this triangle came from.
+  /// Compiler's handle of the face this triangle came from.
   pub face_handle: u32,
 }
 

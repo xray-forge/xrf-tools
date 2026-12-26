@@ -143,9 +143,8 @@ fn finds_the_node_nearest_at_or_under_a_position_in_its_cell() -> XrfResult {
   Ok(())
 }
 
-/// A rough map of `columns` by `rows` 0.7 m cells off the origin, from `seed`: about a third of the cells empty, some
-/// holding a second floor above the first, each node at its own height on its own tilted plane. Unlinked: only the
-/// nearest-node searches read it.
+/// An unlinked map of 0.7 m cells off the origin: a third are empty, some have a second floor, and every node has its
+/// own height and tilt.
 fn rough_map(columns: u32, rows: u32, seed: u64) -> XrfResult<SpawnAiMap> {
   let mut state: u64 = seed;
   let mut next = move || {
@@ -193,8 +192,7 @@ fn rough_map(columns: u32, rows: u32, seed: u64) -> XrfResult<SpawnAiMap> {
   SpawnAiMap::new(header, &LevelAiNodes::from_nodes(LevelAiVersion::CsCop, &nodes)?)
 }
 
-// The search by rings must find the node the engine's walk over every node finds, wherever the position lies: over a
-// node, over an empty cell, on a cell's edge, off the grid near or far, above or under the floors.
+// Covers positions over a node, over an empty cell, on a cell's edge, off the grid, and above or under the floors.
 #[test]
 fn finds_the_nearest_node_the_walk_over_every_node_finds() -> XrfResult {
   for (seed, columns, rows) in [

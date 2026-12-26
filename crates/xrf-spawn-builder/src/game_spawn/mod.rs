@@ -1,4 +1,4 @@
-//! The game spawn built from levels already read: the merge, the entities, the actor's start and the report.
+//! Game spawn build from levels already read.
 
 pub(crate) mod game_spawn_build;
 pub(crate) mod game_spawn_builder;

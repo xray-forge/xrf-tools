@@ -1,15 +1,14 @@
 use crate::volume::{ArchiveDataRoot, ArchiveDescriptor, ArchiveHeaderItem};
 
-/// The `[header]` text a volume's metadata chunk carries, which names where its entries unpack, read with the lexical
-/// rules `CInifile::Load` applies to it.
+/// Reads the `[header]` text of a volume's metadata chunk by the rules of `CInifile::Load`.
 pub struct ArchiveMetadata;
 
 impl ArchiveMetadata {
-  /// The section name every reader of the metadata asks for.
+  /// Name of the metadata section, compared ignoring case.
   const SECTION: &str = "header";
 
-  /// The `[header]` items of decoded metadata `text` as the engine loads them, a later line replacing an earlier one of
-  /// the same key, or `None` when no line opens `[header]`.
+  /// Returns the `[header]` items of decoded metadata `text`, or `None` when it has no such section. A later line
+  /// replaces an earlier one of the same key.
   pub fn read_header(text: &str) -> Option<Vec<ArchiveHeaderItem>> {
     let mut items: Option<Vec<ArchiveHeaderItem>> = None;
     let mut is_in_header: bool = false;
@@ -38,7 +37,7 @@ impl ArchiveMetadata {
         value: Self::strip_unquoted_whitespace(value),
       };
 
-      // A line with no name is dropped, as a read-only `CInifile` drops it.
+      // A read-only `CInifile` drops a line without a name.
       if item.key.is_empty() {
         continue;
       }
@@ -52,7 +51,7 @@ impl ArchiveMetadata {
     items
   }
 
-  /// Returns the `[header] entry_point` of decoded metadata `text` as written, if any.
+  /// Returns the `[header] entry_point` of decoded metadata `text`, if it is there and not empty.
   pub(crate) fn find_entry_point(text: &str) -> Option<String> {
     Self::read_header(text)?
       .into_iter()
@@ -76,8 +75,9 @@ impl ArchiveMetadata {
     }
   }
 
-  /// A line without its comment: from the first `;`, or from the first `/` when a second follows it. A comment
-  /// character between a pair of quotes is text, and then the line is kept whole.
+  /// Returns a line without its comment, which starts at the first `;`, or at the first `/` when another follows it.
+  ///
+  /// When that character stands between quotes, the whole line is kept.
   fn strip_comment(line: &str) -> &str {
     let semicolon: Option<usize> = line.find(';');
     let slashes: Option<usize> = line.find('/').filter(|&slash| line[slash + 1..].starts_with('/'));
@@ -91,7 +91,7 @@ impl ArchiveMetadata {
     if is_quoted { line } else { &line[..start] }
   }
 
-  /// A value as `_parse` keeps it: whitespace outside quotes removed wherever it stands, the quotes themselves kept.
+  /// Removes whitespace outside quotes and keeps the quotes, as the engine's `_parse` does.
   fn strip_unquoted_whitespace(value: &str) -> String {
     let mut is_quoted: bool = false;
 
@@ -107,9 +107,10 @@ impl ArchiveMetadata {
       .collect()
   }
 
-  /// Returns whether `CLocatorAPI::LoadArchive` can mount `entry_point` reachably: the `gamedata` literal in any case,
-  /// or `$alias$\` followed by single-separated directories ending in a separator. Other values crash the engine or
-  /// register unreachable paths.
+  /// Returns whether the engine can mount `entry_point`: the `gamedata` literal in any case, or `$alias$\` followed by
+  /// single-separated directories ending in a separator.
+  ///
+  /// Other values crash `CLocatorAPI::LoadArchive` or register paths no lookup reaches.
   pub fn is_mountable_entry_point(entry_point: &str) -> bool {
     if entry_point.eq_ignore_ascii_case(ArchiveDescriptor::GAMEDATA_DIRECTORY) {
       return true;
@@ -128,9 +129,10 @@ impl ArchiveMetadata {
     path.is_empty() || (path.ends_with('\\') && ArchiveDataRoot::is_spelled(&path))
   }
 
-  /// The entry point without its alias: for a value opening with `$`, everything after its first `\`, since
-  /// `LoadArchive` takes the alias up to there whatever it spells and mounts the rest under `$fs_root$`. A `$` value with
-  /// no `\` leaves nothing; any other value is kept as it stands.
+  /// Removes the alias of an entry point starting with `$`: everything up to its first `\`, or all of it when there is
+  /// none. Any other value is kept.
+  ///
+  /// `LoadArchive` accepts any alias and mounts the rest under `$fs_root$`.
   fn strip_root_alias(entry_point: &str) -> &str {
     if !entry_point.starts_with('$') {
       return entry_point;
@@ -197,7 +199,7 @@ mod tests {
       Some("levels\\")
     );
     assert_eq!(root_of("[header]\nentry_point = ; nothing"), None);
-    // Keys keep their case, as `CInifile` compares them.
+    // `CInifile` compares keys with their case.
     assert_eq!(root_of("[header]\nEntry_Point = gamedata"), None);
   }
 
@@ -208,7 +210,7 @@ mod tests {
       Some(vec![
         ArchiveHeaderItem {
           key: String::from("creator"),
-          // The first `;` sits inside the quotes, so the engine keeps the line whole, its trailing comment included.
+          // The first `;` is inside quotes, so the engine keeps the whole line, its trailing comment included.
           value: String::from("\"GSC; Game World\";studio"),
         },
         ArchiveHeaderItem {
@@ -229,7 +231,7 @@ mod tests {
       ArchiveMetadata::strip_comment("entry_point = $fs_root$/gamedata/ ; x"),
       "entry_point = $fs_root$/gamedata/ "
     );
-    // The engine only looks at the first slash, so a later pair behind a lone one is text.
+    // The engine only checks the first slash, so a pair after a lone one is text.
     assert_eq!(ArchiveMetadata::strip_comment("a = b/c//d"), "a = b/c//d");
   }
 
@@ -272,7 +274,7 @@ mod tests {
       ("$$\\meshes", "meshes"),
       ("$game data$\\meshes", "meshes"),
       ("$fs_root$\\gamedata\\configs\\", "gamedata\\configs\\"),
-      // No `\` leaves no path: the engine reads past such a value, and the packer refuses one.
+      // A value without `\` has no path, and the packer refuses it.
       ("$game_data$meshes", ""),
       ("gamedata", "gamedata"),
     ] {

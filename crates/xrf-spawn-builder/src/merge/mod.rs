@@ -1,4 +1,4 @@
-//! The levels' game graphs merged into the game spawn's one graph, and the random stream xrAI's build draws from.
+//! Merge of the levels' game graphs, and the random stream of xrAI's build.
 
 pub(crate) mod spawn_game_graph_merge;
 pub(crate) mod spawn_game_graph_merger;

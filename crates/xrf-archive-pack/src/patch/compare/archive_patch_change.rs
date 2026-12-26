@@ -2,12 +2,12 @@ use serde::Serialize;
 
 use crate::patch::compare::{ArchivePatchClass, ArchivePatchSide};
 
-/// One entry a comparison classified, named by the identity both sides fold it to.
+/// One added or modified entry of a comparison.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchivePatchChange {
-  /// Engine identity: lower-case, backslash-separated, as `CLocatorAPI::Register` folds both spellings to.
+  /// Engine name: lower case with `\` separators, as `CLocatorAPI::Register` folds it.
   pub name: String,
   pub class: ArchivePatchClass,
   pub base: Option<ArchivePatchSide>,
@@ -15,7 +15,7 @@ pub struct ArchivePatchChange {
 }
 
 impl ArchivePatchChange {
-  /// An entry only the target holds.
+  /// Creates a change for an entry only the target holds.
   pub(crate) fn added(name: &str, target: ArchivePatchSide) -> Self {
     Self {
       name: name.to_owned(),
@@ -25,7 +25,7 @@ impl ArchivePatchChange {
     }
   }
 
-  /// An entry both hold, with differing payloads.
+  /// Creates a change for an entry both sides hold with different payloads.
   pub(crate) fn modified(name: &str, base: ArchivePatchSide, target: ArchivePatchSide) -> Self {
     Self {
       name: name.to_owned(),

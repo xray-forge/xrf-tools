@@ -5,11 +5,11 @@ use crate::geom::buffers::level_geom_vertex_buffer::LevelGeomVertexBuffer;
 use crate::geom::buffers::level_geom_vertex_element::LevelGeomVertexElement;
 use crate::geom::vertex::level_vertex_coordinate::LevelVertexCoordinate;
 
-/// Where each attribute of a level vertex sits, and how to turn its bytes back into what xrLC had.
+/// Offsets of a level vertex's attributes, and the quantization of its base coordinate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelVertexLayout {
-  /// Bytes a vertex takes, which every element this places fits inside.
+  /// Bytes one vertex occupies; every element placed here fits inside.
   stride: u32,
   position: u16,
   normal: Option<u16>,
@@ -43,36 +43,37 @@ impl LevelVertexLayout {
   /// `D3DDECLTYPE_SHORT4`.
   pub(crate) const KIND_SHORT4: u8 = 7;
 
-  /// Shorts a baked surface's base coordinate element holds, `SHORT2`.
+  /// Shorts in a baked surface's base coordinate element, `SHORT2`.
   pub const BASE_COORDINATE_SHORTS: usize = 2;
 
-  /// Shorts a tree's holds, `SHORT4`: the coordinate, then its wind terms.
+  /// Shorts in a tree's base coordinate element, `SHORT4`: the coordinate, then the wind terms.
   pub const TREE_COORDINATE_SHORTS: usize = 4;
 
-  /// What a base coordinate is divided by: `unpack_tc_base` scales by `32.0 / 32768.0` (`common_functions.h`).
+  /// Divisor of a base coordinate; `unpack_tc_base` scales by `32.0 / 32768.0` (`common_functions.h`).
   pub const BASE_QUANT: f32 = 1024.0;
 
-  /// The same for a lightmap coordinate: `unpack_tc_lmap` scales by `1.0 / 32768.0` (`common_functions.h`).
+  /// Divisor of a lightmap coordinate; `unpack_tc_lmap` scales by `1.0 / 32768.0` (`common_functions.h`).
   pub const LIGHTMAP_QUANT: f32 = 32768.0;
 
-  /// The same for a tree: `FTreeVisual_quant` is `32768 / FTreeVisual_tile`, and the tile is 16 (`FTreeVisual.h`).
+  /// Divisor of a tree's coordinate; `FTreeVisual_quant` is `32768 / FTreeVisual_tile`, and the tile is 16
+  /// (`FTreeVisual.h`).
   pub const TREE_QUANT: f32 = 2048.0;
 
-  /// What a byte riding in a tangent or binormal alpha is divided by, which is the engine's 255 from
-  /// `unpack_D3DCOLOR` rather than the 255.5 the compiler wrote it with.
+  /// Divisor of the low byte in a tangent's or binormal's alpha: the 255 of the engine's `unpack_D3DCOLOR`, not the
+  /// 255.5 the compiler multiplied by.
   pub const BASE_FRACTION: f32 = 255.0;
 
-  /// Reads a buffer's declaration into the offsets a decoder needs.
+  /// Creates the layout of a buffer's declaration.
   ///
   /// # Errors
   ///
-  /// Returns an error when the declaration names a type `D3DDECLTYPE` does not, carries no position, or stores an
-  /// attribute in a type xrLC never writes it as - all of which would otherwise decode into plausible nonsense.
+  /// Returns an error when the declaration names a type `D3DDECLTYPE` does not, has no position, or stores an attribute
+  /// in a type xrLC never uses for it.
   pub fn of(buffer: &LevelGeomVertexBuffer) -> XrfResult<Self> {
     Self::of_declaration(&buffer.declaration)
   }
 
-  /// Reads a declaration into the offsets a decoder needs, as [`Self::of`] reads a buffer's.
+  /// Creates the layout of a declaration.
   ///
   /// # Errors
   ///
@@ -131,22 +132,22 @@ impl LevelVertexLayout {
     Ok(layout)
   }
 
-  /// Whether the buffer is the fast path's, which carries positions and nothing else.
+  /// Returns whether the buffer is the fast path's, which holds only positions.
   pub const fn is_fastpath(&self) -> bool {
     self.normal.is_none() && self.texture_coordinate.is_none()
   }
 
-  /// Whether the buffer's surfaces are lit from a lightmap rather than from baked vertex colour.
+  /// Returns whether the buffer's surfaces are lit from a lightmap rather than from baked vertex colour.
   pub const fn is_lightmapped(&self) -> bool {
     self.lightmap_coordinate.is_some()
   }
 
-  /// Whether the buffer holds tree geometry, whose coordinate element carries wind parameters too.
+  /// Returns whether the buffer holds tree geometry, whose coordinate element also has wind terms.
   pub const fn is_tree(&self) -> bool {
     matches!(self.texture_coordinate, Some(coordinate) if coordinate.is_tree)
   }
 
-  /// The quantization a base coordinate of this buffer was written with.
+  /// Returns the divisor of this buffer's base coordinates.
   pub const fn get_base_quant(&self) -> f32 {
     if self.is_tree() {
       Self::TREE_QUANT
@@ -155,17 +156,17 @@ impl LevelVertexLayout {
     }
   }
 
-  /// Rebuilds a base coordinate from its 16-bit part and the low byte that rides in a tangent or binormal alpha.
+  /// Rebuilds a base coordinate from its 16-bit part and the low byte in a tangent's or binormal's alpha.
   pub fn rebuild_coordinate(&self, primary: i16, fraction: u8) -> f32 {
     (f32::from(primary) + f32::from(fraction) / Self::BASE_FRACTION) / self.get_base_quant()
   }
 
-  /// Bytes a vertex takes.
+  /// Returns the bytes one vertex occupies.
   pub const fn get_stride(&self) -> u32 {
     self.stride
   }
 
-  /// Shorts the base coordinate element holds, which is a tree's four or a baked surface's two.
+  /// Returns the shorts in the base coordinate element, four for a tree and two for a baked surface.
   pub const fn get_texture_coordinate_shorts(&self) -> usize {
     if self.is_tree() {
       Self::TREE_COORDINATE_SHORTS
@@ -174,27 +175,27 @@ impl LevelVertexLayout {
     }
   }
 
-  /// Where the position of a vertex sits, relative to the start of that vertex.
+  /// Returns the byte offset of the position in a vertex.
   pub const fn get_position_offset(&self) -> u16 {
     self.position
   }
 
-  /// Where the normal sits, or `None` for the fast path.
+  /// Returns the byte offset of the normal, or `None` for the fast path.
   pub const fn get_normal_offset(&self) -> Option<u16> {
     self.normal
   }
 
-  /// Where the tangent sits, whose alpha carries the low byte of the base `u`.
+  /// Returns the byte offset of the tangent, whose alpha holds the low byte of the base `u`.
   pub const fn get_tangent_offset(&self) -> Option<u16> {
     self.tangent
   }
 
-  /// Where the binormal sits, whose alpha carries the low byte of the base `v`.
+  /// Returns the byte offset of the binormal, whose alpha holds the low byte of the base `v`.
   pub const fn get_binormal_offset(&self) -> Option<u16> {
     self.binormal
   }
 
-  /// Where the base texture coordinate sits.
+  /// Returns the byte offset of the base texture coordinate.
   pub const fn get_texture_coordinate_offset(&self) -> Option<u16> {
     match self.texture_coordinate {
       Some(coordinate) => Some(coordinate.offset),
@@ -202,17 +203,17 @@ impl LevelVertexLayout {
     }
   }
 
-  /// Where the lightmap coordinate sits.
+  /// Returns the byte offset of the lightmap coordinate.
   pub const fn get_lightmap_coordinate_offset(&self) -> Option<u16> {
     self.lightmap_coordinate
   }
 
-  /// Where the baked vertex colour sits.
+  /// Returns the byte offset of the baked vertex colour.
   pub const fn get_color_offset(&self) -> Option<u16> {
     self.color
   }
 
-  /// The element count a declaration may carry, kept beside the usages it is validated against.
+  /// Returns the most elements a declaration may hold.
   pub const fn get_maximum_elements() -> usize {
     LevelGeomVertexElement::MAXIMUM_LENGTH
   }

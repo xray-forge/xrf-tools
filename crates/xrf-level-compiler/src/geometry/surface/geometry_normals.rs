@@ -3,25 +3,25 @@ use xrf_math::{EPS_S, Vector3d};
 use crate::geometry::mesh::geometry_face::GeometryFace;
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 
-/// A mesh's vertices split by smoothing and each given its normal, as `CBuild::CalcNormals` does.
+/// A mesh's vertices split by smoothing, each with its normal (`CBuild::CalcNormals`).
 ///
 /// Each vertex's faces are grouped depth first through edges both faces call soft, fronts only with fronts
-/// (`do_connect_faces_by_faces_edge_flags`). Each group gets its own vertex, its normal the normalised sum of its
+/// (`do_connect_faces_by_faces_edge_flags`). Each group gets its own vertex, whose normal is the normalised sum of its
 /// faces' normals in the order the group took them (`normalFromAdj`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct GeometryNormals {
-  /// Each vertex's place, as the mesh's vertex it was split from.
+  /// Position of each vertex, that of the mesh vertex it was split from.
   pub positions: Vec<Vector3d>,
   pub normals: Vec<Vector3d>,
-  /// Each face of the mesh, in its order, over the split vertices.
+  /// Split vertices of each mesh face, in face order.
   pub faces: Vec<[u32; 3]>,
 }
 
 impl GeometryNormals {
-  /// The vertices of `mesh` split by smoothing, with their normals.
+  /// Splits the vertices of `mesh` by smoothing and computes their normals.
   ///
-  /// Vertices are taken in order, and a split stops its groups' faces sharing an edge through it, so it decides what
-  /// later vertices find joined, as in xrLC.
+  /// Vertices are taken in order. A split stops its groups' faces sharing an edge through that vertex, so it affects
+  /// how later vertices are grouped, as in xrLC.
   pub fn of(mesh: &GeometryMesh) -> Self {
     let face_normals: Vec<Vector3d> = mesh
       .faces
@@ -34,7 +34,7 @@ impl GeometryNormals {
     let mut positions: Vec<Vector3d> = Vec::with_capacity(mesh.vertices.len());
     let mut normals: Vec<Vector3d> = Vec::with_capacity(mesh.vertices.len());
 
-    // Kept across vertices, so grouping a vertex's few faces allocates nothing.
+    // Reused across vertices to avoid allocating for each.
     let mut scratch: NormalsScratch = NormalsScratch::default();
 
     for (vertex, faces) in around.iter().enumerate() {
@@ -74,8 +74,10 @@ impl GeometryNormals {
     }
   }
 
-  /// Into `scratch.group`, the group the first of `scratch.remaining` grows, in the order it takes them (`RecurseTri`),
-  /// edges judged by the vertices `corners` holds now.
+  /// Fills `scratch.group` with the group grown from the first of `scratch.remaining`, in the order it takes faces
+  /// (`RecurseTri`).
+  ///
+  /// Edges are compared by the vertices `corners` holds now.
   fn find_group(all: &[GeometryFace], corners: &[[u32; 3]], scratch: &mut NormalsScratch) {
     let NormalsScratch {
       remaining: faces,
@@ -119,7 +121,7 @@ impl GeometryNormals {
     }
   }
 
-  /// The first edge `first` shares with `second` by their vertices, as each numbers it (`has_same_edge`).
+  /// Returns the first edge `first` shares with `second` by vertices, as each face numbers it (`has_same_edge`).
   fn get_shared_edge(first: &[u32; 3], second: &[u32; 3]) -> Option<[usize; 2]> {
     let ends = |face: &[u32; 3]| -> [[u32; 2]; 3] {
       GeometryFace::EDGES.map(|edge| {
@@ -137,8 +139,9 @@ impl GeometryNormals {
     })
   }
 
-  /// `Face::CalcNormal`: `(v1 - v0) × (v2 - v1)` divided by its length and normalised again, or normalised in double
-  /// precision where shorter than `EPS_S`.
+  /// Returns a face's normal: `(v1 - v0) × (v2 - v1)` divided by its length and normalised again (`Face::CalcNormal`).
+  ///
+  /// A product shorter than `EPS_S` is normalised in double precision instead.
   pub fn get_face_normal([a, b, c]: &[Vector3d; 3]) -> Vector3d {
     let along: Vector3d = b - a;
     let across: Vector3d = c - b;
@@ -153,15 +156,15 @@ impl GeometryNormals {
   }
 }
 
-/// What grouping one vertex's faces works in, kept from vertex to vertex.
+/// Buffers for grouping one vertex's faces, reused from vertex to vertex.
 #[derive(Default)]
 struct NormalsScratch {
-  /// The vertex's faces no group has taken yet.
+  /// Faces of the vertex that are in no group yet.
   remaining: Vec<u32>,
-  /// Which of `remaining` the group being grown has taken.
+  /// Whether the current group has taken each of `remaining`.
   is_taken: Vec<bool>,
-  /// The group, in the order it took its faces.
+  /// Current group, in the order it took its faces.
   group: Vec<u32>,
-  /// Each open call of the recursion: the face it grows from, and the next face it tests.
+  /// Open calls of the recursion: the face each grows from, and the next face it tests.
   calls: Vec<(usize, usize)>,
 }

@@ -1,8 +1,7 @@
 use crate::detail::detail_slot_stage::DetailSlotStage;
 use crate::ray::gpu::ray_gpu_batch::RayGpuBatch;
 
-/// Slots planned and waiting for their rays: the batch holding the rays, and each slot's stage with the number its
-/// first ray takes in the batch.
+/// Planned slots waiting for their rays, with the batch and the number of each slot's first ray in it.
 #[derive(Default)]
 pub(crate) struct DetailGpuWaiting {
   pub(crate) batch: RayGpuBatch,

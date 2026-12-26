@@ -9,16 +9,16 @@ use xrf_text::XrayEncoding;
 use crate::level_decompile_context::LevelDecompileContext;
 use crate::parts::level_map_settings::LevelMapSettings;
 
-/// `level.ltx`, the map's settings the Build writes from the scene (`SceneBuilder::BuildLTX`), and back.
+/// Converts the map settings of `level.ltx` from and to the scene (`SceneBuilder::BuildLTX`).
 pub(crate) struct LevelMapConversion;
 
 impl LevelMapConversion {
   pub(crate) const FILE_NAME: &'static str = "level.ltx";
 
-  /// The name a level-bound shape takes.
+  /// Name prefix of a level-bound shape.
   pub(crate) const BOUND_PREFIX: &'static str = "level_bound";
 
-  /// Each game type `[map_usage]` names, in the order `BuildLTX` writes them.
+  /// Game types of `[map_usage]`, in the order `BuildLTX` writes them.
   const GAME_TYPES: [LevelMapGameType; 6] = [
     LevelMapGameType {
       bit: 1 << 1,
@@ -46,23 +46,23 @@ impl LevelMapConversion {
     },
   ];
 
-  /// The sections the Build writes itself.
+  /// Sections the Build writes itself.
   const BUILT_SECTIONS: [&'static str; 3] = ["map_usage", "level_map", "sub_level_map"];
 
-  /// How tall the level-bound shape stands, which `level.ltx` does not keep.
+  /// Height of the level-bound shape in metres, which `level.ltx` does not keep.
   const BOUND_HEIGHT: f32 = 1.0;
 
-  /// How many single-precision steps either way [`Self::fit_span`] tries.
+  /// Number of single-precision steps [`Self::fit_span`] tries either way.
   const FIT_STEPS: usize = 16;
 
-  /// The settings `level.ltx` holds, as the Build writes them or a later save leaves them, in Windows-1251.
+  /// Reads the settings of a Windows-1251 `level.ltx`, whether as the Build writes it or saved again later.
   ///
-  /// `;` and blank lines are skipped, and a line is read up to a zero byte, which ends the build options' text.
+  /// Blank lines and those starting with `;` are skipped, and a line is read up to a zero byte, which ends the build
+  /// options' text.
   ///
   /// # Errors
   ///
-  /// Returns an error for a `bound_rect` that is not four floats, or a `[sub_level_map]` line that is not a sector's
-  /// number and a map's part.
+  /// Returns an error for a `bound_rect` that is not four floats, or a `[sub_level_map]` line that is not two numbers.
   pub(crate) fn decompile(bytes: &[u8]) -> XrfResult<LevelMapSettings> {
     let text: String = XrayEncoding::WINDOWS_1251.decode(bytes)?;
     let mut settings: LevelMapSettings = LevelMapSettings::default();
@@ -127,8 +127,9 @@ impl LevelMapConversion {
     Ok(settings)
   }
 
-  /// The level-bound shape whose box the Build takes for a map of `bounds` (lowest x and z, then highest). The object
-  /// stands at the origin with the centre in the element, so no transform moves a corner off the box's ends.
+  /// Returns the level-bound shape the Build takes `bounds` (lowest x and z, then highest) from.
+  ///
+  /// The object stands at the origin and its element holds the centre, so no transform moves a corner.
   pub(crate) fn decompile_bound(bounds: &[f32; 4], context: &mut LevelDecompileContext) -> EditableShapeObject {
     let [min_x, min_z, max_x, max_z] = *bounds;
     let (centre_x, width) = Self::fit_span(min_x, max_x);
@@ -151,11 +152,10 @@ impl LevelMapConversion {
     }
   }
 
-  /// A centre and width whose unit box ends exactly at `min` and `max` in the editor's single precision,
-  /// `±0.5 * width + centre`.
+  /// Returns a centre and width with `±0.5 * width + centre` exactly at `min` and `max` in single precision.
   ///
-  /// The plain middle and span can miss by a step, which `level.ltx`'s six decimals show, so the nearest few steps
-  /// around them are tried; the plain ones where none fits.
+  /// The plain middle and span can miss by a step, which the six decimals of `level.ltx` show. The nearest few steps
+  /// are tried, and the plain values kept where none fits.
   fn fit_span(min: f32, max: f32) -> (f32, f32) {
     let (centre, width) = (min + (max - min) / 2.0, max - min);
     let steps = |value: f32| {
@@ -174,15 +174,13 @@ impl LevelMapConversion {
       .unwrap_or((centre, width))
   }
 
-  /// `level.ltx` of a scene of `options`, its map over `bounds`' x and z, and `sectors` in the scene's order, in
-  /// Windows-1251.
+  /// Exports the Windows-1251 `level.ltx` of a scene, its map covering the x and z of `bounds`.
   ///
-  /// The build options' text ends with a zero byte, as `w_stringZ` writes it, so its last line runs on into the next
-  /// `;`, where a reader stops at the zero.
+  /// The build options' text ends with a zero byte (`w_stringZ`), so the next `;` line runs on from it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the text holds a character Windows-1251 has no byte for.
+  /// Returns an error when the text holds a character Windows-1251 lacks.
   pub(crate) fn export(
     options: &EditableLevelOptions,
     bounds: &Aabb,
@@ -237,7 +235,7 @@ impl LevelMapConversion {
     })
   }
 
-  /// The map's texture the Build names for a level built into `level_path`.
+  /// Returns the map texture the Build names for a level built into `level_path`.
   pub(crate) fn get_texture(level_path: &str) -> String {
     format!("map\\map_{level_path}")
   }
@@ -254,16 +252,16 @@ impl LevelMapConversion {
       .map_err(|_| XrfError::invalid(format!("bound_rect '{value}' is not four floats")))
   }
 
-  /// Writes `line` as `IWriter::w_string` does, ended by `\r\n`.
+  /// Writes `line` ended by `\r\n`, as `IWriter::w_string` does.
   fn line(text: &mut String, line: &str) {
     text.push_str(line);
     text.push_str("\r\n");
   }
 }
 
-/// A game type `level.ltx` names.
+/// Game type of `level.ltx`.
 struct LevelMapGameType {
-  /// Its `EGameIDs` bit.
+  /// Bit of the type in `EGameIDs`.
   bit: u16,
   name: &'static str,
 }

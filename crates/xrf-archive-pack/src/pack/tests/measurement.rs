@@ -1,4 +1,4 @@
-//! What a run reports about its own clock.
+//! Tests of the durations a run reports.
 
 use std::time::Duration;
 
@@ -7,7 +7,6 @@ use xrf_job::{JobHandle, JobOutcome};
 use crate::pack::tests::fixtures::{BINARY, CONFIG, create_config, pack};
 use crate::pack::{ArchivePackOptions, ArchivePackResult, ArchivePacker};
 
-/// The three phases as one total, which is what a reader adding them up gets.
 fn sum_phases(result: &ArchivePackResult) -> Duration {
   result.collect_duration + result.write_duration + result.finalize_duration
 }
@@ -36,7 +35,7 @@ fn a_run_stopped_before_writing_reports_only_the_walk() {
   );
   let job: JobHandle = JobHandle::default();
 
-  // Cancelled before the run starts, so it reaches the boundary after the walk and stops there.
+  // Cancelled before the start, so the run stops after the walk.
   job.cancel();
 
   let result: ArchivePackResult =

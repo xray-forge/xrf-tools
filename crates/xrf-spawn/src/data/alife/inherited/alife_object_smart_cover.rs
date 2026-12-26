@@ -8,8 +8,8 @@ use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::generic::shape::Shape;
 
-/// `CSE_SmartCover`'s own fields. Below spawn version 128 the packet has no `can_fire`, which the engine then sets to
-/// the combat cover flag.
+/// A smart cover, `CSE_SmartCover`. Packets below spawn version 128 have no `can_fire`, so the engine copies the combat
+/// cover flag into it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -25,7 +25,7 @@ pub struct AlifeObjectSmartCover {
 }
 
 impl AlifeObjectSmartCover {
-  /// Refuse a `can_fire` the layout has no field for unless it is the combat cover flag the engine copies into it.
+  /// Refuses a `can_fire` the layout cannot store, unless it equals the combat cover flag.
   fn ensure_fire_flag_fits(&self, layout: SpawnLayout) -> XrfResult {
     if layout.has_smart_cover_fire_flag() {
       return Ok(());
@@ -249,7 +249,7 @@ mod tests {
     );
   }
 
-  // The lowest accepted version, 122, already stores the combat cover flag.
+  // Version 122, the lowest accepted, already stores the combat cover flag.
   #[test]
   fn reads_and_writes_the_combat_cover_flag_at_version_122() -> XrfResult {
     let cover: AlifeObjectSmartCover = new_smart_cover();

@@ -1,5 +1,5 @@
-//! An object's two packets: the spawn packet and its header, the layout their versions select, the fields xrAI fills
-//! in and the update fields a spawn packet alone stands for, and the trait a class payload reads and writes them by.
+//! Spawn and update packets of an object: the spawn packet header, the layout selected by its versions, and the trait
+//! class payloads implement.
 
 pub(crate) mod alife_built_fields;
 pub(crate) mod alife_packets_read_write;

@@ -1,4 +1,4 @@
-//! A level's static geometry decompiled into objects, and the indexes of its collision and wall marks.
+//! Static geometry of a level decompiled into objects, and the indexes of its collision and wall marks.
 
 pub(crate) mod level_collision_index;
 pub(crate) mod level_collision_lookup;

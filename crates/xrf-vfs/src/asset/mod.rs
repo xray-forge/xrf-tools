@@ -1,4 +1,4 @@
-//! What a resolved asset is, and the per-kind rules for turning an engine reference into one.
+//! Resolved assets, and the per-kind rules that turn an engine reference into a logical path.
 
 mod xray_asset;
 mod xray_asset_container;

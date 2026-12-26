@@ -1,9 +1,6 @@
 use crate::pack::events::ArchivePackEvent;
 
-/// Hands a run's events to its listener, or does nothing at all when it has none.
-///
-/// [`Self::is_listening`] answers once for a caller whose cost is the work it would do to produce an event, such as
-/// recording what the walk left out, rather than the event itself. Emitting changes no byte of what is written.
+/// Passes a run's events to its listener, if it has one.
 pub(crate) struct ArchivePackEmitter<'l> {
   listener: Option<&'l dyn Fn(&ArchivePackEvent<'_>)>,
 }
@@ -13,7 +10,7 @@ impl<'l> ArchivePackEmitter<'l> {
     Self { listener }
   }
 
-  /// Whether anything hears what is emitted here.
+  /// Whether the run has a listener, so that work needed only for an event can be skipped.
   pub(crate) const fn is_listening(&self) -> bool {
     self.listener.is_some()
   }

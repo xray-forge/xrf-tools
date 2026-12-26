@@ -8,38 +8,36 @@ use crate::build::level_build_impostor_limit::LevelBuildImpostorLimit;
 use crate::level_scene_exporter::LevelSceneExporter;
 use crate::parts::level_breakable_conversion::LevelBreakableConversion;
 
-/// A front-end's request to build a scene into a level directory: the game files always, and the level compiler's
-/// files where the game material library is named.
+/// Request to build a scene into a level directory: the game files always, and the level compiler's files where the
+/// game material library is named.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelBuildRequest {
-  /// The scene's main file, `<name>.level`, its parts in the directory beside it named after it.
+  /// Main file of the scene, `<name>.level`; its parts are in the directory `<name>` beside it.
   pub source: PathBuf,
-  /// The level directory the files are written into.
+  /// Level directory to write the files into.
   pub destination: PathBuf,
-  /// The objects roots (`$objects$`), each object read from the first holding it; empty for the default
-  /// ([`Self::get_objects_roots`]).
+  /// Objects roots (`$objects$`), searched in order; empty for the default of [`Self::get_objects_roots`].
   pub objects: Vec<PathBuf>,
-  /// The game material library, `gamemtl.xr`; the level compiler's files are written only where it is named.
+  /// Game material library, `gamemtl.xr`; `None` skips the level compiler's files.
   pub game_materials: Option<PathBuf>,
-  /// The textures root (`$game_textures$`) of the details' textures and the impostors' strips; none for the default
-  /// ([`Self::get_textures_root`]).
+  /// Textures root (`$game_textures$`) of the details' textures and the impostors' strips; `None` for the default of
+  /// [`Self::get_textures_root`].
   pub textures: Option<PathBuf>,
   pub impostor_limit: LevelBuildImpostorLimit,
-  /// Whether the build replaces files the directory holds and removes its own stale ones; unforced, it refuses a
-  /// directory holding a file it owns before reading the scene.
+  /// Whether the build replaces its files in the directory and removes stale ones, instead of refusing them.
   pub is_forced: bool,
 }
 
 impl LevelBuildRequest {
-  /// The directory a rawdata tree keeps objects in, beside the `levels` directory holding its scenes.
+  /// Objects directory of a rawdata tree, beside the `levels` directory holding its scenes.
   pub const OBJECTS_DIRECTORY: &'static str = "objects";
-  /// The engine shader library's file name in gamedata.
+  /// File name of the engine shader library in gamedata.
   pub const SHADERS_FILE_NAME: &'static str = "shaders.xr";
 
-  /// The files the build owns in its destination: the game files ([`LevelSceneExporter::FILE_NAMES`]), and where the
-  /// game materials are named the level compiler's ([`LevelBuildExport::FILE_NAMES`]) and the breakable parts.
+  /// Returns the files the build owns in its destination: the game files, and where game materials are named, the level
+  /// compiler's files and the breakable parts.
   pub fn get_outputs(&self) -> WrittenFiles {
     let outputs: WrittenFiles = WrittenFiles::new(&self.destination).with_files(LevelSceneExporter::FILE_NAMES);
 
@@ -51,8 +49,8 @@ impl LevelBuildRequest {
     }
   }
 
-  /// The objects roots: the ones named, else `<rawdata>/objects` beside the scene's `levels` directory where it
-  /// exists, as the SDK's `fs.ltx` lays them out and a decompile writes them; none otherwise.
+  /// Returns the named objects roots, else `<rawdata>/objects` beside the scene's `levels` directory if it exists, as
+  /// the SDK's `fs.ltx` lays them out.
   pub fn get_objects_roots(&self) -> Vec<PathBuf> {
     if !self.objects.is_empty() {
       return self.objects.clone();
@@ -66,8 +64,7 @@ impl LevelBuildRequest {
       .collect()
   }
 
-  /// The textures root: the one named, else `<rawdata>/../gamedata/textures`, as the SDK's `fs.ltx` lays it out and a
-  /// decompile writes it.
+  /// Returns the named textures root, else `<rawdata>/../gamedata/textures`, as the SDK's `fs.ltx` lays it out.
   pub fn get_textures_root(&self) -> PathBuf {
     self.textures.clone().unwrap_or_else(|| {
       self
@@ -79,13 +76,12 @@ impl LevelBuildRequest {
     })
   }
 
-  /// The engine shader library, `shaders.xr`, in the gamedata directory holding the textures root, as `fs.ltx` lays
-  /// them out (`$game_data$`).
+  /// Returns the path of `shaders.xr` in the gamedata directory holding the textures root.
   pub fn get_shaders_path(&self) -> PathBuf {
     self.get_textures_root().join("..").join(Self::SHADERS_FILE_NAME)
   }
 
-  /// The rawdata directory holding the scene's `levels` directory, where the scene's path names one.
+  /// Returns the rawdata directory holding the scene's `levels` directory, if the scene's path names one.
   fn get_rawdata(&self) -> Option<&Path> {
     self
       .source

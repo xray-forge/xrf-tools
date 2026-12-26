@@ -5,7 +5,6 @@ use xrf_testing::GeneratedResources;
 use crate::pack::config::ArchivePackHeader;
 use crate::patch::config::{ArchivePatchConfig, ArchivePatchConfigJson};
 
-/// A configuration with every file-owned field populated and every per-run field distinctive.
 fn authored() -> ArchivePatchConfig {
   let mut config: ArchivePatchConfig = ArchivePatchConfig::new("C:\\Games\\Stalker", "C:\\out", "mypatch");
 
@@ -16,7 +15,6 @@ fn authored() -> ArchivePatchConfig {
   config
 }
 
-/// A scratch path under this test's scope.
 fn scratch(scope: &str, name: &str) -> PathBuf {
   let root: PathBuf = GeneratedResources::path(&format!("patch_config/{scope}"));
 
@@ -43,7 +41,7 @@ fn a_round_trip_returns_the_scope_and_the_header() {
 
 #[test]
 fn what_the_run_owns_is_neither_written_nor_read_back() {
-  // The whole point of the split: a file shared between machines cannot name someone else's install directory.
+  // A file is shared between machines, so it must not name an installation directory.
   let path: PathBuf = scratch("run_owned", "patch.json");
 
   authored().write_config_to_path(&path).expect("the file is written");
@@ -64,7 +62,6 @@ fn what_the_run_owns_is_neither_written_nor_read_back() {
 
 #[test]
 fn an_absent_field_leaves_what_the_caller_holds() {
-  // Importing layers rather than replaces, so an explicit option keeps winning over a file.
   let mut held: ArchivePatchConfig = ArchivePatchConfig::new("C:\\Games\\Stalker", "C:\\out", "patch");
 
   held.ignore = vec![String::from("kept")];
@@ -90,7 +87,6 @@ fn an_empty_collection_is_written_as_absent_rather_than_as_an_empty_list() {
 
 #[test]
 fn an_unknown_key_is_refused_rather_than_ignored() {
-  // A file whose `ignore` was typed `ignored` would otherwise compare something other than what it describes.
   let error: String = ArchivePatchConfigJson::parse(br#"{ "ignored": ["configs"] }"#)
     .expect_err("an unknown key is refused")
     .to_string();
@@ -117,7 +113,6 @@ fn a_path_naming_no_supported_format_is_refused_rather_than_sniffed() {
 
 #[test]
 fn an_ltx_round_trip_returns_the_same_scope_and_header() {
-  // The second format exists for consistency with the packer, so the two must agree on what a file carries.
   let path: PathBuf = scratch("ltx_round_trip", "patch.ltx");
 
   authored().write_config_to_path(&path).expect("the file is written");

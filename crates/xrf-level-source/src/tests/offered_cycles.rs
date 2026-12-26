@@ -1,4 +1,4 @@
-//! The cycles a level offers and the one a viewer starts it in, the game's own where its `weathers` names none.
+//! Cycles a level offers, and the one a viewer starts it in.
 
 use std::sync::Arc;
 
@@ -16,7 +16,6 @@ fn new_cycle(name: &str) -> WeatherCycle {
   }
 }
 
-/// Creates a level whose `weathers` is `key`, in a game holding `cycles` sorted as the catalog sorts them.
 fn new_environment(key: &str, cycles: &[&str]) -> LevelEnvironment {
   let mut catalog: EnvironmentCatalog = new_catalog();
 
@@ -50,7 +49,7 @@ fn offers_and_starts_in_the_cycles_weathers_resolves_to_that_the_game_has() {
 
 #[test]
 fn starts_in_the_games_default_where_weathers_names_no_cycle_it_has() {
-  // A weather script of its own composes the names it plays from `atmosfear`, which names no cycle.
+  // A weather script composes cycle names from `atmosfear`, which is itself no cycle.
   let environment: LevelEnvironment = new_environment("atmosfear", &["Indoor", "[default]", "af3_clear"]);
 
   assert!(list_offered(&environment).is_empty());

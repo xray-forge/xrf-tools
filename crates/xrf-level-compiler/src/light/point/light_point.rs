@@ -14,45 +14,43 @@ use crate::light::source::light_sources::LightSources;
 use crate::ray::ray_rules::RayRules;
 use crate::ray::ray_transmission::RayTransmission;
 
-/// The SDK's `LightPoint`: what each light gives a point with a normal, scaled by how much its shadow ray lets through
-/// the ray model, by the compiler's [`LightPointVariant`].
+/// The SDK's `LightPoint`: light a point with a normal gathers, each light scaled by what its shadow ray lets through.
 ///
-/// Static lights give their colour by the cosine; the sun and the sky an amount, by the cosine only when at a position.
-/// A light at a position fades with its attenuation and gives nothing past its range; a light behind the point gives
-/// nothing and traces no ray. xrLC's `-att` (linear attenuation) and `LT_SECONDARY` lights, which only its unported
-/// radiosity pass makes, are not followed.
+/// Static lights give their colour by the cosine. The sun and the sky give an amount, by the cosine only for a
+/// positioned light. A positioned light fades with its attenuation and ends at its range, and a light behind the point
+/// gives nothing and traces no ray.
+///
+/// xrLC's `-att` option (linear attenuation) and `LT_SECONDARY` lights, which only its radiosity pass makes, are not
+/// supported.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct LightPoint {
   pub(crate) variant: LightPointVariant,
 }
 
 impl LightPoint {
-  /// xrLC's `LightPoint`, which lights every vertex, texel and implicit map point of a level.
+  /// xrLC's `LightPoint`, for vertices, lightmap texels and implicit maps.
   pub(crate) const LEVEL: Self = Self {
     variant: LightPointVariant::Level,
   };
 
-  /// xrDO_Light's `LightPoint`, which lights the detail slots.
+  /// xrDO_Light's `LightPoint`, for detail slots.
   pub(crate) const DETAILS: Self = Self {
     variant: LightPointVariant::Details,
   };
 
-  /// How far a point is lifted along its normal before its shadow rays start.
+  /// Distance in metres a shadow ray's origin is lifted along the point's normal.
   pub(crate) const POINT_LIFT: f32 = 0.01;
 
-  /// How much further along itself a directional sky light's shadow ray starts.
+  /// Further distance in metres a directional sky light's shadow ray starts along its direction.
   pub(crate) const HEMI_LIFT: f32 = 0.001;
 
-  /// The range of a directional light's shadow ray.
+  /// Range of a directional light's shadow ray in metres.
   pub(crate) const DIRECTIONAL_RANGE: f32 = 1000.0;
 
-  /// Points lit in order by one lighter in [`Self::light_all`], which remembers each light's last blocker from one to
-  /// the next.
+  /// Points [`Self::light_all`] lights in order with one memory of blocking faces.
   const REMEMBERED_RUN: usize = 1024;
 
-  /// Each of `points` lit as [`Self::evaluate_remembering`] lights it, by `roles` of `lights` through `tracer`, each
-  /// face a ray meets stopping what `opacity` says of the hit: on the CPU's threads, a run of [`Self::REMEMBERED_RUN`]
-  /// points at a time in order, so neighbours share their lights' blockers.
+  /// Lights `points` in parallel as [`Self::evaluate_remembering`] does, in runs of [`Self::REMEMBERED_RUN`] points.
   pub(crate) fn light_all(
     &self,
     points: &[LightSamplePoint],
@@ -74,7 +72,7 @@ impl LightPoint {
       .collect()
   }
 
-  /// The shadow ray `light`, of `role`, asks of `point`; none where the light gives the point nothing.
+  /// Returns the shadow ray from `point` toward `light`, or `None` when the light gives the point nothing.
   pub(crate) fn get_ray(
     &self,
     role: LevelLightRole,
@@ -92,7 +90,7 @@ impl LightPoint {
       let (origin, factor): (Vec3, f32) = match role {
         LevelLightRole::Rgb => (point.lifted, cosine * light.energy),
         LevelLightRole::Sun => (point.lifted, light.energy),
-        // No lift leaves the origin's own floats.
+        // Only the sky's rays are lifted; the other origins keep their exact floats.
         LevelLightRole::Hemi => (point.lifted + toward * Self::HEMI_LIFT, light.energy),
       };
 
@@ -137,10 +135,11 @@ impl LightPoint {
     })
   }
 
-  /// The light `point` gathers from `lights` of the roles `roles` names, in that order, through `tracer`, each face a
-  /// ray meets stopping what `opacity` says of the hit. Each light's ray is first tested against the face that last
-  /// stopped that light whole (`rayTrace`'s cached polygon), as the SDK does: where it stops this ray whole too, the
-  /// query is spared. The light is the same.
+  /// Returns the light `point` gathers from the `roles` of `lights`, in that order, with `opacity` giving each hit's
+  /// opacity.
+  ///
+  /// Each ray is first tested against the face that last blocked its light (`rayTrace`'s cached polygon). A block there
+  /// saves the query and gives the same light.
   pub(crate) fn evaluate_remembering(
     &self,
     point: &LightSamplePoint,
@@ -198,7 +197,7 @@ impl LightPoint {
     color
   }
 
-  /// `Fvector::normalize_safe`: scaled by the root of the inverse squared length, left as it is when too short.
+  /// Normalises `vector`, leaving one that is too short unchanged (`Fvector::normalize_safe`).
   fn normalize_safe(vector: Vec3) -> Vec3 {
     let length_squared: f32 = vector.length_squared();
 

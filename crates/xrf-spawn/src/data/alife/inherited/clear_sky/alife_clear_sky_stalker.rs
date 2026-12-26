@@ -11,9 +11,10 @@ use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::generic::script_to_string::ScriptToString;
 
-/// A stalker as Clear Sky's `se_stalker` saves one (`se_stalker.script`): the server class's spawn fields, then,
-/// unmarked, whether its job keeps it online, whether its corpse's loot was dropped, its squad and whether the
-/// simulation forces it online. It adds nothing to the update packet.
+/// A stalker as Clear Sky's script class `se_stalker` saves it (`se_stalker.script`).
+///
+/// After the server class's fields, the spawn packet adds the job's online state, the loot flag, the squad and the
+/// forced online flag, without a save marker. The update packet adds nothing.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -22,17 +23,17 @@ pub struct AlifeClearSkyStalker {
   pub job_online: ClearSkyJobOnline,
   /// Whether the death manager already dropped the corpse's loot, `w_bool` of `death_droped`; zero for a new object.
   pub loot_dropped: u8,
-  /// `squad_id` as the script writes it, `tostring` of the squad's id; `None` for `nil`.
+  /// Squad id, `squad_id` saved with `tostring`; `None` for `nil`.
   pub squad_id: Option<String>,
-  /// `sim_forced_online`, a `w_bool`.
+  /// Whether the simulation forces the stalker online, `sim_forced_online`, a `w_bool`.
   pub sim_forced_online: u8,
 }
 
 impl AlifeClearSkyStalker {
-  /// The script class the trailing fields belong to, named in a refusal.
+  /// Script class name used in errors.
   const SCRIPT_CLASS: &'static str = "se_stalker";
 
-  /// Place the stalker at `position`, facing `direction`.
+  /// Moves the stalker to `position`, facing `direction`.
   pub fn move_to(&mut self, position: &Vector3d, direction: &Vector3d) {
     self.base.move_to(position, direction);
   }
@@ -40,7 +41,7 @@ impl AlifeClearSkyStalker {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeClearSkyStalker {
-  /// A stalker at `position` as a Clear Sky level spawns one.
+  /// Creates a stalker at `position` as in a Clear Sky level.
   pub fn new_mock(position: Vector3d) -> Self {
     Self {
       base: AlifeObjectHumanStalker::new_mock(position),
@@ -57,7 +58,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyStalker {
     self.base.set_spawned_update(header);
   }
 
-  /// Read the stalker from both packets; the script class adds to the spawn packet alone.
+  /// Reads the stalker from both packets; the script class adds fields to the spawn packet only.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -74,7 +75,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyStalker {
     })
   }
 
-  /// Write the stalker into both packets.
+  /// Writes the stalker into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -91,7 +92,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyStalker {
     spawn.write_u8(self.sim_forced_online)
   }
 
-  /// Import stalker data from ltx file section.
+  /// Imports the stalker from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
@@ -112,7 +113,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyStalker {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
     self.job_online.export(section_name, "stalker", ltx);
@@ -142,7 +143,7 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-  // A level's stalker: the job byte for `nil`, the loot flag, the squad as `nil` and the forced flag.
+  // A level's stalker ends with the job byte for `nil`, the loot flag, a `nil` squad and the forced flag.
   #[test]
   fn writes_the_tail_in_the_script_order() -> XrfResult {
     let original: AlifeClearSkyStalker = AlifeClearSkyStalker::new_mock(Vector3d::new(-12.5, 0.75, 310.0));

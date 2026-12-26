@@ -7,7 +7,7 @@ use xrf_fs::{File, open_file};
 
 use crate::ps_static::level_ps_static_placement::LevelPsStaticPlacement;
 
-/// The particle effects a level plants, `level.ps_static`.
+/// Particle effects placed in a level, `level.ps_static`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelPsStaticFile {
@@ -16,10 +16,10 @@ pub struct LevelPsStaticFile {
 }
 
 impl LevelPsStaticFile {
-  /// The file a level's planted particle effects are shipped as, in its directory.
+  /// File name of a level's placed particle effects, in its directory.
   pub const FILE_NAME: &'static str = "level.ps_static";
 
-  /// The version every shipped file declares, which is also the one that added the gametype word.
+  /// Version of every shipped file, which added the game type word.
   pub const CURRENT_VERSION: u32 = 1;
 
   /// Reads the placements from a path.
@@ -40,7 +40,7 @@ impl LevelPsStaticFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived list arrives.
+  /// Reads from bytes in memory.
   ///
   /// # Errors
   ///
@@ -51,8 +51,8 @@ impl LevelPsStaticFile {
 
   /// Reads from a chunk reader over any data source.
   ///
-  /// The version chunk is recognised by its size the way the engine recognises it, for the same reason the
-  /// environment modifiers are: chunk 0 is a version only where it is exactly four bytes long.
+  /// The first chunk is a version only when it is exactly four bytes long, as the engine tells it; the file is version
+  /// 0 otherwise.
   ///
   /// # Errors
   ///
@@ -74,11 +74,11 @@ impl LevelPsStaticFile {
     Ok(Self { version, placements })
   }
 
-  /// Writes the placements back in the layout the engine reads.
+  /// Writes the placements in the layout the engine reads.
   ///
   /// # Errors
   ///
-  /// Returns an error when a placement disagrees with the file's own version about the gametype word.
+  /// Returns an error when a placement has a game type word its version lacks, or lacks one its version needs.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut version: ChunkWriter = ChunkWriter::new();
 
@@ -109,7 +109,7 @@ impl LevelPsStaticFile {
 }
 
 impl LevelPsStaticFile {
-  /// Placements restricted to some multiplayer modes, which a single-player session never plays.
+  /// Returns the number of placements restricted to some multiplayer modes, which single-player never plays.
   pub fn get_restricted_count(&self) -> usize {
     self
       .placements

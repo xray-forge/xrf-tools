@@ -1,9 +1,9 @@
-//! What mounting, finding, reading and listing cost through a search, over an archive set and a loose tree written here.
+//! Cost of mounting, finding, reading and listing through a search, over an archive set and a loose tree.
 //!
-//! The archive set is four volumes of [`ENTRY_COUNT`] stored entries and a patch volume overriding [`PATCHED_COUNT`]
-//! of their names, written by `xrf-archive`'s writer so the figures follow the VFS and not a packer. The loose tree holds
-//! [`LOOSE_COUNT`] configs mounted ahead of the set, as an installation's gamedata is. Everything sits in the page cache
-//! after the first round, so a loose read is the open and read calls, not the disk.
+//! The archive set is four volumes of [`ENTRY_COUNT`] stored entries and a patch volume overriding [`PATCHED_COUNT`] of
+//! them. The loose tree holds [`LOOSE_COUNT`] configs and is mounted ahead of the set, as in an installation.
+//! Everything is in the page cache after the first round, so a loose read measures the open and read calls, not the
+//! disk.
 
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
@@ -19,7 +19,7 @@ const VOLUME_COUNT: usize = 4;
 /// Entries per base volume.
 const ENTRY_COUNT: usize = 4096;
 
-/// Names of the base set the patch volume carries again.
+/// Names of the base set that the patch volume overrides.
 const PATCHED_COUNT: usize = 512;
 
 /// Configs in the loose tree.
@@ -28,20 +28,20 @@ const LOOSE_COUNT: usize = 512;
 /// Lookups and reads per round, spread over the whole set.
 const LOOKUP_COUNT: usize = 512;
 
-/// Bytes of every archived payload, small enough that copying it is not what is measured.
+/// Bytes of every archived payload, small enough that copying does not dominate the measurement.
 const PAYLOAD_SIZE: usize = 256;
 
-/// The logical path of archived entry `index`.
+/// Returns the logical path of archived entry `index`.
 fn archived_name(index: usize) -> String {
   format!("textures\\group_{:02}\\entry_{index:05}.dds", index % 32)
 }
 
-/// The logical path of loose config `index`.
+/// Returns the logical path of loose config `index`.
 fn loose_name(index: usize) -> String {
   format!("configs\\misc\\loose_{index:04}.ltx")
 }
 
-/// Writes one volume of stored entries numbered `first..first + count`, mounted at gamedata.
+/// Writes a volume of stored entries numbered `first..first + count`, mounted at gamedata.
 fn write_volume(path: &Path, first: usize, count: usize) {
   let mut writer: DbVolumeWriter =
     DbVolumeWriter::create(path, Some("[header]\r\nauto_load = true\r\nentry_point = gamedata\r\n"))
@@ -61,7 +61,7 @@ fn write_volume(path: &Path, first: usize, count: usize) {
   writer.finish().expect("a volume can be finished");
 }
 
-/// Writes the archive set and the loose tree under a fresh root, returning the set's and the tree's directories.
+/// Writes the archive set and the loose tree under a fresh root, and returns their directories in that order.
 fn create_installation() -> (PathBuf, PathBuf) {
   let root: PathBuf = GeneratedResources::create_dir("bench/vfs/search").expect("a bench root can be replaced");
   let database: PathBuf = root.join("db");
@@ -90,7 +90,7 @@ fn create_installation() -> (PathBuf, PathBuf) {
   (database, gamedata)
 }
 
-/// A search over the loose tree mounted ahead of the archive set.
+/// Opens a search over the loose tree mounted ahead of the archive set.
 fn create_search(database: &Path, gamedata: &Path) -> XraySearch {
   let mut vfs: XrayVfs = XrayVfs::new();
 

@@ -1,6 +1,6 @@
 use xrf_geometry::Ray;
 
-/// A single ray toward a light at a position, where its answer goes, and the face it passes (`Single`).
+/// Single ray toward a positioned light, with its result's index and the face it skips; `Single` in the shader.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct RayGpuSingle {
@@ -13,8 +13,8 @@ pub(crate) struct RayGpuSingle {
 }
 
 impl RayGpuSingle {
-  /// `ray`, its answer at `index`, passing the face of skip code `skip`
-  /// ([`crate::ray::gpu::ray_gpu_tracer::RayGpuTracer::get_skip`]).
+  /// Creates the record of `ray`, its result at `index`, skipping the face of code `skip`
+  /// ([`crate::ray::gpu::ray_gpu_scene::RayGpuScene::get_skip`]).
   pub(crate) fn new(ray: &Ray, index: u32, skip: u32) -> Self {
     Self {
       origin: ray.origin.to_array(),

@@ -8,7 +8,7 @@ use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrit
 use xrf_math::Vector3d;
 use xrf_text::XrayEncoding;
 
-/// `CPatrolPoint::load_raw`, `CPatrolPoint::load` in xray codebase.
+/// A point of a patrol path (`CPatrolPoint::load_raw`, `CPatrolPoint::load`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -26,7 +26,7 @@ impl PatrolPoint {
 }
 
 impl ChunkReadWriteList for PatrolPoint {
-  /// Read points from the chunk reader.
+  /// Reads the points from the chunk.
   fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<Self>> {
     let mut points: Vec<Self> = Vec::new();
 
@@ -49,7 +49,7 @@ impl ChunkReadWriteList for PatrolPoint {
     Ok(points)
   }
 
-  /// Write list of patrol points into chunk writer.
+  /// Writes the points into the chunk.
   fn write_list(writer: &mut ChunkWriter, list: &[Self]) -> XrfResult {
     for (index, point) in list.iter().enumerate() {
       let index: u32 = u32::narrow(index, "patrol point index")?;
@@ -73,7 +73,7 @@ impl ChunkReadWriteList for PatrolPoint {
 }
 
 impl ChunkReadWrite for PatrolPoint {
-  /// Read patrol point data from the chunk reader.
+  /// Reads the patrol point from the chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let point: Self = Self {
       name: reader.read_w1251_string()?,
@@ -88,7 +88,7 @@ impl ChunkReadWrite for PatrolPoint {
     Ok(point)
   }
 
-  /// Write patrol point data into chunk writer.
+  /// Writes the patrol point into the chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_w1251_string(&self.name)?;
     writer.write_xr(&self.position)?;
@@ -101,7 +101,7 @@ impl ChunkReadWrite for PatrolPoint {
 }
 
 impl PatrolPoint {
-  /// The name as `name_bytes` carries it where no value can: its Windows-1251 bytes in hex.
+  /// Returns the `name_bytes` value: the name's Windows-1251 bytes in hex.
   fn get_name_bytes(&self) -> XrfResult<String> {
     Ok(
       XrayEncoding::WINDOWS_1251
@@ -112,7 +112,7 @@ impl PatrolPoint {
     )
   }
 
-  /// The name `name_bytes` spells.
+  /// Decodes a name from its `name_bytes` value.
   fn read_name_bytes(section_name: &str, hex: &str) -> XrfResult<String> {
     let invalid = || {
       XrfError::invalid(format!(
@@ -134,7 +134,7 @@ impl PatrolPoint {
 }
 
 impl LtxImportExport for PatrolPoint {
-  /// Import patrol point data from ltx config: its name from `name`, or from `name_bytes` where no value could carry it.
+  /// Imports the patrol point from its LTX section, with the name from `name_bytes` when present, else from `name`.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -157,8 +157,8 @@ impl LtxImportExport for PatrolPoint {
     })
   }
 
-  /// Export patrol point data into ltx: the name as `name` where a value reads back as it, else as `name_bytes`, as a
-  /// name padded with whitespace, or holding a comment or an open quote, cannot be a value.
+  /// Exports the patrol point into its LTX section. A name an LTX value would change, such as one with outer
+  /// whitespace, a comment or an open quote, is written as `name_bytes` instead of `name`.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     let mut section = ltx.with_section(section_name);
 

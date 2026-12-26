@@ -2,20 +2,20 @@ use serde::{Deserialize, Serialize};
 
 use crate::level::shaders::level_shader_reference::LevelShaderReference;
 
-/// Single entry of the level shader table.
+/// One entry of the level shader table.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "type", content = "value")]
 pub enum LevelShaderEntry {
-  /// Entry with an empty name, skipped by the renderer.
+  /// Empty name, skipped by the renderer.
   Empty,
-  /// Entry without the `/` delimiter, unusable by the renderer.
+  /// No `/` delimiter, unusable by the renderer.
   Malformed(String),
-  /// Resolvable shader reference with its texture list.
+  /// Shader reference with its texture list.
   Reference(LevelShaderReference),
 }
 
 impl LevelShaderEntry {
-  /// Parse raw level shader table entry as stored in the chunk.
+  /// Parses a shader table entry as stored in the chunk.
   pub fn parse(raw: &str) -> Self {
     if raw.is_empty() {
       return Self::Empty;
@@ -35,7 +35,7 @@ impl LevelShaderEntry {
     }
   }
 
-  /// Render entry back into its raw chunk representation.
+  /// Returns the entry as stored in the chunk.
   pub fn to_raw(&self) -> String {
     match self {
       Self::Empty => String::new(),

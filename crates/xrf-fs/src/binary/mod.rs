@@ -1,4 +1,4 @@
-//! Reading a file at an offset without moving its cursor.
+//! Reads a file at an offset, whatever its cursor says.
 
 mod positional_read;
 

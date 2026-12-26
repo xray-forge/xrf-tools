@@ -7,18 +7,18 @@ use crate::geometry::surface::geometry_base_coordinates::GeometryBaseCoordinates
 use crate::geometry::surface::geometry_basis::GeometryBasis;
 use crate::geometry::surface::geometry_normals::GeometryNormals;
 
-/// Each face corner's tangent and binormal as `xrPhase_TangentBasis` leaves them on the faces.
+/// Tangent and binormal of each face corner as `xrPhase_TangentBasis` leaves them.
 ///
-/// The mender ([`TangentBasis::mend_in_place`]) gets one vertex per split vertex and base coordinate
-/// (`fill_mender_input`), and each corner takes its vertex's directions back quantized ([`GeometryBasis::of`]).
+/// The mender ([`TangentBasis::mend_in_place`]) gets one vertex for each split vertex and base coordinate
+/// (`fill_mender_input`), and each corner takes its vertex's directions quantized (`GeometryBasis::of`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GeometryTangents {
-  /// Each face of the mesh, in its order, its three corners' bases.
+  /// Bases of each mesh face's three corners, in face order.
   pub faces: Vec<[GeometryBasis; 3]>,
 }
 
 impl GeometryTangents {
-  /// The bases of `mesh`'s faces over the vertices `normals` split them into, with `coordinates`.
+  /// Computes the bases of `mesh`'s faces over the split vertices of `normals`, with `coordinates`.
   pub fn of(mesh: &GeometryMesh, normals: &GeometryNormals, coordinates: &GeometryBaseCoordinates) -> Self {
     let mut vertices: Vec<MeshVertex> = Vec::new();
     let mut numbered: HashMap<(u32, [u32; 2]), u32> = HashMap::new();

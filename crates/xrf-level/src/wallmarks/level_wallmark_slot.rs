@@ -4,14 +4,14 @@ use xrf_error::XrfResult;
 
 use crate::wallmarks::level_wallmark::LevelWallmark;
 
-/// Every decal of a level that shares one material, `ESceneWallmarkTool::wm_slot`.
+/// Decals of a level that share one material, `ESceneWallmarkTool::wm_slot`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelWallmarkSlot {
-  /// The blender the decals draw through, which names a definition inside `shaders.xr` rather than a file. Empty for
-  /// a slot holding nothing, because the exporter writes no names for one.
+  /// Blender the decals draw through, a definition in `shaders.xr` rather than a file. Empty for a slot without decals,
+  /// whose names the exporter does not write.
   pub shader: String,
-  /// The texture the decals draw with, which does name a file. Empty for the same reason.
+  /// Texture file the decals draw with, empty for a slot without decals.
   pub texture: String,
   pub marks: Vec<LevelWallmark>,
 }
@@ -20,7 +20,7 @@ impl LevelWallmarkSlot {
   /// Bytes a slot occupies before its names and decals.
   pub const FIXED_SIZE: u64 = 4;
 
-  /// Whether the slot names a material at all, which an empty one does not.
+  /// Returns whether the slot names a material, which an empty one does not.
   pub fn is_used(&self) -> bool {
     !self.marks.is_empty()
   }

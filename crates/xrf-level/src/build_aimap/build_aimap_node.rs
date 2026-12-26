@@ -3,33 +3,32 @@ use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{AiNodePosition, Vector3d};
 
-/// One node of the AI map the level editor hands xrAI: its four neighbours, its plane and its packed position.
+/// One node of a `build.aimap`: its four neighbours, its plane and its packed position.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildAimapNode {
-  /// The neighbours, by node index; a link no node answers is the format's invalid one, the widest value a link of
-  /// its version holds.
+  /// Neighbours by node index; the widest value a link of the map's version holds means no neighbour.
   pub links: [u32; 4],
-  /// The plane normal, compressed as [`Vector3d::from_compressed_normal`] reads it.
+  /// Plane normal, compressed as [`Vector3d::from_compressed_normal`] reads it.
   pub plane: u16,
-  /// The cell, and the height across the map's box.
+  /// Cell, and the height across the map's box.
   pub position: AiNodePosition,
 }
 
 impl BuildAimapNode {
-  /// Bytes a link occupies in a version-1 map, which the SDK writes: the low three of a `u32`.
+  /// Bytes a link occupies in a version-1 map: the low three of a `u32`.
   pub const NARROW_LINK_SIZE: u64 = 3;
 
-  /// Bytes a link occupies from version 2 on, which a later level editor writes.
+  /// Bytes a link occupies from version 2 on.
   pub const WIDE_LINK_SIZE: u64 = 4;
 
   /// Bytes a node occupies past its links: the plane and the position.
   pub const TAIL_SIZE: u64 = 2 + AiNodePosition::SERIALIZED_SIZE;
 
-  /// The widest link a version-1 map holds, which is also its invalid one.
+  /// Widest link a version-1 map holds, which is also its invalid one.
   pub const NARROW_LINK_MASK: u32 = 0x00FF_FFFF;
 
-  /// Bytes a node occupies, with four-byte links or three-byte ones.
+  /// Returns the bytes a node occupies, with four-byte links or three-byte ones.
   pub const fn get_serialized_size(has_wide_links: bool) -> u64 {
     4 * if has_wide_links {
       Self::WIDE_LINK_SIZE
@@ -65,7 +64,7 @@ impl BuildAimapNode {
   ///
   /// # Errors
   ///
-  /// Returns an error when a link is too wide for three bytes, or the writer refuses the bytes.
+  /// Returns an error when a link is too wide for three bytes, or the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter, has_wide_links: bool) -> XrfResult {
     for link in self.links {
       if has_wide_links {
@@ -85,7 +84,7 @@ impl BuildAimapNode {
     Ok(())
   }
 
-  /// The plane's unit normal.
+  /// Returns the plane's unit normal.
   pub fn get_normal(&self) -> Vector3d<f32> {
     Vector3d::from_compressed_normal(self.plane)
   }

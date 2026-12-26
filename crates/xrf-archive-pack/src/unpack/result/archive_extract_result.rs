@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// What extracting one archived file produced.
+/// Result of extracting one file.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

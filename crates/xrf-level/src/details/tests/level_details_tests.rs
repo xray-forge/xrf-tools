@@ -6,7 +6,6 @@ use crate::details::detail_model::DetailModel;
 use crate::details::level_details_file::{DETAIL_SLOT_METERS, LevelDetailsFile, LevelDetailsHeader};
 use crate::details::level_details_slot::LevelDetailsSlot;
 
-/// One detail object, as `CDetail::Load` lays it out.
 fn model_bytes(shader: &str, texture: &str, flags: u32, vertices: u32, indices: u32) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -33,7 +32,6 @@ fn model_bytes(shader: &str, texture: &str, flags: u32, vertices: u32, indices: 
   bytes
 }
 
-/// A slot's stored word followed by its untouched palette.
 fn slot_bytes(objects: [u64; 4]) -> Vec<u8> {
   let word: u64 = (objects[0] << 20) | (objects[1] << 26) | (objects[2] << 32) | (objects[3] << 38);
   let mut bytes: Vec<u8> = word.to_le_bytes().to_vec();
@@ -43,10 +41,7 @@ fn slot_bytes(objects: [u64; 4]) -> Vec<u8> {
   bytes
 }
 
-/// A whole library: a header, two numbered objects and a two by two grid.
-///
-/// Built by hand rather than by writing a value back out, so the test pins the layout the engine reads rather than
-/// this reader agreeing with itself.
+/// Built by hand rather than with the writer, so the test pins the layout the engine reads.
 fn library_bytes() -> XrfResult<Vec<u8>> {
   let mut header: ChunkWriter = ChunkWriter::new();
 
@@ -76,8 +71,7 @@ fn library_bytes() -> XrfResult<Vec<u8>> {
     slots.buffer.extend(slot_bytes(objects));
   }
 
-  // Objects, grid, then header - the order every shipped library uses, because the object count is only known once
-  // the objects are written.
+  // Objects, grid, then header, the order of every shipped library.
   let mut bytes: Vec<u8> = objects.flush_chunk_into_buffer(LevelDetailsFile::OBJECTS_CHUNK_ID)?;
 
   slots.flush_chunk_into(&mut bytes, LevelDetailsFile::SLOTS_CHUNK_ID)?;
@@ -191,7 +185,7 @@ fn a_model_carrying_no_mesh_has_no_bounds_rather_than_an_empty_box() -> XrfResul
   Ok(())
 }
 
-/// Where a field of the trailing header sits, counted back from the end of the file.
+/// Returns the bytes of a trailing header field, counted back from the end of the file.
 fn header_field(bytes: &[u8], index: usize) -> std::ops::Range<usize> {
   let start: usize = bytes.len() - LevelDetailsHeader::SIZE as usize + index * 4;
 
@@ -247,7 +241,7 @@ fn an_index_count_that_is_not_whole_triangles_is_refused() {
 
 #[test]
 fn a_standalone_model_is_the_same_layout_as_a_library_entry() -> XrfResult {
-  // `model_CreateDM` is `CDetail::Load` over the whole file, so a `.dm` and an entry read identically.
+  // `model_CreateDM` is `CDetail::Load` over the whole file, so a `.dm` and a library entry read alike.
   let bytes: Vec<u8> = model_bytes("effects\\rain", "fx\\fx_rain", 1, 2, 3);
   let model: DetailModel = DetailModel::read_from_bytes(bytes.clone())?;
 

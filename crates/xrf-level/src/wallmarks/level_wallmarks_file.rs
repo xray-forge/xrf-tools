@@ -7,7 +7,7 @@ use xrf_fs::{File, open_file};
 
 use crate::wallmarks::level_wallmark_slot::LevelWallmarkSlot;
 
-/// The baked decals of a level, `level.wallmarks`.
+/// Baked decals of a level, `level.wallmarks`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelWallmarksFile {
@@ -15,10 +15,10 @@ pub struct LevelWallmarksFile {
 }
 
 impl LevelWallmarksFile {
-  /// The file a level's baked decals are shipped as, in its directory.
+  /// File name of a level's baked decals, in its directory.
   pub const FILE_NAME: &'static str = "level.wallmarks";
 
-  /// The one chunk the exporter writes.
+  /// Id of the only chunk the exporter writes.
   pub const SLOTS_CHUNK_ID: u32 = 1;
 
   /// Reads the decals from a path.
@@ -39,7 +39,7 @@ impl LevelWallmarksFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived list arrives.
+  /// Reads from bytes in memory.
   ///
   /// # Errors
   ///
@@ -70,11 +70,11 @@ impl LevelWallmarksFile {
     Ok(Self { slots })
   }
 
-  /// Writes the decals back in the layout the editor exports.
+  /// Writes the decals in the layout the editor exports.
   ///
   /// # Errors
   ///
-  /// Returns an error when a count exceeds what the format's `u32` holds.
+  /// Returns an error when a count exceeds a `u32`.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut slots: ChunkWriter = ChunkWriter::new();
 
@@ -91,12 +91,12 @@ impl LevelWallmarksFile {
 }
 
 impl LevelWallmarksFile {
-  /// Decals across every slot.
+  /// Returns the decal count across every slot.
   pub fn get_marks_count(&self) -> usize {
     self.slots.iter().map(|slot| slot.marks.len()).sum()
   }
 
-  /// Vertices across every decal, which is what the layer costs to draw.
+  /// Returns the vertex count across every decal.
   pub fn get_vertices_count(&self) -> usize {
     self
       .slots

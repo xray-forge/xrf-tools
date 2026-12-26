@@ -6,10 +6,8 @@ use xrf_error::XrfError;
 
 use super::fixtures::{Entry, create_project, create_temporary_directory, list_files, unpack_forced, unpack_with};
 
-/// One worker: the smallest pool that runs at all, and the sequential unpack the crate no longer spells separately.
 const ONE: NonZeroUsize = NonZeroUsize::new(1).expect("a non-zero worker count");
 
-/// More entries than workers, which is what an ordinary run looks like.
 const TWO: NonZeroUsize = NonZeroUsize::new(2).expect("a non-zero worker count");
 
 #[test]
@@ -35,9 +33,7 @@ fn unpack_preserves_empty_files_and_directories() {
   );
 }
 
-/// A Unix filename is bytes, not text, so a destination can be perfectly valid and still not be valid
-/// Unicode. Summarising a finished run used to `to_str().unwrap()` both halves, turning a completed
-/// extraction into a panic; the result renders lossily instead and stays a success.
+/// A Unix path is bytes, so a valid destination may not be valid Unicode.
 #[test]
 #[cfg(target_os = "linux")]
 fn unpack_renders_a_summary_for_paths_that_are_not_valid_unicode() {
@@ -49,8 +45,7 @@ fn unpack_renders_a_summary_for_paths_that_are_not_valid_unicode() {
   let directory: PathBuf = create_temporary_directory("non-utf8");
   let root: String = directory.display().to_string();
 
-  // The volume really lives under a name that is not valid Unicode, rather than a record pointing at one: a project
-  // holds only volumes it read, and unpacking opens every one of them before it writes anything.
+  // A project opens every volume before it writes, so the volume must really exist under this name.
   let volumes: PathBuf = directory.join(OsStr::from_bytes(b"vol\xff"));
 
   xrf_fs::create_dir_all(&volumes).expect("a directory whose name is not valid Unicode");
@@ -59,7 +54,6 @@ fn unpack_renders_a_summary_for_paths_that_are_not_valid_unicode() {
   let out: PathBuf = directory.join(OsStr::from_bytes(b"out\xff"));
   let result: ArchiveUnpackResult = unpack_with(ONE, &project, &out).expect("unpack");
 
-  // The write really did complete: the panic used to happen after this file was already on disk.
   assert_eq!(
     xrf_fs::read_to_string(out.join("configs").join("system.ltx")).expect("written file"),
     "[section]"
@@ -69,12 +63,7 @@ fn unpack_renders_a_summary_for_paths_that_are_not_valid_unicode() {
   assert_eq!(result.archives, vec![format!("{root}/vol\u{FFFD}/files.db0")]);
 }
 
-/// A plain test, intentionally not an async one: unpacking drives its own pool and must not need an ambient executor.
-/// While this ran on a Tokio join set the same call panicked with "there is no reactor running" outside a runtime, and
-/// inside one it put every blocking write onto an executor worker.
-///
-/// One worker is also the smallest pool that runs at all. Zero used to be expressible, and an archive holding a single
-/// file then never finished; `NonZeroUsize` at the boundary is what makes that call unwritable.
+/// A plain test, not an async one: unpacking must not need a running async executor.
 #[test]
 fn unpack_writes_a_file_on_a_single_worker_without_a_runtime() {
   let directory: PathBuf = create_temporary_directory("parallel-one-permit");
@@ -89,8 +78,6 @@ fn unpack_writes_a_file_on_a_single_worker_without_a_runtime() {
   );
 }
 
-/// The ordinary parallel run: more entries than workers, a directory row with nothing to write, and a compressed entry
-/// a worker has to decompress.
 #[test]
 fn unpack_writes_every_entry_across_several_workers() {
   const COMPRESSIBLE: &[u8] = b"[alife]\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\n";
@@ -119,10 +106,7 @@ fn unpack_writes_every_entry_across_several_workers() {
   );
 }
 
-/// An entry naming a volume its project does not hold is refused rather than read out of another one.
-///
-/// Attribution is a position in the set, so this is the one way it can be wrong: a descriptor that came from a
-/// different project. Serving it would mean reading whichever volume that position happened to land on.
+/// An entry refers to its volume by position, so a descriptor of another project could name the wrong volume.
 #[test]
 fn an_entry_naming_a_volume_outside_its_project_is_refused() {
   let directory: PathBuf = create_temporary_directory("entry-outside-project");
@@ -143,8 +127,7 @@ fn an_entry_naming_a_volume_outside_its_project_is_refused() {
 
 #[test]
 fn a_file_failing_its_checksum_is_not_left_behind() {
-  // Every byte is copied out before the checksum is known, so what failed would otherwise lie there at its full length,
-  // looking whole.
+  // The checksum is known only after every byte is copied, so a failed file would look whole.
   let directory: PathBuf = create_temporary_directory("damaged");
   let project: ArchiveProject = create_project(
     &directory,
@@ -168,8 +151,6 @@ fn a_file_failing_its_checksum_is_not_left_behind() {
   );
 }
 
-/// A forced unpack that fails leaves the earlier tree as it was: the file whose entry is damaged, and every other,
-/// whichever were written before it.
 #[test]
 fn a_forced_unpack_that_fails_changes_no_file() {
   let directory: PathBuf = create_temporary_directory("damaged-forced");

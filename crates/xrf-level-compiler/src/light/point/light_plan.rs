@@ -12,31 +12,32 @@ use crate::light::source::light_sources::LightSources;
 use crate::ray::gpu::ray_gpu_plan::RayGpuPlan;
 use crate::ray::ray_group::RayGroup;
 
-/// [`LightPoint`] split in two for a few points: their shadow rays described, then what each lets through turned into
-/// each light's amount as `LightPoint` turns it. Planned and finished on the CPU, its rays traced by either backend,
-/// so a lighter whose rays are few lights alike on both to the last bit.
+/// [`LightPoint`] evaluation of a few points split around ray tracing: it plans the shadow rays, then turns their
+/// transmittances into amounts.
 ///
-/// Rays are numbered in group order: a light's rays together, one for each point it gives anything, in point order.
+/// Both parts run on the CPU, so either backend can trace the rays and both give the same light to the last bit. Rays
+/// are numbered in group order, each light's together in point order.
 #[derive(Clone, Debug)]
 pub struct LightPlan {
   pub(crate) light_point: LightPoint,
-  /// Each role's lights the points take, by index among the lights of that role.
+  /// Lights that reach the points, by index among the lights of their role.
   pub(crate) selected: LightRoles<Vec<u32>>,
-  /// The number of each role's selected light's first ray.
+  /// Number of the first ray of each selected light.
   firsts: LightRoles<Vec<u32>>,
   pub(crate) points: Vec<LightSamplePoint>,
   pub(crate) groups: Vec<RayGroup>,
-  /// How many rays the groups make.
+  /// Number of rays in all groups.
   pub(crate) ray_count: usize,
 }
 
 impl LightPlan {
-  /// The most points a plan holds, a packet's facing bits.
+  /// Most points in a plan, limited by a packet's facing bits.
   const MOST_POINTS: usize = RayGroup::FACING_WORDS * 32;
 
-  /// The plan lighting `points`, at most [`Self::MOST_POINTS`], by `light_point` from the `selected` of `lights`, each
-  /// role's in [`LevelLightRole::ALL`]'s order: a light at a time, a directional light's rays as a packet, each ray
-  /// toward a light at a position on its own, made here as `LightPoint` makes it.
+  /// Plans the rays that light `points`, at most [`Self::MOST_POINTS`], from the `selected` of `lights`.
+  ///
+  /// Lights are taken in [`LevelLightRole::ALL`]'s order. A directional light's rays form a packet, and each ray toward
+  /// a positioned light is made here on its own.
   pub(crate) fn new(
     light_point: LightPoint,
     points: Vec<LightSamplePoint>,
@@ -68,8 +69,9 @@ impl LightPlan {
     plan
   }
 
-  /// What each selected light gives each point, by what the plan's rays let through, `transmittances` by their
-  /// numbers: each role's in turn, a light's amounts for every point in turn, `LightPoint`'s terms made again.
+  /// Returns the amount each selected light gives each point, from `transmittances` by ray number.
+  ///
+  /// Each role's amounts are listed light by light, one for every point.
   pub(crate) fn get_amounts(&self, lights: &LightSources, transmittances: &[f32]) -> LightRoles<Vec<f32>> {
     LightRoles::from_fn(|role| {
       let selected: &[u32] = self.selected.get(role);
@@ -97,7 +99,7 @@ impl LightPlan {
     })
   }
 
-  /// `group`'s rays as the CPU makes them, from the plan's points, in their points' order.
+  /// Returns the rays of `group` as the CPU makes them, in point order.
   pub(crate) fn make_rays(&self, group: &RayGroup) -> Vec<Ray> {
     match group {
       RayGroup::Directional {
@@ -112,7 +114,7 @@ impl LightPlan {
         .enumerate()
         .filter(|(index, _)| RayGroup::is_facing(facing, *index))
         .map(|(_, point)| {
-          // No lift leaves the origin's own floats.
+          // Without a lift the origin keeps its exact floats.
           let start: Vec3 = if *lift == 0.0 {
             point.lifted
           } else {
@@ -126,8 +128,8 @@ impl LightPlan {
     }
   }
 
-  /// The rays `light` of `role` asks, one for each point it gives anything ([`LightPoint::get_ray`]): a directional
-  /// light's sharing its direction, as one packet; a light at a position's each on its own.
+  /// Adds the rays of `light`, one for each point it lights ([`LightPoint::get_ray`]): one packet for a directional
+  /// light, single rays for a positioned one.
   fn add_light(&mut self, role: LevelLightRole, light: &LightSource) {
     let first: usize = self.ray_count;
     let mut facing: [u32; RayGroup::FACING_WORDS] = [0; RayGroup::FACING_WORDS];

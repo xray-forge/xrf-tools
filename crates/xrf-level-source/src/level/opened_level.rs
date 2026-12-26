@@ -18,10 +18,10 @@ use crate::parts::{
 };
 use crate::report::LevelReport;
 
-/// Reads a compiled level through the shared asset state, on open and again after a commit changes its files.
+/// Reads a compiled level through the shared asset state, on open and after its files change.
 pub struct OpenedLevel;
 
-/// An open's reads: the level's bundle, its sectors' outlines, and every other read as a part.
+/// Reads of an open: the level's bundle, its sector outlines, and the session parts.
 struct BundledReads {
   bundle: LevelBundle,
   outlines: Vec<SectorOutline>,
@@ -29,8 +29,10 @@ struct BundledReads {
 }
 
 impl OpenedLevel {
-  /// Reads the level `source` names through `search`, recording its bundle as inputs. Geometry, surfaces, textures,
-  /// map, spawn, sections and start are kept as parts with their own inputs; `engine` decides how configs are read.
+  /// Reads the level `source` names through `search`, recording only its bundle as inputs.
+  ///
+  /// Geometry, collision form, surfaces, textures, map, spawn, sections and start are kept as parts with their own
+  /// inputs. `engine` decides which engine the configs are read as.
   pub fn read(
     search: XraySearch,
     source: LevelSource,
@@ -69,7 +71,7 @@ impl OpenedLevel {
     })
   }
 
-  /// Re-reads the open level with its original source, roots, dialect, engine and cache through `host`, mounting roots
+  /// Re-reads the open level with its original source, roots, dialect, engine and cache, mounting roots through `host`
   /// as needed.
   pub fn derive(
     current: &SessionSnapshot<SelectedLevel>,
@@ -92,8 +94,8 @@ impl OpenedLevel {
     })
   }
 
-  /// Reads the level drawn and what stands in it in parallel, outlines its sectors, decides its start, and keeps each
-  /// read as a part. `search` records only the bundle; parts record their own reads.
+  /// Reads the level's bundle and parts in parallel, outlines its sectors and decides its start. `search` records only
+  /// the bundle; parts record their own reads.
   fn open(source: &LevelSource, search: &XraySearch, configs: &LevelConfigs) -> XrfResult<BundledReads> {
     let (drawn, spawned) = parallel::join(
       || DrawnReads::read(source, search),

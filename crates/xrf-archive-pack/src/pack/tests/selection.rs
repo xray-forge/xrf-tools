@@ -1,4 +1,4 @@
-//! What the configuration's rules put in the archive and keep out of it, and what an excluded subtree is spared.
+//! Tests of the rules that select what is packed.
 
 use std::path::PathBuf;
 
@@ -30,7 +30,7 @@ fn leaves_out_what_the_engine_rebuilds() {
   assert!(project.find_file("readme.txt").is_none());
 }
 
-/// A killed unpack leaves what it had staged: files beside those they were to replace, or one directory of them.
+/// A killed unpack leaves staged files, or one staged directory.
 #[test]
 fn leaves_out_what_an_unfinished_write_left() {
   let (result, destination) = pack(
@@ -58,7 +58,7 @@ fn an_excluded_directory_does_not_reach_the_neighbour_it_shares_a_prefix_with() 
       ("configs_backup\\system.ltx", CONFIG),
     ],
     |config| {
-      // Spelled unlike the tree on disk, because the engine resolves a name either way.
+      // Spelled in another case than on disk, as the engine allows.
       config.exclude_directories = vec![ArchivePackDirectory {
         path: String::from("Configs"),
         is_recursive: true,
@@ -83,7 +83,6 @@ fn an_exclusion_names_its_directory_however_its_separators_are_spelled() {
     ("configs\\public\\release.ltx", CONFIG),
   ];
 
-  /// The files a packed set holds, sorted so two sets compare as lists.
   fn packed_files(scope: &str, configure: impl FnOnce(&mut ArchivePackConfig)) -> Vec<String> {
     let (_, destination) = pack(scope, &FILES, configure);
     let mut names: Vec<String> = open(&destination)
@@ -97,7 +96,6 @@ fn an_exclusion_names_its_directory_however_its_separators_are_spelled() {
     names
   }
 
-  // The xrCompress dialect, whose import already spelled rules the way an archive names directories.
   let from_ltx: Vec<String> = packed_files("exclusion_spellings/ltx", |config| {
     *config = config
       .clone()
@@ -110,7 +108,7 @@ fn an_exclusion_names_its_directory_however_its_separators_are_spelled() {
     "the directory is excluded and the sibling sharing its prefix is not"
   );
 
-  // What JSON, the desktop packer and a direct call hand over unchanged.
+  // Spellings that JSON or a direct call may pass.
   for (index, path) in [
     "configs/private",
     "configs\\private\\",
@@ -131,9 +129,7 @@ fn an_exclusion_names_its_directory_however_its_separators_are_spelled() {
   }
 }
 
-/// A packed volume set is read as a complete build of what the configuration selected, so a source subtree the walk
-/// cannot enumerate has to end the run. Filtered out, packing reported success over an archive silently missing
-/// everything below the unreadable directory.
+/// An unreadable subtree must end the run, because the archive would silently miss it.
 #[test]
 fn refuses_to_pack_a_source_subtree_it_cannot_read() {
   let (config, destination) = create_config(
@@ -151,7 +147,7 @@ fn refuses_to_pack_a_source_subtree_it_cannot_read() {
 
   let result: Result<ArchivePackResult, XrfError> = ArchivePacker::pack(&config);
 
-  // Restored before asserting, so a failed expectation still leaves a tree the next run can remove.
+  // Restored before asserting, so a failure leaves a tree the next run can remove.
   HostFilesystem::allow_listing(&locked);
 
   assert!(
@@ -164,8 +160,6 @@ fn refuses_to_pack_a_source_subtree_it_cannot_read() {
   );
 }
 
-/// The other half of that rule: a subtree a recursive exclusion drops holds nothing that could be selected, so it is
-/// never read at all and does not have to be readable for the rest of the tree to pack.
 #[test]
 fn does_not_read_a_recursively_excluded_subtree() {
   let (mut config, destination) = create_config(

@@ -1,4 +1,4 @@
-//! What an unpack, a directory extraction, and a single-file extraction report.
+//! Results of an unpack, a directory extraction, and a single-file extraction.
 
 mod archive_extract_directory_result;
 mod archive_extract_result;

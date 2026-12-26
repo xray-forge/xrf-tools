@@ -9,38 +9,35 @@ use crate::mount::{XrayOpenedSources, XrayRoots};
 use crate::search::{XrayLookupScope, XraySearch, XraySearchPath, XraySearchPlan};
 use crate::vfs::{XrayHostOpening, XrayVfs};
 
-/// The one owner of the current VFS snapshot, through which every mount goes: what an analysis host is to its analyses.
+/// Owner of the current VFS snapshot, through which every mount and commit goes.
 ///
-/// One snapshot for the process rather than one per request, because mounting is indexed eagerly and idempotent per
-/// planned path: a viewer stepping through fifty models under one root pays for one index instead of fifty. Callers
-/// never receive the snapshot to look up through, only a search over the search paths their roots asked for, so an
-/// unscoped lookup cannot silently span two unrelated roots.
+/// One snapshot serves the whole process, so each root is indexed once however many requests name it. Callers get a
+/// search over the roots they asked for, so a lookup cannot span unrelated roots.
 ///
-/// Mounting is copy-on-write: a search reads an immutable snapshot and holds no lock, and a mount forks the newest
-/// snapshot, mounts into the fork and publishes it whole. A search never waits for a mount and a mount never waits for
-/// a search, however long either takes; what a search cannot see is a mount published after its snapshot was taken.
-/// The forks share what the first snapshot retains, so a mount costs no parsed asset.
+/// Mounting is copy-on-write: a search reads an immutable snapshot under no lock, while a mount forks the newest
+/// snapshot, mounts into the fork and publishes it. Neither waits for the other, and a search does not see mounts
+/// published after its snapshot was taken. Forks share the retained assets.
 ///
-/// Sources are opened before the mount lock is taken, in parallel on the caller's pool, so a search is asked for under
-/// no lock a job of that pool may want. Nothing is settled on disk outside the lock, and what was opened while files
-/// changed under it is opened again there.
+/// Sources are opened in parallel on the caller's pool before the mount lock is taken, so call a search under no lock
+/// that a job of the pool may want. Interrupted commits are settled only under the mount lock, where sources are opened
+/// again if files changed meanwhile.
 #[derive(Debug)]
 pub struct XrayVfsHost {
-  /// The newest snapshot, locked only for as long as it is taken or a fork replaces it.
+  /// Newest snapshot, locked only while it is read out or replaced.
   current: RwLock<Arc<XrayVfs>>,
-  /// Taken by a mount to publish what it opened and by a change for its whole run, so two at once do not each publish a
-  /// fork missing the other's. Nothing under it may reach the pool, whose workers wait for it.
+  /// Held while a mount publishes and for the whole of a change, so neither publishes a fork missing the other's work.
+  /// Nothing under it may use the pool, whose workers may be waiting for it.
   mounting: Mutex<()>,
-  /// How many times files may have been created or deleted under the mount lock, counted as each such run ends and
-  /// whether or not it published: a tree walked across one may hold what it made and undid.
+  /// Number of runs under the mount lock that may have created or deleted files, counted as each ends, published or
+  /// not. A tree walked during such a run may be stale.
   disk_changes: AtomicU64,
-  /// Plans per roots, planned from disk once and again only when a person opens them afresh.
+  /// Search plans by roots, planned once and again only by [`Self::search_fresh`].
   plans: Mutex<HashMap<XrayRoots, Arc<XraySearchPlan>>>,
   is_poison_reported: AtomicBool,
 }
 
 impl XrayVfsHost {
-  /// A host whose first snapshot is `vfs`, which decides the cache policy and read trace every later one shares.
+  /// Creates a host with `vfs` as its first snapshot, whose cache policy and read trace every later one shares.
   pub fn new(vfs: XrayVfs) -> Self {
     Self {
       current: RwLock::new(Arc::new(vfs)),
@@ -51,33 +48,32 @@ impl XrayVfsHost {
     }
   }
 
-  /// The newest snapshot, which stays what it is for as long as its holder keeps it.
+  /// Returns the newest snapshot, which never changes while it is held.
   pub fn get_vfs(&self) -> Arc<XrayVfs> {
     self.recover(self.current.read()).clone()
   }
 
-  /// A search over what `roots` names, mounted where it is not yet, a source that failed to open before staying
-  /// settled: every ordinary read goes through here, and trying a broken volume on each would cost every read.
+  /// Returns a search over `roots`, mounting what is not mounted yet. A source that failed to open before is not tried
+  /// again, so ordinary reads do not pay for a broken volume.
   ///
   /// # Errors
   ///
-  /// Returns an error when the roots cannot be planned or a plan cannot be applied.
+  /// Returns an error when the roots cannot be planned, or a plan cannot be applied.
   pub fn search(&self, roots: &XrayRoots) -> XrfResult<XraySearch> {
     let plan: Arc<XraySearchPlan> = self.plan(roots)?;
     let (vfs, search_paths): (Arc<XrayVfs>, Vec<XraySearchPath>) = self.mount(&plan, false)?;
 
     // todo: Prepend open editor buffers as an in-memory search path of their own, read before every file on disk, which
-    // a
-    //  save's transaction skips when it places its writes, so unsaved text is what every reader sees.
+    // a save's transaction skips when it places its writes, so unsaved text is what every reader sees.
     Ok(XraySearch::new(vfs).with_search_paths(search_paths))
   }
 
-  /// The same for a person opening the roots: planned from disk again, and every source that failed to open tried
-  /// again, so a volume locked once, by a running game or a scan, opens once it is free.
+  /// Returns a search as [`Self::search`] does, but plans the roots from disk again and retries every source that
+  /// failed to open, such as a volume that was locked. For a user opening the roots.
   ///
   /// # Errors
   ///
-  /// As [`Self::search`].
+  /// Returns an error as [`Self::search`] does.
   pub fn search_fresh(&self, roots: &XrayRoots) -> XrfResult<XraySearch> {
     self.plans().remove(roots);
 
@@ -87,20 +83,19 @@ impl XrayVfsHost {
     Ok(XraySearch::new(vfs).with_search_paths(search_paths))
   }
 
-  /// A search over every writable loose mount of the newest snapshot, in mount order, for a writer naming the files it
-  /// writes on disk ([`XrayTransaction::with_file_write`]) rather than by logical path.
+  /// Returns a search over every writable loose mount of the newest snapshot in mount order, for writes that name host
+  /// files ([`XrayTransaction::with_file_write`]).
   pub fn search_writable(&self) -> XraySearch {
     XraySearch::new(self.get_vfs()).with_search_path("writable", XrayLookupScope::writable())
   }
 
-  /// Applies a change for each loose file the cache retains a value of, among the mounts `search` reaches, that changed
-  /// on disk since it was read, and publishes the snapshot they leave: how a person's open sees edits made behind every
-  /// reader. Looked at under the mount lock, so two opens at once apply one change once; nothing changed publishes
-  /// nothing.
+  /// Applies a change for each retained loose file, in the mounts `search` reaches, that changed on disk since it was
+  /// read, and publishes the new snapshot. Without changes nothing is published. The check runs under the mount lock,
+  /// so two calls at once apply one change once.
   ///
   /// # Errors
   ///
-  /// As [`XrayVfs::apply`], with nothing in the host changed.
+  /// Returns an error as [`XrayVfs::apply`] does, with nothing in the host changed.
   pub fn apply_changed_on_disk(&self, search: &XraySearch) -> XrfResult<XrayChangeSet> {
     let scopes: Vec<XrayLookupScope> = search
       .get_search_paths()
@@ -115,7 +110,7 @@ impl XrayVfsHost {
       return Ok(XrayChangeSet::new(current.get_revision(), changes));
     }
 
-    // No change on disk to count: every one is a file modified in place, which an index holds already.
+    // Not counted in `disk_changes`: these are files modified in place, which an index already holds.
     let (next, changes): (XrayVfs, XrayChangeSet) = current.apply(changes)?;
 
     *self.recover(self.current.write()) = Arc::new(next);
@@ -123,27 +118,26 @@ impl XrayVfsHost {
     Ok(changes)
   }
 
-  /// Commits a transaction against the newest snapshot and publishes the snapshot it leaves, answering what changed for
-  /// the caller to fan out. Serialized with every mount, so neither publishes a snapshot missing the other's work.
+  /// Commits a transaction against the newest snapshot, publishes the new one and returns the changes. Runs under the
+  /// mount lock.
   ///
   /// # Errors
   ///
-  /// As [`XrayVfs::commit`], with nothing on disk or in the host changed.
+  /// Returns an error as [`XrayVfs::commit`] does, with nothing on disk or in the host changed.
   pub fn commit(&self, transaction: &XrayTransaction) -> XrfResult<XrayChangeSet> {
     self.change(|current| current.commit(transaction))
   }
 
-  /// Applies changes already on disk to the newest snapshot and publishes the snapshot they leave, as
-  /// [`XrayVfs::apply`] does.
+  /// Applies changes already on disk to the newest snapshot, as [`XrayVfs::apply`] does, and publishes the new one.
   ///
   /// # Errors
   ///
-  /// As [`XrayVfs::apply`], with nothing in the host changed.
+  /// Returns an error as [`XrayVfs::apply`] does, with nothing in the host changed.
   pub fn apply(&self, changes: Vec<XrayChange>) -> XrfResult<XrayChangeSet> {
     self.change(|current| current.apply(changes))
   }
 
-  /// Runs a change against the newest snapshot under the mount lock and publishes the snapshot it answers.
+  /// Runs a change against the newest snapshot under the mount lock and publishes the snapshot it returns.
   fn change(&self, change: impl FnOnce(&XrayVfs) -> XrfResult<(XrayVfs, XrayChangeSet)>) -> XrfResult<XrayChangeSet> {
     let _mounting: MutexGuard<'_, ()> = self.recover(self.mounting.lock());
     let changed: XrfResult<(XrayVfs, XrayChangeSet)> = change(&self.get_vfs());
@@ -157,7 +151,7 @@ impl XrayVfsHost {
     Ok(changes)
   }
 
-  /// The search plan of some roots, planned from disk only the first time it is asked for.
+  /// Returns the search plan of `roots`, planned from disk only the first time.
   fn plan(&self, roots: &XrayRoots) -> XrfResult<Arc<XraySearchPlan>> {
     if let Some(plan) = self.plans().get(roots) {
       return Ok(Arc::clone(plan));
@@ -172,9 +166,8 @@ impl XrayVfsHost {
     Ok(Arc::clone(self.plans().entry(roots.clone()).or_insert(plan)))
   }
 
-  /// The snapshot a plan is searched in and its search paths: the newest one where it settles every source the plan
-  /// names, and a fork mounting the rest where it does not, or where `is_retrying` asks for the failures to be tried
-  /// again.
+  /// Returns the snapshot and search paths of a plan: the newest snapshot when it settles every source, else a fork
+  /// with the rest mounted. `is_retrying` tries recorded failures again.
   fn mount(&self, plan: &XraySearchPlan, is_retrying: bool) -> XrfResult<(Arc<XrayVfs>, Vec<XraySearchPath>)> {
     if let Some(found) = Self::find_settled(&self.get_vfs(), plan, is_retrying) {
       return Ok(found);
@@ -185,8 +178,8 @@ impl XrayVfsHost {
     self.mount_opened(plan, self.open(plan, is_retrying), is_retrying)
   }
 
-  /// Opens what the newest snapshot lacks of a plan, under no lock: a concurrent open of the same roots opens them too,
-  /// since a worker waiting for it could be one it waits for.
+  /// Opens the plan's sources that the newest snapshot lacks, under no lock. Concurrent opens of the same roots each
+  /// open them, because waiting for another worker of the pool could deadlock.
   pub(super) fn open(&self, plan: &XraySearchPlan, is_retrying: bool) -> XrayHostOpening {
     xrf_profiler::scope!("vfs open sources");
 
@@ -203,7 +196,7 @@ impl XrayVfsHost {
     }
   }
 
-  /// Mounts and publishes what [`Self::open`] opened for a plan, where nothing settled it since.
+  /// Mounts and publishes the sources [`Self::open`] opened, unless the plan was settled meanwhile.
   pub(super) fn mount_opened(
     &self,
     plan: &XraySearchPlan,
@@ -215,7 +208,7 @@ impl XrayVfsHost {
 
       self.recover(self.mounting.lock())
     };
-    // Another mount may have settled the plan while this one opened its sources and waited for its turn.
+    // Another mount may have settled the plan while this one opened its sources and waited for the lock.
     let current: Arc<XrayVfs> = self.get_vfs();
 
     if let Some(found) = Self::find_settled(&current, plan, is_retrying) {
@@ -224,7 +217,7 @@ impl XrayVfsHost {
 
     let mut fork: XrayVfs = current.fork();
 
-    // Only this plan's failures: another's stay settled for every read of it.
+    // Only this plan's failures; those of other plans stay settled.
     if is_retrying {
       plan.forget_skipped_in(&mut fork);
     }
@@ -239,7 +232,7 @@ impl XrayVfsHost {
     let is_whole: bool = sources.is_whole();
     let mounted: XrfResult<Vec<XraySearchPath>> = plan.mount_opened(&mut fork, sources);
 
-    // A source opened here may have had a commit cut short settled in it.
+    // A source opened here may have had an interrupted commit settled in it.
     if !is_whole {
       self.disk_changes.fetch_add(1, Ordering::AcqRel);
     }
@@ -253,8 +246,8 @@ impl XrayVfsHost {
     Ok((published, search_paths))
   }
 
-  /// A snapshot's search paths for a plan where every source it names is settled there, and, for a retry, none of them
-  /// by a failure.
+  /// Returns the search paths of a plan when `vfs` settles every source it names; for a retry, none may be settled by a
+  /// failure.
   fn find_settled(
     vfs: &Arc<XrayVfs>,
     plan: &XraySearchPlan,
@@ -270,7 +263,7 @@ impl XrayVfsHost {
     self.recover(self.plans.lock())
   }
 
-  /// Takes a guard a panicking holder poisoned, which is sound because a guarded value is only ever replaced whole.
+  /// Takes the guard of a poisoned lock, which is safe because a guarded value is only ever replaced whole.
   fn recover<G>(&self, result: LockResult<G>) -> G {
     result.unwrap_or_else(|error| {
       if !self.is_poison_reported.swap(true, Ordering::Relaxed) {

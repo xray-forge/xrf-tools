@@ -14,18 +14,18 @@ use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 pub struct AlifeObjectItemAmmo {
   pub base: AlifeObjectItem,
   pub ammo_left: u16,
-  /// The rounds left as the update packet stores them, which the engine reads over `ammo_left`.
+  /// Rounds left in the update packet, which the engine reads over `ammo_left`.
   pub update_ammo_left: u16,
 }
 
 impl AlifePacketsReadWrite for AlifeObjectItemAmmo {
-  /// The item's, then the rounds left the spawn packet holds, which `STATE_Read` reads over the constructor's box size.
+  /// Sets the item's fields and the rounds left, which `STATE_Read` takes from the spawn packet.
   fn set_spawned_update(&mut self, header: &SpawnPacketHeader) {
     self.base.set_spawned_update(header);
     self.update_ammo_left = self.ammo_left;
   }
 
-  /// Read ammo from both packets, each carrying the rounds left.
+  /// Reads the ammo from both packets, each carrying the rounds left.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -38,7 +38,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemAmmo {
     })
   }
 
-  /// Write ammo into both packets.
+  /// Writes the ammo into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -52,7 +52,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemAmmo {
     Ok(())
   }
 
-  /// Import ALife ammo item data from ltx config section.
+  /// Imports the ammo item from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -69,7 +69,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemAmmo {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 
@@ -101,7 +101,7 @@ mod tests {
     }
   }
 
-  // The rounds left follow the physics state in the update packet as they follow the item in the spawn packet.
+  // The rounds left follow the item in the spawn packet and the physics state in the update packet.
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeObjectItemAmmo = new_object();

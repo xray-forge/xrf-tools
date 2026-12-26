@@ -17,7 +17,7 @@ pub struct AlifeObjectDynamicVisual {
 }
 
 impl AlifePacketsReadWrite for AlifeObjectDynamicVisual {
-  /// Read visual object data from the chunk reader.
+  /// Reads the visual object from the chunk.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(spawn: &mut S, _: &mut U, _: SpawnLayout) -> XrfResult<Self> {
     Ok(Self {
       base: spawn.read_xr()?,
@@ -26,7 +26,7 @@ impl AlifePacketsReadWrite for AlifeObjectDynamicVisual {
     })
   }
 
-  /// Write visual ALife object data into the chunk writer.
+  /// Writes the visual object into the chunk.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(&self, spawn: &mut S, _: &mut U, _: SpawnLayout) -> XrfResult {
     spawn.write_xr(&self.base)?;
     spawn.write_w1251_string(&self.visual_name)?;
@@ -35,7 +35,7 @@ impl AlifePacketsReadWrite for AlifeObjectDynamicVisual {
     Ok(())
   }
 
-  /// Import visual object data from ltx config section.
+  /// Imports the visual object from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, _: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -52,7 +52,7 @@ impl AlifePacketsReadWrite for AlifeObjectDynamicVisual {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, _: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx)?;
 

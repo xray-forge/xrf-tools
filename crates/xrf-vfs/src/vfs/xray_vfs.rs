@@ -18,48 +18,47 @@ use crate::vfs::PlannedOpening;
 use crate::vfs::cache::{XrayAssetCache, XrayCacheKey, XrayCachePolicy, XrayCacheStats};
 use crate::vfs::trace::XrayReadTrace;
 
-/// A VFS snapshot: the engine's view of assets as several mounted sources in priority order, with the revisions of
-/// what they hold and what the snapshot retains after parsing.
+/// Snapshot of the mounted sources in priority order, with the revisions of their content and the parsed assets it
+/// retains.
 #[derive(Debug, Default)]
 pub struct XrayVfs {
   mounts: Vec<XrayMount>,
-  /// Parsed assets this snapshot and every fork of it retain, keyed by the copy each was parsed from, so a mount or a
-  /// fork keeps what is still true; governed by one policy per lineage and empty unless a caller sets one.
+  /// Parsed assets shared with every fork and keyed by the copy they came from, under one policy that retains nothing
+  /// by default.
   cache: Arc<XrayAssetCache>,
-  /// Per-path account of what was physically read, absent unless a caller asked to be told; one account however many
-  /// forks read.
+  /// Physical reads per path, shared with every fork; `None` unless tracing was asked for.
   trace: Option<Arc<XrayReadTrace>>,
   skipped: Vec<XraySkippedMount>,
-  /// Where in `skipped` each planned source that failed to open sits, by its path and then its kind, so a failure is
-  /// settled rather than retried and a lookup borrows the path it is asked about.
+  /// Index in `skipped` of each planned source that failed to open, by path and kind, so it is not tried again. A
+  /// lookup borrows its path.
   failed: HashMap<PathBuf, Vec<(XraySourceKind, usize)>>,
-  /// Mounts opened from plans, per data root, so later plans naming the same source reuse them.
+  /// Mounts opened from plans, by path and data root, so later plans naming the same source reuse them.
   planned: HashMap<PathBuf, Vec<PlannedOpening>>,
-  /// The revision of the last change this snapshot holds.
+  /// Revision of the last change in this snapshot.
   revision: XrayRevision,
-  /// When each loose file and indexed directory last changed, where one did.
+  /// Revisions of the loose files and indexed directories that have changed.
   revisions: XrayRevisions,
 }
 
 impl XrayVfs {
-  /// Creates an empty VFS with no searchable mounts.
+  /// Creates an empty VFS without mounts.
   pub fn new() -> Self {
     Self::default()
   }
 
-  /// Sets what this snapshot may retain after parsing an asset, starting a cache of its own that its forks share.
+  /// Sets which assets are retained after parsing, starting a new cache that forks share.
   pub fn with_cache_policy(mut self, policy: XrayCachePolicy) -> Self {
     self.cache = Arc::new(XrayAssetCache::new(policy));
 
     self
   }
 
-  /// What this snapshot may retain after parsing an asset.
+  /// Returns the policy for retaining parsed assets.
   pub fn get_cache_policy(&self) -> &XrayCachePolicy {
     self.cache.get_policy()
   }
 
-  /// How well retention has served the reads of this snapshot and its lineage so far.
+  /// Returns the cache statistics of this snapshot's lineage.
   pub fn get_cache_stats(&self) -> XrayCacheStats {
     self.cache.get_stats()
   }
@@ -68,20 +67,20 @@ impl XrayVfs {
     &self.cache
   }
 
-  /// Accounts for every physical read this snapshot performs from here on.
+  /// Starts tracing every physical read.
   pub fn with_read_trace(mut self) -> Self {
     self.trace = Some(Arc::default());
 
     self
   }
 
-  /// What this snapshot has read, or `None` when it was never asked to account for it.
+  /// Returns the read trace, or `None` when tracing was not asked for.
   pub fn get_read_trace(&self) -> Option<&XrayReadTrace> {
     self.trace.as_deref()
   }
 
-  /// A snapshot over the same mounts, sharing each source, the index read for it and the parsed assets retained rather
-  /// than reading them again, to mount more into while this one goes on serving reads.
+  /// Returns a snapshot over the same mounts, sharing their sources, indexes and retained assets. More can be mounted
+  /// into it while this one goes on serving reads.
   pub fn fork(&self) -> Self {
     Self {
       cache: Arc::clone(&self.cache),
@@ -95,8 +94,8 @@ impl XrayVfs {
     }
   }
 
-  /// The project revision this snapshot is a snapshot of: that of the last change it holds, a number its lineage gives
-  /// one change alone and that grows with every change.
+  /// Returns the project revision of the last change in this snapshot. Each change gets its own, larger number within
+  /// the lineage.
   pub fn get_revision(&self) -> XrayRevision {
     self.revision
   }
@@ -113,27 +112,26 @@ impl XrayVfs {
     self.revision = revision;
   }
 
-  /// Replaces what a mount reads with a changed copy of its source, keeping its opening, so what is retained of the
-  /// copies that did not change goes on being served.
+  /// Replaces a mount's source with a changed copy, keeping its opening, so retained values of unchanged files stay
+  /// valid.
   pub(crate) fn replace_source(&mut self, id: XrayMountId, source: Box<dyn XrayAssetSource>) {
     if let Some(mount) = self.mounts.get_mut(id.0) {
       *mount = mount.with_source(source);
     }
   }
 
-  /// Drops what the lineage retains of a copy whose bytes changed: nothing reads it at its old revision once the
-  /// change publishes, and it would otherwise hold the budget until nobody held it.
+  /// Drops the retained values of a changed copy, which nothing would read again but which would still use the budget.
   pub(crate) fn forget_retained(&self, mount: &XrayMount, source_path: &str) {
     self.cache.forget_copy(mount.get_opening(), source_path);
   }
 
-  /// Moves a mount's copy of a logical path to `revision`, for a test standing in for a commit.
+  /// Sets the revision of a mount's copy of a logical path, as a commit would.
   #[cfg(test)]
   pub(crate) fn set_file_revision(&mut self, mount: XrayMountId, logical_path: &str, revision: XrayRevision) {
     self.revisions.set_file(mount, logical_path, revision);
   }
 
-  /// Reads through a mount, accounting for the read when this snapshot is tracing.
+  /// Reads through a mount, recording the read when tracing.
   fn read_from_mount(&self, mount: &XrayMount, source_path: &str, logical_path: &str) -> XrfResult<Vec<u8>> {
     let bytes: Vec<u8> = mount.get_source().read(source_path)?;
 
@@ -148,12 +146,12 @@ impl XrayVfs {
     }
   }
 
-  /// Sources a plan named that could not be opened.
+  /// Returns the planned sources that could not be opened.
   pub fn get_skipped_mounts(&self) -> &[XraySkippedMount] {
     &self.skipped
   }
 
-  /// Records a source that a plan named but could not open, once however many plans name it.
+  /// Records a planned source that could not be opened, once however many plans name it.
   pub(crate) fn record_skipped(&mut self, kind: XraySourceKind, skipped: XraySkippedMount) {
     if self.skipped_mount(&skipped.path, kind).is_some() {
       return;
@@ -165,7 +163,8 @@ impl XrayVfs {
     self.skipped.push(skipped);
   }
 
-  /// The recorded failure of a planned source, which settles it until [`Self::forget_skipped_mounts_of`] forgets it.
+  /// Returns the recorded failure of a planned source, which is not tried again until it is forgotten
+  /// ([`Self::forget_skipped`]).
   pub(crate) fn skipped_mount(&self, path: &Path, kind: XraySourceKind) -> Option<&XraySkippedMount> {
     self
       .failed
@@ -175,8 +174,8 @@ impl XrayVfs {
       .and_then(|(_, index)| self.skipped.get(*index))
   }
 
-  /// Forgets the failures of the planned sources `is_forgotten` picks by path and kind, keeping the rest in the order
-  /// they were recorded, so the next plan naming one of them tries it again.
+  /// Forgets the failures `is_forgotten` accepts by path and kind, so the next plan naming those sources tries them
+  /// again. The rest keep their order.
   pub(crate) fn forget_skipped(&mut self, is_forgotten: impl Fn(&Path, XraySourceKind) -> bool) {
     let mut kinds: Vec<Option<XraySourceKind>> = vec![None; self.skipped.len()];
 
@@ -197,8 +196,7 @@ impl XrayVfs {
     }
   }
 
-  /// Returns the mount already opened for a planned path when its kind matches and, for an archive, its data root
-  /// matches.
+  /// Returns the mount already opened for a planned path of the same kind and, for an archive, the same data root.
   pub(crate) fn planned_mount(&self, planned: &XrayPlannedMount) -> Option<XrayMountId> {
     self
       .planned
@@ -214,7 +212,7 @@ impl XrayVfs {
       })
   }
 
-  /// Records the mount a planned source produced, beside mounts of the same path under other data roots.
+  /// Records the mount of a planned source, beside mounts of the same path under other data roots.
   pub(crate) fn record_planned(&mut self, planned: &XrayPlannedMount, id: XrayMountId) {
     self
       .planned
@@ -226,7 +224,7 @@ impl XrayVfs {
       });
   }
 
-  /// Records how a plan described one of its mounts, for a report explaining why the mount is searched.
+  /// Records the plan's label of a mount, for reports.
   pub(crate) fn record_origin(&mut self, id: XrayMountId, origin: &str) {
     if let Some(mount) = self.mounts.get_mut(id.0) {
       mount.set_origin(origin);
@@ -243,8 +241,7 @@ impl XrayVfs {
 
     log::info!("Mounting {} at base '{base}' as {id:?}", source.get_label());
 
-    // Nothing retained goes stale: a value names the copy it was parsed from, and a path this mount now wins is served
-    // from the new copy rather than the old one.
+    // Retained values stay valid, because each belongs to the copy it was parsed from.
     self.mounts.push(XrayMount::new(id, base, source)?);
 
     Ok(id)
@@ -265,7 +262,7 @@ impl XrayVfs {
     self.mount(base, Box::new(XrayDirectorySource::read(root)?))
   }
 
-  /// Returns the mount already covering a directory root at a normalized logical base.
+  /// Finds the mount of a directory root at a normalized logical base.
   fn find_directory_mount(&self, base: &str, root: &Path) -> Option<XrayMountId> {
     self
       .mounts
@@ -283,8 +280,8 @@ impl XrayVfs {
     &self.mounts
   }
 
-  /// Iterates over mounts selected by a scope in its priority order: named mounts in the order named, once each, and
-  /// every other selection in mount order.
+  /// Iterates over the mounts a scope selects: named mounts in the order named, once each, and any other selection in
+  /// mount order.
   pub(crate) fn mounts_in<'a>(&'a self, scope: &XrayLookupScope) -> impl Iterator<Item = &'a XrayMount> {
     let named: Option<&[XrayMountId]> = match scope.get_selection() {
       XrayMountSelection::Only(ids) => Some(ids),
@@ -307,11 +304,11 @@ impl XrayVfs {
     in_named_order.chain(in_mount_order)
   }
 
-  /// The winning location for a logical path within a scope, or `None` when no mount in it holds the path.
+  /// Finds the winning copy of a logical path within a scope, or returns `None` when no mount holds it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the path is not a valid X-Ray logical path. Absence is `Ok(None)`, not an error.
+  /// Returns an error when the path is not a valid X-Ray logical path.
   pub(crate) fn find_in(&self, scope: &XrayLookupScope, logical_path: &str) -> XrfResult<Option<XrayAsset>> {
     let logical_path: Cow<'_, str> = normalize(logical_path)?;
 
@@ -322,12 +319,12 @@ impl XrayVfs {
     )
   }
 
-  /// Reads bytes from the winning entry for a logical path within a scope.
+  /// Reads the winning copy of a logical path within a scope.
   ///
   /// # Errors
   ///
-  /// Returns a not-found error when nothing in scope holds the path, an invalid-path error when it is not a valid
-  /// X-Ray logical path, or the source's own error when the bytes cannot be read.
+  /// Returns a not-found error when nothing in scope holds the path, an invalid-path error, or the source's own read
+  /// error.
   #[cfg(test)]
   pub(crate) fn read_in(&self, scope: &XrayLookupScope, logical_path: &str) -> XrfResult<Vec<u8>> {
     let logical_path: Cow<'_, str> = normalize(logical_path)?;
@@ -336,12 +333,11 @@ impl XrayVfs {
     self.read_from_mount(mount, source_path, &logical_path)
   }
 
-  /// The highest-priority mount in scope holding a normalized logical path, as [`Self::get_winner_in_scope`] finds it.
+  /// Finds the winner as [`Self::get_winner_in_scope`] does, for a path that must exist.
   ///
   /// # Errors
   ///
-  /// Returns a not-found error when nothing in scope holds the path. Absence is `NotFound` throughout this crate, so a
-  /// consumer can tell "the asset is not here" from "the source holding it failed" without reading the message.
+  /// Returns a not-found error when nothing in scope holds the path.
   #[cfg(test)]
   fn require_winner_in_scope<'a>(
     &self,
@@ -356,13 +352,11 @@ impl XrayVfs {
     })
   }
 
-  /// Reads and parses the winning entry for a logical path within a scope, serving a retained value when this snapshot's
-  /// lineage already holds one for that copy at its revision.
+  /// Reads and parses the winning copy of a logical path within a scope, serving a retained value when there is one.
   ///
   /// # Errors
   ///
-  /// Returns whatever reading the asset or parsing it answers with. Failures are not retained, so a broken asset is
-  /// re-read by each caller and each reports the real error rather than a copy of the first one.
+  /// Returns the error of reading or parsing the asset, which is not retained.
   #[cfg(test)]
   pub(crate) fn read_parsed_in<T, F>(
     &self,
@@ -381,12 +375,11 @@ impl XrayVfs {
     self.read_parsed_at(mount, source_path, &logical_path, kind, parse)
   }
 
-  /// Reads and parses the copy an asset this VFS already resolved names, serving what the lineage retains of it at its
-  /// revision, so a parse and a raw read of one asset always read the same copy.
+  /// Reads and parses the exact copy that `asset` names, serving a value retained for its revision.
   ///
   /// # Errors
   ///
-  /// As [`Self::read_asset_bytes`], or whatever parsing answers; failures are not retained.
+  /// Returns an error as [`Self::read_asset_bytes`] does, or the parse error; neither is retained.
   pub(crate) fn read_parsed_asset<T, F>(&self, asset: &XrayAsset, kind: XrayAssetType, parse: F) -> XrfResult<Arc<T>>
   where
     T: Send + Sync + 'static,
@@ -397,7 +390,7 @@ impl XrayVfs {
     self.read_parsed_at(mount, source_path, asset.get_logical_path().as_str(), kind, parse)
   }
 
-  /// Parses one mount's copy of a normalized logical path, serving what the lineage retains of it at its revision.
+  /// Parses one mount's copy of a normalized logical path, serving a value retained for its revision.
   fn read_parsed_at<T, F>(
     &self,
     mount: &XrayMount,
@@ -417,7 +410,7 @@ impl XrayVfs {
     );
 
     self.cache.get_or_load(key, kind, || {
-      // Looked at before the read, so a change landing between the two is seen by the next look rather than missed.
+      // Taken before the read, so a change between the two is found by the next check instead of missed.
       let stamp: Option<XrayFileStamp> = self
         .cache
         .get_policy()
@@ -431,24 +424,22 @@ impl XrayVfs {
     })
   }
 
-  /// Reads the bytes of the copy an asset this VFS already resolved names.
+  /// Reads the exact copy that `asset` names.
   ///
   /// # Errors
   ///
-  /// Returns a not-found error when no mount in this VFS holds the asset's container — most often because the asset came
-  /// from a different VFS, or its mount has since been replaced.
+  /// Returns a not-found error when no mount holds the asset's container, as for an asset of another VFS.
   pub(crate) fn read_asset_bytes(&self, asset: &XrayAsset) -> XrfResult<Vec<u8>> {
     let (mount, source_path) = self.locate_copy(asset)?;
 
     self.read_from_mount(mount, source_path, asset.get_logical_path().as_str())
   }
 
-  /// Reads the copy an asset this VFS already resolved names, as [`XrayAssetSource::read_parallel`] reads it, under the
-  /// lock rule that method states.
+  /// Reads the copy that `asset` names through [`XrayAssetSource::read_parallel`], under the lock rule stated there.
   ///
   /// # Errors
   ///
-  /// As [`Self::read_asset_bytes`].
+  /// Returns an error as [`Self::read_asset_bytes`] does.
   pub(crate) fn read_asset_bytes_parallel(&self, asset: &XrayAsset) -> XrfResult<Vec<u8>> {
     let (mount, source_path) = self.locate_copy(asset)?;
     let bytes: Vec<u8> = mount.get_source().read_parallel(source_path)?;
@@ -458,11 +449,11 @@ impl XrayVfs {
     Ok(bytes)
   }
 
-  /// Reads the copy an asset this VFS already resolved names, as [`XrayAssetSource::read_verified`] reads it.
+  /// Reads the copy that `asset` names through [`XrayAssetSource::read_verified`].
   ///
   /// # Errors
   ///
-  /// As [`Self::read_asset_bytes`], and an invalid error when the bytes disagree with their recorded checksum.
+  /// Returns an error as [`Self::read_asset_bytes`] does, and an invalid error when the recorded checksum disagrees.
   pub(crate) fn read_verified_asset(&self, asset: &XrayAsset) -> XrfResult<Vec<u8>> {
     let (mount, source_path) = self.locate_copy(asset)?;
     let bytes: Vec<u8> = mount.get_source().read_verified(source_path)?;
@@ -472,12 +463,12 @@ impl XrayVfs {
     Ok(bytes)
   }
 
-  /// The first `count` bytes of the copy an asset this VFS already resolved names, or the whole of a shorter one, as
-  /// [`XrayAssetSource::read_head`] reads them.
+  /// Reads the first `count` bytes of the copy that `asset` names, or all of a shorter one
+  /// ([`XrayAssetSource::read_head`]).
   ///
   /// # Errors
   ///
-  /// As [`Self::read_asset_bytes`].
+  /// Returns an error as [`Self::read_asset_bytes`] does.
   pub(crate) fn read_asset_head(&self, asset: &XrayAsset, count: usize) -> XrfResult<Vec<u8>> {
     let (mount, source_path) = self.locate_copy(asset)?;
     let bytes: Vec<u8> = mount.get_source().read_head(source_path, count)?;
@@ -487,21 +478,20 @@ impl XrayVfs {
     Ok(bytes)
   }
 
-  /// The mount holding the copy an asset names, and its path there.
+  /// Finds the mount holding the copy an asset names, and its path there.
   ///
   /// # Errors
   ///
-  /// As [`Self::read_asset_bytes`].
+  /// Returns an error as [`Self::read_asset_bytes`] does.
   fn locate_copy<'a>(&self, asset: &'a XrayAsset) -> XrfResult<(&XrayMount, &'a str)> {
     let container_root: &Path = match asset.get_container() {
       XrayAssetContainer::Directory { root, .. } => root,
       XrayAssetContainer::Archive { path } => path,
     };
 
-    // A loose container names its mount's root, but an archived one names the volume the entry sits in, which is a
-    // file inside the mount rather than the mount itself. Matching the volume is also what tells two mounts planned
-    // from single volumes of one directory apart, where a root match alone would hand both to the first. One root
-    // mounted at two bases is two mounts, so the one answering is the one holding the path under its own base.
+    // A loose container names its mount's root, but an archived one names the volume file inside the mount. Matching
+    // the volume tells apart two mounts of single volumes from one directory. One root mounted at two bases is told
+    // apart by the base holding the path.
     let logical_path: &str = asset.get_logical_path().as_str();
     let located: Option<(&XrayMount, &str)> = self
       .mounts
@@ -527,7 +517,7 @@ impl XrayVfs {
     })
   }
 
-  /// Size in bytes of the winning entry within a scope, without reading it.
+  /// Returns the size in bytes of the winning copy within a scope, without reading it.
   pub(crate) fn read_size_in(&self, scope: &XrayLookupScope, logical_path: &str) -> Option<u64> {
     let logical_path: Cow<'_, str> = normalize(logical_path).ok()?;
     let (mount, source_path) = self.get_winner_in_scope(scope, &logical_path)?;
@@ -535,7 +525,7 @@ impl XrayVfs {
     mount.get_source().get_size(source_path)
   }
 
-  /// CRC32 of the winning entry's payload within a scope, when its source already knows it without reading anything.
+  /// Returns the recorded CRC32 of the winning copy within a scope, or `None` when it would have to be read.
   pub(crate) fn read_recorded_crc_in(&self, scope: &XrayLookupScope, logical_path: &str) -> Option<u32> {
     let logical_path: Cow<'_, str> = normalize(logical_path).ok()?;
     let (mount, source_path) = self.get_winner_in_scope(scope, &logical_path)?;
@@ -543,19 +533,17 @@ impl XrayVfs {
     mount.get_source().get_recorded_crc(source_path)
   }
 
-  /// Winning entries within a scope, one per logical path, ordered by that path.
+  /// Lists the winning entries within a scope, ordered by logical path.
   pub(crate) fn list_entries_in(&self, scope: &XrayLookupScope) -> Vec<XrayAsset> {
     let mut located: Vec<XrayAsset> = self.list_entries_all_in(scope);
 
-    // `list_entries_all_in` sorts stably by logical path after collecting in mount order, so within one path the
-    // highest-priority mount comes first — which is exactly the entry `dedup_by` keeps. Deduping the sort we already
-    // need costs nothing, where a seen-set cost a hash and an owned copy of every path enumerated.
+    // The stable sort keeps mount order within one path, so the winner comes first and is the one `dedup_by` keeps.
     located.dedup_by(|first, second| first.get_logical_path() == second.get_logical_path());
 
     located
   }
 
-  /// Winning entries within a scope whose extension identifies one kind.
+  /// Lists the winning entries of one kind within a scope.
   pub(crate) fn list_entries_of_type_in(&self, scope: &XrayLookupScope, asset_type: XrayAssetType) -> Vec<XrayAsset> {
     self
       .list_entries_in(scope)
@@ -564,11 +552,11 @@ impl XrayVfs {
       .collect()
   }
 
-  /// What sits directly inside one logical directory within a scope, as a browser or a tree view needs it.
+  /// Lists the content directly inside one logical directory within a scope; an empty `directory` is the logical root.
   ///
   /// # Errors
   ///
-  /// Returns an error when `directory` is not a valid X-Ray logical path. An empty `directory` lists the logical root.
+  /// Returns an error when a non-empty `directory` is not a valid X-Ray logical path.
   pub(crate) fn list_children_in(&self, scope: &XrayLookupScope, directory: &str) -> XrfResult<XrayDirectoryListing> {
     let directory: Cow<'_, str> = if directory.is_empty() {
       Cow::Borrowed("")
@@ -606,9 +594,8 @@ impl XrayVfs {
     Ok(listing)
   }
 
-  /// The scope a listing runs under: the narrower of the view's subtree and the directory asked for.
-  ///
-  /// `directory` must already be normalized, and is empty for the logical root.
+  /// Returns the scope of a listing: the narrower of the scope's own subtree and `directory`, or `None` when they do
+  /// not overlap. `directory` must be normalized, and is empty for the logical root.
   fn get_listing_scope(scope: &XrayLookupScope, directory: &str) -> XrfResult<Option<XrayLookupScope>> {
     let Some(prefix) = scope.get_prefix() else {
       return Ok(Some(if directory.is_empty() {
@@ -618,7 +605,7 @@ impl XrayVfs {
       }));
     };
 
-    // The view is already at or below the directory, so its own prefix is the narrower of the two.
+    // The scope is already at or below the directory, so its own prefix is the narrower.
     if directory.is_empty() || crate::path::is_component_prefix(prefix, directory) {
       return Ok(Some(scope.clone()));
     }
@@ -630,7 +617,7 @@ impl XrayVfs {
     Ok(None)
   }
 
-  /// The part of a logical path below `directory`, or `None` when it does not sit under it.
+  /// Returns the part of a logical path below `directory`, or `None` when it is not under it.
   fn remainder_under<'a>(logical_path: &'a str, directory: &str) -> Option<&'a str> {
     if directory.is_empty() {
       return Some(logical_path);
@@ -641,27 +628,26 @@ impl XrayVfs {
       .and_then(|rest| rest.strip_prefix('\\'))
   }
 
-  /// Every entry within a scope, shadowed copies included, ordered by logical path.
+  /// Lists every entry within a scope, shadowed copies included, ordered by logical path.
   pub(crate) fn list_entries_all_in(&self, scope: &XrayLookupScope) -> Vec<XrayAsset> {
     let mut located: Vec<XrayAsset> = Vec::new();
 
     self.for_each_copy(scope, |_, _, asset, _| located.push(asset));
 
-    // Stable, so copies of one logical path keep the mount order they were enumerated in.
+    // Stable, so copies of one logical path keep their mount order.
     located.sort_by(|first, second| first.get_logical_path().cmp(second.get_logical_path()));
 
     located
   }
 
-  /// Visits every copy every mount in scope holds: the one each mount answers with, then the ones it holds behind it.
+  /// Visits every copy held by the mounts in scope: each mount's own winner, then the copies the mount hides behind it.
   fn for_each_copy(&self, scope: &XrayLookupScope, mut visit: impl FnMut(&XrayMount, &str, XrayAsset, Option<u64>)) {
     for mount in self.mounts_in(scope) {
       let Some(source_prefix) = mount.to_source_prefix(scope.get_prefix()) else {
         continue;
       };
 
-      // Grouped once per mount rather than looked up per entry, and never built at all by a source that hides
-      // nothing - every loose tree, and every volume set no patch overrides.
+      // Grouped once per mount instead of looked up per entry; empty for a source that hides nothing.
       let hidden: HashMap<&str, Vec<&XrayShadowedCopy>> = Self::group_hidden(mount.get_source());
 
       for (source_path, container) in mount.get_source().list_located_entries(source_prefix.as_deref()) {
@@ -671,8 +657,7 @@ impl XrayVfs {
         visit(mount, &source_path, asset, None);
 
         for copy in hidden.get(source_path.as_str()).into_iter().flatten() {
-          // Re-addressed under this mount's base: a source names its copies in its own terms, and a listing answers
-          // in the snapshot's.
+          // A source names its copies by its own paths, so the mount's base is added.
           let asset: XrayAsset = XrayAsset::new(
             XrayLogicalPath::from_normalized(logical_path.to_string()),
             copy.asset.get_container().clone(),
@@ -684,7 +669,7 @@ impl XrayVfs {
     }
   }
 
-  /// Copies a source holds behind the ones it answers with, keyed by the path they would have answered for.
+  /// Groups the copies a source hides by their logical path in that source.
   fn group_hidden(source: &dyn XrayAssetSource) -> HashMap<&str, Vec<&XrayShadowedCopy>> {
     let mut hidden: HashMap<&str, Vec<&XrayShadowedCopy>> = HashMap::new();
 
@@ -698,14 +683,13 @@ impl XrayVfs {
     hidden
   }
 
-  /// The winning entry for every path a scope reaches, with its size, ordered by logical path.
+  /// Lists the winning entries within a scope with their sizes, ordered by logical path.
   pub(crate) fn list_mounted_entries_in(&self, scope: &XrayLookupScope) -> Vec<XrayMountedEntry> {
     let mut entries: Vec<XrayMountedEntry> = Vec::new();
 
     for (asset, size) in self.locate_sized_in(scope) {
       match entries.last() {
-        // The copy behind a winner is dropped here rather than collected: the priority rule has already answered, and
-        // nothing in this shape reports what it answered against.
+        // A copy behind the winner is dropped, because this listing does not report it.
         Some(previous) if previous.get_logical_path() == asset.get_logical_path().as_str() => {}
         _ => entries.push(XrayMountedEntry::new(asset, size)),
       }
@@ -714,7 +698,7 @@ impl XrayVfs {
     entries
   }
 
-  /// Winning entries within a scope with the sized copies each one hides, ordered by logical path.
+  /// Lists the winning entries within a scope with the sized copies each one hides, ordered by logical path.
   pub(crate) fn list_shadowing_entries_in(&self, scope: &XrayLookupScope) -> Vec<XrayShadowingEntry> {
     let mut entries: Vec<XrayShadowingEntry> = Vec::new();
 
@@ -730,7 +714,7 @@ impl XrayVfs {
     entries
   }
 
-  /// Every copy every mount in scope holds, with its own size, ordered by logical path and then by mount priority.
+  /// Lists every copy held by the mounts in scope with its size, ordered by logical path, then mount priority.
   fn locate_sized_in(&self, scope: &XrayLookupScope) -> Vec<(XrayAsset, u64)> {
     let mut located: Vec<(XrayAsset, u64)> = Vec::new();
 
@@ -740,17 +724,17 @@ impl XrayVfs {
       located.push((asset, size));
     });
 
-    // Stable, so copies of one logical path keep the mount order they were enumerated in and the winner stays first.
+    // Stable, so copies of one logical path keep their mount order and the winner stays first.
     located.sort_by(|first, second| first.0.get_logical_path().cmp(second.0.get_logical_path()));
 
     located
   }
 
-  /// Resolves a raw engine reference of one kind within a scope, under that kind's directory and extension.
+  /// Resolves an engine reference of one kind within a scope, under that kind's directory and extension.
   ///
   /// # Errors
   ///
-  /// Returns an error when `asset_type` has no canonical home, or when the reference cannot be normalized as an X-Ray path.
+  /// Returns an error when `asset_type` has no canonical home, or the reference cannot be normalized as an X-Ray path.
   fn resolve_in(
     &self,
     scope: &XrayLookupScope,
@@ -765,11 +749,11 @@ impl XrayVfs {
     )
   }
 
-  /// Resolves every asset of one kind a reference names within a scope, which may be a `*` mask.
+  /// Resolves every asset of one kind that a reference, possibly a `*` mask, names within a scope.
   ///
   /// # Errors
   ///
-  /// Returns an error when the kind has no canonical home, the reference is not a valid X-Ray path, or a mask carries more
+  /// Returns an error when the kind has no canonical home, the reference is not a valid X-Ray path, or a mask has more
   /// than one `*`.
   pub(crate) fn resolve_all_in(
     &self,
@@ -805,11 +789,11 @@ impl XrayVfs {
     )
   }
 
-  /// The resolution rules of a kind that has a canonical home.
+  /// Returns the resolution rules of a kind.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the kind when it has no single directory to resolve under.
+  /// Returns an error naming the kind when it has no canonical home.
   pub(crate) fn get_rules_of(asset_type: XrayAssetType) -> XrfResult<XrayAssetRules> {
     asset_type.get_rules().ok_or_else(|| {
       XrfError::invalid(format!(
@@ -818,14 +802,14 @@ impl XrayVfs {
     })
   }
 
-  /// Checks whether a logical path falls inside the scope's subtree.
+  /// Whether a logical path is inside the scope's subtree.
   fn is_within_prefix(scope: &XrayLookupScope, logical_path: &str) -> bool {
     scope
       .get_prefix()
       .is_none_or(|prefix| crate::path::is_component_prefix(logical_path, prefix))
   }
 
-  /// The highest-priority mount in scope holding a logical path, with that path in the mount's own namespace.
+  /// Finds the highest-priority mount in scope holding a logical path, with the path in that mount's source.
   pub(crate) fn get_winner_in_scope<'a>(
     &self,
     scope: &XrayLookupScope,
@@ -843,7 +827,7 @@ impl XrayVfs {
     })
   }
 
-  /// Pairs a logical path with its container, for a mount already known to hold the source path.
+  /// Creates the asset of a mount's copy, or returns `None` when the mount does not hold the source path.
   fn locate_at(mount: &XrayMount, logical_path: &str, source_path: &str) -> Option<XrayAsset> {
     let container: XrayAssetContainer = mount.get_source().locate(source_path)?;
 

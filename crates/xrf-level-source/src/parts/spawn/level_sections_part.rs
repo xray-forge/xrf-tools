@@ -16,7 +16,7 @@ use crate::report::LevelReport;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_SECTIONS_PART: &str = "sections";
 
-/// Sections of the resolved `system.ltx` the level's spawned objects name, which their lights are read from.
+/// Sections of the resolved `system.ltx` that the level's spawned objects name.
 pub struct LevelSectionsPart;
 
 impl SessionPart for LevelSectionsPart {
@@ -68,7 +68,7 @@ impl LevelSectionsPart {
   }
 
   /// Resolves `system.ltx` with includes merged and parents resolved, in the level's dialect. It does not need the
-  /// spawn, so an open reads it in parallel as its longest read.
+  /// spawn, so an open reads both in parallel.
   ///
   /// # Errors
   ///
@@ -109,7 +109,7 @@ impl LevelSectionsPart {
         Some(section) => {
           kept.entry(name.to_owned()).or_insert_with(|| section.clone());
         }
-        // A game whose configs reduce no texture is not missing anything.
+        // A game without this section reduces no texture, which is no fault.
         None if name == XrayReducedTextures::SECTION => {}
         None => missing.push(name),
       }

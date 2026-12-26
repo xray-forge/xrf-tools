@@ -3,7 +3,7 @@ use xrf_ogf::OgfLodDefinitionChunk;
 
 use crate::trees::level_tree_impostor_atlas::LevelTreeImpostorAtlas;
 
-/// What a level holds of its trees' impostors: the atlas, and each `MT_LOD`'s definition by its visual's index.
+/// Impostors of a level's trees: the atlas, and the definition of each `MT_LOD` by visual index.
 pub(crate) struct LevelTreeImpostors<'a> {
   pub(crate) atlas: &'a LevelTreeImpostorAtlas,
   pub(crate) lods: HashMap<u32, &'a OgfLodDefinitionChunk>,

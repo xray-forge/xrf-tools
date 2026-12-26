@@ -14,7 +14,7 @@ use crate::parts::{LevelSurfacesPart, LevelTextureReference};
 pub(crate) const LEVEL_TEXTURES_PART: &str = "textures";
 
 /// Resolution of every texture the level's surfaces bind: base, lightmap, detail, bump pairs and impostor companions.
-/// It records the surfaces' inputs with its own lookups, so a texture file change updates only this part.
+/// Its inputs include the surfaces' own.
 pub struct LevelTexturesPart;
 
 impl SessionPart for LevelTexturesPart {
@@ -32,8 +32,8 @@ impl LevelTexturesPart {
   /// Suffix `details_lod.s` appends to the atlas for `s_hemi`: normal in colour, hemisphere term in alpha.
   const IMPOSTOR_COMPANION_SUFFIX: &'static str = "_nm";
 
-  /// Returns `parts` with `textures` kept as the textures part, resolved from `inputs` at open, surface inputs
-  /// included.
+  /// Returns `parts` with `textures` kept as the textures part, resolved from `inputs` at open, which include the
+  /// surfaces'.
   pub(crate) fn with(
     parts: SessionParts,
     textures: Arc<Vec<LevelTextureReference>>,

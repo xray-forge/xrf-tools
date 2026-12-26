@@ -7,7 +7,7 @@ use xrf_fs::{File, open_file};
 
 use crate::fog_vol::level_fog_volume::LevelFogVolume;
 
-/// The volumetric fog bodies of a level, `level.fog_vol`.
+/// Volumetric fog bodies of a level, `level.fog_vol`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelFogVolFile {
@@ -16,10 +16,10 @@ pub struct LevelFogVolFile {
 }
 
 impl LevelFogVolFile {
-  /// The file a level's fog volumes are shipped as, in its directory.
+  /// File name of a level's fog volumes, in its directory.
   pub const FILE_NAME: &'static str = "level.fog_vol";
 
-  /// The only version the renderer loads, and the only one shipped.
+  /// Only version the renderer loads, and the only one shipped.
   pub const CURRENT_VERSION: u16 = 3;
 
   /// Reads the fog bodies from a path.
@@ -40,7 +40,7 @@ impl LevelFogVolFile {
     Self::read(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived list arrives.
+  /// Reads from bytes in memory.
   ///
   /// # Errors
   ///
@@ -49,11 +49,11 @@ impl LevelFogVolFile {
     Self::read(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// Reads off a reader positioned at the file's first byte.
+  /// Reads from a reader positioned at the file's first byte.
   ///
   /// # Errors
   ///
-  /// Returns an error when the version is one the renderer would refuse, or the bodies do not account for the file.
+  /// Returns an error when the renderer would refuse the version, or the bodies do not account for the whole file.
   pub fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let version: u16 = reader.read_u16()?;
 
@@ -77,11 +77,11 @@ impl LevelFogVolFile {
     Ok(Self { version, volumes })
   }
 
-  /// Writes the fog bodies back in the layout the renderer reads.
+  /// Writes the fog bodies in the layout the renderer reads.
   ///
   /// # Errors
   ///
-  /// Returns an error when a count exceeds what the format's `u32` holds.
+  /// Returns an error when a count exceeds a `u32`.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u16(self.version)?;
     writer.write_u32(u32::narrow(self.volumes.len(), "fog volumes")?)?;
@@ -95,7 +95,7 @@ impl LevelFogVolFile {
 }
 
 impl LevelFogVolFile {
-  /// Bodies the simulation flows around, across every volume.
+  /// Returns the number of obstacles across every body.
   pub fn get_obstacles_count(&self) -> usize {
     self.volumes.iter().map(|volume| volume.obstacles.len()).sum()
   }

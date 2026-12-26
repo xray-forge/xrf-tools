@@ -7,18 +7,16 @@ use xrf_vfs::XraySearch;
 use crate::level::LevelSource;
 use crate::report::LevelReport;
 
-/// A level's collision form, `level.cform`, as the readers deriving from it share it: its geometry, and the key of what
-/// was read that caches name what they derive from it by.
+/// Collision form of a level, `level.cform`, with the key of what was read.
 pub struct LevelCollisionForm {
-  /// The `ContentKey` of the form as read (`LevelCformGeometry::hash_content`), so a change to how a form is read names
-  /// what is cached from it afresh.
+  /// `ContentKey` of the form as read (`LevelCformGeometry::hash_content`), which names data cached from it.
   pub key: [u8; 16],
-  /// The form's vertices and faces, each face with its material.
+  /// Vertices and faces of the form, each face with its material.
   pub geometry: LevelCformGeometry,
 }
 
 impl LevelCollisionForm {
-  /// Reads the collision form of `source` through `search`, then keys what it read.
+  /// Reads the collision form of `source` through `search` and computes its key.
   ///
   /// # Errors
   ///

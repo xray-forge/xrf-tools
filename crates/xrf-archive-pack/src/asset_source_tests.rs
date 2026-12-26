@@ -1,7 +1,4 @@
-//! Mounts a freshly packed volume set as an asset source.
-//!
-//! Packing and reading back is the only honest check: an archive source is correct when it answers for volumes the
-//! packer actually wrote, in the name form the header actually stores.
+//! Tests mounting a freshly packed volume set as an asset source.
 
 use std::path::PathBuf;
 
@@ -18,15 +15,12 @@ use crate::pack::config::{ArchivePackConfig, ArchivePackDirectory};
 
 const TEXTURE: &[u8] = &[0x44, 0x44, 0x53, 0x20, 0x01, 0x02, 0x03, 0xfe];
 const CONFIG: &[u8] = b"[section]\nvalue = 1\n";
-/// Distinct payload for the volume that must win, so a test names which volume answered rather than only that one did.
 const PATCHED: &[u8] = b"patched";
 
-/// A search over every mount of `vfs`, in mount order.
 fn search_all(vfs: XrayVfs) -> XraySearch {
   XraySearch::new(vfs).with_search_path("all", XrayLookupScope::all())
 }
 
-/// A search over one loose root, planned as a person naming the directory would.
 fn search_root(root: &PathBuf) -> XraySearch {
   XraySearchPlan::new()
     .with_root_mode("gamedata", root, XrayMountMode::Directory)
@@ -35,7 +29,6 @@ fn search_root(root: &PathBuf) -> XraySearch {
     .expect("mounts")
 }
 
-/// Packs a source tree into volumes and mounts the result.
 fn mount(scope: &str, files: &[(&str, &[u8])]) -> XrayArchiveSource {
   let source: PathBuf =
     GeneratedTree::fill(&format!("archive_asset_source/{scope}/gamedata"), files).expect("source directory");
@@ -55,11 +48,8 @@ fn mount(scope: &str, files: &[(&str, &[u8])]) -> XrayArchiveSource {
   XrayArchiveSource::read(&destination).expect("volume set mounts")
 }
 
-/// Packs each named tree into its own volume of one destination, in the order given.
-///
-/// Two spellings of one name cannot share a directory on a case-insensitive filesystem, so they are authored in
-/// separate trees and meet only inside the volume set — which is how a case-only duplicate reaches a player's install
-/// in the first place, as a patch volume built elsewhere.
+/// Packs each tree into its own volume, because a case-insensitive filesystem cannot hold two spellings of one name in
+/// one directory.
 fn mount_volumes(scope: &str, volumes: &[(&str, &str, &[u8])]) -> XrayArchiveSource {
   let destination: PathBuf = GeneratedResources::path(&format!("archive_asset_source/{scope}/db"));
 
@@ -101,7 +91,6 @@ fn contains_and_reads_a_packed_entry_by_logical_path() {
 
 #[test]
 fn locates_an_entry_in_its_volume_set_rather_than_on_disk() {
-  // The container is the whole reason an archived asset cannot be handed to `xrf_fs::read`.
   let source: XrayArchiveSource = mount("locates", &[("textures\\wpn\\wpn_ak74.dds", TEXTURE)]);
 
   assert!(matches!(
@@ -123,7 +112,7 @@ fn enumerates_entries_and_narrows_by_prefix() {
     ],
   );
 
-  // Only files. A volume also records the directories it contains, and those must not surface as assets.
+  // A volume also records its directories, which must not appear as assets.
   assert_eq!(source.list_entries(None).count(), 4);
   assert_eq!(source.list_entries(Some("configs")).count(), 3);
   assert!(!source.contains("configs"), "a directory entry is not an asset");
@@ -134,8 +123,6 @@ fn enumerates_entries_and_narrows_by_prefix() {
 
 #[test]
 fn resolves_a_texture_reference_once_mounted_in_a_vfs() {
-  // What the visuals viewer will do against a real install: the reference completes to a logical path and the archive
-  // answers it, with no filesystem path anywhere in the chain.
   let source: XrayArchiveSource = mount("vfs", &[("textures\\wpn\\wpn_ak74.dds", TEXTURE)]);
 
   let mut vfs: XrayVfs = XrayVfs::new();
@@ -156,9 +143,7 @@ fn resolves_a_texture_reference_once_mounted_in_a_vfs() {
 
 #[test]
 fn an_asset_located_in_a_volume_set_reads_back_through_the_mount_that_answered() {
-  // An archived asset's container names the *volume* it sits in, while a mount's root is the
-  // directory holding every volume of the set. A read that matched the two would find no mount and refuse a file the
-  // very same VFS had just located, which is what every describe and preview of an archived entry does.
+  // An asset's container names its volume, while the mount's root is the directory holding the whole set.
   let source: XrayArchiveSource = mount_volumes(
     "read_back",
     &[
@@ -185,7 +170,7 @@ fn an_asset_located_in_a_volume_set_reads_back_through_the_mount_that_answered()
 
 #[test]
 fn a_loose_file_wins_over_the_same_name_in_an_archive() {
-  // The rule fsgame declares by listing db before gamedata. Mount order carries it.
+  // `fsgame.ltx` lists the archives before gamedata, so loose files win.
   let archived: XrayArchiveSource = mount("override", &[("textures\\wpn\\wpn_ak74.dds", TEXTURE)]);
 
   let loose: PathBuf = GeneratedResources::create_dir("archive_asset_source/override/loose").expect("loose directory");
@@ -211,8 +196,7 @@ fn a_loose_file_wins_over_the_same_name_in_an_archive() {
 
 #[test]
 fn a_directory_of_volumes_is_planned_as_an_archive_source() {
-  // What a viewer pointed at `<install>\db` needs: the directory is neither an installation nor a loose tree, and
-  // mounting it as the latter answers for `packed.db0` instead of for the assets inside it.
+  // A directory of volumes must not be mounted as a loose tree, which would list `packed.db0` as an asset.
   mount("planned", &[("meshes\\wpn\\wpn_ak74.ogf", TEXTURE)]);
 
   let volumes: PathBuf = GeneratedResources::path("archive_asset_source/planned/db");
@@ -284,8 +268,7 @@ fn a_case_only_duplicate_across_volumes_is_an_override_resolved_by_volume_order(
 
 #[test]
 fn an_exact_name_override_across_volumes_is_precedence_rather_than_a_collision() {
-  // The documented merge this must not start reporting: two volumes naming one file identically is shadowing, which has
-  // a defined winner, not an authoring error with an unreachable loser.
+  // Two volumes naming one file identically is shadowing with a defined winner, not an authoring error.
   let source: XrayArchiveSource = mount_volumes(
     "exact_override",
     &[
@@ -297,8 +280,6 @@ fn an_exact_name_override_across_volumes_is_precedence_rather_than_a_collision()
   assert_eq!(source.read("configs\\system.ltx").expect("reads"), PATCHED);
   assert!(source.get_collisions().is_empty());
 
-  // The merge itself keeps what it overwrote: one row survives in the table, and the displaced descriptor names the
-  // volume it came from. Dropping this is what made an ordinary patch impossible to describe.
   let project: &ArchiveProject = source.get_project();
 
   assert_eq!(
@@ -310,15 +291,13 @@ fn an_exact_name_override_across_volumes_is_precedence_rather_than_a_collision()
     "the patch volume holds the row the table kept"
   );
 
-  // Directory rows are displaced too - every volume records the directories it holds - and are not retained, or a
-  // multi-volume set would carry one per shared directory while hiding nothing.
+  // Every volume repeats the directory rows, so displaced ones are not kept.
   let displaced: Vec<&ArchiveFileDescriptor> = project.list_shadowed().collect();
 
   assert_eq!(displaced.len(), 1, "the base copy, and no directory rows");
   assert_eq!(displaced[0].volume, 0, "the base volume, which the patch outranks");
   assert_eq!(displaced[0].size_real as usize, CONFIG.len());
 
-  // The copy the merge displaced, which the name table alone can no longer name.
   let shadowed: &[XrayShadowedCopy] = source.list_shadowed();
 
   assert_eq!(shadowed.len(), 1);
@@ -328,8 +307,6 @@ fn an_exact_name_override_across_volumes_is_precedence_rather_than_a_collision()
 
 #[test]
 fn a_recorded_checksum_is_answered_without_reading_the_payload() {
-  // What lets a comparison between two volume sets decide from name tables alone: the packer wrote this checksum and
-  // the engine verifies it on every decompression, so nothing has to be decompressed to learn it.
   let source: XrayArchiveSource = mount("recorded_crc", &[("configs\\system.ltx", CONFIG)]);
   let recorded: u32 = source
     .get_recorded_crc("configs\\system.ltx")
@@ -348,8 +325,7 @@ fn a_recorded_checksum_is_answered_without_reading_the_payload() {
 
 #[test]
 fn a_loose_source_records_no_checksum_of_its_own() {
-  // The default half of the seam. A directory would have to read the file to produce one, so it declines and leaves
-  // the caller to decide whether the payload is worth reading.
+  // A directory would have to read the file to compute a checksum, so it records none.
   let root: PathBuf =
     GeneratedResources::create_dir("archive_asset_source/loose_crc/gamedata").expect("source directory");
 
@@ -367,8 +343,7 @@ fn a_loose_source_records_no_checksum_of_its_own() {
 
 #[test]
 fn a_checksum_is_read_through_the_mount_that_won() {
-  // A loose override in front of a volume means the archive's recorded checksum must not answer for it: the winning
-  // mount is a directory, which records none.
+  // The loose override wins, so the archive's checksum must not answer for it.
   let scope: &str = "crc_follows_the_winner";
   let archived: XrayArchiveSource = mount(scope, &[("configs\\system.ltx", CONFIG)]);
   let loose: PathBuf =

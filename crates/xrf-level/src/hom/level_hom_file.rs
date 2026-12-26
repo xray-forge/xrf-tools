@@ -7,9 +7,7 @@ use xrf_fs::{File, open_file};
 
 use crate::hom::level_hom_polygon::LevelHomPolygon;
 
-/// The hierarchical occlusion mesh of a level, `level.hom`.
-///
-/// Two chunks and nothing else: a version, and a packed run of triangles the renderer builds an AABB tree over.
+/// Hierarchical occlusion mesh of a level, `level.hom`: a version chunk and a packed run of triangles.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelHomFile {
@@ -18,10 +16,10 @@ pub struct LevelHomFile {
 }
 
 impl LevelHomFile {
-  /// The file a level's occlusion mesh is shipped as, in its directory.
+  /// File name of a level's occlusion mesh, in its directory.
   pub const FILE_NAME: &'static str = "level.hom";
 
-  /// The only version shipped, which `CHOM::Load` does not itself check.
+  /// Only version shipped, which `CHOM::Load` does not check.
   pub const CURRENT_VERSION: u32 = 0;
 
   pub const VERSION_CHUNK_ID: u32 = 0;
@@ -46,7 +44,7 @@ impl LevelHomFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived mesh arrives.
+  /// Reads from bytes in memory.
   ///
   /// # Errors
   ///
@@ -69,11 +67,11 @@ impl LevelHomFile {
     Ok(Self { version, polygons })
   }
 
-  /// Writes the mesh back in the layout the renderer reads.
+  /// Writes the mesh in the layout the renderer reads.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes.
+  /// Returns an error when the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut version: ChunkWriter = ChunkWriter::new();
 

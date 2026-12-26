@@ -6,47 +6,45 @@ use xrf_hash::Crc32;
 
 use crate::volume::{ArchiveEntryCoding, ArchiveEntryNaming, ArchivePrecedence};
 
-/// One entry of a volume's name table: where its payload sits and how to verify it.
+/// Entry of a volume's name table, a file or a directory.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveFileDescriptor {
-  /// Entry name as authored, which the engine registers under its volume's entry point.
+  /// Name as the volume records it, relative to its mount prefix.
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub authored_name: Arc<str>,
-  /// How the payload is stored.
+  /// Storage of the payload.
   pub coding: ArchiveEntryCoding,
-  /// CRC32 of the unpacked payload, recorded by the packer.
+  /// CRC32 of the unpacked payload.
   pub crc: u32,
-  /// Where an LZ4 payload's run of blocks starts in its volume's [`crate::ArchiveBlockTable`].
+  /// Position of an LZ4 entry's first block in its volume's [`crate::ArchiveBlockTable`].
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub first_block: u32,
-  /// Whether the entry names a directory rather than a file with bytes.
+  /// Whether the entry names a directory rather than a file.
   pub is_directory: bool,
-  /// Entry name within its project ([`crate::ArchiveDescriptor::join_entry_name`]): its path below gamedata, or behind
-  /// `$fs_root$\` when outside it.
+  /// Name in the project ([`crate::ArchiveDescriptor::join_entry_name`]): the path below gamedata, or the registered
+  /// path behind `$fs_root$\` outside it.
   #[cfg_attr(feature = "typescript-bindings", specta(type = String))]
   pub name: Arc<str>,
-  /// Byte offset of the payload inside its volume.
+  /// Offset of the payload in its volume, in bytes.
   pub offset: u64,
-  /// Payload bytes as stored in the volume.
+  /// Stored size in bytes.
   pub size_compressed: u64,
-  /// Payload bytes once unpacked.
+  /// Unpacked size in bytes.
   pub size_real: u64,
-  /// Position of the entry's row in its volume's name table, which orders two copies of one engine path inside one
-  /// volume as the engine registers them: the later row overwrites the earlier.
+  /// Position of the row in its volume's name table; of two rows with one name, the later wins.
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub row: u32,
-  /// Which volume holds the payload, as a position in [`crate::ArchiveProject::list_archives`].
+  /// Position of the volume in [`crate::ArchiveProject::list_archives`].
   pub volume: u32,
 }
 
 impl ArchiveFileDescriptor {
-  /// Creates a descriptor from the fields a `.db` name table records, its coding told by the
-  /// sizes, which differ where it is compressed.
+  /// Creates a descriptor from the fields of a `.db` row. Different sizes mean LZO, and equal sizes raw.
   pub fn new(crc: u32, name: Arc<str>, offset: u64, size_compressed: u64, size_real: u64) -> Self {
     Self {
       authored_name: Arc::clone(&name),
@@ -63,20 +61,20 @@ impl ArchiveFileDescriptor {
     }
   }
 
-  /// The same entry, stored as an `.xrfdb` row says: in `coding`, an LZ4 one in blocks from `first_block` on.
+  /// Returns the entry with the coding and first block of an `.xrfdb` row.
   pub(crate) fn coded_as(mut self, coding: ArchiveEntryCoding, first_block: u32) -> Self {
     self.coding = coding;
     self.first_block = first_block;
     self
   }
 
-  /// The same entry, read from row `row` of its volume's name table.
+  /// Returns the entry placed at `row` of its volume's name table.
   pub fn at_row(mut self, row: u32) -> Self {
     self.row = row;
     self
   }
 
-  /// The same entry, attributed to the volume at `volume` of its project.
+  /// Returns the entry placed in the volume at position `volume` of its project.
   pub fn in_volume(mut self, volume: u32) -> Self {
     self.volume = volume;
 
@@ -85,7 +83,7 @@ impl ArchiveFileDescriptor {
 
   /// Returns the entry renamed by its volume's `naming`.
   pub(crate) fn named_by(mut self, naming: &ArchiveEntryNaming) -> Self {
-    // Shared with the authored name where the volume mounts at gamedata itself, which is nearly every entry.
+    // Shares the authored name's allocation when the volume mounts at gamedata, as nearly every entry does.
     match naming.name(&self.authored_name) {
       Cow::Owned(name) => self.name = name.into(),
       Cow::Borrowed(name) if name.len() != self.authored_name.len() => self.name = name.into(),
@@ -95,7 +93,7 @@ impl ArchiveFileDescriptor {
     self
   }
 
-  /// What decides between this copy of an engine path and another, the greater winning.
+  /// Returns the precedence among copies of one path, where the greater wins.
   pub fn get_precedence(&self) -> ArchivePrecedence {
     ArchivePrecedence {
       volume: self.volume,
@@ -103,18 +101,17 @@ impl ArchiveFileDescriptor {
     }
   }
 
-  /// Whether the payload is stored in any other form than the file itself.
+  /// Returns whether the payload is stored in any coding other than raw.
   pub fn is_compressed(&self) -> bool {
     self.coding != ArchiveEntryCoding::Raw
   }
 
-  /// Whether a name is a directory's, which a separator closes.
+  /// Returns whether a name ends in a separator, which marks a directory.
   pub(crate) fn is_directory_name(name: &str) -> bool {
     name.ends_with(['\\', '/'])
   }
 
-  /// The checksum a descriptor records for an unpacked payload, [`Self::crc`]: CRC32, as xrCompress writes it,
-  /// in either volume format.
+  /// Returns the CRC32 of unpacked contents, as [`Self::crc`] records it in both formats.
   pub fn crc_of(contents: &[u8]) -> u32 {
     Crc32::of(contents)
   }
@@ -130,7 +127,7 @@ mod tests {
 
   #[test]
   fn records_the_payload_crc32_as_xr_compress_does() {
-    // The CRC-32 check value, as every implementation of the IEEE polynomial gives it.
+    // The standard check value of the IEEE CRC-32.
     assert_eq!(ArchiveFileDescriptor::crc_of(b"123456789"), 0xCBF4_3926);
   }
 
@@ -138,12 +135,11 @@ mod tests {
   fn an_entry_belongs_to_the_volume_it_is_attributed_to() {
     let descriptor: ArchiveFileDescriptor = ArchiveFileDescriptor::new(0, "configs\\system.ltx".into(), 0, 0, 0);
 
-    // A name table cannot say which volume it is, so a descriptor starts at the first and is placed by its project.
+    // A name table does not know its volume, so the project sets it later.
     assert_eq!(descriptor.volume, 0);
     assert_eq!(descriptor.in_volume(3).volume, 3);
   }
 
-  /// Returns the naming of a volume with `mount_prefix`.
   fn naming(mount_prefix: &str) -> ArchiveEntryNaming {
     ArchiveEntryNaming::of(&ArchiveDescriptor {
       created_at: None,

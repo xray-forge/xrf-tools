@@ -7,9 +7,9 @@ use crate::spawn::LevelSpawnRelease;
 pub struct LevelSpawn {
   /// Every object on the level, including those a new game releases.
   pub objects: Vec<AlifeObject>,
-  /// Actor positions of level changers leading here, where the level opens.
+  /// Actor positions of level changers leading here.
   pub arrivals: Vec<SpawnLevelArrival>,
-  /// Objects a new game releases, by index in `objects`, with the reason.
+  /// Objects a new game releases, by index in `objects`.
   pub releases: HashMap<usize, LevelSpawnRelease>,
 }
 
@@ -19,7 +19,7 @@ impl LevelSpawn {
     self.releases.get(&index).copied()
   }
 
-  /// Lists the objects a new game keeps.
+  /// Iterates the objects a new game keeps.
   pub fn list_kept(&self) -> impl Iterator<Item = &AlifeObject> {
     self
       .objects

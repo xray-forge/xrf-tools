@@ -8,9 +8,10 @@ use crate::data::alife::inherited::alife_smart_cover_loophole::AlifeSmartCoverLo
 use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-/// `se_smart_cover`, the script class over the server smart cover. Below script version 9 its packet has no last
-/// description or loopholes, which hold the script constructor's empty values (`se_smart_cover.script`'s `__init`);
-/// Call of Pripyat's script fills them from smart cover descriptions no packet carries.
+/// A smart cover as its script class `se_smart_cover` saves it.
+///
+/// Packets below script version 9 store no last description or loopholes, so both are empty, as in `__init` of
+/// `se_smart_cover.script`. Call of Pripyat's script fills them from smart cover descriptions, which no packet holds.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -21,7 +22,7 @@ pub struct AlifeSmartCover {
 }
 
 impl AlifeSmartCover {
-  /// The script smart cover over `base` with the constructor's empty last description and loopholes.
+  /// Creates a script smart cover over `base` with an empty last description and no loopholes.
   fn new_without_script_fields(base: AlifeObjectSmartCover) -> Self {
     Self {
       base,
@@ -30,7 +31,7 @@ impl AlifeSmartCover {
     }
   }
 
-  /// Refuse script fields the layout has no place for unless they hold the constructor's empty values.
+  /// Refuses script fields the layout cannot store, unless they are empty.
   fn ensure_loopholes_fit(&self, layout: SpawnLayout) -> XrfResult {
     if layout.has_smart_cover_loopholes() {
       return Ok(());
@@ -305,7 +306,7 @@ mod tests {
 
     original.write(&mut writer, &mut ChunkWriter::new(), layout(12))?;
 
-    // The loophole count is the last byte written, so raising it declares loopholes the payload cannot hold.
+    // The last byte is the loophole count; raising it declares loopholes the payload does not hold.
     let mut bytes: Vec<u8> = writer.buffer;
 
     *bytes.last_mut().expect("expect a trailing loophole count") = 255;

@@ -1,4 +1,4 @@
-//! A destination under either link policy, against trees that already hold links.
+//! Destination writes under both link policies, in trees that already hold links.
 
 use std::ffi::OsStr;
 use std::fs;
@@ -14,7 +14,6 @@ fn create_directory(name: &str) -> PathBuf {
   GeneratedResources::create_dir(&format!("host-path/{name}")).expect("temporary directory")
 }
 
-/// A directory outside the root, holding a file no write is allowed to touch unless the layout sends it there.
 fn create_sentinel(directory: &Path) -> PathBuf {
   let sentinel: PathBuf = directory.join("sentinel");
 
@@ -46,7 +45,7 @@ fn follow_writes_through_a_directory_link_the_user_placed() {
 
   fs::create_dir_all(&root).expect("destination");
 
-  // A junctioned texture tree or a symlink deployment: the layout is the user's, so the write lands where it points.
+  // A linked texture directory is the user's layout, so the write lands where the link points.
   if !HostFilesystem::link_directory(&sentinel, &root.join("textures")) {
     return;
   }
@@ -170,7 +169,6 @@ fn refuse_stops_at_a_file_link() {
   );
 }
 
-/// The walk checks one component at a time, so an ordinary tree that is already there must keep accepting writes.
 #[test]
 fn writes_into_an_existing_tree_under_either_policy() {
   for policy in [HostLinkPolicy::Follow, HostLinkPolicy::Refuse] {
@@ -228,8 +226,7 @@ fn refuses_a_path_that_names_no_file() {
   assert!(destination.prepare_file(&HostRelativePath::default()).is_err());
 }
 
-/// `resolve_file_in` skips the walk down because its caller already verified the parent, so it must not accept any
-/// parent or name a caller offers.
+/// `resolve_file_in` does not walk the parent, so it must refuse an unsafe parent or name itself.
 #[test]
 fn resolve_file_in_refuses_a_parent_outside_the_root_or_a_path_for_a_name() {
   let directory: PathBuf = create_directory("parent-outside");
@@ -270,7 +267,6 @@ fn resolve_file_in_refuses_a_parent_outside_the_root_or_a_path_for_a_name() {
   );
 }
 
-/// Resolving is for reading a target or a dry run, so it must leave the destination exactly as it found it.
 #[test]
 fn resolve_creates_nothing_under_either_policy() {
   for policy in [HostLinkPolicy::Follow, HostLinkPolicy::Refuse] {
@@ -334,7 +330,7 @@ fn a_file_is_itself_however_a_path_reaches_it() {
   assert!(
     HostFileIdentity::is_same_file(&file, &directory.join("nested").join("..").join("Sheet.dds")).expect("compared")
   );
-  // Found by identity where the disk ignores case, and by spelling where it does not.
+  // Matches by identity where the disk ignores case, and by spelling elsewhere.
   assert!(HostFileIdentity::is_same_file(&file, &directory.join("sheet.DDS")).expect("compared"));
 }
 

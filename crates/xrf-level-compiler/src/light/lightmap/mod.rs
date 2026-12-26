@@ -1,4 +1,4 @@
-//! Lightmaps: the charts cut, lit and packed onto pages, on the CPU or the GPU.
+//! Lightmaps: charts cut, lit and packed onto pages.
 
 pub(crate) mod atlas;
 pub(crate) mod chart;

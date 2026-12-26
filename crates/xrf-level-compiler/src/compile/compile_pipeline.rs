@@ -4,24 +4,22 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use xrf_error::XrfResult;
 use xrf_job::parallel::{Scope, scope};
 
-/// Parts of a pass worked through a few at once, so the GPU traces some parts' rays while the CPU's threads make others'
-/// and settle what others brought back. Only those in flight hold their rays, millions each.
+/// Runs the parts of a pass a few at once, so the GPU traces one while the CPU prepares and settles others.
+///
+/// Only the parts in flight hold their rays, millions each.
 pub(crate) struct CompilePipeline;
 
 impl CompilePipeline {
-  /// The parts in flight at once: enough that one's rays are ready as the GPU ends another's, each adding its rays to
-  /// the memory held.
+  /// Parts in flight at once: enough to keep the GPU busy, each adding its rays to the memory held.
   pub(crate) const IN_FLIGHT: usize = 5;
 
-  /// What `work` makes of each of `count` parts, in their order, each begun once one of those in flight is done.
+  /// Returns the results of `work` for `count` parts in order, starting each part as an earlier one ends.
   ///
-  /// Each part is a task of its own, so a thread waiting on other work that takes one up is back once that part is done.
-  /// As a thread waiting on its part's own parallel work may take up another part too, `work` must hold no lock across
-  /// such work.
+  /// `work` must hold no lock across its own parallel work, because a thread waiting there may pick up another part.
   ///
   /// # Errors
   ///
-  /// Returns the error `work` gives the first part it fails; no part is begun after it.
+  /// Returns the error of the first part that fails; no part starts after it.
   pub(crate) fn run<T: Send + Sync>(count: usize, work: impl Fn(usize) -> XrfResult<T> + Sync) -> XrfResult<Vec<T>> {
     let next: AtomicUsize = AtomicUsize::new(0);
     let done: Vec<OnceLock<XrfResult<T>>> = (0..count).map(|_| OnceLock::new()).collect();
@@ -32,14 +30,14 @@ impl CompilePipeline {
       }
     });
 
-    // Parts begin in order, so one never begun follows the error that stopped it.
+    // Parts start in order, so one never started follows the error that stopped it.
     done
       .into_iter()
       .map_while(OnceLock::into_inner)
       .collect::<XrfResult<Vec<T>>>()
   }
 
-  /// Works through the next of the parts `done` has a place for, then leaves the one after it to a new task of `scope`.
+  /// Runs the next part, then spawns a new task of `scope` for the one after it.
   fn run_next<'scope, T: Send + Sync>(
     scope: &Scope<'scope>,
     next: &'scope AtomicUsize,

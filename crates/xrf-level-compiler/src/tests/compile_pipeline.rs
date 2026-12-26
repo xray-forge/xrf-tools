@@ -35,6 +35,6 @@ fn begins_no_part_after_one_fails() {
   });
 
   assert!(failed.is_err());
-  // Those in flight with the first to fail may have begun.
+  // Items in flight with the first to fail may have begun.
   assert!(begun.into_inner() <= CompilePipeline::IN_FLIGHT);
 }

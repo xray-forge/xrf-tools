@@ -10,20 +10,19 @@ use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
-/// A stalker, `CSE_ALifeHumanStalker`: a human with a physics skeleton, whose update packet closes with the dialog it
-/// starts a conversation with.
+/// A stalker, `CSE_ALifeHumanStalker`: a human with a physics skeleton. The update packet ends with the start dialog.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObjectHumanStalker {
   pub base: AlifeObjectHumanAbstract,
   pub skeleton: AlifeObjectSkeleton,
-  /// `m_start_dialog`, which only the update packet stores; empty for the default.
+  /// Start dialog, `m_start_dialog`, stored only in the update packet; empty for the default.
   pub update_start_dialog: String,
 }
 
 impl AlifeObjectHumanStalker {
-  /// Place the stalker at `position`, facing `direction`.
+  /// Moves the stalker to `position`, facing `direction`.
   pub fn move_to(&mut self, position: &Vector3d, direction: &Vector3d) {
     self.base.move_to(position, direction);
   }
@@ -34,7 +33,7 @@ impl AlifePacketsReadWrite for AlifeObjectHumanStalker {
     self.base.set_spawned_update(header);
   }
 
-  /// Read the stalker from both packets.
+  /// Reads the stalker from both packets.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -47,7 +46,7 @@ impl AlifePacketsReadWrite for AlifeObjectHumanStalker {
     })
   }
 
-  /// Write the stalker into both packets.
+  /// Writes the stalker into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -62,7 +61,7 @@ impl AlifePacketsReadWrite for AlifeObjectHumanStalker {
     Ok(())
   }
 
-  /// Import stalker data from ltx config section.
+  /// Imports the stalker from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -79,7 +78,7 @@ impl AlifePacketsReadWrite for AlifeObjectHumanStalker {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
     self.skeleton.export(section_name, ltx)?;
@@ -94,7 +93,7 @@ impl AlifePacketsReadWrite for AlifeObjectHumanStalker {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeObjectHumanStalker {
-  /// A stalker at `position` as the SDK compiles one, with no skeleton state and the default dialog.
+  /// Creates a stalker at `position` as the SDK compiles one, with no skeleton state and the default dialog.
   pub fn new_mock(position: Vector3d) -> Self {
     Self {
       base: AlifeObjectHumanAbstract::new_mock(position),

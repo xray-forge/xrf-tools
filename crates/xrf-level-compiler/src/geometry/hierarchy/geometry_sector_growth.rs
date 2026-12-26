@@ -1,23 +1,24 @@
 use xrf_math::{Aabb, EPS_L, Vector3d};
 
-/// One sector's hierarchy as it grows (`CSector::BuildHierrarhy`): its nodes numbered from zero, the ones it was given
-/// first and then each one grown, so that sectors grow beside each other.
+/// One sector's hierarchy while it grows (`CSector::BuildHierrarhy`).
 ///
-/// Only boxes are kept: a grown node's is its children's joined, which is also the box of all their points.
+/// Nodes are numbered within the sector, the given ones first and then each grown one, so sectors can grow in parallel.
+/// Only boxes are kept: a grown node's box is its children's joined, which is also the box of all their points.
 #[derive(Debug)]
 pub(crate) struct GeometrySectorGrowth {
   boxes: Vec<Aabb>,
   /// Whether each node already has a parent.
   is_taken: Vec<bool>,
-  /// Each grown node's children, by number, in the order it took them.
+  /// Children of each grown node, by number, in the order it took them.
   grown: Vec<Vec<usize>>,
 }
 
 impl GeometrySectorGrowth {
-  /// The smallest size a hierarchy node starts from, `c_SS_maxsize / 4`.
+  /// First size limit of a hierarchy node in metres, `c_SS_maxsize / 4`.
   const FIRST_SIZE: f32 = 8.0;
 
-  /// The hierarchy over nodes of `boxes`, those `is_taken` already under a LOD, in a scene `widest` on its widest side.
+  /// Grows the hierarchy over nodes of `boxes` in a scene `widest` metres across; a node in `is_taken` is already under
+  /// a LOD.
   pub(crate) fn grow(boxes: Vec<Aabb>, is_taken: Vec<bool>, widest: f32) -> Self {
     let mut growth: Self = Self {
       boxes,
@@ -39,8 +40,10 @@ impl GeometrySectorGrowth {
     growth
   }
 
-  /// One pass: each free node in turn takes in free nodes while the joined box stays within `limit`, the one giving the
-  /// smallest box first. The nodes a pass grows wait for the next.
+  /// Runs one pass: each free node in turn takes in free nodes while the joined box stays within `limit`, the one
+  /// giving the smallest box first.
+  ///
+  /// Nodes grown in a pass wait for the next.
   fn grow_within(&mut self, limit: f32) {
     let count: usize = self.boxes.len();
     let mut near: Vec<usize> = Vec::new();
@@ -53,7 +56,7 @@ impl GeometrySectorGrowth {
       let mut children: Vec<usize> = vec![start];
       let mut bounds: Aabb = self.boxes[start];
 
-      // A free node before this one joined none that is still free, so no box over this one and it fits either.
+      // Earlier free nodes are skipped: each already failed to join any node that is still free.
       near.clear();
       near.extend((start + 1..count).filter(|node| !self.is_taken[*node]));
 
@@ -72,8 +75,9 @@ impl GeometrySectorGrowth {
     }
   }
 
-  /// Takes from `near` the node giving the smallest box joined with `bounds`, by volume, the first of equals, and drops
-  /// those whose joined box outgrows `limit`, as they would with any larger box.
+  /// Removes from `near` and returns the node whose box joined with `bounds` has the least volume, the first of equals.
+  ///
+  /// Nodes whose joined box exceeds `limit` are dropped, because they would not fit a larger box either.
   fn take_nearest(&self, near: &mut Vec<usize>, bounds: &Aabb, limit: f32) -> Option<usize> {
     let mut best: Option<(usize, f32)> = None;
 
@@ -100,7 +104,7 @@ impl GeometrySectorGrowth {
     Some(chosen)
   }
 
-  /// The sector's root: the last node grown, else its first free one, or none where it has no node.
+  /// Returns the sector's root: the last node grown, else the first free one, or `None` for a sector with no node.
   pub(crate) fn get_root(&self) -> Option<usize> {
     if self.grown.is_empty() {
       self.is_taken.iter().position(|is_taken| !is_taken)
@@ -109,7 +113,7 @@ impl GeometrySectorGrowth {
     }
   }
 
-  /// Each grown node's children, by number, in the order it took them.
+  /// Returns the children of each grown node, by number, in the order it took them.
   pub(crate) fn get_grown(&self) -> &[Vec<usize>] {
     &self.grown
   }

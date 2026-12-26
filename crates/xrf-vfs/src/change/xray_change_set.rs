@@ -1,7 +1,7 @@
 use crate::change::XrayChange;
 use crate::input::XrayRevision;
 
-/// What one commit or apply changed, and the project revision it made: the next snapshot's.
+/// Changes made by one commit or apply, with the project revision of the snapshot they produced.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct XrayChangeSet {
   revision: XrayRevision,
@@ -13,12 +13,12 @@ impl XrayChangeSet {
     Self { revision, changes }
   }
 
-  /// The project revision of the snapshot these changes made.
+  /// Returns the project revision of the snapshot these changes produced.
   pub fn get_revision(&self) -> XrayRevision {
     self.revision
   }
 
-  /// Every path the changes moved, in the order they were made.
+  /// Returns every change, in the order they were made.
   pub fn get_changes(&self) -> &[XrayChange] {
     &self.changes
   }

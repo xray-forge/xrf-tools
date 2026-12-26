@@ -1,4 +1,4 @@
-//! A level's spawn entities and the fields their packets carry.
+//! Spawn entities of a level and the fields of their packets.
 
 pub(crate) mod level_entity_conversion;
 pub(crate) mod level_entity_decompile;

@@ -3,17 +3,17 @@ use serde::Serialize;
 use crate::report::archive_measure::ArchiveMeasure;
 use crate::report::archive_source_usage::ArchiveSourceUsage;
 
-/// Where a subject's files come from, and what its own search order hides.
+/// Sources the files come from, and the copies the search order hides.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveOrigins {
-  /// Winning entries served from a loose file on disk.
+  /// Winning files that are loose on disk.
   pub loose: ArchiveMeasure,
-  /// Winning entries served from inside a volume.
+  /// Winning files inside volumes.
   pub archived: ArchiveMeasure,
-  /// Entries no lookup reaches, across every source.
+  /// Hidden copies across every source.
   pub hidden: ArchiveMeasure,
-  /// One entry per source, in search priority order, so the row above is the one that wins.
+  /// One row per source in search priority order, followed by any source the caller did not list, by name.
   pub sources: Vec<ArchiveSourceUsage>,
 }

@@ -66,7 +66,7 @@ fn reads_every_object_of_a_flat_packet_run() -> XrfResult {
 
 #[test]
 fn counts_what_a_level_spawns_by_section() -> XrfResult {
-  // A level spawns up to 2,832 objects of at most 175 sections, so the sections are the answer.
+  // Shipped levels spawn up to 2,832 objects of at most 175 sections.
   let file: LevelSpawnFile = LevelSpawnFile::read_from_bytes(new_sample()?)?;
   let sections = file.count_sections();
 
@@ -79,7 +79,7 @@ fn counts_what_a_level_spawns_by_section() -> XrfResult {
 
 #[test]
 fn keeps_the_rest_of_a_packet_verbatim() -> XrfResult {
-  // The payload is carried, not read, so a list rewrites exactly without resolving a server class.
+  // The payload is kept as bytes, so a list rewrites exactly without knowing any class.
   let file: LevelSpawnFile = LevelSpawnFile::read_from_bytes(new_sample()?)?;
 
   assert_eq!(file.objects[0].payload, vec![7; 12]);
@@ -103,7 +103,7 @@ fn writes_a_list_back_byte_for_byte() -> XrfResult {
 
 #[test]
 fn refuses_a_spawn_set_though_it_shares_the_extension() -> XrfResult {
-  // A game spawn opens with its header, whose version every shipped set holds as 10 where `M_SPAWN` would be.
+  // Every shipped game spawn has header version 10 where a list has `M_SPAWN`.
   let set: Vec<u8> = new_list(&[new_object(10, "", "", [0.0, 0.0, 0.0], &[0; 40])])?;
 
   assert!(LevelSpawnFile::read_from_bytes(set).is_err());

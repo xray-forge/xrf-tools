@@ -1,6 +1,6 @@
 use crate::light::source::light_source::LightSource;
 
-/// A light as `light_points.wgsl` reads it (`Light`).
+/// Light of a level; `Light` in `light_points.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct LightGpuSource {

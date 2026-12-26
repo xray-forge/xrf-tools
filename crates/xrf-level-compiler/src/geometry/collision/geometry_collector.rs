@@ -4,21 +4,20 @@ use xrf_collections::HashMap;
 use xrf_geometry::PackGrid;
 use xrf_math::{Aabb, EPS_L, Vector3d};
 
-/// Points packed into vertices as `CDB::CollectorPacked` packs the collision forms: a point takes the first vertex
-/// packed strictly within `EPS_L` on every axis among those [`PackGrid`] would file under the point's cell of a grid
-/// over a box, or becomes one.
+/// Welds points into vertices as `CDB::CollectorPacked` does for the collision forms.
 ///
-/// Over a level the grid's cells are tens of metres wide, too full to scan for each corner: a vertex is found through
-/// the hash of the small cell it lies in, then held to the grid's filing. The vertex found is the same.
+/// A point takes the first vertex strictly within `EPS_L` on every axis among those [`PackGrid`] would file under its
+/// cell of a grid over a box, or becomes a new one. A level's grid cells are tens of metres wide, so vertices are found
+/// through a hash of small cells and then checked against the grid's filing, with the same result.
 ///
-/// A point outside the box is clamped as `VPack` clamps it: the cell index is unsigned, so a point below the box lands
-/// in the last cell of that axis, not the first.
+/// A point outside the box is clamped as in `VPack`: the cell index is unsigned, so a point below the box lands in the
+/// last cell of that axis, not the first.
 #[derive(Clone, Debug)]
 pub(crate) struct GeometryCollector {
   vertices: Vec<Vector3d>,
-  /// The last vertex packed in each small cell, [`Self::NEAR_CELL`] wide, that holds any.
+  /// Last vertex packed in each small cell of [`Self::NEAR_CELL`].
   latest: HashMap<[i32; 3], u32>,
-  /// The vertex packed before each one in its small cell.
+  /// Vertex packed before each one in its small cell.
   previous: Vec<Option<u32>>,
   minimum: Vector3d,
   size: Vector3d,
@@ -29,14 +28,14 @@ impl GeometryCollector {
   /// Cells of the grid along each axis, past the first (`clpMX`, `clpMY`, `clpMZ`).
   pub(crate) const CELLS: [usize; 3] = [24, 16, 24];
 
-  /// The width of a small cell, in metres: far wider than `EPS_L`, so a point mostly looks in one, and narrow enough
-  /// that one holds few vertices.
+  /// Width of a small cell in metres: far wider than `EPS_L`, so most points need one cell, and small enough to hold
+  /// few vertices.
   const NEAR_CELL: f64 = 0.05;
 
-  /// How far around a point small cells are looked in, in metres: past `EPS_L`, whatever the test's rounding.
+  /// Distance in metres searched around a point, beyond `EPS_L` to allow for rounding.
   const NEAR_REACH: f64 = 2.0 * EPS_L as f64;
 
-  /// A collector over `bounds`.
+  /// Creates an empty collector over `bounds`.
   pub(crate) fn new(bounds: &Aabb) -> Self {
     let size: Vector3d = &bounds.max - &bounds.min;
 
@@ -50,7 +49,7 @@ impl GeometryCollector {
     }
   }
 
-  /// The vertex `point` packs into, `VPack`.
+  /// Returns the index of the vertex `point` packs into (`VPack`), adding it when new.
   pub(crate) fn pack(&mut self, point: &Vector3d) -> u32 {
     if let Some(found) = self.find(point) {
       return found;
@@ -67,12 +66,12 @@ impl GeometryCollector {
     index
   }
 
-  /// The vertices packed, taken.
+  /// Returns the packed vertices.
   pub(crate) fn into_vertices(self) -> Vec<Vector3d> {
     self.vertices
   }
 
-  /// The first vertex packed that `point` takes, none where it becomes one.
+  /// Returns the first packed vertex that `point` takes, or `None` when it needs a new one.
   fn find(&self, point: &Vector3d) -> Option<u32> {
     let cell: [usize; 3] = self.get_cell(point);
     let [near_x, near_y, near_z] = [point.x, point.y, point.z].map(Self::get_near_cells);
@@ -99,7 +98,7 @@ impl GeometryCollector {
     found
   }
 
-  /// Whether the grid files `vertex` under `cell`: on each axis its own cell, or the one a reach above it.
+  /// Returns whether the grid files `vertex` under `cell`: on each axis its own cell, or the one a reach above it.
   fn is_filed(&self, vertex: &Vector3d, cell: [usize; 3]) -> bool {
     let home: [usize; 3] = self.get_cell(vertex);
     let above: [usize; 3] = self.get_cell(&(vertex + &self.reach));
@@ -107,24 +106,24 @@ impl GeometryCollector {
     (0..3).all(|axis| cell[axis] == home[axis] || cell[axis] == above[axis])
   }
 
-  /// The small cells along an axis within [`Self::NEAR_REACH`] of `value`.
+  /// Returns the small cells along an axis within [`Self::NEAR_REACH`] of `value`.
   fn get_near_cells(value: f32) -> RangeInclusive<i32> {
     let value: f64 = f64::from(value);
 
     Self::get_near_cell(value - Self::NEAR_REACH)..=Self::get_near_cell(value + Self::NEAR_REACH)
   }
 
-  /// The small cell along an axis `value` lies in.
+  /// Returns the small cell along an axis that holds `value`.
   fn get_near_cell(value: f64) -> i32 {
     (value / Self::NEAR_CELL).floor() as i32
   }
 
-  /// The cell `point` falls in: `iFloor((p - min) / size * cells)` on each axis, clamped unsigned.
+  /// Returns the cell of `point`, `iFloor((p - min) / size * cells)` on each axis, clamped unsigned.
   fn get_cell(&self, point: &Vector3d) -> [usize; 3] {
     let axis = |value: f32, minimum: f32, size: f32, cells: usize| -> usize {
       let cell: f32 = ((value - minimum) / size * cells as f32).floor();
 
-      // A negative index read as unsigned is past every cell, and clamps to the last.
+      // A negative index read as unsigned is past every cell, so it clamps to the last.
       if cell < 0.0 || cell.is_nan() {
         cells
       } else {

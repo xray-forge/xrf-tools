@@ -1,70 +1,70 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-/** What a volume set's payloads compress to. */
+/** Compression totals of a volume set. */
 export type ArchiveCompression = {
   /** Bytes the payloads occupy as stored. */
   sizeCompressed: number;
   /** Bytes they occupy once unpacked. */
   sizeReal: number;
-  /** Entries whose stored size equals their unpacked size, which is how the format says "stored uncompressed". */
+  /** Entries whose stored size equals their unpacked size, which marks an uncompressed payload. */
   storedUncompressed: number;
 };
 
-/** How much of a subject one top-level directory accounts for. */
+/** Files under one top-level directory. */
 export type ArchiveDirectoryUsage = {
-  /** The first path segment, or `None` for files sitting at the root of the tree. */
+  /** First path segment, or `None` for files at the root. */
   directory: string | null;
   measure: ArchiveMeasure;
-  /** Stored bytes, for a subject that records them. `None` for a mounted world. */
+  /** Stored bytes, or `None` when any of the files records none, as in a mounted world. */
   sizeCompressed: number | null;
 };
 
-/** How much of a subject one file extension accounts for. */
+/** Files sharing one extension. */
 export type ArchiveExtensionUsage = {
-  /** The spelling as found, case kept, or `None` for a name carrying no extension at all. */
+  /** Extension as spelled, case kept, or `None` for names without one. */
   extension: string | null;
-  /** Whether [`xrf_extension::XrayExtension`] declares this spelling. */
+  /** Whether [`xrf_extension::XrayExtension`] knows this extension. */
   isDeclared: boolean;
   measure: ArchiveMeasure;
-  /** Stored bytes these entries occupy, for a subject that records them. */
+  /** Stored bytes, or `None` when any of the files records none, as in a mounted world. */
   sizeCompressed: number | null;
 };
 
-/** One of the largest files a subject holds. */
+/** One of the largest files. */
 export type ArchiveLargestEntry = {
-  /** Engine identity, as every other surface of the explorer addresses this file by. */
+  /** Engine path of the file. */
   name: string;
   /** Unpacked bytes. */
   sizeReal: number;
-  /** Stored bytes, for a subject that records them. `None` for a mounted world. */
+  /** Stored bytes, or `None` for a mounted world. */
   sizeCompressed: number | null;
 };
 
-/** How many entries something holds, and what they weigh. */
+/** Number of files and their unpacked size. */
 export type ArchiveMeasure = {
-  /** Entries counted. Directory entries are never among them; only files hold bytes. */
+  /** Files counted, directories excluded. */
   files: number;
-  /** Unpacked bytes those entries hold. */
+  /** Unpacked bytes of those files. */
   sizeReal: number;
 };
 
-/** Where a subject's files come from, and what its own search order hides. */
+/** Sources the files come from, and the copies the search order hides. */
 export type ArchiveOrigins = {
-  /** Winning entries served from a loose file on disk. */
+  /** Winning files that are loose on disk. */
   loose: ArchiveMeasure;
-  /** Winning entries served from inside a volume. */
+  /** Winning files inside volumes. */
   archived: ArchiveMeasure;
-  /** Entries no lookup reaches, across every source. */
+  /** Hidden copies across every source. */
   hidden: ArchiveMeasure;
-  /** One entry per source, in search priority order, so the row above is the one that wins. */
+  /** One row per source in search priority order, followed by any source the caller did not list, by name. */
   sources: Array<ArchiveSourceUsage>;
 };
 
-/** What a subject holds, before any breakdown of it. */
+/** Totals over every file. */
 export type ArchiveOverview = {
-  /** Files and the bytes they hold, which is the total every breakdown sums back to. */
+  /** Files and their unpacked bytes; the extension, directory and size rows each sum to it. */
   total: ArchiveMeasure;
-  /** Sources answered from: volumes for a volume set, mounts for a world. */
+  /** Number of volumes for a volume set, or mounts for a world. */
   sources: number;
   /** Entries naming a directory rather than a file. */
   directories: number;
@@ -78,61 +78,55 @@ export type ArchiveOverview = {
   medianFile: number;
 };
 
-/** How much of a subject falls in one band of the file-size distribution. */
+/** Files whose unpacked size falls in one band. */
 export type ArchiveSizeBand = {
-  /** Smallest size this band admits, inclusive. */
+  /** Smallest size in the band, inclusive. */
   from: number;
-  /** Smallest size the next band admits, or `None` for the open-ended top band. */
+  /** Exclusive upper bound, or `None` for the open-ended top band. */
   to: number | null;
   measure: ArchiveMeasure;
 };
 
-/** How much of a subject one source accounts for, and how much of itself it loses to the sources above it. */
+/** Winning and hidden copies of one source. */
 export type ArchiveSourceUsage = {
-  /** The volume file, or the loose root, a copy sits in — the grain a container names, not the mount's. */
+  /** Path of the volume file or loose root; a mount of several volumes gives one row per volume. */
   source: string;
-  /** Whether this source is a loose tree rather than a volume. */
+  /** Whether the counted copies are loose files; false when nothing was counted. */
   isLoose: boolean;
-  /** Entries of this source a lookup reaches. */
+  /** Copies in this source that win. */
   wins: ArchiveMeasure;
-  /** Entries of this source no lookup reaches, because a higher-priority source claims their engine path. */
+  /** Copies in this source hidden by a higher-priority source. */
   hides: ArchiveMeasure;
 };
 
-/** Everything a breakdown of one open subject reports. */
+/** Breakdown of a volume set or a mounted world. */
 export type ArchiveStatistics = {
   overview: ArchiveOverview;
-  /** One entry per extension found, heaviest first. */
+  /** One row per extension, largest unpacked total first. */
   extensions: Array<ArchiveExtensionUsage>;
-  /** One entry per top-level directory, heaviest first. */
+  /** One row per top-level directory, largest unpacked total first. */
   directories: Array<ArchiveDirectoryUsage>;
-  /** The size distribution, in ascending band order, with empty bands omitted. */
+  /** Non-empty size bands, ascending. */
   sizes: Array<ArchiveSizeBand>;
-  /** The largest files, largest first, equal sizes by name. */
+  /** Up to twenty largest files, largest first, equal sizes by name. */
   largest: Array<ArchiveLargestEntry>;
-  /**
-   * What the payloads compress to, for a volume set. `None` unless every file has a stored size, as no file of a
-   * world does.
-   */
+  /** Compression totals, or `None` unless every file has a stored size; always `None` for a world. */
   compression: ArchiveCompression | null;
-  /** One entry per volume, in merge order. `None` for a world, whose sources are mounts rather than volumes. */
+  /** One row per volume in merge order, or `None` for a world. */
   volumes: Array<ArchiveVolumeSummary> | null;
-  /**
-   * Where the files come from and what the search order hides. Answered by both subjects: a volume set is an ordered
-   * stack of volumes exactly as a world is an ordered stack of mounts.
-   */
+  /** Sources the files come from, and the copies the search order hides. */
   origins: ArchiveOrigins;
 };
 
-/** One volume of a set, as its own name table recorded it. */
+/** One volume of a set, before merging. */
 export type ArchiveVolumeSummary = {
-  /** The volume file this summary describes. */
+  /** Path of the volume file. */
   path: string;
-  /** Entries this volume's name table holds, directories included. */
+  /** Entries in the volume's name table, directories included. */
   entries: number;
-  /** Bytes its entries occupy as stored. */
+  /** Stored bytes of the entries. */
   sizeCompressed: number;
-  /** Bytes they occupy once unpacked. */
+  /** Unpacked bytes of the entries. */
   sizeReal: number;
   /** Volume file modification time in Unix milliseconds, when the filesystem reports one. */
   modifiedAt: number | null;

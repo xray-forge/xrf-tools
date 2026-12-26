@@ -9,39 +9,40 @@ use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
-/// A creature the alife simulation moves offline, `CSE_ALifeMonsterAbstract`: every monster and every stalker. Its
-/// spawn packet adds the space restrictions it keeps to and the smart terrain it serves, and its update packet the game
-/// graph edge it walks, after the creature's fields in each.
+/// A creature the alife simulation moves offline, `CSE_ALifeMonsterAbstract`: every monster and stalker.
+///
+/// After the creature's fields, the spawn packet adds space restrictions and the smart terrain, and the update packet
+/// adds the game graph edge being walked.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObjectMonsterAbstract {
   pub base: AlifeObjectCreature,
-  /// The restrictors it may not leave, `m_out_space_restrictors`, as a comma-separated list of names.
+  /// Restrictors the creature may not leave, `m_out_space_restrictors`, as a comma-separated list of names.
   pub out_space_restrictors: String,
-  /// The restrictors it may not enter, `m_in_space_restrictors`.
+  /// Restrictors the creature may not enter, `m_in_space_restrictors`.
   pub in_space_restrictors: String,
-  /// The smart terrain whose job it holds, `m_smart_terrain_id`; `u16::MAX` for none.
+  /// Smart terrain of the creature's job, `m_smart_terrain_id`; `u16::MAX` for none.
   pub smart_terrain_id: u16,
-  /// Whether it reached its smart terrain task, a C++ `bool` stored as one byte.
+  /// Whether the creature reached its smart terrain task, a C++ `bool` stored as one byte.
   pub task_reached: u8,
-  /// The game vertex it walks to, `m_tNextGraphID`.
+  /// Game vertex being walked to, `m_tNextGraphID`.
   pub update_next_game_vertex_id: u16,
-  /// The game vertex it walks from, `m_tPrevGraphID`.
+  /// Game vertex being walked from, `m_tPrevGraphID`.
   pub update_previous_game_vertex_id: u16,
   pub update_distance_from_point: f32,
   pub update_distance_to_point: f32,
 }
 
 impl AlifeObjectMonsterAbstract {
-  /// Place the creature at `position`, facing `direction`.
+  /// Moves the creature to `position`, facing `direction`.
   pub fn move_to(&mut self, position: &Vector3d, direction: &Vector3d) {
     self.base.move_to(position, direction);
   }
 }
 
 impl AlifeObjectMonsterAbstract {
-  /// `m_task_reached`, a `bool` the bytes hold raw and fields as a `u16` of 0 or 1
+  /// Reads `m_task_reached`: a raw `bool` in bytes, a `u16` of 0 or 1 in the field form
   /// (`CSE_ALifeMonsterAbstract::STATE_Read`).
   fn read_task_reached<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<u8> {
     if reader.is_field_form() {
@@ -51,7 +52,7 @@ impl AlifeObjectMonsterAbstract {
     }
   }
 
-  /// As `CSE_ALifeMonsterAbstract::STATE_Write` writes it.
+  /// Writes `m_task_reached` (`CSE_ALifeMonsterAbstract::STATE_Write`).
   fn write_task_reached<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
     if writer.is_field_form() {
       writer.write_u16(u16::from(self.task_reached != 0))
@@ -62,8 +63,8 @@ impl AlifeObjectMonsterAbstract {
 }
 
 impl AlifePacketsReadWrite for AlifeObjectMonsterAbstract {
-  /// The creature's, then the graph vertices it walks between as the constructor sets them: none, copied from the
-  /// object's game vertex while that is still unset, and no distance.
+  /// Sets the creature's fields and an unset graph edge with no distance. The constructor copies the edge from the
+  /// object's game vertex before that is read.
   fn set_spawned_update(&mut self, header: &SpawnPacketHeader) {
     self.base.set_spawned_update(header);
     self.update_next_game_vertex_id = u16::MAX;
@@ -72,7 +73,7 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterAbstract {
     self.update_distance_to_point = 0.0;
   }
 
-  /// Read the monster from both packets.
+  /// Reads the monster from both packets.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -91,7 +92,7 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterAbstract {
     })
   }
 
-  /// Write the monster into both packets.
+  /// Writes the monster into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -113,7 +114,7 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterAbstract {
     Ok(())
   }
 
-  /// Import monster data from ltx config section.
+  /// Imports the monster from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -136,7 +137,7 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterAbstract {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 
@@ -160,7 +161,8 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterAbstract {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeObjectMonsterAbstract {
-  /// A creature at `position` as the SDK compiles one: no restrictions, no smart terrain, and its graph edge unset.
+  /// Creates a creature at `position` as the SDK compiles one: no restrictions, no smart terrain and an unset graph
+  /// edge.
   pub fn new_mock(position: Vector3d) -> Self {
     Self {
       base: AlifeObjectCreature::new_mock(position),
@@ -201,8 +203,8 @@ mod tests {
     object
   }
 
-  // Two strings, the smart terrain and a byte after the creature's 88 spawn bytes; two vertices and two distances
-  // after its 40 update bytes.
+  // Two strings, the smart terrain and a byte after the creature's 88 spawn bytes; two vertices and two distances after
+  // its 40 update bytes.
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeObjectMonsterAbstract = new_object();

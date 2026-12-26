@@ -1,16 +1,15 @@
 use xrf_editable_level::EditableObjectTransform;
 use xrf_object_rawdata::ObjectDecompile;
 
-/// One object the decompile writes, by the path the scene references it at, and where its scene object stands.
+/// Object a decompile writes, and the transform of the scene object placing it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelDecompiledObject {
-  /// Its path under `$objects$` without the extension, such as `levels\<level>\<level>_sector_<N>`: what the scene
-  /// object's `reference_name` names.
+  /// Path under `$objects$` without the extension, such as `levels\<level>\<level>_sector_<N>`, which the scene
+  /// object's `reference_name` holds.
   pub reference: String,
-  /// The origin for a shell, the collision or an occluder; where its packet placed it for a ladder or breakable part.
+  /// Origin for a shell, the collision or an occluder; the packet's placement for a ladder or breakable.
   pub transform: EditableObjectTransform,
-  /// The compiled file it came from, by its path in the level's directory, as the scene's sidecar records,
-  /// such as `level.geom` or `meshes/brkbl#<N>.ogf`.
+  /// Compiled file it came from, by path in the level's directory, such as `level.geom` or `meshes/brkbl#<N>.ogf`.
   pub source: String,
   pub decompile: ObjectDecompile,
 }

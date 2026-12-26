@@ -5,7 +5,6 @@ use crate::snd_static::level_snd_static_file::LevelSndStaticFile;
 use crate::snd_static::level_snd_static_sound::LevelSndStaticSound;
 use crate::tests::fixtures::{chunk, floats, string};
 
-/// One static sound record, wrapped in the chunk its payload sits in.
 fn sound_bytes(name: &str, active: (u32, u32)) -> XrfResult<Vec<u8>> {
   let mut payload: Vec<u8> = string(name);
 
@@ -20,7 +19,6 @@ fn sound_bytes(name: &str, active: (u32, u32)) -> XrfResult<Vec<u8>> {
   chunk(LevelSndStaticSound::DATA_CHUNK_ID, &payload)
 }
 
-/// A sound list: one numbered chunk per record, each holding one payload chunk.
 fn file_bytes(sounds: &[(&str, (u32, u32))]) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = Vec::new();
 

@@ -5,22 +5,23 @@ use xrf_geometry::{Facing, Ray, TraceHit, Tracer};
 use crate::ray::ray_alpha::RayAlpha;
 use crate::ray::ray_transmission::RayTransmission;
 
-/// The rules a shadow ray follows through the ray model, shared by the CPU's tracing and the GPU's: which sides of a
-/// face stop it, how much an alpha texel lets through, whether it passes its point's own face, and whether a face the
-/// GPU meets counts only where the CPU's test (`Triangle::cross`) meets it too.
+/// Rules of a shadow ray through the ray model, shared by the CPU and the GPU.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RayRules {
   pub(crate) facing: Facing,
   pub(crate) alpha: RayAlpha,
-  /// Read by the GPU alone: the CPU's lighters pass a point's own face through their opacity.
+  /// Whether a ray skips its point's own face; read by the GPU only, as the CPU's lighters skip it through their
+  /// opacity.
   pub(crate) is_skipping: bool,
-  /// Read by the GPU alone, whose ray test is not the CPU's.
+  /// Whether a face counts only when the CPU's test (`Triangle::cross`) meets it too; read by the GPU only.
   pub(crate) is_cpu_tested: bool,
 }
 
 impl RayRules {
-  /// xrDO_Light's (`xrDO_Light/LightThread.cpp`): a face stops a ray from its front only (`OPT_CULL`), an alpha
-  /// texel lets `1 - alpha` through, and no face is passed.
+  /// Rules of xrDO_Light (`xrDO_Light/LightThread.cpp`).
+  ///
+  /// A face stops a ray from its front only (`OPT_CULL`), an alpha texel lets `1 - alpha` through, and no face is
+  /// skipped.
   pub(crate) const DETAILS: Self = Self {
     facing: Facing::Front,
     alpha: RayAlpha::Linear,
@@ -28,15 +29,16 @@ impl RayRules {
     is_cpu_tested: false,
   };
 
-  /// xrAI's cover rays (`xrAI/compiler_cover.cpp`), which query the ray model as xrDO_Light does.
+  /// Rules of xrAI's cover rays (`xrAI/compiler_cover.cpp`), the same as xrDO_Light's.
   pub(crate) const COVERS: Self = Self::DETAILS;
 
-  /// xrLC's (`xrLC_Light/xrDeflectorLight.cpp`): a face stops a ray from either side (`ray_options(0)`), an alpha
-  /// texel lets `1 - alpha²` through, and a ray passes its point's own face.
+  /// Rules of xrLC (`xrLC_Light/xrDeflectorLight.cpp`).
   ///
-  /// The GPU takes a face only where the CPU's test meets it: with samples on their faces and grazing
-  /// sky directions, the device's watertight test takes crossings the CPU's determinant test turns away, a step of
-  /// light apart on a lightmap.
+  /// A face stops a ray from either side (`ray_options(0)`), an alpha texel lets `1 - alpha²` through, and a ray skips
+  /// its point's own face.
+  ///
+  /// The GPU also applies the CPU's test: for samples on faces and grazing sky directions its watertight test accepts
+  /// crossings the CPU's determinant test rejects, which shifts a lightmap by a step of light.
   pub(crate) const LEVEL: Self = Self {
     facing: Facing::Both,
     alpha: RayAlpha::Squared,
@@ -44,13 +46,13 @@ impl RayRules {
     is_cpu_tested: true,
   };
 
-  /// The rules' bits, `RULE_*` in `shadow_rays.wgsl`.
+  /// Bits of the rules, `RULE_*` in `ray_scene.wgsl`.
   const RULE_BOTH_SIDES: u32 = 1;
   const RULE_SQUARED_ALPHA: u32 = 2;
   const RULE_SKIPPING: u32 = 4;
   const RULE_CPU_TEST: u32 = 8;
 
-  /// How much of a shadow ray passes a face stopping `opacity` of it.
+  /// Returns the share of a shadow ray that passes a face of `opacity`.
   pub(crate) fn get_transmittance(self, opacity: f32) -> f32 {
     match self.alpha {
       RayAlpha::Linear => 1.0 - opacity,
@@ -58,10 +60,9 @@ impl RayRules {
     }
   }
 
-  /// `ray` walked through `tracer`'s faces by these rules, each face stopping the share `opacity` gives it, in `[0, 1]`.
+  /// Traces `ray` through `tracer` by these rules, with `opacity` giving each hit's opacity in 0..1.
   ///
-  /// The walk ends at the first face stopping the ray whole: its transmittance is `0`, which no later face changes, so
-  /// the answer is the full walk's on every tracer.
+  /// The walk ends at the first fully opaque face. Its transmittance is 0, so later faces cannot change the result.
   pub(crate) fn trace(self, tracer: &impl Tracer, ray: &Ray, opacity: impl Fn(&TraceHit) -> f32) -> RayTransmission {
     let mut transmission: RayTransmission = RayTransmission {
       transmittance: 1.0,
@@ -85,7 +86,7 @@ impl RayRules {
     transmission
   }
 
-  /// The rules as the shader reads them.
+  /// Returns the rules as the shader's bits.
   pub(crate) fn get_bits(self) -> u32 {
     let mut bits: u32 = 0;
 

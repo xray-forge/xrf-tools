@@ -5,7 +5,6 @@ use crate::env_mod::level_env_mod_file::LevelEnvModFile;
 use crate::env_mod::level_env_modifier::LevelEnvModifier;
 use crate::tests::fixtures::{chunk, floats};
 
-/// One environment modifier, at the width its version gives it.
 fn modifier_bytes(flags: Option<u16>) -> Vec<u8> {
   let mut bytes: Vec<u8> = floats(&[
     10.0, 2.0, -5.0, // position
@@ -24,7 +23,6 @@ fn modifier_bytes(flags: Option<u16>) -> Vec<u8> {
   bytes
 }
 
-/// A modifier list: a version chunk, then one numbered chunk per record.
 fn file_bytes(version: u32, modifiers: &[Option<u16>]) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = chunk(LevelEnvModFile::VERSION_CHUNK_ID, &version.to_le_bytes())?;
 
@@ -52,7 +50,7 @@ fn an_environment_modifier_carries_the_flag_word_its_version_admits() -> XrfResu
 
 #[test]
 fn a_modifier_below_the_flag_version_mixes_in_everything() -> XrfResult {
-  // `use_flags.one()` runs before the read, so a file too old to carry the word uses every value.
+  // `use_flags.one()` runs before the read, so a file without the word uses every value.
   let file: LevelEnvModFile = LevelEnvModFile::read_from_bytes(file_bytes(0x0015, &[None])?)?;
 
   assert_eq!(file.modifiers[0].use_flags, None);
@@ -63,7 +61,7 @@ fn a_modifier_below_the_flag_version_mixes_in_everything() -> XrfResult {
 
 #[test]
 fn a_file_carrying_only_a_version_carries_no_modifiers_rather_than_failing() -> XrfResult {
-  // Which is what most shipped levels are: a version chunk and nothing else.
+  // Most shipped files hold only a version chunk.
   let file: LevelEnvModFile = LevelEnvModFile::read_from_bytes(file_bytes(0x0017, &[])?)?;
 
   assert!(file.modifiers.is_empty());

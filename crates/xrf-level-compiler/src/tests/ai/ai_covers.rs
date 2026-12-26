@@ -127,7 +127,7 @@ fn takes_corners_not_straight_edges_for_cover_nodes() {
   };
 
   assert_eq!(corners(&[]), [at(0, 0), at(0, 4), at(4, 0), at(4, 4)]);
-  // A hole's four neighbours stand at inner corners: each misses a link a node beside it has.
+  // A hole's four neighbours are inner corners: each misses a link that a node beside it has.
   assert_eq!(
     corners(&[at(2, 2)]),
     [
@@ -183,7 +183,7 @@ fn covers_corners_by_the_rays_a_wall_blocks_and_mixes_the_others() -> XrfResult 
   let walled: Vec<AiNodeCovers> = covers(&wall(), RayBackend::Cpu, None)?;
   const RIGHT: usize = 2;
 
-  // From the open grid's corner, the nodes stand forward and right alone.
+  // From the open grid's corner, nodes lie only forward and right.
   assert_eq!(
     open[at(0, 0) as usize],
     AiNodeCovers {
@@ -193,7 +193,7 @@ fn covers_corners_by_the_rays_a_wall_blocks_and_mixes_the_others() -> XrfResult 
   );
   assert!(walled[at(0, 0) as usize].high[RIGHT] < open[at(0, 0) as usize].high[RIGHT]);
   assert!(walled[at(0, 0) as usize].low[RIGHT] < open[at(0, 0) as usize].low[RIGHT]);
-  // The wall's back passes rays from beyond it.
+  // The wall's back lets rays through from beyond it.
   assert_eq!(walled[at(4, 0) as usize], open[at(4, 0) as usize]);
   // A node beside the wall mixes the corners' covers, the walled ones included.
   assert!(walled[at(1, 2) as usize].high[RIGHT] < open[at(1, 2) as usize].high[RIGHT]);

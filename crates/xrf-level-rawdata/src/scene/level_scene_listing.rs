@@ -4,19 +4,18 @@ use std::path::{Path, PathBuf};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{DirEntry, format_path};
 
-/// Files of a level's directory a step reads by what their names hold rather than by a name it knows: those of
-/// `directory` whose name `takes` accepts, such as the parts the Build cuts out of the geometry, numbered as it found
-/// them.
+/// Files of `directory` that a step reads by name pattern, such as the numbered parts the Build cuts out of the
+/// geometry.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct LevelSceneListing {
-  /// The directory under the level's, by its name.
+  /// Name of the directory in the level's.
   pub(crate) directory: &'static str,
   pub(crate) takes: fn(&str) -> bool,
 }
 
 impl LevelSceneListing {
-  /// The files of the level in `level` it names, by their paths in the level's directory, in name order; none where
-  /// the level has no such directory.
+  /// Lists the matching files of the directory `level` by path in it, sorted by name; empty where it has no such
+  /// directory.
   ///
   /// # Errors
   ///

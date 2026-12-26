@@ -14,9 +14,10 @@ use crate::level::shaders::level_shaders_chunk::LevelShadersChunk;
 use crate::level::visuals::level_visual_record::LevelVisualRecord;
 use crate::level::visuals::level_visuals_chunk::LevelVisualsChunk;
 
-/// What xrLC writes as a compiled level's `level` file (`CBuild::Run` and `RunAfterLight`, `xrLC/Build.cpp`): the
-/// header, the portals, the dynamic lights, the glows, the visuals, the shader table and the sectors, in that order.
-/// One left out writes no chunk. [`LevelFile`](crate::LevelFile) reads the file back.
+/// Compiled `level` file as xrLC writes it (`CBuild::Run` and `RunAfterLight`, `xrLC/Build.cpp`).
+///
+/// The chunks are written in this order: header, portals, dynamic lights, glows, visuals, shader table, sectors. An
+/// absent part writes no chunk. [`LevelFile`](crate::LevelFile) reads the file back.
 #[derive(Debug)]
 pub struct LevelRecord {
   pub header: LevelHeaderChunk,
@@ -29,7 +30,7 @@ pub struct LevelRecord {
 }
 
 impl LevelRecord {
-  /// Writes the file in xrLC's chunk order, each visual and each sector a chunk numbered by its index.
+  /// Writes the file in xrLC's chunk order, each visual and sector as a chunk numbered by its index.
   ///
   /// # Errors
   ///
@@ -89,7 +90,7 @@ impl LevelRecord {
     Ok(())
   }
 
-  /// Writes what `fill` puts in a chunk as chunk `id` of `writer`.
+  /// Writes what `fill` produces as chunk `id` of `writer`.
   fn put(writer: &mut ChunkWriter, id: u32, fill: impl FnOnce(&mut ChunkWriter) -> XrfResult) -> XrfResult {
     let mut chunk: ChunkWriter = ChunkWriter::new();
 

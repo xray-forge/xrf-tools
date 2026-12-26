@@ -1,11 +1,11 @@
 use xrf_fs::HostRelativePath;
 
-/// One entry a tree write lands: what it is read from, and where it goes below the destination root.
+/// One entry to write below the destination root.
 pub(crate) struct TreeEntry<T> {
-  /// Whatever the writer reads the payload out of: a volume descriptor, or a mounted world entry.
+  /// Source of the payload, such as a volume descriptor or a mounted entry.
   pub(crate) source: T,
-  /// Host-relative path below the destination root, already crossed out of engine spelling.
+  /// Host path relative to the destination root.
   pub(crate) relative: HostRelativePath,
-  /// A directory record, which carries no payload and only needs its directory to exist.
+  /// Whether the entry is a directory record without a payload.
   pub(crate) is_directory: bool,
 }

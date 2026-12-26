@@ -12,17 +12,17 @@ use crate::build::level_build_part_face::LevelBuildPartFace;
 use crate::build::level_build_part_groups::LevelBuildPartGroups;
 use crate::build::level_build_surfaces::LevelBuildSurfaces;
 
-/// The static objects' faces whose game material carries one flag, split into the parts a build cuts out of the
-/// geometry, `CGeomPartExtractor`: placed, their points welded within `EPS_L`, and grouped by shared points.
+/// Static objects' faces whose game material carries one flag, for the ladders and breakables a build cuts out
+/// (`CGeomPartExtractor`).
 ///
-/// The ladders and the breakables are made of them.
+/// Faces are placed, their points welded within `EPS_L`, and grouped by shared points.
 pub(crate) struct LevelBuildParts {
-  /// `SGameMtl`'s flag a surface's game material must carry for its faces to be gathered.
+  /// `SGameMtl` flag that selects a face.
   flag: u32,
   pub(crate) faces: Vec<LevelBuildPartFace>,
-  /// Each surface a face names, once per object and surface name.
+  /// Surfaces of the faces, once per object and surface name.
   pub(crate) surfaces: Vec<EditableSurface>,
-  /// Each surface's object reference, in the order of `surfaces`.
+  /// Object reference of each surface, in the order of `surfaces`.
   pub(crate) surface_objects: Vec<String>,
   surface_index: HashMap<(String, String), usize>,
   points: PointWelder,
@@ -40,13 +40,14 @@ impl LevelBuildParts {
     }
   }
 
-  /// Adds every face of `object`, placed by `placed`, whose game material carries the flag, with the editor's corner
-  /// normals (`GenerateVNormals`) and first map's texture coordinates (`GetFaceTC`).
+  /// Adds the faces of `object`, placed by `placed`, whose game material carries the flag.
+  ///
+  /// Corners take the editor's normals (`GenerateVNormals`) and the first map's texture coordinates (`GetFaceTC`).
   ///
   /// # Errors
   ///
-  /// Returns an error, as the Build stops, for a game material the library lacks, a face naming a surface or point
-  /// its object lacks, or a mesh whose normals do not compute.
+  /// Returns an error, as the Build stops, for a game material the library lacks, a face naming a surface or point its
+  /// object lacks, or a mesh whose normals do not compute.
   pub(crate) fn add_object(
     &mut self,
     placed: &EditableSceneObject,
@@ -120,16 +121,16 @@ impl LevelBuildParts {
     Ok(())
   }
 
-  /// The parts the faces group into, with the point index their neighbours are found through.
+  /// Groups the faces into parts.
   pub(crate) fn group(&self) -> LevelBuildPartGroups {
     LevelBuildPartGroups::of(&self.faces, self.points.get_points().len())
   }
 
-  /// The box of `part`'s triangles, `RAPIDMinBox` with `ComputeOBB_RAPID`'s right-handed axes: the area-weighted
-  /// covariance's eigenvectors, the largest first.
+  /// Fits a box to the triangles of `part` along the eigenvectors of their area-weighted covariance, the largest first
+  /// (`RAPIDMinBox`, `ComputeOBB_RAPID`).
   ///
-  /// Done in double precision about the first corner, since the editor's single precision on level coordinates turns
-  /// a box by noise.
+  /// It works in double precision about the first corner, since the editor's single precision on level coordinates
+  /// turns a box by noise.
   pub(crate) fn fit_box(&self, part: &[usize]) -> Option<LevelBuildPartBox> {
     let corners: Vec<DVec3> = part
       .iter()
@@ -143,7 +144,7 @@ impl LevelBuildParts {
       .iter()
       .map(|triangle| (triangle[1] - triangle[0]).cross(triangle[2] - triangle[0]).length() / 2.0)
       .collect();
-    // A triangle of no area counts with the least area of the others, or 1 where every one has none.
+    // A triangle of no area counts with the least area of the others, or 1 where none has any.
     let least: f64 = areas
       .iter()
       .copied()
@@ -203,7 +204,7 @@ impl LevelBuildParts {
     })
   }
 
-  /// The surface's index, appended the first time `object` names it.
+  /// Returns the surface's index, adding it the first time `object` names it.
   fn intern_surface(&mut self, object: &str, surface: &EditableSurface) -> usize {
     let key: (String, String) = (object.to_owned(), surface.name.clone());
 

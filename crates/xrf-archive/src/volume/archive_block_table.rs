@@ -2,11 +2,10 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::volume::ArchiveFileDescriptor;
 
-/// The sizes a volume's LZ4 blocks are stored at, in the order its entries were written. An entry takes a run of them
-/// from its [`ArchiveFileDescriptor::first_block`]. Empty for a `.db` volume.
+/// Stored sizes of a volume's LZ4 blocks, in the order its entries were written. Empty for a `.db` volume.
 ///
-/// An entry is cut at the block size of its volume, the last block being what is left. A block stored at its unpacked
-/// size is stored raw.
+/// An entry's blocks follow each other from [`ArchiveFileDescriptor::first_block`], each of the volume's block size but
+/// the last, which holds the rest. A block stored at its unpacked size is raw.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ArchiveBlockTable {
   block_size: u32,
@@ -14,23 +13,23 @@ pub struct ArchiveBlockTable {
 }
 
 impl ArchiveBlockTable {
-  /// The most bytes one byte of an LZ4 block can stand for, which bounds what a stored size may claim to unpack to.
+  /// Most bytes one stored byte of an LZ4 block can unpack to, which limits the unpacked size a block may declare.
   pub(crate) const LZ4_EXPANSION_MAX: u64 = 255;
 
   pub(crate) fn new(block_size: u32, sizes: Vec<u32>) -> Self {
     Self { block_size, sizes }
   }
 
-  /// Unpacked bytes every block but an entry's last holds.
+  /// Returns the unpacked bytes of every block but an entry's last.
   pub(crate) fn get_block_size(&self) -> u32 {
     self.block_size
   }
 
-  /// The stored sizes of an LZ4 entry's blocks.
+  /// Returns the stored sizes of an LZ4 entry's blocks.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the table does not hold every block the entry's unpacked size asks for.
+  /// Returns an invalid error when the table does not hold every block of the entry.
   pub(crate) fn get_sizes_of(&self, entry: &ArchiveFileDescriptor) -> XrfResult<&[u32]> {
     let first: usize = entry.first_block as usize;
 
@@ -49,12 +48,12 @@ impl ArchiveBlockTable {
       })
   }
 
-  /// Checks an LZ4 entry against its blocks: the table holds them all, none is stored larger than it unpacks to or
-  /// claims more than it could hold, and together they are the entry's stored size.
+  /// Checks an LZ4 entry against its blocks.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error naming the entry and what disagrees.
+  /// Returns an invalid error when a block is missing, is stored larger than it unpacks to, declares more than LZ4 can
+  /// expand to, or the blocks do not add up to the entry's stored size.
   pub(crate) fn ensure_describes(&self, entry: &ArchiveFileDescriptor) -> XrfResult {
     let mut left: u64 = entry.size_real;
     let mut stored: u64 = 0;
@@ -70,7 +69,7 @@ impl ArchiveBlockTable {
       }
 
       left -= size_real;
-      // In range: a block is a `u32` of bytes, and a volume lists fewer than 2^32 of them.
+      // In range: a block size is a `u32`, and a volume lists fewer than 2^32 blocks.
       stored += size;
     }
 

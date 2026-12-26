@@ -3,21 +3,22 @@ use xrf_spawn::GraphCrossTableCell;
 
 use crate::map::spawn_ai_map::SpawnAiMap;
 
-/// A level's cross table, `CGameGraphBuilder::build_cross_table`: for every AI node, the game vertex whose graph point
-/// reaches it first in link steps, and how far.
+/// Cross table of a level, `CGameGraphBuilder::build_cross_table`: for each AI node, the game vertex whose graph point
+/// is the fewest links away, and the distance.
 ///
-/// Each graph point in turn floods breadth first from its node, taking only nodes strictly nearer than their owner so
-/// far, so a tie stays with the earlier point; a point always takes its own node. Unreached nodes keep the first
-/// vertex and a distance of `u32::MAX`. xrAI keeps a distance row per graph point (zaton: 317 rows of 1.85 M), but
-/// reads back only the owner's distance, so this keeps that alone.
+/// A tie goes to the earlier point, and a point always takes its own node. Unreached nodes keep the first vertex and a
+/// distance of `u32::MAX`.
+///
+/// xrAI keeps a row of distances per graph point (317 rows of 1.85 M nodes for zaton) but reads back only the owner's,
+/// so only that one is kept here.
 pub struct SpawnCrossTable;
 
 impl SpawnCrossTable {
-  /// The cells of a level's cross table for graph points on `nodes`, in vertex order, vertices numbered from 0.
+  /// Builds the cells for graph points on `nodes`, in vertex order, with vertices numbered from 0.
   ///
   /// # Errors
   ///
-  /// Returns an error when there are more graph points than a game vertex id holds, or a node is not one of the map's.
+  /// Returns an error when there are more graph points than vertex ids, or a node is not on the map.
   pub fn build(map: &SpawnAiMap, nodes: &[u32]) -> XrfResult<Vec<GraphCrossTableCell>> {
     let count: usize = map.get_node_count();
 
@@ -34,9 +35,9 @@ impl SpawnCrossTable {
       )));
     }
 
-    // One flood from every graph point at once, a layer a step, gives what xrAI's flood from each point in turn gives:
-    // a node takes the point fewest links away, the lowest-numbered of those as near, since a later point takes a node
-    // only where strictly nearer. Nodes no point reaches keep vertex 0 and no distance, as `fill_marks` leaves them.
+    // One layered flood from all graph points at once matches xrAI's separate flood from each: a node goes to the
+    // nearest point, the lowest-numbered of equals, since a later point takes a node only when strictly nearer.
+    // Unreached nodes keep vertex 0 and no distance, as in `fill_marks`.
     let mut owners: Vec<u16> = vec![0; count];
     let mut owner_distances: Vec<u32> = vec![u32::MAX; count];
     let (mut fringe, mut next_fringe): (Vec<u32>, Vec<u32>) = (Vec::new(), Vec::new());
@@ -73,8 +74,8 @@ impl SpawnCrossTable {
       distance += 1;
     }
 
-    // `recursive_update` forgets the owner at a point's own node, so of points sharing a node the last keeps it, though
-    // its neighbours stay the first's.
+    // `recursive_update` ignores the owner at a point's own node, so the last of several points on one node keeps it,
+    // while the neighbours stay with the first.
     for (vertex, start) in nodes.iter().enumerate() {
       owners[*start as usize] = vertex as u16;
     }

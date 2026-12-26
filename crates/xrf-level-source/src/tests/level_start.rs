@@ -7,7 +7,6 @@ use xrf_visual::VisualBounds;
 
 use crate::parts::{LevelSpawn, LevelStart, LevelStartCandidate, LevelStartOrigin, LevelStartPart};
 
-/// Creates renderer-space bounds 200 m across and 100 m along, centred on the origin.
 fn new_bounds() -> VisualBounds {
   VisualBounds {
     bounding_box: Aabb {
@@ -46,14 +45,14 @@ fn opens_at_the_arrival_nearest_the_level_centre() {
   let start: LevelStart = LevelStartPart::resolve(Some(&spawn), Some(&new_bounds()), &[true, true]).expect("a start");
 
   assert_eq!(start.origin, LevelStartOrigin::Arrival);
-  // The engine's z runs the other way, and the eye stands above the ground.
+  // The engine's z is the renderer's negated, and the eye is above the ground.
   assert_eq!(
     start.position,
     Vector3d::new(-10.0, 2.0 + LevelStartCandidate::ACTOR_EYE_HEIGHT, -5.0)
   );
 }
 
-// Pripyat's arrival nearest its centre is the one from Lab X8, in a room: a level opens where it can be seen.
+// Pripyat's arrival nearest its centre is the one from Lab X8, inside a room.
 #[test]
 fn passes_over_an_arrival_with_something_over_it() {
   let spawn: LevelSpawn = new_spawn(vec![
@@ -61,7 +60,7 @@ fn passes_over_an_arrival_with_something_over_it() {
     new_arrival("indoors", -10.0, 5.0, 0.0),
   ]);
 
-  // Asked of every eye at once, in the engine's space.
+  // Both eyes at once, in engine space.
   assert_eq!(
     LevelStartPart::list_eyes(&spawn),
     [
@@ -78,8 +77,7 @@ fn passes_over_an_arrival_with_something_over_it() {
   );
 }
 
-// `setHP` of the heading: nought faces the engine's +z, which is the renderer's -z; a quarter turn faces -x. Checked
-// against the extended tree's spawn, where 110 of 121 arrivals face their level's centre this way.
+// `setHP` of the heading: zero faces the engine's +z, the renderer's -z, and a quarter turn faces -x.
 #[test]
 fn faces_the_heading_the_changer_turns_the_actor_to() {
   let ahead: LevelStart = LevelStartPart::resolve(
@@ -99,7 +97,7 @@ fn faces_the_heading_the_changer_turns_the_actor_to() {
   assert!((turned.direction.x + 1.0).abs() < 1e-6 && turned.direction.z.abs() < 1e-6);
 }
 
-// A viewer frames the whole level instead, which never stands inside anything.
+// Without a start, a viewer frames the whole level.
 #[test]
 fn leaves_a_level_with_nowhere_open_to_the_viewer() {
   let spawn: LevelSpawn = new_spawn(vec![new_arrival("a", 0.0, 0.0, 0.0)]);

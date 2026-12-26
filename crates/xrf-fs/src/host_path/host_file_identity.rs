@@ -10,11 +10,11 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::host_path::format_path;
 
-/// Which file a host path reaches, apart from how the path spells it: two paths reach one file through other cases on a
-/// disk that ignores case, through a link, or through `..`.
+/// Identity of the file a host path reaches, equal for two spellings of one file: through a link, through `..`, or in
+/// another case on a disk that ignores case.
 ///
-/// The device and inode on Unix. On Windows the final path the file system resolves the handle to, since the volume and
-/// file index are not stable in the standard library.
+/// It is the device and inode on Unix, and the resolved final path on Windows, where the standard library has no stable
+/// access to the volume and file index.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HostFileIdentity {
   #[cfg(unix)]
@@ -26,11 +26,11 @@ pub struct HostFileIdentity {
 }
 
 impl HostFileIdentity {
-  /// The file `path` reaches, or `None` where nothing is there.
+  /// Returns the identity of the file at `path`, or `None` when nothing is there.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file is there and cannot be inspected.
+  /// Returns an error when the file exists but cannot be inspected.
   pub fn of(path: &Path) -> XrfResult<Option<Self>> {
     match Self::read(path) {
       Ok(identity) => Ok(Some(identity)),
@@ -42,13 +42,12 @@ impl HostFileIdentity {
     }
   }
 
-  /// Whether `left` and `right` name one file: by identity where both are there, else by their components compared
-  /// without case. The disks the tools write to, and the engine reading what they write, ignore case, so a file not
-  /// there yet is the one a spelling in other cases would reach once written.
+  /// Whether `left` and `right` name one file. Two existing files compare by identity; otherwise the path components
+  /// compare without case, because the disks the game reads ignore it.
   ///
   /// # Errors
   ///
-  /// Returns an error when either file is there and cannot be inspected.
+  /// Returns an error when either file exists but cannot be inspected.
   pub fn is_same_file(left: &Path, right: &Path) -> XrfResult<bool> {
     match (Self::of(left)?, Self::of(right)?) {
       (Some(left), Some(right)) => Ok(left == right),

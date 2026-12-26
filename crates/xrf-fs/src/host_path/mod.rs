@@ -1,4 +1,4 @@
-//! Host paths for names taken from data, and the forms a host path is shown or resolved in.
+//! Safe host paths for names taken from data, and helpers that display and resolve host paths.
 
 mod host_destination;
 mod host_file_identity;

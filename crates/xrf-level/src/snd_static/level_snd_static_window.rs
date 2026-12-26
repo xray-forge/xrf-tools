@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// A window a static sound answers to, as a pair the engine compares a clock against.
+/// Range of time of a static sound, in milliseconds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSndStaticWindow {
@@ -14,7 +14,7 @@ impl LevelSndStaticWindow {
   /// Bytes a window occupies.
   pub const SERIALIZED_SIZE: u64 = 4 + 4;
 
-  /// Whether the window bounds anything, which is either end being non-zero.
+  /// Returns whether either end of the window is non-zero.
   pub const fn is_bounded(&self) -> bool {
     self.from != 0 || self.to != 0
   }

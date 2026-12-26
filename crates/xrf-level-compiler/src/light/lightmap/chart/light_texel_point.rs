@@ -1,7 +1,9 @@
 use xrf_math::glam::Vec3;
 
-/// A point a lightmap texel is lit at: the texel, the mesh face it lies on, which its shadow rays pass, where it lies
-/// and what it faces, and whether it is a walk along the face's edge rather than one of the texel's samples.
+/// Point a lightmap texel is lit at.
+///
+/// Its shadow rays skip `face`, the mesh face it lies on. `is_edge` marks a point from the walk along a face's edge
+/// instead of a jitter sample.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LightTexelPoint {
   pub(crate) texel: u32,

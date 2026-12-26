@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 
-/// One `fsgame.ltx` line: an alias and where it points.
+/// Declaration line of `fsgame.ltx`: an alias and the path it stands for.
 ///
 /// Despite the extension, the file has no LTX sections. Each value has three required and three optional fields:
 /// `recurs | notif | root | add | ext | description`.
@@ -10,26 +10,24 @@ pub struct FsgameDeclaration {
   pub alias: String,
   /// Whether the engine scans the path recursively.
   pub is_recursive: bool,
-  /// Whether change notifications are enabled for the path. This crate stores the flag but does not act on it.
+  /// Whether change notifications are enabled for the path; stored but not acted on.
   pub is_notified: bool,
-  /// Alias that supplies the base path for this declaration.
+  /// Alias or path that supplies the base directory.
   pub root_alias: String,
   /// Directory appended to the root, absent when the alias names the root itself.
   pub addition: Option<String>,
-  /// Optional raw file-filter field, such as `*.ogf;*.omf`.
+  /// Raw file filter, such as `*.ogf;*.omf`.
   pub extensions: Option<String>,
-  /// Optional human-readable description from the final tuple field.
+  /// Human-readable description.
   pub description: Option<String>,
 }
 
 impl FsgameDeclaration {
-  /// Parses one declaration line.
-  ///
-  /// Surrounding whitespace around the alias and fields is ignored.
+  /// Parses one declaration line, ignoring whitespace around the alias and fields.
   ///
   /// # Errors
   ///
-  /// Returns an error when the line has no `=` or contains fewer than the three required fields.
+  /// Returns an error when the line has no `=` or fewer than the three required fields.
   pub fn parse(line: &str) -> XrfResult<Self> {
     let Some((alias, value)) = line.split_once('=') else {
       return Err(XrfError::invalid(format!("fsgame declaration has no '=': {line}")));
@@ -56,8 +54,7 @@ impl FsgameDeclaration {
     })
   }
 
-  /// Whether a line is meant as a declaration: anything but a blank line or a `;` comment, which [`Self::parse`] then
-  /// reads or refuses.
+  /// Whether a line is a declaration: anything but a blank line or a `;` comment. [`Self::parse`] can still refuse it.
   pub fn is_declaration(line: &str) -> bool {
     let line: &str = line.trim();
 

@@ -1,19 +1,19 @@
 use xrf_archive::ArchiveFileDescriptor;
 
-/// One entry a breakdown measures: what it is called, and what it weighs.
+/// Entry a breakdown measures.
 pub trait ArchiveStatisticsEntry {
-  /// Engine identity, backslash separated, as every surface addresses this entry by.
+  /// Returns the engine path, backslash separated.
   fn get_name(&self) -> &str;
 
-  /// Payload bytes once unpacked.
+  /// Returns the unpacked size in bytes.
   fn get_size_real(&self) -> u64;
 
-  /// Payload bytes as stored, for a subject whose format records one.
+  /// Returns the stored size in bytes, or `None` when the source records none.
   fn get_size_compressed(&self) -> Option<u64> {
     None
   }
 
-  /// Whether this entry names a directory rather than a file holding bytes.
+  /// Returns whether this entry names a directory rather than a file.
   fn is_directory(&self) -> bool {
     false
   }

@@ -6,33 +6,34 @@ use crate::verify::game_spawn_entity_comparer::GameSpawnEntityComparer;
 use crate::verify::game_spawn_part::GameSpawnPart;
 use crate::verify::spawn_node_point::SpawnNodePoint;
 
-/// Tells how a game starts from one spawn otherwise than from another: their levels, graph, entities, artefact points
-/// and patrols.
+/// Finds differences between two spawns that change how a game starts: levels, graph, entities, artefact points and
+/// patrols.
 ///
-/// What xrAI leaves to chance is no difference: both GUIDs, the patrols' order, the game vertex of a patrol point over
-/// no node, and the members of an update packet it writes uninitialised. Nor is what rounding alone moves, the
-/// entities' order, or a line ending in an entity's custom data.
+/// Ignores what xrAI leaves to chance: both GUIDs, the order of patrols, the game vertex of a patrol point over no
+/// node, and uninitialised update fields. Also ignores rounding, the order of entities and line endings in custom data.
 pub struct GameSpawnVerifier;
 
 impl GameSpawnVerifier {
-  /// How far apart two positions, distances or other numbers are one: a millimetre, where they are lengths.
+  /// Largest difference between two equal numbers; a millimetre for lengths.
   pub(super) const TOLERANCE: f64 = 0.001;
 
-  /// How far apart the weights of an edge are one, as a part of the greater: paths of one length lead two ways round a
-  /// corner, and an edge is weighed by the one taken.
+  /// Largest relative difference between two equal edge weights. Two paths of one length can go around a corner either
+  /// way, and the one taken decides the weight.
   const WEIGHT_TOLERANCE: f64 = 0.01;
 
-  /// The node of a patrol point that has none.
+  /// Node of a patrol point over no node.
   const NO_NODE: u32 = u32::MAX;
 
-  /// What of `built` differs from `reference`, one difference a part at most.
+  /// Returns the differences of `built` from `reference`, at most one per part.
   pub fn verify(built: &SpawnFile, reference: &SpawnFile) -> Vec<GameSpawnDifference> {
     Self::verify_opt(built, reference, |_, _| false)
   }
 
-  /// [`Self::verify`], but for where an entity stands and turns wherever `is_placed_alike`, given the name of its
-  /// level and its own, says that its placement was held otherwise: a breakable's, which stands at a box each build
-  /// fits anew, by where its glass stands in the world.
+  /// Compares as [`Self::verify`] does, but ignores the position and direction of an entity when `is_placed_alike`
+  /// returns true for its level's name and its own.
+  ///
+  /// Use it for objects whose placement was compared in another way, such as a breakable, which stands at a box that
+  /// each build fits anew around its glass.
   pub fn verify_opt(
     built: &SpawnFile,
     reference: &SpawnFile,
@@ -129,9 +130,8 @@ impl GameSpawnVerifier {
     .collect()
   }
 
-  /// How the entities `built` differ from `reference`, each against the one of its name, as [`Self::verify`] holds a
-  /// game spawn's, but for where one stands and turns wherever `is_placed_alike` says so of it; none where alike. A
-  /// level's spawn lists the entities a game spawn is built of, and is held so.
+  /// Compares entities by name as [`Self::verify`] does, ignoring the position and direction of those `is_placed_alike`
+  /// accepts. Returns `None` when they are equal. Also works on the objects of a level's spawn list.
   pub fn verify_entities(
     built: &[AlifeObject],
     reference: &[AlifeObject],
@@ -148,8 +148,7 @@ impl GameSpawnVerifier {
     )
   }
 
-  /// The name of the level `entity` of `spawn` stands on, by its game vertex; none for an entity on no vertex the
-  /// graph holds.
+  /// Returns the name of the level an entity's game vertex is on; `None` when the graph lacks the vertex.
   fn find_level<'a>(spawn: &'a SpawnFile, entity: &AlifeObject) -> Option<&'a str> {
     let vertex: &GraphVertex = spawn
       .graphs
@@ -170,7 +169,7 @@ impl GameSpawnVerifier {
       .all(|(first, second)| Self::is_one(first, second))
   }
 
-  /// Whether two numbers are one but for rounding; a distance nothing measured is no number, and one with itself alone.
+  /// Whether two numbers are equal up to rounding. An unmeasured distance is a NaN, equal only to the same bits.
   fn is_one(first: f32, second: f32) -> bool {
     first.to_bits() == second.to_bits() || (f64::from(first) - f64::from(second)).abs() <= Self::TOLERANCE
   }
@@ -201,7 +200,7 @@ impl GameSpawnVerifier {
       .iter()
       .zip(&other.cells)
       .filter(|(cell, other)| {
-        // Copied out, as a cell is packed.
+        // Copied out because a cell is packed.
         let (vertex, other_vertex, distance, other_distance) =
           (cell.game_vertex_id, other.game_vertex_id, cell.distance, other.distance);
 

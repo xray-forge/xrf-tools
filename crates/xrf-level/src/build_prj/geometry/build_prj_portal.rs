@@ -9,8 +9,8 @@ use xrf_math::Vector3d;
 pub struct BuildPrjPortal {
   pub sector_front: u16,
   pub sector_back: u16,
-  /// Every slot of the `svector`, the ones past [`Self::vertex_count`] holding whatever the editor's memory did; kept
-  /// so a rewrite gives back what was read.
+  /// Every slot of the `svector`. Slots past [`Self::vertex_count`] hold uninitialised memory, kept for a byte-for-byte
+  /// rewrite.
   pub vertex_slots: [Vector3d<f32>; Self::MAXIMUM_VERTICES],
   pub vertex_count: u32,
 }
@@ -22,7 +22,7 @@ impl BuildPrjPortal {
   /// Bytes one portal occupies.
   pub const SERIALIZED_SIZE: u64 = 2 + 2 + Self::MAXIMUM_VERTICES as u64 * 12 + 4;
 
-  /// The portal's polygon, its slots up to its count.
+  /// Returns the portal's polygon, the slots up to its count.
   pub fn get_vertices(&self) -> &[Vector3d<f32>] {
     &self.vertex_slots[..(self.vertex_count as usize).min(Self::MAXIMUM_VERTICES)]
   }

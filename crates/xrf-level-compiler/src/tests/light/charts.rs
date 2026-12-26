@@ -52,8 +52,8 @@ fn mesh(vertices: Vec<Vector3d>, faces: Vec<GeometryFace>) -> GeometryMesh {
   }
 }
 
-// The wall rises from the floor's far edge facing it, folded 90 degrees at a `lean` of 0 and opening as its top leans
-// out.
+// The wall rises from the floor's far edge and faces the floor, at 90 degrees for a `lean` of 0 and wider as its top
+// leans out.
 pub(crate) fn floor_and_wall(lean: f32) -> GeometryMesh {
   mesh(
     vec![
@@ -127,8 +127,8 @@ fn triangle_chart(width: u32, height: u32) -> LightChart {
 fn cuts_a_fold_past_the_smoothing_angle_into_a_chart_a_side_and_sizes_each_by_density() {
   let charts: Vec<LightChart> = charts(&floor_and_wall(0.0));
 
-  // A floor face starts the first chart, whichever single precision makes the larger; the wall stands 90 degrees off
-  // its normal, past 75 and a degree.
+  // A floor face starts the first chart, whichever of them rounding makes larger. The wall is 90 degrees off its
+  // normal, over the limit of 75 and a degree.
   let sorted = |chart: &LightChart| {
     let mut faces: Vec<u32> = chart.faces.clone();
 
@@ -139,7 +139,7 @@ fn cuts_a_fold_past_the_smoothing_angle_into_a_chart_a_side_and_sizes_each_by_de
   assert_eq!(charts.len(), 2);
   assert_eq!(sorted(&charts[0]), vec![0, 1]);
   assert_eq!(sorted(&charts[1]), vec![2, 3]);
-  // 2 m at 10 texels a metre and a density of 1, from a half texel up.
+  // 2 m at 10 texels a metre and a density of 1, plus a half texel, rounded up.
   assert_eq!((charts[0].width, charts[0].height), (21, 21));
   assert!((charts[0].normal.y - 1.0).abs() < 1e-6);
   assert!((charts[1].normal.z + 1.0).abs() < 1e-6);
@@ -147,7 +147,7 @@ fn cuts_a_fold_past_the_smoothing_angle_into_a_chart_a_side_and_sizes_each_by_de
 
 #[test]
 fn keeps_a_bend_within_the_smoothing_angle_on_one_chart() {
-  // The wall leans 1.9 m out over 2 m up: about 46 degrees from the floor's normal.
+  // The wall leans 1.9 m out over 2 m up, about 46 degrees from the floor's normal.
   let charts: Vec<LightChart> = charts(&floor_and_wall(1.9));
 
   assert_eq!(charts.len(), 1);
@@ -205,7 +205,7 @@ pub(crate) fn light_by<R>(
 
 #[test]
 fn lights_an_evenly_lit_chart_as_one_colour_two_texels_a_side_halved() {
-  // The sun lights the floor, its own faces let through; the wall stands beside it, casting no shadow on it.
+  // The sun lights the floor, whose own faces are skipped; the wall beside it casts no shadow on it.
   let lit: LitChart = light(
     &floor_and_wall(0.0),
     &LightSources {
@@ -247,7 +247,7 @@ fn lights_an_implicit_map_over_its_faces_texture_coordinates_and_keeps_the_textu
     rms_zero: 2,
     rms_shrink: 4,
   };
-  // The floor's corners over the whole texture, by their x and z; the wall's beyond it.
+  // The floor covers the whole texture by its x and z; the wall lies beyond it.
   let coordinates: Vec<[Vector2d; 3]> = mesh
     .faces
     .iter()
@@ -265,7 +265,7 @@ fn lights_an_implicit_map_over_its_faces_texture_coordinates_and_keeps_the_textu
   .light(String::from("ground"), vec![[10, 20, 30, 255]; 16], 4, 4, &[0, 1])
   .expect("the CPU lights a map");
 
-  // Every texel the sun halved, the texture's colour kept and its alpha the sky's, none here.
+  // Every texel has half the sun and keeps the texture's colour, with the sky, here none, in alpha.
   assert_eq!((map.width, map.height), (4, 4));
   assert!(
     map
@@ -275,7 +275,7 @@ fn lights_an_implicit_map_over_its_faces_texture_coordinates_and_keeps_the_textu
   );
   assert!(map.base.iter().all(|texel| *texel == [10, 20, 30, 0]));
 
-  // A cancel stops the map before its first band, not after the whole map.
+  // A cancel stops the map before its first band.
   let cancelled: xrf_job::JobHandle = xrf_job::JobHandle::inert();
 
   cancelled.cancel();
@@ -305,7 +305,8 @@ fn fills_a_ring_of_unlit_texels_with_their_lit_neighbours_mean() {
   layer.marker[2] = LightmapLayer::LIT;
 
   layer.fill_borders(254);
-  // Between the two: their mean; beside one alone: its light; the far corner, beside neither, waits for a ring more.
+  // A texel between the two takes their mean, one beside a single one its light; the far corner waits for the next
+  // ring.
   assert_eq!(layer.surface[1].sun, LightColor::get_fixed(0.75));
   assert_eq!(
     (layer.surface[3].sun, layer.marker[3]),
@@ -317,7 +318,7 @@ fn fills_a_ring_of_unlit_texels_with_their_lit_neighbours_mean() {
   assert!(layer.marker.iter().all(|marker| *marker != 0));
 }
 
-// `ApplyBorders` as the source works out to: the whole layer scanned for each reference.
+// `ApplyBorders` as in the source, which scans the whole layer for each reference.
 fn fill_borders_by_scans(layer: &mut LightmapLayer, last: u8) {
   for reference in (last..=254).rev() {
     let before: LightmapLayer = layer.clone();
@@ -355,7 +356,7 @@ fn fills_borders_as_a_scan_of_the_whole_layer_for_each_ring_does() {
   for (width, height, last) in [(1, 1, 1), (1, 9, 1), (23, 1, 1), (40, 31, 1), (64, 64, 239)] {
     let mut layer: LightmapLayer = LightmapLayer::new(width, height);
 
-    // A few texels a face lit, some already marked by the first rings as a framed chart's are, the rest unreached.
+    // A few texels are lit, some marked by the first rings as in a framed chart, and the rest are unreached.
     for texel in 0..layer.marker.len() {
       let value: u32 = (texel as u32).wrapping_mul(2_654_435_761) >> 16;
 
@@ -385,8 +386,8 @@ fn fills_borders_as_a_scan_of_the_whole_layer_for_each_ring_does() {
 fn rescales_rows_then_columns_and_keeps_an_image_at_its_own_size() {
   let pixels: Vec<[u8; 4]> = (0..16).map(|value| [value * 10, 200 - value * 5, 7, 100]).collect();
 
-  // The cubic weighs a pixel's own 1 and its neighbours' 0: the image back as it was, but for the fourth byte, which
-  // rounds half a step up on each of the two passes.
+  // The cubic weighs a pixel 1 and its neighbours 0, so the image returns unchanged except the fourth byte, which
+  // rounds half a step up in each of the two passes.
   let same: Vec<[u8; 4]> = LightmapResampler::Cubic.resample(&pixels, 4, 4, 4, 4);
 
   assert_eq!(
@@ -402,7 +403,6 @@ fn rescales_rows_then_columns_and_keeps_an_image_at_its_own_size() {
 
   assert_eq!(shrunk.len(), 16);
 
-  // Row by row from the first, until the visitor has seen enough.
   let mut seen: Vec<[u8; 4]> = Vec::new();
   let stopped: ControlFlow<usize> = LightmapResampler::Lanczos3.try_for_each_row(&flat, 8, 8, 4, 4, |row| {
     seen.extend_from_slice(row);
@@ -448,7 +448,7 @@ fn places_each_mask_at_the_first_free_place_by_row_then_column() {
   assert_eq!(page.find(&block, 10, 0), Some((10, 0)));
   assert_eq!(page.find(&block, 10, 1), Some((10, 1)), "from a later row on");
 
-  // A mask's empty corner lets another reach into it.
+  // Another mask may reach into a mask's empty corner.
   let wedge: Vec<Option<(u32, u32)>> = (0..10).map(|row| Some((0, row))).collect();
   let mut page: LightmapPage = LightmapPage::default();
 
@@ -466,7 +466,7 @@ fn places_masks_on_a_filling_page_where_a_search_texel_by_texel_does() {
   for index in 0..40_u32 {
     let seed: u32 = (index + 1).wrapping_mul(2_654_435_761);
     let (width, height) = (60 + (seed >> 8) % 240, 60 + (seed >> 18) % 240);
-    // Squares, wedges leaning either way, and squares with rows left empty.
+    // Squares, wedges leaning either way, and squares with empty rows.
     let rows: Vec<Option<(u32, u32)>> = (0..height)
       .map(|row| match index % 4 {
         0 => Some((0, width - 1)),
@@ -480,7 +480,7 @@ fn places_masks_on_a_filling_page_where_a_search_texel_by_texel_does() {
         span.is_none_or(|(first, last)| {
           let start: usize = (y + row) * side + x;
 
-          // A span's ends first, which most places fail by.
+          // A span's ends are tested first, because most places fail there.
           !is_taken[start + first as usize]
             && !is_taken[start + last as usize]
             && is_taken[start + first as usize..=start + last as usize]
@@ -522,7 +522,7 @@ fn packs_charts_onto_as_many_pages_as_they_need_none_overlapping() {
   let normals: GeometryNormals = GeometryNormals::of(&mesh);
   let scene: LightChartScene<'_> = LightChartScene::of(&mesh, &normals, &project, &shaders, &textures, 10.0, 1);
   let side: u32 = LightChart::MAXIMUM_SIDE;
-  // Each a 510 texel square lit whole, 512 with borders: four to a page.
+  // Each is a fully lit square of 510 texels, 512 with borders, so four fit a page.
   let lit: LitChart = LitChart {
     width: side,
     height: side,
@@ -572,7 +572,7 @@ fn composes_a_page_of_its_charts_texels_crosswise_where_rotated_and_borders_roun
         height: 3,
         orientation: LightmapOrientation::Upright,
       },
-      // A chart 3 wide and 5 high, laid 5 wide and 3 high.
+      // A chart 3 wide and 5 high, placed crosswise.
       LightmapPlacement {
         page: 0,
         x: 10,

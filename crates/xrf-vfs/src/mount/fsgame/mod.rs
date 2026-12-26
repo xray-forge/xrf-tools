@@ -1,5 +1,5 @@
-//! `fsgame.ltx` and its Enhanced Edition namesakes: the file an installation describes its own directory layout with,
-//! parsed and resolved to host paths; and the SDK's `fs.ltx`, the same format laying out rawdata beside gamedata.
+//! Layout files: `fsgame.ltx` and its Enhanced Edition namesakes, which declare an installation's directories, and the
+//! SDK's `fs.ltx` in the same format, which adds rawdata.
 
 mod fsgame_declaration;
 mod fsgame_file;

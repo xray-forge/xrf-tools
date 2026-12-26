@@ -5,7 +5,7 @@ use crate::path::normalize;
 use crate::search::XrayMountSelection;
 use crate::source::XraySourceKind;
 
-/// Where one search path is allowed to look: which mounts, and which logical subtree of them.
+/// Mounts a search path reads, and the logical subtree of them it is limited to.
 #[derive(Clone, Debug, Default, Hash, PartialEq, Eq)]
 pub struct XrayLookupScope {
   selection: XrayMountSelection,
@@ -53,11 +53,11 @@ impl XrayLookupScope {
     Ok(self)
   }
 
-  /// Restricts this scope to a subtree only when there is one to restrict to.
+  /// Restricts this scope to a subtree when `prefix` is given.
   ///
   /// # Errors
   ///
-  /// Returns an error when a prefix is given and is not a valid X-Ray logical path.
+  /// Returns an error when `prefix` is given and is not a valid X-Ray logical path.
   pub fn with_optional_prefix(self, prefix: Option<&str>) -> XrfResult<Self> {
     match prefix.filter(|prefix| !prefix.is_empty()) {
       Some(prefix) => self.with_prefix(prefix),
@@ -74,7 +74,7 @@ impl XrayLookupScope {
     self.prefix.as_deref()
   }
 
-  /// Checks whether a mount matches this scope's selection.
+  /// Whether a mount matches this scope's selection.
   pub fn includes(&self, mount: &XrayMount) -> bool {
     match &self.selection {
       XrayMountSelection::All => true,

@@ -6,21 +6,21 @@ use xrf_math::Vector3d;
 use crate::ai::level_ai_header::LevelAiHeader;
 use crate::ai::level_ai_node::LevelAiNode;
 
-/// The identity a `level.ai` carries, with the graph it was given to.
+/// GUID of a `level.ai` and the graph it belongs to.
 ///
-/// A game spawn's game graph and cross table name the map by its GUID and index its nodes, so a map of the same graph
-/// may carry the same GUID and still be loaded by the spawn, and one of another graph may not.
+/// A game spawn names the map by its GUID and indexes its nodes, so only a map of the same graph may carry the same
+/// GUID.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelAiIdentity {
-  /// The GUID of the map's header, which the engine holds the game spawn's to.
+  /// GUID of the map's header, which the engine checks against the game spawn's.
   pub guid: Uuid,
-  /// The graph, as [`Self::derive_graph`] names it.
+  /// Graph name from [`Self::derive_graph`].
   pub graph: Uuid,
 }
 
 impl LevelAiIdentity {
-  /// The identity of the map of `header`, whose nodes are `nodes` in their order.
+  /// Creates the identity of the map with `header` and its `nodes` in order.
   pub fn of(header: &LevelAiHeader, nodes: impl Iterator<Item = LevelAiNode>) -> Self {
     Self {
       guid: header.guid,
@@ -28,8 +28,8 @@ impl LevelAiIdentity {
     }
   }
 
-  /// The name of the graph a game spawn built against the map indexes: how many nodes, of what cell size, and each
-  /// one's cell and links in order. Heights, planes, covers and light are no part of it, as no spawn names them.
+  /// Returns the name of the graph a game spawn indexes, derived from the node count, the cell size, and each node's
+  /// cell and links in order. Heights, planes, covers and light do not change it.
   pub fn derive_graph(header: &LevelAiHeader, nodes: impl Iterator<Item = LevelAiNode>) -> Uuid {
     let mut graph: ContentGuid = ContentGuid::new();
 

@@ -4,44 +4,42 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::pack::config::{ArchivePackHeader, ArchivePackMode, ArchiveVolumeExtension};
 
-/// How a set of archive volumes is written, whatever chose what goes in it: the header every volume carries, how
-/// payloads are stored, how large a volume may grow, and the extension the volumes take.
+/// Settings of the volumes that a pack or a patch writes.
 ///
-/// A packing and a patching configuration both publish volumes and hold one of these each, flattened, so the wire and
-/// the generated types name these fields beside the configuration's own.
+/// Both configurations hold it flattened, so its fields appear beside their own in JSON and in the generated types.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveVolumeSettings {
-  /// `[header]` written into every volume as chunk 666, or none for volumes without one. An `.xrfdb` volume keeps only
-  /// where it mounts ([`Self::list_unstored_header_keys`]).
+  /// `[header]` written into every volume as chunk 666, or `None` for volumes without one. An `.xrfdb` volume keeps
+  /// only its entry point ([`Self::list_unstored_header_keys`]).
   pub header: Option<ArchivePackHeader>,
   pub mode: ArchivePackMode,
-  /// Hard maximum for a produced volume file, counting every byte it holds: chunk headers, header text, payloads as
-  /// they are actually stored, and the descriptor table written last. Packing refuses a cap it cannot keep rather
-  /// than exceeding it, which is stricter than the target xrCompress tests before each file and routinely overshoots.
-  /// None leaves it to the format ([`Self::get_volume_cap`]).
+  /// Maximum size of a volume file in bytes, counting chunk headers, header text, stored payloads and the descriptor
+  /// table. `None` uses the format's own limit ([`Self::get_volume_cap`]).
+  ///
+  /// Packing refuses a cap it cannot keep, while xrCompress treats its size as a target and often exceeds it.
   pub max_volume_size: Option<u64>,
-  /// Let `max_volume_size` exceed [`Self::VOLUME_SIZE_MAX`], for an engine fork that raised `XRP_MAX_SIZE`. It says
-  /// nothing of `.xrfdb` volumes, which that limit does not hold for.
+  /// Whether `max_volume_size` may exceed [`Self::VOLUME_SIZE_MAX`], for an engine fork that raised `XRP_MAX_SIZE`. It
+  /// has no effect on `.xrfdb` volumes.
   #[serde(default)]
   pub is_with_oversized_volumes: bool,
   pub volume_extension: ArchiveVolumeExtension,
 }
 
 impl ArchiveVolumeSettings {
-  /// Largest volume the engine will open, and the default for what it opens (`XRP_MAX_SIZE` in `xrCompress.h`).
+  /// Largest volume an unmodified engine opens (`XRP_MAX_SIZE` in `xrCompress.h`), and the default cap of `.db`
+  /// volumes.
   pub const VOLUME_SIZE_MAX: u64 = 1900 * xrf_units::BYTES_PER_MEGABYTE;
 
-  /// Smallest volume size a caller may ask for.
+  /// Smallest cap [`Self::with_max_volume_size`] accepts.
   pub const VOLUME_SIZE_MIN: u64 = xrf_units::BYTES_PER_MEGABYTE;
 
-  /// Ceiling no `.db` configuration may pass, whatever it allows: a volume declares its data chunk's size and every
-  /// entry's offset in 32 bits, so no engine fork mounts a larger one.
+  /// Largest cap of a `.db` volume on any engine, because its data chunk size and entry offsets are 32-bit.
   pub const VOLUME_SIZE_HARD_MAX: u64 = u32::MAX as u64;
 
-  /// The most bytes a volume of this set may take, or `None` where nothing limits it: the size asked for, otherwise
-  /// what an unmodified engine opens. Only `.xrfdb` volumes, which no engine limit holds for, go without one.
+  /// Returns the maximum bytes of one volume: the configured size, otherwise [`Self::VOLUME_SIZE_MAX`] for `.db`
+  /// volumes and `None` for `.xrfdb` ones.
   pub fn get_volume_cap(&self) -> Option<u64> {
     self.max_volume_size.or(match self.volume_extension.get_format() {
       ArchiveVolumeFormat::Db => Some(Self::VOLUME_SIZE_MAX),
@@ -49,8 +47,8 @@ impl ArchiveVolumeSettings {
     })
   }
 
-  /// Keys of the header that its volumes will not hold, the default header's aside. None for a format that stores the
-  /// header whole.
+  /// Lists the header keys the volumes will not store, leaving out the default header's entries. It is empty for a
+  /// format that stores the whole header.
   pub fn list_unstored_header_keys(&self) -> Vec<&str> {
     match (self.volume_extension.get_format(), &self.header) {
       (ArchiveVolumeFormat::Xrfdb, Some(header)) => header.list_unstored_keys(),
@@ -58,12 +56,12 @@ impl ArchiveVolumeSettings {
     }
   }
 
-  /// Take an explicit volume size for the extension already set, refusing one outside the range the engine can mount.
+  /// Sets the volume cap, checked against the extension already set.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error below [`Self::VOLUME_SIZE_MIN`], or above [`Self::VOLUME_SIZE_MAX`] unless oversized
-  /// volumes are allowed. Only the first holds for `.xrfdb` volumes.
+  /// Returns an invalid error below [`Self::VOLUME_SIZE_MIN`] and, for `.db` volumes, above [`Self::VOLUME_SIZE_MAX`],
+  /// or above [`Self::VOLUME_SIZE_HARD_MAX`] when oversized volumes are allowed.
   pub fn with_max_volume_size(mut self, size: u64) -> XrfResult<Self> {
     self.check_volume_size(size)?;
 
@@ -72,10 +70,8 @@ impl ArchiveVolumeSettings {
     Ok(self)
   }
 
-  /// Allow a volume size past [`Self::VOLUME_SIZE_MAX`], which only an engine fork that raised `XRP_MAX_SIZE` can
-  /// open.
-  ///
-  /// [`Self::VOLUME_SIZE_HARD_MAX`] still stands: this lifts an engine limit, not the guard against a mistyped number.
+  /// Allows a cap above [`Self::VOLUME_SIZE_MAX`], which only an engine fork that raised `XRP_MAX_SIZE` can open.
+  /// [`Self::VOLUME_SIZE_HARD_MAX`] still applies.
   #[must_use]
   pub fn with_oversized_volumes(mut self, is_allowed: bool) -> Self {
     self.is_with_oversized_volumes = is_allowed;
@@ -83,25 +79,21 @@ impl ArchiveVolumeSettings {
     self
   }
 
-  /// Reject settings that cannot produce engine-mountable volumes: a header the engine cannot load, or a volume size
-  /// no set can be written at.
+  /// Refuses a header the engine cannot load, and a cap no set can be written at.
   pub(crate) fn validate(&self) -> XrfResult {
-    // A header is optional; one that exists and cannot be loaded is not. Judged here rather than at each surface, so
-    // a configuration file reaches the same answer a flag does.
+    // Checked here so that a configuration file and a command line flag get the same answer.
     if let Some(header) = &self.header {
       header.require_loadable()?;
     }
 
-    // The minimum is a guard on what a person types, kept by the setters; a configuration packs at any size the
-    // engine can mount.
+    // The minimum is checked only by the setter; a configuration may use any size the engine can mount.
     self
       .max_volume_size
       .map_or(Ok(()), |size| self.check_volume_bounds(size))
   }
 
-  /// Refuses a volume size a person asks for outside the range the engine can mount: under
-  /// [`Self::VOLUME_SIZE_MIN`], which is more likely a unit mistaken than a set meant to hold a few kilobytes a volume,
-  /// or past what [`Self::check_volume_bounds`] refuses.
+  /// Refuses a cap under [`Self::VOLUME_SIZE_MIN`], which is more likely a mistaken unit, or one
+  /// [`Self::check_volume_bounds`] refuses.
   fn check_volume_size(&self, size: u64) -> XrfResult {
     if size < Self::VOLUME_SIZE_MIN {
       return Err(XrfError::invalid(format!(
@@ -113,8 +105,8 @@ impl ArchiveVolumeSettings {
     self.check_volume_bounds(size)
   }
 
-  /// Refuses a volume size no set can be packed at: none, past [`Self::VOLUME_SIZE_MAX`] unless oversized volumes are
-  /// allowed, and past [`Self::VOLUME_SIZE_HARD_MAX`] ever. An `.xrfdb` volume may be of any size but none.
+  /// Refuses a cap of zero and, for `.db` volumes, one above [`Self::VOLUME_SIZE_HARD_MAX`], or above
+  /// [`Self::VOLUME_SIZE_MAX`] unless oversized volumes are allowed.
   fn check_volume_bounds(&self, size: u64) -> XrfResult {
     if size == 0 {
       return Err(XrfError::invalid("Archive volume size must be greater than zero"));
@@ -145,8 +137,8 @@ impl ArchiveVolumeSettings {
 }
 
 impl Default for ArchiveVolumeSettings {
-  /// What the engine expects of a `gamedata` set: the mountable header, compressed where it compresses, and volumes as
-  /// large as their format allows.
+  /// Returns the settings of an ordinary `gamedata` set: the default header, compression, and the format's own size
+  /// limit.
   fn default() -> Self {
     Self {
       header: Some(ArchivePackHeader::default()),
@@ -180,7 +172,6 @@ mod tests {
   fn packs_an_oversized_volume_only_when_that_is_asked_for_explicitly() {
     let oversized: u64 = ArchiveVolumeSettings::VOLUME_SIZE_MAX + 1;
 
-    // The escape hatch is applied first, and the size it lifts the bound for is then taken as given.
     let settings: ArchiveVolumeSettings = ArchiveVolumeSettings::default()
       .with_oversized_volumes(true)
       .with_max_volume_size(oversized)
@@ -189,14 +180,13 @@ mod tests {
     assert_eq!(settings.get_volume_cap(), Some(oversized));
     assert!(settings.validate().is_ok(), "the gate honours the same flag");
 
-    // The other order refuses, and says what would have allowed it.
+    // The size is checked when it is set, so allowing oversized volumes afterwards is too late.
     let error: XrfError = ArchiveVolumeSettings::default()
       .with_max_volume_size(oversized)
       .expect_err("the bound still stands until it is lifted");
 
     assert!(error.to_string().contains("oversized volumes"), "{error}");
 
-    // Lifting the bound is not lifting the floor: only the maximum is a fork's business.
     assert!(
       ArchiveVolumeSettings::default()
         .with_oversized_volumes(true)
@@ -215,20 +205,18 @@ mod tests {
 
     assert!(error.to_string().contains("stray digit"), "{error}");
 
-    // Nor can the field be set past it directly: the gate before any write says the same thing.
+    // The field can be set directly, so validation checks it again.
     let mut settings: ArchiveVolumeSettings = ArchiveVolumeSettings::default().with_oversized_volumes(true);
 
     settings.max_volume_size = Some(mistyped);
 
     assert!(settings.validate().is_err());
 
-    // The bound itself is allowed, so the refusal is a ceiling rather than an off-by-one.
     settings.max_volume_size = Some(ArchiveVolumeSettings::VOLUME_SIZE_HARD_MAX);
 
     assert!(settings.validate().is_ok());
   }
 
-  // A volume declares its data chunk's size and every entry's offset in 32 bits, so no fork mounts one past them.
   #[test]
   fn refuses_an_oversized_volume_its_32_bit_fields_cannot_declare() {
     let past_the_fields: u64 = u64::from(u32::MAX) + 1;
@@ -248,7 +236,6 @@ mod tests {
       ArchiveVolumeSettings::VOLUME_SIZE_MAX,
     );
 
-    // Neither bound is clamped: an accepted size is the size that was asked for.
     for size in [min, max, min + 1] {
       let settings: ArchiveVolumeSettings = ArchiveVolumeSettings::default()
         .with_max_volume_size(size)

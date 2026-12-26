@@ -2,24 +2,24 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// The compiler settings the level editor builds with, `b_params` (`communicate.h`).
+/// Compiler settings the level editor builds with, `b_params` (`communicate.h`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildPrjParams {
-  /// The angle, in degrees, under which neighbouring normals are smoothed together.
+  /// Angle, in degrees, under which neighbouring normals are smoothed together.
   pub smooth_angle: f32,
-  /// The distance under which vertices are welded.
+  /// Distance under which vertices are welded.
   pub weld_distance: f32,
   pub lightmap_pixels_per_meter: f32,
   pub lightmap_jitter_samples: u32,
-  /// The error under which a lightmap is shrunk to nothing.
+  /// Error under which a lightmap is shrunk to nothing.
   pub lightmap_rms_zero: u32,
-  /// The error under which a lightmap is shrunk and recalculated.
+  /// Error under which a lightmap is shrunk and recalculated.
   pub lightmap_rms: u32,
   /// `ebqDraft`, `ebqHigh` or `ebqCustom`.
   pub quality: u16,
   pub quality_reserved: u16,
-  /// Six floats nothing reads, which the editor leaves holding whatever its memory held.
+  /// Six unused floats, which the editor leaves uninitialised.
   pub reserved: [f32; 6],
 }
 
@@ -27,10 +27,10 @@ impl BuildPrjParams {
   /// Bytes the settings occupy.
   pub const SERIALIZED_SIZE: u64 = 3 * 4 + 3 * 4 + 2 * 2 + 6 * 4;
 
-  /// `ebqDraft`, the quality at which xrLC skips what only a finished level needs.
+  /// `ebqDraft`, the quality at which xrLC skips the passes only a finished level needs.
   pub const QUALITY_DRAFT: u16 = 0;
 
-  /// Whether the level is built at draft quality.
+  /// Returns whether the level is built at draft quality.
   pub fn is_draft(&self) -> bool {
     self.quality == Self::QUALITY_DRAFT
   }

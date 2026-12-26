@@ -11,18 +11,15 @@ use crate::input::XrayRevision;
 use crate::source::XrayFileStamp;
 use crate::vfs::cache::{XrayAssetCache, XrayCacheKey, XrayCachePolicy, XrayCacheStats};
 
-/// Stands in for a parsed asset, so the store is exercised without a format crate.
 #[derive(Debug, Eq, PartialEq)]
 struct Parsed(&'static str);
 
-/// A second type over one path, which is what the type in the key exists to keep apart.
+/// Second type over one path, which the type in the key must keep apart.
 #[derive(Debug, Eq, PartialEq)]
 struct Projection(usize);
 
-/// The opening every key here names unless a test is about two of them.
 const SOURCE: u64 = 0;
 
-/// One copy of `path` in the default source, as it was mounted.
 fn key<T: 'static>(path: &str) -> XrayCacheKey {
   XrayCacheKey::of::<T>(SOURCE, path, XrayRevision::MOUNTED)
 }
@@ -52,16 +49,12 @@ fn serves_a_retained_value_without_counting_the_look() {
 
   assert_eq!(stats.entries, 1);
   assert_eq!(stats.bytes, 64);
-  // Inspecting the store is not a read a run made, so looking cannot change what the run reports about itself.
+  // Inspecting the store counts neither a hit nor a miss.
   assert_eq!(stats.hits, 0);
   assert_eq!(stats.misses, 0);
 }
 
-/// The sequential baseline the coordinated race is measured against.
-///
-/// Two reads of one key are one miss and one hit. `loads_a_retained_key_once_for_two_concurrent_misses` asserts the
-/// same pair for two readers arriving together, and the two tests are only meaningful beside each other: together they
-/// say the counters describe the inputs rather than the schedule.
+/// Sequential counterpart of `loads_a_retained_key_once_for_two_concurrent_misses`: the counters must be equal.
 #[test]
 fn counts_one_miss_then_one_hit_for_two_reads_of_one_key() {
   let cache: XrayAssetCache = cache();
@@ -90,7 +83,7 @@ fn counts_one_miss_then_one_hit_for_two_reads_of_one_key() {
 #[test]
 fn keeps_kinds_the_policy_excludes_out() {
   let cache: XrayAssetCache = cache();
-  // Verification retains motions and configs alone, so a visual flows through and is not kept.
+  // The verification policy does not retain visuals.
   cache.insert(
     key::<Parsed>("a.ogf"),
     XrayAssetType::Ogf,
@@ -131,7 +124,7 @@ fn separates_two_copies_and_two_revisions_of_one_path() {
 
   cache.insert(key::<Parsed>("a.omf"), XrayAssetType::Omf, 8, Arc::new(Parsed("game")));
 
-  // Another source's copy of the path holds other bytes, and so does this copy once a change moved its revision.
+  // Another source's copy, or another revision of this one, holds other bytes.
   assert!(cache.get::<Parsed>(&other_source).is_none());
   assert!(
     cache
@@ -181,8 +174,6 @@ fn drops_only_what_nobody_holds() {
   assert_eq!(cache.get_stats().entries, 0);
 }
 
-// At the ceiling an insert drops the oldest values nobody holds, only as many as it needs, rather than the whole warm
-// set.
 #[test]
 fn makes_room_by_dropping_the_oldest_unheld_entries_alone() {
   let cache: XrayAssetCache = XrayAssetCache::new(XrayCachePolicy::verification().with_budget(100));
@@ -219,7 +210,7 @@ fn stops_retaining_at_the_budget_rather_than_exceeding_it() {
     Arc::new(Parsed("next")),
   );
 
-  // Nothing was evictable, so the ceiling holds and the second value is simply not kept.
+  // Nothing could be evicted, so the second value is not kept.
   let stats: XrayCacheStats = cache.get_stats();
 
   assert_eq!(stats.entries, 1);
@@ -228,7 +219,7 @@ fn stops_retaining_at_the_budget_rather_than_exceeding_it() {
   assert!(cache.get::<Parsed>(&key::<Parsed>("next.omf")).is_none());
 }
 
-// The warning a policy asks for fires where the budget first bites, not where a value merely fills it.
+// Filling the budget exactly is not yet full; making room is.
 #[test]
 fn counts_as_full_once_the_budget_makes_room() {
   let cache: XrayAssetCache = XrayAssetCache::new(XrayCachePolicy::verification().with_budget(100).with_full_warning());
@@ -317,7 +308,7 @@ fn forgets_one_copy_under_every_type_and_revision() {
   cache.insert(other_source.clone(), XrayAssetType::Omf, 8, Arc::new(Parsed("mod")));
   cache.insert(key::<Parsed>("b.omf"), XrayAssetType::Omf, 8, Arc::new(Parsed("other")));
 
-  // A write changes that copy's bytes for anyone: every shape of it goes, and another source's copy of the path stays.
+  // Every type parsed from the copy is dropped, and another source's copy of the path stays.
   assert_eq!(cache.forget_copy(SOURCE, "a.omf"), 3);
   assert!(cache.get::<Parsed>(&key::<Parsed>("a.omf")).is_none());
   assert!(cache.get::<Projection>(&key::<Projection>("a.omf")).is_none());
@@ -328,10 +319,7 @@ fn forgets_one_copy_under_every_type_and_revision() {
   );
 }
 
-/// Runs `load` on two threads released together, so both are inside the store before either can finish.
-///
-/// A barrier rather than a repeat count: the race this coordinates is two threads missing one key at the same instant,
-/// and a test that only sometimes produces it would pass for the same reason the defect it guards survived to now.
+/// Runs `load` on two threads released together by a barrier, so both miss the key at the same instant every time.
 fn race<T, F>(cache: &XrayAssetCache, load: F) -> Vec<XrfResult<Arc<T>>>
 where
   T: Send + Sync + 'static,
@@ -364,7 +352,7 @@ fn loads_a_retained_key_once_for_two_concurrent_misses() {
 
   let results: Vec<XrfResult<Arc<Parsed>>> = race(&cache, || {
     loads.fetch_add(1, Ordering::Relaxed);
-    // Long enough that the second thread is certainly waiting rather than arriving after the fact.
+    // Long enough for the second thread to be waiting already.
     thread::sleep(Duration::from_millis(50));
 
     Ok((Parsed("shared"), 64, None))
@@ -381,10 +369,9 @@ fn loads_a_retained_key_once_for_two_concurrent_misses() {
     .map(|result| result.expect("both requesters are served"))
     .collect();
 
-  // One load means one value: both requesters hold the same allocation, not equal copies of it.
   assert!(Arc::ptr_eq(&values[0], &values[1]));
 
-  // What the sequential pair would have reported, which is the whole point: the split does not move with the schedule.
+  // The same counters as for two sequential reads.
   let stats: XrayCacheStats = cache.get_stats();
 
   assert_eq!(stats.misses, 1);
@@ -398,9 +385,8 @@ fn lets_every_requester_of_an_excluded_kind_load_for_itself() {
   let loads: AtomicUsize = AtomicUsize::new(0);
   let start: Barrier = Barrier::new(2);
 
-  // Verification retains no visual, so nothing would be published for a waiter to find. Coordinating these would
-  // turn the second read's miss into a hit and make the counters depend on the schedule, which is the opposite of what
-  // the coordination is for.
+  // Verification retains no visuals, so a waiter would find nothing. Coordinating them would make the counters depend
+  // on the schedule.
   thread::scope(|threads| {
     for _ in 0..2 {
       threads.spawn(|| {
@@ -439,8 +425,7 @@ fn gives_a_waiter_its_own_failure_rather_than_a_copy_of_the_owners() {
     Err(XrfError::invalid("shared.omf is not readable"))
   });
 
-  // A failure is not published, so the waiter finds nothing and reads for itself, exactly as the second of two
-  // sequential reads would have. Both report the real error rather than one being handed a copy of the other's.
+  // A failure is not shared, so the waiter loads for itself and reports its own error.
   assert_eq!(loads.load(Ordering::Relaxed), 2);
   assert!(results.iter().all(XrfResult::is_err));
 
@@ -456,8 +441,7 @@ fn wakes_waiters_when_the_owners_load_panics() {
   let cache: XrayAssetCache = cache();
   let start: Barrier = Barrier::new(2);
 
-  // Without the flight guard this hangs for the life of the process, which is the one failure of coordinated loading a
-  // caller could not diagnose from anything it can see.
+  // Without the flight guard the waiter would block forever.
   thread::scope(|threads| {
     let owner = threads.spawn(|| {
       catch_unwind(AssertUnwindSafe(|| {

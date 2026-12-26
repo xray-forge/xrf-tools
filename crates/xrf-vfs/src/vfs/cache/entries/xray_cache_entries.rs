@@ -7,7 +7,7 @@ use crate::source::XrayFileStamp;
 use crate::vfs::cache::XrayCacheKey;
 use crate::vfs::cache::entries::XrayCacheEntry;
 
-/// The retained values with their running size, so an insert never sums the store.
+/// Retained values with their running size, so an insert never sums them.
 #[derive(Debug, Default)]
 pub(crate) struct XrayCacheEntries {
   pub(crate) map: HashMap<XrayCacheKey, XrayCacheEntry>,
@@ -41,7 +41,7 @@ impl XrayCacheEntries {
     }
   }
 
-  /// Keeps the entries `keep` admits, answering how many went.
+  /// Keeps the entries `keep` accepts and returns the number dropped.
   pub(crate) fn retain(&mut self, mut keep: impl FnMut(&XrayCacheKey, &XrayCacheEntry) -> bool) -> usize {
     let before: usize = self.map.len();
     let mut dropped: u64 = 0;
@@ -59,7 +59,7 @@ impl XrayCacheEntries {
     before - self.map.len()
   }
 
-  /// Drops the oldest values nobody holds until `bytes` more fit under `budget`, or none such is left.
+  /// Drops the oldest unheld values until `bytes` more fit under `budget`, or none is left to drop.
   pub(crate) fn evict_for(&mut self, bytes: u64, budget: u64) {
     let mut unheld: Vec<(u64, XrayCacheKey)> = self
       .map

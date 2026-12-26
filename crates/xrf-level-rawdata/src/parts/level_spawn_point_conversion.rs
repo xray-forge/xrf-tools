@@ -7,22 +7,23 @@ use xrf_math::Vector3d;
 
 use crate::level_decompile_context::LevelDecompileContext;
 
-/// A level's respawn points and environment modifiers, between the scene's `spawn.part` and what
-/// `CSpawnPoint::ExportGame` fills: `level.game`'s respawn point table and `level.env_mod`. The part's entities are
-/// converted on their own.
+/// Converts respawn points and environment modifiers between the scene's `spawn.part` and what
+/// `CSpawnPoint::ExportGame` fills: the respawn point table of `level.game`, and `level.env_mod`.
 pub struct LevelSpawnPointConversion;
 
 impl LevelSpawnPointConversion {
-  /// The prefixes the decompile names each kind after.
+  /// Name prefix of decompiled respawn points.
   pub const RESPAWN_POINT_PREFIX: &'static str = "rpoint";
+  /// Name prefix of decompiled environment modifiers.
   pub const ENVIRONMENT_MODIFIER_PREFIX: &'static str = "env_mod";
 
-  /// The spawn part the respawn points and environment modifiers were exported from, respawn points first, each named
-  /// after its kind. A colour comes back as the packed word, alpha zero, that `u32_3f` turns into the file's floats.
+  /// Decompiles the respawn points, then the environment modifiers, into the spawn part.
+  ///
+  /// A colour comes back as the packed word, alpha zero, that `u32_3f` turns into the file's floats.
   ///
   /// # Errors
   ///
-  /// Returns an error naming a modifier whose colour no packed word exports to.
+  /// Returns an error naming a modifier whose colour no packed word gives.
   pub fn decompile(
     respawn_points: &[LevelGameRPoint],
     environment: &LevelEnvModFile,
@@ -86,7 +87,7 @@ impl LevelSpawnPointConversion {
     Ok(EditableObjectPart::new(context.guid, objects))
   }
 
-  /// The respawn point table `ExportGame` fills from the part, a record per respawn point in the part's order.
+  /// Exports the part's respawn points, in its order, as the table of `level.game`.
   pub fn export_respawn_points(part: &EditableObjectPart<EditableSpawnPointObject>) -> Vec<LevelGameRPoint> {
     part
       .objects
@@ -110,7 +111,8 @@ impl LevelSpawnPointConversion {
       .collect()
   }
 
-  /// The `level.env_mod` `BuildGame` writes for every level, a modifier per environment modifier in the part's order.
+  /// Exports the part's environment modifiers, in its order, as the `level.env_mod` that `BuildGame` writes for every
+  /// level.
   pub fn export_environment_modifiers(part: &EditableObjectPart<EditableSpawnPointObject>) -> LevelEnvModFile {
     LevelEnvModFile {
       version: EditableSpawnPointObject::VERSION,
@@ -146,7 +148,7 @@ impl LevelSpawnPointConversion {
     }
   }
 
-  /// `u32_3f`: each of red, green and blue times `1 / 255`, in `f32`.
+  /// Converts a packed colour to floats, each channel times `1 / 255` in `f32` (`u32_3f`).
   fn get_color_vector(color: u32) -> Vector3d {
     let [_, red, green, blue] = color.to_be_bytes();
 
@@ -161,7 +163,7 @@ impl LevelSpawnPointConversion {
     (1.0_f32 / 255.0) * f32::from(byte)
   }
 
-  /// The packed colour, alpha zero, that [`Self::get_color_vector`] turns into exactly `color`'s bits.
+  /// Returns the packed colour, alpha zero, that [`Self::get_color_vector`] turns into the exact bits of `color`.
   fn get_packed_color(color: &Vector3d) -> Option<u32> {
     let byte = |value: f32| (0..=u8::MAX).find(|byte| Self::get_channel(*byte).to_bits() == value.to_bits());
 

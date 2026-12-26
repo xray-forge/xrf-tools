@@ -20,8 +20,8 @@ pub struct AlifeObjectCustomZone {
 }
 
 impl AlifeObjectCustomZone {
-  /// Whether its custom data writes `always_fast` on in its `[fast_mode]` section, as `CCustomZone::net_Spawn` reads,
-  /// so it never switches to slow however far the actor stands.
+  /// Whether custom data turns on `always_fast` in its `[fast_mode]` section, so the zone never switches to slow
+  /// updates however far the actor is (`CCustomZone::net_Spawn`).
   pub fn is_always_fast(&self) -> bool {
     let custom_data: &str = &self.base.base.custom_data;
 
@@ -38,7 +38,7 @@ impl AlifeObjectCustomZone {
 }
 
 impl AlifePacketsReadWrite for AlifeObjectCustomZone {
-  /// Read ALife custom zone object data from the chunk.
+  /// Reads the custom zone from the chunk.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -54,7 +54,7 @@ impl AlifePacketsReadWrite for AlifeObjectCustomZone {
     })
   }
 
-  /// Write custom zone object data into the writer.
+  /// Writes the custom zone into the chunk.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -71,7 +71,7 @@ impl AlifePacketsReadWrite for AlifeObjectCustomZone {
     Ok(())
   }
 
-  /// Import ALife custom zone object data from ltx config section.
+  /// Imports the custom zone from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -91,7 +91,7 @@ impl AlifePacketsReadWrite for AlifeObjectCustomZone {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 

@@ -4,11 +4,10 @@ use xrf_math::Vector3d;
 
 use crate::geom::vertex::level_vertex_layout::LevelVertexLayout;
 
-/// One vertex as a level stores it, each element in its declared form: the step between the bytes and what xrLC
-/// computed, both ways.
+/// One vertex with each element in its stored form, between the raw bytes and the decoded [`crate::LevelVertex`].
 ///
 /// An element the declaration lacks is `None`. A `D3DCOLOR` element is its four bytes in file order: blue, green, red,
-/// then the byte riding along (see [`crate::LevelVertex::DIRECTION_X`]).
+/// then the extra byte (see [`crate::LevelVertex::DIRECTION_X`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LevelVertexStored {
   pub position: Vector3d,
@@ -16,7 +15,7 @@ pub struct LevelVertexStored {
   pub tangent: Option<[u8; 4]>,
   pub binormal: Option<[u8; 4]>,
   pub color: Option<[u8; 4]>,
-  /// The base coordinate's shorts: a tree's four, or a baked surface's two and zeroes after them.
+  /// Shorts of the base coordinate: a tree's four, or a baked surface's two and two zeroes.
   pub texture_coordinate: Option<[i16; LevelVertexLayout::TREE_COORDINATE_SHORTS]>,
   pub lightmap_coordinate: Option<[i16; 2]>,
 }
@@ -73,7 +72,7 @@ impl LevelVertexStored {
     Ok(())
   }
 
-  /// Puts a `D3DCOLOR` element's four bytes where the layout places it.
+  /// Writes a `D3DCOLOR` element's four bytes at `offset`.
   fn put_four(bytes: &mut [u8], offset: Option<u16>, value: Option<[u8; 4]>, what: &str) -> XrfResult {
     match (offset, value) {
       (Some(offset), Some(value)) => {

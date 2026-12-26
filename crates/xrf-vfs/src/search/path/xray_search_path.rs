@@ -3,8 +3,7 @@ use xrf_error::XrfResult;
 use crate::mount::XraySkippedMount;
 use crate::search::XrayLookupScope;
 
-/// One place a search looks, and the name a report calls it by: what Source's file system calls a path ID, a named
-/// group of mounts searched together.
+/// Labelled scope of a search: a named group of mounts searched together.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct XraySearchPath {
   label: String,
@@ -17,7 +16,7 @@ impl XraySearchPath {
     Self::planned(label, scope, Vec::new())
   }
 
-  /// A search path as [`crate::XraySearchPlan::mount_into`] produced it, carrying what its own plan could not open.
+  /// Creates the search path of a mounted plan, with the sources the plan could not open.
   pub(crate) fn planned(label: impl Into<String>, scope: XrayLookupScope, skipped: Vec<XraySkippedMount>) -> Self {
     Self {
       label: label.into(),
@@ -26,7 +25,7 @@ impl XraySearchPath {
     }
   }
 
-  /// This search path searching the logical subtree `prefix` alone, its own prefix replaced.
+  /// Restricts this search path to the logical subtree `prefix`, replacing its own prefix.
   pub(crate) fn with_prefix(self, prefix: &str) -> XrfResult<Self> {
     Ok(Self {
       scope: self.scope.with_prefix(prefix)?,
@@ -42,8 +41,7 @@ impl XraySearchPath {
     &self.scope
   }
 
-  /// Sources this search path's plan named that could not be opened, so this search path answers for none of their
-  /// entries.
+  /// Returns the planned sources that could not be opened, whose entries this search path therefore lacks.
   pub fn get_skipped(&self) -> &[XraySkippedMount] {
     &self.skipped
   }

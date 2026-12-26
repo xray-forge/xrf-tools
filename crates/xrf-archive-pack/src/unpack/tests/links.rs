@@ -1,7 +1,4 @@
-//! Extraction into a destination tree that already holds links.
-//!
-//! Every name below is ordinary, so what decides where a write lands is the link and the run's link policy. Each test
-//! puts a sentinel outside the destination and asserts what reached it, rather than only whether the call failed.
+//! Tests of extraction into a destination that already holds links.
 
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
@@ -19,7 +16,7 @@ fn refusing_links() -> ArchiveExtractOptions {
   ArchiveExtractOptions::default().with_link_policy(HostLinkPolicy::Refuse)
 }
 
-/// A directory outside the destination, holding a file no extraction is allowed to touch.
+/// A directory outside the destination with a file no extraction may touch.
 fn create_sentinel(directory: &Path) -> PathBuf {
   let sentinel: PathBuf = directory.join("sentinel");
 
@@ -41,7 +38,6 @@ fn assert_sentinel_untouched(sentinel: &Path) {
   );
 }
 
-/// A junctioned or symlink-deployed directory is the user's layout, so the default unpack writes where it points.
 #[test]
 fn unpack_follows_a_directory_link_below_the_destination_by_default() {
   let directory: PathBuf = create_temporary_directory("link-follow-directory");
@@ -92,7 +88,7 @@ fn unpack_refuses_a_file_link_in_place_of_an_entry_when_asked() {
 
   xrf_fs::create_dir_all(out.join("configs")).expect("destination");
 
-  // Every directory on the way down is real; only the entry itself has been replaced by a link.
+  // Only the entry itself is a link; every directory above it is real.
   if !HostFilesystem::link_file(&sentinel.join("keep.txt"), &out.join("configs").join("keep.txt")) {
     return;
   }
@@ -116,7 +112,7 @@ fn extract_directory_refuses_a_directory_link_below_the_destination_when_asked()
 
   xrf_fs::create_dir_all(&out).expect("destination");
 
-  // The prefix is stripped, so `gameplay` is the first component written below the destination.
+  // The prefix is dropped, so `gameplay` is the first directory below the destination.
   if !HostFilesystem::link_directory(&sentinel, &out.join("gameplay")) {
     return;
   }
@@ -132,7 +128,6 @@ fn extract_directory_refuses_a_directory_link_below_the_destination_when_asked()
   assert_sentinel_untouched(&sentinel);
 }
 
-/// The destination the caller named is theirs, links and all: only what an archive lays out inside it is constrained.
 #[test]
 fn extract_file_still_writes_to_the_linked_path_it_is_given() {
   let directory: PathBuf = create_temporary_directory("link-extract-file");
@@ -171,7 +166,6 @@ fn unpack_writes_into_a_destination_tree_that_already_exists() {
   );
 }
 
-/// An entry name that climbs out is refused before anything is written, under either policy.
 #[test]
 fn unpack_refuses_an_entry_name_that_leaves_the_destination() {
   for (index, name) in [

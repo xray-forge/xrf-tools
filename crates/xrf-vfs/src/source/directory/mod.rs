@@ -1,4 +1,4 @@
-//! A loose directory as a source: the walk over its files and the index keying them by engine identity.
+//! Loose directory source: the walk over its files, and the index of them by engine identity.
 
 mod directory_asset_index;
 mod indexed_asset;

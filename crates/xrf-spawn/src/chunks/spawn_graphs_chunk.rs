@@ -13,7 +13,7 @@ use crate::data::graph::graph_level::GraphLevel;
 use crate::data::graph::graph_level_point::GraphLevelPoint;
 use crate::data::graph::graph_vertex::GraphVertex;
 
-/// A graph's edge or level point table: its span in bytes from the first vertex, and its record size.
+/// Byte span of a graph's edge or level point table, from the first vertex, and the size of one record.
 struct GraphTable {
   start: u64,
   end: u64,
@@ -21,7 +21,7 @@ struct GraphTable {
 }
 
 impl GraphTable {
-  /// Whether `count` records from `offset` start on a record of the table and end within it.
+  /// Whether `count` records from `offset` start on a record boundary and end within the table.
   fn holds(&self, offset: u32, count: u8) -> bool {
     let start: u64 = u64::from(offset);
 
@@ -30,7 +30,7 @@ impl GraphTable {
       && (start - self.start).is_multiple_of(self.record)
   }
 
-  /// The offset `CGameGraph` stores for a vertex whose records follow `records` earlier ones in this table.
+  /// Returns the offset `CGameGraph` stores for a vertex whose first record has index `records` in this table.
   fn get_offset(&self, records: u64, what: &str) -> XrfResult<u32> {
     let offset: u64 = self.start + records * self.record;
 
@@ -38,7 +38,7 @@ impl GraphTable {
   }
 }
 
-/// `GameGraph::CHeader::load`, `GameGraph::SLevel::load`, `CGameGraph::Initialize`
+/// Game graph of a spawn set (`GameGraph::CHeader::load`, `GameGraph::SLevel::load`, `CGameGraph::Initialize`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -54,16 +54,17 @@ pub struct SpawnGraphsChunk {
 impl SpawnGraphsChunk {
   pub const CHUNK_ID: u32 = 4;
 
-  /// The largest node id a vertex stores, in 24 bits.
+  /// Largest node id a vertex can store, in 24 bits.
   pub const MAX_LEVEL_VERTEX_ID: u32 = (1 << 24) - 1;
 
-  /// Sets the header's counts and each vertex's edge and level point offsets as `CGameGraph` stores them: bytes from
-  /// the first vertex, each vertex's records following the previous vertex's. A graph built in memory needs no offset
-  /// set by hand.
+  /// Sets the header's counts and each vertex's edge and level point offsets.
+  ///
+  /// Offsets are in bytes from the first vertex, and the records of a vertex follow those of the previous vertex.
   ///
   /// # Errors
   ///
-  /// Returns an error when the graph holds more vertices, edges, level points or levels than the header counts.
+  /// Returns an error when a count or an offset exceeds its field, or when the vertices do not count exactly the edges
+  /// and level points held.
   pub fn derive_layout(&mut self) -> XrfResult {
     self.header.vertices_count = u16::narrow(self.vertices.len(), "Game graph vertices")?;
     self.header.edges_count = u32::narrow(self.edges.len(), "Game graph edges")?;
@@ -91,14 +92,17 @@ impl SpawnGraphsChunk {
     Ok(())
   }
 
-  /// Refuses a graph the engine would read wrong: an edge to a missing vertex, or a vertex on no listed level, past
-  /// 24-bit node ids, or with edges or level points off their tables' records. Cross tables must be one a level in
-  /// ascending level id order (`CGameGraph::set_current_level`), each naming its level and this graph, sized to the
-  /// level's vertices, with every cell's vertex on that level.
+  /// Checks that the engine can load the graph:
+  ///
+  /// - Every edge leads to a vertex of the graph.
+  /// - Every vertex is on a listed level, has a 24-bit node id, and points at whole records of the edge and level point
+  ///   tables.
+  /// - Cross tables are one per level in ascending level id order (`CGameGraph::set_current_level`). Each names its
+  ///   level and this graph, counts the level's vertices, and maps every cell to a vertex on that level.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the first disagreement.
+  /// Returns an error naming the first mismatch.
   pub fn ensure_engine_layout(&self) -> XrfResult {
     let vertices: u64 = self.vertices.len() as u64;
     let [edge_table, point_table] = self.get_tables();
@@ -148,7 +152,7 @@ impl SpawnGraphsChunk {
     }
 
     for (level, table) in self.get_ranked_levels() {
-      // The counts are equal, checked above, so every level has its table.
+      // The counts were checked above, so every level has a table.
       let Some(table) = table else {
         continue;
       };
@@ -188,8 +192,8 @@ impl SpawnGraphsChunk {
     Ok(())
   }
 
-  /// Each level in ascending id order beside its cross table, as `CGameGraph::set_current_level` pairs them; `None`
-  /// where the graph holds fewer tables.
+  /// Returns the levels in ascending id order, each with its cross table as `CGameGraph::set_current_level` pairs them;
+  /// `None` when the graph holds fewer tables than levels.
   pub fn get_ranked_levels(&self) -> Vec<(&GraphLevel, Option<&GraphCrossTable>)> {
     let mut levels: Vec<&GraphLevel> = self.levels.iter().collect();
 
@@ -216,7 +220,7 @@ impl SpawnGraphsChunk {
     self.edges.get(first..first + usize::from(vertex.edges_count))
   }
 
-  /// The edge and level point tables after the vertices, every record of the three its fixed `MIN_SERIALIZED_SIZE`.
+  /// Returns the edge and level point tables, which follow the vertices.
   fn get_tables(&self) -> [GraphTable; 2] {
     let edges: u64 = self.vertices.len() as u64 * GraphVertex::MIN_SERIALIZED_SIZE;
     let points: u64 = edges + self.edges.len() as u64 * GraphEdge::MIN_SERIALIZED_SIZE;
@@ -235,7 +239,7 @@ impl SpawnGraphsChunk {
     ]
   }
 
-  /// Refuse a header whose counts are not what the graph holds: `CGameGraph` finds each table by the counts before it.
+  /// Checks that the header's counts match the graph, since `CGameGraph` locates each table by the counts before it.
   fn ensure_header_counts(&self) -> XrfResult {
     XrfError::ensure_length(&self.levels, self.header.levels_count as usize, "Graph levels")?;
     XrfError::ensure_length(&self.vertices, self.header.vertices_count as usize, "Graph vertices")?;
@@ -245,7 +249,7 @@ impl SpawnGraphsChunk {
 }
 
 impl ChunkReadWrite for SpawnGraphsChunk {
-  /// Read graphs chunk by position descriptor.
+  /// Reads the graphs chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     log::debug!("Reading graphs chunk, bytes {}", reader.read_bytes_remain());
 
@@ -307,7 +311,7 @@ impl ChunkReadWrite for SpawnGraphsChunk {
     Ok(graphs)
   }
 
-  /// Write whole graphs chunk into the writer.
+  /// Writes the graphs chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     self.ensure_header_counts()?;
     self.header.write(writer)?;
@@ -337,7 +341,7 @@ impl ChunkReadWrite for SpawnGraphsChunk {
 }
 
 impl DirectoryImportExport for SpawnGraphsChunk {
-  /// Import graphs data from the unpacked directory.
+  /// Imports the graphs from the unpacked directory.
   fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
     let header: GraphHeader = GraphHeader::import("header", &Ltx::read_from_unpacked(directory, "graphs_header.ltx")?)?;
 
@@ -364,8 +368,7 @@ impl DirectoryImportExport for SpawnGraphsChunk {
     })
   }
 
-  /// Export graphs data into the unpacked directory.
-  /// Constructs many files with contained data.
+  /// Exports the graphs into the unpacked directory, one file per part of the graph.
   fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut graphs_header_ltx: LtxRecordWriter = LtxRecordWriter::new();
 
@@ -717,7 +720,7 @@ mod tests {
     Ok(())
   }
 
-  // Levels listed out of id order, so the cross tables pair with them by ascending id.
+  // Levels are listed out of id order; cross tables follow ascending ids.
   fn laid_out_graph() -> SpawnGraphsChunk {
     let guid = uuid!("11111111-1111-1111-1111-111111111111");
     let level = |id: u8, name: &str, guid| GraphLevel {

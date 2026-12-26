@@ -12,18 +12,17 @@ use crate::detail::detail_lighter::DetailLighter;
 use crate::detail::detail_lighting::DetailLighting;
 use crate::ray::ray_model::RayModel;
 
-/// A compile's details step, xrDO_Light's part: `build.details` lit by [`DetailLighter`] through the ray model
-/// ([`RayModel`]) and `build.lights` into `level.details`.
+/// Details step of a compile: lights `build.details` into `level.details` with [`DetailLighter`].
 pub(crate) struct DetailStep;
 
 impl DetailStep {
-  /// The details as the Build exports them, unlit, which the step reads.
+  /// File of unlit details the step reads.
   pub(crate) const SOURCE: &'static str = "build.details";
 
-  /// The step's one output, which a directory's compile refuses to overwrite unless forced.
+  /// File the step writes.
   pub(crate) const OUTPUT: &'static str = LevelDetailsFile::FILE_NAME;
 
-  /// Lights the level's details on the compile's backend and answers `level.details`.
+  /// Lights the level's details and returns `level.details`.
   ///
   /// # Errors
   ///

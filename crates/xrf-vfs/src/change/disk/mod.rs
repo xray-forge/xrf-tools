@@ -1,4 +1,4 @@
-//! How a commit reaches disk: every file staged, journalled and swapped in together, and settled after a crash.
+//! Writes a commit to disk: stages, journals and swaps its files together, and settles commits a crash cut short.
 
 mod xray_disk_journal;
 mod xray_disk_swap;

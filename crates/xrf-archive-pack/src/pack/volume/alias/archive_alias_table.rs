@@ -4,9 +4,9 @@ use xrf_error::XrfResult;
 use crate::pack::source::{ArchivePackEntry, ArchivePackPayloads};
 use crate::pack::volume::{ArchiveAlias, ArchiveAliasCandidate};
 
-/// Payloads already written to the current volume, so an identical file costs a descriptor row and nothing else.
+/// Payloads written to the current volume, which identical files can share.
 pub(crate) struct ArchiveAliasTable<'e, L> {
-  /// Keyed by size and checksum, which several distinct payloads may share, so each key keeps every candidate.
+  /// Candidates by size and checksum, a list each because distinct payloads can share a key.
   candidates: HashMap<(u64, u32), Vec<ArchiveAliasCandidate<'e, L>>>,
 }
 
@@ -17,7 +17,7 @@ impl<'e, L: Copy> ArchiveAliasTable<'e, L> {
     }
   }
 
-  /// Find an identical payload already in this volume, confirming the match byte for byte.
+  /// Finds an identical payload in this volume, comparing it byte for byte.
   pub(crate) fn find(
     &self,
     payloads: &ArchivePackPayloads<'_>,
@@ -37,7 +37,7 @@ impl<'e, L: Copy> ArchiveAliasTable<'e, L> {
     Ok(None)
   }
 
-  /// Record a payload just written for `source`, so a later identical file can point at it.
+  /// Records a payload just written for `source`.
   pub(crate) fn record(&mut self, source: &'e ArchivePackEntry, size_real: u64, crc: u32, alias: ArchiveAlias<L>) {
     self
       .candidates
@@ -46,7 +46,7 @@ impl<'e, L: Copy> ArchiveAliasTable<'e, L> {
       .push(ArchiveAliasCandidate { source, alias });
   }
 
-  /// Forget everything, because the volume the locations were in is closed.
+  /// Clears the table for a new volume, where the recorded locations mean nothing.
   pub(crate) fn reset(&mut self) {
     self.candidates.clear();
   }
@@ -80,7 +80,6 @@ mod tests {
     }
   }
 
-  /// The alias a lookup found, with the match itself proven by the name it points back to.
   fn find(table: &ArchiveAliasTable<'_, u32>, contents: &[u8], crc: u32, source: &str) -> Option<ArchiveAlias<u32>> {
     table
       .find(&ArchivePackPayloads::Host, contents, crc)
@@ -110,8 +109,8 @@ mod tests {
 
   #[test]
   fn a_key_two_payloads_share_is_resolved_by_the_bytes() {
-    // The one case where a wrong answer is silent: an entry aliased onto another file's payload reads back as that
-    // other file. Both are recorded under one key here, which a real checksum collision would also produce.
+    // Two payloads under one key, as a real checksum collision would produce. A wrong match would silently read back
+    // another file.
     let scope: &str = "a_key_two_payloads_share_is_resolved_by_the_bytes";
     let first: ArchivePackEntry = write(scope, "first.bin", FIRST);
     let second: ArchivePackEntry = write(scope, "second.bin", SECOND);
@@ -144,7 +143,6 @@ mod tests {
     table.record(&first, 17, 42, alias(64));
     table.reset();
 
-    // A location addresses one volume, so a surviving entry would point into the wrong file.
     assert_eq!(find(&table, FIRST, 42, "first.bin"), None);
   }
 }

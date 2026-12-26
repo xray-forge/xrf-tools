@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// Where a texture coordinate sits and how wide the element holding it is.
+/// Offset of a base texture coordinate and the kind of element holding it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelVertexCoordinate {

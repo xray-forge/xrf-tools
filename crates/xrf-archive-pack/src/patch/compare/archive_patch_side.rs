@@ -1,15 +1,12 @@
 use serde::Serialize;
 
-/// Which side of a comparison an entry was read from, and how big it was there.
+/// Origin and size of an entry on one side of a comparison.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchivePatchSide {
-  /// Position in the report's `origins` of the volume set or loose root this was read from.
-  ///
-  /// An index rather than the path itself: a comparison names a handful of origins over tens of thousands of entries,
-  /// so spelling one out per side is the bulk of a large report and says nothing a shared table cannot.
+  /// Index into [`crate::ArchivePatchResult::origins`]. A path on every side would be most of a large report.
   pub origin: u32,
-  /// Unpacked payload size, from the name table for an archived entry and from metadata for a loose one.
+  /// Unpacked payload size in bytes, from the name table of an archive or the metadata of a loose file.
   pub size: u64,
 }

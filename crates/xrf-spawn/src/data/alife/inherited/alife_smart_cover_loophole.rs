@@ -10,10 +10,10 @@ pub struct AlifeSmartCoverLoophole {
 }
 
 impl AlifeSmartCoverLoophole {
-  /// The terminator of an empty name and the enabled flag.
+  /// Size of the smallest loophole: the terminator of an empty name and the enabled flag.
   pub const MIN_SERIALIZED_SIZE: u64 = 1 + 1;
 
-  /// Serialize list of loopholes into single string.
+  /// Formats loopholes as a comma-separated list of `name:enabled`.
   pub fn list_to_string(loopholes: &[Self]) -> String {
     loopholes
       .iter()
@@ -22,10 +22,7 @@ impl AlifeSmartCoverLoophole {
       .join(",")
   }
 
-  /// Read list of loopholes from string.
-  ///
-  /// A smart cover may carry no loopholes at all, which `list_to_string` renders as an empty value.
-  /// Splitting that would yield one empty entry rather than none.
+  /// Parses the list written by [`Self::list_to_string`]. An empty value gives no loopholes.
   pub fn string_to_list(value: &str) -> XrfResult<Vec<Self>> {
     let mut loopholes: Vec<Self> = Vec::new();
 
@@ -84,8 +81,7 @@ mod tests {
     Ok(())
   }
 
-  // Call of Chernobyl and the extended tree ship smart covers with no loopholes: an empty value, not one malformed
-  // entry.
+  // Mods ship smart covers with no loopholes: an empty value, not one malformed entry.
   #[test]
   fn test_empty_list_round_trip() -> XrfResult {
     let serialized: String = AlifeSmartCoverLoophole::list_to_string(&[]);

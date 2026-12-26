@@ -2,12 +2,11 @@ use std::borrow::Cow;
 
 use crate::volume::{ArchiveDataRoot, ArchiveDescriptor};
 
-/// Naming of one volume's entries in a project ([`ArchiveDescriptor::join_entry_name`]), relative to the default
-/// gamedata ([`ArchiveDataRoot`]).
+/// Builds the project names of one volume's entries ([`ArchiveDescriptor::join_entry_name`]).
 pub(crate) struct ArchiveEntryNaming {
-  /// Volume mount prefix with ASCII letters folded, as the engine registers it.
+  /// Mount prefix with ASCII letters lowercased, as the engine registers it.
   prefix: String,
-  /// Name prefix shared by all entries when the mount prefix decides it; empty at gamedata itself.
+  /// Prefix of every name when the mount prefix is whole directories, empty at gamedata itself; otherwise `None`.
   shared: Option<String>,
 }
 
@@ -38,7 +37,7 @@ impl ArchiveEntryNaming {
       };
     }
 
-    // Nothing to join at `$fs_root$` itself, so an entry below gamedata keeps a tail of its authored name.
+    // Mounted at `$fs_root$`, so a name below gamedata is the end of the authored name and needs no allocation.
     if self.prefix.is_empty() {
       return match ArchiveDataRoot::default().find_below(authored_name) {
         Some(below) if !below.is_empty() => Cow::Borrowed(below),
@@ -62,7 +61,6 @@ mod tests {
   use super::ArchiveEntryNaming;
   use crate::volume::{ArchiveDescriptor, ArchiveVolumeFormat};
 
-  /// Returns the name an entry gets in a volume with `prefix`.
   fn name(prefix: &str, authored_name: &str) -> String {
     let volume: ArchiveDescriptor = ArchiveDescriptor {
       created_at: None,

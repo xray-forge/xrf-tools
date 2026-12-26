@@ -13,22 +13,24 @@ use crate::level::visuals::level_visual::LevelVisual;
 use crate::level::visuals::level_visuals_chunk::LevelVisualsChunk;
 use crate::surface::level_surface_material::LevelSurfaceMaterial;
 
-/// What each of a level's render surfaces is made of, read off the collision form beneath it.
+/// Game materials of a level's render surfaces, found by probing the collision form beneath them, since the compiled
+/// level does not record them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LevelSurfaceMaterials {
-  /// Each entry's tally, by its index in the shader table.
+  /// Tally of each entry, by its index in the shader table.
   pub surfaces: BTreeMap<u16, LevelSurfaceMaterial>,
-  /// Visuals whose geometry could not be read, and so are not in any tally.
+  /// Number of visuals whose geometry could not be read and is in no tally.
   pub unread_visuals: usize,
 }
 
 impl LevelSurfaceMaterials {
-  /// How far along its normal, either side, a triangle's collision face is looked for, in metres. A render face and its
-  /// collision face coincide but for xrLC's moves; the nearest is taken where faces stack close.
+  /// Distance along its normal, either side, a triangle's collision face is searched in, in metres. The two faces
+  /// coincide except for xrLC's moves, and the nearest face is taken.
   pub const COLLISION_REACH: f32 = 0.05;
 
-  /// Tallies every drawable visual of `level.geom` against the collision form. Impostors are left out: a billboard
-  /// standing for trees lies on nothing.
+  /// Tallies the triangles of every drawable visual by the material of the collision face under their centres.
+  ///
+  /// Impostors are left out, since a billboard lies on nothing.
   pub fn survey<D: ChunkDataSource + Sync>(
     visuals: &LevelVisualsChunk,
     source: &LevelGeomSource<D>,
@@ -39,8 +41,7 @@ impl LevelSurfaceMaterials {
       collision,
     };
 
-    // Kept in the visuals' order and added on one thread: what a float sum rounds to depends on the order, which a
-    // parallel one would take from how its work was split.
+    // Added on one thread in the visuals' order, since a float sum depends on the order of its terms.
     let tallies: Vec<(u16, XrfResult<LevelSurfaceMaterial>)> = visuals
       .visuals
       .par_iter()
@@ -64,7 +65,7 @@ impl LevelSurfaceMaterials {
     survey
   }
 
-  /// One visual's triangles, each looked up where it lies in the level.
+  /// Tallies one visual's triangles at their place in the level.
   fn tally<D: ChunkDataSource>(
     visual: &LevelVisual,
     source: &LevelGeomSource<D>,
@@ -109,14 +110,14 @@ impl LevelSurfaceMaterials {
   }
 }
 
-/// The collision form beside its faces in a tracer, to read a face's material off once the tracer names it.
+/// Collision form and a tracer over its faces.
 struct CollisionLookup<'a> {
   tracer: BvhTracer,
   collision: &'a LevelCformGeometry,
 }
 
 impl CollisionLookup<'_> {
-  /// The material of the collision face a triangle centred at `centre` facing along `normal` lies on, if any.
+  /// Returns the material of the collision face under a triangle centred at `centre` with normal `normal`, if any.
   fn get_material(&self, centre: &Vector3d<f32>, normal: &Vector3d<f32>) -> Option<u16> {
     self
       .tracer

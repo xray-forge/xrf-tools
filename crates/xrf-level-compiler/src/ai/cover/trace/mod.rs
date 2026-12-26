@@ -1,4 +1,4 @@
-//! The corner nodes' covers: the nodes each reaches, its rays aimed at them, and what traces and sums those.
+//! Covers of the corner nodes: their targets, the rays aimed at them, and the CPU and GPU tracing.
 
 pub(crate) mod ai_cover_aim;
 pub(crate) mod ai_cover_backend;

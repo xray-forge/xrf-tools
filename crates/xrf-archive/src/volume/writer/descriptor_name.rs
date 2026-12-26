@@ -3,15 +3,15 @@ use xrf_text::XrayEncoding;
 
 use crate::volume::archive_constants::{DESCRIPTOR_ROW_FIELDS_SIZE, DESCRIPTOR_ROW_SIZE_FIELD_SIZE};
 
-/// A validated Windows-1251 name and its descriptor row size.
+/// Validated Windows-1251 name with the declared size of its descriptor row.
 pub(super) struct DescriptorName {
   pub(super) encoded: Vec<u8>,
-  /// The row's leading field: the bytes that follow it, which is not the whole row.
+  /// Leading field of the row: the number of bytes after it.
   pub(super) declared_size: u16,
 }
 
 impl DescriptorName {
-  /// Encode a name as the windows-1251 the engine reads, refusing one no descriptor row can declare.
+  /// Encodes a name as Windows-1251, refusing one no descriptor row can record.
   pub(super) fn encode(name: &str) -> XrfResult<Self> {
     let encoded: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(name).map_err(|error| {
       XrfError::invalid(format!(
@@ -25,7 +25,7 @@ impl DescriptorName {
     Ok(Self { encoded, declared_size })
   }
 
-  /// Bytes this name's row costs the table it joins, its leading size field included.
+  /// Returns the size of the whole row in bytes, its size field included.
   pub(super) fn get_row_size(&self) -> u64 {
     u64::from(DESCRIPTOR_ROW_SIZE_FIELD_SIZE) + u64::from(self.declared_size)
   }
@@ -37,7 +37,7 @@ mod tests {
 
   #[test]
   fn a_cyrillic_name_costs_one_byte_per_character() {
-    // Windows-1251 is single byte, so the row is shorter than the UTF-8 the name arrived as.
+    // Windows-1251 is single-byte, so the row is shorter than the UTF-8 name.
     let name: DescriptorName = DescriptorName::encode("configs\\текст.ltx").expect("name encodes");
 
     assert_eq!(name.get_row_size(), "configs\\текст.ltx".chars().count() as u64 + 18);

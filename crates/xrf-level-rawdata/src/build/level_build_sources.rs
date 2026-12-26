@@ -5,19 +5,17 @@ use xrf_shaders::ShaderLibraryFile;
 use crate::build::level_build_impostor_limit::LevelBuildImpostorLimit;
 use crate::scene::level_scene_decompile::LevelSceneDecompile;
 
-/// What a build reads besides the scene: the objects (`$objects$`), the game material library, the textures
-/// (`$game_textures$`), which details and impostors need, and the engine shader library, which breakable surfaces are
-/// checked against. Objects and textures are read by name as the build needs each, so a caller handing them over its
-/// own tree knows which it read.
+/// Inputs of a build besides the scene; objects and textures are read by name, only as needed.
 #[derive(Clone, Copy)]
 pub struct LevelBuildSources<'a> {
-  /// The objects the scene places, by their references; none for a scene holding its own ([`Self::held`]).
+  /// Objects the scene places (`$objects$`), by reference; `None` when [`Self::held`] has them all.
   pub objects: Option<&'a dyn FileSource>,
   pub game_materials: &'a GameMtlFile,
   pub textures: Option<&'a dyn FileSource>,
-  /// `shaders.xr`; none leaves breakable surfaces' engine shaders unchecked.
+  /// `shaders.xr`; `None` leaves the breakable surfaces' engine shaders unchecked.
   pub shaders: Option<&'a ShaderLibraryFile>,
   pub impostor_limit: LevelBuildImpostorLimit,
-  /// The decompile the scene came from, when built without being written: its objects and textures win over any root.
+  /// Decompile the scene came from, when it was not written; its objects and impostor strips win over any root, and its
+  /// detail textures replace only missing ones.
   pub held: Option<&'a LevelSceneDecompile>,
 }

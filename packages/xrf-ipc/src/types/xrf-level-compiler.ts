@@ -5,11 +5,11 @@ import { LevelAiGraphStats } from "#/types/xrf-level";
 import { RenderGpu } from "#/types/xrf-renderer-core";
 import { Report } from "#/types/xrf-report";
 
-/** Which covers the AI map compiler computes. */
+/** Covers the AI map compiler computes. */
 export enum EAiMapCovers {
-  /** None, as xrAI's `-draft` leaves them: every value 0, and no `build.cform` needed. */
+  /** Every cover 0, as xrAI's `-draft` leaves them; needs no `build.cform`. */
   NONE = "none",
-  /** Each corner node traced against `build.cform` and the other nodes mixed from them, as xrAI's full run does. */
+  /** Corner nodes traced against `build.cform` and the other nodes mixed from them, as xrAI's full run does. */
   FULL = "full",
 }
 
@@ -17,101 +17,86 @@ export enum EAiMapCovers {
 export type AiMapCovers = `${EAiMapCovers}`;
 
 /**
- * Where a compiled `level.ai`'s graph identity came from.
+ * Origin of the graph identity of a compiled `level.ai`.
  *
- * xrAI gives every run a new random identity, which the game spawn's game graph and cross table must carry for the
- * level to load. Ours is that of the map it stands in for when the graph a spawn indexes is unchanged, so the existing
- * spawn still loads the level; otherwise one derived from that graph alone, so maps of the same graph take the same
- * identity.
+ * A level loads only when the game spawn's game graph and cross table carry the same identity. xrAI draws a random one
+ * on every run. This compiler keeps the replaced map's while the graph is unchanged, so the existing spawn still loads
+ * the level.
  */
 export enum EAiMapGuid {
-  /**
-   * That of the map it stands in for: its nodes are as many, in the same order, at the same cells and with the same
-   * links.
-   */
+  /** Taken from the replaced map: the same number of nodes, in the same order, cells and links. */
   KEPT = "kept",
-  /** Hashed from the compiled graph, there being no such map or its graph having changed. */
+  /** Hashed from the compiled graph, when there is no replaced map or its graph differs. */
   DERIVED = "derived",
 }
 
 /** Every `EAiMapGuid` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type AiMapGuid = `${EAiMapGuid}`;
 
-/** How many slots of a level's details the detail lighter met each way. */
+/** Number of detail slots by outcome. */
 export type DetailSlotCounts = {
-  /** Planting nothing. */
+  /** Slots that plant nothing. */
   unplanted: number;
-  /** Planting something, but at no density, and so cleared. */
+  /** Slots that plant something at zero density only, which are cleared. */
   emptied: number;
-  /** Planted, but touching no face of the ray model, and so left unlit. */
+  /** Planted slots that touch no face of the ray model, which stay unlit. */
   untouched: number;
   lit: number;
 };
 
-/** What a geometry compile made, for its report. */
+/** Statistics of a geometry compile. */
 export type GeometryLevelStats = {
-  /** Static visuals. */
+  /** Number of static visuals. */
   visuals: number;
-  /** Their triangles at full detail. */
+  /** Triangles of the static visuals at full detail. */
   triangles: number;
-  /** Static and multi-use visuals made progressive. */
+  /** Number of progressive visuals, static and multi-use. */
   progressive: number;
-  /** Multi-use placements. */
+  /** Number of multi-use placements. */
   trees: number;
   sectors: number;
 };
 
-/** What a level's compile ran (`LevelCompiler::compile`), as the front-ends report it. */
+/** Report of a level's compile. */
 export type LevelCompileReport = {
-  /** The level's directory. */
+  /** Level's directory, or the name given with sources in memory. */
   level: string;
-  /** Each step that ran, in the order it ran. */
+  /** Steps that ran, in order. */
   steps: Array<LevelCompileStepReport>;
 };
 
-/**
- * A level's compile, as a front-end asks for it: the level's directory the build wrote into, the steps to run, and
- * what they read.
- */
+/** Request to compile a level's directory. */
 export type LevelCompileRequest = {
-  /** The level's directory, `<levels>/<level>`, holding what `level build` wrote; the compile writes beside it. */
+  /** Level's directory, `<levels>/<level>`, holding what `level build` wrote; the compile writes there too. */
   level: string;
-  /** The steps to run, each once in [`LevelCompileStep::ALL`]'s order whatever the order given; every step when empty. */
+  /** Steps to run, always in [`LevelCompileStep::ALL`]'s order; every step when empty. */
   steps: Array<LevelCompileStep>;
-  /** The game data the compilers read their libraries from (`$game_data$`): `gamemtl.xr` and `shaders_xrlc.xr`. */
+  /** Game data directory (`$game_data$`) holding `shaders_xrlc.xr`. */
   gamedata: string;
-  /**
-   * The textures roots (`$game_textures$`) searched before the game data's own `textures`, such as one a decompile
-   * wrote impostor strips into ([`Self::get_textures_roots`]).
-   */
+  /** Textures roots (`$game_textures$`) searched before the game data's own `textures`, such as a decompile's output. */
   textures: Array<string>;
   /**
-   * Whether the compile replaces files its steps write and removes an earlier compile's surplus lightmap pages;
-   * unforced, it refuses before any step runs when one is there.
+   * Whether to replace existing outputs and remove surplus lightmap pages; otherwise an existing output refuses the
+   * compile before any step runs.
    */
   isForced: boolean;
-  /**
-   * What traces the rays: the light step's lightmap and implicit map shadow rays, the details step's shadow rays and
-   * the AI step's corner rays.
-   */
+  /** Backend that traces the shadow rays of the light and details steps and the corner rays of the AI step. */
   backend: RayBackend;
-  /** DXC's `dxcompiler.dll`, with which the GPU backend traces on D3D12; Vulkan alone without it. */
+  /** Path of DXC's `dxcompiler.dll`, which the GPU backend needs for D3D12; it uses Vulkan without it. */
   dxc: string | null;
-  /** The GPU the GPU backend traces on; the high-performance one without it. */
+  /** GPU to trace on, the high-performance one by default. */
   gpu: RenderGpu | null;
-  /** The covers the AI step computes: full ones traced against `build.cform`, or none, needing no `build.cform`. */
+  /** Covers the AI step computes. */
   aiCovers: AiMapCovers;
-  /**
-   * How finely the light step lights the level: `build.prj`'s settings, or a draft with a regenerated sun and fewer
-   * samples. It also decides the sun the geometry step writes to `build.lights`.
-   */
+  /** Quality of the light step. It also decides the sun the geometry step writes to `build.lights`. */
   lightQuality: LightQuality;
 };
 
 /**
- * One step of a level's compile from the files `level build` writes, in run order: the geometry (xrLC's geometry
- * phases), its light (xrLC's light phases, baked in the geometry pass since the lightmap pages decide the visuals),
- * the details' light (xrDO_Light) and the AI map (xrAI's `-f`).
+ * Step of a level's compile, in run order.
+ *
+ * The steps port xrLC's geometry phases, xrLC's light phases, xrDO_Light and xrAI `-f`. The geometry step bakes the
+ * light in its own pass, because the lightmap pages decide the visuals.
  */
 export enum ELevelCompileStep {
   GEOMETRY = "geometry",
@@ -123,46 +108,37 @@ export enum ELevelCompileStep {
 /** Every `ELevelCompileStep` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type LevelCompileStep = `${ELevelCompileStep}`;
 
-/** One step a compile ran. */
+/** Report of one compile step. */
 export type LevelCompileStepReport = {
   step: LevelCompileStep;
-  /** How long it ran. */
+  /** Run time of the step. */
   duration: number;
   run: LevelCompileStepRun;
-  /**
-   * The spans of its work, in the order they started, where it times them: the geometry's, the light's and the AI
-   * map's. Spans run side by side, so they may add up to more than the step.
-   */
+  /** Timed spans of the step's work in start order; parallel spans can add up to more than `duration`. */
   phases: Array<JobSpan>;
 };
 
 /** Every `kind` the `LevelCompileStepRun` union is told apart by, so a switch or a comparison names one. */
 export enum ELevelCompileStepRun {
-  /** The detail lighter (`DetailLighter`) and how it met the slots. */
+  /** Detail lighter (`DetailLighter`), with its slot counts. */
   DETAIL_LIGHTER = "detailLighter",
-  /** The geometry compiler (`GeometryLevel`), and what it made. */
+  /** Geometry compiler (`GeometryLevel`). */
   GEOMETRY_COMPILER = "geometryCompiler",
-  /** The light baker (`LightBaker`), run within the geometry compile, and what it made. */
+  /** Light baker (`LightBaker`), run within the geometry compile. */
   LIGHT_BAKER = "lightBaker",
-  /**
-   * The AI map compiler (`AiMapCompiler`): the covers it computed, where the map's identity came from, and the graph
-   * check of the map it wrote with what the map held. It traced nothing where it computed no covers.
-   */
+  /** AI map compiler (`AiMapCompiler`), with the origin of the map's identity and the graph check of the written map. */
   AI_MAP_COMPILER = "aiMapCompiler",
 }
 
-/** What ran a step of a level's compile, and what it says of the run. `traced_on` is what traced the step's rays. */
+/** Compiler that ran a step, with its statistics and the device that traced its rays. */
 export type LevelCompileStepRun =
-  /** The detail lighter (`DetailLighter`) and how it met the slots. */
+  /** Detail lighter (`DetailLighter`), with its slot counts. */
   | { kind: "detailLighter"; slots: DetailSlotCounts; tracedOn: RayTraceDevice }
-  /** The geometry compiler (`GeometryLevel`), and what it made. */
+  /** Geometry compiler (`GeometryLevel`). */
   | { kind: "geometryCompiler"; stats: GeometryLevelStats }
-  /** The light baker (`LightBaker`), run within the geometry compile, and what it made. */
+  /** Light baker (`LightBaker`), run within the geometry compile. */
   | { kind: "lightBaker"; stats: LightBakeStats; tracedOn: RayTraceDevice }
-  /**
-   * The AI map compiler (`AiMapCompiler`): the covers it computed, where the map's identity came from, and the graph
-   * check of the map it wrote with what the map held. It traced nothing where it computed no covers.
-   */
+  /** AI map compiler (`AiMapCompiler`), with the origin of the map's identity and the graph check of the written map. */
   | {
       kind: "aiMapCompiler";
       covers: AiMapCovers;
@@ -172,24 +148,26 @@ export type LevelCompileStepRun =
       graph: Report;
     };
 
-/** What a light bake made, for its report. */
+/** Statistics of a light bake. */
 export type LightBakeStats = {
-  /** Lightmap charts. */
+  /** Number of lightmap charts. */
   charts: number;
-  /** Lightmap pages, each written as `lmap#N_1` and `_2`. */
+  /** Number of lightmap pages, each written as `lmap#N_1` and `lmap#N_2`. */
   lightmaps: number;
-  /** Textures lit implicitly, such as terrain's, each written as `<texture>.dds` and `<texture>_lm.dds`. */
+  /** Number of implicitly lit textures, each written as `<texture>.dds` and `<texture>_lm.dds`. */
   implicitMaps: number;
 };
 
-/** How finely a level is lit: by `build.prj`'s own settings, or by a cheaper preset that regenerates what it changes. */
+/** Quality of a level's light. */
 export enum ELightQuality {
-  /** `build.prj`'s own: its sky and sun lights as the editor generated them, its sample counts. */
+  /** Lights and sample counts of `build.prj`, as the editor generated them. */
   SCENE = "scene",
   /**
-   * The cheap estimate: `build.prj`'s own sky, the sun regenerated at quality 1 (9 lights), the lightmaps 3 texels a
-   * metre of one sample each, each multi-use model lit from one sample. The sky stays at the scene's quality because
-   * it costs little beside the lightmaps' density, and fewer sky directions darken the grass and low bushes.
+   * Quick estimate with the sun regenerated at quality 1 (9 lights), 3 lightmap texels a metre, and one sample for
+   * each texel and each multi-use model's vertex.
+   *
+   * The sky keeps the scene's quality: it costs little beside the lightmaps, and fewer directions darken the grass and
+   * low bushes.
    */
   DRAFT = "draft",
 }
@@ -198,17 +176,16 @@ export enum ELightQuality {
 export type LightQuality = `${ELightQuality}`;
 
 /**
- * What traces the compile's rays through the ray model: the lightmaps' and implicit maps' shadow rays, the detail
- * lighter's and the AI map's corner rays.
+ * Backend that traces the compile's rays through the ray model.
  *
- * The CPU is the reference matched against the SDK's runs. The GPU traces with hardware ray queries, several times
- * faster, each detail slot and cover within one step of the CPU's.
+ * The CPU is the reference matched against the SDK's runs. The GPU uses hardware ray queries and is several times
+ * faster, with each detail slot and cover within one step of the CPU's.
  */
 export enum ERayBackend {
   CPU = "cpu",
-  /** Refused where the build has no GPU backend or no GPU traces rays. */
+  /** GPU only; refused when no GPU traces rays. */
   GPU = "gpu",
-  /** The GPU where the build has its backend and a GPU traces rays, the CPU otherwise. */
+  /** GPU when it starts and takes the ray scene, or else the CPU. */
   AUTO = "auto",
 }
 
@@ -221,15 +198,15 @@ export enum ERayTraceDevice {
   CPU = "cpu",
 }
 
-/** What traced a step's rays, as its report names it. */
+/** Device that traced a step's rays, for reports. */
 export type RayTraceDevice =
   | {
       kind: "gpu";
-      /** The GPU and what it was driven through, such as `NVIDIA GeForce RTX 5080 (Vulkan)`. */
+      /** GPU and graphics API, such as `NVIDIA GeForce RTX 5080 (Vulkan)`. */
       name: string;
     }
   | {
       kind: "cpu";
-      /** Why no GPU traced them where one was looked for; none where the CPU was asked for. */
+      /** Reason no GPU traced the rays, absent when the CPU was requested. */
       fallback: string | null;
     };

@@ -10,25 +10,25 @@ use crate::ai::cover::trace::ai_cover_backend::AiCoverBackend;
 use crate::ai::cover::trace::ai_cover_tracing::AiCoverTracing;
 use crate::ray::ray_trace_device::RayTraceDevice;
 
-/// xrAI's covers (`xrCover`, `xrAI/compiler_cover.cpp`), in single precision and the same order: each corner node
-/// traces rays toward every node it reaches within 30 m, from a standing and a crouching height; every other node mixes
-/// the covers of the corner nodes it walks straight to within 30 m, weighted by nearness.
+/// Computes covers as xrAI does (`xrCover`, `xrAI/compiler_cover.cpp`), in single precision and the same order.
 ///
-/// Unlike xrAI, every ray is a full query, never first tested against the face that last blocked one, so the covers do
-/// not depend on order or threads.
+/// Each corner node traces rays toward every node it reaches within 30 m, from a standing and a crouching height. Every
+/// other node mixes the covers of the corner nodes it walks straight to within 30 m, weighted by one over distance.
+///
+/// Every ray is a full query, while xrAI first tests the face that last blocked one, so these covers do not depend on
+/// order or threads.
 pub(crate) struct AiCoverPass;
 
 impl AiCoverPass {
-  /// What a job reports tracing under: the nodes at the map's corners.
+  /// Progress label of tracing the corner nodes.
   pub(crate) const PROGRESS_CORNERS: &'static str = "corner nodes";
 
-  /// Computes every node's covers, the map's cells `cell_size` across, tracing as `rays` says, each stage a span of
-  /// `job`; returns what traced them.
+  /// Computes the covers of every node of a map with cells `cell_size` across, and returns the device that traced them.
   ///
   /// # Errors
   ///
-  /// Returns [`xrf_error::XrfError::Cancelled`] when the job is cancelled, leaving the covers unfinished, and an error
-  /// when the GPU backend cannot trace or fails. `Auto` falls back to the CPU only where the GPU does not start.
+  /// Returns an error when the GPU backend fails, or [`xrf_error::XrfError::Cancelled`] when the job is cancelled,
+  /// leaving the covers unfinished.
   pub(crate) fn compute(
     vertices: &mut [AiVertex],
     cell_size: f32,
@@ -72,11 +72,13 @@ impl AiCoverPass {
     Ok(backend.get_traced_on().clone())
   }
 
-  /// `is_cover`: whether a node stands at a corner of the map, with a link missing on a side where a link
-  /// across it is missing too, or where a neighbour across it reaches round to that side.
+  /// Returns whether a node stands at a corner of the map (xrAI's `is_cover`).
+  ///
+  /// At a corner, a side has no link and a neighbouring side either has none too or links to a node that has a link on
+  /// the first side.
   pub(crate) fn is_corner(vertices: &[AiVertex], vertex: &AiVertex) -> bool {
     let is_linked = |link: u32| link != AiVertex::NO_LINK;
-    // Whether the node's link `first` has a link `second` itself.
+    // Whether the neighbour across `first` has a link on side `second`.
     let is_round = |first: usize, second: usize| {
       is_linked(vertex.links[first]) && is_linked(vertices[vertex.links[first] as usize].links[second])
     };

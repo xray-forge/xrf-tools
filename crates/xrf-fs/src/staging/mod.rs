@@ -1,4 +1,4 @@
-//! Publishing a file so its destination holds the previous content or the new one, never a mixture.
+//! Publishes files so that a destination holds its previous content or the new one, never a mixture.
 
 mod drive_flush;
 mod staged_batch;

@@ -1,5 +1,5 @@
-//! The `.db` volume written: chunk 666 with the header text, chunk 0 with the payloads, and chunk 1 with the descriptor
-//! rows, every size and offset in 32 bits.
+//! Writes `.db` volumes: chunk 666 with the header text, chunk 0 with the payloads and chunk 1 with the descriptor
+//! rows, all sizes and offsets in 32 bits.
 
 mod archive_descriptor_table;
 mod db_payload;

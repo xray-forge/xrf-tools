@@ -1,15 +1,15 @@
-/// What mixing a node fills and empties, kept from one node to the next.
+/// Buffers reused from one mixed node to the next.
 #[derive(Debug, Default)]
 pub struct AiCoverMixScratch {
-  /// The corners within reach, by their place among the mixer's.
+  /// Corners within reach, by index among the mixer's corners.
   pub(crate) nearest: Vec<u32>,
   pub(crate) weights: Vec<AiCoverWeight>,
 }
 
-/// How much a corner the node walks straight to counts, before the weights are shared out.
+/// Weight of a corner the node walks straight to, before normalisation.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct AiCoverWeight {
-  /// Its place among the mixer's corners.
+  /// Index among the mixer's corners.
   pub(crate) corner: u32,
   pub(crate) weight: f32,
 }

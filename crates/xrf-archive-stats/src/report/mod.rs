@@ -1,4 +1,4 @@
-//! The report: what a subject holds, and every way it is broken down.
+//! Records of the report.
 
 pub(crate) mod archive_compression;
 pub(crate) mod archive_directory_usage;

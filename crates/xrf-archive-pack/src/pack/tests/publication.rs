@@ -1,4 +1,4 @@
-//! What packing refuses to publish over, and what a run that did not finish leaves behind.
+//! Tests of what packing refuses to replace, and of what an unfinished run leaves behind.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -13,7 +13,6 @@ use crate::pack::config::{ArchivePackConfig, ArchivePackDirectory};
 use crate::pack::tests::fixtures::{CONFIG, borrow_files, create_source, distinct_files, open, pack, read};
 use crate::pack::{ArchivePackOptions, ArchivePackResult, ArchivePacker};
 
-/// A source tree of its own, packed as `packed` into the scope's shared destination.
 fn create_run(scope: &str, run: &str, files: &[(&str, &[u8])]) -> ArchivePackConfig {
   let source: PathBuf = GeneratedTree::fill(&format!("{scope}/{run}"), files).expect("source directory");
 
@@ -27,7 +26,6 @@ fn create_run(scope: &str, run: &str, files: &[(&str, &[u8])]) -> ArchivePackCon
   config
 }
 
-/// The one destination every run of a scope publishes into, emptied before the scope's first run.
 fn destination_of(scope: &str) -> PathBuf {
   GeneratedResources::path(&format!("{scope}/db"))
 }
@@ -40,7 +38,6 @@ fn clear_destination(scope: &str) -> PathBuf {
   destination
 }
 
-/// File names in a destination, sorted, so an assertion reads as what is on disk.
 fn list_files(destination: &Path) -> Vec<String> {
   let Ok(entries) = xrf_fs::read_dir(destination) else {
     return Vec::new();
@@ -61,7 +58,6 @@ fn list_files(destination: &Path) -> Vec<String> {
   names
 }
 
-/// Stops the run it watches as soon as one entry has been written.
 #[derive(Default)]
 struct CancelOnFirstEntry {
   job: std::sync::OnceLock<JobHandle>,
@@ -95,7 +91,6 @@ fn refuses_a_destination_that_already_holds_the_set() {
   assert!(matches!(error, XrfError::Invalid { .. }));
   assert!(error.to_string().contains("packed.db"), "the refusal names the set");
 
-  // The point of refusing: the archive the caller already had is still the one on disk, byte for byte.
   assert_eq!(list_files(&destination), vec!["packed.db"]);
   assert_eq!(
     xrf_fs::read(destination.join("packed.db")).expect("still there"),
@@ -127,7 +122,6 @@ fn a_forced_run_replaces_the_set_it_was_pointed_at() {
 
 #[test]
 fn a_second_named_set_in_one_destination_is_not_a_conflict() {
-  // Packing `gamedata` and `textures` into one output directory is ordinary, and neither publishes the other's names.
   let scope: &str = "a_second_named_set_in_one_destination_is_not_a_conflict";
   let destination: PathBuf = clear_destination(scope);
 
@@ -143,8 +137,7 @@ fn a_second_named_set_in_one_destination_is_not_a_conflict() {
 
 #[test]
 fn a_name_it_cannot_encode_leaves_the_destination_as_it_found_it() {
-  // The first name encodes and is written; the second cannot be spelled in the encoding the engine reads, and by then
-  // a volume exists at its published name. Nothing of it may survive the refusal.
+  // The first name is written before the second fails to encode, so a volume already exists at that point.
   let scope: &str = "a_name_it_cannot_encode_leaves_the_destination_as_it_found_it";
   let destination: PathBuf = clear_destination(scope);
 
@@ -161,8 +154,7 @@ fn a_name_it_cannot_encode_leaves_the_destination_as_it_found_it() {
 
 #[test]
 fn a_cap_no_volume_could_hold_leaves_the_destination_as_it_found_it() {
-  // The reproduction packing under `--max-size 1` records: one entry lands, the next fits in no volume of that size,
-  // and the run stops with a closed volume and an open one already on disk.
+  // One entry is written and the next fits in no volume, so the run stops with one closed and one open volume.
   let scope: &str = "a_cap_no_volume_could_hold_leaves_the_destination_as_it_found_it";
   let destination: PathBuf = clear_destination(scope);
 
@@ -206,7 +198,6 @@ fn a_cancelled_run_leaves_the_destination_as_it_found_it() {
 
   assert_eq!(result.outcome, JobOutcome::Cancelled);
 
-  // Both lists are empty because there is nothing to name: the volume the run had opened is gone with it.
   assert!(result.volumes.is_empty());
   assert!(result.volumes_opened.is_empty());
   assert_eq!(list_files(&destination), Vec::<String>::new());
@@ -224,8 +215,7 @@ fn the_set_is_every_volume_of_that_name_whatever_its_index_or_case() {
     "packed.db0",
     "packed.db10",
     "PACKED.DB2",
-    // Neither the same set nor the same name: an extension packing never writes, a longer base name, and a
-    // suffix that is not an index.
+    // None belongs to the set: another extension, a longer base name, and a suffix that is not an index.
     "packed.xdb0",
     "packedx.db0",
     "other.db1",
@@ -234,7 +224,7 @@ fn the_set_is_every_volume_of_that_name_whatever_its_index_or_case() {
     xrf_fs::write(destination.join(name), b"volume").expect("volume");
   }
 
-  // A directory named like a volume is not one, and removing it on a failed run would take whatever it holds.
+  // A directory named like a volume is not one and must survive a failed run.
   xrf_fs::create_dir_all(destination.join("packed.db9")).expect("directory");
 
   let config: ArchivePackConfig = ArchivePackConfig::new("gamedata", &destination, "packed");
@@ -257,7 +247,7 @@ fn a_lone_volume_carries_no_index() {
     |_| {},
   );
 
-  // What the shipped games do: `configs.db`, not `configs.db0`, when there is only one.
+  // The shipped games also use `configs.db` for a single volume, not `configs.db0`.
   assert_eq!(result.volumes[0].file_name().expect("name"), "packed.db");
   assert!(destination.join("packed.db").is_file());
   assert!(!destination.join("packed.db0").exists(), "the indexed name is gone");
@@ -271,7 +261,7 @@ fn every_published_volume_is_a_direct_child_of_the_destination() {
   let files: Vec<(String, Vec<u8>)> = distinct_files(8, "dds", 4096);
   let borrowed: Vec<(&str, &[u8])> = borrow_files(&files);
 
-  // Both publication paths: the file each volume is created as, and the rename a lone volume ends under.
+  // Covers creating the volumes and renaming a single one.
   let split: (ArchivePackResult, PathBuf) = pack(&format!("{scope}/split"), &borrowed, |config| {
     config.volume_settings.max_volume_size = Some(8 * 1024);
   });
@@ -320,7 +310,7 @@ fn refuses_a_volume_name_that_would_leave_the_destination_before_writing() {
   }
 
   assert!(!destination.exists(), "a refused name creates no destination");
-  // The destination's own parent exists, holding the source tree, so a name that walked out of it would land here.
+  // A name that climbed out of the destination would land in its parent.
   assert!(
     !destination
       .parent()
@@ -339,7 +329,7 @@ fn a_destination_inside_the_source_is_refused_before_anything_is_written() {
   );
 
   for destination in [source.join("output"), source.clone()] {
-    // A set an earlier build left there, which a forced rebuild walking the source would have packed as an asset.
+    // Volumes of an earlier build, which walking the source would pack.
     xrf_fs::create_dir_all(&destination).expect("destination directory");
     xrf_fs::write(destination.join("packed.db0"), b"previous").expect("previous volume");
 

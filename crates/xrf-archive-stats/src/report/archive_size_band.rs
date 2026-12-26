@@ -2,20 +2,20 @@ use serde::Serialize;
 
 use crate::report::archive_measure::ArchiveMeasure;
 
-/// How much of a subject falls in one band of the file-size distribution.
+/// Files whose unpacked size falls in one band.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveSizeBand {
-  /// Smallest size this band admits, inclusive.
+  /// Smallest size in the band, inclusive.
   pub from: u64,
-  /// Smallest size the next band admits, or `None` for the open-ended top band.
+  /// Exclusive upper bound, or `None` for the open-ended top band.
   pub to: Option<u64>,
   pub measure: ArchiveMeasure,
 }
 
 impl ArchiveSizeBand {
-  /// Lower bound of every band, ascending, the first being zero-length files on their own.
+  /// Lower bound of every band, ascending; the first band holds only empty files.
   pub const FLOORS: &'static [u64] = &[
     0,
     1,
@@ -30,13 +30,13 @@ impl ArchiveSizeBand {
     1 << 26,
   ];
 
-  /// The band a size falls in, as a position in [`Self::FLOORS`].
+  /// Returns the position in [`Self::FLOORS`] of the band a size falls in.
   pub(crate) fn index_of(size: u64) -> usize {
     // The first floor is zero, so every size passes at least one.
     Self::FLOORS.partition_point(|&floor| floor <= size) - 1
   }
 
-  /// The exclusive upper bound of a band, or `None` for the open-ended top one.
+  /// Returns the exclusive upper bound of a band, or `None` for the open-ended top one.
   pub(crate) fn ceiling(band: usize) -> Option<u64> {
     Self::FLOORS.get(band + 1).copied()
   }

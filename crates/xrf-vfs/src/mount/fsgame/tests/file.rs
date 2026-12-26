@@ -5,7 +5,6 @@ use xrf_testing::GeneratedTree;
 
 use crate::mount::FsgameFile;
 
-/// The shape a real `fsgame.ltx` has, trimmed to the aliases these tests reason about.
 const CONTENTS: &str = "\
 ;abbreviation           = recurs| notif | root           | add        | ext         | description
 $app_data_root$         = true  | false | $fs_root$      | appdata\\
@@ -16,11 +15,7 @@ $game_meshes$           = true  | true  | $game_data$    | meshes\\     | *.ogf;
 $downloads$             = false | false | $app_data_root$
 ";
 
-/// A platform-neutral installation root.
-///
-/// Alias resolution builds paths with `PathBuf::push`, which inserts the platform separator — so a `C:\install\gamedata`
-/// literal would compare unequal to the pushed result on Linux while passing on Windows. These tests are about alias
-/// chains, not host path syntax.
+/// A `C:\install` literal would not equal a path built with `PathBuf::push` on Linux.
 fn root() -> PathBuf {
   PathBuf::from("install")
 }
@@ -29,7 +24,6 @@ fn file() -> FsgameFile {
   FsgameFile::parse(root(), CONTENTS).expect("contents parse")
 }
 
-/// An installation holding each of `names` as an fsgame file, scoped by name since tests share the scratch root.
 fn installation(name: &str, names: &[&str]) -> PathBuf {
   GeneratedTree::fill_with(&format!("fsgame_file/{name}"), names, CONTENTS).expect("installation root")
 }
@@ -73,7 +67,7 @@ fn ignores_a_directory_named_like_an_fsgame_file() {
 
 #[test]
 fn keeps_declarations_in_the_order_the_file_lists_them() {
-  // Order is the override rule: `$arch_dir$` before `$game_data$` is what makes loose files win.
+  // Declaring `$arch_dir$` before `$game_data$` is what makes loose files win.
   let file: FsgameFile = file();
   let aliases: Vec<&str> = file.get_declarations().iter().map(|it| it.alias.as_str()).collect();
 
@@ -119,8 +113,8 @@ fn answers_none_for_an_undeclared_alias() {
 
 #[test]
 fn resolves_a_root_column_naming_an_absolute_directory() {
-  // The engine's locator takes a root no alias names as the directory it spells, so an absolute `gamedata` is the same
-  // declaration as one reached through `$fs_root$`, and so is an alias declared below it.
+  // The engine takes a root that names no alias as the directory it spells, so an absolute `gamedata` equals one
+  // reached through `$fs_root$`.
   let gamedata: PathBuf = installation("absolute", &[]).join("gamedata");
   let gamedata_text: &str = gamedata.to_str().expect("a Unicode scratch path");
   let file: FsgameFile = FsgameFile::parse(
@@ -216,8 +210,7 @@ fn rejects_a_line_the_engine_cannot_read() {
 
 #[test]
 fn rejects_an_alias_declared_twice() {
-  // The engine exits on a repeated alias, which it compares lowercased: "The file 'fsgame.ltx' is corrupted (it
-  // contains duplicated lines)".
+  // The engine exits on a repeated alias, compared in lower case.
   assert!(
     FsgameFile::parse(
       root(),
@@ -229,7 +222,7 @@ fn rejects_an_alias_declared_twice() {
 
 #[test]
 fn finds_an_alias_however_its_letters_are_cased() {
-  // `CLocatorAPI::_initialize` lowercases each alias and each root column before storing or looking one up.
+  // `CLocatorAPI::_initialize` lowercases each alias and root column before storing or looking one up.
   let file: FsgameFile = FsgameFile::parse(
     root(),
     "$Game_Data$ = true | true | $FS_Root$ | gamedata\\\n$chained$ = true | true | $GAME_DATA$ | configs\\\n",
@@ -253,7 +246,6 @@ fn rejects_contents_declaring_nothing() {
   );
 }
 
-/// Returns the gamedata location of an installation declaring `declaration`.
 fn data_root_of(declaration: &str) -> ArchiveDataRoot {
   FsgameFile::parse("/game", &format!("$fs_root$ = false| false|\n{declaration}\n"))
     .expect("fsgame parses")
@@ -290,7 +282,7 @@ fn places_gamedata_outside_where_the_declaration_steps_through_a_parent() {
   }
 }
 
-// An absolute root column is one only where `/game` is absolute.
+// `/game` is an absolute root column only on Unix.
 #[cfg(unix)]
 #[test]
 fn places_gamedata_declared_by_an_absolute_path_differing_only_in_case() {

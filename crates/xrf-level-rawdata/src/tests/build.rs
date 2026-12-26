@@ -122,7 +122,7 @@ fn generates_the_sun_as_the_shipped_editor_does() -> XrfResult {
   assert_eq!(lights.dynamic_lights.len(), 1);
   assert!((lights.static_lights[0].diffuse.r - 1.0 / 49.0).abs() < 1e-7);
 
-  // Each sample from the one before: the second heading is the first's taken through the step once more.
+  // Each sample steps from the one before, so the second heading is the first's plus one step.
   let heading = |light: &LevelDynamicLight| (-light.direction.x).atan2(light.direction.z);
 
   assert!((heading(&lights.static_lights[0]) - heading_from).abs() < 1e-5);
@@ -271,7 +271,7 @@ fn walks_a_meshs_face_groups_in_the_order_of_the_objects_surfaces_not_the_files(
   stone.sound_occlusion_factor = 0.25;
   wood.sound_occlusion_factor = 0.75;
 
-  // The quad's two faces split between a stone and a wood surface, the file storing the wood group first.
+  // The file stores the wood group before the stone one.
   let mut object: EditableObjectFile = quad("materials\\stone", EditableObjectFile::SOUND_OCCLUDER_FLAG)?;
   let surfaces: &mut Vec<EditableSurface> = object.surfaces.as_mut().expect("a decompiled object has surfaces");
   let mut wooden: EditableSurface = surfaces[0].clone();
@@ -432,7 +432,7 @@ fn exported(vertices: Vec<Vector3d>) -> Vec<Vector3d> {
 
 #[test]
 fn keeps_to_the_bit_a_portal_already_as_the_build_leaves_one() {
-  // Corners a plane fit gives back only within rounding: 0.1 is no float, nor its sum with the plane's offset.
+  // A plane fit gives these corners back only within rounding, since 0.1 is no exact float.
   let square: Vec<Vector3d> = vec![
     Vector3d::new(0.1, 0.0, 3.7),
     Vector3d::new(0.1, 2.3, 3.7),
@@ -555,7 +555,6 @@ fn makes_a_breakable_of_a_breakable_part_in_the_frame_of_its_box() -> XrfResult 
   glass.flags |= GameMtlMaterial::FLAG_BREAKABLE;
 
   let library: GameMtlFile = GameMtlFile::new(vec![glass, GameMtlMaterial::new(3, "materials\\stone")], Vec::new());
-  // A pane of eight triangles, standing in x and y.
   let corner = |x: f32, y: f32| Vector3d::new(x, y, 0.0);
   let pane: Vec<[Vector3d; 3]> = (0..4)
     .flat_map(|step| {
@@ -582,7 +581,6 @@ fn makes_a_breakable_of_a_breakable_part_in_the_frame_of_its_box() -> XrfResult 
   let part: OgfFile = OgfFile::read_from_bytes(written.write()?)?;
   let ik_data = part.ik_data.as_ref().expect("bones' physics");
 
-  // The file goes where the level's other files are listed, the packet names it as the Build does.
   assert_eq!(
     (
       written.path.as_str(),
@@ -631,7 +629,6 @@ fn makes_a_breakable_of_a_breakable_part_in_the_frame_of_its_box() -> XrfResult 
   Ok(())
 }
 
-/// The part a Build cuts of a glass pane placed at `x`, as its file reads.
 pub(super) fn glass_part(x: f32) -> XrfResult<OgfFile> {
   let mut breakables: LevelBuildBreakables = LevelBuildBreakables::default();
 
@@ -657,7 +654,6 @@ fn glass_library() -> GameMtlFile {
   GameMtlFile::new(vec![glass], Vec::new())
 }
 
-/// A glass pane of four triangles standing in x and y.
 fn glass_pane() -> Vec<[Vector3d; 3]> {
   let corner = |x: f32, y: f32| Vector3d::new(x, y, 0.0);
 
@@ -679,15 +675,15 @@ fn counts_the_duplicate_faces_a_breakables_skeleton_leaves_out() -> XrfResult {
   let pane: EditableObjectFile = object_of(&glass_pane(), "materials\\glass", 0)?;
   let mut breakables: LevelBuildBreakables = LevelBuildBreakables::default();
 
-  // The same pane placed twice where it stands: every face of the second is a duplicate of one of the first.
+  // Every face of the second pane duplicates one of the first.
   breakables.add_object(&placed_at(10.0), &pane, &library)?;
   breakables.add_object(&placed_at(10.0), &pane, &library)?;
 
   let export = breakables.into_export(None)?;
 
   assert_eq!((export.parts.len(), export.findings.len()), (1, 0), "built");
-  // A duplicate drops only where it falls in its original's fragment: in another, its corners follow another bone, so
-  // pack into vertices of their own, as in the editor.
+  // A duplicate drops only within its original's fragment. In another fragment its corners follow another bone, so they
+  // get vertices of their own, as in the editor.
   assert!(
     (1..=4).contains(&export.dropped_faces),
     "some of the second pane's four faces left out: {}",
@@ -700,8 +696,8 @@ fn counts_the_duplicate_faces_a_breakables_skeleton_leaves_out() -> XrfResult {
 #[test]
 fn refuses_a_breakable_part_whose_faces_of_one_texture_all_drop_out() -> XrfResult {
   let library: GameMtlFile = glass_library();
-  // A triangle on the pane's left edge of another texture, every point but its lowest then moved just past the edge's
-  // top corner, closer than the skeleton export tells corners apart: whatever faces the decompile made of it collapse.
+  // All points but the lowest move to the pane's top corner, closer than the skeleton export tells corners apart, so
+  // every face of the wing collapses.
   let wing = [[
     Vector3d::new(0.0, 0.0, 0.0),
     Vector3d::new(-0.5, 0.5, 0.0),
@@ -726,7 +722,7 @@ fn refuses_a_breakable_part_whose_faces_of_one_texture_all_drop_out() -> XrfResu
     &object_of(&glass_pane(), "materials\\glass", 0)?,
     &library,
   )?;
-  // Placed as an object of its own: a build takes a surface by its object's reference and its name.
+  // A build identifies a surface by its object's reference and its name, so the wing is an object of its own.
   breakables.add_object(
     &EditableSceneObject {
       reference: String::from("slivered"),
@@ -756,8 +752,6 @@ fn refuses_a_breakable_part_whose_faces_of_one_texture_all_drop_out() -> XrfResu
   Ok(())
 }
 
-/// The glass pane built as a breakable, its surfaces taking engine shader `shader`, checked against a library of the
-/// level shader `default` and the model shader `models\model`.
 fn pane_of_shader(shader: &str) -> XrfResult<LevelBuildBreakableExport> {
   let shaders: ShaderLibraryFile = ShaderLibraryFixture::read(&ShaderLibraryFixture::library(&[
     ShaderBlenderFixture::of(ShaderBlenderClass::DEFAULT, "default"),
@@ -833,8 +827,7 @@ fn looks_for_the_engine_shaders_in_the_gamedata_holding_the_textures() {
   );
 }
 
-// An unforced rebuild refuses an earlier build's parts, a forced one replaces or removes them; a build of the game
-// files alone owns none.
+// A build of the game files alone owns no parts.
 #[test]
 fn owns_a_written_breakable_part_where_it_builds_the_geometry() -> XrfResult {
   let directory: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "owned_part"))?;

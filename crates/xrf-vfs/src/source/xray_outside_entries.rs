@@ -3,7 +3,7 @@ use std::path::PathBuf;
 /// Entries of one volume registered outside the gamedata directory, which no lookup reaches.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct XrayOutsideEntries {
-  /// Volume file holding them.
+  /// Volume file holding the entries.
   pub volume: PathBuf,
   /// Number of files registered outside, including ones a later volume replaced.
   pub count: usize,

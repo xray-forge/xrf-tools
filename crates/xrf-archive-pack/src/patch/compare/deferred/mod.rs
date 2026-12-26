@@ -1,4 +1,4 @@
-//! Equal-sized pairs a size could not settle, and what deciding each by its checksum concluded.
+//! Pairs of equal size and the results of comparing their checksums.
 
 mod archive_patch_decision;
 mod archive_patch_pending;

@@ -9,23 +9,23 @@ use crate::ai::cover::ai_cover_pass::AiCoverPass;
 use crate::ai::cover::trace::ai_cover_tracing::AiCoverTracing;
 use crate::ray::ray_trace_device::RayTraceDevice;
 
-/// Compiles a level's AI map, `build.aimap` into `level.ai`, as SDK 0.7's `xrAI -f` does (`xrCompiler`,
-/// `xrAI/compiler.cpp`): the nodes loaded, their covers computed, and the map saved sorted by cell. Node lighting is
-/// not computed: xrAI's is dead code, and no loader reads the value.
+/// Compiles `build.aimap` into `level.ai` as SDK 0.7's `xrAI -f` does (`xrCompiler`, `xrAI/compiler.cpp`).
+///
+/// Node lighting is not computed: xrAI's is dead code, and no loader reads the value.
 pub struct AiMapCompiler;
 
 impl AiMapCompiler {
-  /// Compiles the map `request` names, its covers computed on the installed pool and the request's ray backend.
+  /// Compiles the AI map of `request`, on the installed thread pool and the request's ray backend.
   ///
   /// # Errors
   ///
-  /// Returns an error when `build.aimap` holds no node, is not the version xrAI loads or has a node the file's layout
-  /// cannot hold, when full covers have no ray model, when the job is cancelled ([`XrfError::Cancelled`]), or when the
-  /// GPU backend cannot trace or fails. `Auto` falls back to the CPU only where the GPU does not start.
+  /// Returns an error when `build.aimap` is empty, has another version than xrAI loads or a node the format cannot
+  /// hold, when full covers have no ray model, when the GPU backend fails, or when the job is cancelled
+  /// ([`XrfError::Cancelled`]).
   pub fn compile(request: AiMapRequest<'_>, job: &JobHandle) -> XrfResult<AiMapCompilation> {
     let mut vertices: Vec<AiVertex> = job.in_span("nodes", || Self::load(request.aimap))?;
     let traced_on: Option<RayTraceDevice> = match request.covers {
-      // xrAI's draft leaves the covers as the allocator gave them, which on its fresh heap is zero.
+      // xrAI's draft leaves the covers unset, which on its fresh heap means zero.
       AiMapCovers::None => None,
       AiMapCovers::Full => {
         let scene = request

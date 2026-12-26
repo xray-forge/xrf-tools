@@ -11,21 +11,21 @@ use crate::surfaces::level_compiler_shader_reason::LevelCompilerShaderReason;
 use crate::surfaces::level_shader_pairings::LevelShaderPairings;
 use crate::surfaces::level_surface_stats::LevelSurfaceStats;
 
-/// What dresses a level's surfaces from where their triangles lie on its collision form
-/// ([`LevelCollisionIndex`]): the libraries naming game materials and compiler shaders, and an object library's
-/// pairings.
+/// Infers the game materials and compiler shaders of a level's surfaces from the collision faces under their triangles
+/// ([`LevelCollisionIndex`]).
 pub struct LevelSurfaceInference {
   game_materials: GameMtlFile,
   compiler_shaders: ShaderCompilerFile,
   pairings: LevelShaderPairings,
-  /// Each compiler shader chosen, by engine shader, collision and vertex lighting.
+  /// Compiler shaders chosen, by engine shader, collision and vertex lighting.
   choices: BTreeMap<(String, bool, bool), LevelCompilerShaderChoice>,
   stats: LevelSurfaceStats,
 }
 
 impl LevelSurfaceInference {
-  /// The libraries inferring surfaces reads, by the names a game's `gamedata` holds them under.
+  /// Name of the game material library in `gamedata`.
   pub const GAME_MATERIALS_FILE: &'static str = GameMtlFile::FILE_NAME;
+  /// Name of the compiler shader library in `gamedata`.
   pub const COMPILER_SHADERS_FILE: &'static str = ShaderCompilerFile::FILE_NAME;
 
   pub fn new(game_materials: GameMtlFile, compiler_shaders: ShaderCompilerFile, pairings: LevelShaderPairings) -> Self {
@@ -38,7 +38,7 @@ impl LevelSurfaceInference {
     }
   }
 
-  /// The stats so far, its compiler shader choices in a fixed order.
+  /// Returns the stats, with the compiler shader choices in a fixed order.
   pub fn into_stats(self) -> LevelSurfaceStats {
     LevelSurfaceStats {
       compiler_shaders: self.choices.into_values().collect(),
@@ -46,9 +46,11 @@ impl LevelSurfaceInference {
     }
   }
 
-  /// `geometry` split by the game material each of its triangles lies on, each part dressed with that material and a
-  /// compiler shader fitting it: collision where it lies on one, vertex lighting where its vertices keep no lightmap
-  /// coordinates.
+  /// Splits `geometry` by the game material under each triangle, and dresses each part with that material and a
+  /// compiler shader that fits.
+  ///
+  /// The shader has collision where the part lies on a collision face, and vertex lighting where its vertices keep no
+  /// lightmap coordinates.
   pub fn dress(
     &mut self,
     collision: &mut LevelCollisionIndex,
@@ -57,7 +59,8 @@ impl LevelSurfaceInference {
     self.dress_by(collision, geometry, LevelCollisionIndex::find_static)
   }
 
-  /// [`Self::dress`] for a tree's triangles placed in the level, the collision faces they lie on marked as the tree's.
+  /// Dresses a tree's triangles placed in the level as [`Self::dress`] does, marking the collision faces under them as
+  /// the tree's.
   pub fn dress_tree(
     &mut self,
     collision: &mut LevelCollisionIndex,
@@ -66,7 +69,7 @@ impl LevelSurfaceInference {
     self.dress_by(collision, geometry, LevelCollisionIndex::find_tree)
   }
 
-  /// `geometry` dressed from what `find` says each triangle lies on.
+  /// Dresses `geometry` from the collision `find` returns for each triangle.
   fn dress_by(
     &mut self,
     collision: &mut LevelCollisionIndex,
@@ -113,12 +116,12 @@ impl LevelSurfaceInference {
       .collect()
   }
 
-  /// The game material library the surfaces are named from.
+  /// Returns the game material library.
   pub fn get_game_materials(&self) -> &GameMtlFile {
     &self.game_materials
   }
 
-  /// The game material numbered `material` by name, or `default` for no collision or a number the library lacks.
+  /// Returns the name of a game material, or `default` for no collision or a number the library lacks.
   pub fn get_material_name(&mut self, material: Option<u16>) -> String {
     let Some(material) = material else {
       return String::from(SurfaceDress::DEFAULT_SETTING);
@@ -133,9 +136,10 @@ impl LevelSurfaceInference {
     }
   }
 
-  /// The compiler shader GSC's objects use most for render geometry of this collision and vertex lighting: measured
-  /// over the CoP SDK 0.7's 4,983 surfaces, where with the engine shader's own pairing first these give back GSC's
-  /// choice for 95.5%, and alone for 84.2%.
+  /// Returns the compiler shader GSC's objects use most for this collision and vertex lighting.
+  ///
+  /// Measured over the 4,983 surfaces of the CoP SDK 0.7, it is GSC's choice for 84.2%, and for 95.5% with the engine
+  /// shader's own pairing tried first.
   const fn get_commonest_shader(collision: bool, vertex_lighting: bool) -> &'static str {
     match (collision, vertex_lighting) {
       (true, false) => "default",
@@ -145,9 +149,9 @@ impl LevelSurfaceInference {
     }
   }
 
-  /// The compiler shader of a surface of `engine` shader showing `collision` and `vertex_lighting`: among those of
-  /// `shaders_xrlc.xr` that render and fit both, the one the library pairs with the engine shader most, then the one
-  /// GSC's objects use most for that evidence, then the first.
+  /// Returns the compiler shader of a surface, among those of `shaders_xrlc.xr` that render and fit the evidence.
+  ///
+  /// It prefers the one the library pairs with `engine` most, then the one GSC's objects use most, then the first.
   fn choose_compiler_shader(&mut self, engine: &str, collision: bool, vertex_lighting: bool) -> String {
     let key: (String, bool, bool) = (engine.to_lowercase(), collision, vertex_lighting);
 

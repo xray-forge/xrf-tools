@@ -9,24 +9,25 @@ use xrf_math::Matrix4x4;
 
 use crate::level_decompile_context::LevelDecompileContext;
 
-/// A level's volumetric fog, between the scene's `fog_volume.part` and `level.fog_vol`, which the build writes for
-/// every level, with no group for a scene of none.
+/// Converts volumetric fog between the scene's `fog_volume.part` and `level.fog_vol`, which the Build writes for every
+/// level, even without fog.
 pub struct LevelFogVolumeConversion;
 
 impl LevelFogVolumeConversion {
-  /// The editor's prefix for a new volume's name, the tool's class name.
+  /// Name prefix of a new volume, the tool's class name.
   pub const NAME_PREFIX: &'static str = "fog_volume";
 
-  /// What ends a profile: `IWriter::w_string` writes a line.
+  /// End of a profile, which `IWriter::w_string` writes as a line.
   pub const PROFILE_TERMINATOR: &'static str = "\r\n";
 
-  /// The fog volume part a `level.fog_vol` was exported from: per body a group numbered from 1, as the editor numbers
-  /// them, of its emitter and an occlusion volume per obstacle, each at the saved transform composing into its matrix.
+  /// Decompiles `level.fog_vol` into the fog volume part.
+  ///
+  /// Each body becomes a group numbered from 1: its emitter, then an occlusion volume per obstacle, at the saved
+  /// transforms that compose into their matrices.
   ///
   /// # Errors
   ///
-  /// Returns an error naming a body whose profile does not end as the export ends one, or a matrix no object stands
-  /// at.
+  /// Returns an error naming a body whose profile does not end in a line break, or a matrix no object can be saved at.
   pub fn decompile(
     file: &LevelFogVolFile,
     context: &mut LevelDecompileContext,
@@ -74,12 +75,14 @@ impl LevelFogVolumeConversion {
     Ok(EditableObjectPart::new(context.guid, objects))
   }
 
-  /// The `level.fog_vol` the build writes from the part: per group in ascending number, its emitter then its
-  /// occlusion volumes. The editor's unstable sort keeps no order among the occlusions; this keeps the part's.
+  /// Exports the part as `level.fog_vol`: the groups in ascending number, each its emitter and then its occlusion
+  /// volumes.
+  ///
+  /// Occlusion volumes keep the part's order, which the editor's unstable sort leaves unspecified.
   ///
   /// # Errors
   ///
-  /// Returns an error naming a group that is not one emitter and its occlusion volumes, for which the build fails.
+  /// Returns an error naming a group that is not one emitter and its occlusion volumes, on which the Build fails.
   pub fn export(part: &EditableObjectPart<EditableFogVolumeObject>) -> XrfResult<LevelFogVolFile> {
     let mut groups: BTreeMap<u32, Vec<&EditableFogVolumeObject>> = BTreeMap::new();
 
@@ -96,7 +99,7 @@ impl LevelFogVolumeConversion {
           ))
         };
 
-        // Emitters first, as `sort_fog_vol` orders `fvEmitter` (0) before `fvOcclusion` (1).
+        // Emitters first, as `sort_fog_vol` puts `fvEmitter` (0) before `fvOcclusion` (1).
         volumes.sort_by_key(|volume| volume.get_profile().is_none());
 
         let (emitter, obstacles) = volumes.split_first().ok_or_else(grouping_error)?;

@@ -5,25 +5,24 @@ use crate::ray::gpu::ray_gpu_single::RayGpuSingle;
 use crate::ray::gpu::ray_gpu_tracer::RayGpuTracer;
 use crate::ray::ray_group::RayGroup;
 
-/// The rays of several plans as the GPU makes and traces them: origins, packets and single rays, every ray numbered in
-/// one run, plan after plan.
+/// Rays of several plans for one GPU dispatch: origins, packets and single rays, numbered plan after plan.
 #[derive(Default)]
 pub(crate) struct RayGpuBatch {
   pub(crate) packets: Vec<RayGpuPacket>,
-  /// Where each point's rays start, padded as the shader reads it.
+  /// Ray origin of each point, padded for the shader.
   pub(crate) origins: Vec<[f32; 4]>,
   pub(crate) singles: Vec<RayGpuSingle>,
   pub(crate) ray_count: usize,
 }
 
 impl RayGpuBatch {
-  /// Rays from which a batch is traced, unless its plans run out first.
+  /// Number of rays at which a batch is full.
   const FULL_RAYS: usize = 1 << 23;
 
-  /// Packets a batch holds at most: a dispatch's workgroups, less room for one more plan's.
+  /// Most packets in a batch: half a dispatch's workgroups, leaving room for one more plan.
   const FULL_PACKETS: usize = RayGpuScene::MOST_WORKGROUPS / 2;
 
-  /// Adds `plan`'s rays, none passing a face, and returns its first ray's number.
+  /// Adds the rays of `plan`, none skipping a face, and returns the number of the first.
   pub(crate) fn push(&mut self, plan: &impl RayGpuPlan) -> usize {
     let first_ray: usize = self.ray_count;
     let first_origin: u32 = self.origins.len() as u32;
@@ -61,16 +60,16 @@ impl RayGpuBatch {
     first_ray
   }
 
-  /// Whether the batch is to be traced before it takes `plan`, as [`Self::is_full`] answers for the plan's packets and
-  /// single rays.
+  /// Returns whether the batch must be traced before it takes `plan` ([`Self::is_full`]).
   pub(crate) fn is_full_for(&self, plan: &impl RayGpuPlan) -> bool {
     let packets: usize = plan.get_groups().iter().filter(|group| group.is_packet()).count();
 
     self.is_full(packets, plan.get_groups().len() - packets)
   }
 
-  /// Whether the batch is to be traced before it takes `next_packets` more packets and `next_singles` more single
-  /// rays: it would hold more packets or single rays than a dispatch takes, or holds enough rays already.
+  /// Returns whether the batch must be traced before it takes `next_packets` packets and `next_singles` single rays.
+  ///
+  /// That is when they would not fit a dispatch, or the batch already holds enough rays.
   pub(crate) fn is_full(&self, next_packets: usize, next_singles: usize) -> bool {
     self.packets.len() + next_packets > Self::FULL_PACKETS
       || self.singles.len() + next_singles > RayGpuTracer::MOST_SINGLES

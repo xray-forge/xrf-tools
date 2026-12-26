@@ -8,7 +8,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::format_path;
 
-/// An X-Ray logical path: lower case, backslash separated, with no empty, `.` or `..` component and no colon.
+/// X-Ray logical path: lower case, backslash separated, with no empty, `.` or `..` component and no colon.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(transparent)]
@@ -16,7 +16,7 @@ use xrf_fs::format_path;
 pub struct XrayLogicalPath(String);
 
 impl XrayLogicalPath {
-  /// Normalizes a reference into an engine identity.
+  /// Normalizes a reference into a logical path.
   ///
   /// # Errors
   ///
@@ -25,7 +25,7 @@ impl XrayLogicalPath {
     Ok(Self(normalize(path)?.into_owned()))
   }
 
-  /// Wraps a string [`normalize`] already produced.
+  /// Wraps a string that [`normalize`] already produced.
   pub(crate) fn from_normalized(path: String) -> Self {
     debug_assert_eq!(
       normalize(&path).ok().as_deref(),
@@ -36,12 +36,12 @@ impl XrayLogicalPath {
     Self(path)
   }
 
-  /// The normalized path, for lookups and messages.
+  /// Returns the normalized path.
   pub fn as_str(&self) -> &str {
     &self.0
   }
 
-  /// Converts this engine identity to a host path relative to a trusted root.
+  /// Converts the path to a relative host path, to be joined to a source root.
   pub fn to_host_relative_path(&self) -> PathBuf {
     resolve_host_relative(&self.0)
   }
@@ -55,22 +55,22 @@ impl XrayLogicalPath {
     Ok(Self(join(&self.0, component)?))
   }
 
-  /// The directory holding this path, or `None` when it names a top-level entry.
+  /// Returns the directory holding this path, or `None` for a top-level entry.
   pub fn parent(&self) -> Option<Self> {
     self.0.rsplit_once('\\').map(|(parent, _)| Self(parent.to_string()))
   }
 
-  /// The final component, which for a file is its name and extension.
+  /// Returns the last component: for a file, its name with the extension.
   pub fn file_name(&self) -> &str {
     self.0.rsplit_once('\\').map_or(self.0.as_str(), |(_, name)| name)
   }
 
-  /// Whether the path carries `extension`, which is compared without case.
+  /// Whether the path has the extension `extension`, compared without case.
   pub fn has_extension(&self, extension: XrayExtension) -> bool {
     extension.matches(&self.0)
   }
 
-  /// Whether this path sits under `prefix`, matching on component boundaries.
+  /// Whether this path is `prefix` or below it, compared by whole components.
   ///
   /// # Errors
   ///
@@ -79,7 +79,7 @@ impl XrayLogicalPath {
     Ok(is_component_prefix(&self.0, &normalize(prefix)?))
   }
 
-  /// Whether this path ends with `suffix`, matching on component boundaries so `myparticles.xr` does not end with
+  /// Whether this path ends with `suffix`, compared by whole components, so `myparticles.xr` does not end with
   /// `particles.xr`.
   ///
   /// # Errors
@@ -96,7 +96,7 @@ impl XrayLogicalPath {
     )
   }
 
-  /// This path relative to `prefix`, or `None` when it does not sit under it.
+  /// Returns this path relative to `prefix`, empty when they are equal, or `None` when it is not under `prefix`.
   ///
   /// # Errors
   ///
@@ -108,12 +108,10 @@ impl XrayLogicalPath {
       return Ok(None);
     }
 
-    // Equal paths leave nothing, which is a directory naming itself rather than a file under one.
     Ok(Some(self.0[prefix.len()..].trim_start_matches('\\')))
   }
 
-  /// Normalizes a path into the canonical X-Ray logical form: lower case, backslash separated, no leading or trailing
-  /// separator.
+  /// Normalizes a path to lower case with backslashes, without leading or trailing separators.
   ///
   /// # Errors
   ///
@@ -122,7 +120,7 @@ impl XrayLogicalPath {
     Ok(normalize(path)?.into_owned())
   }
 
-  /// Whether a logical path sits under a prefix, matching on component boundaries so `configs_backup` does not match
+  /// Whether a normalized path is `prefix` or below it, compared by whole components, so `configs_backup` is not under
   /// `configs`.
   pub fn is_component_prefix(path: &str, prefix: &str) -> bool {
     is_component_prefix(path, prefix)
@@ -130,7 +128,7 @@ impl XrayLogicalPath {
 }
 
 impl<'de> Deserialize<'de> for XrayLogicalPath {
-  /// Normalizes what is read as [`Self::new`] does, refusing what it refuses.
+  /// Normalizes the string as [`Self::new`] does, failing where it does.
   fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
     Self::new(&String::deserialize(deserializer)?).map_err(D::Error::custom)
   }
@@ -142,8 +140,7 @@ impl Display for XrayLogicalPath {
   }
 }
 
-/// Whether a logical path sits under a prefix, matching on component boundaries so `configs_backup` does not match
-/// `configs`. Behind [`XrayLogicalPath::is_component_prefix`]. Both arguments are expected to be normalized already.
+/// Implements [`XrayLogicalPath::is_component_prefix`]. Both arguments must already be normalized.
 pub(crate) fn is_component_prefix(path: &str, prefix: &str) -> bool {
   path == prefix || path.strip_prefix(prefix).is_some_and(|rest| rest.starts_with('\\'))
 }
@@ -156,7 +153,7 @@ pub(crate) fn normalize(path: &str) -> XrfResult<Cow<'_, str>> {
     return Ok(Cow::Borrowed(path));
   }
 
-  // ASCII only, as the engine's `xr_fs_strlwr` folds in the "C" locale.
+  // Folds ASCII only, as the engine's `xr_fs_strlwr` does in the "C" locale.
   let mut rewritten: String = path.trim_matches(['/', '\\']).replace('/', "\\");
 
   rewritten.make_ascii_lowercase();
@@ -165,7 +162,7 @@ pub(crate) fn normalize(path: &str) -> XrfResult<Cow<'_, str>> {
   Ok(Cow::Owned(rewritten))
 }
 
-/// Whether a path is already in the form [`normalize`] would produce.
+/// Whether a path is already in the form [`normalize`] produces.
 fn is_canonical(path: &str) -> bool {
   !path.is_empty()
     && !path.starts_with('\\')
@@ -175,10 +172,9 @@ fn is_canonical(path: &str) -> bool {
       .any(|character| character == '/' || character.is_ascii_uppercase())
 }
 
-/// Rejects a path whose components the engine cannot address.
+/// Refuses a path with components the engine cannot address.
 ///
-/// A colon is refused because Windows reads `c:` as a drive, which makes a host path built from the components discard
-/// the root it is joined to.
+/// A colon is refused because Windows reads `c:` as a drive, and joining such a path discards the root.
 fn validate_components(normalized: &str, original: &str) -> XrfResult<()> {
   if normalized.is_empty()
     || normalized
@@ -191,7 +187,7 @@ fn validate_components(normalized: &str, original: &str) -> XrfResult<()> {
   Ok(())
 }
 
-/// Normalizes a mount's logical base, where empty means the whole root rather than an invalid path.
+/// Normalizes a mount's logical base, where empty means the whole root.
 ///
 /// # Errors
 ///
@@ -204,7 +200,7 @@ pub(crate) fn normalize_base(base: &str) -> XrfResult<String> {
   Ok(normalize(base)?.into_owned())
 }
 
-/// Converts a root-relative host path into the canonical X-Ray logical path used for indexing.
+/// Converts a root-relative host path into a canonical logical path.
 pub(crate) fn normalize_host_relative(path: &Path) -> XrfResult<String> {
   let path: &str = path.to_str().ok_or_else(|| {
     XrfError::invalid(format!(
@@ -216,7 +212,7 @@ pub(crate) fn normalize_host_relative(path: &Path) -> XrfResult<String> {
   Ok(normalize(path)?.into_owned())
 }
 
-/// Converts an engine identity into a host path relative to a source root.
+/// Converts a logical path into a host path relative to a source root.
 pub(crate) fn resolve_host_relative(logical_path: &str) -> PathBuf {
   logical_path.split('\\').collect()
 }
@@ -246,8 +242,7 @@ mod tests {
 
   #[test]
   fn folds_only_ascii_letters_as_the_engine_does() {
-    // `xr_fs_strlwr` is the C runtime's `_strlwr` in the "C" locale the engine never leaves, so a Cyrillic capital
-    // names another file than its lowercase, and a path holding one is already canonical.
+    // The engine never leaves the "C" locale, so a Cyrillic capital names another file than its lowercase.
     assert_eq!(
       normalize("Textures\\Текстура.DDS").expect("valid"),
       "textures\\Текстура.dds"
@@ -271,7 +266,7 @@ mod tests {
 
   #[test]
   fn rejects_a_drive_or_stream_colon() {
-    // `c:` would turn the host path into a drive-relative one that discards the root it is joined to.
+    // `c:` would make the host path discard the root it is joined to.
     for path in ["c:\\victim", "c:victim", "textures\\ui\\sheet.dds:stream"] {
       assert!(
         XrayLogicalPath::new(path).is_err(),
@@ -289,8 +284,7 @@ mod tests {
 
   #[test]
   fn converts_an_identity_into_a_host_relative_path() {
-    // Built from components, so the platform inserts its own separator. A `\`-joined literal is one filename on Linux,
-    // which would create a file called `configs\system.ltx` instead of one inside `configs`.
+    // Built from components: on Linux a `\`-joined literal is one file name.
     assert_eq!(
       XrayLogicalPath::new("configs\\system.ltx")
         .expect("valid logical path")
@@ -375,8 +369,7 @@ mod tests {
       Some("st_dialogs.json")
     );
 
-    // The trap this closes. `str::strip_prefix` succeeds on a sibling directory whose name merely
-    // starts the same way and leaves `_old\st_dialogs.json`, which names nothing.
+    // `str::strip_prefix` would accept this sibling directory and leave `_old\st_dialogs.json`.
     let sibling: XrayLogicalPath = XrayLogicalPath::new("translations_old\\st_dialogs.json").expect("valid");
 
     assert_eq!(sibling.strip_prefix("translations").expect("valid prefix"), None);
@@ -408,7 +401,7 @@ mod tests {
 
   #[test]
   fn answers_the_same_on_every_platform_where_std_path_would_not() {
-    // The portability contract. On Linux `std::path` treats `configs\weapons\w_ak74.ltx` as one component.
+    // On Linux `std::path` treats `configs\weapons\w_ak74.ltx` as one component.
     let path: XrayLogicalPath = XrayLogicalPath::new("configs\\weapons\\w_ak74.ltx").expect("valid");
     let as_host_path: &Path = Path::new(path.as_str());
 
@@ -419,7 +412,6 @@ mod tests {
     );
     assert!(path.is_under("configs").expect("valid prefix"));
 
-    // Separators come in either way and leave as `\`, so a host path built with `/` addresses the same asset.
     assert_eq!(
       XrayLogicalPath::new("configs/weapons/w_ak74.ltx").expect("valid"),
       path,
@@ -431,7 +423,7 @@ mod tests {
       "a host relative path indexes to the same identity whichever separator the platform used"
     );
 
-    // Left as a marker of why the type exists: on Windows these agree, on Linux they do not.
+    // On Windows both agree; on Linux they do not.
     assert_eq!(as_host_path.extension().and_then(|value| value.to_str()), Some("ltx"));
   }
 }

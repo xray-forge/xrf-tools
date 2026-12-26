@@ -8,10 +8,9 @@ use crate::search::{XraySearch, XraySearchPath};
 use crate::source::XraySourceKind;
 use crate::vfs::XrayVfs;
 
-/// An ordered search declared before anything is mounted, so the order survives the mounting.
+/// Ordered search declared before anything is mounted.
 ///
-/// The one way a path becomes mounts: [`Self::open`] gives a tool a VFS of its own, and [`Self::mount_into`] adds the
-/// search paths to a VFS someone else holds.
+/// [`Self::open`] mounts it into a new VFS, and [`Self::mount_into`] into an existing one.
 #[derive(Clone, Debug, Default)]
 pub struct XraySearchPlan {
   search_paths: Vec<PlannedSearchPath>,
@@ -27,7 +26,7 @@ impl XraySearchPlan {
     Self::default()
   }
 
-  /// Searches an asset's own X-Ray root, then the installation containing it.
+  /// Adds the asset's own X-Ray root, then the installation containing it.
   ///
   /// # Errors
   ///
@@ -46,7 +45,7 @@ impl XraySearchPlan {
     Ok(self)
   }
 
-  /// Searches one root, named by the caller because only the caller knows what it means to a reader.
+  /// Adds one root under a label used in reports.
   ///
   /// # Errors
   ///
@@ -55,12 +54,12 @@ impl XraySearchPlan {
     self.with_root_mode(label, root, XrayMountMode::Auto)
   }
 
-  /// Searches one root, read the way the caller says rather than through the default.
+  /// Adds one root read as `mode`. A missing root becomes an empty search path that reports it as skipped.
   ///
   /// # Errors
   ///
   /// Returns an error when the root exists but cannot be planned, such as [`XrayMountMode::Installation`] on a path
-  /// declaring none. A root that is not there is an empty search path that reports it as skipped.
+  /// declaring none.
   pub fn with_root_mode(
     mut self,
     label: impl Into<String>,
@@ -69,8 +68,7 @@ impl XraySearchPlan {
   ) -> XrfResult<Self> {
     let root: PathBuf = root.as_ref().to_path_buf();
 
-    // A volume named as a root is a root: dropping it for not being a directory would silently search nothing,
-    // which reads exactly like an archive whose entries have all gone missing.
+    // A single volume file is a valid root; reporting it as missing would look like an archive without entries.
     if root.is_dir() || XrayRootProbe::is_volume(&root) {
       self.search_paths.push(PlannedSearchPath::new(label, mode.plan(&root)?));
     } else {
@@ -87,8 +85,8 @@ impl XraySearchPlan {
     Ok(self)
   }
 
-  /// This plan with every loose directory it mounts omitting the logical prefixes `ignored` names; archive volumes are
-  /// unaffected, since nothing writes work in progress into a volume.
+  /// Omits the logical prefixes `ignored` from every loose directory of this plan, replacing an earlier list. Archives
+  /// are not affected.
   ///
   /// # Errors
   ///
@@ -101,9 +99,7 @@ impl XraySearchPlan {
     Ok(self)
   }
 
-  /// This plan keeping only the sources of one kind, search path by search path: an installation's volume sets apart
-  /// from the loose trees overriding them, decided by one reading of its fsgame file rather than two that could
-  /// disagree.
+  /// Returns this plan with only the sources of one kind in each search path, without reading the fsgame file again.
   pub fn of_kind(&self, kind: XraySourceKind) -> Self {
     Self {
       search_paths: self
@@ -117,54 +113,51 @@ impl XraySearchPlan {
     }
   }
 
-  /// Whether nothing has been declared to search.
+  /// Whether the plan declares no search path.
   pub fn is_empty(&self) -> bool {
     self.search_paths.is_empty()
   }
 
-  /// How many sources the search paths plan to mount, before any is opened: none for a plan whose every search path
-  /// searches nothing, as one keeping the volumes of a tree holding only loose files does.
+  /// Returns the number of sources planned across all search paths, before any is opened.
   pub fn count_sources(&self) -> usize {
     self.search_paths.iter().map(|search_path| search_path.plan.len()).sum()
   }
 
-  /// A search over a VFS of its own, mounting every declared search path.
+  /// Opens a search over a new VFS with every declared search path mounted.
   ///
   /// # Errors
   ///
-  /// As [`Self::mount_into`].
+  /// Returns an error as [`Self::mount_into`] does.
   pub fn open(&self) -> XrfResult<XraySearch> {
     self.open_in(XrayVfs::new())
   }
 
-  /// A search over `vfs`, a snapshot built the way the caller needs it (a cache policy, a read trace), with every
-  /// declared search path mounted into it.
+  /// Opens a search over `vfs`, prepared with a cache policy or read trace, with every declared search path mounted.
   ///
   /// # Errors
   ///
-  /// As [`Self::mount_into`].
+  /// Returns an error as [`Self::mount_into`] does.
   pub fn open_in(&self, mut vfs: XrayVfs) -> XrfResult<XraySearch> {
     let search_paths: Vec<XraySearchPath> = self.mount_into(&mut vfs)?;
 
     Ok(XraySearch::new(vfs).with_search_paths(search_paths))
   }
 
-  /// Mounts every declared search path into a VFS and returns the search paths in search order, the sources opened in
-  /// parallel on the caller's pool: called under no lock, since the calling thread may take other jobs meanwhile.
+  /// Mounts every declared search path into a VFS and returns them in search order. Sources open in parallel on the
+  /// caller's pool, so call it under no lock: the calling thread may run other jobs meanwhile.
   ///
   /// # Errors
   ///
-  /// Returns an error when a mount plan cannot be applied to the VFS. A source that fails to open is logged, recorded
-  /// on the VFS and reported by its search path as skipped, so a partly readable installation still resolves what it
-  /// can.
+  /// Returns an error when a mount plan cannot be applied to the VFS. A source that fails to open is not an error: it
+  /// is logged, recorded on the VFS and reported by its search path as skipped.
   pub fn mount_into(&self, vfs: &mut XrayVfs) -> XrfResult<Vec<XraySearchPath>> {
     let opened: XrayOpenedSources = self.open_sources(vfs);
 
     self.mount_opened(vfs, opened)
   }
 
-  /// Opens every source the plan names that `vfs` has not settled, mounting nothing and changing nothing on disk
-  /// ([`XrayOpenedSources::open`]).
+  /// Opens every planned source that is neither mounted in `vfs` nor recorded there as failed
+  /// ([`XrayOpenedSources::open`]). Mounts nothing and changes nothing on disk.
   pub(crate) fn open_sources(&self, vfs: &XrayVfs) -> XrayOpenedSources {
     XrayOpenedSources::open(
       self
@@ -174,12 +167,12 @@ impl XraySearchPlan {
     )
   }
 
-  /// Mounts every declared search path as [`Self::mount_into`] does, with the sources `opened` holds; one it does not
-  /// hold is opened here, on this thread alone.
+  /// Mounts every declared search path as [`Self::mount_into`] does, taking sources from `opened`. A source missing
+  /// there is opened here, on this thread.
   ///
   /// # Errors
   ///
-  /// As [`Self::mount_into`].
+  /// Returns an error as [`Self::mount_into`] does.
   pub(crate) fn mount_opened(
     &self,
     vfs: &mut XrayVfs,
@@ -196,16 +189,14 @@ impl XraySearchPlan {
     Ok(search_paths)
   }
 
-  /// Forgets the recorded failures among the sources every search path names, so mounting the plan again tries each of
-  /// them.
+  /// Forgets the recorded failures of this plan's sources, so mounting it tries them again.
   pub fn forget_skipped_in(&self, vfs: &mut XrayVfs) {
     for search_path in &self.search_paths {
       vfs.forget_skipped_mounts_of(&search_path.plan);
     }
   }
 
-  /// Whether a source this plan names failed to open in `vfs`, which mounting it again after
-  /// [`Self::forget_skipped_in`] would try once more. A root that is not there is not a failure to open.
+  /// Whether a source of this plan is recorded in `vfs` as failed to open. A missing root is not such a failure.
   pub fn has_failed_in(&self, vfs: &XrayVfs) -> bool {
     self
       .search_paths
@@ -213,10 +204,8 @@ impl XraySearchPlan {
       .any(|search_path| !vfs.list_skipped_mounts_of(&search_path.plan).is_empty())
   }
 
-  /// The search paths [`Self::mount_into`] would return, where every source the plan names is settled already; `None`
-  /// where one is not.
-  ///
-  /// A source that failed to open is settled by its recorded failure, which the search path reports as skipped.
+  /// Returns the search paths [`Self::mount_into`] would return, or `None` when a source is neither mounted nor
+  /// recorded as failed. Failed sources are reported as skipped.
   pub fn find_mounted(&self, vfs: &XrayVfs) -> Option<Vec<XraySearchPath>> {
     self
       .search_paths

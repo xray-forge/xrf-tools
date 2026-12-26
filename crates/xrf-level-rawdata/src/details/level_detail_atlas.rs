@@ -5,30 +5,30 @@ use crate::build::level_build_atlas_place::LevelBuildAtlasPlace;
 use crate::build::level_build_details::LevelBuildDetails;
 use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
 
-/// A level's detail atlas, `build_details.dds`: every planted detail object's texture merged by
-/// `CImageManager::CreateMergedTexture`, each whole at a pixel corner at its own size, turned or not.
+/// Detail atlas of a level, `build_details.dds`: the planted objects' textures merged by
+/// `CImageManager::CreateMergedTexture`, each at its own size on a pixel corner, turned or not.
 pub(crate) struct LevelDetailAtlas {
   image: RgbaImage,
 }
 
 impl LevelDetailAtlas {
-  /// How far a place's corner or size may stand from a whole pixel, past single-precision rounding.
+  /// Largest distance of a place's corner or size from a whole pixel, for single-precision rounding.
   const PIXEL_TOLERANCE: f32 = 0.05;
 
-  /// The atlas of the DDS file `build_details.dds`, read at its full size.
+  /// Reads `build_details.dds` at its full size.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file is no DDS that decodes.
+  /// Returns an error when the file is not a DDS that decodes.
   pub(crate) fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Ok(Self {
       image: DdsFile::read_from_vec(bytes)?.decode_rgba(0)?,
     })
   }
 
-  /// Texture `name` cut back out of the atlas at `place`, unturned, at the size it spans so a rebuild packs it as the
-  /// level's was, and encoded as the atlas is ([`LevelBuildDetails::encode`]). It stands in for the library object's
-  /// own texture.
+  /// Cuts texture `name` back out of the atlas at `place`, unturned and at the size it spans there.
+  ///
+  /// It is encoded as the atlas is, and stands in for the library object's own texture.
   ///
   /// # Errors
   ///
@@ -54,7 +54,7 @@ impl LevelDetailAtlas {
         (texture_x, texture_y)
       };
 
-      // Inside the atlas: each span ends within its side.
+      // Each span ends inside the atlas, so the pixel exists.
       *self.image.get_pixel(x.start + along_x, y.start + along_y)
     });
 
@@ -65,8 +65,8 @@ impl LevelDetailAtlas {
     })
   }
 
-  /// The pixels of a side `size` long covered from `offset` over `scale` of it, where both round to whole pixels and
-  /// the span is non-empty and inside the side.
+  /// Returns the pixels covered along a side of `size`, or `None` unless both ends are whole pixels inside it and the
+  /// span is not empty.
   fn get_span(offset: f32, scale: f32, size: u32) -> Option<LevelDetailAtlasSpan> {
     let start: u32 = Self::get_pixels(offset, size)?;
     let length: u32 = Self::get_pixels(scale, size)?;
@@ -75,7 +75,7 @@ impl LevelDetailAtlas {
       .then_some(LevelDetailAtlasSpan { start, length })
   }
 
-  /// `fraction` of `size` as a whole number of pixels, where it stands within rounding of one.
+  /// Converts a fraction of `size` to whole pixels, or returns `None` when it is not within rounding of a whole number.
   fn get_pixels(fraction: f32, size: u32) -> Option<u32> {
     let pixels: f32 = fraction * size as f32;
     let whole: f32 = pixels.round();
@@ -84,7 +84,7 @@ impl LevelDetailAtlas {
   }
 }
 
-/// The pixels a place covers along one side of the atlas.
+/// Pixels a place covers along one side of the atlas.
 #[derive(Clone, Copy)]
 struct LevelDetailAtlasSpan {
   start: u32,

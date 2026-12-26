@@ -1,8 +1,6 @@
 use xrf_math::glam::DVec3;
 
-/// A point and where a placement should take it ([`LevelInstanceFit::of_pairs`]).
-///
-/// [`LevelInstanceFit::of_pairs`]: crate::instance::level_instance_fit::LevelInstanceFit::of_pairs
+/// Point of an object and the level point a placement should take it to.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LevelInstancePointPair {
   pub(crate) from: DVec3,

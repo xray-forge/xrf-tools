@@ -1,29 +1,30 @@
 use xrf_level::LevelLight;
 use xrf_math::glam::Vec3;
 
-/// One light of `build.lights` as the compilers light with it (`R_Light`, `xrLC_Light/R_light.h`).
+/// Light of `build.lights` as the compilers use it (`R_Light`, `xrLC_Light/R_light.h`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LightSource {
-  /// `LT_DIRECT`: lit from `direction`, from nowhere in particular; any other kind is lit from `position`.
+  /// Whether the light shines along `direction` (`LT_DIRECT`) instead of from `position`.
   pub is_directional: bool,
-  /// `LT_POINT`: dropped for a place out of its reach; a light of any other kind reaches everywhere.
+  /// Whether the light is a point light (`LT_POINT`), skipped out of its range; any other kind reaches everywhere.
   pub is_point: bool,
   pub diffuse: Vec3,
   pub position: Vec3,
-  /// The way the light travels; a ray toward it runs the other way.
+  /// Direction the light travels, opposite to a ray toward it.
   pub direction: Vec3,
   pub range: f32,
   pub range_squared: f32,
-  /// Constant, linear and quadratic.
+  /// Constant, linear and quadratic factors.
   pub attenuation: [f32; 3],
-  /// What xrLC takes off a static point light's colour with distance, so it ends at its range (`R_Light::falloff`).
+  /// Amount xrLC subtracts from a static point light with distance, so it ends at its range (`R_Light::falloff`).
   pub falloff: f32,
   pub energy: f32,
 }
 
 impl LightSource {
-  /// Whether the light reaches the sphere centred at `center` of radius `radius`: every light but a point one whose
-  /// range ends short of it (`base_lighting::select`, `xrDO_Light/base_lighting.cpp`).
+  /// Returns whether the light reaches a sphere (`base_lighting::select`, `xrDO_Light/base_lighting.cpp`).
+  ///
+  /// Only a point light can fail to, when its range ends short of the sphere.
   pub fn reaches(&self, center: Vec3, radius: f32) -> bool {
     !self.is_point || center.distance(self.position) <= radius + self.range
   }

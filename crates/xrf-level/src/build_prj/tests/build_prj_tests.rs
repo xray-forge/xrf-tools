@@ -17,7 +17,6 @@ use crate::build_prj::surfaces::build_prj_texture::BuildPrjTexture;
 use crate::level::dynamic_lights::level_dynamic_light::LevelDynamicLight;
 use crate::tests::fixtures::{chunk, floats, string};
 
-/// A fixed name field as the editor blits it: the name, its terminator, then what a longer name left behind.
 fn name_field(value: &str, stale: &[u8], size: usize) -> Vec<u8> {
   let mut bytes: Vec<u8> = string(value);
 
@@ -31,7 +30,6 @@ fn words(values: &[u32]) -> Vec<u8> {
   values.iter().flat_map(|value| value.to_le_bytes()).collect()
 }
 
-/// One face over the first three vertices, with the pack padding the editor leaves zeroed.
 fn face_bytes(material: u16, game_material: u32) -> Vec<u8> {
   let mut bytes: Vec<u8> = words(&[0, 1, 2]);
 
@@ -43,7 +41,6 @@ fn face_bytes(material: u16, game_material: u32) -> Vec<u8> {
   bytes
 }
 
-/// One `b_light`: a controller and a 104-byte `Flight`.
 fn light_bytes(controller: u32, kind: u32) -> Vec<u8> {
   let mut bytes: Vec<u8> = words(&[controller, kind]);
 
@@ -55,7 +52,6 @@ fn light_bytes(controller: u32, kind: u32) -> Vec<u8> {
   bytes
 }
 
-/// A project of `version` laid out in `SceneBuilder::SaveBuild`'s order, with one record in every chunk.
 fn project_bytes(version: u32) -> XrfResult<Vec<u8>> {
   let has_smoothing_groups: bool = BuildPrjFile::has_smoothing_groups(version);
   let mut bytes: Vec<u8> = chunk(BuildPrjFile::VERSION_CHUNK_ID, &version.to_le_bytes())?;
@@ -64,7 +60,7 @@ fn project_bytes(version: u32) -> XrfResult<Vec<u8>> {
 
   params.extend(words(&[9, 4, 4]));
   params.extend_from_slice(&[2, 0, 0x7C, 0x7C]);
-  // The reserved floats hold whatever the editor's memory did.
+  // The reserved floats are uninitialised memory in shipped files.
   params.extend(floats(&[2.1e37, 5.26e36, 0.0, 0.0, 0.0, 0.0]));
   bytes.extend(chunk(BuildPrjFile::PARAMS_CHUNK_ID, &params)?);
 
@@ -131,7 +127,7 @@ fn project_bytes(version: u32) -> XrfResult<Vec<u8>> {
 
   let mut dynamic_light: Vec<u8> = light_bytes(2, 1);
 
-  // One sector reached, and the fifteen slots past it holding stale memory.
+  // One sector reached, then fifteen unused slots of stale memory.
   dynamic_light.extend((0u16..16).flat_map(|slot| (slot * 1_000).to_le_bytes()));
   dynamic_light.extend(words(&[1]));
   bytes.extend(chunk(BuildPrjFile::DYNAMIC_LIGHTS_CHUNK_ID, &dynamic_light)?);

@@ -1,5 +1,4 @@
-//! Clear Sky's script classes, where they save other fields than Call of Pripyat's of the same name or exist in Clear
-//! Sky alone, each built on the engine class its Call of Pripyat sibling shares.
+//! Clear Sky's script classes that Call of Pripyat lacks, or that save other fields than its class of the same name.
 
 pub(crate) mod actor;
 pub(crate) mod alife_clear_sky_monster;

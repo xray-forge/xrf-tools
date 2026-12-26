@@ -4,7 +4,7 @@ use xrf_report::Report;
 
 use crate::verify::level_geometry_stats::LevelGeometryStats;
 
-/// What a sweep of a level's geometry concluded: the report a caller judges, and the counts behind it.
+/// Report of a level geometry check and its counts.
 #[derive(Debug)]
 pub struct LevelGeometryVerifyResult {
   pub stats: LevelGeometryStats,

@@ -1,18 +1,17 @@
 use crate::volume::{ArchiveEntryCoding, ArchiveFileDescriptor};
 
-/// One entry's contents as an `.xrfdb` volume will store them, everything about it that does not depend on where it
-/// lands. [`crate::XrfdbEncoder`] makes one on any worker and [`crate::XrfdbVolumeWriter`] writes it.
+/// Encoded contents of one entry, made by [`crate::XrfdbEncoder`] and written by [`crate::XrfdbVolumeWriter`].
 pub struct XrfdbPayload {
   contents: Vec<u8>,
   crc: u32,
-  /// The blocks back to back, where compressing paid.
+  /// Stored blocks back to back, or `None` for a raw payload.
   coded: Option<Vec<u8>>,
-  /// Bytes each block of `coded` takes.
+  /// Stored size of each block of `coded`, in bytes.
   blocks: Vec<usize>,
 }
 
 impl XrfdbPayload {
-  /// `contents` to be stored as they are, for a file known not to shrink.
+  /// Creates a raw payload without trying to compress it.
   pub fn new_raw(contents: Vec<u8>) -> Self {
     Self {
       crc: ArchiveFileDescriptor::crc_of(&contents),
@@ -22,7 +21,7 @@ impl XrfdbPayload {
     }
   }
 
-  /// `contents` to be stored as `coded`, whose blocks take `blocks` bytes each.
+  /// Creates a payload stored as `coded`, whose blocks take `blocks` bytes each.
   pub(super) fn new_coded(contents: Vec<u8>, coded: Vec<u8>, blocks: Vec<usize>) -> Self {
     Self {
       coded: Some(coded),
@@ -31,12 +30,12 @@ impl XrfdbPayload {
     }
   }
 
-  /// The contents as read, which another entry's are compared against to store both once.
+  /// Returns the unpacked contents.
   pub fn get_contents(&self) -> &[u8] {
     &self.contents
   }
 
-  /// The bytes the volume will hold.
+  /// Returns the bytes the volume will hold.
   pub fn get_stored(&self) -> &[u8] {
     self.coded.as_deref().unwrap_or(&self.contents)
   }
@@ -49,7 +48,7 @@ impl XrfdbPayload {
     }
   }
 
-  /// CRC32 of the contents.
+  /// Returns the CRC32 of the unpacked contents.
   pub fn get_crc(&self) -> u32 {
     self.crc
   }

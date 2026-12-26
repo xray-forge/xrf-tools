@@ -13,16 +13,16 @@ use crate::verify::level_file_source::LevelFileSource;
 
 /// Checks a level's AI map as a graph, as xrAI's `-verify` does (`verify_level_graph.cpp`).
 ///
-/// A node linked to itself fails the map ("AI map is CORRUPTED"). One-way links and unreached parts are warnings with
-/// their counts and first positions, since GSC shipped maps with both. Reachability counts a link either way.
+/// A node linked to itself fails the map ("AI map is CORRUPTED"). One-way links and disconnected parts are only
+/// warnings, since shipped maps have both.
 pub struct LevelAiGraphVerifier;
 
 impl LevelAiGraphVerifier {
-  /// How many positions a finding lists before it stops.
+  /// Most positions a finding lists.
   const FIRST_POSITIONS: usize = 5;
 
-  /// Reads `level.ai` from `source` and checks it; every check is skipped for a level that ships no AI map, as a
-  /// multiplayer level may.
+  /// Reads `level.ai` from `source` and checks it; every check is skipped for a level without an AI map, as a
+  /// multiplayer one may be.
   pub fn verify_source<S: LevelFileSource + ?Sized>(source: &S) -> LevelAiGraphVerifyResult {
     let started: Instant = Instant::now();
     let subject: String = source.describe(LevelAiFile::FILE_NAME);
@@ -45,8 +45,8 @@ impl LevelAiGraphVerifier {
     }
   }
 
-  /// Checks the map of `header` and `nodes`, its findings naming `subject`. A link is a neighbour when it names a node
-  /// held, as `valid_vertex_id` checks it against the header's count.
+  /// Checks a map, with `subject` naming it in the findings. A link past the node count is no neighbour
+  /// (`valid_vertex_id`).
   pub fn verify(header: &LevelAiHeader, nodes: &LevelAiNodes, subject: &str) -> LevelAiGraphVerifyResult {
     let started: Instant = Instant::now();
     let count: u32 = header.count.min(u32::try_from(nodes.get_count()).unwrap_or(u32::MAX));
@@ -77,7 +77,7 @@ impl LevelAiGraphVerifier {
           continue;
         }
 
-        // `single_link`: the neighbour's opposite edge does not lead back here.
+        // `single_link`: the neighbour's opposite edge does not link back.
         if links[*link as usize][(side + 2) % 4] != node {
           stats.one_way_links += 1;
           is_one_way_node[*link as usize] = true;
@@ -176,12 +176,12 @@ impl LevelAiGraphVerifier {
     Finding::failure(RuleId::of_static(rule), Some(subject.to_owned()), message)
   }
 
-  /// What xrAI reports and builds anyway, as GSC's shipped maps show.
+  /// Creates a warning, for a defect xrAI reports without refusing the map.
   fn new_warning(rule: &'static str, subject: &str, message: String) -> Finding {
     Finding::warning(RuleId::of_static(rule), Some(subject.to_owned()), message)
   }
 
-  /// The result of the three checks, `level.ai.read`, `level.ai.links` and `level.ai.graph`, in that order.
+  /// Creates the result of the three checks, `level.ai.read`, `level.ai.links` and `level.ai.graph`, in that order.
   fn new_result(
     stats: Option<LevelAiGraphStats>,
     duration: Duration,
@@ -201,7 +201,7 @@ impl LevelAiGraphVerifier {
   }
 }
 
-/// One check's verdict and what it found, before it is named.
+/// Status and findings of one check, before it is named.
 struct GraphCheck {
   status: Status,
   findings: Vec<Finding>,
@@ -213,7 +213,7 @@ impl GraphCheck {
     findings: Vec::new(),
   };
 
-  /// A check judged by its findings: failing on a failure, passing with warnings.
+  /// Creates a check that fails on any failure among its findings and passes with warnings.
   fn of(findings: Vec<Finding>) -> Self {
     Self {
       status: Status::from_findings(&findings),

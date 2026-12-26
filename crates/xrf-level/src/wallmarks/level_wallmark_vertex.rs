@@ -8,7 +8,7 @@ use xrf_math::Vector3d;
 #[serde(rename_all = "camelCase")]
 pub struct LevelWallmarkVertex {
   pub position: Vector3d<f32>,
-  /// The baked colour, as the packed word the renderer hands straight to the vertex buffer.
+  /// Baked colour, the packed word the renderer passes to the vertex buffer unchanged.
   pub color: u32,
   pub u: f32,
   pub v: f32,

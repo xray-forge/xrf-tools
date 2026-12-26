@@ -18,7 +18,6 @@ use crate::tests::fixtures::chunk;
 const STONE: u16 = 3;
 const EARTH: u16 = 7;
 
-/// A floor at the ground, stone west of the origin and earth east of it, each a square eight metres across.
 fn floor() -> XrfResult<LevelCformGeometry> {
   let face = |vertices: [u32; 3], material: u16| LevelCformFace {
     is_shadow_suppressed: false,
@@ -46,7 +45,6 @@ fn floor() -> XrfResult<LevelCformGeometry> {
   )
 }
 
-/// A square of render geometry two metres across, at `height`, its corners centred on `x`.
 fn square(x: f32, height: f32) -> [[f32; 3]; 4] {
   [
     [x - 1.0, height, -1.0],
@@ -56,7 +54,6 @@ fn square(x: f32, height: f32) -> [[f32; 3]; 4] {
   ]
 }
 
-/// A `level.geom` of positions alone, one buffer of the squares' corners and one of two triangles each.
 fn geometry(squares: &[[[f32; 3]; 4]]) -> XrfResult<Vec<u8>> {
   let mut declaration: Vec<u8> = Vec::new();
 
@@ -94,7 +91,6 @@ fn geometry(squares: &[[[f32; 3]; 4]]) -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// The visual drawing the `index`th square with the shader table entry `shader`.
 fn visual(index: u32, shader: u16) -> LevelVisual {
   LevelVisual {
     header: OgfHeaderChunk {
@@ -156,8 +152,8 @@ fn tallies_each_surface_by_the_collision_faces_beneath_it() -> XrfResult {
 
 #[test]
 fn adds_areas_in_the_visuals_order_however_the_work_is_split() -> XrfResult {
-  // A whole square, then specks each too small to move its area. Added in order every one is lost; specks summed apart
-  // first, as a worker given the later visuals would, are not.
+  // A whole square, then specks each too small to change its area when added in order. Specks summed apart first, as
+  // parallel workers would sum them, do change it.
   let speck: [[f32; 3]; 4] = square(0.0, 0.0).map(|corner| corner.map(|axis| axis * 0.5f32.powi(27)));
   let mut squares: Vec<[[f32; 3]; 4]> = vec![speck; 64];
 

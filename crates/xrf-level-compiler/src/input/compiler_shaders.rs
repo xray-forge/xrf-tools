@@ -2,23 +2,22 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_level::{BuildPrjFace, BuildPrjFile, BuildPrjMuModel};
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 
-/// Each `build.prj` material's compiler shader, found by name in the library as `post_process_materials` resolves it;
-/// `None` for a material with none.
+/// Compiler shader of each `build.prj` material, found by name in the library (`post_process_materials`).
 #[derive(Clone, Debug)]
 pub struct CompilerShaders {
   by_material: Vec<Option<ShaderCompilerShader>>,
 }
 
 impl CompilerShaders {
-  /// A material's compiler shader where it has none, as a glow's material has.
+  /// Index of a material with no compiler shader, such as a glow's.
   pub const NONE: u16 = u16::MAX;
 
-  /// Every material of `project` resolved in `library`.
+  /// Resolves every material of `project` in `library`.
   ///
   /// # Errors
   ///
   /// Returns an error naming a material whose compiler shader the project lacks, or every compiler shader the library
-  /// lacks, on which the compilers assert.
+  /// lacks; the SDK compilers assert on both.
   pub fn resolve(project: &BuildPrjFile, library: &ShaderCompilerFile) -> XrfResult<Self> {
     let mut missing: Vec<&str> = Vec::new();
     let mut by_material: Vec<Option<ShaderCompilerShader>> = Vec::with_capacity(project.materials.len());
@@ -58,16 +57,16 @@ impl CompilerShaders {
     }
   }
 
-  /// The compiler shader of `material`, `None` for one with none or one the project lacks.
+  /// Returns the compiler shader of `material`, or `None` when it has none or the project lacks the material.
   pub fn get(&self, material: u16) -> Option<&ShaderCompilerShader> {
     self.by_material.get(usize::from(material)).and_then(Option::as_ref)
   }
 
-  /// The compiler shader of face `number` of multi-use model `model`, which xrLC reads without a check.
+  /// Returns the compiler shader of face `number` of multi-use model `model`, which xrLC reads without a check.
   ///
   /// # Errors
   ///
-  /// Returns an error for a face of a material with no compiler shader or one the project lacks.
+  /// Returns an error when the face's material has no compiler shader or is missing from the project.
   pub fn require(
     &self,
     model: &BuildPrjMuModel,

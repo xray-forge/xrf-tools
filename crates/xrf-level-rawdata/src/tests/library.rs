@@ -83,11 +83,10 @@ fn records_each_object_that_does_not_read_once_with_why() -> XrfResult {
   assert_eq!(read, ["good", "good"]);
   assert_eq!(findings.len(), 1, "{findings:?}");
   assert_eq!(findings[0].object, "broken.object");
-  // Under its root alone, so a sidecar holding the finding is the same wherever the library stands.
+  // Relative to its root, so the sidecar does not depend on where the library is.
   assert_eq!(findings[0].file, "props\\broken.object");
   assert!(!findings[0].reason.is_empty());
 
-  // A cancelled decompile stops the walk before the next object, rather than after the whole library.
   let cancelled: JobHandle = JobHandle::inert();
 
   cancelled.cancel();
@@ -97,7 +96,7 @@ fn records_each_object_that_does_not_read_once_with_why() -> XrfResult {
   Ok(())
 }
 
-// A hand-made mod layout can hold one, and following it would walk forever.
+// Following the link would never end.
 #[test]
 fn records_a_link_back_to_a_directory_above_it_rather_than_following_it() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "loop"))?;
@@ -119,7 +118,6 @@ fn records_a_link_back_to_a_directory_above_it_rather_than_following_it() -> Xrf
   Ok(())
 }
 
-// A junction a removed mod left behind.
 #[test]
 fn records_a_link_to_nothing_rather_than_failing() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "dangling"))?;

@@ -17,10 +17,8 @@ pub struct AlifeObjectTrader {
 }
 
 impl AlifePacketsReadWrite for AlifeObjectTrader {
-  /// Read trader data from the chunk.
-  ///
-  /// `CSE_ALifeTrader::STATE_Read` follows its two bases with three blocks gated below version 118,
-  /// none of which the supported versions reach.
+  /// Reads the trader from the chunk. Three more blocks of `CSE_ALifeTrader::STATE_Read` exist only below version 118,
+  /// which is not supported.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -32,7 +30,7 @@ impl AlifePacketsReadWrite for AlifeObjectTrader {
     })
   }
 
-  /// Write trader data into the chunk.
+  /// Writes the trader into the chunk.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -43,7 +41,7 @@ impl AlifePacketsReadWrite for AlifeObjectTrader {
     self.trader.write(spawn, update, layout)
   }
 
-  /// Import trader object data from ltx config section.
+  /// Imports the trader from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     Ok(Self {
       base: AlifeObjectDynamicVisual::import(section_name, ltx, layout)?,
@@ -51,7 +49,7 @@ impl AlifePacketsReadWrite for AlifeObjectTrader {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
     self.trader.export(section_name, ltx, layout)
@@ -75,8 +73,7 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-  // Like the version 128 traders of the Call of Chernobyl and extended tree spawns: rank and reputation have the high
-  // bit set.
+  // Matches version 128 traders found in mod spawns: rank and reputation have the high bit set.
   fn new_mock() -> AlifeObjectTrader {
     AlifeObjectTrader {
       base: AlifeObjectDynamicVisual {

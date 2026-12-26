@@ -8,7 +8,7 @@ use xrf_math::Vector3d;
 #[serde(rename_all = "camelCase")]
 pub struct LevelHomPolygon {
   pub vertices: [Vector3d<f32>; 3],
-  /// Packed alongside the triangle and handed to the collision collector as its face flags.
+  /// Flags the engine passes to the collision collector as the face's.
   pub flags: u32,
 }
 

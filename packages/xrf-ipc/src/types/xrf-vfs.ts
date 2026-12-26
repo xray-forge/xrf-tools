@@ -1,29 +1,29 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-/** One asset a mount resolved: its engine identity plus the container it came out of. */
+/** Asset resolved by a mount: its engine identity and the container that holds it. */
 export type XrayAsset = {
   /** Lower-case, backslash-separated engine identity, including the mount's logical base. */
   logicalPath: XrayLogicalPath;
-  /** Physical container reported by the source that resolved the asset. */
+  /** Physical container that holds the asset. */
   container: XrayAssetContainer;
 };
 
 /** Every `kind` the `XrayAssetContainer` union is told apart by, so a switch or a comparison names one. */
 export enum EXrayAssetContainer {
-  /** A loose file, preserving its root so consumers can identify the winning overlay. */
+  /** Loose file at `relative_path` below `root`; the root identifies the winning overlay. */
   DIRECTORY = "directory",
-  /** An entry inside the archive volume file at `path`: the one volume holding this copy, not its set's root. */
+  /** Archive entry; `path` is the volume file that holds this copy, not the root of its set. */
   ARCHIVE = "archive",
 }
 
-/** The physical container of a located asset. */
+/** Physical container of a located asset. */
 export type XrayAssetContainer =
-  /** A loose file, preserving its root so consumers can identify the winning overlay. */
+  /** Loose file at `relative_path` below `root`; the root identifies the winning overlay. */
   | { kind: "directory"; root: string; relativePath: string }
-  /** An entry inside the archive volume file at `path`: the one volume holding this copy, not its set's root. */
+  /** Archive entry; `path` is the volume file that holds this copy, not the root of its set. */
   | { kind: "archive"; path: string };
 
-/** Asset category inferred from an X-Ray logical path's extension or recognized suffix. */
+/** Asset kind inferred from the extension or recognized suffix of a logical path. */
 export enum EXrayAssetType {
   AI = "ai",
   ANM = "anm",
@@ -63,81 +63,81 @@ export enum EXrayAssetType {
 /** Every `EXrayAssetType` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type XrayAssetType = `${EXrayAssetType}`;
 
-/** An X-Ray logical path: lower case, backslash separated, with no empty, `.` or `..` component and no colon. */
+/** X-Ray logical path: lower case, backslash separated, with no empty, `.` or `..` component and no colon. */
 export type XrayLogicalPath = string;
 
-/** How a caller's path is turned into mounts. */
+/** Way a host path is turned into mounts. */
 export enum EXrayMountMode {
   /**
-   * Treat the path as an installation when it declares one, as one volume when it is one, as a volume set when it
-   * holds volumes, and as a complete root otherwise.
+   * Mount the path as an installation when it declares one, else as a volume or volume set when it is one, else as a
+   * complete root.
    */
   AUTO = "auto",
-  /** Treat the path as a complete X-Ray root, ignoring any fsgame file beside it. */
+  /** Mount the path as a complete X-Ray root, ignoring any fsgame file in it. */
   DIRECTORY = "directory",
-  /** Treat the path as one archive volume, or as every volume beneath a directory, and mount each on its own. */
+  /** Mount one archive volume, or every volume beneath a directory, each on its own. */
   VOLUMES = "volumes",
-  /** Require the path to declare an installation, and mount everything it declares. */
+  /** Mount everything the path's fsgame file declares, failing without one. */
   INSTALLATION = "installation",
-  /** Mount the nearest installation containing the path, searching upwards for an fsgame file. */
+  /** Mount the nearest installation at or above the path, or the path as a loose root when there is none. */
   CONTAINING_INSTALLATION = "containingInstallation",
 }
 
 /** Every `EXrayMountMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type XrayMountMode = `${EXrayMountMode}`;
 
-/** Two files in one source claiming the same engine identity. */
+/** Two files of one source that share an engine identity. */
 export type XrayPathCollision = {
   /** Engine identity both files normalize to. */
   logicalPath: XrayLogicalPath;
-  /** File the source resolves. */
+  /** File that lookups find. */
   kept: string;
-  /** File no lookup can reach, because `kept` already claims its identity. */
+  /** File no lookup can reach, because `kept` has the same identity. */
   unreachable: string;
 };
 
 /** Every `kind` the `XrayResolution` union is told apart by, so a switch or a comparison names one. */
 export enum EXrayResolution {
-  /** The reference itself resolved. */
+  /** The reference resolved. */
   RESOLVED = "resolved",
-  /** The reference did not resolve, but the fallback the caller offered did. */
+  /** The reference did not resolve, but its fallback did. */
   SUBSTITUTED = "substituted",
-  /** Nothing resolved, across every search path of the search. */
+  /** Nothing resolved in any search path; `roots` lists those searched. */
   MISSING = "missing",
-  /** There was nothing to search: the search had no search path, or no search path selected a mounted source. */
+  /** Nothing was searched: the search has no search path, or none selects a mounted source. */
   NO_SCOPE = "noScope",
-  /** The reference could not be turned into a lookup at all, so none was attempted. */
+  /** The reference is not a valid lookup, so nothing was searched. */
   REJECTED = "rejected",
 }
 
-/** What one reference lookup came to. */
+/** Outcome of one reference lookup. */
 export type XrayResolution =
-  /** The reference itself resolved. */
+  /** The reference resolved. */
   | { kind: "resolved"; searchPath: string; assets: Array<XrayAsset> }
-  /** The reference did not resolve, but the fallback the caller offered did. */
+  /** The reference did not resolve, but its fallback did. */
   | { kind: "substituted"; searchPath: string; fallback: string; assets: Array<XrayAsset> }
-  /** Nothing resolved, across every search path of the search. */
+  /** Nothing resolved in any search path; `roots` lists those searched. */
   | { kind: "missing"; roots: Array<string> }
-  /** There was nothing to search: the search had no search path, or no search path selected a mounted source. */
+  /** Nothing was searched: the search has no search path, or none selects a mounted source. */
   | { kind: "noScope" }
-  /** The reference could not be turned into a lookup at all, so none was attempted. */
+  /** The reference is not a valid lookup, so nothing was searched. */
   | { kind: "rejected"; reason: string };
 
 /**
- * When an input last changed, as the project revision of the change: zero for what is as it was mounted, which every
- * archived entry always is. Written as the bare number.
+ * Project revision of the change that last affected an input. Zero means unchanged since it was mounted, as archived
+ * entries always are. Serialized as a bare number.
  */
 export type XrayRevision = number;
 
-/** One place to read from, and how that place becomes mounts. */
+/** Place to read from, and the way it becomes mounts. */
 export type XrayRoot = {
-  /** Native host address, retained without rendering it as text. */
+  /** Host path, kept native rather than rendered as text. */
   path: string;
-  /** How this path becomes mounts. `Auto` unless the caller says otherwise. */
+  /** Way this path becomes mounts, `Auto` by default. */
   mode?: XrayMountMode;
 };
 
-/** The kind a probed path belongs to. */
+/** Kind of a probed path. */
 export enum EXrayRootKind {
   /** The path declares an installation with an fsgame file. */
   INSTALLATION = "installation",
@@ -147,37 +147,34 @@ export enum EXrayRootKind {
   ROOT = "root",
   /** The path is a directory, but nothing beneath it looks like game data. */
   UNRECOGNIZED = "unrecognized",
-  /** Nothing is there, or it cannot be read. */
+  /** Nothing is there, or it cannot be inspected. */
   MISSING = "missing",
 }
 
 /** Every `EXrayRootKind` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type XrayRootKind = `${EXrayRootKind}`;
 
-/** What a path turns out to be when planned, and why. */
+/** Description of a path before it is mounted. */
 export type XrayRootProbe = {
-  /** What the path is, as planning sees it. */
+  /** Detected kind of the path. */
   kind: XrayRootKind;
-  /** Which of the well-known entries sit directly beneath the path. */
+  /** Well-known directories found directly beneath the path. */
   evidence: Array<string>;
-  /** How many sources the path plans into: zero where it plans into none, or cannot be planned. */
+  /** Number of sources the path plans into; zero when it plans into none or cannot be planned. */
   mounts: number;
-  /**
-   * Why the path cannot be planned, as opening it would say, such as an installation whose volumes are of two formats;
-   * none where it plans.
-   */
+  /** Reason the path cannot be planned, such as volumes of two formats; `None` when it can. */
   error: string | null;
 };
 
-/** Everywhere a caller wants read: an optional subject asset, then ordered roots. */
+/** Places to read from: an optional asset, then ordered roots. */
 export type XrayRoots = {
-  /** Native asset address whose own X-Ray root and installation are searched first, when the read is centred on one. */
+  /** Host path of an asset whose own X-Ray root and installation are searched first. */
   asset: string | null;
-  /** Roots searched after the asset's own, in the order given. */
+  /** Roots searched after the asset's own, in this order. */
   roots: Array<XrayRoot>;
 };
 
-/** The storage kind backing a mount. */
+/** Kind of storage behind a mount. */
 export enum EXraySourceKind {
   /** Loose files under a directory. */
   DIRECTORY = "directory",

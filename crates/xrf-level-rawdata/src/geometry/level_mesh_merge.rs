@@ -4,13 +4,13 @@ use xrf_object_rawdata::ObjectDecompile;
 
 use crate::geometry::level_mesh_part::LevelMeshPart;
 
-/// Joins objects decompiled apart into one whose meshes stay apart, as the collision's mesh per sector does, so each
-/// sector can name its own.
+/// Joins separately decompiled objects into one, keeping their meshes apart so each sector can name its own.
 pub(crate) struct LevelMeshMerge;
 
 impl LevelMeshMerge {
-  /// One object holding each part's meshes under its name, joined onto the first part's object, or `None` for no
-  /// part. A surface equal to a held one but for its name takes that one's; a clashing name is numbered from `_1`.
+  /// Merges `parts` into the first one's object, each part's meshes under its name, or returns `None` without parts.
+  ///
+  /// Surfaces equal but for their names are shared; a clashing name is numbered from `_1`.
   pub(crate) fn merge(parts: Vec<LevelMeshPart>) -> Option<ObjectDecompile> {
     let mut parts = parts.into_iter();
     let LevelMeshPart {
@@ -73,7 +73,7 @@ impl LevelMeshMerge {
     Some(merged)
   }
 
-  /// `name`, or it with the first free `_n` where a surface already has it.
+  /// Returns `name`, or its first free `_n` when a surface already has it.
   fn get_free_name(surfaces: &[EditableSurface], name: &str) -> String {
     let is_taken = |candidate: &str| surfaces.iter().any(|surface| surface.name == candidate);
 

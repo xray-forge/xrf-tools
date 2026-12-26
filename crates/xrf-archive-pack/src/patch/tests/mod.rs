@@ -1,4 +1,4 @@
-//! Behaviour of one patch run, against volume sets and loose trees these tests build.
+//! Tests of whole patch runs.
 
 mod classification;
 mod config_json;

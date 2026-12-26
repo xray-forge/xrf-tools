@@ -5,18 +5,18 @@ use xrf_math::Vector3d;
 
 use crate::level_decompile_context::LevelDecompileContext;
 
-/// A level's light flares, from the compiled `fsL_GLOWS` back into the scene's `glow.part`.
+/// Converts a level's compiled glows (`fsL_GLOWS`) back to the scene's `glow.part`.
 ///
-/// The compiler keeps each `b_glow` (`SceneBuilder::BuildGlow`) as its position, radius and shader table row; the
-/// fixed-size flag is lost.
+/// The compiler keeps the position, radius and shader table row of each `b_glow` (`SceneBuilder::BuildGlow`), and drops
+/// the fixed-size flag.
 pub struct LevelGlowConversion;
 
 impl LevelGlowConversion {
-  /// The glow part of a compiled level: a glow per `fsL_GLOWS` record, named after its texture, its flags clear.
+  /// Decompiles each glow of a level, named after its texture, with clear flags.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the glow whose shader row is missing, or not a shader with a texture.
+  /// Returns an error naming a glow whose shader row is missing or is not a shader with a texture.
   pub fn decompile(
     level: &LevelFile,
     context: &mut LevelDecompileContext,

@@ -7,33 +7,34 @@ use crate::build::level_build_atlas_place::LevelBuildAtlasPlace;
 use crate::trees::level_lod_strip::LevelLodStrip;
 use crate::trees::level_tree_impostor::LevelTreeImpostor;
 
-/// A level's impostor atlas, `level_lods.dds` and `level_lods_nm.dds`: every multi-use object's colour and normal
-/// strips, merged by `SceneBuilder::CompileStatic`, at the places the `MT_LOD` visuals' facets name.
+/// Impostor atlas of a level, the colour and normal strips of every multi-use object merged by
+/// `SceneBuilder::CompileStatic`, at the places the facets of the `MT_LOD` visuals name.
 pub struct LevelTreeImpostorAtlas {
   pub(crate) color: RgbaImage,
   pub(crate) normal: RgbaImage,
 }
 
 impl LevelTreeImpostorAtlas {
-  /// The files the atlas is shipped as, in the level's directory.
+  /// Name of the colour atlas in the level's directory.
   pub(crate) const COLOR_FILE_NAME: &'static str = "level_lods.dds";
+  /// Name of the normal atlas in the level's directory.
   pub(crate) const NORMAL_FILE_NAME: &'static str = "level_lods_nm.dds";
 
-  /// How far a facet's coordinate may stand from where the strip's place puts it, past rounding.
+  /// Largest rounding difference of a facet's texture coordinate.
   const TOLERANCE: f32 = 1e-4;
 
-  /// The atlas of the two DDS files, `level_lods.dds` and `level_lods_nm.dds`, each read at its full size.
+  /// Reads the atlas from its two DDS files.
   ///
   /// # Errors
   ///
-  /// Returns an error when a file is no DDS that decodes, or the two differ in size.
+  /// Returns an error when a file does not decode as DDS, or the two differ in size.
   pub fn read_from_bytes(color: Vec<u8>, normal: Vec<u8>) -> XrfResult<Self> {
     let decode = |bytes: Vec<u8>| DdsFile::read_from_vec(bytes).and_then(|file| file.decode_rgba(0));
 
     Self::new(decode(color)?, decode(normal)?)
   }
 
-  /// The atlas of the two images, which must be the same size.
+  /// Creates the atlas from two images of the same size.
   ///
   /// # Errors
   ///
@@ -50,12 +51,14 @@ impl LevelTreeImpostorAtlas {
     Ok(Self { color, normal })
   }
 
-  /// The strips of the impostor `lod` draws: where its strip stands in the atlas, found from its first facet's
-  /// corners turned or not, checked against every facet's, and cut back out of both images.
+  /// Cuts the strips of an impostor out of both images.
+  ///
+  /// The strip may be turned a quarter. Its place comes from the first facet's corners and is checked against every
+  /// facet's.
   ///
   /// # Errors
   ///
-  /// Returns an error when no place of a whole strip in the atlas puts every facet's corners where they are.
+  /// Returns an error when no whole strip in the atlas matches the corners of every facet.
   pub(crate) fn cut(&self, lod: &OgfLodDefinitionChunk) -> XrfResult<LevelTreeImpostor> {
     let place: LevelBuildAtlasPlace = [false, true]
       .into_iter()
@@ -90,8 +93,8 @@ impl LevelTreeImpostorAtlas {
     })
   }
 
-  /// The strip's place fitted from the first facet's top left and bottom right corners, where it puts every corner of
-  /// every facet where it is and covers a whole strip of pixels.
+  /// Fits the strip's place from two opposite corners of the first facet, or returns `None` when it does not match
+  /// every facet or cover a whole strip of pixels.
   fn fit(&self, lod: &OgfLodDefinitionChunk, is_rotated: bool) -> Option<LevelBuildAtlasPlace> {
     let source: [Vector2d; 4] = LevelLodStrip::get_frame_coordinates(0);
     let stored = |frame: usize, corner: usize| lod.facets[frame].vertices[corner].texture_coordinate;

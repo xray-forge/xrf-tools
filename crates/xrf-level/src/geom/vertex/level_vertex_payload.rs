@@ -3,16 +3,16 @@ use xrf_error::{XrfError, XrfResult};
 use crate::geom::vertex::level_vertex_bytes::LevelVertexBytes;
 use crate::geom::vertex::level_vertex_layout::LevelVertexLayout;
 
-/// One visual's vertices as the level stores them, beside the declaration saying where each attribute sits.
+/// Stored vertices of one visual with their layout.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LevelVertexPayload {
   layout: LevelVertexLayout,
-  /// A whole number of strides, which is what lets each vertex be read through its layout unchecked.
+  /// A whole number of strides, so each vertex is read through its layout unchecked.
   bytes: Vec<u8>,
 }
 
 impl LevelVertexPayload {
-  /// A payload of whole vertices, which the source reading it guarantees.
+  /// Creates a payload from `bytes`, which must be whole vertices.
   pub(crate) fn new(layout: LevelVertexLayout, bytes: Vec<u8>) -> Self {
     debug_assert!(
       bytes.len().is_multiple_of(layout.get_stride() as usize),
@@ -22,7 +22,7 @@ impl LevelVertexPayload {
     Self { layout, bytes }
   }
 
-  /// Vertices of `layout` held in `bytes`, as a buffer of [`crate::LevelGeomBuffers`] holds them.
+  /// Creates a payload from `bytes`, checking that they are whole vertices of `layout`.
   ///
   /// # Errors
   ///
@@ -39,27 +39,27 @@ impl LevelVertexPayload {
     Ok(Self::new(layout, bytes))
   }
 
-  /// The declaration the vertices were stored in.
+  /// Returns the layout of the vertices.
   pub const fn get_layout(&self) -> &LevelVertexLayout {
     &self.layout
   }
 
-  /// The vertices' bytes as stored, a stride each.
+  /// Returns the vertices' bytes as stored.
   pub fn get_bytes(&self) -> &[u8] {
     &self.bytes
   }
 
-  /// Each vertex, a stride of bytes read through the layout.
+  /// Iterates the vertices, each read through the layout.
   pub fn vertices(&self) -> impl Iterator<Item = LevelVertexBytes<'_>> {
     LevelVertexBytes::each(&self.layout, &self.bytes)
   }
 
-  /// How many vertices it holds.
+  /// Returns the vertex count.
   pub fn len(&self) -> usize {
     self.bytes.len() / self.layout.get_stride() as usize
   }
 
-  /// Whether it holds none.
+  /// Returns whether there are no vertices.
   pub fn is_empty(&self) -> bool {
     self.bytes.is_empty()
   }

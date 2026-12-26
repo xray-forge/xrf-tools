@@ -7,31 +7,31 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::host_path::format_path;
 
-/// The files one run writes into a directory, held to the workspace's force rule: unforced, the run refuses before any
-/// work when one of them is already there; forced, it replaces them and removes those of its own it no longer writes.
+/// Files one run writes into a directory. An unforced run refuses to start when one is already there; a forced run
+/// replaces them and removes its own stale ones.
 ///
-/// A run names its files ([`Self::with_file`], below the directory, separated by `/` or `\`) and the families it owns
-/// ([`Self::with_family`], by name prefix, as a compile owns every `lmap#` page). Names are compared without case, as
-/// the game and Windows read them, so a run on a case-sensitive file system meets the same refusal it would on Windows.
+/// A run lists its files with [`Self::with_file`], as paths below the directory separated by `/` or `\`, and claims
+/// whole families by name prefix with [`Self::with_family`]. Names compare without case, as the game and Windows read
+/// them.
 #[derive(Clone, Debug)]
 pub struct WrittenFiles {
   directory: PathBuf,
-  /// Each file's path below the directory, by component, folded.
+  /// Path components of each file below the directory, in lower case.
   files: Vec<Vec<String>>,
   families: Vec<WrittenFamily>,
 }
 
-/// Files a run owns by name prefix in one directory below its own.
+/// Files a run owns by name prefix, in the run's directory or one below it.
 #[derive(Clone, Debug)]
 struct WrittenFamily {
-  /// The directory, by component, folded; empty for the run's directory itself.
+  /// Path components of the family's directory, in lower case; empty for the run's directory itself.
   directory: Vec<String>,
-  /// The prefix of each member's name, folded.
+  /// Prefix of each member's name, in lower case.
   prefix: String,
 }
 
 impl WrittenFiles {
-  /// How many of the files found a refusal names before counting the rest.
+  /// Files a refusal names before it only counts the rest.
   const NAMED_IN_REFUSAL: usize = 5;
 
   pub fn new(directory: &Path) -> Self {
@@ -42,7 +42,7 @@ impl WrittenFiles {
     }
   }
 
-  /// What a run writing one file or directory, `path`, owns: that alone, in the directory above it.
+  /// Creates the set for a run that writes only the file or directory `path`.
   pub fn of_path(path: &Path) -> Self {
     let output: Self = Self::new(path.parent().unwrap_or_else(|| Path::new("")));
 
@@ -56,22 +56,21 @@ impl WrittenFiles {
     &self.directory
   }
 
-  /// Adds a file the run writes, `name` a path below the directory.
+  /// Adds a file the run writes; `name` is a path below the directory.
   #[must_use]
   pub fn with_file(mut self, name: &str) -> Self {
     self.files.push(Self::split(name));
     self
   }
 
-  /// Adds every file the run writes, each a path below the directory.
+  /// Adds several files the run writes, each a path below the directory.
   #[must_use]
   pub fn with_files<'a>(self, names: impl IntoIterator<Item = &'a str>) -> Self {
     names.into_iter().fold(self, Self::with_file)
   }
 
-  /// Adds a family of files the run owns: every one whose name starts with `prefix`'s last component, in the directory
-  /// its other components name below the run's (`meshes/brkbl#` for every breakable part under `meshes`); every one in
-  /// that directory where `prefix` ends in a separator (`test_level/`).
+  /// Adds every file whose path starts with `prefix`, in that one directory. `meshes/brkbl#` claims every breakable
+  /// part in `meshes`, and a prefix ending in a separator, such as `test_level/`, claims the whole directory.
   #[must_use]
   pub fn with_family(mut self, prefix: &str) -> Self {
     let mut directory: Vec<String> = Self::split(prefix);
@@ -85,7 +84,7 @@ impl WrittenFiles {
     self
   }
 
-  /// Refuses, unless forced, when any file the run writes is already there.
+  /// Refuses an unforced run when any file it writes is already there.
   ///
   /// # Errors
   ///
@@ -110,8 +109,8 @@ impl WrittenFiles {
     ))
   }
 
-  /// The refusal for an unforced run when `holder` already has the files named in `found`, for a run whose outputs do
-  /// not sit in one directory. Callers detect this wording to ask before replacing.
+  /// Creates the refusal for an unforced run when `holder` already has the files in `found`. Use it directly when
+  /// outputs span several directories. The editor detects this wording to ask before replacing.
   pub fn new_replace_refusal(holder: &str, found: &[String]) -> XrfError {
     let mut named: Vec<&str> = found.iter().take(Self::NAMED_IN_REFUSAL).map(String::as_str).collect();
     let more: String = format!("{} more", found.len().saturating_sub(Self::NAMED_IN_REFUSAL));
@@ -129,8 +128,8 @@ impl WrittenFiles {
     )
   }
 
-  /// Each file the run names ([`Self::with_file`]), in that order: the path the file system holds it under where it is
-  /// there, matched without case; its families are not looked at.
+  /// Finds the path on disk of each file added with [`Self::with_file`], in that order, matched without case; `None`
+  /// when it is missing. Families are not included.
   ///
   /// # Errors
   ///
@@ -145,8 +144,8 @@ impl WrittenFiles {
       .collect()
   }
 
-  /// The files of the run already there, by the names the file system holds them under, in the order the run names
-  /// them and then its families' members by name; none where the directory is missing.
+  /// Finds the run's files already on disk: the named files in the order added, then the members of each family by
+  /// name. A missing directory gives none.
   ///
   /// # Errors
   ///
@@ -180,24 +179,23 @@ impl WrittenFiles {
     Ok(found)
   }
 
-  /// Removes the run's files that are there but not among `written`, the paths it wrote this time, compared below the
-  /// directory without case: what an earlier, larger output leaves. Answers what it removed.
+  /// Removes the run's files on disk that are not among `written`, the paths written this time, and returns those
+  /// removed. Paths compare below the directory without case.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error, removing nothing, when a written path is not below the directory as spelled here; an IO
-  /// error when a directory cannot be listed or a stale file cannot be removed.
+  /// Returns an invalid error, removing nothing, when a written path does not start with the directory as spelled here;
+  /// an IO error when a directory cannot be listed or a stale file cannot be removed.
   pub fn remove_stale(&self, written: &[PathBuf]) -> XrfResult<Vec<PathBuf>> {
     self.remove_stale_where(written, |_| true)
   }
 
-  /// [`Self::remove_stale`], removing only the stale files `is_removable` takes: where a family's names alone would also
-  /// take files the run did not make, it proves which it made. Every stale file is judged before the first is removed,
-  /// so removing one does not change the answer for another.
+  /// Removes stale files as [`Self::remove_stale`] does, but only those `is_removable` accepts, for a family that can
+  /// also match files the run did not make. Every file is judged before the first is removed.
   ///
   /// # Errors
   ///
-  /// As [`Self::remove_stale`].
+  /// Returns an error as [`Self::remove_stale`] does.
   pub fn remove_stale_where(
     &self,
     written: &[PathBuf],
@@ -222,7 +220,7 @@ impl WrittenFiles {
     Ok(stale)
   }
 
-  /// A path below the directory, by component, folded.
+  /// Splits a path below the directory into lowercase components.
   fn split(path: &str) -> Vec<String> {
     path
       .split(['/', '\\'])
@@ -235,7 +233,7 @@ impl WrittenFiles {
     name.to_lowercase()
   }
 
-  /// A path below the directory, folded with one separator.
+  /// Returns `path` relative to the directory, in lower case and separated by `/`.
   fn fold_below(&self, path: &Path) -> XrfResult<String> {
     let below: &Path = path.strip_prefix(&self.directory).map_err(|_| {
       XrfError::invalid(format!(
@@ -249,13 +247,12 @@ impl WrittenFiles {
   }
 }
 
-/// The entries of each directory a run looks in, listed once: folded name to the name the file system holds.
+/// Directory listings, each read once, from lowercase name to the name on disk.
 #[derive(Default)]
 struct FoldedListings(HashMap<PathBuf, HashMap<String, String>>);
 
 impl FoldedListings {
-  /// The path a file's folded components name below `directory`, each matched without case; none when one is
-  /// missing.
+  /// Finds the path `components` name below `directory`, matched without case, or `None` when one is missing.
   fn find(&mut self, directory: &Path, components: &[String]) -> XrfResult<Option<PathBuf>> {
     let mut path: PathBuf = directory.to_path_buf();
 
@@ -270,11 +267,11 @@ impl FoldedListings {
     Ok(Some(path))
   }
 
-  /// The entries of `directory`, listed on first use; empty where it is missing or not a directory.
+  /// Lists `directory` on first use; the listing is empty when it is missing or not a directory.
   fn list(&mut self, directory: &Path) -> XrfResult<&HashMap<String, String>> {
     if !self.0.contains_key(directory) {
       let mut entries: HashMap<String, String> = HashMap::new();
-      // A bare file name's directory is empty, which names the working directory, though `read_dir` finds none there.
+      // A bare file name has an empty directory path, which `read_dir` does not accept as the working directory.
       let listed: &Path = if directory.as_os_str().is_empty() {
         Path::new(".")
       } else {

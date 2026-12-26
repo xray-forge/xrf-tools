@@ -1,7 +1,6 @@
-//! What checking and rendering a host path costs, per name taken from data.
+//! Cost of checking and rendering a host path, per name taken from data.
 //!
-//! Writing below a destination, staging and replacing files are the filesystem's cost, not this crate's, and have no
-//! bench.
+//! Destination writes and staging have no bench, because the filesystem dominates their cost.
 
 use std::hint::black_box;
 use std::path::PathBuf;

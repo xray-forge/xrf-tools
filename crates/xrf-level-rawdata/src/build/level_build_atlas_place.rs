@@ -1,7 +1,8 @@
 use xrf_math::Vector2d;
 
-/// Where one texture stands in an atlas: its corner and size as fractions of the atlas, and whether it was turned a
-/// quarter to fit, its rows becoming the atlas's columns.
+/// Place of a texture in an atlas, its corner and size as fractions of the atlas.
+///
+/// A rotated texture was turned a quarter to fit, its rows becoming the atlas's columns.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LevelBuildAtlasPlace {
   pub(crate) offset: Vector2d,
@@ -10,7 +11,7 @@ pub(crate) struct LevelBuildAtlasPlace {
 }
 
 impl LevelBuildAtlasPlace {
-  /// A texture coordinate moved to the texture's place in the atlas, `MergedTextureRemapUV`.
+  /// Moves a texture coordinate to the texture's place in the atlas (`MergedTextureRemapUV`).
   pub(crate) fn remap(&self, u: f32, v: f32) -> (f32, f32) {
     let (u, v) = if self.is_rotated { (v, u) } else { (u, v) };
 

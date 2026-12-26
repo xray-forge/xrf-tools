@@ -9,7 +9,6 @@ use crate::level::sectors::level_sector::LevelSector;
 use crate::level::sectors::level_sectors_chunk::LevelSectorsChunk;
 use crate::tests::fixtures::{chunk, floats};
 
-/// One sector as the file stores it: a portal id run, then the root visual.
 fn sector(portals: &[u16], root: u32) -> XrfResult<Vec<u8>> {
   let ids: Vec<u8> = portals.iter().flat_map(|id| id.to_le_bytes()).collect();
   let mut bytes: Vec<u8> = chunk(LevelSector::PORTALS_CHUNK_ID, &ids)?;
@@ -19,7 +18,6 @@ fn sector(portals: &[u16], root: u32) -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// One portal record: two sector ids, six vectors, and how many of them are the polygon.
 fn portal(front: u16, back: u16, count: u32) -> Vec<u8> {
   let mut bytes: Vec<u8> = front.to_le_bytes().to_vec();
 
@@ -32,7 +30,6 @@ fn portal(front: u16, back: u16, count: u32) -> Vec<u8> {
   bytes
 }
 
-/// A whole `level` carrying a header, the sectors and the portals.
 fn level(sectors: &[Vec<u8>], portals: &[Vec<u8>]) -> XrfResult<Vec<u8>> {
   let mut body: Vec<u8> = Vec::new();
 
@@ -106,7 +103,7 @@ fn test_a_count_no_polygon_could_have_is_told_apart() -> XrfResult {
     assert!(!portal.is_polygon(), "a count of {count} is not a polygon");
   }
 
-  // A count past the room hands back nothing rather than stale vectors.
+  // A count past the six slots returns nothing rather than stale vectors.
   let read: LevelFile = LevelFile::read_from_bytes(level(&[sector(&[0], 0)?], &[portal(0, 0, 7)])?)?;
 
   assert_eq!(read.portals.expect("portals").portals[0].get_polygon(), None);

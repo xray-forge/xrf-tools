@@ -5,17 +5,16 @@ use xrf_fs::HostDestination;
 use crate::scene::level_scene_library_paths::LevelSceneLibraryPaths;
 use crate::scene::level_scene_texture_write::LevelSceneTextureWrite;
 
-/// Where a decompile writes, every path resolved below its root and checked against the root's link policy before
-/// anything is written or removed ([`crate::LevelSceneDecompile`]'s `check_write`).
+/// Paths of a decompile's write, each checked against its root's link policy before anything is written or removed.
 pub(crate) struct LevelSceneWrite<'a> {
   pub(crate) level_path: PathBuf,
   pub(crate) scene_root: HostDestination,
   pub(crate) objects_root: HostDestination,
   pub(crate) textures_root: HostDestination,
-  /// The scene's main file, its sidecar and its parts.
+  /// Main file, sidecar and parts of the scene.
   pub(crate) scene: Vec<PathBuf>,
   pub(crate) objects: Vec<PathBuf>,
-  /// Each library copy and its thumbnail.
+  /// Library copies and their thumbnails.
   pub(crate) library: Vec<LevelSceneLibraryPaths>,
   pub(crate) textures: Vec<LevelSceneTextureWrite<'a>>,
 }

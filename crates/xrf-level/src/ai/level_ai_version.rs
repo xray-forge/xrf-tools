@@ -3,10 +3,10 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::ai::level_ai_node_layout::LevelAiNodeLayout;
 
-/// The node layouts a `level.ai` has been written in, `xrAI_Versions` (`xray-16/src/Common/LevelStructure.hpp`).
+/// Node layouts of a `level.ai`, `xrAI_Versions` (`Common/LevelStructure.hpp`).
 ///
-/// The vanilla engine loads every one of them, converting the older ones on load (`CLevelGraphManager`); every shipped
-/// file of the workspace trees is [`Self::CsCop`].
+/// The vanilla engine loads all of them, converting the older ones on load (`CLevelGraphManager`); every shipped file
+/// is [`Self::CsCop`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum LevelAiVersion {
@@ -25,7 +25,7 @@ pub enum LevelAiVersion {
 }
 
 impl LevelAiVersion {
-  /// The version a header names.
+  /// Returns the version a header names.
   ///
   /// # Errors
   ///
@@ -44,17 +44,17 @@ impl LevelAiVersion {
     }
   }
 
-  /// Bytes one node of this version occupies.
+  /// Returns the bytes one node occupies.
   pub const fn get_node_size(self) -> u64 {
     self.get_node_layout().size as u64
   }
 
-  /// Bits one link of this version holds; its widest value is no neighbour.
+  /// Returns the bits one link holds; the widest value means no neighbour.
   pub const fn get_link_bits(self) -> u32 {
     self.get_node_layout().link_bits
   }
 
-  /// Where a node of this version keeps each field.
+  /// Returns the field offsets of a node.
   pub(crate) const fn get_node_layout(self) -> &'static LevelAiNodeLayout {
     match self {
       Self::Soc | Self::Priquel => &LevelAiNodeLayout::NODE_7,

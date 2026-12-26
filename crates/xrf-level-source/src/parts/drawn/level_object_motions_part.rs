@@ -10,7 +10,7 @@ use crate::level::{LevelSource, SelectedLevel};
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_OBJECT_MOTIONS_PART: &str = "objectMotions";
 
-/// Inputs of the object motions moving zones follow, each where it was looked for; the renderer holds the motions.
+/// Inputs of the object motions moving zones follow. The renderer keeps the motions.
 pub struct LevelObjectMotionsPart;
 
 impl SessionPart for LevelObjectMotionsPart {
@@ -39,7 +39,7 @@ impl LevelObjectMotionsPart {
 
   /// Reads the motion through `search`.
   fn read_recorded(source: &LevelSource, search: &XraySearch, name: &str) -> XrfResult<AnmFile> {
-    // todo: Read `.anms` files, several motions of which `Play(true)` plays the first; no shipped spawn names one.
+    // todo: Read `.anms` files, which hold several motions, `Play(true)` playing the first. No shipped spawn names one.
     if !XrayExtension::Anm.matches(name) {
       return Err(XrfError::unsupported(format!(
         "Object motion '{name}' is not an '.anm' file"

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 
-/// `hdrLEVEL` in c++ codebase, stored in the `fsL_HEADER` chunk of the `level` file.
+/// Header of a `level` file, `hdrLEVEL`, stored in its `fsL_HEADER` chunk.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelHeaderChunk {
@@ -15,7 +15,7 @@ impl LevelHeaderChunk {
 }
 
 impl ChunkReadWrite for LevelHeaderChunk {
-  /// Read level header data from the chunk reader.
+  /// Reads the header.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       xrlc_version: reader.read_u16()?,
@@ -23,7 +23,7 @@ impl ChunkReadWrite for LevelHeaderChunk {
     })
   }
 
-  /// Write level header data into the chunk writer.
+  /// Writes the header.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u16(self.xrlc_version)?;
     writer.write_u16(self.xrlc_quality)?;

@@ -6,19 +6,20 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::host_path::{HostFileName, HostNameFault, format_path};
 
-/// A path taken from data, spelled as authored, that cannot leave the root it is joined to; empty names the root.
+/// Relative path taken from data, spelled as authored, that cannot leave the root it is joined to; empty names the
+/// root.
 #[derive(Clone, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct HostRelativePath(PathBuf);
 
 impl HostRelativePath {
-  /// Crosses a name spelled with either separator into host components, dropping empty ones.
+  /// Splits `name` on either separator into host components, dropping empty ones; `what` names the value in the error.
   ///
   /// # Errors
   ///
   /// Returns an invalid error naming the first component [`HostFileName::new`] would refuse, and why.
   pub fn new(name: &str, what: &str) -> XrfResult<Self> {
-    // One string with the host separator, as `PathBuf::push` would join them, never longer than the name. The name is
-    // cut at separator bytes, which are ASCII and so character boundaries: a two-character pattern loops per character.
+    // Builds the string `PathBuf::push` would, in one allocation. Separators are ASCII bytes and so character
+    // boundaries, and a byte scan avoids the per-character loop of a two-character pattern.
     let mut path: String = String::with_capacity(name.len());
     let mut rest: &str = name;
 
@@ -48,8 +49,8 @@ impl HostRelativePath {
     Ok(Self(PathBuf::from(path)))
   }
 
-  /// As [`Self::new`], for a name that must name a file: one with no component left names the root itself, which a
-  /// join would then read or write in place of the file.
+  /// Creates a path as [`Self::new`] does, refusing one without components, which would name the root instead of a
+  /// file.
   ///
   /// # Errors
   ///
@@ -64,17 +65,18 @@ impl HostRelativePath {
     Ok(path)
   }
 
-  /// This path with one more file name below it.
+  /// Returns this path with a file name added below it.
   pub fn join(&self, name: &HostFileName) -> Self {
     Self(self.0.join(name))
   }
 
-  /// This path with `other` below it.
+  /// Returns this path with `other` added below it.
   pub fn join_path(&self, other: &Self) -> Self {
     Self(self.0.join(&other.0))
   }
 
-  /// The same path with its last extension replaced or set; the extension is a caller constant, never data.
+  /// Returns the path with its last extension set or replaced. The extension is not validated, so never take it from
+  /// data.
   pub fn with_extension(&self, extension: &str) -> Self {
     debug_assert!(
       HostNameFault::check(&format!("name.{extension}")).is_ok(),
@@ -84,12 +86,12 @@ impl HostRelativePath {
     Self(self.0.with_extension(extension))
   }
 
-  /// The directory holding this path, or `None` for the root itself.
+  /// Returns the directory holding this path, or `None` for the root itself.
   pub fn parent(&self) -> Option<Self> {
     self.0.parent().map(|parent| Self(parent.to_path_buf()))
   }
 
-  /// The last component, or `None` for the root itself.
+  /// Returns the last component, or `None` for the root itself.
   pub fn file_name(&self) -> Option<&OsStr> {
     self.0.file_name()
   }

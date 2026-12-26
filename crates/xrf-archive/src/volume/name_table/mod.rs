@@ -1,4 +1,4 @@
-//! A volume's entry name table: how it is coded, the cipher Shadow of Chornobyl hides it under, and its rows.
+//! Name table of a volume: its coding, its Shadow of Chornobyl cipher, and its rows.
 
 mod archive_header_cipher;
 mod archive_name_table;

@@ -1,4 +1,4 @@
 use xrf_editable_level::EditableLevelGuid;
 
-/// The scene every decompiled part here belongs to.
+/// GUID of every test scene.
 pub(crate) const GUID: EditableLevelGuid = EditableLevelGuid { g0: 7, g1: 11 };

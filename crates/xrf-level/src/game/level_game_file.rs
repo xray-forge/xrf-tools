@@ -8,7 +8,7 @@ use xrf_fs::{File, open_file};
 use crate::game::level_game_rpoint::LevelGameRPoint;
 use crate::game::level_game_way::LevelGameWay;
 
-/// The respawn points and patrol paths of a level, `level.game`.
+/// Respawn points and patrol paths of a level, `level.game`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelGameFile {
@@ -17,7 +17,7 @@ pub struct LevelGameFile {
 }
 
 impl LevelGameFile {
-  /// The file a level's patrol paths and respawn points are shipped as, in its directory.
+  /// File name of a level's patrol paths and respawn points, in its directory.
   pub const FILE_NAME: &'static str = "level.game";
 
   /// `RPOINT_CHUNK`, which is `POINT_BASE + ptRPoint`.
@@ -44,7 +44,7 @@ impl LevelGameFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how archived game data arrives.
+  /// Reads from bytes in memory.
   ///
   /// # Errors
   ///
@@ -55,8 +55,7 @@ impl LevelGameFile {
 
   /// Reads from a chunk reader over any data source.
   ///
-  /// Both tables are optional: a single-player level carries paths and no respawn points, and the multiplayer ones
-  /// carry both.
+  /// Both tables are optional: single-player levels have no respawn points.
   ///
   /// # Errors
   ///
@@ -82,7 +81,7 @@ impl LevelGameFile {
     Ok(Self { rpoints, ways })
   }
 
-  /// Writes the game data back, paths first, which is the order every shipped file uses.
+  /// Writes the game data, paths first, as in every shipped file.
   ///
   /// # Errors
   ///
@@ -115,12 +114,12 @@ impl LevelGameFile {
 }
 
 impl LevelGameFile {
-  /// Nodes across every patrol path.
+  /// Returns the node count across every patrol path.
   pub fn get_way_points_count(&self) -> usize {
     self.ways.iter().map(|way| way.points.len()).sum()
   }
 
-  /// Respawn points that name a spawn preset, which only item points do.
+  /// Returns the number of respawn points naming a spawn preset, which only item points do.
   pub fn get_profiled_rpoints_count(&self) -> usize {
     self.rpoints.iter().filter(|rpoint| !rpoint.profile.is_empty()).count()
   }

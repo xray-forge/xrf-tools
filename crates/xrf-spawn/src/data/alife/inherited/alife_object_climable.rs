@@ -7,8 +7,8 @@ use crate::data::alife::inherited::alife_object_shape::AlifeObjectShape;
 use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-/// `CSE_ALifeObjectClimable`. Up to spawn version 126 the packet stores no game material, which then holds the
-/// constructor's `materials\fake_ladders`.
+/// A climbable object, `CSE_ALifeObjectClimable`. Packets up to spawn version 126 store no game material, so it takes
+/// the constructor's `materials\fake_ladders`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,10 +18,10 @@ pub struct AlifeObjectClimable {
 }
 
 impl AlifeObjectClimable {
-  /// The game material where the packet does not store it.
+  /// Game material of an object whose packet stores none.
   pub(crate) const DEFAULT_GAME_MATERIAL: &'static str = "materials\\fake_ladders";
 
-  /// The climbable object with the constructor's game material over `base`.
+  /// Creates a climbable object over `base` with the constructor's game material.
   fn new_default_material(base: AlifeObjectShape) -> Self {
     Self {
       base,
@@ -29,7 +29,7 @@ impl AlifeObjectClimable {
     }
   }
 
-  /// Refuse a game material the layout has no place for unless it is the constructor's.
+  /// Refuses a game material the layout cannot store, unless it is the constructor's.
   fn ensure_material_fits(&self, layout: SpawnLayout) -> XrfResult {
     if layout.has_climable_material() {
       return Ok(());

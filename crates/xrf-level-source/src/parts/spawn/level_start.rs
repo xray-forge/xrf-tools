@@ -4,7 +4,7 @@ use xrf_visual::convert_vector;
 
 use crate::parts::LevelStartOrigin;
 
-/// Renderer-space camera start of a level: an actor's eye where the game places one.
+/// Camera start of a level in renderer space, at an actor's eye.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,7 +13,7 @@ pub struct LevelStart {
   pub position: Vector3d,
   /// Horizontal view direction.
   pub direction: Vector3d,
-  /// Source of the start, used only in logs.
+  /// Source of the start.
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub origin: LevelStartOrigin,

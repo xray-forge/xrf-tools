@@ -8,15 +8,15 @@ use crate::build_prj::build_prj_name::BuildPrjName;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildPrjLightControl {
-  /// `$hemi`, `$sun` and `$static` are the layers xrLC looks for by name.
+  /// Layer name; xrLC looks for `$hemi`, `$sun` and `$static`.
   pub name: BuildPrjName,
-  /// A word a frame at 30 frames a second, by the format's own comment; `SceneBuilder::BuildLightControl` never
+  /// One word per frame at 30 frames a second, by the format's own comment; `SceneBuilder::BuildLightControl` never
   /// fills it.
   pub data: Vec<u32>,
 }
 
 impl BuildPrjLightControl {
-  /// Bytes a layer occupies before its data: the name and the data's count.
+  /// Bytes a layer occupies before its data: the name and the data count.
   #[cfg(test)]
   pub(crate) const HEAD_SIZE: u64 = BuildPrjName::SHORT_SIZE as u64 + 4;
 }

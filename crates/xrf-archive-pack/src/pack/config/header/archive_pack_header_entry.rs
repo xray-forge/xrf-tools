@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
 
-/// One `[header]` key and its value, in the engine's own spelling.
+/// One `[header]` key and its value, spelled as the engine reads them.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -18,13 +18,11 @@ impl ArchivePackHeaderEntry {
     }
   }
 
-  /// One entry written as `<key>=<value>`, split at the first `=` so a value may hold its own, as the engine's own
-  /// header does for quoted text.
+  /// Parses an entry written as `<key>=<value>`, split at the first `=`, so the value may contain more.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for an entry with no `=`, or one naming no key: the engine would read the line and find
-  /// nothing addressed.
+  /// Returns an invalid error for an entry with no `=` or an empty key.
   pub fn parse(entry: &str) -> XrfResult<Self> {
     let (key, value) = entry.split_once('=').ok_or_else(|| {
       XrfError::invalid(format!(

@@ -10,8 +10,8 @@ pub struct SpawnVisual {
   pub package: VisualPackage,
   /// First frame of the requested cycle (`idle` by default), or the bind pose; `None` without bones.
   pub rest: Option<Arc<VisualRestPose>>,
-  /// One per submesh, in order.
+  /// Surface of each submesh, in order.
   pub surfaces: Vec<XraySurfaceDescriptor>,
-  /// Resolved surface textures: each base with its bump pair and detail.
+  /// Resolved textures of the surfaces: each base with its bump pair and detail.
   pub textures: Vec<LevelTextureReference>,
 }

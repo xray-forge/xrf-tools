@@ -1,4 +1,4 @@
-//! Spawned visuals are read once per name and motion and shared with their report; another motion reads separately.
+//! Spawned visuals, read once per name and motion.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -18,7 +18,7 @@ fn key(name: &str, motion: &str) -> SpawnVisualKey {
 fn reads_a_visual_once_a_motion_however_many_ask_and_apart_for_another_motion() {
   let visuals: SpawnVisuals = SpawnVisuals::new();
   let reads: AtomicU32 = AtomicU32::new(0);
-  // A read that fails, as one whose cycle is missing reports itself: the report runs with the read, so once.
+  // A failing read reports itself, so its report must run once.
   let ask = |motion: &str| {
     visuals
       .get_or_read(key("monsters\\dog\\dog_red", motion), || {

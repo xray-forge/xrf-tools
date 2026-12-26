@@ -2,7 +2,7 @@ use xrf_spawn::SpawnGraphsChunk;
 
 use crate::merge::spawn_skipped_connection::SpawnSkippedConnection;
 
-/// The merged game graph chunk of a game spawn, with the connections the merge left out.
+/// Merged game graph of a game spawn, with the connections left out.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpawnGameGraphMerge {
   pub graph: SpawnGraphsChunk,

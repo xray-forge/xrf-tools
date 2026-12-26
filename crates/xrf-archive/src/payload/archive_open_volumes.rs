@@ -8,16 +8,15 @@ use crate::payload::archive_located_entry::ArchiveLocatedEntry;
 use crate::payload::archive_open_volume::ArchiveOpenVolume;
 use crate::volume::{ArchiveDescriptor, ArchiveFileDescriptor};
 
-/// Volumes of one project, open, positioned to serve the entries they hold: every volume, or the one an entry sits in.
+/// Open volumes of one project, either all of them or the one holding an entry.
 pub struct ArchiveOpenVolumes<'a> {
   project: &'a ArchiveProject,
-  /// One slot per volume, positionally matching [`ArchiveProject::list_archives`], holding a handle where it was
-  /// opened.
+  /// One slot per volume of [`ArchiveProject::list_archives`], empty for a volume that was not opened.
   files: Vec<Option<ArchiveOpenVolume>>,
 }
 
 impl<'a> ArchiveOpenVolumes<'a> {
-  /// Opens every volume, so a run over many entries fails before reading any when one of them will not open.
+  /// Opens every volume, failing when any of them does not open.
   pub(crate) fn open(project: &'a ArchiveProject) -> XrfResult<Self> {
     let files: Vec<Option<ArchiveOpenVolume>> = project
       .list_archives()
@@ -28,7 +27,7 @@ impl<'a> ArchiveOpenVolumes<'a> {
     Ok(Self { project, files })
   }
 
-  /// Opens only the volume an entry sits in, for a read of that entry alone.
+  /// Opens only the volume holding an entry.
   pub(crate) fn open_one(project: &'a ArchiveProject, descriptor: &ArchiveFileDescriptor) -> XrfResult<Self> {
     let volume: &ArchiveDescriptor = project.get_volume_of(descriptor)?;
     let mut files: Vec<Option<ArchiveOpenVolume>> = project.list_archives().iter().map(|_| None).collect();
@@ -38,12 +37,12 @@ impl<'a> ArchiveOpenVolumes<'a> {
     Ok(Self { project, files })
   }
 
-  /// The project these volumes belong to.
+  /// Returns the project of these volumes.
   pub fn get_project(&self) -> &ArchiveProject {
     self.project
   }
 
-  /// Where an entry unpacks to, relative to a destination root, from its volume's `entry_point`.
+  /// Returns the directory an entry unpacks under, relative to the destination root.
   ///
   /// # Errors
   ///
@@ -52,57 +51,62 @@ impl<'a> ArchiveOpenVolumes<'a> {
     Ok(&self.project.get_volume_of(descriptor)?.output_root_path)
   }
 
-  /// Reads one entry into memory, decompressing it when it is stored compressed, on the calling thread alone.
+  /// Reads the unpacked contents of an entry into memory, on the calling thread.
   ///
-  /// The checksum is checked for an LZO entry alone; [`Self::read_verified`] checks every one.
+  /// Checks the CRC32 of an LZO entry only; [`Self::read_verified`] checks it for every coding.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the entry declares bytes past its volume's end or its payload cannot be
-  /// decompressed, and an unsupported error when it is stored in a coding these tools do not know.
+  /// Returns an invalid error when the entry lies outside its volume or does not decompress, an unsupported error for
+  /// an unknown coding, and an IO error when the volume cannot be read.
   pub fn read_bytes(&self, descriptor: &ArchiveFileDescriptor) -> XrfResult<Vec<u8>> {
     self.locate(descriptor)?.read_bytes()
   }
 
-  /// Reads one entry as [`Self::read_bytes`] does, decompressing a large LZ4 one on every worker of the Rayon pool the
-  /// call runs on. Any other entry, and any call made on no pool, is read on the calling thread alone.
+  /// Reads as [`Self::read_bytes`] does, decompressing an LZ4 entry of 1 MiB or more on every worker of the current
+  /// Rayon pool. Any other entry, and any call made outside a pool, is read on the calling thread.
   ///
-  /// The caller must hold no lock another job of that pool may wait for, a `OnceLock` being filled included: while it
-  /// waits for the other workers its thread takes up the pool's jobs, and one that waits for that lock never returns.
+  /// The caller must not hold a lock that another job of the pool may wait for, including a `OnceLock` being
+  /// initialized. While the calling thread waits, it runs other jobs of the pool, and one waiting for that lock would
+  /// deadlock.
   ///
   /// # Errors
   ///
-  /// Returns what [`Self::read_bytes`] does.
+  /// Returns the errors of [`Self::read_bytes`].
   pub fn read_bytes_parallel(&self, descriptor: &ArchiveFileDescriptor) -> XrfResult<Vec<u8>> {
     self.locate(descriptor)?.read_bytes_parallel()
   }
 
-  /// Reads one entry as [`Self::read_bytes`] does and holds it to the checksum its volume recorded, however it is
-  /// stored.
+  /// Reads the unpacked contents of an entry and checks their CRC32 in every coding.
   ///
   /// # Errors
   ///
-  /// Returns what [`Self::read_bytes`] does, and an invalid error when the checksum disagrees.
+  /// Returns the errors of [`Self::read_bytes`], and an invalid error when the checksum differs.
   pub fn read_verified(&self, descriptor: &ArchiveFileDescriptor) -> XrfResult<Vec<u8>> {
     self.locate(descriptor)?.read_verified()
   }
 
-  /// Fills `target` with the entry's unpacked bytes from `start` on. A raw entry is read at that range and an LZ4 one
-  /// by the blocks it touches; an LZO entry is decompressed whole, as it has no other way. No checksum covers a range.
+  /// Fills `target` with the unpacked bytes of an entry from `start` on, without a CRC32 check.
+  ///
+  /// A raw entry is read at that range only and an LZ4 entry by the blocks it covers, but an LZO entry is decompressed
+  /// whole.
   ///
   /// # Errors
   ///
-  /// Returns what [`Self::read_bytes`] does, and an invalid error when the range reaches past the entry's end.
+  /// Returns the errors of [`Self::read_bytes`], and an invalid error when the range ends past the entry.
   pub fn read_range(&self, descriptor: &ArchiveFileDescriptor, start: u64, target: &mut [u8]) -> XrfResult {
     self.locate(descriptor)?.read_range(start, target)
   }
 
-  /// Copies one entry into an already opened target, decompressing when it is stored compressed, and holds what was
-  /// written to the checksum its volume recorded. Only an LZO entry is held whole in memory.
+  /// Copies the unpacked contents of an entry into an open file and checks their CRC32.
+  ///
+  /// Writes at the file's current position, then sets the file's length to the unpacked size, so the position must be
+  /// zero. Only an LZO entry is held whole in memory.
   ///
   /// # Errors
   ///
-  /// Returns what [`Self::read_verified`] does, the target being written by then, and an IO error when the copy fails.
+  /// Returns the errors of [`Self::read_verified`], and an IO error when writing fails. The target can be left partly
+  /// written.
   pub fn write_verified(&self, target: &mut File, descriptor: &ArchiveFileDescriptor) -> XrfResult {
     self.locate(descriptor)?.write_verified(target)
   }
@@ -110,7 +114,7 @@ impl<'a> ArchiveOpenVolumes<'a> {
   fn locate<'b>(&'b self, descriptor: &'b ArchiveFileDescriptor) -> XrfResult<ArchiveLocatedEntry<'b>> {
     let volume: &ArchiveDescriptor = self.project.get_volume_of(descriptor)?;
 
-    // In range: `get_volume_of` checked the index against `archives`, which `files` matches position for position.
+    // In range: `get_volume_of` checked the index, and `files` has one slot per volume.
     let Some(file) = &self.files[descriptor.volume as usize] else {
       return Err(XrfError::invalid(format!(
         "entry '{}' sits in {}, which was not opened for this read",

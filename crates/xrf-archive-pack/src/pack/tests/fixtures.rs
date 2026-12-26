@@ -1,4 +1,4 @@
-//! Source trees, packed sets, and the assertions the pack tests are written against.
+//! Source trees, packed sets, and assertions for the pack tests.
 
 use std::path::{Path, PathBuf};
 
@@ -10,21 +10,19 @@ use xrf_vfs::{XrayAsset, XrayMountMode, XrayRoots, XraySearch, XraySearchPath, X
 use crate::pack::config::{ArchivePackConfig, ArchivePackDirectory};
 use crate::pack::{ArchivePackResult, ArchivePacker};
 
-/// A configuration fragment large enough that compressing it actually pays off.
+/// Configuration text long enough to be stored compressed.
 pub(crate) const CONFIG: &[u8] =
   b"[section]\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\n";
 
-/// Bytes with no structure to exploit, standing in for a texture or a mesh.
+/// Bytes that do not compress, standing in for a texture or a mesh.
 pub(crate) const BINARY: &[u8] = &[0x44, 0x44, 0x53, 0x20, 0x01, 0x02, 0x03, 0xfe, 0xff, 0x00];
 
-/// Build a source tree under this test's scratch directory and return its root.
+/// Creates a source tree in the scratch directory of `scope` and returns its root.
 pub(crate) fn create_source(scope: &str, files: &[(&str, &[u8])]) -> PathBuf {
   GeneratedTree::fill(&format!("{scope}/gamedata"), files).expect("source directory")
 }
 
-/// A configuration packing a whole freshly built tree into this scope's destination.
-///
-/// Returned unpacked so a test can refuse it, which is what the checks that must leave no destination behind need.
+/// Creates a source tree and returns the configuration packing it, with its destination.
 pub(crate) fn create_config(scope: &str, files: &[(&str, &[u8])]) -> (ArchivePackConfig, PathBuf) {
   let source: PathBuf = create_source(scope, files);
   let destination: PathBuf = GeneratedResources::path(&format!("{scope}/db"));
@@ -33,7 +31,6 @@ pub(crate) fn create_config(scope: &str, files: &[(&str, &[u8])]) -> (ArchivePac
 
   let mut config: ArchivePackConfig = ArchivePackConfig::new(&source, &destination, "packed");
 
-  // Every test packs the whole tree unless it says otherwise.
   config.include_directories = vec![ArchivePackDirectory {
     path: String::new(),
     is_recursive: true,
@@ -42,7 +39,7 @@ pub(crate) fn create_config(scope: &str, files: &[(&str, &[u8])]) -> (ArchivePac
   (config, destination)
 }
 
-/// The destination every volume of `scope` is packed into, emptied so a re-run reads only what that run packs.
+/// Returns the destination of `scope`, emptied of the volumes of an earlier run.
 pub(crate) fn empty_destination(scope: &str) -> PathBuf {
   let destination: PathBuf = GeneratedResources::path(&format!("{scope}/db"));
 
@@ -51,7 +48,7 @@ pub(crate) fn empty_destination(scope: &str) -> PathBuf {
   destination
 }
 
-/// Pack `files` into a volume of their own named `name`, beside the other volumes of `scope`, and return it.
+/// Packs `files` into a volume named `name` beside the other volumes of `scope`, and returns its path.
 pub(crate) fn pack_volume(
   scope: &str,
   name: &str,
@@ -69,7 +66,7 @@ pub(crate) fn pack_volume(
   result.volumes.first().expect("one volume written").clone()
 }
 
-/// Mounts the volumes under `root` as the explorer and game tools do.
+/// Mounts the volumes under `root`.
 pub(crate) fn mount(root: &Path, mode: XrayMountMode) -> XraySearch {
   let mut vfs: XrayVfs = XrayVfs::new();
   let steps: Vec<XraySearchPath> = XrayRoots::one(root.to_path_buf(), mode)
@@ -81,7 +78,7 @@ pub(crate) fn mount(root: &Path, mode: XrayMountMode) -> XraySearch {
   XraySearch::new(vfs).with_search_paths(steps)
 }
 
-/// Reads `logical_path` from the volumes mounted under `root`; `None` when nothing is there.
+/// Reads `logical_path` from the volumes mounted under `root`, or returns `None` when it is missing.
 pub(crate) fn read_mounted(root: &Path, logical_path: &str) -> Option<Vec<u8>> {
   let search: XraySearch = mount(root, XrayMountMode::Volumes);
   let asset: XrayAsset = search.find(logical_path).expect("lookup succeeds")?;
@@ -89,7 +86,7 @@ pub(crate) fn read_mounted(root: &Path, logical_path: &str) -> Option<Vec<u8>> {
   Some(search.read_asset(&asset).expect("asset reads"))
 }
 
-/// Pack a freshly built source tree, returning what was written and where.
+/// Packs a new source tree and returns the result with its destination.
 pub(crate) fn pack(
   scope: &str,
   files: &[(&str, &[u8])],
@@ -114,7 +111,7 @@ pub(crate) fn read(project: &ArchiveProject, name: &str) -> Vec<u8> {
     .unwrap_or_else(|error| panic!("archive holds '{name}': {error}"))
 }
 
-/// Assert every produced volume file is within the cap its configuration advertised.
+/// Asserts that every volume file is within the cap.
 pub(crate) fn assert_volumes_within(result: &ArchivePackResult, max_volume_size: u64) {
   for volume in &result.volumes {
     let length: u64 = xrf_fs::metadata(volume).expect("volume metadata").len();
@@ -127,7 +124,7 @@ pub(crate) fn assert_volumes_within(result: &ArchivePackResult, max_volume_size:
   }
 }
 
-/// Distinct payloads of one size, since identical ones would alias onto a single copy and never split.
+/// Returns files of one size with distinct payloads, because identical ones would share one payload.
 pub(crate) fn distinct_files(count: u8, extension: &str, size: usize) -> Vec<(String, Vec<u8>)> {
   (0..count)
     .map(|index| (format!("textures\\tile_{index}.{extension}"), vec![b'a' + index; size]))
@@ -147,7 +144,7 @@ pub(crate) fn descriptor<'p>(project: &'p ArchiveProject, name: &str) -> &'p Arc
     .unwrap_or_else(|| panic!("archive lists '{name}'"))
 }
 
-/// Assert these entries are one payload: every descriptor locates the same bytes in the same volume.
+/// Asserts that the named entries share one payload of one volume, and returns its descriptor.
 pub(crate) fn assert_one_payload<'p>(project: &'p ArchiveProject, names: &[&str]) -> &'p ArchiveFileDescriptor {
   let (first, rest) = names.split_first().expect("at least one name");
   let canonical: &ArchiveFileDescriptor = descriptor(project, first);

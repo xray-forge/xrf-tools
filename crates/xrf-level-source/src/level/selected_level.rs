@@ -9,27 +9,27 @@ use xrf_visual::SectorOutline;
 
 use crate::level::{LevelSource, LevelSunDescription, SelectedLevelDescription};
 
-/// Open level: its address and `level` bundle, reused by later reads. Data from other files is kept as session parts
-/// (`crate::parts`), so a change to one of them updates only that part.
+/// Open level: its address and `level` bundle. Data from other files is kept as session parts (`crate::parts`), so a
+/// change to one of them updates only that part.
 pub struct SelectedLevel {
   pub source: LevelSource,
   /// Roots the level was opened in, reused by later reads.
   pub roots: XrayRoots,
   /// Config resolution rules requested at open.
   pub dialect: Arc<dyn LtxDialect>,
-  /// Engine the configs are read as, and what decided it.
+  /// Engine the configs are read as, and the reason for it.
   pub engine: XrayEngineResolution,
   pub level: LevelFile,
   pub visuals: LevelVisualsChunk,
-  /// Sector outlines from the visuals, so a viewer can plan streaming before reading geometry.
+  /// Sector outlines from the visuals, available before the geometry is read.
   pub outlines: Vec<SectorOutline>,
-  /// Where data derived from the level's files is kept between runs, named by those files' content; with none, it is
-  /// derived again on each open.
+  /// Cache of data derived from the level's files, keyed by their content. Without one, the data is derived on each
+  /// open.
   pub derived_data: Option<Arc<dyn DerivedDataCache>>,
 }
 
 impl SelectedLevel {
-  /// Describes the open level root without reading anything; its parts have their own queries.
+  /// Describes the open level without reading anything; its parts have their own queries.
   pub fn describe(&self) -> SelectedLevelDescription {
     let level: &LevelFile = &self.level;
 

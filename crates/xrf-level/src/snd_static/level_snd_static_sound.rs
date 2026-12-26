@@ -5,25 +5,25 @@ use xrf_math::Vector3d;
 
 use crate::snd_static::level_snd_static_window::LevelSndStaticWindow;
 
-/// One sound the level plants, `SStaticSound` (`xrGame/level_sounds.cpp`).
+/// One sound placed in a level, `SStaticSound` (`xrGame/level_sounds.cpp`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSndStaticSound {
-  /// The sound it plays, which names a file.
+  /// Sound file to play.
   pub sound: String,
   pub position: Vector3d<f32>,
   pub volume: f32,
   pub frequency: f32,
-  /// The window of the game's day the sound plays in, in milliseconds from midnight (`SStaticSound::Update`).
+  /// Window of the game day the sound plays in, in milliseconds from midnight (`SStaticSound::Update`).
   pub active: LevelSndStaticWindow,
-  /// How long one playing lasts, in milliseconds.
+  /// Duration range of one playing, in milliseconds.
   pub play: LevelSndStaticWindow,
-  /// How long the sound waits between playings, in milliseconds.
+  /// Range of the wait between playings, in milliseconds.
   pub pause: LevelSndStaticWindow,
 }
 
 impl LevelSndStaticSound {
-  /// The one chunk a record's payload sits in, which the engine finds inside the record's own chunk.
+  /// Id of the only chunk inside a record's own chunk, which holds its payload.
   pub const DATA_CHUNK_ID: u32 = 0;
 }
 

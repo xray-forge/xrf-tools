@@ -7,7 +7,7 @@ use xrf_testing::GeneratedTree;
 use crate::asset::XrayAssetContainer;
 use crate::source::{XrayAssetSource, XraySourceKind};
 
-/// In-memory archive stand-in that avoids large volume fixtures.
+/// In-memory archive source, so tests need no volume files.
 #[derive(Debug)]
 pub(crate) struct FakeArchiveSource {
   label: String,
@@ -19,8 +19,7 @@ pub(crate) struct FakeArchiveSource {
 impl FakeArchiveSource {
   pub(crate) fn new(label: &str, entries: &[&str]) -> Self {
     Self {
-      // Keys are normalized at construction, as a real archive source derives them: a header keeps a name as authored, so
-      // only the canonical form can answer a lookup or a prefix scope.
+      // Normalized as a real archive source does, because lookups and prefix scopes compare the canonical form.
       entries: entries
         .iter()
         .map(|entry| {
@@ -36,10 +35,7 @@ impl FakeArchiveSource {
     }
   }
 
-  /// Declares a file this source holds but cannot reach.
-  ///
-  /// A real directory source derives these while indexing; a double is the only way to exercise reporting on a filesystem
-  /// that cannot hold two paths differing only by case.
+  /// Adds a file this source holds but cannot reach, for filesystems that cannot hold two paths differing only by case.
   pub(crate) fn with_collision(mut self, collision: crate::path::XrayPathCollision) -> Self {
     self.collisions.push(collision);
 

@@ -15,10 +15,10 @@ use crate::build::level_build_part_groups::LevelBuildPartGroups;
 use crate::build::level_build_parts::LevelBuildParts;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 
-/// The ladders a build cuts out of the geometry, `ESceneObjectTool::ExportClimableObjects`.
+/// Ladders cut out of the geometry (`ESceneObjectTool::ExportClimableObjects`).
 ///
-/// Each part of climbable faces ([`LevelBuildParts`]) becomes a `climable_object` `clmbl#<n>` shaped as its box, turned
-/// so its thinnest axis faces the way its faces do (`OrientToNorm`), and of its last face's game material.
+/// Each part of climbable faces becomes a `climable_object` `clmbl#<n>` shaped as its box, its thinnest axis turned the
+/// way its faces look, with the game material of its last face.
 pub(crate) struct LevelBuildClimbables {
   parts: LevelBuildParts,
 }
@@ -32,15 +32,16 @@ impl Default for LevelBuildClimbables {
 }
 
 impl LevelBuildClimbables {
-  /// The class every ladder is of, and what names it.
+  /// Section of every ladder.
   const SECTION: &'static str = "climable_object";
+  /// Name of a ladder before its number.
   const NAME_PREFIX: &'static str = "clmbl#";
 
-  /// Adds every face of a climbable game material of `object`, placed by `placed` ([`LevelBuildParts::add_object`]).
+  /// Adds the faces of `object` whose game material is climbable, placed by `placed`.
   ///
   /// # Errors
   ///
-  /// As [`LevelBuildParts::add_object`].
+  /// Returns an error where [`LevelBuildParts::add_object`] does.
   pub(crate) fn add_object(
     &mut self,
     placed: &EditableSceneObject,
@@ -50,8 +51,10 @@ impl LevelBuildClimbables {
     self.parts.add_object(placed, object, game_materials)
   }
 
-  /// A ladder of each part, numbered by part. As the Build does, it refuses a part with a face sharing no edge with
-  /// another, or whose thinnest axis is not the one its faces face along.
+  /// Makes a ladder of each part, numbered by part.
+  ///
+  /// A part is refused, as the Build refuses it, when a face shares no edge with another, or when its faces do not look
+  /// along its thinnest axis.
   pub(crate) fn into_export(self) -> LevelBuildClimbableExport {
     let mut export: LevelBuildClimbableExport = LevelBuildClimbableExport {
       entities: Vec::new(),
@@ -72,7 +75,7 @@ impl LevelBuildClimbables {
     export
   }
 
-  /// The ladder `part` makes, or why it makes none.
+  /// Returns the ladder of `part`, or the reason it is refused.
   fn get_entity(&self, groups: &LevelBuildPartGroups, name: &str, part: &[usize]) -> Result<AlifeObject, String> {
     if groups
       .get_edge_neighbours(&self.parts.faces, part)
@@ -154,8 +157,11 @@ impl LevelBuildClimbables {
     })
   }
 
-  /// `OrientToNorm`: false unless the axis the summed normal `local`, in the box's frame, leans on most is the box's
-  /// thinnest. Where it leans the negative way, that axis and the next are flipped, keeping the box right-handed.
+  /// Turns the box so its thinnest axis points along `local`, the summed face normal in the box's frame
+  /// (`OrientToNorm`).
+  ///
+  /// Returns false when the normal leans most on another axis. Turning flips that axis and the next, which keeps the
+  /// box right-handed.
   fn orient_to_normal(local: DVec3, fitted: &mut LevelBuildPartBox) -> bool {
     let (mut most, mut thinnest) = (0, 0);
 

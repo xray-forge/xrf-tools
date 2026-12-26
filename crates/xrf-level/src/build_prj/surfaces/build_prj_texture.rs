@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 
 use crate::build_prj::build_prj_name::BuildPrjName;
 
-/// One texture the scene's materials name, `b_texture` (`communicate.h`).
+/// One texture the scene's materials use, `b_texture` (`communicate.h`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildPrjTexture {
@@ -12,8 +12,8 @@ pub struct BuildPrjTexture {
   pub width: u32,
   pub height: u32,
   pub has_alpha: u32,
-  /// The 32-bit editor's surface pointer, which is why a 64-bit compiler reads the record as `b_texture64`; the
-  /// compilers overwrite it with the surface they load themselves.
+  /// Surface pointer of the 32-bit editor, which the compilers overwrite with the surface they load; a 64-bit compiler
+  /// reads the record as `b_texture64`.
   pub surface: u32,
 }
 

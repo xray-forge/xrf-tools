@@ -1,4 +1,4 @@
-//! The light step's points lit on the GPU: each point's shadow rays traced and its light summed there, by xrLC's rules.
+//! Points of the light step lit on the GPU by xrLC's rules.
 
 pub(crate) mod light_gpu;
 pub(crate) mod light_gpu_batch;

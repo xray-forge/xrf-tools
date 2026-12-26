@@ -1,4 +1,4 @@
-//! A level's trees: their models, placements and impostors.
+//! Trees of a level: their models, placements and impostors.
 
 pub(crate) mod level_lod_strip;
 pub(crate) mod level_tree_conversion;

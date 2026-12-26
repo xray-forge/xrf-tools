@@ -9,36 +9,37 @@ use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
 use crate::data::generic::script_to_string::ScriptToString;
 
-/// A squad as its script class saves one, `sim_squad_scripted` in vanilla and `Squad` in xrf-engine: both follow the
-/// group's fields with four `tostring` strings closed by a save marker - its target, its respawn point and the section
-/// that point spawns, and its smart terrain - and add nothing to the update packet.
+/// A squad as its script class `sim_squad_scripted` saves it (`Squad` in xrf-engine).
+///
+/// The spawn packet adds four `tostring` strings closed by a save marker: the target, the respawn point, the respawn
+/// section and the smart terrain. The update packet adds nothing.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeSquad {
   pub base: AlifeObjectOnlineOfflineGroup,
-  /// The object the squad heads for, `current_target_id`.
+  /// Object the squad moves to, `current_target_id`.
   pub current_target_id: Option<u32>,
-  /// The smart terrain that respawns it, `respawn_point_id`.
+  /// Smart terrain that respawns the squad, `respawn_point_id`.
   pub respawn_point_id: Option<u32>,
-  /// The respawn section it was spawned from, `respawn_point_prop_section`.
+  /// Respawn section the squad came from, `respawn_point_prop_section`.
   pub respawn_point_section: Option<String>,
-  /// The smart terrain it is assigned to, `smart_id` (`assignedTerrainId` in xrf-engine).
+  /// Smart terrain the squad is assigned to, `smart_id` (`assignedTerrainId` in xrf-engine).
   pub assigned_terrain_id: Option<u32>,
 }
 
 impl AlifeSquad {
-  /// The script class the trailing fields belong to, named in a refused save marker.
+  /// Script class name used in save marker errors.
   const SCRIPT_CLASS: &'static str = "sim_squad_scripted";
 
-  /// What each refused id is named as.
+  /// Names of the ids used in errors.
   const TARGET: &'static str = "Squad target";
   const RESPAWN_POINT: &'static str = "Squad respawn point";
   const ASSIGNED_TERRAIN: &'static str = "Squad smart terrain";
 }
 
 impl AlifePacketsReadWrite for AlifeSquad {
-  /// Read the squad from the chunk.
+  /// Reads the squad from the chunk.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -57,7 +58,7 @@ impl AlifePacketsReadWrite for AlifeSquad {
     })
   }
 
-  /// Write the squad into the chunk.
+  /// Writes the squad into the chunk.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -76,7 +77,7 @@ impl AlifePacketsReadWrite for AlifeSquad {
     })
   }
 
-  /// Import the squad from ltx file section.
+  /// Imports the squad from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -104,7 +105,7 @@ impl AlifePacketsReadWrite for AlifeSquad {
     })
   }
 
-  /// Export object data into ltx file, each value as the string the script writes for it.
+  /// Exports the object into its LTX section, each value as the string the script writes.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 
@@ -152,7 +153,7 @@ mod tests {
     }
   }
 
-  // Four strings after the group, closed by the marker counting them.
+  // Four strings after the group, closed by a marker with their size.
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeSquad = new_object();

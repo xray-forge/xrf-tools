@@ -1,8 +1,8 @@
-//! What packing a tree and comparing two trees for a patch cost, over trees made here.
+//! Cost of packing a tree and of comparing two trees for a patch.
 //!
-//! The tree holds 512 configs, which the packer compresses (LZHUF), and 512 textures, which it stores, each a few
-//! kilobytes, about a mod's `configs` beside a texture pack. The patch compares that tree with a copy where every tenth
-//! file changed, as a mod's update does; equality is by size and CRC32, which reads every loose file.
+//! The tree holds 512 configs, which the packer compresses with LZO, and 512 textures, which it stores, each a few
+//! kilobytes. The patch compares it with a copy where every tenth file changed. Equality is by size and CRC32, which
+//! reads every loose file.
 
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
@@ -11,10 +11,10 @@ use xrf_archive_pack::{ArchivePackConfig, ArchivePacker, ArchivePatchConfig, Arc
 use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_testing::GeneratedResources;
 
-/// Configs and textures the tree holds, each.
+/// Number of configs in the tree, and of textures.
 const FILES: usize = 512;
 
-/// A config's text: sections of fields, as compressible as real configs.
+/// Returns the text of a config: sections of fields, as compressible as real configs.
 fn config(index: usize, revision: usize) -> String {
   (0..40)
     .map(|section| {
@@ -26,7 +26,7 @@ fn config(index: usize, revision: usize) -> String {
     .collect()
 }
 
-/// A texture's bytes: a header-sized prefix and a body that does not compress, as DXT data does not.
+/// Returns the bytes of a texture: a header-sized prefix and a body that does not compress, like DXT data.
 fn texture(index: usize, revision: usize) -> Vec<u8> {
   (0..4096_u32)
     .map(|at| (at.wrapping_mul(2_654_435_761).wrapping_add(index as u32) >> 24) as u8 ^ revision as u8)

@@ -9,19 +9,19 @@ use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::generic::script_absent_state::ScriptAbsentState;
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
 
-/// A faction as Clear Sky's `se_sim_faction` saves one (`sim_faction.script`), the class Clear Sky registers for
-/// `SFACTION`: the smart zone's spawn fields, then, under a save marker, whether the player leads it, whether its start
-/// position was filled, its expansion level, its last spawn time and four tables.
+/// A faction as Clear Sky's script class `se_sim_faction` saves it (`sim_faction.script`, class id `SFACTION`).
 ///
-/// A running simulation fills the time and the tables (squad targets, random tasks, attack counts, squads); a spawn
-/// holds `nil` and four empty tables, which are read as such, and any other value is refused. The time is
-/// `utils.w_CTime`'s Clear Sky form, whose `nil` is a lone 255.
+/// After the smart zone's fields, the spawn packet adds the player flag, the start position flag, the expansion level,
+/// the last spawn time and four tables (squad targets, random tasks, attack counts, squads), under a save marker.
+///
+/// A spawn holds a `nil` time, which `utils.w_CTime` of Clear Sky writes as a lone 255, and four empty tables; any
+/// other value is refused.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeClearSkySimFaction {
   pub base: AlifeSmartZone,
-  /// `community_player`, a `w_bool`.
+  /// Whether the player leads the faction, `community_player`, a `w_bool`.
   pub community_player: u8,
   /// `start_position_filled`, a `w_bool`.
   pub start_position_filled: u8,
@@ -29,19 +29,19 @@ pub struct AlifeClearSkySimFaction {
 }
 
 impl AlifeClearSkySimFaction {
-  /// The script class the trailing fields belong to, named in a refusal.
+  /// Script class name used in errors.
   const SCRIPT_CLASS: &'static str = "se_sim_faction";
 
-  /// `utils.w_CTime`'s byte for a `nil` time.
+  /// Byte `utils.w_CTime` writes for a `nil` time.
   const NIL_TIME: u8 = u8::MAX;
 
-  /// What the script class's constructor holds, which the Level Editor's form takes in place of saved fields.
+  /// Constructor values, used when the Level Editor's field form has no saved fields.
   const CONSTRUCTED: [u8; 3] = [0, 0, 0];
 }
 
 impl AlifePacketsReadWrite for AlifeClearSkySimFaction {
-  /// Read the faction's spawn fields. Its `STATE_Read` returns before its own under the Level Editor, so the editor's
-  /// form ending at the smart zone takes the constructor's values.
+  /// Reads the faction's spawn fields. The script's `STATE_Read` skips its own fields in the Level Editor, so a field
+  /// form that ends after the smart zone takes the constructor's values.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -90,7 +90,7 @@ impl AlifePacketsReadWrite for AlifeClearSkySimFaction {
       spawn.write_u8(self.start_position_filled)?;
       spawn.write_u8(self.current_expansion_level)?;
       spawn.write_u8(Self::NIL_TIME)?;
-      // No squads' targets, random tasks, attack counts or squads.
+      // No squad targets, random tasks, attack counts or squads.
       spawn.write_u8(0)?;
       spawn.write_u8(0)?;
       spawn.write_u8(0)?;
@@ -173,7 +173,7 @@ mod tests {
     }
   }
 
-  // The faction's own fields: three bytes, the `nil` time, four empty tables and the marker counting them.
+  // Three bytes, the `nil` time, four empty tables and the marker counting them.
   #[test]
   fn writes_the_tail_closed_by_its_marker() -> XrfResult {
     let original: AlifeClearSkySimFaction = new_faction();
@@ -193,7 +193,6 @@ mod tests {
     Ok(())
   }
 
-  // A faction that last spawned at some time would carry it in a form that is not read.
   #[test]
   fn refuses_a_last_spawn_time() -> XrfResult {
     let mut writer: ChunkWriter = ChunkWriter::new();

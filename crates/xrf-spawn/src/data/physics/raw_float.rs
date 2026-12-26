@@ -9,17 +9,17 @@ use xrf_ltx::LtxSectionRead;
 use xrf_math::Vector3d;
 use xrf_text::vector_from_string_sized;
 
-/// A float kept as the bits it is stored in, for state the SDK writes without initialising: a vanilla spawn's
-/// physics states hold NaNs with payloads, and whole states of `0xffffffff`, which no decimal brings back.
+/// A float kept as its stored bits, for state the SDK writes uninitialised. Vanilla spawns hold NaNs with payloads and
+/// whole states of `0xffffffff`, which decimal text cannot preserve.
 ///
-/// A finite value travels as its number, in LTX and JSON alike, and anything else as its bits in hex (`0xffffffff`).
+/// LTX and JSON hold a finite value as a number and any other as its bits in hex (`0xffffffff`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[cfg_attr(feature = "typescript-bindings", specta(type = RawFloatValue))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RawFloat(pub u32);
 
-// What a raw float serialises as, declared for the TypeScript mirror alone and inlined into it. The number is declared
-// as an integer because Specta writes a float as `number | null`, and a raw float is never null.
+// TypeScript form of a raw float, inlined into the bindings. The number is declared as an integer because Specta writes
+// a float as `number | null`, and a raw float is never null.
 #[cfg(feature = "typescript-bindings")]
 #[derive(specta::Type, Serialize)]
 #[specta(inline)]
@@ -35,12 +35,12 @@ impl RawFloat {
     f32::from_bits(self.0)
   }
 
-  /// The value's bits as hex, which is how one with no finite value is written.
+  /// Returns the bits in hex, the text form of a value that is not finite.
   fn to_hex(self) -> String {
     format!("0x{:08x}", self.0)
   }
 
-  /// Read `N` floats as their bits.
+  /// Reads `N` floats as raw bits.
   pub fn read_array<R: ChunkFieldReader, const N: usize>(reader: &mut R) -> XrfResult<[Self; N]> {
     let mut floats: [Self; N] = [Self(0); N];
 
@@ -51,7 +51,7 @@ impl RawFloat {
     Ok(floats)
   }
 
-  /// Write floats as the bits they keep.
+  /// Writes floats as raw bits.
   pub fn write_array<W: ChunkFieldWriter>(writer: &mut W, floats: &[Self]) -> XrfResult {
     for float in floats {
       writer.write_u32(float.0)?;
@@ -60,7 +60,7 @@ impl RawFloat {
     Ok(())
   }
 
-  /// Import the `N` comma-separated floats an ltx field holds.
+  /// Imports `N` comma-separated floats from an ltx field.
   pub fn import_array<const N: usize>(section: &impl LtxSectionRead, key: &str) -> XrfResult<[Self; N]> {
     let floats: Vec<Self> = vector_from_string_sized(&section.read_field::<String>(key)?, N)?;
 
@@ -69,7 +69,7 @@ impl RawFloat {
       .map_err(|_| XrfError::invalid(format!("Expected {N} floats in '{key}'")))
   }
 
-  /// Move three floats by `offset`, as the vector they hold.
+  /// Adds `offset` to three floats that hold a vector.
   pub fn translate(floats: &mut [Self; 3], offset: &Vector3d) {
     *floats = [
       Self::from(floats[0].get() + offset.x),
@@ -134,7 +134,7 @@ impl<'de> Deserialize<'de> for RawFloat {
   }
 }
 
-/// Takes a [`RawFloat`] from a number or from the string of its bits.
+/// Accepts a [`RawFloat`] as a number or as a string of its bits in hex.
 struct RawFloatVisitor;
 
 impl Visitor<'_> for RawFloatVisitor {

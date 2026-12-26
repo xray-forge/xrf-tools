@@ -8,18 +8,17 @@ use xrf_text::UrlBase64;
 use crate::constants::NET_ACTION_SPAWN;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-/// What every server entity's spawn packet opens with, `CSE_Abstract::Spawn_Write`, up to the size it patches in once
-/// its class's own fields, the state, are written.
+/// Header of every entity's spawn packet (`CSE_Abstract::Spawn_Write`), up to the size of the class's own fields.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpawnPacketHeader {
   pub id: u16,
-  /// `M_SPAWN`, which the engine asserts on before reading anything else.
+  /// Net action, always `M_SPAWN`; the engine asserts it.
   pub net_action: u16,
-  /// The config section the entity is built from.
+  /// Config section of the entity.
   pub section: String,
-  /// The name the level gives this one, `s_name_replace`.
+  /// Name of the entity on its level, `s_name_replace`.
   pub name: String,
   pub script_game_id: u8,
   pub script_rp: u8,
@@ -33,8 +32,7 @@ pub struct SpawnPacketHeader {
   pub version: u16,
   pub game_type: u16,
   pub script_version: u16,
-  /// The client object's saved state (`CSE_Abstract::client_data`), raw bytes carried as stored, which fields cannot
-  /// hold.
+  /// Saved state of the client object (`CSE_Abstract::client_data`), kept as raw bytes. The field form cannot hold any.
   pub client_data: Vec<u8>,
   pub spawn_id: u16,
 }
@@ -43,17 +41,17 @@ impl SpawnPacketHeader {
   /// `M_SPAWN_VERSION`: the packet stores its spawn version after the flags.
   pub const FLAG_SPAWN_VERSION: u16 = 1 << 5;
 
-  /// The `parent_id` of an object nothing holds, `0xffff`.
+  /// `parent_id` of an object without a parent, `0xffff`.
   pub const NO_PARENT_ID: u16 = u16::MAX;
 
-  /// Whether another object holds it, in an inventory or a box, rather than it standing on the level.
+  /// Whether another object, such as an inventory or a box, holds this one.
   pub const fn has_parent(&self) -> bool {
     self.parent_id != Self::NO_PARENT_ID
   }
 
-  /// Refuses a spawn version whose layout is not read ([`SpawnLayout::is_supported_version`]), naming Shadow of
-  /// Chernobyl's. The game type follows the version only above 120 (`CSE_Abstract::Spawn_Read`), so the read stops
-  /// here.
+  /// Refuses a spawn version that is not supported ([`SpawnLayout::is_supported_version`]).
+  ///
+  /// Packets store the game type only above version 120 (`CSE_Abstract::Spawn_Read`), so the read must stop here.
   fn ensure_supported_version(version: u16, name: &str, script_flags: u16) -> XrfResult {
     if SpawnLayout::is_supported_version(version) {
       return Ok(());
@@ -70,8 +68,8 @@ impl SpawnPacketHeader {
     ))
   }
 
-  /// Writes the class's own fields after the `u16` size `Spawn_Write` patches in, counting its own two bytes. The patch
-  /// seeks over bytes alone (`NET_Packet::w_seek`), so fields keep the zero first written.
+  /// Writes the class's own fields after their `u16` size, which counts its own two bytes. In the field form the size
+  /// stays zero, as the engine patches it in bytes only (`NET_Packet::w_seek`).
   ///
   /// # Errors
   ///
@@ -87,13 +85,13 @@ impl SpawnPacketHeader {
     )
   }
 
-  /// Reads the class's own fields after their size. Bytes must hold exactly the size they count; fields keep the zero
-  /// written before the patch, which `Spawn_Read` passes on and no class reads.
+  /// Reads the class's own fields after their size. Bytes must match the size exactly; in the field form the size is
+  /// zero and is not checked.
   ///
   /// # Errors
   ///
-  /// Returns an error when `read` fails, or, in bytes, when the size is less than its own two bytes or counts other
-  /// than the fields `read` took.
+  /// Returns an error when `read` fails, or, in bytes, when the size is below two or differs from the fields `read`
+  /// took.
   pub fn read_state<R: ChunkFieldReader, V>(
     &self,
     reader: &mut R,
@@ -127,8 +125,7 @@ impl SpawnPacketHeader {
   }
 }
 
-/// As `CSE_Abstract::Spawn_Read` reads it, refusing another action than `M_SPAWN` and a spawn version of neither
-/// Clear Sky's nor Call of Pripyat's layout.
+/// Follows `CSE_Abstract::Spawn_Read`; refuses an action other than `M_SPAWN` and an unsupported spawn version.
 impl ChunkFieldReadWrite for SpawnPacketHeader {
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
     let net_action: u16 = reader.read_u16()?;

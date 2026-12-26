@@ -17,7 +17,7 @@ pub struct GraphHeader {
 }
 
 impl ChunkReadWrite for GraphHeader {
-  /// Read header data from the chunk reader.
+  /// Reads the header from the chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       version: reader.read_u8()?,
@@ -29,7 +29,7 @@ impl ChunkReadWrite for GraphHeader {
     })
   }
 
-  /// Write graph edge data into the chunk writer.
+  /// Writes the graph header into the chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u8(self.version)?;
     writer.write_u16(self.vertices_count)?;
@@ -43,7 +43,7 @@ impl ChunkReadWrite for GraphHeader {
 }
 
 impl LtxImportExport for GraphHeader {
-  /// Import graph header from ltx file.
+  /// Imports the graph header from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -63,7 +63,7 @@ impl LtxImportExport for GraphHeader {
     })
   }
 
-  /// Export graph header data into level ltx.
+  /// Exports the graph header into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

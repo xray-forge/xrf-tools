@@ -1,5 +1,5 @@
-//! The VFS snapshot: ordered mounts searched first-hit-wins, the revisions of what they hold, what it retains after
-//! parsing and what it read; and the host owning the current one.
+//! VFS snapshot: ordered mounts where the first hit wins, their revisions, retained parsed assets and read trace; and
+//! the host that owns the current one.
 
 pub(crate) mod cache;
 mod planned_opening;

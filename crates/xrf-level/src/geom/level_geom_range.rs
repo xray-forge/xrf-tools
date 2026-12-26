@@ -1,4 +1,4 @@
-/// Where a visual's vertices or indices were packed: the buffer, and the first of them in it.
+/// Buffer and first index of a visual's packed vertices or indices.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LevelGeomRange {
   pub buffer: u32,

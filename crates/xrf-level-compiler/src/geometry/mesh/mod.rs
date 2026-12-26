@@ -1,4 +1,4 @@
-//! The level's mesh: loaded and checked, welded, and its long edges cut.
+//! The level's mesh: loaded and checked, welded, with its long edges cut.
 
 pub(crate) mod geometry_face;
 pub(crate) mod geometry_mesh;

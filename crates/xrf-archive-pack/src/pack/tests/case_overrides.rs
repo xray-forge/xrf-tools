@@ -1,5 +1,4 @@
-//! A patch volume spelling a base file apart only by case: the engine folds the two names into one file and reads the
-//! patch's, so every way out of the set must write the patch's too.
+//! Tests of a patch volume whose file name differs from the base's only by case.
 
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
@@ -15,7 +14,6 @@ use crate::unpack::{ArchiveExtractDirectoryResult, ArchiveUnpackResult, ArchiveU
 const BASE: &[u8] = b"base=1\n";
 const PATCH: &[u8] = b"patch2\n";
 
-/// The base and its case-only patch, as the directory holding both volumes, the patch's name sorting after the base's.
 fn create_set(scope: &str) -> PathBuf {
   let scope: String = format!("case_overrides/{scope}");
   let destination: PathBuf = empty_destination(&scope);
@@ -32,7 +30,6 @@ fn create_set(scope: &str) -> PathBuf {
   destination
 }
 
-/// The one file a run left in `configs`, with its bytes.
 fn read_only_file(directory: &Path) -> Vec<u8> {
   let files: Vec<PathBuf> = xrf_fs::read_dir(directory)
     .expect("an extracted directory")
@@ -55,7 +52,7 @@ fn the_patch_is_what_the_set_mounts() {
 fn unpacking_and_extracting_write_the_patch_whatever_the_map_order() {
   let set: PathBuf = create_set("writes");
 
-  // Each open draws a fresh map order, which used to decide the survivor about half the time.
+  // Repeated, because hash map order differs on every open.
   for (run, workers) in [1, 1, 2, 2, 4, 4, 8, 8].into_iter().enumerate() {
     let workers: NonZeroUsize = NonZeroUsize::new(workers).expect("a non-zero worker count");
     let project: ArchiveProject = ArchiveProject::new(&set).expect("the set opens");

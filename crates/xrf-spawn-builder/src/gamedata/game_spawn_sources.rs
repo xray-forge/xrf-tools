@@ -12,25 +12,24 @@ use crate::gamedata::spawn_game_levels::SpawnGameLevels;
 use crate::gamedata::spawn_level_files::SpawnLevelFiles;
 use crate::gamedata::spawn_level_source::SpawnLevelSource;
 
-/// What a game spawn is built from where no gamedata root holds it: levels in hand, as of an archive or of a tree still
-/// being written.
+/// Input of a game spawn build without a gamedata root, such as levels of an archive or of a tree still being written.
 #[derive(Debug)]
 pub struct GameSpawnSources {
-  /// The game's `configs/game_levels.ltx`.
+  /// Contents of the game's `configs/game_levels.ltx`.
   pub level_list: Ltx,
-  /// The class each section's objects are created as.
+  /// Classes of the config sections.
   pub classes: SpawnSectionClasses,
-  /// The levels to build, each once.
+  /// Levels to build, without repeats.
   pub levels: Vec<SpawnLevelSource>,
 }
 
 impl GameSpawnSources {
-  /// Builds the spawn of the levels, with the same result as `GameSpawnGamedata::build` of a root holding them.
+  /// Builds the spawn of the levels, with the same result as `GameSpawnGamedata::build`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the list does not read or lacks a level, a level is there twice or its files do not read, or
-  /// `GameSpawnBuilder::build` refuses.
+  /// Returns an error when the list does not read or lacks a level, a level is repeated or its files do not read, or
+  /// `GameSpawnBuilder::build` fails.
   pub fn build(self, options: &GameSpawnOptions) -> XrfResult<GameSpawnBuild> {
     let listed: SpawnGameLevels = SpawnGameLevels::from_ltx(&self.level_list)?;
     let mut selected: Vec<&SpawnGameLevel> = Vec::with_capacity(self.levels.len());

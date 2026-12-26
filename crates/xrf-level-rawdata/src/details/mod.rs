@@ -1,4 +1,4 @@
-//! A level's detail objects and their slots.
+//! Detail objects and slots of a level.
 
 pub(crate) mod level_detail_atlas;
 pub(crate) mod level_detail_conversion;

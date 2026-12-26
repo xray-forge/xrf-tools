@@ -1,8 +1,8 @@
-/// The cipher Shadow of Chornobyl's volumes hide their entry name table under, `trivial_encryptor`: each byte
-/// substituted through a shuffled 256-entry table and masked with a seeded random stream.
+/// Cipher of the name tables in Shadow of Chornobyl volumes, `trivial_encryptor`: each byte is masked with a seeded
+/// random stream and substituted through a shuffled 256-entry table.
 ///
-/// `CLocatorAPI::LoadArchive` applies it to a volume carrying no `[header]` metadata, trying the worldwide key and then
-/// the Russian one; the payloads are not enciphered.
+/// `CLocatorAPI::LoadArchive` applies it to a volume without `[header]` metadata, trying the worldwide key and then the
+/// Russian one. Payloads are not enciphered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ArchiveHeaderCipher {
   Worldwide,
@@ -13,7 +13,7 @@ impl ArchiveHeaderCipher {
   /// Every key, in the order the engine tries them.
   pub(crate) const ALL: [Self; 2] = [Self::Worldwide, Self::Russian];
 
-  /// The key, `m_key_worldwide` and `m_key_russian`.
+  /// Returns the key, `m_key_worldwide` or `m_key_russian`.
   const fn get_key(self) -> CipherKey {
     match self {
       Self::Worldwide => CipherKey {
@@ -29,8 +29,8 @@ impl ArchiveHeaderCipher {
     }
   }
 
-  /// The substitution table, `m_alphabet`: the identity shuffled by swapping two distinct random entries the key's
-  /// number of times.
+  /// Builds the substitution table, `m_alphabet`: the identity after swapping random pairs of distinct entries, as many
+  /// times as the key says.
   fn get_alphabet(self) -> [u8; 256] {
     let key: CipherKey = self.get_key();
     let mut alphabet: [u8; 256] = std::array::from_fn(|index| index as u8);
@@ -50,12 +50,12 @@ impl ArchiveHeaderCipher {
     alphabet
   }
 
-  /// The random stream each byte is masked with, from its start.
+  /// Returns the random stream that masks each byte, from its start.
   fn get_stream(self) -> Random32 {
     Random32(self.get_key().stream_seed)
   }
 
-  /// `bytes` deciphered, `trivial_encryptor::decode`.
+  /// Deciphers `bytes`, as `trivial_encryptor::decode` does.
   pub(crate) fn decode(self, bytes: &[u8]) -> Vec<u8> {
     let alphabet: [u8; 256] = self.get_alphabet();
     let mut back: [u8; 256] = [0; 256];
@@ -75,7 +75,7 @@ impl ArchiveHeaderCipher {
 
 #[cfg(test)]
 impl ArchiveHeaderCipher {
-  // `trivial_encryptor::encode`, which nothing here writes.
+  // `trivial_encryptor::encode`, needed only by tests.
   pub(crate) fn encode(self, bytes: &[u8]) -> Vec<u8> {
     let alphabet: [u8; 256] = self.get_alphabet();
     let mut stream: Random32 = self.get_stream();
@@ -87,19 +87,18 @@ impl ArchiveHeaderCipher {
   }
 }
 
-/// One release's key: how many times its substitution table is shuffled, and the seeds of that shuffle and of the mask
-/// stream.
+/// Key of one release: the number of table shuffles, and the seeds of the shuffle and of the mask stream.
 struct CipherKey {
   shuffle_count: u32,
   table_seed: u32,
   stream_seed: u32,
 }
 
-/// `CRandom32`: a linear congruential generator, its draw scaled into a range by the high half of a 64-bit product.
+/// `CRandom32`, a linear congruential generator that scales a draw by the high half of a 64-bit product.
 struct Random32(u32);
 
 impl Random32 {
-  /// A draw in `0..256`.
+  /// Draws a number in `0..256`.
   fn next_byte_index(&mut self) -> usize {
     self.0 = self.0.wrapping_mul(0x0808_8405).wrapping_add(1);
 

@@ -1,12 +1,12 @@
-/// The files of one level a spawn is built from, as bytes already in hand.
+/// Files of one level, in memory.
 #[derive(Clone, Debug)]
 pub struct SpawnLevelSource {
-  /// The level's directory under `levels/`.
+  /// Directory of the level under `levels/`.
   pub name: String,
-  /// Its `level.ai`.
+  /// Bytes of `level.ai`.
   pub ai_map: Vec<u8>,
-  /// Its `level.spawn`.
+  /// Bytes of `level.spawn`.
   pub spawn: Vec<u8>,
-  /// Its `level.game`; a level without one has no patrols.
+  /// Bytes of `level.game`; a level without it has no patrols.
   pub game: Option<Vec<u8>>,
 }

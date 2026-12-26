@@ -1,5 +1,4 @@
-//! The detail lighter: each planted slot of `build.details` lit from the ray model and the light lists, as xrDO_Light
-//! lights it.
+//! Detail lighter, which lights `build.details` from the ray model and the light lists as xrDO_Light does.
 
 pub(crate) mod detail_light_request;
 pub(crate) mod detail_lighter;

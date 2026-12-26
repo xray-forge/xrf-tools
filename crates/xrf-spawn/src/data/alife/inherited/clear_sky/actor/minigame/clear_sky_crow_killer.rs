@@ -5,36 +5,36 @@ use xrf_ltx::{LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
 
-/// The crow shooting minigame's state, `CMGCrowKiller:save` (`minigame_crowkiller.script`): the manager's parameters
-/// for it, then the game's own counters, under a save marker.
+/// State of the crow shooting minigame (`CMGCrowKiller:save`, `minigame_crowkiller.script`): the manager's parameters,
+/// then the game's own counters, under a save marker.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClearSkyCrowKiller {
   pub highscore: u8,
   pub timer: u16,
-  /// The parameter `win`, a `w_bool`.
+  /// Parameter `win`, a `w_bool`.
   pub win: u8,
   pub crows_to_kill: Vec<u8>,
   pub money_multiplier: u16,
   pub champion_multiplier: u16,
   pub selected: u8,
   pub game_type: String,
-  /// The game's own `high_score`.
+  /// Game counter `high_score`.
   pub current_high_score: u8,
-  /// The game's own `timer`.
+  /// Game counter `timer`.
   pub current_timer: u16,
   pub time_out: i16,
   pub killed_counter: u8,
-  /// The game's own `win`, a `w_bool`.
+  /// Game value `win`, a `w_bool`.
   pub current_win: u8,
 }
 
 impl ClearSkyCrowKiller {
-  /// The profile name the minigames manager saves for it.
+  /// Profile name saved by the minigames manager.
   pub(crate) const PROFILE: &'static str = "CMGCrowKiller";
 
-  /// Import the state kept under `prefix`.
+  /// Imports the state stored under `prefix`.
   pub fn import(section: &impl LtxSectionRead, prefix: &str) -> XrfResult<Self> {
     let key = |name: &str| format!("{prefix}.{name}");
 
@@ -55,7 +55,7 @@ impl ClearSkyCrowKiller {
     })
   }
 
-  /// Export the state under `prefix`, the crows to kill as a comma list.
+  /// Exports the state under `prefix`, the crows to kill as a comma-separated list.
   pub fn export(&self, section_name: &str, prefix: &str, ltx: &mut impl LtxWrite) {
     let key = |name: &str| format!("{prefix}.{name}");
     let crows: Vec<String> = self.crows_to_kill.iter().map(u8::to_string).collect();
@@ -77,7 +77,7 @@ impl ClearSkyCrowKiller {
       .set(key("current_win"), self.current_win);
   }
 
-  /// The crows to kill from their comma list, none for an empty one.
+  /// Parses the comma-separated crows to kill; an empty value gives none.
   fn parse_crows(value: &str) -> XrfResult<Vec<u8>> {
     value
       .split(',')
@@ -92,7 +92,7 @@ impl ClearSkyCrowKiller {
   }
 }
 
-/// What `CMinigames`' constructor gives the game, which a new game's actor saves.
+/// State set by the constructor of `CMinigames`, saved by a new game's actor.
 impl Default for ClearSkyCrowKiller {
   fn default() -> Self {
     Self {
@@ -173,7 +173,7 @@ mod tests {
 
   use crate::data::alife::inherited::clear_sky::actor::minigame::clear_sky_crow_killer::ClearSkyCrowKiller;
 
-  // The constructor's state as a Clear Sky level's actor saves it, closed by its marker counting 22 bytes.
+  // Constructor state as a Clear Sky level saves it; the marker counts 22 bytes.
   const CONSTRUCTED: &[u8] = b"\0\x3c\0\0\x04\0\0\0\0\x0a\0\x64\0\0\0\0\0\0\x0a\0\0\0\x16\0";
 
   #[test]

@@ -16,35 +16,34 @@ use crate::light::lightmap::chart::lightmap_orientation::LightmapOrientation;
 use crate::light::lightmap::lit::lightmap_layer::LightmapLayer;
 use crate::light::lightmap::lit::lit_chart::LitChart;
 
-/// A mask's spans as it lies in one orientation, which the packer remembers where it last fitted by.
+/// Mask in one orientation, the packer's key for the place it last fitted.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct MaskOrientation<'a> {
   rows: &'a [Option<(u32, u32)>],
   orientation: LightmapOrientation,
 }
 
-/// A level's charts packed onto lightmap pages in `xrPhase_MergeLM`'s order, each placed by our own packer
-/// ([`LightmapPage`]) where xrLC scans its page a texel at a time (`_rect_place`).
+/// Packs charts onto lightmap pages in `xrPhase_MergeLM`'s order, with its own placement ([`LightmapPage`]).
 ///
 /// For each page, the unplaced charts are stably sorted by their material's largest chart, the material's sector, the
-/// material, then their own area, larger first. The first of them within eight pages' texels together are tried in
-/// turn, upright first, crosswise where upright fits nowhere; the rest wait for the next page.
+/// material, then their own area, larger first. The first of them, up to eight pages' texels, are tried in turn,
+/// upright first and then crosswise. The rest wait for the next page.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct LightmapAtlas {
-  /// How many pages the charts take.
+  /// Number of pages.
   pub(crate) pages: u32,
-  /// Each chart's place, in the charts' order.
+  /// Placement of each chart.
   pub(crate) placements: Vec<LightmapPlacement>,
 }
 
 impl LightmapAtlas {
-  /// The texels of the charts a page is tried with, eight pages' worth.
+  /// Most texels of the charts tried on one page, eight pages' worth.
   const SELECTION: u32 = LightChart::PAGE_SIDE * LightChart::PAGE_SIDE * 8;
 
-  /// The last of the sixteen border rings a page takes, from 254 down.
+  /// Marker of the last of a page's sixteen border rings, counted down from 254.
   const LAST_BORDER: u8 = 254 - 15;
 
-  /// The pages `charts` take, lit as `lit` ([`LightChartMask`]), their materials' sectors as `scene` gives them.
+  /// Packs `charts`, whose lit layers are `lit` ([`LightChartMask`]), with the materials' sectors from `scene`.
   pub(crate) fn pack(charts: &[LightChart], lit: &[LitChart], scene: &LightChartScene<'_>) -> Self {
     let masks: Vec<LightChartMask> = lit.par_iter().map(|lit| LightChartMask::of(&lit.layer)).collect();
     let mut placements: Vec<Option<LightmapPlacement>> = vec![None; charts.len()];
@@ -82,8 +81,8 @@ impl LightmapAtlas {
         })
         .count();
       let mut page: LightmapPage = LightmapPage::default();
-      // Where a mask of the same spans last fitted on the page, or none where it fitted nowhere: the page only fills,
-      // so the next of them fits nowhere before.
+      // Row where a mask with the same spans last fitted, or `None` if nowhere. A page only fills, so the next such
+      // mask cannot fit earlier.
       let mut found_before: HashMap<MaskOrientation<'_>, Option<u32>> = HashMap::new();
 
       for chart in &waiting[..selected] {
@@ -118,8 +117,8 @@ impl LightmapAtlas {
       let unplaced: usize = waiting.len();
 
       waiting.retain(|chart| placements[*chart].is_none());
-      // A chart's sides stay within `LightChart::MAXIMUM_SIDE`, so an empty page takes the first chart; a page
-      // taking none would repeat forever.
+      // A chart's side is at most `LightChart::MAXIMUM_SIDE`, so an empty page always takes the first chart. A page
+      // taking none would loop forever.
       debug_assert!(waiting.len() < unplaced, "Page {pages} took none of {unplaced} charts");
       pages += 1;
     }
@@ -130,7 +129,7 @@ impl LightmapAtlas {
     }
   }
 
-  /// Every page's textures of the charts `lit`, [`LightChart::PAGE_SIDE`] texels a side ([`Self::compose`]).
+  /// Returns the textures of every page, [`LightChart::PAGE_SIDE`] texels a side ([`Self::compose`]).
   pub(crate) fn compose_all(&self, lit: &[LitChart]) -> LightmapImages {
     LightmapImages {
       side: LightChart::PAGE_SIDE,
@@ -141,9 +140,9 @@ impl LightmapAtlas {
     }
   }
 
-  /// The two textures of page `page` of the charts `lit`, as `CLightmap::Capture` and `Save` make them: each chart
-  /// placed there copies the texels it takes ([`LightmapLayer::TAKEN`]), crosswise where it lies so, and sixteen border
-  /// rings fill round them.
+  /// Returns the two textures of a page as `CLightmap::Capture` and `Save` make them.
+  ///
+  /// Each chart copies the texels it takes ([`LightmapLayer::TAKEN`]), then sixteen border rings fill around them.
   pub(crate) fn compose(&self, page: u32, lit: &[LitChart]) -> LightmapImagePair {
     let side: u32 = LightChart::PAGE_SIDE;
     let mut target: LightmapLayer = LightmapLayer::new(side, side);
@@ -191,8 +190,7 @@ impl LightmapAtlas {
     }
   }
 
-  /// Each of `face_count` faces' page and lightmap coordinates where `charts` were placed, none for a face no chart
-  /// holds.
+  /// Returns the page and lightmap coordinates of `face_count` faces, with no page for a face in no chart.
   pub(crate) fn get_faces(&self, charts: &[LightChart], face_count: usize) -> LightmapFaces {
     let mut faces: LightmapFaces = LightmapFaces {
       pages: vec![None; face_count],

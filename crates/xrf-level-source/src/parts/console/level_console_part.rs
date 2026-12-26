@@ -11,8 +11,7 @@ use crate::level::SelectedLevel;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_CONSOLE_PART: &str = "console";
 
-/// Console lighting and exposure settings of the open level's game: `user.ltx` over the shipped defaults, so a commit
-/// to the shipped file updates only this part.
+/// Console lighting and exposure settings of the open level's game, `user.ltx` over the shipped defaults.
 pub struct LevelConsolePart;
 
 impl SessionPart for LevelConsolePart {
@@ -20,13 +19,14 @@ impl SessionPart for LevelConsolePart {
 
   const NAME: &'static str = LEVEL_CONSOLE_PART;
 
-  // Read from two small configs, which a thread of its own would only delay.
+  // Two small configs, read faster than a pool job starts.
   const IS_POOLED: bool = false;
 }
 
 impl LevelConsolePart {
-  /// Returns the open level's console defaults, read on first request and kept. Shipped defaults are read through the
-  /// recording search; `user.ltx` lies outside the mounted roots, so its edits show on the next open.
+  /// Returns the open level's console settings, read on first request and kept.
+  ///
+  /// `user.ltx` is outside the mounted roots, so its edits are seen only on the next open.
   ///
   /// # Errors
   ///

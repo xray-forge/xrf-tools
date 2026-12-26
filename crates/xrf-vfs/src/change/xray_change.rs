@@ -4,7 +4,7 @@ use crate::change::XrayChangeKind;
 use crate::mount::XrayMountId;
 use crate::path::XrayLogicalPath;
 
-/// One logical path a change moved in one mount: what a commit wrote there, or what a watcher saw change on disk.
+/// Change of one logical path in one mount, made by a commit or found on disk.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct XrayChange {
   mount: XrayMountId,
@@ -13,7 +13,7 @@ pub struct XrayChange {
 }
 
 impl XrayChange {
-  /// A mount's copy of a logical path now holding other bytes.
+  /// Creates a change for a path whose content was replaced.
   ///
   /// # Errors
   ///
@@ -22,7 +22,7 @@ impl XrayChange {
     Self::new(mount, path, XrayChangeKind::Modified)
   }
 
-  /// A logical path a mount did not hold, now on disk under it.
+  /// Creates a change for a path the mount did not hold before.
   ///
   /// # Errors
   ///
@@ -31,7 +31,7 @@ impl XrayChange {
     Self::new(mount, path, XrayChangeKind::Created)
   }
 
-  /// A logical path a mount held, gone from disk.
+  /// Creates a change for a path removed from the mount.
   ///
   /// # Errors
   ///
@@ -60,7 +60,7 @@ impl XrayChange {
     self.kind
   }
 
-  /// Whether the change moved which paths its mount holds, rather than only the bytes of one it held.
+  /// Whether the change created or deleted a path, rather than only replacing its bytes.
   pub fn is_structural(&self) -> bool {
     self.kind != XrayChangeKind::Modified
   }

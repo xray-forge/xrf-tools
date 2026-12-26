@@ -1,8 +1,4 @@
-//! The walk that decides what one packing run will write.
-//!
-//! Discovery only. Whether a name the walk reaches is wanted is `archive_pack_config_rules.rs`; how a host path
-//! becomes an archive name is `crate::path`; which name the engine registers it under, and that it is registered once,
-//! is `names/archive_pack_name_table.rs`; and saying any of it out loud is `events/archive_pack_printer.rs`.
+//! Walk of the source tree that selects what a packing run writes.
 
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -18,10 +14,7 @@ use crate::pack::source::{
 };
 use crate::path::{normalize_archive_name, resolve_archive_name};
 
-/// What the walk has found so far, as it found it.
-///
-/// The accumulator is the operation rather than a value beside it: nothing outside one walk has any use for a
-/// half-discovered tree, and [`Self::collect_opt`] is the only way to reach one.
+/// Files, directories and omissions found so far by one walk.
 pub(crate) struct ArchivePackSourceCollector {
   files: Vec<ArchivePackEntry>,
   directories: Vec<String>,
@@ -29,23 +22,16 @@ pub(crate) struct ArchivePackSourceCollector {
 }
 
 impl ArchivePackSourceCollector {
-  /// Walk the configured roots and decide what goes into the archive, counting what it finds against `collecting`.
+  /// Walks the configured roots and selects the files and directories to pack.
   ///
-  /// Files come out in the order of their engine names, one per engine name. xrCompress emitted them in filesystem
-  /// enumeration order; the engine indexes by name and does not care, and a stable order makes output reproducible.
-  ///
-  /// The total is unknowable here by definition — the walk is what discovers it — so this reports a rising count with
-  /// no denominator rather than inventing one. That is the honest state for a phase that can take minutes on a large
-  /// source tree and is the reason it is worth reporting at all.
-  ///
-  /// What the rules reject is collected the same way and for the same reason, but only when `is_recording_omissions`
-  /// says something will be done with it; otherwise it is counted and dropped. Ordering it is
-  /// [`ArchivePackOmissions`]'s own concern, because the walk reaches it in whatever order the host enumerates.
+  /// Files come out sorted by engine name, one per name, so the output is reproducible. The progress in `collecting`
+  /// has no total, because only the walk can find it. Omitted files are always counted, but their names are kept only
+  /// with `is_recording_omissions`.
   ///
   /// # Errors
   ///
-  /// Returns a discovery failure for a root or subtree that could not be enumerated, for a listed file that does not
-  /// resolve, and whatever registration refuses.
+  /// Returns an error for a root or subtree that cannot be read, a listed file that does not exist, and a name
+  /// [`ArchivePackNameTable::register`] refuses.
   pub(crate) fn collect_opt(
     config: &ArchivePackConfig,
     collecting: &JobScope,
@@ -61,10 +47,9 @@ impl ArchivePackSourceCollector {
     collector.register(config, collecting)
   }
 
-  /// Reach every root the configuration selects.
+  /// Walks every root the configuration selects.
   fn walk(&mut self, config: &ArchivePackConfig) -> XrfResult<()> {
-    // A config that names nothing packs the whole tree, which is what xrCompress does when handed a
-    // directory and no LTX. Naming nothing is far more likely to mean "everything" than "an empty archive".
+    // A configuration that names nothing packs the whole tree, as xrCompress does for a directory without an LTX.
     if config.include_directories.is_empty() && config.include_files.is_empty() {
       self.collect_directory(
         config,
@@ -86,12 +71,11 @@ impl ArchivePackSourceCollector {
     Ok(())
   }
 
-  /// Close the walk: fold what it found into engine names, and report the size of the set that survived.
+  /// Registers the found names and reports the number of selected files as progress.
   fn register(self, config: &ArchivePackConfig, collecting: &JobScope) -> XrfResult<ArchivePackSource> {
     let names: ArchivePackNameTable = ArchivePackNameTable::register(config, self.files, self.directories)?;
 
-    // Counted once the set is known rather than per file found: registration folds duplicates, so a running count
-    // would go down again, and a progress number that goes backwards is worse than one that arrives late.
+    // Counted only now, because registration folds duplicates and a running count would go down again.
     collecting.advance_by(names.get_files().len() as u64);
 
     Ok(ArchivePackSource {
@@ -100,11 +84,8 @@ impl ArchivePackSourceCollector {
     })
   }
 
-  /// Take one file `[include_files]` names, whatever the directory rules would have said about it.
-  ///
-  /// Listed files bypass those rules exactly as they do in xrCompress, but a name that does not resolve is a
-  /// configuration error rather than something to pass over, which is what this otherwise unused lookup
-  /// establishes.
+  /// Adds one file of `[include_files]`, which bypasses the selection rules as in xrCompress. A file that does not
+  /// exist is an error.
   fn collect_file(&mut self, config: &ArchivePackConfig, name: &str) -> XrfResult<()> {
     let name: String = normalize_archive_name(name);
     let path: PathBuf = config.source.join(name.replace('\\', "/"));
@@ -117,8 +98,7 @@ impl ArchivePackSourceCollector {
   }
 
   fn collect_directory(&mut self, config: &ArchivePackConfig, directory: &ArchivePackDirectory) -> XrfResult<()> {
-    // Spelled as an archive name first, so a rule with a leading separator stays below the source rather than joining
-    // as an absolute path.
+    // Normalized first, because a rule with a leading separator would otherwise join as an absolute path.
     let prefix: String = normalize_archive_name(&directory.path);
     let root: PathBuf = if prefix.is_empty() {
       config.source.clone()
@@ -130,20 +110,17 @@ impl ArchivePackSourceCollector {
       return Ok(());
     }
 
-    // A non-recursive include still names its immediate subdirectories, matching `FS_ListFolders` without
-    // `FS_RootOnly`, so the archive lists them even when their contents stay out.
+    // A non-recursive include still lists its immediate subdirectories, like `FS_ListFolders` without `FS_RootOnly`.
     let walk: WalkDir = if directory.is_recursive {
       WalkDir::new(&root)
     } else {
       WalkDir::new(&root).max_depth(1)
     };
 
-    // Every failure the walk reports ends the run. A packed volume set is read as a complete build of what the
-    // configuration selected, so a subtree that could not be enumerated has to be an error rather than an omission.
+    // Any walk failure ends the run, because an archive missing an unreadable subtree would look complete.
     //
-    // Pruning happens in the filter rather than in the body below, because a pruned directory is never yielded: this
-    // is the only place a run can tell that a rule applied from the directory simply not being there. The filter
-    // borrows the walk for as long as it runs, so it fills a sibling collector that is absorbed once the walk is over.
+    // Excluded directories are recorded in the filter, since a pruned directory is never yielded. The filter borrows
+    // the walk, so it fills a separate collector that is merged afterwards.
     let mut pruned: ArchivePackOmissions = self.omitted.new_sibling();
 
     for entry in walk.into_iter().filter_entry(|entry| {
@@ -167,9 +144,8 @@ impl ArchivePackSourceCollector {
       }
 
       if config.is_excluded_directory(&name) {
-        // Only the shallow rule reaches here, since the recursive one was pruned above. Files answer to this rule too
-        // when their own name is listed, which is a rule about the name rather than about a directory, so only a
-        // directory is said to be an excluded one.
+        // Recursive exclusions were pruned above, so this is a plain one. It can also match a file by name, which is
+        // not recorded as a directory.
         if entry.file_type().is_dir() {
           self.omitted.record_directory(ArchivePackExcludedDirectory {
             name,
@@ -198,11 +174,10 @@ impl ArchivePackSourceCollector {
     Ok(())
   }
 
-  /// Whether an included root is there at all, refusing an answer the filesystem could not give.
+  /// Whether an included root exists.
   ///
-  /// A root that is not there contributes nothing, which is how a shared configuration names optional trees. Every
-  /// other failure is a discovery failure: `Path::exists` reports a directory it may not read as absent too, and
-  /// packing would then publish a volume set missing everything below it.
+  /// A missing root is allowed, so a shared configuration can name optional trees. Any other failure is an error, while
+  /// `Path::exists` would report an unreadable directory as missing.
   fn is_present_source_root(root: &Path) -> XrfResult<bool> {
     match xrf_fs::metadata(root) {
       Ok(_) => Ok(true),
@@ -217,26 +192,22 @@ impl ArchivePackSourceCollector {
     }
   }
 
-  /// Turn a walk failure into an error naming what could not be read.
-  ///
-  /// The walker knows which entry it tripped on for everything below the root, and names the root itself otherwise.
+  /// Returns an error naming the path the walk could not read, or the root when the walk names none.
   fn walk_error(root: &Path, error: WalkError) -> XrfError {
     let path: String = format_path(error.path().unwrap_or(root)).to_string();
 
-    // The wrapper repeats the path it already named, so the failure itself is what carries here.
+    // The walk error repeats the path, so only its cause is shown.
     match error.io_error() {
       Some(cause) => XrfError::io(format!("Failed to read packing source '{path}': {cause}"), cause.kind()),
       None => XrfError::invalid(format!("Failed to read packing source '{path}': {error}")),
     }
   }
 
-  /// The engine name of a directory that can be dropped without descending into it, and none for anything kept.
+  /// Returns the name of a directory to skip with everything below it, or `None` for one to walk.
   ///
-  /// A recursive exclusion covers everything below the directory it names, so nothing inside can be selected and
-  /// reading it would only turn an intentionally excluded corner of the tree into a packing failure. A shallow
-  /// exclusion drops the directory alone while its contents still pack, so it must not prune. A directory whose name
-  /// cannot be expressed is kept, so the walk reports it instead of losing it here. What a killed run staged is dropped
-  /// whatever the rules say.
+  /// Recursively excluded directories and the staged leftovers of a killed run are skipped, so they need not be
+  /// readable. A plainly excluded directory is still walked, because its contents are packed. A directory whose name
+  /// cannot be stored is kept, so the walk reports it.
   fn pruned_directory_name(config: &ArchivePackConfig, entry: &DirEntry) -> Option<String> {
     if !entry.file_type().is_dir() {
       return None;

@@ -11,7 +11,7 @@ use crate::level::level_spawn_file::LevelSpawnFile;
 use crate::spawn_file::SpawnFile;
 use crate::spawn_file_kind::SpawnFileKind;
 
-/// A `.spawn` file in whichever of the two formats sharing the extension it is ([`SpawnFileKind`]).
+/// A `.spawn` file of either format that uses the extension ([`SpawnFileKind`]).
 #[derive(Clone, Debug)]
 pub enum AnySpawnFile {
   Game(Box<SpawnFile>),
@@ -32,7 +32,7 @@ impl AnySpawnFile {
     )
   }
 
-  /// Reads a game spawn or a level spawn list from bytes already in hand, as [`Self::read_from_path`] does a file.
+  /// Reads a game spawn or a level spawn list from bytes.
   ///
   /// # Errors
   ///
@@ -59,12 +59,11 @@ impl AnySpawnFile {
     }
   }
 
-  /// Imports the unpacked directory on disk at `path`, as [`Self::import`] does one in memory.
+  /// Imports the unpacked directory at `path` ([`Self::import`]).
   ///
   /// # Errors
   ///
-  /// Returns an error when `path` is not a directory or a file in it cannot be read, or for what [`Self::import`]
-  /// refuses.
+  /// Returns an error when `path` is not a directory, a file in it cannot be read, or [`Self::import`] refuses it.
   pub fn import_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::import(&UnpackedDirectory::read_from_path(
       path.as_ref(),
@@ -77,7 +76,7 @@ impl AnySpawnFile {
     SpawnFile::UNPACKED_FILE_NAMES.contains(&name) || name == LevelSpawnFile::UNPACKED_FILE_NAME
   }
 
-  /// Imports an unpacked directory as the kind its files make it ([`SpawnFileKind::of_directory`]).
+  /// Imports an unpacked directory as the kind its files belong to ([`SpawnFileKind::of_directory`]).
   ///
   /// # Errors
   ///
@@ -89,7 +88,7 @@ impl AnySpawnFile {
     }
   }
 
-  /// Exports the file into `directory`, answering what a level list's export does.
+  /// Exports the file into `directory`. Returns the export counts of a level list, `None` for a game spawn.
   ///
   /// # Errors
   ///
@@ -101,7 +100,7 @@ impl AnySpawnFile {
     }
   }
 
-  /// Reads the file of `reader`, walking its top-level chunks once, and calls it `name` where it is neither kind.
+  /// Reads the file from `reader`, walking its top-level chunks once; `name` identifies it in errors.
   fn read_named<D: ChunkDataSource>(mut reader: ChunkReader<D>, name: &str) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
@@ -179,7 +178,7 @@ mod tests {
   fn refuses_a_file_of_neither_kind_naming_both() -> XrfResult {
     let path: PathBuf = GeneratedResources::create_dir("any_spawn_file/neither")?.join("container.spawn");
 
-    // One chunk holding four bytes: a container, but neither a game spawn's header nor a spawn packet.
+    // One chunk of four bytes: a container, but of neither kind.
     xrf_fs::write(&path, [7, 0, 0, 0, 4, 0, 0, 0, 1, 2, 3, 4])?;
 
     let error: String = AnySpawnFile::read_from_path(&path)
@@ -194,7 +193,7 @@ mod tests {
     Ok(())
   }
 
-  // The empty spawn's graph holds no cross table, which the import must accept too.
+  // The empty spawn's graph holds no cross table.
   #[test]
   fn imports_a_game_spawns_directory_as_its_kind() -> XrfResult {
     let path: PathBuf = GeneratedResources::create_dir("any_spawn_file/root_directory")?;
@@ -276,7 +275,6 @@ mod tests {
     Ok(())
   }
 
-  // A missing directory is an IO error, not a verdict on what it holds.
   #[test]
   fn answers_a_missing_directory_as_unread() -> XrfResult {
     let path: PathBuf = GeneratedResources::create_dir("any_spawn_file/missing_directory")?.join("absent");

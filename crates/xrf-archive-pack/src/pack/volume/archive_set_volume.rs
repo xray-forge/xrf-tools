@@ -5,19 +5,18 @@ use crate::pack::volume::ArchiveEncodedEntry;
 /// One volume of a set while it is being written.
 pub(crate) trait ArchiveSetVolume {
   type Entry: ArchiveEncodedEntry;
-  /// Where a payload lies in this volume, which an entry of the same contents is written from. It means nothing in
-  /// another volume.
+  /// Position of a payload in this volume, meaningless in another one.
   type Location: Copy;
 
-  /// The most bytes the volume takes once closed, were `name` written to it too: with its `entry`, or without one for
-  /// an alias.
+  /// Returns the most bytes the closed volume can take if `name` is added, with `entry` as its payload or as an alias
+  /// when `None`.
   ///
   /// # Errors
   ///
   /// Returns an invalid error for a name the format cannot record.
   fn measure_with(&self, name: &str, entry: Option<&Self::Entry>) -> XrfResult<u64>;
 
-  /// Writes an entry's payload and its row, and returns where the payload lies.
+  /// Writes an entry's payload and row, and returns the position of the payload.
   ///
   /// # Errors
   ///
@@ -31,7 +30,7 @@ pub(crate) trait ArchiveSetVolume {
   /// Returns an invalid error for a name the format cannot record.
   fn write_alias(&mut self, name: &str, location: &Self::Location) -> XrfResult;
 
-  /// Writes what closes the volume and returns the bytes it takes.
+  /// Finishes the volume and returns its size in bytes.
   ///
   /// # Errors
   ///

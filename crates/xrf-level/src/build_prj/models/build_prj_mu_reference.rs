@@ -7,12 +7,12 @@ use xrf_math::Matrix4x4;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildPrjMuReference {
-  /// The model, by index into the multi-use models.
+  /// Model, by index into the multi-use models.
   pub model: u32,
   pub transform: Matrix4x4,
   pub flags: u32,
   pub sector: u16,
-  /// The two bytes `#pragma pack(4)` puts before the reserved words, kept so a rewrite gives back what was read.
+  /// Two bytes `#pragma pack(4)` puts before the reserved words, kept for a byte-for-byte rewrite.
   pub sector_padding: u16,
   pub reserved: [u32; 8],
 }

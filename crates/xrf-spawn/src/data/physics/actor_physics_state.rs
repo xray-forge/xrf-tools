@@ -7,28 +7,28 @@ use xrf_text::{UrlBase64, vector_to_string};
 
 use crate::data::physics::raw_float::RawFloat;
 
-/// The body an actor's update packet saves, behind the `u16` count `CSE_ALifeCreatureActor::UPDATE_Write` opens it with:
-/// nothing at zero, the living body's physics state at one, and a dead body's bones above that.
+/// Body saved in an actor's update packet after a `u16` count (`CSE_ALifeCreatureActor::UPDATE_Write`): 0 for none, 1
+/// for a living body, more for the bones of a dead one.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all_fields = "camelCase")]
 pub enum ActorPhysicsState {
-  /// No body was saved.
+  /// No saved body.
   Absent,
-  /// The living body, `m_AliveState`, in the order the actor writes it.
+  /// A living body, `m_AliveState`, in packet order.
   Alive {
-    /// The body's enabled flag, as the byte the engine reads it into.
+    /// Enabled flag of the body, one byte.
     enabled: u8,
     angular_velocity: [RawFloat; 3],
     linear_velocity: [RawFloat; 3],
     force: [RawFloat; 3],
     torque: [RawFloat; 3],
     position: [RawFloat; 3],
-    /// The orientation quaternion as x, y, z and w.
+    /// Orientation quaternion as x, y, z and w.
     rotation: [RawFloat; 4],
   },
-  /// A dead body, `m_DeadBodyData` as `CActor::net_ExportDeadBody` writes it: the low and high corners its bones are
-  /// quantised within, then `bone_data_size` bytes for each of its `bone_count` bones.
+  /// A dead body, `m_DeadBodyData` (`CActor::net_ExportDeadBody`): the low and high corners the bones are quantised
+  /// within, then `bone_data_size` bytes for each of `bone_count` bones.
   Dead {
     bone_count: u16,
     bone_data_size: u8,
@@ -39,19 +39,18 @@ pub enum ActorPhysicsState {
 }
 
 impl ActorPhysicsState {
-  /// The bytes `m_DeadBodyData` holds, past which the engine's reader would overrun it.
+  /// Size of the engine's `m_DeadBodyData` buffer; its reader would overrun it with a larger body.
   pub const MAX_DEAD_BODY_SIZE: usize = 1024;
 
-  /// The two corners a dead body's bones are quantised within, ahead of the bones.
+  /// Size of the two corners stored before a dead body's bones.
   const DEAD_BODY_CORNERS_SIZE: usize = 24;
 
-  /// The ltx spelling of each kind of body.
+  /// LTX names of the body kinds.
   const ABSENT: &'static str = "absent";
   const ALIVE: &'static str = "alive";
   const DEAD: &'static str = "dead";
 
-  /// Move the body by `offset`: the living body's position, or both corners a dead body's bones are quantised within,
-  /// which carries every bone with them.
+  /// Moves the body by `offset`: a living body's position, or a dead body's corners, which move its bones.
   pub fn translate(&mut self, offset: &Vector3d) {
     match self {
       Self::Absent => {}
@@ -68,7 +67,7 @@ impl ActorPhysicsState {
   }
 }
 
-/// The body as an actor's update packet saves it.
+/// Body as stored in an actor's update packet.
 impl ChunkFieldReadWrite for ActorPhysicsState {
   /// Refuses a dead body larger than the engine's buffer for one.
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
@@ -98,8 +97,8 @@ impl ChunkFieldReadWrite for ActorPhysicsState {
     })
   }
 
-  /// Refuses a dead body of fewer than two bones, which reads back as another state, one whose bones are not the size
-  /// its counts give, and one larger than the engine's buffer for it.
+  /// Refuses a dead body with fewer than two bones, which would read back as another kind, with bones of another total
+  /// size than its counts give, or larger than the engine's buffer.
   fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
     match self {
       Self::Absent => writer.write_u16(0)?,
@@ -157,8 +156,8 @@ impl ChunkFieldReadWrite for ActorPhysicsState {
 }
 
 impl ActorPhysicsState {
-  /// The bytes `bone_count` bones of `bone_data_size` each occupy, refusing a body that with its corners, `24 + size *
-  /// count` as the engine counts it, would overrun the engine's buffer.
+  /// Returns the size of `bone_count` bones of `bone_data_size` bytes each, refusing a body that overruns the engine's
+  /// buffer together with its 24 bytes of corners.
   fn get_bones_size(bone_count: u16, bone_data_size: u8) -> XrfResult<usize> {
     let bones_size: usize = usize::from(bone_data_size) * usize::from(bone_count);
 
@@ -172,7 +171,7 @@ impl ActorPhysicsState {
     Ok(bones_size)
   }
 
-  /// Import the body kept under `prefix`, its kind in `prefix` itself.
+  /// Imports the body stored under `prefix`; the `prefix` key itself holds the kind.
   pub fn import(section: &impl LtxSectionRead, prefix: &str) -> XrfResult<Self> {
     let key = |name: &str| format!("{prefix}.{name}");
 
@@ -205,7 +204,7 @@ impl ActorPhysicsState {
     })
   }
 
-  /// Export the body under `prefix`, its kind in `prefix` itself.
+  /// Exports the body under `prefix`; the `prefix` key itself holds the kind.
   pub fn export(&self, section_name: &str, prefix: &str, ltx: &mut impl LtxWrite) {
     let key = |name: &str| format!("{prefix}.{name}");
     let mut section = ltx.with_section(section_name);
@@ -305,7 +304,6 @@ mod tests {
     Ok(())
   }
 
-  // Bones are quantised within the corners, so moving the corners moves them.
   #[test]
   fn translates_a_dead_body_by_its_corners() {
     let mut body: ActorPhysicsState = new_dead_body();

@@ -1,25 +1,25 @@
-//! Where one packing run reads the payloads of the entries it was given.
+//! Payload source of a packing run.
 
 use xrf_error::XrfResult;
 use xrf_vfs::XraySearch;
 
 use crate::pack::source::{ArchivePackEntry, ArchivePackOrigin};
 
-/// The one place a run's payloads come from.
+/// Source of every payload of one run.
 pub(crate) enum ArchivePackPayloads<'a> {
-  /// The host filesystem, at the path each entry's walk reached it by.
+  /// Host filesystem, read at each entry's path.
   Host,
-  /// A search, under the engine identity that is also each entry's name.
+  /// Mounted search, read by each entry's engine name.
   Mounted(&'a XraySearch),
 }
 
 impl ArchivePackPayloads<'_> {
-  /// Read one entry's bytes.
+  /// Reads the bytes of one entry.
   ///
   /// # Errors
   ///
-  /// Returns the error of the host file or the mounted entry, and an internal error where an entry's origin
-  /// does not match the run's source — which registration makes unreachable and is reported rather than ignored.
+  /// Returns the read error of the host file or mounted entry, and an internal error when the entry's origin does not
+  /// match this source.
   pub(crate) fn read(&self, entry: &ArchivePackEntry) -> XrfResult<Vec<u8>> {
     match (self, &entry.origin) {
       (Self::Host, ArchivePackOrigin::Host(path)) => Ok(xrf_fs::read(path)?),
@@ -31,7 +31,7 @@ impl ArchivePackPayloads<'_> {
     }
   }
 
-  /// One entry's size in bytes without reading it, or `None` where its source cannot say.
+  /// Returns the size of an entry in bytes without reading its payload, or `None` when it is unknown.
   pub(crate) fn read_size(&self, entry: &ArchivePackEntry) -> Option<u64> {
     match (self, &entry.origin) {
       (Self::Host, ArchivePackOrigin::Host(path)) => xrf_fs::metadata(path).ok().map(|metadata| metadata.len()),

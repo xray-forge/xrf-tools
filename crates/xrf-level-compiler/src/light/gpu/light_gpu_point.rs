@@ -1,7 +1,6 @@
 use xrf_math::glam::Vec3;
 
-/// A point to light as `light_points.wgsl` reads it (`Point`): where it lies, what it faces, and the skip code of the
-/// face its shadow rays pass.
+/// Point to light, with its normal and the skip code of the face its shadow rays skip; `Point` in `light_points.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct LightGpuPoint {
@@ -12,7 +11,7 @@ pub(crate) struct LightGpuPoint {
 }
 
 impl LightGpuPoint {
-  /// The point at `position` facing `normal`, its rays passing the face of skip code `skip`.
+  /// Creates the record of a point whose rays skip the face of code `skip`.
   pub(crate) fn new(position: Vec3, normal: Vec3, skip: u32) -> Self {
     Self {
       position: position.to_array(),
@@ -22,7 +21,7 @@ impl LightGpuPoint {
     }
   }
 
-  /// Where it lies.
+  /// Returns the point's position.
   pub(crate) fn get_position(&self) -> Vec3 {
     Vec3::from_array(self.position)
   }

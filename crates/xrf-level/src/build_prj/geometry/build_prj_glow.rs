@@ -11,7 +11,7 @@ pub struct BuildPrjGlow {
   pub size: f32,
   /// Bit 0 marks a glow that does not scale with distance.
   pub flags: u32,
-  /// Its material, by index into the material table.
+  /// Material, by index into the material table.
   pub material: u32,
 }
 

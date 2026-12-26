@@ -9,13 +9,13 @@ use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
-/// A shotgun, `CSE_ALifeItemWeaponShotGun`, which the engine derives from the magazined weapon.
+/// A shotgun, `CSE_ALifeItemWeaponShotGun`: a magazined weapon with a list of loaded shells.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObjectItemWeaponShotgun {
   pub base: AlifeObjectItemWeaponMagazined,
-  /// The ammo type of each shell loaded, `m_AmmoIDs`, behind a byte counting them.
+  /// Ammo type of each loaded shell, `m_AmmoIDs`, stored after a count byte.
   pub update_ammo_ids: Vec<u8>,
 }
 
@@ -24,7 +24,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponShotgun {
     self.base.set_spawned_update(header);
   }
 
-  /// Read a shotgun from both packets; the shells loaded end its update packet.
+  /// Reads a shotgun from both packets; the loaded shells end the update packet.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -39,11 +39,11 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponShotgun {
     })
   }
 
-  /// Write a shotgun into both packets.
+  /// Writes a shotgun into both packets.
   ///
   /// # Errors
   ///
-  /// Refuses more shells than the count's byte holds.
+  /// Returns an error when there are more shells than the count byte holds.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -64,7 +64,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponShotgun {
     Ok(())
   }
 
-  /// Import ALife object data from ltx config section.
+  /// Imports the ALife object from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -80,7 +80,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponShotgun {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 
@@ -111,7 +111,7 @@ mod tests {
     }
   }
 
-  // The magazined weapon's fire mode, then a count of shells and each one's ammo type.
+  // The fire mode, a count of shells, then the ammo type of each.
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeObjectItemWeaponShotgun = new_object();
@@ -124,7 +124,7 @@ mod tests {
     Ok(())
   }
 
-  // The eleven-byte update packet placed empty shotguns carry.
+  // Placed empty shotguns have this eleven-byte update packet.
   #[test]
   fn reads_an_empty_shotgun() -> XrfResult {
     let mut original: AlifeObjectItemWeaponShotgun = new_object();

@@ -1,4 +1,4 @@
-//! Composing sources into a searchable order: what to mount, where, and how a path is turned into a plan.
+//! Mounts in search order, and the plans that turn host paths into them.
 
 pub(crate) mod fsgame;
 mod plan;

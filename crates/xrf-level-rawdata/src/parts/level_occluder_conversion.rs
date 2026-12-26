@@ -12,27 +12,28 @@ use crate::parts::level_sound_occluder_decompile::LevelSoundOccluderDecompile;
 use crate::parts::level_sound_occluder_stats::LevelSoundOccluderStats;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 
-/// A level's occluders back into the objects the Build exports them from (`SceneBuilder::BuildHOMModel` and
-/// `BuildSOMModel`), each polygon in the level's space, two-sided where the file says so.
+/// Converts a level's occluders back into the objects the Build exports them from (`SceneBuilder::BuildHOMModel`,
+/// `BuildSOMModel`), in the level's space:
 ///
-/// - `level.hom` comes back as `<level>_hom`, an ordinary object of `materials\occ` surfaces, as GSC's `labx8` is.
-/// - `level.som` comes back as `<level>_som`, flagged `eoSoundOccluder`, each surface of the library's game material
-///   whose sound occlusion factor is the polygon's.
+/// - `level.hom` as `<level>_hom`, an ordinary object with `materials\occ` surfaces;
+/// - `level.som` as `<level>_som`, flagged `eoSoundOccluder`, with the game materials whose sound occlusion factors its
+///   polygons have.
 pub struct LevelOccluderConversion;
 
 impl LevelOccluderConversion {
-  /// The game material whose faces the Build exports to `level.hom` and leaves out of the level's geometry.
+  /// Game material of the faces the Build exports to `level.hom` instead of the geometry.
   pub const OCCLUDER_GAME_MATERIAL: &'static str = "materials\\occ";
 
-  /// How GSC dressed `labx8`'s occluder object, which both objects take beside their game materials.
+  /// Texture of both occluder objects, as GSC dressed `labx8`'s.
   pub const OCCLUDER_TEXTURE: &'static str = "prop\\prop_fake_occ";
+  /// Engine shader of both occluder objects.
   pub const OCCLUDER_SHADER: &'static str = "default";
 
-  /// `level.hom` as `<level>_hom`: one surface of `materials\occ`, two-sided where its polygons are, at the origin.
+  /// Decompiles `level.hom` into `<level>_hom`, two-sided where its polygons are.
   ///
   /// # Errors
   ///
-  /// Returns an error when the decompile refuses the polygons.
+  /// Returns an error when the polygons do not decompile.
   pub fn decompile_hom(name: &str, file: &LevelHomFile) -> XrfResult<Option<LevelDecompiledObject>> {
     let polygons: Vec<OccluderPolygon> = file
       .polygons
@@ -51,9 +52,8 @@ impl LevelOccluderConversion {
     )
   }
 
-  /// Why `level.hom` cannot come back as `<level>_hom`, where `game_materials`, the library the scene is built with,
-  /// hold no `materials\occ`: the Build would stop on its surface's game material (Clear Sky's library has none). None
-  /// where the library holds it, or no library is known.
+  /// Returns the refusal of `level.hom` when `game_materials` lack `materials\occ`, as Clear Sky's do: the Build would
+  /// stop on the surface. `None` means the material exists or no library is known.
   pub fn refuse_hom(name: &str, game_materials: Option<&GameMtlFile>) -> Option<LevelSceneFinding> {
     game_materials?
       .find_material_by_name(Self::OCCLUDER_GAME_MATERIAL)
@@ -73,12 +73,12 @@ impl LevelOccluderConversion {
     format!("levels\\{name}\\{name}_hom")
   }
 
-  /// `level.som` as `<level>_som`, flagged a sound occluder: a surface per game material of `game_materials` whose
-  /// sound occlusion factor is a polygon's, two-sided where its polygons are.
+  /// Decompiles `level.som` into `<level>_som`, with a surface per game material whose sound occlusion factor a polygon
+  /// has, two-sided where its polygons are.
   ///
   /// # Errors
   ///
-  /// Returns an error when the decompile refuses the polygons.
+  /// Returns an error when the polygons do not decompile.
   pub fn decompile_som(
     name: &str,
     file: &LevelSomFile,
@@ -123,7 +123,7 @@ impl LevelOccluderConversion {
     })
   }
 
-  /// The game material of the lowest number whose sound occlusion factor is `factor`, bit for bit.
+  /// Returns the lowest numbered game material whose sound occlusion factor has the bits of `factor`.
   fn find_material_by_factor(game_materials: Option<&GameMtlFile>, factor: f32) -> Option<String> {
     game_materials?
       .materials
@@ -133,8 +133,9 @@ impl LevelOccluderConversion {
       .map(|material| material.name.clone())
   }
 
-  /// An object at the origin of `flags` holding the polygons of each game material, a two-sided polygon given with its
-  /// mirror so the decompile folds the two into one two-sided face.
+  /// Decompiles the polygons of each game material into an object of `flags` at the origin.
+  ///
+  /// A two-sided polygon is passed with its mirror, which the decompile folds into one two-sided face.
   fn decompile(
     reference: String,
     source: &'static str,
@@ -183,7 +184,7 @@ impl LevelOccluderConversion {
   }
 }
 
-/// An occluder's polygon, told of which sides it occludes from.
+/// Polygon of an occluder, and whether it occludes from both sides.
 struct OccluderPolygon {
   vertices: [Vector3d; 3],
   is_two_sided: bool,

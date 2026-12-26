@@ -51,7 +51,7 @@ impl LevelSpawnPart {
     Self::read_level(search, configs, &source.require_name()?).map(Arc::new)
   }
 
-  /// Reads the objects on `level` at a new game, by game vertex level, reading only the objects chunk and graph header.
+  /// Reads the objects on `level` at a new game by game vertex level, from the objects chunk and graph header alone.
   fn read_level(search: &XraySearch, configs: &LevelConfigs, level: &str) -> XrfResult<LevelSpawn> {
     let started: Instant = Instant::now();
     let LevelSpawnChunks { path, chunks } = LevelSpawnChunks::read(search)?;

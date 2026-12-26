@@ -9,16 +9,16 @@ use crate::lights::level_light::LevelLight;
 use crate::lights::level_light_role::LevelLightRole;
 use crate::lights::level_lights_chunk::LevelLightsChunk;
 
-/// The compiled light list of a level, `build.lights`.
+/// Compiled light list of a level, `build.lights`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelLightsFile {
-  /// Every chunk in file order, so a rewrite puts them back where they were.
+  /// Every chunk in file order, which a rewrite keeps.
   pub chunks: Vec<LevelLightsChunk>,
 }
 
 impl LevelLightsFile {
-  /// The file the compiler's light list is shipped as, in a level's directory.
+  /// File name of the compiler's light list in a level's directory.
   pub const FILE_NAME: &'static str = "build.lights";
 
   /// Reads a compiled light list from a path.
@@ -39,7 +39,7 @@ impl LevelLightsFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived list arrives.
+  /// Reads from bytes in memory.
   ///
   /// # Errors
   ///
@@ -65,11 +65,11 @@ impl LevelLightsFile {
     Ok(Self { chunks })
   }
 
-  /// Writes the light list back in the order the file held it.
+  /// Writes the light list in the order the file held it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes.
+  /// Returns an error when the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     for chunk in &self.chunks {
       let mut payload: ChunkWriter = ChunkWriter::new();
@@ -83,12 +83,12 @@ impl LevelLightsFile {
 }
 
 impl LevelLightsFile {
-  /// Every light of every chunk, in file order.
+  /// Iterates every light of every chunk, in file order.
   pub fn iter_lights(&self) -> impl Iterator<Item = &LevelLight> {
     self.chunks.iter().flat_map(LevelLightsChunk::get_lights)
   }
 
-  /// The lights of one role, its chunk's in file order: every light xrLC wrote there, point and directional.
+  /// Iterates the lights of one role in file order, point and directional alike.
   pub fn get_role_lights(&self, role: LevelLightRole) -> impl Iterator<Item = &LevelLight> {
     self
       .chunks
@@ -97,12 +97,12 @@ impl LevelLightsFile {
       .flat_map(LevelLightsChunk::get_lights)
   }
 
-  /// Lights across the whole file.
+  /// Returns the light count of the whole file.
   pub fn get_lights_count(&self) -> usize {
     self.iter_lights().count()
   }
 
-  /// The lights the runtime actually turns into light sources, which is the point ones of `fsL_HEADER`.
+  /// Iterates the lights the runtime turns into light sources, the point ones of `fsL_HEADER`.
   pub fn get_hemi_lights(&self) -> impl Iterator<Item = &LevelLight> {
     self
       .chunks

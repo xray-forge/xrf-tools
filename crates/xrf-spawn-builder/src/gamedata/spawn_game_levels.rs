@@ -7,11 +7,11 @@ use xrf_math::Vector3d;
 use crate::gamedata::spawn_game_level::SpawnGameLevel;
 use crate::gamedata::spawn_skipped_game_level::SpawnSkippedGameLevel;
 
-/// The levels `configs/game_levels.ltx` lists, in `[levels]` order, and the entries passed over, as `read_levels`
-/// skips a section that is missing or lacks its name, id or offset.
+/// Levels listed by `configs/game_levels.ltx` in `[levels]` order, with the skipped entries. Like xrAI's `read_levels`,
+/// an entry is skipped when its section is missing or lacks a name, id or offset.
 ///
-/// xrAI reads the id as a byte, so vanilla's test level of id 10,000 becomes 16; here an id past 255 is passed over
-/// too, and refused only where it is asked for.
+/// An id above 255 is skipped too, where xrAI truncates it to a byte: vanilla's test level of id 10,000 becomes 16. A
+/// skipped level is an error only when requested.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct SpawnGameLevels {
   pub(crate) levels: Vec<SpawnGameLevel>,
@@ -19,23 +19,23 @@ pub(crate) struct SpawnGameLevels {
 }
 
 impl SpawnGameLevels {
-  /// Where a gamedata root keeps the list.
+  /// Path of the list in a gamedata root.
   pub(crate) const PATH: &'static str = "configs/game_levels.ltx";
-  /// The section listing each level's own section.
+  /// Section that lists the levels' sections.
   const LEVELS_SECTION: &'static str = "levels";
 
   /// Reads the list from a `game_levels.ltx`.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the file when it does not read as LTX, or [`Self::from_ltx`] refuses it.
+  /// Returns an error naming the file when it is not valid LTX or [`Self::from_ltx`] refuses it.
   pub(crate) fn read_from_path(path: &Path) -> XrfResult<Self> {
     Ltx::read_from_path(path)
       .and_then(|ltx| Self::from_ltx(&ltx))
       .map_err(|error| XrfError::invalid(format!("The level list {}: {error}", path.display())))
   }
 
-  /// The levels `[levels]` lists, each read from its own section, names lowercased as xrAI takes them.
+  /// Reads the levels of `[levels]`, each from its own section. Names are lowercased, as in xrAI.
   ///
   /// # Errors
   ///
@@ -72,11 +72,11 @@ impl SpawnGameLevels {
     Ok(levels)
   }
 
-  /// The level of directory `name`.
+  /// Finds the level of directory `name`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the list does not name the level, or names it in an entry it passed over.
+  /// Returns an error when the list does not name the level or its entry was skipped.
   pub(crate) fn find(&self, name: &str) -> XrfResult<&SpawnGameLevel> {
     let name: String = name.to_lowercase();
 
@@ -97,7 +97,7 @@ impl SpawnGameLevels {
     ))
   }
 
-  /// A section's level, or why it is passed over.
+  /// Reads a section's level, or returns the reason to skip it.
   fn read_level(section_name: &str, section: &Section) -> Result<SpawnGameLevel, String> {
     let field = |key: &str| Self::read(section, key).ok_or_else(|| format!("it has no {key}"));
     let name: String = field("name")?.to_lowercase();

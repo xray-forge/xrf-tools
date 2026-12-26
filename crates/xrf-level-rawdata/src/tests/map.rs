@@ -15,7 +15,7 @@ use crate::scene::level_scene_decompile::LevelSceneDecompile;
 use crate::scene::level_scene_decompiler::LevelSceneDecompiler;
 use crate::tests::fixtures::GUID;
 
-// `labx8`'s `level.ltx` as shipped, saved again after the Build: spaced keys, blank lines, two game types, an extra
+// The shipped `level.ltx` of `labx8`, saved again after the Build: spaced keys, blank lines, two game types, an extra
 // section and a build options' line ended by a zero byte.
 const SHIPPED: &[u8] =
   b"[map_usage]\r\nver = 1.0\r\ndeathmatch\r\ncapturetheartefact\r\nfreemp\r\n;\r\n\r\n[level_map]\r\n\
@@ -54,7 +54,6 @@ fn reads_the_maps_settings_as_the_build_wrote_them_and_a_later_save_left_them() 
   Ok(())
 }
 
-// The game reads `level.ltx` as Windows-1251, so text it cannot encode is refused rather than written as UTF-8.
 #[test]
 fn reads_and_writes_the_maps_text_as_windows_1251() -> XrfResult {
   // «зона» in Windows-1251.
@@ -114,7 +113,7 @@ fn gives_the_maps_rectangle_back_as_a_level_bound_shape_whose_box_writes_it_agai
   )?)
   .into_owned();
 
-  // GSC's file holds decimals no float prints (`126.614072` lies between two), so the floats they read as come back.
+  // GSC's decimals can lie between two floats, as `126.614072` does, so compare the floats they read as.
   assert_eq!(
     written,
     "[map_usage]\r\nver=1.0\r\n;\r\n[level_map]\r\n\
@@ -142,7 +141,6 @@ fn decompiles_a_levels_map_settings_into_its_options_and_a_level_bound_shape() -
   assert_eq!(options.game_type, (1 << 1) | (1 << 4));
   assert_eq!(shapes.objects.len(), 1);
   assert!(decompiled.provenance.inferred.contains(&LevelSceneInference::MapBound));
-  // The anomaly sets travel as the build options' text, across lines in the saved scene as the editor saves it.
   assert_eq!(
     EditableLevelFile::read_from_bytes(&decompiled.scene.level.write_to_bytes()?)?
       .get_level_options()?

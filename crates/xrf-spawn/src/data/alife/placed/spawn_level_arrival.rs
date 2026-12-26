@@ -2,20 +2,20 @@ use xrf_math::Vector3d;
 
 use crate::data::alife::inherited::alife_level_changer::AlifeLevelChanger;
 
-/// Where a level changer puts the actor on the level it leads to, which is where the game has a player arrive.
+/// Point where a level changer of another level puts the player.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpawnLevelArrival {
-  /// The changer's name, which says where it leads from.
+  /// Name of the level changer.
   pub changer: String,
-  /// Where the actor stands, in the engine's space.
+  /// Position of the actor, in the engine's space.
   pub position: Vector3d<f32>,
-  /// The actor's angles there, as `CActor::MoveActor` takes them: pitch, heading and bank.
+  /// Angles of the actor, as `CActor::MoveActor` takes them: pitch, heading and bank.
   pub angles: Vector3d<f32>,
 }
 
 impl SpawnLevelArrival {
-  /// The arrival a changer makes on a level, when it leads there: by the level its destination vertex stands on, or
-  /// by the name it gives where the graph does not hold that vertex. Levels are matched by name without case.
+  /// Returns the arrival of a changer that leads to `level`, else `None`. `destination` is the level of the changer's
+  /// destination vertex; when the graph lacks that vertex, the changer's own level name is used. Names ignore case.
   pub fn of(name: &str, changer: &AlifeLevelChanger, destination: Option<&str>, level: &str) -> Option<Self> {
     destination
       .unwrap_or(&changer.dest_level_name)

@@ -25,18 +25,17 @@ use crate::build::level_build_parts::LevelBuildParts;
 use crate::parts::level_breakable_conversion::LevelBreakableConversion;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 
-/// The breakables a build cuts out of the geometry, `ESceneObjectTool::ExportBreakableObjects`.
+/// Breakables cut out of the geometry (`ESceneObjectTool::ExportBreakableObjects`).
 ///
-/// Each part of breakable faces ([`LevelBuildParts`]) moves into its box's frame and is cut into fragments grown at
-/// random (`SBPart::prepare`). It is written as a rigid skeleton of a bone per fragment, `meshes\brkbl#<n>.ogf`, and
-/// placed by a `breakable_object` standing at the box.
+/// Each part of breakable faces is cut into random fragments in its box's frame (`SBPart::prepare`). It becomes a rigid
+/// skeleton of one bone per fragment, `meshes\brkbl#<n>.ogf`, placed by a `breakable_object` at the box.
 pub(crate) struct LevelBuildBreakables {
   parts: LevelBuildParts,
   random: EditorRandom,
 }
 
-/// One fragment of a part, `SBBone`: its seed face's game material, the faces it grew and their area, and its offset
-/// from the first fragment.
+/// Fragment of a part (`SBBone`): the game material of its seed face, the count and area of the faces it grew, and its
+/// offset from the first fragment.
 struct Fragment {
   game_material: String,
   faces: usize,
@@ -44,7 +43,7 @@ struct Fragment {
   offset: Vector3d,
 }
 
-/// A part moved into its box's frame, `SBPart` after `prepare`.
+/// Part moved into its box's frame and cut into fragments (`SBPart` after `prepare`).
 struct PreparedPart {
   frame: Affine3d,
   corners: Vec<[Vector3d; 3]>,
@@ -63,23 +62,23 @@ impl Default for LevelBuildBreakables {
 }
 
 impl LevelBuildBreakables {
-  /// The class every breakable is of.
+  /// Section of every breakable.
   const SECTION: &'static str = "breakable_object";
 
-  /// `per_bone_face_count_min`, the fewest faces a fragment grows (`Initialize(bb, EPS_L, 2)`).
+  /// Fewest faces a fragment grows, `per_bone_face_count_min` of `Initialize(bb, EPS_L, 2)`.
   const FRAGMENT_FACES_MIN: usize = 2;
 
-  /// Fragments a part is cut into at most, which keeps its skeleton within the 63 bones the editor's export takes.
+  /// Most fragments of a part, which keeps its skeleton within the 63 bones the editor exports.
   const FRAGMENTS_MAX: usize = 62;
 
   /// `SJointIKData::flBreakable`.
   const BREAKABLE_JOINT_FLAG: u32 = 1 << 0;
 
-  /// Adds every face of a breakable game material of `object`, placed by `placed` ([`LevelBuildParts::add_object`]).
+  /// Adds the faces of `object` whose game material is breakable, placed by `placed`.
   ///
   /// # Errors
   ///
-  /// As [`LevelBuildParts::add_object`].
+  /// Returns an error where [`LevelBuildParts::add_object`] does.
   pub(crate) fn add_object(
     &mut self,
     placed: &EditableSceneObject,
@@ -89,15 +88,15 @@ impl LevelBuildBreakables {
     self.parts.add_object(placed, object, game_materials)
   }
 
-  /// A breakable of each part, numbered by part. A part is refused, as the Build refuses it, with a face sharing no
-  /// edge with another, or with a shader and texture whose faces all drop out of its skeleton. It is refused too with
-  /// a surface whose engine shader `shaders` lacks or lightmaps, where the editor interrupts every breakable's export
-  /// instead, so that one wrong surface is named without dropping the level's other breakables. No library leaves the
-  /// engine shaders unchecked.
+  /// Makes a breakable of each part, numbered by part.
+  ///
+  /// A part is refused, as the Build refuses it, when a face shares no edge with another, or when every face of a
+  /// texture drops out of its skeleton. A part with an engine shader that `shaders` lacks or lightmaps is refused
+  /// alone, where the editor stops the export of every breakable. Without `shaders`, engine shaders are not checked.
   ///
   /// # Errors
   ///
-  /// Returns an error where a part's skeleton does not build.
+  /// Returns an error when a part's skeleton does not build.
   pub(crate) fn into_export(mut self, shaders: Option<&ShaderLibraryFile>) -> XrfResult<LevelBuildBreakableExport> {
     let mut export: LevelBuildBreakableExport = LevelBuildBreakableExport {
       parts: Vec::new(),
@@ -137,8 +136,8 @@ impl LevelBuildBreakables {
     Ok(export)
   }
 
-  /// Why the editor's export refuses `part` over a surface's engine shader (`build_mesh`), naming the first surface whose
-  /// shader `shaders` does not define or draws from a lightmap, which a breakable, written as a model, never has.
+  /// Returns why the editor would refuse `part` over an engine shader (`build_mesh`), naming its first surface whose
+  /// shader is undefined or lightmapped.
   fn check_shaders(&self, part: &[usize], shaders: &ShaderLibraryFile) -> Option<String> {
     let mut checked: Vec<usize> = Vec::new();
 
@@ -175,10 +174,10 @@ impl LevelBuildBreakables {
     None
   }
 
-  /// `SBPart::prepare`: `part` in its box's frame, cut into fragments of random size.
+  /// Moves `part` into its box's frame and cuts it into fragments of random size (`SBPart::prepare`).
   ///
-  /// As in the editor, every face left over goes to the first fragment, and an offset sums every face of its fragment
-  /// but divides by the faces it grew.
+  /// As in the editor, the faces left over go to the first fragment, and a fragment's offset sums all its faces but
+  /// divides by the ones it grew.
   fn prepare(&mut self, groups: &LevelBuildPartGroups, part: &[usize]) -> Result<PreparedPart, String> {
     let neighbours: Vec<Vec<usize>> = groups.get_edge_neighbours(&self.parts.faces, part);
 
@@ -223,7 +222,7 @@ impl LevelBuildBreakables {
     })
   }
 
-  /// The part's fragments, and each face's fragment.
+  /// Returns the fragment of each face, and the fragments.
   fn grow_fragments(
     &mut self,
     part: &[usize],
@@ -310,13 +309,15 @@ impl LevelBuildBreakables {
     (bone_of_face, fragments)
   }
 
-  /// `SBPart::Export`: a rigid skeleton of a bone per fragment, every bone a child of the first. Each bone's physics
-  /// box is the box around its vertices, and its mass the area it grew. Refused, with why, where every face of a shader
-  /// and texture drops out of the skeleton, which leaves the editor an empty split ("Degenerate part found").
+  /// Builds the part's rigid skeleton, every bone a child of the first (`SBPart::Export`).
+  ///
+  /// A bone's physics box is the box around its vertices, and its mass the area it grew. The inner error is the reason
+  /// for a refusal: every face of a texture drops out, which leaves the editor an empty split ("Degenerate part
+  /// found").
   ///
   /// # Errors
   ///
-  /// Returns an error where the skeleton does not build.
+  /// Returns an error when the skeleton does not build.
   fn build_part(
     &self,
     path: String,
@@ -385,7 +386,7 @@ impl LevelBuildBreakables {
     }))
   }
 
-  /// A fragment's bone, named by its number, with a breakable joint of no kind.
+  /// Returns a fragment's bone, named by its number, with a breakable joint of kind `None`.
   fn get_bone(index: usize, fragment: &Fragment) -> EditableBone {
     let limit: SkeletonJointLimit = SkeletonJointLimit {
       min: 0.0,
@@ -447,8 +448,7 @@ impl LevelBuildBreakables {
     }
   }
 
-  /// The `breakable_object` placing the part `name` at `frame`, with the angles `getXYZ` reads off its axes. Its other
-  /// fields are as GSC's build left them in vanilla's packets.
+  /// Returns the `breakable_object` placing the part `name` at `frame`, its other fields as in vanilla's packets.
   fn get_entity(name: &str, frame: &Affine3d) -> AlifeObject {
     AlifeObject {
       header: SpawnPacketHeader {
@@ -492,7 +492,7 @@ impl LevelBuildBreakables {
   }
 }
 
-/// A part's fragments as they grow: which faces are taken, by which fragment, and what grows them.
+/// Growth of a part's fragments: the faces taken, and the fragment of each.
 struct Growth<'a> {
   marked: Vec<bool>,
   bone: Vec<Option<usize>>,
@@ -501,8 +501,8 @@ struct Growth<'a> {
 }
 
 impl Growth<'_> {
-  /// `recurse_fragment`: takes `face`, then its free neighbours while the fragment is under `limit`, then grows on from
-  /// each of those it took.
+  /// Takes `face` and its free neighbours up to `limit` faces, then grows on from each neighbour taken
+  /// (`recurse_fragment`).
   fn grow(&mut self, face: usize, bone: usize, limit: usize, grown: &mut usize, area: &mut f32) {
     if !self.marked[face] {
       self.take(face, bone, grown, area);
@@ -534,7 +534,7 @@ impl Growth<'_> {
     }
   }
 
-  /// `use_face`: the face taken by fragment `bone`, its area (`SBFace::CalcArea`) added.
+  /// Gives `face` to fragment `bone` and adds its area (`use_face`, `SBFace::CalcArea`).
   fn take(&mut self, face: usize, bone: usize, grown: &mut usize, area: &mut f32) {
     let [first, second, third] = &self.corners[face];
     let (along, across) = (second - first, third - first);
@@ -547,14 +547,14 @@ impl Growth<'_> {
   }
 }
 
-/// The editor's `CRandom`, seeded at zero: every build of ours cuts a part the same way, though not as GSC's did.
+/// The editor's `CRandom` seeded at zero, so a part is always cut the same way, though not as GSC's builds cut it.
 #[derive(Default)]
 struct EditorRandom {
   state: u32,
 }
 
 impl EditorRandom {
-  /// `randI(min, max)`, `max` excluded.
+  /// Draws a number from `min` up to but excluding `max` (`randI`).
   fn get_between(&mut self, min: usize, max: usize) -> usize {
     self.state = self.state.wrapping_mul(214_013).wrapping_add(2_531_011);
 

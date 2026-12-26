@@ -17,16 +17,16 @@ pub struct LevelEnvModifier {
   pub ambient: Vector3d<f32>,
   pub sky_color: Vector3d<f32>,
   pub hemi_color: Vector3d<f32>,
-  /// Which values the engine actually mixes in. A file below version `0x0016` carries none and the engine uses all
-  /// of them, which is what `use_flags.one()` does before the read.
+  /// Flags of the values the engine mixes in. Absent below version `0x0016`, where the engine mixes in all of them
+  /// (`use_flags.one()`).
   pub use_flags: Option<u16>,
 }
 
 impl LevelEnvModifier {
-  /// Bytes a modifier occupies before the flag word version `0x0016` appended.
+  /// Bytes a modifier occupies before the flag word of version `0x0016`.
   pub const SERIALIZED_SIZE: u64 = 12 + 4 + 4 + 4 + 12 + 4 + 12 + 12 + 12;
 
-  /// The values the engine mixes in by the flag word, `EEnvModUsedParams` (`Common/LevelGameDef.h`).
+  /// Names of the flag word's bits, `EEnvModUsedParams` (`Common/LevelGameDef.h`).
   const PARAMETERS: [NamedFlag; 6] = [
     NamedFlag::new(1 << 0, "view distance"),
     NamedFlag::new(1 << 1, "fog colour"),
@@ -36,12 +36,10 @@ impl LevelEnvModifier {
     NamedFlag::new(1 << 5, "hemi colour"),
   ];
 
-  /// The version that appended the flag word.
+  /// Version that added the flag word.
   pub const FLAGS_VERSION: u32 = 0x0016;
 
-  /// Reads one modifier, `CEnvModifier::load`.
-  ///
-  /// Takes the version rather than reading one, because the file holds it once ahead of every record.
+  /// Reads one modifier, `CEnvModifier::load`, laid out as the file's `version` says.
   ///
   /// # Errors
   ///
@@ -65,11 +63,11 @@ impl LevelEnvModifier {
     })
   }
 
-  /// Writes one modifier back.
+  /// Writes one modifier.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes.
+  /// Returns an error when the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_xr(&self.position)?;
     writer.write_f32(self.radius)?;
@@ -88,7 +86,7 @@ impl LevelEnvModifier {
     Ok(())
   }
 
-  /// The values this modifier mixes in, named. A file carrying no flag word mixes in all of them.
+  /// Returns the names of the values this modifier mixes in, all of them when it has no flag word.
   pub fn get_used_parameters(&self) -> Vec<&'static str> {
     NamedFlag::list_set_names(&Self::PARAMETERS, u32::from(self.use_flags.unwrap_or(u16::MAX)))
   }

@@ -1,7 +1,7 @@
-//! What reading, writing, packing and verifying a level's AI map cost, over a map made here.
+//! Costs of reading, writing, packing and verifying a level's AI map.
 //!
-//! The map is a square grid of nodes, each linked both ways to its four neighbours, as large as Zaton's 1.7 million
-//! nodes. Every node carries a hashed plane, cover and height, so no decoded field is constant.
+//! The generated map is a square grid the size of Zaton's 1.7 million nodes, each linked both ways to its four
+//! neighbours and carrying a hashed plane, cover and height.
 
 use std::hint::black_box;
 
@@ -15,13 +15,13 @@ use xrf_testing::SyntheticNoise;
 /// Nodes a side of the grid: 1,300² is 1.69 million nodes, Zaton's count.
 const SIDE: u32 = 1300;
 
-/// The side of one cell, as every shipped map uses.
+/// Side of one cell in metres, as in every shipped map.
 const CELL: f32 = 0.7;
 
-/// The version every shipped map of the workspace trees is written in.
+/// Version of every shipped map.
 const VERSION: LevelAiVersion = LevelAiVersion::CsCop;
 
-/// The node at column `x` and row `z` of the grid, linked to each neighbour it has.
+/// Returns the node at column `x` and row `z` of the grid, linked to each neighbour it has.
 fn node(x: u32, z: u32) -> LevelAiNode {
   let none: u32 = (1 << VERSION.get_link_bits()) - 1;
   let index: u32 = x * SIDE + z;
@@ -64,7 +64,7 @@ fn header() -> LevelAiHeader {
   }
 }
 
-/// The map framed as the file the engine reads.
+/// Returns the map as the bytes of a `level.ai`.
 fn map_bytes(header: &LevelAiHeader, nodes: &LevelAiNodes) -> Vec<u8> {
   let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -90,7 +90,7 @@ fn bench_ai(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("ai");
 
   group.throughput(Throughput::Elements(u64::from(header.count)));
-  // The bytes are cloned outside the measurement, since the read takes them by value as a level open does.
+  // Cloned outside the measurement, since the read takes the bytes by value.
   group.bench_function("read", |bencher| {
     bencher.iter_batched(
       || bytes.clone(),

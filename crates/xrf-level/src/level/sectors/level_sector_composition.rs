@@ -4,22 +4,22 @@ use xrf_collections::HashSet;
 use crate::level::visuals::level_visual::LevelVisual;
 use crate::level::visuals::level_visuals_chunk::LevelVisualsChunk;
 
-/// What one sector reaches from its root, and what stopped the walk.
+/// Visuals one sector reaches from its root, and the broken links met on the way.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSectorComposition {
-  /// Visuals reached from the root that draw geometry, by their index in the run, without repeats.
+  /// Reached visuals that draw geometry, by index in the run, without repeats.
   pub drawables: Vec<u32>,
-  /// Visuals reached that draw nothing themselves, the root among them.
+  /// Reached visuals that draw nothing themselves, usually the root among them.
   pub hierarchies: Vec<u32>,
-  /// Ids reached that no visual answers to, which the engine would hand to `getVisual` regardless.
+  /// Reached ids of no visual, which the engine would pass to `getVisual` unchecked.
   pub unknown: Vec<u32>,
-  /// Ids reached a second time, which is a link graph that is not a tree.
+  /// Ids reached more than once, so the links are not a tree.
   pub revisited: Vec<u32>,
 }
 
 impl LevelSectorComposition {
-  /// Walks one sector's root and records everything it reaches.
+  /// Walks a sector's root visual and records everything it reaches.
   pub fn of(visuals: &LevelVisualsChunk, root: u32) -> Self {
     let mut composition: Self = Self::default();
     let mut seen: HashSet<u32> = HashSet::default();
@@ -55,17 +55,17 @@ impl LevelSectorComposition {
     composition
   }
 
-  /// How many visuals the walk reached in total, however they were classified.
+  /// Returns the number of ids the walk reached, unknown ones included.
   pub fn count_reached(&self) -> usize {
     self.drawables.len() + self.hierarchies.len() + self.unknown.len()
   }
 
-  /// Whether everything the walk reached is a visual the level holds.
+  /// Returns whether every id the walk reached is a visual the level holds.
   pub const fn is_resolved(&self) -> bool {
     self.unknown.is_empty()
   }
 
-  /// The children of a visual, which a drawable one may carry as well.
+  /// Returns the children of a visual, which a drawable one may have too.
   fn children_of(visual: &LevelVisual) -> &[u32] {
     &visual.children
   }

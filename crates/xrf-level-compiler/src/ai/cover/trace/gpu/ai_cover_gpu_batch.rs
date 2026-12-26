@@ -10,31 +10,31 @@ use crate::ai::cover::trace::gpu::ai_cover_gpu_group::AiCoverGpuGroup;
 use crate::ai::cover::trace::gpu::ai_cover_gpu_target::AiCoverGpuTarget;
 use crate::ray::gpu::ray_gpu_scene::RayGpuScene;
 
-/// Some corner nodes' rays as the GPU traces them, its memory kept from one filling to the next. The rays are numbered
-/// node after node, a node's from each height in turn, each height's in its targets' order.
+/// Rays of some corner nodes for the GPU, its memory reused between fills.
+///
+/// Rays are numbered node by node, then height by height, then in target order.
 #[derive(Debug, Default)]
 pub(crate) struct AiCoverGpuBatch {
-  /// How many targets each node has.
+  /// Number of targets of each node.
   counts: Vec<usize>,
-  /// Every node's targets in turn.
+  /// Targets of every node in turn.
   pub(crate) targets: Vec<AiCoverGpuTarget>,
-  /// The sector each target lies in, by its place among `targets`.
+  /// Sector of each entry of `targets`.
   sectors: Vec<u8>,
-  /// Filled up to whole rows of a dispatch.
+  /// Workgroups of the dispatch, padded to whole rows when there is more than one row.
   pub(crate) groups: Vec<AiCoverGpuGroup>,
-  /// What the GPU last traced it through.
+  /// Buffers of the last trace, reused while they are large enough.
   pub(crate) buffers: Option<AiCoverGpuBuffers>,
 }
 
-/// Where one node's targets go in a batch.
+/// Slices of a batch that hold one node's targets.
 struct AiCoverGpuPlace<'a> {
   targets: &'a mut [AiCoverGpuTarget],
   sectors: &'a mut [u8],
 }
 
 impl AiCoverGpuBatch {
-  /// Holds the rays of the corner nodes `corners` of `nodes`, each aimed at its list of `targets`, in place of those it
-  /// held, aimed on the installed pool.
+  /// Replaces the batch's rays with those of `corners`, each aimed at its list in `targets`, on the installed pool.
   pub(crate) fn fill(&mut self, nodes: &[AiCoverNode], corners: &[u32], targets: &[Vec<u32>]) {
     xrf_profiler::scope!("cover aims");
 
@@ -112,13 +112,12 @@ impl AiCoverGpuBatch {
     }
   }
 
-  /// How many rays the batch holds.
+  /// Returns the number of rays in the batch.
   pub(crate) fn get_ray_count(&self) -> usize {
     self.targets.len() * AiCoverAim::HEIGHTS.len()
   }
 
-  /// Each node's covers from its rays' `transmittances`, by their numbers, summed on the installed pool in the order the
-  /// CPU's pass sums them.
+  /// Returns each node's covers from `transmittances`, indexed by ray number and summed in the CPU pass's order.
   pub(crate) fn sum(&self, transmittances: &[f32]) -> Vec<AiNodeCovers> {
     xrf_profiler::scope!("cover sums");
 

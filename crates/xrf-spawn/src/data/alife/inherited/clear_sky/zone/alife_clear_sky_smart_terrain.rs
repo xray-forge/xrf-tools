@@ -10,9 +10,10 @@ use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::generic::script_absent_state::ScriptAbsentState;
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
 
-/// A smart terrain as Clear Sky's `se_smart_terrain` saves one (`smart_terrain.script`): the smart zone's spawn fields,
-/// then, under a save marker, its combat manager, the stalkers' jobs and the jobs' death times. A spawn holds no jobs
-/// or death times, so their counts are read as empty and any other value is refused.
+/// A smart terrain as Clear Sky's script class `se_smart_terrain` saves it (`smart_terrain.script`).
+///
+/// After the smart zone's fields, the spawn packet adds the combat manager, the stalkers' jobs and the death times of
+/// jobs, under a save marker. A spawn holds no jobs or death times, so a non-zero count is refused.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -22,16 +23,16 @@ pub struct AlifeClearSkySmartTerrain {
 }
 
 impl AlifeClearSkySmartTerrain {
-  /// The script class the trailing fields belong to, named in a refusal.
+  /// Script class name used in errors.
   const SCRIPT_CLASS: &'static str = "se_smart_terrain";
 
-  /// The prefix of the combat manager's LTX keys.
+  /// Prefix of the combat manager's LTX keys.
   const COMBAT_PREFIX: &'static str = "smart_terrain.combat";
 }
 
 impl AlifePacketsReadWrite for AlifeClearSkySmartTerrain {
-  /// Read the terrain's spawn fields. Its `STATE_Read` returns before its own under the Level Editor, so the editor's
-  /// form ending at the smart zone takes the combat manager's constructor state.
+  /// Reads the terrain's spawn fields. The script's `STATE_Read` skips its own fields in the Level Editor, so a field
+  /// form that ends after the smart zone takes the combat manager's constructor state.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -69,7 +70,7 @@ impl AlifePacketsReadWrite for AlifeClearSkySmartTerrain {
 
     ScriptSaveMarker::write(spawn, Self::SCRIPT_CLASS, |spawn| {
       spawn.write_xr(&self.combat_manager)?;
-      // No stalkers' jobs and no jobs' death times.
+      // No jobs and no death times.
       spawn.write_u8(0)?;
       spawn.write_u8(0)
     })
@@ -142,7 +143,7 @@ mod tests {
     }
   }
 
-  // The terrain's own fields: the combat manager, two empty counts and the marker counting all of them.
+  // The combat manager, two empty counts and the marker counting them.
   #[test]
   fn writes_the_tail_closed_by_its_marker() -> XrfResult {
     let original: AlifeClearSkySmartTerrain = new_terrain();
@@ -159,7 +160,6 @@ mod tests {
     Ok(())
   }
 
-  // A stalker holding a job would be followed by its record, which is not read.
   #[test]
   fn refuses_stalkers_holding_jobs() -> XrfResult {
     let mut writer: ChunkWriter = ChunkWriter::new();

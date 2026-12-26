@@ -18,7 +18,7 @@ impl GraphLevelPoint {
 }
 
 impl ChunkReadWrite for GraphLevelPoint {
-  /// Read level point from the chunk reader.
+  /// Reads the level point from the chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       position: reader.read_xr()?,
@@ -27,7 +27,7 @@ impl ChunkReadWrite for GraphLevelPoint {
     })
   }
 
-  /// Write level point data into the chunk writer.
+  /// Writes the level point into the chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_xr(&self.position)?;
     writer.write_u32(self.level_vertex_id)?;
@@ -38,7 +38,7 @@ impl ChunkReadWrite for GraphLevelPoint {
 }
 
 impl LtxImportExport for GraphLevelPoint {
-  /// Import graph level point from ltx file.
+  /// Imports the graph level point from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -55,7 +55,7 @@ impl LtxImportExport for GraphLevelPoint {
     })
   }
 
-  /// Export graph level point data into ltx file.
+  /// Exports the graph level point into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

@@ -2,11 +2,11 @@ use xrf_vfs::XrayAssetContainer;
 
 use crate::collect::archive_statistics_entry::ArchiveStatisticsEntry;
 
-/// What a mounted world adds: where the winning copy sits, and the sized copies it hides.
+/// Winning entry of a mounted world, with the copies it hides.
 pub trait ArchiveWorldStatisticsEntry: ArchiveStatisticsEntry {
-  /// Where the winning copy physically sits.
+  /// Returns the loose root or volume holding the winning copy.
   fn get_container(&self) -> &XrayAssetContainer;
 
-  /// Copies of this engine path no lookup reaches, each with its own unpacked size.
+  /// Lists the hidden copies of this engine path, each with its unpacked size. They must be files.
   fn list_shadowed(&self) -> impl Iterator<Item = (&XrayAssetContainer, u64)>;
 }

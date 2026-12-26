@@ -2,13 +2,11 @@ use std::any::TypeId;
 
 use crate::input::XrayRevision;
 
-/// What identifies a retained value: its type, and the copy it was parsed from at the revision it was read at.
+/// Identity of a retained value: its type, and the copy and revision it was parsed from.
 ///
-/// The copy is named by the opened source holding it and its path there, not by the logical path a search asked for:
-/// any search answering with that copy is served the same value, and a mount winning the path later is a different copy
-/// rather than a reason to drop this one. Named by the mount's opening rather than its id or root path, because the forks
-/// of a snapshot share one cache, two of them may mount different sources at one id, and two single volumes of one
-/// directory share a root path.
+/// The copy is the path in its opened source, not the logical path, so every search that answers with the copy shares
+/// the value. The source is named by its mount's opening, because forks sharing the cache may mount different sources
+/// at one id, and two single volumes of one directory share a root path.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct XrayCacheKey {
   type_id: TypeId,
@@ -18,8 +16,7 @@ pub(crate) struct XrayCacheKey {
 }
 
 impl XrayCacheKey {
-  /// Identifies the value of one type parsed from the copy at `path` in the source a mount opened as `opening`, as it
-  /// was at `revision`.
+  /// Creates the key of type `T` parsed from the copy at `path` in the source opened as `opening`, at `revision`.
   pub(crate) fn of<T: 'static>(opening: u64, path: &str, revision: XrayRevision) -> Self {
     Self {
       type_id: TypeId::of::<T>(),
@@ -29,7 +26,7 @@ impl XrayCacheKey {
     }
   }
 
-  /// Whether this key names a value parsed from one copy, whatever its type or revision.
+  /// Whether the value was parsed from this copy, whatever its type or revision.
   pub(crate) fn is_copy(&self, opening: u64, path: &str) -> bool {
     self.opening == opening && self.path == path
   }

@@ -15,14 +15,12 @@ use crate::parts::{LevelSurfacesPart, LevelTextureReference, LevelTexturesPart};
 const LEVEL: &str = "k00_marsh";
 const DIRECTORY: &str = "levels\\k00_marsh";
 
-/// Creates the scope of the level directory as mounted, or the shared tree alone.
 fn new_scope(directory: Option<&str>) -> XrayTextureScope {
   directory.map_or_else(XrayTextureScope::shared, |directory| {
     XrayTextureScope::of_level(XrayLogicalPath::new(directory).expect("a level directory"))
   })
 }
 
-/// Resolves the level's surfaces and their textures as an open does.
 fn new_opened(
   tree: &FixtureTree,
   level: &LevelFile,
@@ -72,7 +70,7 @@ fn finds_a_lightmap_beside_the_level_where_the_shared_tree_holds_none() {
 
 #[test]
 fn a_level_copy_wins_over_the_shared_tree() {
-  // `CTexture::Load` searches `$level$` first, so a level shipping its own copy of a shared name draws that copy.
+  // `CTexture::Load` searches `$level$` first.
   let tree: FixtureTree = FixtureTree::new("level_textures_override")
     .with_texture("prop\\prop_fence")
     .with_level_texture(LEVEL, "prop\\prop_fence");
@@ -143,8 +141,7 @@ fn names_every_reference_once_however_many_entries_share_it() {
   assert_eq!(references.len(), 1);
 }
 
-// The detail texture is named nowhere in the level: the shader table lists the base and the lightmaps, and the
-// detail comes off the base texture's descriptor. Resolving only what the table names leaves the ground undetailed.
+// The shader table lists only the base and the lightmaps; the detail comes from the base texture's descriptor.
 #[test]
 fn resolves_the_detail_texture_a_surface_binds_though_the_table_never_names_it() {
   let tree: FixtureTree = FixtureTree::new("level_textures_detail")
@@ -203,8 +200,7 @@ end
   assert!(references.iter().all(|it| !it.reference.starts_with('$')));
 }
 
-// A spawned model names only its base textures; the pair and the detail it shades with come off the base's
-// descriptor, as a level surface's do, for a class binding both: a vertex-lit prop's.
+// A spawned model names only its base textures; the bump pair and detail come from the base's descriptor.
 #[test]
 fn resolves_the_bump_pair_and_detail_a_models_surface_binds_beside_its_base() {
   let tree: FixtureTree = FixtureTree::new("level_textures_model")
@@ -253,7 +249,6 @@ fn resolves_the_bump_pair_and_detail_a_models_surface_binds_beside_its_base() {
   );
 }
 
-/// Returns the bump pair paths the surface descriptor resolved.
 fn get_bump_paths(surface: &XraySurfaceDescriptor) -> (Option<&str>, Option<&str>) {
   surface.bump.as_ref().map_or((None, None), |bump| {
     (
@@ -267,7 +262,6 @@ fn get_located_path(resolution: &XrayResolution) -> Option<&str> {
   resolution.get_asset().map(|asset| asset.get_logical_path().as_str())
 }
 
-/// Creates a tree whose ground declares bump pair `grnd\grnd_dirt_bump`, with the engine's dummies.
 fn new_bumped_tree(name: &str) -> FixtureTree {
   FixtureTree::new(name)
     .with_shader_library(&[ShaderBlenderFixture::of(ShaderBlenderClass::DEFAULT, "levels\\ground")])
@@ -351,8 +345,7 @@ fn a_level_descriptor_dresses_its_ground_over_the_shared_one() {
   );
 }
 
-// `texture_load` asks `$game_textures$` alone whether a `_bump` name exists, so a copy only the level holds is never
-// loaded: the dummy is.
+// `texture_load` looks for a `_bump` name only in `$game_textures$`, so a copy only the level holds is never loaded.
 #[test]
 fn a_bump_pair_the_shared_tree_lacks_is_the_dummy_though_the_level_holds_it() {
   let tree: FixtureTree = new_bumped_tree("level_textures_bump_level_only")
@@ -372,7 +365,7 @@ fn a_bump_pair_the_shared_tree_lacks_is_the_dummy_though_the_level_holds_it() {
   );
 }
 
-// Without `_bump` in its name, `texture_load` looks for a bump as for any texture, beside the level first.
+// Without `_bump` in its name, `texture_load` searches for a bump as for any texture, beside the level first.
 #[test]
 fn a_bump_named_without_the_marker_is_found_beside_the_level_alone() {
   let tree: FixtureTree = FixtureTree::new("level_textures_bump_unmarked")

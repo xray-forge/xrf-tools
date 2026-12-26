@@ -3,9 +3,10 @@ use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxSectionRead, LtxSectionWrite, LtxWrite};
 
-/// Whether a Clear Sky stalker's or monster's job keeps it online or offline, `job_online` of `se_stalker` and
-/// `se_monster`: a byte, then a condition list when it is 3. The scripts read any byte past 2 as a condition list and
-/// write 3, so only 0 to 3 are accepted. A spawn holds `Unset`.
+/// Whether the job of a Clear Sky stalker or monster keeps it online, `job_online` of `se_stalker` and `se_monster`.
+///
+/// Stored as a byte, with a condition list after a 3. The scripts read any byte past 2 as a condition list and write 3,
+/// so only 0 to 3 are accepted. A spawn holds `Unset`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", content = "value")]
@@ -17,7 +18,7 @@ pub enum ClearSkyJobOnline {
   /// `nil`, written as 2: the job does not decide.
   #[default]
   Unset,
-  /// A condition list deciding it, written as 3 and the list's text.
+  /// Condition list that decides, written as 3 and the list's text.
   Condlist(String),
 }
 
@@ -27,13 +28,13 @@ impl ClearSkyJobOnline {
   const UNSET: u8 = 2;
   const CONDLIST: u8 = 3;
 
-  /// The LTX values of the kinds; a condition list's text goes under its own key.
+  /// LTX values of the kinds; a condition list's text has its own key.
   const ONLINE_TEXT: &'static str = "online";
   const OFFLINE_TEXT: &'static str = "offline";
   const UNSET_TEXT: &'static str = "nil";
   const CONDLIST_TEXT: &'static str = "condlist";
 
-  /// Import the value kept under `prefix`.
+  /// Imports the value stored under `prefix`.
   pub fn import(section: &impl LtxSectionRead, prefix: &str) -> XrfResult<Self> {
     let kind: String = section.read_field(&format!("{prefix}.job_online"))?;
 
@@ -50,7 +51,7 @@ impl ClearSkyJobOnline {
     })
   }
 
-  /// Export the value under `prefix`, a condition list's text under its own key.
+  /// Exports the value under `prefix`, with a condition list's text under its own key.
   pub fn export(&self, section_name: &str, prefix: &str, ltx: &mut impl LtxWrite) {
     let mut section = ltx.with_section(section_name);
     let kind: &str = match self {
@@ -140,7 +141,7 @@ mod tests {
     Ok(())
   }
 
-  // The scripts read a kind past 3 as a condition list and would write 3 for it.
+  // The scripts would read a kind past 3 as a condition list and write 3 for it.
   #[test]
   fn refuses_a_kind_it_would_write_back_otherwise() -> XrfResult {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(b"\x04x\0")?;

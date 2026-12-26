@@ -9,11 +9,11 @@ use crate::build::level_build_occluder_files::LevelBuildOccluderFiles;
 use crate::build::level_build_surfaces::LevelBuildSurfaces;
 use crate::parts::level_occluder_conversion::LevelOccluderConversion;
 
-/// The occluders a build writes beside `build.prj`, from every placed object of any kind.
+/// Occluders of a build, from every placed object.
 ///
-/// `SceneBuilder::BuildHOMModel` takes each face of an object flagged `eoHOM` and each `materials\occ` face of any
-/// other. `BuildSOMModel` takes each face of an object flagged `eoSoundOccluder`, with its game material's sound
-/// occlusion factor. Faces go in placed, in each mesh's order of surfaces.
+/// `SceneBuilder::BuildHOMModel` takes the faces of an object flagged `eoHOM` and the `materials\occ` faces of any
+/// other. `BuildSOMModel` takes the faces of an object flagged `eoSoundOccluder`, with their game material's sound
+/// occlusion factor.
 #[derive(Default)]
 pub(crate) struct LevelBuildOccluders {
   hom: Vec<LevelHomPolygon>,
@@ -26,7 +26,7 @@ impl LevelBuildOccluders {
   /// # Errors
   ///
   /// Returns an error, as the Build stops, for a face naming a surface or point its object lacks, or a sound occluder's
-  /// surface of a game material `game_materials` does not hold.
+  /// surface whose game material `game_materials` lacks.
   pub(crate) fn add_object(
     &mut self,
     placed: &EditableSceneObject,
@@ -99,7 +99,7 @@ impl LevelBuildOccluders {
     Ok(())
   }
 
-  /// The files the polygons make, each `None` where it has none, as the Build then writes none.
+  /// Returns the files, `None` for one without polygons, which the Build does not write.
   pub(crate) fn into_files(self) -> LevelBuildOccluderFiles {
     LevelBuildOccluderFiles {
       hom: (!self.hom.is_empty()).then_some(LevelHomFile {

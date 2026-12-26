@@ -7,33 +7,31 @@ use crate::ai::level_ai_node_layout::LevelAiNodeLayout;
 
 /// One node of a level's AI map, `CLevelVertex`: a walkable cell, its plane, its cover and its four neighbours.
 ///
-/// Decoded from the packed form the file keeps (`NodeCompressed*`); turning the packed cell and height into a world
-/// position needs the map's header, [`crate::LevelAiHeader::get_node_position`].
+/// It is decoded from the packed form (`NodeCompressed*`); [`crate::LevelAiHeader::get_node_position`] gives its world
+/// position.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelAiNode {
-  /// The neighbours across each of the cell's four edges, by node index. A link at or past the map's node count is no
-  /// neighbour, which is how the engine tells them apart (`valid_vertex_id`).
+  /// Neighbours across the cell's four edges, by node index. A link at or past the map's node count is no neighbour
+  /// (`valid_vertex_id`).
   pub links: [u32; 4],
   /// Cover from standing height in each of the four directions, 0 to 15.
   pub high_cover: [u8; 4],
-  /// Cover from crouching height, the same values as [`Self::high_cover`] for a version that stores one set.
+  /// Cover from crouching height, equal to [`Self::high_cover`] in a version that stores one set.
   pub low_cover: [u8; 4],
-  /// The plane normal, compressed as [`Vector3d::from_compressed_normal`] reads it.
+  /// Plane normal, compressed as [`Vector3d::from_compressed_normal`] reads it.
   pub plane: u16,
-  /// The cell, `x * row_length + z` over the map's grid.
+  /// Packed cell, `x * row_length + z` over the map's grid.
   pub packed_xz: u32,
-  /// The height across the map's vertical extent, 0 at the box floor and 65535 at its top.
+  /// Height across the map's vertical extent, 0 at the box floor and 65535 at its top.
   pub packed_y: u16,
-  /// The light in the bits past the links, 0 to 15 (`NodeCompressed::light`), which no loader reads; 0 in a version
-  /// without those bits.
+  /// Light in the bits past the links, 0 to 15 (`NodeCompressed::light`), which no loader reads; 0 in a version without
+  /// those bits.
   pub light: u8,
 }
 
 impl LevelAiNode {
-  /// Decodes a node from its packed bytes.
-  ///
-  /// `bytes` holds at least `layout.size` bytes, which the caller guarantees by slicing whole nodes.
+  /// Decodes a node from its packed bytes, which must hold at least `layout.size` bytes.
   pub(crate) fn decode(bytes: &[u8], layout: &LevelAiNodeLayout) -> Self {
     let position: &[u8] = &bytes[layout.position..];
     let light_bits: u32 = layout.get_light_bits();
@@ -53,7 +51,7 @@ impl LevelAiNode {
     }
   }
 
-  /// Decodes the links alone from a node's packed bytes, as [`Self::decode`] does.
+  /// Decodes only the links of a packed node.
   pub(crate) fn decode_links(bytes: &[u8], layout: &LevelAiNodeLayout) -> [u32; 4] {
     let mask: u32 = (1 << layout.link_bits) - 1;
 
@@ -62,7 +60,7 @@ impl LevelAiNode {
       .map(|(offset, shift)| (XrayBytes::read_u32(&bytes[offset..offset + 4]) >> shift) & mask)
   }
 
-  /// Decodes the packed cell alone from a node's packed bytes, as [`Self::decode`] does.
+  /// Decodes only the packed cell of a packed node.
   pub(crate) fn decode_cell(bytes: &[u8], layout: &LevelAiNodeLayout) -> u32 {
     let position: &[u8] = &bytes[layout.position..];
 
@@ -73,8 +71,8 @@ impl LevelAiNode {
     }
   }
 
-  /// Packs the node into `bytes` (zeroed, `layout.size` long), the inverse of [`Self::decode`]. A version keeping one
-  /// cover set stores [`Self::high_cover`].
+  /// Packs the node into `bytes`, zeroed and `layout.size` long. A version with one cover set stores
+  /// [`Self::high_cover`].
   ///
   /// # Errors
   ///
@@ -100,7 +98,7 @@ impl LevelAiNode {
       return Err(Self::new_overflow_error("light", u32::from(self.light), light_bits));
     }
 
-    // The links share bytes, so each is merged into the words already written.
+    // Links share bytes, so each is merged into the words already written.
     for (link, (offset, shift)) in self.links.iter().zip(layout.links) {
       let word: u32 = XrayBytes::read_u32(&bytes[offset..offset + 4]) | (link << shift);
 
@@ -128,24 +126,24 @@ impl LevelAiNode {
     Ok(())
   }
 
-  /// The plane's unit normal.
+  /// Returns the plane's unit normal.
   pub fn get_normal(&self) -> Vector3d<f32> {
     Vector3d::from_compressed_normal(self.plane)
   }
 
-  /// The neighbours that are nodes of a map of `node_count` nodes.
+  /// Returns the links that are nodes of a map of `node_count` nodes.
   pub fn get_neighbours(&self, node_count: u32) -> impl Iterator<Item = u32> + '_ {
     self.links.iter().copied().filter(move |link| *link < node_count)
   }
 
-  /// A cover set, `NodeCover5`: four 4-bit values, the first in the lowest bits.
+  /// Decodes a cover set, `NodeCover5`: four 4-bit values, the first in the lowest bits.
   fn decode_cover(bytes: &[u8]) -> [u8; 4] {
     let packed: u16 = XrayBytes::read_u16(bytes);
 
     [0, 4, 8, 12].map(|shift| ((packed >> shift) & 0xF) as u8)
   }
 
-  /// A cover set packed as [`Self::decode_cover`] reads it, each value already within 4 bits.
+  /// Packs a cover set of values already within 4 bits, the inverse of [`Self::decode_cover`].
   fn encode_cover(cover: &[u8; 4]) -> u16 {
     cover
       .iter()

@@ -7,23 +7,23 @@ use crate::data::alife::inherited::clear_sky::actor::minigame::clear_sky_crow_ki
 use crate::data::alife::inherited::clear_sky::actor::minigame::clear_sky_minigame_game::ClearSkyMinigameGame;
 use crate::data::alife::inherited::clear_sky::actor::minigame::clear_sky_shooting::ClearSkyShooting;
 
-/// One minigame of Clear Sky's minigames manager, as `CMinigames:save` writes it (`minigames_manager.script`): its
-/// name, its game's profile name, its state, then the game's own state.
+/// A minigame of Clear Sky's minigames manager (`CMinigames:save`, `minigames_manager.script`): its name, profile name
+/// and state, then the game's own state.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClearSkyMinigame {
   pub name: String,
-  /// What the manager holds it as: `valiable` (sic), `enabled`, `started` or `running`.
+  /// State in the manager: `valiable` (sic), `enabled`, `started` or `running`.
   pub state: String,
   pub game: ClearSkyMinigameGame,
 }
 
 impl ClearSkyMinigame {
-  /// The state `CMinigames`' constructor gives each minigame, spelled as the script spells it.
+  /// State set by the constructor of `CMinigames`, spelled as in the script.
   pub(crate) const CONSTRUCTED_STATE: &'static str = "valiable";
 
-  /// Import the minigame kept under `prefix`.
+  /// Imports the minigame stored under `prefix`.
   pub fn import(section: &impl LtxSectionRead, prefix: &str) -> XrfResult<Self> {
     let profile: String = section.read_field(&format!("{prefix}.profile"))?;
 
@@ -38,7 +38,7 @@ impl ClearSkyMinigame {
     })
   }
 
-  /// Export the minigame under `prefix`.
+  /// Exports the minigame under `prefix`.
   pub fn export(&self, section_name: &str, prefix: &str, ltx: &mut impl LtxWrite) {
     ltx
       .with_section(section_name)

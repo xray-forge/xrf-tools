@@ -1,4 +1,4 @@
-/// The mean of what the faces sharing a vertex give it.
+/// Mean of the values added by the faces that share a vertex.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct LightMean {
   sum: f32,
@@ -11,7 +11,7 @@ impl LightMean {
     self.count += 1;
   }
 
-  /// The mean, 0 where nothing was added.
+  /// Returns the mean, 0 when nothing was added.
   pub(crate) fn get(&self) -> f32 {
     self.sum / self.count.max(1) as f32
   }

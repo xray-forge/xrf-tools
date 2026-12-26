@@ -1,4 +1,4 @@
-//! What a run writes into a directory, and the one rule for replacing it.
+//! Files a run writes into a directory, and the rule for replacing them.
 
 mod written_files;
 

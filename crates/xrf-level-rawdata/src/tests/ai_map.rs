@@ -5,7 +5,7 @@ use xrf_math::{Aabb, AiNodePosition, EPS_L, Vector3d};
 
 use crate::parts::level_ai_map_conversion::LevelAiMapConversion;
 
-// The height is the box's plus `EPS_L`, as xrAI's `CalculateHeight` gives it.
+// The height includes the `EPS_L` that xrAI's `CalculateHeight` adds.
 fn header(count: u32, floor: f32, top: f32) -> LevelAiHeader {
   LevelAiHeader {
     version: 10,
@@ -110,8 +110,7 @@ fn exports_the_tool_as_the_editor_writes_build_aimap() {
   assert_eq!((exported.bounds.min.y, exported.bounds.max.y), (-5.0, 5.0));
 }
 
-// Every plane a level holds, as xrAI saves it from each one exported. Zaton holds 34923, saved from 35052; exported
-// as it is, xrAI would save 34794.
+// Zaton holds 34923 planes, saved from 35052. Exported unchanged, xrAI would save 34794.
 #[test]
 fn exports_the_planes_xrai_saves_into_the_level() {
   let stored: Vec<u16> = (0..=u16::MAX).map(LevelAiMapConversion::save_plane).collect();
@@ -159,7 +158,7 @@ fn exports_the_planes_xrai_saves_into_the_level() {
   );
 }
 
-// Jupiter's floor and top, over a sweep of heights.
+// Jupiter's floor and top.
 #[test]
 fn exports_the_heights_xrai_saves_into_the_level() {
   let (floor, top): (f32, f32) = (-29.987507, 46.926617);

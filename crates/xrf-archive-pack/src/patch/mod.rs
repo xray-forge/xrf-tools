@@ -1,11 +1,9 @@
-//! Comparing two mounted worlds and writing the difference as a volume set that overrides the first.
+//! Comparison of two mounted sides and the patch volumes written from it.
 //!
-//! - [`config`] — what a run was asked to compare, and what it publishes the difference as.
-//! - [`world`] — one side of the comparison, mounted the way the engine would see it.
-//! - [`compare`] — what the two sides differ by, and the vocabulary that difference is reported in.
-//!
-//! [`ArchivePatcher`] is the run itself, publishing through the packer's volume writer; it prints nothing and hands its
-//! decisions out as [`events`], which [`events::ArchivePatchPrinter`] says.
+//! - [`config`] holds the patching configuration and its file formats.
+//! - [`world`] mounts one side as the engine would see it.
+//! - [`compare`] finds the differences between the sides.
+//! - [`events`] reports the decisions of a run.
 
 pub(crate) mod compare;
 pub(crate) mod config;

@@ -1,27 +1,26 @@
 use serde::{Deserialize, Serialize};
 
-/// What traces the compile's rays through the ray model: the lightmaps' and implicit maps' shadow rays, the detail
-/// lighter's and the AI map's corner rays.
+/// Backend that traces the compile's rays through the ray model.
 ///
-/// The CPU is the reference matched against the SDK's runs. The GPU traces with hardware ray queries, several times
-/// faster, each detail slot and cover within one step of the CPU's.
+/// The CPU is the reference matched against the SDK's runs. The GPU uses hardware ray queries and is several times
+/// faster, with each detail slot and cover within one step of the CPU's.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum RayBackend {
   Cpu,
-  /// Refused where the build has no GPU backend or no GPU traces rays.
+  /// GPU only; refused when no GPU traces rays.
   Gpu,
-  /// The GPU where the build has its backend and a GPU traces rays, the CPU otherwise.
+  /// GPU when it starts and takes the ray scene, or else the CPU.
   #[default]
   Auto,
 }
 
 impl RayBackend {
-  /// Every backend, in the order a command line lists them.
+  /// Every backend, in command line order.
   pub const ALL: [Self; 3] = [Self::Cpu, Self::Gpu, Self::Auto];
 
-  /// The backend's name on a command line, `cpu`, `gpu` or `auto`.
+  /// Returns the command line name: `cpu`, `gpu` or `auto`.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::Cpu => "cpu",
@@ -30,7 +29,7 @@ impl RayBackend {
     }
   }
 
-  /// The backend a command line names, by [`Self::get_name`]; none for another name.
+  /// Returns the backend with the given [`Self::get_name`], or `None` for an unknown name.
   pub fn from_name(name: &str) -> Option<Self> {
     Self::ALL.into_iter().find(|backend| backend.get_name() == name)
   }

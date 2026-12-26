@@ -4,7 +4,7 @@ use crate::parts::{LevelMapArea, LevelMapDescription, LevelMapPart};
 
 #[test]
 fn reads_the_map_corners_and_texture_a_level_config_places() -> XrfResult {
-  // Zaton's own, as Call of Pripyat ships it.
+  // Zaton's own, from Call of Pripyat.
   let text: &str = "[level_map]\nbound_rect = -600.000000,-615.000000,600.000000,585.000000\n\
                     texture = map\\map_zaton\n;\n;\n[sub_level_map]\n0 = 255\n";
 

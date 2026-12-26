@@ -3,7 +3,7 @@ use xrf_math::{Matrix4x4, Vector3d};
 use crate::geometry::model::geometry_placement::GeometryPlacement;
 use crate::geometry::model::geometry_placement_sum::GeometryPlacementSum;
 
-// A placement of `jupiter`'s whose `y` row's sums part in the last bit by their order, and a corner it places.
+// A placement of `jupiter` whose `y` sum depends on its order in the last bit, and a corner it places.
 fn tilted() -> (Matrix4x4, Vector3d) {
   let mut matrix: Matrix4x4 = Matrix4x4::IDENTITY;
 
@@ -35,7 +35,7 @@ fn sums_each_axis_in_the_order_it_is_given() {
   let ordered: Vector3d = GeometryPlacement::transform(&matrix, &point);
   let yz_first: Vector3d = GeometryPlacement::transform_by(&matrix, &point, &[GeometryPlacementSum::YzFirst; 3]);
 
-  // SDK 0.7's xrLC placed this corner first in a ray model face, at 17.803432 m up; left to right gives a bit more.
+  // SDK 0.7's xrLC placed this corner at 17.803432 m in the ray model; summing left to right gives slightly more.
   assert_eq!(ordered.y, 17.803_434);
   assert_eq!(yz_first.y, 17.803_432);
   assert_eq!(

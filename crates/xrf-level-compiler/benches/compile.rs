@@ -1,10 +1,9 @@
-//! What a level compile's per-level passes cost, over inputs made here.
+//! Cost of a level compile's per-level passes.
 //!
-//! - **Normals.** A terrain of 512² quads, 524,288 faces with every edge soft, as `build.prj` exports a level's ground:
-//!   `GeometryNormals::of` groups each vertex's faces through soft edges and gives each group its normal.
-//! - **AI map.** A `build.aimap` of 600² nodes, 360,000, each linked across its four sides, as the Build exports a
-//!   mid-sized level: `AiMapCompiler::compile` sorts, renumbers and packs it into `level.ai`, covers left out, since
-//!   they trace the ray model (recorded with xrAI's in `benchmarks/xrf-level-compiler/`).
+//! - **Normals.** `GeometryNormals::of` over a terrain of 512² quads, 524,288 faces with every edge soft, like a
+//!   level's exported ground.
+//! - **AI map.** `AiMapCompiler::compile` over a `build.aimap` of 600² linked nodes, like a mid-sized level's. Covers
+//!   are left out, because they trace the ray model.
 
 use std::hint::black_box;
 
@@ -22,7 +21,7 @@ const TERRAIN: u32 = 512;
 /// Nodes a side of the AI map.
 const NODES: u32 = 600;
 
-/// A node's cell side, xrAI's default patch.
+/// Side of a node's cell in metres, xrAI's default patch.
 const PATCH: f32 = 0.7;
 
 fn terrain() -> GeometryMesh {

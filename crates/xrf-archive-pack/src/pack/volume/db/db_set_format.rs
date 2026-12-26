@@ -7,23 +7,23 @@ use crate::pack::config::{ArchivePackHeader, ArchivePackMode, ArchiveVolumeSetti
 use crate::pack::volume::ArchiveSetFormat;
 use crate::pack::volume::db::{DbEntry, DbVolume};
 
-/// Writes a set as `.db` volumes, with what each of them repeats.
+/// Writes a set as `.db` volumes and holds the parts each of them repeats.
 pub(crate) struct DbSetFormat {
   mode: ArchivePackMode,
-  /// `[header]` text as chunk 666 carries it in every volume.
+  /// `[header]` text, stored as chunk 666 of every volume.
   header: Option<String>,
-  /// Names of the directory rows every volume opens its table with, each closed by a `\`, which lets any single volume
-  /// list the whole tree.
+  /// Names of the directory rows, each ending in `\`. Every volume repeats them, so any one of them lists the whole
+  /// tree.
   directories: Vec<String>,
 }
 
 impl DbSetFormat {
-  /// Measures what every volume repeats.
+  /// Creates the format from the settings and the directories of the set.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a directory name the engine cannot read, a header it cannot read, and a volume cap
-  /// those parts already fill.
+  /// Returns an invalid error for a directory name or header the engine cannot read, and for a volume cap with no room
+  /// for the repeated parts and one entry.
   pub(crate) fn new(settings: &ArchiveVolumeSettings, directories: &[String]) -> XrfResult<Self> {
     let format: Self = Self {
       mode: settings.mode,
@@ -31,9 +31,8 @@ impl DbSetFormat {
       directories: directories.iter().map(|directory| format!("{directory}\\")).collect(),
     };
 
-    // Splitting is what answers a full volume, and it cannot answer this: every volume of the set opens with the same
-    // repeated parts, so if they leave no room for one entry, the next volume has none either. Refused before a
-    // destination exists, so the failure names the configuration rather than whichever file happened to arrive first.
+    // Every volume repeats these parts, so when they leave no room for an entry, another volume does not help. Checked
+    // here, before a destination exists.
     let smallest: u64 =
       DbVolumeWriter::measure_rows(format.header.as_deref(), format.directories.iter().map(String::as_str))?
         + DbVolumeWriter::ROW_SIZE_MIN;
@@ -52,7 +51,7 @@ impl DbSetFormat {
 }
 
 impl ArchiveSetFormat for DbSetFormat {
-  /// The compressor, a large zeroed table, built on a worker's first text.
+  /// Compressor with a large table, created for a worker's first compressed entry.
   type Encoder = Option<ArchiveCompressor>;
   type Entry = DbEntry;
   type Volume = DbVolume;
@@ -89,7 +88,7 @@ mod tests {
 
   #[test]
   fn a_cap_with_no_room_for_one_entry_is_refused_before_anything_is_written() {
-    // Two chunk headers, for the data and the descriptor table, and the cheapest row.
+    // Two chunk headers, for the data and the descriptor table, and the smallest row.
     let smallest: u64 = 8 + 8 + DbVolumeWriter::ROW_SIZE_MIN;
 
     assert!(
@@ -110,7 +109,7 @@ mod tests {
     let header: ArchivePackHeader = ArchivePackHeader::default();
     let smallest: u64 = 8 + 8 + DbVolumeWriter::ROW_SIZE_MIN;
     let headed: u64 = smallest + 8 + header.to_text().len() as u64;
-    // 18 beside each name, with its separator.
+    // Each row takes 18 bytes beside its name.
     let listed: u64 = smallest + 18 + "configs\\".len() as u64;
 
     assert!(DbSetFormat::new(&settings_of(headed, Some(header.clone())), &[]).is_ok());

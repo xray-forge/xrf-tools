@@ -1,4 +1,4 @@
-//! The build over a gamedata root: the levels `game_levels.ltx` lists, each level's files, and the spawn written.
+//! Build over a gamedata root: the level list, each level's files and the written spawn.
 
 pub(crate) mod game_spawn_gamedata;
 pub(crate) mod game_spawn_outcome;

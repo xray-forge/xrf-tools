@@ -2,7 +2,7 @@ use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_error::{XrfError, XrfResult};
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 
-/// The game-wide spawn's root chunks, and the path they were read by.
+/// Root chunks of the game-wide spawn, and the path they were read from.
 pub(crate) struct LevelSpawnChunks {
   pub path: XrayLogicalPath,
   pub chunks: Vec<ChunkReader<InMemoryChunkDataSource>>,

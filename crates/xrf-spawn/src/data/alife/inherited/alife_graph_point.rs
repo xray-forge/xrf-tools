@@ -21,7 +21,7 @@ use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 impl AlifePacketsReadWrite for AlifeGraphPoint {
-  /// Read graph point data from the chunk.
+  /// Reads the graph point from the chunk.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(spawn: &mut S, _: &mut U, _: SpawnLayout) -> XrfResult<Self> {
     Ok(Self {
       connection_point_name: spawn.read_w1251_string()?,
@@ -33,7 +33,7 @@ impl AlifePacketsReadWrite for AlifeGraphPoint {
     })
   }
 
-  /// Write graph point data into the writer.
+  /// Writes the graph point into the chunk.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(&self, spawn: &mut S, _: &mut U, _: SpawnLayout) -> XrfResult {
     spawn.write_w1251_string(&self.connection_point_name)?;
     spawn.write_w1251_string(&self.connection_level_name)?;
@@ -45,7 +45,7 @@ impl AlifePacketsReadWrite for AlifeGraphPoint {
     Ok(())
   }
 
-  /// Import graph data from ltx file section.
+  /// Imports the graph from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, _: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -65,7 +65,7 @@ impl AlifePacketsReadWrite for AlifeGraphPoint {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, _: SpawnLayout) -> XrfResult {
     ltx
       .with_section(section_name)

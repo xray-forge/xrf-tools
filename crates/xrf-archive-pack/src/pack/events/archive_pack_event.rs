@@ -4,36 +4,30 @@ use crate::pack::ArchivePackEntryOutcome;
 use crate::pack::config::ArchivePackConfig;
 use crate::pack::source::{ArchivePackExcludedDirectory, ArchivePackSkippedFile};
 
-/// One decision a packing run made, handed to its listener as it is made.
-///
-/// Borrowed from the run, so emitting one costs a call and nothing more; a listener that keeps one copies what it
-/// needs. A placement or a volume comes as it happens, so a run that stops has already named the volume it was writing
-/// and the last entry it reached. The walk's omissions are the exception: the walk reaches them in whatever order the
-/// host enumerates, so they come ordered, in one selection, once the selection is settled.
+/// One event of a packing run, borrowed from the run and sent as it happens.
 #[derive(Clone, Copy, Debug)]
 pub enum ArchivePackEvent<'e> {
-  /// The settings the run works with, before it does anything.
+  /// Settings of the run, sent before any work.
   Settings(&'e ArchivePackConfig),
-  /// What the walk selected and what the rules left out, before any volume exists.
+  /// Selected directories and everything the rules left out, sent before any volume exists.
   ///
-  /// The directories are the rows the archive will carry, from registration rather than the spellings the walk
-  /// reached. An excluded directory is its own record because the walk never reaches inside a recursively excluded
-  /// one, so nothing else could tell a rule that applied from a directory that was not there.
+  /// `directories` are the rows the archive will hold. The omissions are sorted by name, because the walk finds them in
+  /// the host's order.
   Selection {
     directories: &'e [String],
     excluded_directories: &'e [ArchivePackExcludedDirectory],
     skipped_files: &'e [ArchivePackSkippedFile],
   },
-  /// How one entry landed, with its size as read and as written.
+  /// Outcome of one entry, with its size as read and as written.
   Entry {
     name: &'e str,
     outcome: ArchivePackEntryOutcome<'e>,
     size_real: u64,
     size_compressed: u64,
   },
-  /// A volume was opened. It comes before the file is created: from then on the path exists and has replaced whatever
-  /// stood there, so a run that fails inside the volume has already named it.
+  /// A volume about to be created at `path`, replacing any file there. A run that fails inside the volume has already
+  /// sent this.
   VolumeOpened { path: &'e Path },
-  /// A volume was closed once its file list was written, at `size` bytes holding `entries` rows.
+  /// A closed volume of `size` bytes with `entries` files.
   VolumeClosed { path: &'e Path, size: u64, entries: usize },
 }

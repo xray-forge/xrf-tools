@@ -5,18 +5,16 @@ use crate::light::lightmap::atlas::lightmap_images::LightmapImages;
 use crate::light::point::light_color::LightColor;
 use crate::light::vertex::light_models::LightModels;
 
-/// A level's baked light ([`crate::light::bake::light_baker::LightBaker`]): the vertices', models' and placements',
-/// the lightmap pages and each face's place on them, and the implicitly lit textures' maps.
+/// Baked light of a level: vertices, models and placements, lightmaps and implicit maps.
 pub(crate) struct LightBakeResult {
-  /// Each split vertex's light.
+  /// Light of each split vertex.
   pub(crate) vertices: Vec<LightColor>,
   pub(crate) models: LightModels,
-  /// Each face's lightmap page and coordinates.
+  /// Lightmap page and coordinates of each face.
   pub(crate) faces: LightmapFaces,
-  /// Each lightmap page's two textures
-  /// ([`crate::light::lightmap::atlas::lightmap_atlas::LightmapAtlas::compose_all`]).
+  /// Two textures of each lightmap page.
   pub(crate) lightmaps: LightmapImages,
-  /// Each texture lit implicitly, such as terrain's; none at draft build quality.
+  /// Maps of the implicitly lit textures, such as terrain's; none at draft build quality.
   pub(crate) implicit_maps: Vec<ImplicitMap>,
   pub(crate) bake: LightBake,
 }

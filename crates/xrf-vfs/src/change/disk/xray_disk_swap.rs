@@ -7,25 +7,26 @@ use xrf_fs::{StagedFile, format_path};
 use crate::change::disk::{XrayDiskJournal, XrayJournalEntry, XraySwappedFile};
 use crate::change::transaction::XrayWriteContent;
 
-/// Files a commit replaces, creates or deletes on disk together: every new content staged and synced beside its
-/// target, a journal written beside the first target naming every file, then every target swapped, each replaced or
-/// deleted file kept first as a hard link (or a copy) so the target exists at every instant, and every swap undone
-/// when one fails. A crash leaves the journal, which the next mount of a directory holding it settles
-/// ([`XrayDiskJournal::recover`]).
+/// Files a commit replaces, creates or deletes on disk together.
+///
+/// Every new content is staged and synced beside its target, then a journal naming every file is written beside the
+/// first target, then every target is swapped. A replaced or deleted file is first kept as a hard link or a copy, so
+/// its target exists at every instant, and a failed swap undoes the others. After a crash, the next mount of a
+/// directory holding the journal settles it ([`XrayDiskJournal::recover`]).
 #[derive(Debug, Default)]
 pub(crate) struct XrayDiskSwap {
   files: Vec<XraySwappedFile>,
-  /// Directories made for new files, deepest last, removed again where the commit fails.
+  /// Directories created for new files, deepest last, removed when the commit fails.
   directories: Vec<PathBuf>,
 }
 
 impl XrayDiskSwap {
-  /// Stages `content` beside `target`, creating parent directories, or takes the writer's staged file; `None` marks
+  /// Stages `content` beside `target`, creating parent directories, or takes the writer's staged file. `None` marks
   /// `target` for deletion. Dropping the swap removes what it staged.
   ///
   /// # Errors
   ///
-  /// Returns an error when staging fails, or a staged write was already spent or sits beside another file.
+  /// Returns an error when staging fails, or a staged write was already spent or is beside another file.
   pub(crate) fn stage(&mut self, target: PathBuf, content: Option<&XrayWriteContent>) -> XrfResult<()> {
     let staged: Option<StagedFile> = match content {
       Some(XrayWriteContent::Bytes(bytes)) => {
@@ -73,7 +74,7 @@ impl XrayDiskSwap {
       }
     }
 
-    // Done from here on: a crash now rolls forward, keeping every swap.
+    // From here on a crash rolls forward, keeping every swap.
     if let Err(error) = journal.write(&entries, true) {
       log::warn!("Could not mark a commit's journal done: {error}");
     }
@@ -81,15 +82,15 @@ impl XrayDiskSwap {
     XrayJournalEntry::roll_forward(&entries);
     journal.remove();
 
-    // Kept: they hold the files this commit created.
+    // The directories hold the files this commit created, so they stay.
     self.directories.clear();
 
     Ok(())
   }
 
-  /// Takes the file a writer staged for `target` out of its transaction, so no other commit publishes it.
+  /// Takes the file a writer staged for `target` out of its transaction, so no other commit can publish it.
   fn take_staged(target: &Path, slot: &Mutex<Option<StagedFile>>) -> XrfResult<StagedFile> {
-    // A panicked commit leaves the slot whole: it holds the staged file or nothing.
+    // A panicked commit cannot leave the slot half-written: it holds the staged file or nothing.
     let staged: StagedFile = slot
       .lock()
       .unwrap_or_else(PoisonError::into_inner)
@@ -109,8 +110,8 @@ impl XrayDiskSwap {
       )));
     }
 
-    // Swapped by one rename within the target's directory, and left over after a crash under a name the directory index
-    // skips and the journal settles: anything else could cross volumes or be indexed as an asset.
+    // A sibling is swapped by one rename, and after a crash its name is skipped by the directory index. Any other file
+    // could be on another volume or be indexed as an asset.
     let is_sibling: bool = staged.get_staged_path().parent() == target.parent()
       && staged.get_staged_path().file_name().is_some_and(StagedFile::is_sibling);
 
@@ -125,7 +126,7 @@ impl XrayDiskSwap {
     Ok(staged)
   }
 
-  /// Creates the directories above `target` that are not there, remembering each for a failed commit to remove.
+  /// Creates the missing directories above `target`, recording each so a failed commit can remove it.
   fn create_directories_above(&mut self, target: &Path) -> XrfResult<()> {
     let missing: Vec<&Path> = target
       .ancestors()
@@ -143,7 +144,7 @@ impl XrayDiskSwap {
     Ok(())
   }
 
-  /// Removes the directories made for new files, deepest first, where nothing else came to sit in them.
+  /// Removes the directories created for new files, deepest first, skipping those that are not empty.
   fn remove_directories(&mut self) {
     for directory in self.directories.drain(..).rev() {
       let _ = xrf_fs::remove_dir(&directory);
@@ -152,8 +153,7 @@ impl XrayDiskSwap {
 }
 
 impl Drop for XrayDiskSwap {
-  /// Removes what a commit that did not finish left: the staged files go with their handles, the directories made for
-  /// them here.
+  /// Removes the directories an unfinished commit created; its staged files go with their handles.
   fn drop(&mut self) {
     self.files.clear();
     self.remove_directories();

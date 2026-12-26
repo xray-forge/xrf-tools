@@ -1,4 +1,4 @@
-//! The geometry step: the level compiled, its stats, and the shader table and buffers its visuals are saved in.
+//! The geometry step: the compiled level, its statistics, and its shader table and packed visuals.
 
 pub(crate) mod geometry_level;
 pub(crate) mod geometry_level_request;

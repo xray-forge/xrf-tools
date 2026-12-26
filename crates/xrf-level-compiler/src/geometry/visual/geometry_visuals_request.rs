@@ -10,9 +10,8 @@ use crate::input::compiler_texture::CompilerTexture;
 use crate::light::lightmap::atlas::lightmap_faces::LightmapFaces;
 use crate::light::point::light_color::LightColor;
 
-/// What [`GeometryVisuals::build`] converts: a level's mesh as the earlier phases left it, its splits, and the project.
-///
-/// [`GeometryVisuals::build`]: crate::geometry::visual::geometry_visuals::GeometryVisuals::build
+/// Input of [`GeometryVisuals::build`](crate::geometry::visual::geometry_visuals::GeometryVisuals::build): the level's
+/// mesh after the earlier phases, its splits, and the project.
 #[derive(Clone, Copy, Debug)]
 pub struct GeometryVisualsRequest<'a> {
   pub mesh: &'a GeometryMesh,
@@ -22,10 +21,10 @@ pub struct GeometryVisualsRequest<'a> {
   pub splits: &'a GeometrySplits,
   pub project: &'a BuildPrjFile,
   pub shaders: &'a CompilerShaders,
-  /// Each `build.prj` texture as xrLC loads it.
+  /// Textures of `build.prj` as xrLC loads them.
   pub textures: &'a [CompilerTexture],
-  /// Each split vertex's light, by index; none for the draft light.
+  /// Light of each split vertex, or `None` for the neutral light.
   pub lights: Option<&'a [LightColor]>,
-  /// Each face's lightmap page and coordinates as the bake packed them; none for the draft lightmap.
+  /// Lightmap page and coordinates of each face, or `None` for the neutral lightmap.
   pub lightmaps: Option<&'a LightmapFaces>,
 }

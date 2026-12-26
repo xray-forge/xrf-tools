@@ -22,8 +22,8 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponMagazinedWgl {
     self.base.set_spawned_update(header);
   }
 
-  /// Read a magazined weapon with a launcher from both packets. Its grenade mode opens the update packet, ahead of
-  /// every field it inherits, as `CSE_ALifeItemWeaponMagazinedWGL::UPDATE_Read` takes it first.
+  /// Reads a magazined weapon with a launcher from both packets. The grenade mode comes first in the update packet,
+  /// before all inherited fields (`CSE_ALifeItemWeaponMagazinedWGL::UPDATE_Read`).
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -37,7 +37,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponMagazinedWgl {
     })
   }
 
-  /// Write a magazined weapon with a launcher into both packets, its grenade mode first in the update packet.
+  /// Writes a magazined weapon with a launcher into both packets, the grenade mode first in the update packet.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -49,7 +49,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponMagazinedWgl {
     self.base.write(spawn, update, layout)
   }
 
-  /// Read magazined weapon with launcher from ltx config section.
+  /// Imports a magazined weapon with a launcher from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -65,7 +65,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeaponMagazinedWgl {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 
@@ -105,7 +105,7 @@ mod tests {
     Ok(())
   }
 
-  // The grenade mode precedes the physics state, so the state's opening byte is the update packet's second.
+  // The state's first byte is the second byte of the update packet.
   #[test]
   fn writes_the_grenade_mode_ahead_of_the_physics_state() -> XrfResult {
     let original: AlifeObjectItemWeaponMagazinedWgl = new_object();

@@ -68,7 +68,7 @@ export const LEVEL_TEXTURES_PART = "textures" as const;
 /** Change event name of the weather part. */
 export const LEVEL_WEATHER_PART = "weather" as const;
 
-/** Catalog cycle or effect as a list shows it. */
+/** Entry of a catalog cycle or effect in a list. */
 export type EnvironmentCycleEntry = {
   name: string;
   file: string;
@@ -107,7 +107,7 @@ export type LevelConsoleDefaults = {
   bloomStrength: number | null;
 };
 
-/** Compiled level the roots hold, as a picker lists it. */
+/** Compiled level found in the roots. */
 export type LevelEntry = {
   /** Level name, its directory under `levels`. */
   name: string;
@@ -117,7 +117,7 @@ export type LevelEntry = {
   hasGeometry: boolean;
 };
 
-/** Ground a level map covers in engine space: minimum and maximum `x` and `z`, as `bound_rect` sets them. */
+/** Ground a level map covers in engine space, the corners of `bound_rect`. */
 export type LevelMapArea = {
   /** Minimum `x`. */
   minX: number | null;
@@ -154,7 +154,7 @@ export type LevelSource =
 export type LevelSpawnObjectDetails = {
   /** ALife id in the spawn. */
   id: number;
-  /** Game graph vertex, which places it among levels; `None` without an abstract part. */
+  /** Game graph vertex; `None` without an abstract part. */
   gameVertexId: number | null;
   /** Level graph vertex on the AI map, if any. */
   levelVertexId: number | null;
@@ -179,7 +179,7 @@ export enum ELevelSpawnRelease {
 /** Every `ELevelSpawnRelease` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type LevelSpawnRelease = `${ELevelSpawnRelease}`;
 
-/** Renderer-space camera start of a level: an actor's eye where the game places one. */
+/** Camera start of a level in renderer space, at an actor's eye. */
 export type LevelStart = {
   /** Camera position. */
   position: Vector3d;
@@ -187,7 +187,7 @@ export type LevelStart = {
   direction: Vector3d;
 };
 
-/** Sun xrLC compiled the level against, from the light chunk. */
+/** Sun xrLC compiled the level with, from the light chunk. */
 export type LevelSunDescription = {
   /** Light direction in level axes. */
   direction: Vector3d;
@@ -213,31 +213,28 @@ export type LevelWeatherCycle = {
   findings: Array<EnvironmentFinding>;
 };
 
-/** Everything a viewer plays the open level's weather from, as its engine loads it. */
+/** Weather of the open level as its engine loads it. */
 export type LevelWeatherDescription = {
   engine: XrayEngine;
   /** Resolved `weathers` of the level. */
   weather: LevelWeather;
   /** Resolved cycles the game has, in offer order. */
   offered: Array<LevelWeatherCycle>;
-  /**
-   * The cycle a viewer starts in, the game's own where the level offers none (`LevelEnvironment::get_start_cycle`);
-   * `None` only where the game has no cycle.
-   */
+  /** Cycle a viewer starts in (`LevelEnvironment::get_start_cycle`); `None` when the game has no cycle. */
   startCycle: string | null;
-  /** Every game cycle, offered after the level's own. */
+  /** Every cycle of the game. */
   cycles: Array<EnvironmentCycleEntry>;
   /** Every weather effect, played over a cycle. */
   effects: Array<LevelWeatherCycle>;
-  /** Every thunderbolt collection, available to hand-set keyframes besides the level's own. */
+  /** Every thunderbolt collection of the game. */
   thunderboltCollections: Array<ThunderboltCollection>;
-  /** The extended engine's sun position table, midnight first; `None` on the vanilla engine. */
+  /** Sun position table of the extended engine, midnight first; `None` on the vanilla engine. */
   sunTable: Array<SunPosition> | null;
   /** Level-local overrides from `level.env_mod`; empty when absent. */
   modifiers: Array<LevelEnvModifier>;
-  /** Every sky the cycles and effects name, for hand-set keyframes. */
+  /** Every sky texture the cycles and effects name. */
   skies: Array<LevelWeatherTexture>;
-  /** Every clouds texture they name. */
+  /** Every clouds texture the cycles and effects name. */
   clouds: Array<LevelWeatherTexture>;
   /**
    * Every lens flare a keyframe can name by `sun`: `suns.ltx` sections, plus any `system.ltx` section on the vanilla
@@ -246,25 +243,25 @@ export type LevelWeatherDescription = {
   suns: Array<string>;
 };
 
-/** Weather texture available to hand-set keyframes. */
+/** Weather texture named by the game's cycles and effects. */
 export type LevelWeatherTexture = {
-  /** Reference and its resolution beside the level. */
+  /** Reference and its resolution in the level's texture scope. */
   texture: LevelTextureReference;
-  /** Number of cycle and effect keyframes naming it. */
+  /** Number of cycle and effect keyframes naming the texture. */
   uses: number;
 };
 
 /**
- * Open level root shown by the viewer. Data read from other files has its own queries (`describe_start`,
+ * Open level as a viewer shows it. Data read from other files has its own queries (`describe_start`,
  * `describe_level_map`, `describe_surfaces`, `describe_textures`).
  */
 export type SelectedLevelDescription = {
   source: LevelSource;
   /** Roots the level and its textures resolved in, centred on the level. */
   roots: XrayRoots;
-  /** Engine for engine-dependent behaviour, and what decided it. */
+  /** Engine for engine-dependent behaviour, and the reason for it. */
   engine: XrayEngineResolution;
-  /** Compiler version from the header, which decides the chunk layout. */
+  /** Compiler version from the header. */
   xrlcVersion: number;
   /** Compiler quality from the header. */
   xrlcQuality: number;

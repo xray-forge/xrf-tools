@@ -14,53 +14,52 @@ use crate::shadow::shadow_face::ShadowFace;
 use crate::shadow::shadow_materials_request::ShadowMaterialsRequest;
 use crate::shadow::shadow_texture::ShadowTexture;
 
-/// How each ray model face meets a light ray, as the SDK's lighters read it from `build.prj`, `shaders_xrlc.xr` and the
-/// textures (`xrLoad`, `xrLC_Light/global_calculation_data.cpp`; `getLastRP_Scale`, `detail_slot_calculate.cpp`):
+/// Effect of each ray model face on a light ray, read as the SDK's lighters do (`xrLoad`,
+/// `xrLC_Light/global_calculation_data.cpp`; `getLastRP_Scale`, `detail_slot_calculate.cpp`):
 ///
-/// - a face whose material's compiler shader casts no shadow passes the ray;
-/// - a face whose texture has an alpha channel, by its `.thm`, is dimmed through that alpha, unless the texture is a
-///   `lod\` one or the merged impostors' atlas, whose image the compilers never load;
-/// - every other face blocks it.
+/// - a face passes the ray when its material's compiler shader casts no shadow;
+/// - a face dims the ray when its texture's `.thm` gives an alpha channel, except for `lod\` textures and the merged
+///   impostors' atlas, whose images the compilers never load;
+/// - any other face blocks the ray.
 ///
-/// Faces are known by their index into the ray model, the tracer's face index.
+/// Faces are indexed as in the ray model and its tracer.
 #[derive(Clone, Debug)]
 pub struct ShadowMaterials {
-  /// One per ray model face.
+  /// Effect of each ray model face.
   faces: Vec<ShadowFace>,
-  /// The texture and texture coordinates of each face dimming through alpha.
+  /// Texture and texture coordinates of each alpha face.
   alpha_faces: Vec<ShadowAlphaFace>,
-  /// The textures alpha faces name, each once.
+  /// Textures of the alpha faces, each once.
   textures: Vec<ShadowTexture>,
 }
 
 #[derive(Clone, Copy, Debug)]
 struct ShadowAlphaFace {
-  /// By its index among the loaded textures.
+  /// Index among the loaded textures.
   texture: u32,
   coordinates: [Vector2d; 3],
 }
 
-/// One `build.prj` material's part in a light ray.
+/// Effect of one `build.prj` material on a light ray.
 #[derive(Clone, Copy, Debug)]
 enum ShadowMaterial {
   None,
   Opaque,
-  /// Through the alpha of the `build.prj` texture at the index.
+  /// Dims by the alpha of the `build.prj` texture at this index.
   AlphaTested(usize),
 }
 
 impl ShadowMaterials {
-  /// The directory whose textures' images the compilers never load (`xrLC_Light/global_calculation_data.cpp`).
+  /// Directory of textures whose images the compilers never load (`xrLC_Light/global_calculation_data.cpp`).
   const LOD_DIRECTORY: &'static str = "lod\\";
 
-  /// Reads a level's shadow materials: every texture's `.thm`, and the image of each alpha texture a face casting
-  /// shadows names, decoded as the compilers' image library decodes it.
+  /// Loads the shadow materials: every texture's `.thm`, and the image of each alpha texture a shadowing face uses.
   ///
   /// # Errors
   ///
-  /// Returns an error where the SDK's compilers stop: a texture with no `.thm` or none describing a texture in the
-  /// textures, a compiler shader the library lacks, a face naming a material `build.prj` does not hold or one with no
-  /// compiler shader, an alpha image missing or unreadable.
+  /// Returns an error where the SDK's compilers stop: a texture with no texture `.thm`, a compiler shader the library
+  /// lacks, a face whose material is missing or has no compiler shader, or an alpha image that is missing or
+  /// unreadable.
   pub fn load(request: &ShadowMaterialsRequest<'_>) -> XrfResult<Self> {
     let names: Vec<String> = request
       .project
@@ -72,7 +71,7 @@ impl ShadowMaterials {
     let materials: Vec<Option<ShadowMaterial>> = Self::classify_materials(request, &are_dimming)?;
     let mut faces: Vec<ShadowFace> = Vec::with_capacity(request.faces.len());
     let mut alpha_faces: Vec<ShadowAlphaFace> = Vec::new();
-    // Each project texture's index among the loaded textures, and the textures loaded, in order.
+    // Index of each project texture among the loaded ones, and the loaded textures in order.
     let mut texture_slots: Vec<Option<u32>> = vec![None; names.len()];
     let mut loaded: Vec<usize> = Vec::new();
 
@@ -120,7 +119,6 @@ impl ShadowMaterials {
     })
   }
 
-  /// Every one of `face_count` faces blocking light, for a test's ray model.
   #[cfg(test)]
   pub(crate) fn new_opaque(face_count: usize) -> Self {
     Self {
@@ -130,11 +128,11 @@ impl ShadowMaterials {
     }
   }
 
-  /// How a ray model face meets a light ray.
+  /// Returns the effect of a ray model face on a light ray.
   ///
   /// # Panics
   ///
-  /// Panics when `face` is not a face of the ray model these were loaded for.
+  /// Panics when `face` is out of range of the ray model.
   pub fn get_class(&self, face: u32) -> ShadowCasting {
     match self.faces[face as usize] {
       ShadowFace::None => ShadowCasting::None,
@@ -143,13 +141,14 @@ impl ShadowMaterials {
     }
   }
 
-  /// How much of a light ray the face it hits stops: 0 for a face passing it, 1 for one blocking it, and the alpha at
-  /// the hit's texture coordinates for an alpha one, weighted by its barycentrics as the SDK weighs them; how much
-  /// passes is the tracing's rules' (`RayRules::get_transmittance`).
+  /// Returns the opacity of a hit face: 0 when it passes the ray, 1 when it blocks it, and the texture's alpha for an
+  /// alpha face.
+  ///
+  /// `RayRules::get_transmittance` turns the opacity into the share of light that passes.
   ///
   /// # Panics
   ///
-  /// Panics when the hit's face is not a face of the ray model these were loaded for.
+  /// Panics when the hit's face is out of range of the ray model.
   pub fn get_opacity(&self, hit: &TraceHit) -> f32 {
     match self.faces[hit.face as usize] {
       ShadowFace::None => 0.0,
@@ -159,7 +158,7 @@ impl ShadowMaterials {
     }
   }
 
-  /// An alpha face's texture coordinates at a hit, weighted by its barycentrics as the SDK weighs them.
+  /// Returns an alpha face's texture coordinates at a hit, weighted by its barycentrics as the SDK weighs them.
   fn get_alpha_coordinates(&self, index: u32, hit: &TraceHit) -> Vector2d {
     let face: &ShadowAlphaFace = &self.alpha_faces[index as usize];
     let [first, second, third] = &face.coordinates;
@@ -171,7 +170,7 @@ impl ShadowMaterials {
     }
   }
 
-  /// How many ray model faces are of each class.
+  /// Returns the number of ray model faces of each class.
   pub fn count_casting(&self) -> ShadowCastingCounts {
     self
       .faces
@@ -187,24 +186,23 @@ impl ShadowMaterials {
       })
   }
 
-  /// The textures alpha faces dim light through, in the order faces first name them.
+  /// Returns the alpha faces' textures, in the order faces first use them.
   pub fn get_textures(&self) -> &[ShadowTexture] {
     &self.textures
   }
 
-  /// Each ray model face's part, an alpha face's index among [`Self::get_alpha_faces`].
+  /// Returns the effect of each ray model face; an alpha face's index refers to [`Self::get_alpha_faces`].
   pub(crate) fn get_faces(&self) -> &[ShadowFace] {
     &self.faces
   }
 
-  /// Each face dimming through alpha: its texture's index among [`Self::get_textures`], and its corners' texture
-  /// coordinates.
+  /// Returns each alpha face's texture index in [`Self::get_textures`] and its corners' texture coordinates.
   pub fn get_alpha_faces(&self) -> impl Iterator<Item = (u32, [Vector2d; 3])> {
     self.alpha_faces.iter().map(|face| (face.texture, face.coordinates))
   }
 
-  /// Whether the compilers load each texture's image for its alpha, by its `.thm`: an alpha channel, and neither the
-  /// merged impostors' atlas, which they take as having alpha but no image, nor a `lod\` texture.
+  /// Returns whether each texture dims light: its `.thm` gives an alpha channel, and it is neither a `lod\` texture nor
+  /// the merged impostors' atlas, which has alpha but no image.
   fn read_dimming(names: &[String], textures: &dyn FileSource) -> XrfResult<Vec<bool>> {
     let mut missing: Vec<&str> = Vec::new();
     let mut are_dimming: Vec<bool> = Vec::with_capacity(names.len());
@@ -238,8 +236,8 @@ impl ShadowMaterials {
     }
   }
 
-  /// Each `build.prj` material's part in a light ray, `None` for one with no compiler shader: its compiler shader's
-  /// shadow flag ([`CompilerShaders`]), then its texture's alpha.
+  /// Returns the effect of each `build.prj` material on a light ray, or `None` for one with no compiler shader
+  /// ([`CompilerShaders`]).
   fn classify_materials(
     request: &ShadowMaterialsRequest<'_>,
     are_dimming: &[bool],
@@ -248,7 +246,7 @@ impl ShadowMaterials {
     let mut materials: Vec<Option<ShadowMaterial>> = Vec::with_capacity(request.project.materials.len());
 
     for (index, material) in request.project.materials.iter().enumerate() {
-      // A face names its material in 16 bits, so a material past them is one no face reaches.
+      // Faces name materials in 16 bits, so no face reaches a material past them.
       let Some(shader) = u16::try_from(index).ok().and_then(|index| shaders.get(index)) else {
         materials.push(None);
         continue;
@@ -272,8 +270,10 @@ impl ShadowMaterials {
     Ok(materials)
   }
 
-  /// An alpha texture's image, its alpha decoded as the compilers' image library decodes it. The image's own size
-  /// holds, as for `xrLC`, where its `.thm` gives another: `xrDO_Light` and `xrAI` warn of one and read wrong texels.
+  /// Reads an alpha texture's image, its alpha decoded as the compilers' image library does.
+  ///
+  /// The image keeps its own size when its `.thm` gives another, as in `xrLC`; `xrDO_Light` and `xrAI` only warn and
+  /// read wrong texels.
   fn read_texture(name: &str, textures: &dyn FileSource) -> XrfResult<ShadowTexture> {
     let bytes: Vec<u8> = CompilerTextures::read(textures, name, "dds")?.ok_or_else(|| {
       XrfError::not_found(format!(

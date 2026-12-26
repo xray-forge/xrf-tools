@@ -19,23 +19,25 @@ use crate::provenance::level_scene_disagreement::LevelSceneDisagreement;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::provenance::level_scene_update_packet::LevelSceneUpdatePacket;
 
-/// A level's server entities, between the scene's `spawn.part` and the spawn lists
-/// `CSpawnPoint::SSpawnData::ExportGame` fills: `level.spawn`, and `level_rs.spawn` for multiplayer respawns.
+/// Converts a level's server entities between the scene's `spawn.part` and the spawn lists of
+/// `CSpawnPoint::SSpawnData::ExportGame`: `level.spawn`, and `level_rs.spawn` for multiplayer respawns.
 ///
-/// The export takes an entity's name, position and angles from its spawn point, and its volume from its attached
-/// shape, over its packet's; the decompile puts the packet's back there.
+/// An export takes an entity's name, position and angles from its spawn point and its volume from the attached shape,
+/// not from its spawn data.
 pub struct LevelEntityConversion;
 
 impl LevelEntityConversion {
-  /// The spawn lists the build writes.
+  /// File name of the main spawn list.
   pub const SPAWN_FILE_NAME: &'static str = "level.spawn";
+  /// File name of the list of entities that respawn in multiplayer.
   pub const RESPAWN_FILE_NAME: &'static str = "level_rs.spawn";
 
-  /// The prefix the decompile names an entity's attached shape after.
+  /// Name prefix of the shapes attached to decompiled entities.
   pub const SHAPE_PREFIX: &'static str = "shape";
 
-  /// Reserves every entity's name in `sources`, which the export keeps, against generated names. A scene decompile
-  /// calls it before any step names an object; [`Self::decompile`] calls it too, for the entities alone.
+  /// Reserves the name of every entity in `sources`, so that no generated name takes one.
+  ///
+  /// Call it before any object of the scene is named; [`Self::decompile`] calls it too.
   pub fn reserve_names<'a>(sources: &LevelEntitySources<'a>, context: &mut LevelDecompileContext) {
     let listed = |file: Option<&'a LevelSpawnFile>| file.into_iter().flat_map(|list| &list.objects);
 
@@ -48,18 +50,21 @@ impl LevelEntityConversion {
     }
   }
 
-  /// The spawn points of a level's entities: those of `spawn` (or the game spawn's) first, then those of `respawn`
+  /// Decompiles a level's entities into spawn points: those of `spawn` or the game spawn, then those of `respawn`,
   /// marked to respawn.
   ///
-  /// From a game spawn, each object replaces its `level.spawn` packet of the same name, taking that packet's fields
-  /// xrAI fills in (`AlifeBuiltFields`), or a fresh entity's where none reads; objects only the game spawn holds
-  /// follow. Disagreements are recorded for those, for packets only `level.spawn` holds (left out), and for packets
-  /// that then differ. An update packet is kept where it differs from a fresh entity's.
+  /// A game spawn's object replaces its `level.spawn` packet of the same name, but keeps that packet's fields xrAI
+  /// fills in (`AlifeBuiltFields`), or a fresh entity's where the packet does not read. Objects only the game spawn
+  /// holds follow.
+  ///
+  /// Each object only one of the two holds, or whose packets differ, is recorded as a disagreement; one only
+  /// `level.spawn` holds is left out, unless it is a graph point. An update packet is kept where it differs from a
+  /// fresh entity's.
   ///
   /// # Errors
   ///
-  /// Returns an error when a packet's fields cannot be saved (a string holding a double quote) or a game spawn object
-  /// does not write. A packet of an unknown class is refused on its own instead.
+  /// Returns an error when a string field holds a double quote, which cannot be saved, or a game spawn object does not
+  /// write. A packet of an unknown class is a finding instead.
   pub fn decompile<'a>(
     sources: &LevelEntitySources<'a>,
     context: &mut LevelDecompileContext,
@@ -98,7 +103,7 @@ impl LevelEntityConversion {
     Ok(decompile)
   }
 
-  /// A spawn list's packets as spawn points of `flags`, those of no known class refused.
+  /// Decompiles the packets of a spawn list into spawn points of `flags`, refusing those that do not read.
   fn decompile_listed(
     objects: &[&LevelSpawnObject],
     file: &str,
@@ -118,8 +123,9 @@ impl LevelEntityConversion {
     Ok(())
   }
 
-  /// `level.spawn`'s packets in order, each replaced by the game spawn's object of its name, then the game spawn's
-  /// other objects. Of the packets the game spawn lacks, only graph points are kept.
+  /// Decompiles the game spawn's objects: those named in `level.spawn` in its order, then the others.
+  ///
+  /// Of the packets the game spawn lacks, only graph points are kept.
   fn decompile_root(
     listed: &[&LevelSpawnObject],
     root: &[&AlifeObject],
@@ -161,7 +167,7 @@ impl LevelEntityConversion {
     Ok(())
   }
 
-  /// One game spawn object as a spawn point, compared with its `level.spawn` packet where there is one.
+  /// Decompiles a game spawn object into a spawn point, comparing it with its `level.spawn` packet if there is one.
   fn decompile_built(
     built: &AlifeObject,
     listed: Option<&LevelSpawnObject>,
@@ -170,8 +176,8 @@ impl LevelEntityConversion {
   ) -> XrfResult {
     let name: &str = &built.header.name;
     let mut entity: AlifeObject = built.clone();
-    // xrAI overwrites these, so they come from the editor's packet in `level.spawn` where one reads, else a fresh
-    // entity's.
+    // xrAI overwrites these, so they come from the editor's packet in `level.spawn`, or from a fresh entity if it does
+    // not read.
     let editor_fields: AlifeBuiltFields = listed
       .and_then(|listed| listed.read_alife_object().ok())
       .map_or(AlifeBuiltFields::UNBUILT, |listed| listed.get_built_fields());
@@ -180,7 +186,7 @@ impl LevelEntityConversion {
 
     let disagreement: Option<&str> = match listed {
       None => Some("only in the game spawn"),
-      // Compared as bytes: as floats, a negative zero would equal a positive one.
+      // Compared as bytes, since a negative zero equals a positive one as a float.
       Some(listed) if Self::get_spawn_packet(&entity)? != Self::get_listed_packet(listed)? => {
         Some("its spawn packet differs from level.spawn's past the fields xrAI fills in")
       }
@@ -240,12 +246,12 @@ impl LevelEntityConversion {
     }
   }
 
-  /// The spawn lists the part's entities export to, numbered from zero in the part's order within each list.
+  /// Exports the part's entities into spawn lists, each numbered from zero in the part's order.
   ///
   /// # Errors
   ///
   /// Returns an error naming a spawn point whose data does not read as its section's class, whose class has a volume
-  /// but no attached shape (as the build refuses it), or whose packet does not write.
+  /// but no attached shape, or whose packet does not write.
   pub fn export(part: &EditableObjectPart<EditableSpawnPointObject>) -> XrfResult<LevelEntityExport> {
     let mut spawn: Vec<LevelSpawnObject> = Vec::new();
     let mut respawn: Vec<LevelSpawnObject> = Vec::new();
@@ -276,7 +282,8 @@ impl LevelEntityConversion {
     })
   }
 
-  /// The spawn point of a typed packet, at its place under its name, a class's volume attached as an unturned shape.
+  /// Decompiles a packet into a spawn point at its place and under its name, with its volume attached as an unturned
+  /// shape.
   fn decompile_entity(
     entity: &AlifeObject,
     flags: u8,
@@ -321,8 +328,7 @@ impl LevelEntityConversion {
     })
   }
 
-  /// One entity's packet as `ExportGame` writes it: the spawn data with the spawn point's name, position and angles,
-  /// and a class's volume from the attached shape, scaled.
+  /// Exports a spawn point's packet as `ExportGame` writes it, with the attached shape's scale applied to its volume.
   fn export_entity(
     point: &EditableSpawnPointObject,
     section: &str,

@@ -18,24 +18,25 @@ use crate::light::lightmap::atlas::lightmap_faces::LightmapFaces;
 use crate::light::lightmap::chart::light_chart::LightChart;
 use crate::light::point::light_color::LightColor;
 
-/// A level's static visuals, one a split, as `Flex2OGF` converts them.
+/// A level's static visuals, one for each split, as `Flex2OGF` converts them.
 ///
-/// A visual takes its first face's material, sector, base texture and lightmaps: that face's page's `lmap#N_1` and
-/// `_2`, the base's `_lm` for an implicitly lit texture, none for a vertex-lit one. A corner's lightmap coordinate is
-/// its base coordinate for an implicitly lit texture, else its chart's, or the draft lightmap's (`LightDraft`) without
-/// a bake. Faces keep the order they were taken in, where xrLC strips them.
+/// A visual takes its first face's material, sector, base texture and lightmaps: the page's `lmap#N_1` and `lmap#N_2`,
+/// the base's `_lm` for an implicitly lit texture, or none when vertex-lit.
+///
+/// A corner's lightmap coordinate is its base coordinate for an implicitly lit texture, otherwise its chart's, or the
+/// draft lightmap's (`LightDraft`) without a bake. Faces keep their order, where xrLC makes strips of them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GeometryVisuals {
   pub visuals: Vec<GeometryVisual>,
 }
 
 impl GeometryVisuals {
-  /// The visuals of the request's splits.
+  /// Creates the visuals of the request's splits.
   ///
   /// # Errors
   ///
-  /// Returns an error for a missing material, texture or render shader, a material of no compiler shader, or a split
-  /// welding into more vertices than 16-bit indices reach.
+  /// Returns an error for a missing material, texture or render shader, a material with no compiler shader, or a split
+  /// that welds into more vertices than 16-bit indices reach.
   pub fn build(request: &GeometryVisualsRequest<'_>) -> XrfResult<Self> {
     let visuals: Vec<GeometryVisual> = request
       .splits
@@ -47,7 +48,7 @@ impl GeometryVisuals {
     Ok(Self { visuals })
   }
 
-  /// The visual of `split`, whose first face is `first`.
+  /// Creates the visual of `split`, whose first face is `first`.
   fn build_visual(request: &GeometryVisualsRequest<'_>, split: &[u32], first: u32) -> XrfResult<GeometryVisual> {
     let GeometryVisualsRequest {
       mesh,
@@ -154,7 +155,7 @@ impl GeometryVisuals {
       visual.shift_texture_coordinates();
     }
 
-    // `Flex2OGF` makes each visual progressive, except at draft quality (`OGF::MakeProgressive`).
+    // Draft quality skips progressive visuals (`OGF::MakeProgressive`).
     if !project.params.is_draft() {
       visual.make_progressive(GeometryVisual::STATIC_METRIC_LIMIT);
     }
@@ -162,8 +163,10 @@ impl GeometryVisuals {
     Ok(visual)
   }
 
-  /// Packs the visuals into `geometry` (`level.geom`) and `fast` (`level.geomx`) as `SaveTREE` does: stably sorted by
-  /// base texture name, each fast path before its visual's geometry. Returns where each went, in visual order.
+  /// Packs the visuals into `geometry` (`level.geom`) and `fast` (`level.geomx`) as `SaveTREE` does.
+  ///
+  /// They are stably sorted by base texture name, each fast path before its visual's geometry. Returns the place of
+  /// each, in visual order.
   ///
   /// # Errors
   ///
@@ -229,13 +232,15 @@ impl GeometryVisuals {
     Ok(packed.into_iter().flatten().collect())
   }
 
-  /// One texel of a `width` by `height` texture, a coordinate weld's reach.
+  /// Returns the size of one texel of a `width` by `height` texture, within which coordinates weld.
   fn get_texel(width: u32, height: u32) -> Vector2d {
     Vector2d::new(1.0 / width as f32, 1.0 / height as f32)
   }
 
-  /// A vertex's stored form (`r1v_lmap` and `r1v_vert`): the sky term in the normal's fourth byte, then a vertex-lit
-  /// one's static light and sun as its colour, or a lightmapped one's lightmap coordinates.
+  /// Returns a vertex as stored (`r1v_lmap` and `r1v_vert`).
+  ///
+  /// The sky term goes into the normal's fourth byte. A vertex-lit vertex adds its static light and sun as a colour, a
+  /// lightmapped one its lightmap coordinates.
   fn get_stored(vertex: &GeometryVisualVertex, light: GeometryVisualLight) -> LevelVertexStored {
     let is_vertex_lit: bool = light == GeometryVisualLight::Vertex;
     let normal: Vector3d = vertex.normal.normalize();
@@ -265,7 +270,7 @@ impl GeometryVisuals {
     }
   }
 
-  /// A fast path vertex's stored form, its position alone.
+  /// Returns a fast path vertex as stored, its position alone.
   fn get_fast_stored(position: &Vector3d) -> LevelVertexStored {
     LevelVertexStored {
       position: *position,

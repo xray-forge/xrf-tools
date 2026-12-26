@@ -18,31 +18,32 @@ use crate::geometry::visual::geometry_visuals::GeometryVisuals;
 /// A level's visual tree and its sectors, as `CBuild::BuildSectors` lays them out (`g_tree`).
 ///
 /// The tree starts with the static visuals in order, then each multi-use reference's trees and its LOD node. A visual
-/// takes its material's sector, a tree and a LOD their reference's; every sector up to the highest must hold a visual.
+/// is in its material's sector, a tree or LOD in its reference's. Every sector up to the highest must hold a visual.
 ///
-/// Each sector then grows its hierarchy as `CSector::BuildHierrarhy` does: from 8 m, doubling while within twice the
-/// scene's widest side, each free node greedily takes in the free node giving the smallest joined box within the size
-/// (by volume, the first of equals). The root is the last node grown, or the sector's one node. A portal is listed in
-/// both its sectors.
+/// Each sector then grows its hierarchy as `CSector::BuildHierrarhy` does. The size limit starts at 8 m and doubles up
+/// to twice the scene's widest side. At each limit, every free node takes in the free nodes whose joined box fits,
+/// smallest joined volume first and the first of equals. The root is the last node grown, or the sector's only node.
+///
+/// A portal is listed in both its sectors.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GeometryHierarchy {
   pub nodes: Vec<GeometryNode>,
   pub sectors: Vec<GeometrySector>,
 }
 
-/// A node of the tree whose bounds are not taken yet.
+/// Node of the tree before its bounds are computed.
 struct PlacedNode {
   kind: GeometryNodeKind,
   sector: u16,
 }
 
 impl GeometryHierarchy {
-  /// The tree of `visuals` and `models`, with `project`'s portals.
+  /// Creates the tree of `visuals` and `models`, with `project`'s portals.
   ///
   /// # Errors
   ///
-  /// Returns an error for a sector holding no visual, or a portal naming a sector past the last or the same sector on
-  /// both sides, which xrLC asserts on.
+  /// Returns an error for a sector with no visual, or a portal that names a missing sector or the same one on both
+  /// sides, which xrLC asserts on.
   pub fn build(visuals: &GeometryVisuals, models: &GeometryModels, project: &BuildPrjFile) -> XrfResult<Self> {
     let leaves: Vec<PlacedNode> = Self::list_leaves(visuals, models);
     let mut points: GeometryHierarchyPoints = Self::gather_points(&leaves, visuals, models);
@@ -53,7 +54,7 @@ impl GeometryHierarchy {
 
     for (sector, (members, growth)) in growths.iter().enumerate() {
       let first: usize = nodes.len() + grown.len();
-      // A node's place in the tree, by its number within the sector.
+      // Index in the tree of a node, from its number within the sector.
       let place = |number: usize| {
         members
           .get(number)
@@ -107,7 +108,7 @@ impl GeometryHierarchy {
     Ok(Self { nodes, sectors })
   }
 
-  /// The static visuals in order, then each multi-use reference's trees and its LOD.
+  /// Returns the static visuals in order, then each multi-use reference's trees and its LOD.
   fn list_leaves(visuals: &GeometryVisuals, models: &GeometryModels) -> Vec<PlacedNode> {
     let mut leaves: Vec<PlacedNode> = visuals
       .visuals
@@ -142,7 +143,8 @@ impl GeometryHierarchy {
     leaves
   }
 
-  /// The points of `leaves`: a visual's, a tree's as placed, and a LOD's over its trees, which stand right before it.
+  /// Returns the points of `leaves`: a visual's, a tree's as placed, and a LOD's from its trees, which come right
+  /// before it.
   fn gather_points(
     leaves: &[PlacedNode],
     visuals: &GeometryVisuals,
@@ -180,7 +182,7 @@ impl GeometryHierarchy {
     points
   }
 
-  /// `placed` with their bounds, their points standing in `points` from `first` on.
+  /// Returns the nodes of `placed` with their bounds, reading their points in `points` from node `first` on.
   fn bound(placed: Vec<PlacedNode>, first: usize, points: &GeometryHierarchyPoints) -> Vec<GeometryNode> {
     placed
       .into_par_iter()
@@ -193,7 +195,7 @@ impl GeometryHierarchy {
       .collect()
   }
 
-  /// Each sector's nodes among `leaves`, by index, and the hierarchy grown over them.
+  /// Returns each sector's nodes, by index into `leaves`, and the hierarchy grown over them.
   fn grow_sectors(leaves: &[GeometryNode], models: &GeometryModels) -> Vec<(Vec<usize>, GeometrySectorGrowth)> {
     let sector_count: usize = leaves
       .iter()
@@ -206,7 +208,7 @@ impl GeometryHierarchy {
       members[usize::from(node.sector)].push(index);
     }
 
-    // A LOD took its trees in when it was made (`OGF_Node::AddChield`).
+    // A LOD already holds its trees (`OGF_Node::AddChield`).
     let mut is_under_lod: Vec<bool> = vec![false; models.trees.len()];
 
     for tree in models.lods.iter().flat_map(|lod| &lod.trees) {
@@ -229,7 +231,7 @@ impl GeometryHierarchy {
       .collect()
   }
 
-  /// The widest side of the box around `leaves`, grown by `EPS_L`. A hierarchy node's box adds nothing to it.
+  /// Returns the widest side of the box around `leaves`, grown by `EPS_L`; hierarchy nodes would not widen it.
   fn get_widest_side(leaves: &[GeometryNode]) -> f32 {
     let scene: Aabb = leaves
       .iter()

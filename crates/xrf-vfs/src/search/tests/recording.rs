@@ -9,7 +9,6 @@ use crate::search::{XrayLookupScope, XraySearch, XraySearchKey};
 use crate::vfs::tests::fixtures::{FakeArchiveSource, directory};
 use crate::vfs::{XrayCachePolicy, XrayVfs};
 
-/// A loose tree searched before an archive, returned with both mounts' ids.
 fn loose_over_archive(case: &str, loose: &[&str], archived: &[&str]) -> (Arc<XrayVfs>, XrayMountId, XrayMountId) {
   let root: PathBuf = directory(&format!("recording_{case}"), loose);
   let mut vfs: XrayVfs = XrayVfs::new().with_cache_policy(XrayCachePolicy::none().with(XrayAssetType::Ltx));
@@ -132,7 +131,7 @@ fn records_a_lookup_that_finds_nothing_and_its_fallback() {
     .resolve_with_fallback(XrayAssetType::Dds, "wpn\\absent", "ed\\ed_not_existing_texture")
     .expect("lookup succeeds");
 
-  // Nothing answering is an answer too: a file created there later is what changes it.
+  // The absence of an answer is recorded too, so creating the file changes it.
   assert_eq!(
     record.get(&file(&search, "textures\\absent.dds")),
     Some(XrayInputAnswer::default())
@@ -171,8 +170,8 @@ fn records_listings_by_the_directory_they_list() {
 
 #[test]
 fn records_a_listing_of_a_prefixed_search_by_the_subtree_it_covers() {
-  // A whole listing of a search narrowed to `configs` changes only when something below `configs` does, so a texture
-  // created elsewhere must not invalidate it; several prefixes share their longest common directory.
+  // A listing narrowed to `configs` must not change when a texture is created elsewhere. Several prefixes share their
+  // longest common directory.
   let (vfs, loose_id, archive_id) = loose_over_archive(
     "prefixed_listing",
     &["configs/weapons/w_ak74.ltx", "configs/system.ltx"],

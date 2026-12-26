@@ -1,6 +1,6 @@
-//! What reading and writing a spawn set cost, whole and in the parts a tool reads, over a set made here.
+//! Cost of reading and writing a synthetic spawn set, whole and in parts.
 //!
-//! The set is laid out like a Call of Pripyat `all.spawn` of 30 MB:
+//! The set is laid out like a 30 MB Call of Pripyat `all.spawn`:
 //! - Five levels with Zaton's, Jupiter's and Pripyat's AI node counts and two small undergrounds.
 //! - 3,500 game vertices, each with four edges and three level points.
 //! - A cross table cell per node, which is most of the bytes.
@@ -19,7 +19,7 @@ use xrf_spawn::{
   SpawnHeaderChunk, SpawnPacketHeader, SpawnPatrolsChunk, U32Bytes,
 };
 
-/// AI nodes of each level, its cross table's cells.
+/// AI nodes of each level, one cross table cell per node.
 const LEVEL_NODES: [u32; 5] = [1_700_000, 1_400_000, 1_100_000, 150_000, 150_000];
 
 /// Game vertices a level holds.
@@ -34,7 +34,7 @@ const PATROLS: u32 = 600;
 const PATROL_POINTS: u32 = 4;
 const ARTEFACT_POINTS: u32 = 2_000;
 
-/// The level read on its own: the largest.
+/// Largest level, read on its own.
 const READ_LEVEL: &str = "level_0";
 
 fn guid(salt: u128) -> Uuid {
@@ -116,7 +116,7 @@ fn graph() -> SpawnGraphsChunk {
   graph
 }
 
-/// One restrictor, on a game vertex of each level in turn.
+/// Creates a restrictor on a game vertex, cycling through the levels.
 fn object(index: u16) -> AlifeObject {
   let level: u16 = index % LEVEL_NODES.len() as u16;
   let at: f32 = f32::from(index);
@@ -217,7 +217,7 @@ fn written(spawn: &SpawnFile) -> Vec<u8> {
   bytes
 }
 
-/// The set's root chunks, walked as a tool reading one part walks them.
+/// Returns the root chunks of the set.
 fn chunks(bytes: Vec<u8>) -> Vec<ChunkReader<InMemoryChunkDataSource>> {
   ChunkReader::from_vec(bytes)
     .and_then(|mut reader| reader.read_children())
@@ -235,7 +235,7 @@ fn bench_spawn(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("spawn");
 
   group.throughput(Throughput::Bytes(bytes.len() as u64));
-  // The bytes are cloned outside the measurement, since a read takes them by value as a tool's open does.
+  // A read takes the bytes by value, so they are cloned outside the measurement.
   group.bench_function("read", |bencher| {
     bencher.iter_batched(
       || bytes.clone(),

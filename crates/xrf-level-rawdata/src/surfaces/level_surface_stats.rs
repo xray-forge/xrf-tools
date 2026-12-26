@@ -3,18 +3,18 @@ use xrf_collections::BTreeSet;
 
 use crate::surfaces::level_compiler_shader_choice::LevelCompilerShaderChoice;
 
-/// What the surfaces of a level's decompile were dressed from, counted.
+/// Counts and choices of a level's inferred surfaces.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSurfaceStats {
-  /// Triangles lying on a collision face of the very same three points.
+  /// Number of triangles with the same three points as a collision face.
   pub exact_triangles: usize,
-  /// Triangles a ray from just above found a collision face beneath, as the level compiler splits render faces it
-  /// does not split in the collision form.
+  /// Number of triangles above a collision face found by a ray, since xrLC splits render faces that it keeps whole in
+  /// the collision form.
   pub traced_triangles: usize,
-  /// Triangles on no collision face, which the level compiler built from a compiler shader of no collision.
+  /// Number of triangles on no collision face, which xrLC built from a compiler shader without collision.
   pub uncollided_triangles: usize,
-  /// Collision materials the game material library does not define, by number; their faces take `default`.
+  /// Numbers of collision materials the game material library does not define; their faces take `default`.
   pub unknown_game_materials: BTreeSet<u16>,
   pub compiler_shaders: Vec<LevelCompilerShaderChoice>,
 }

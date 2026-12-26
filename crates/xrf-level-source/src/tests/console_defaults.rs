@@ -31,7 +31,7 @@ fn leaves_to_the_engine_whatever_no_command_sets_or_it_cannot_read() {
   assert_eq!(defaults.image_gamma, None);
 }
 
-// The engine keeps its own value on refusing an out-of-range one, so the viewer leaves such values unset.
+// The engine refuses an out-of-range value and keeps its own, so the setting stays unset.
 #[test]
 fn leaves_to_the_engine_a_value_past_its_commands_range() {
   let defaults: LevelConsoleDefaults = LevelConsoleDefaults::parse(
@@ -48,7 +48,7 @@ fn leaves_to_the_engine_a_value_past_its_commands_range() {
   );
 }
 
-// A vanilla installation that has been run has a `user.ltx` and no shipped defaults: its console ships none.
+// A vanilla installation that has been run has a `user.ltx` and no shipped defaults.
 #[test]
 fn says_nothing_shipped_for_a_user_console_alone() {
   let console: LevelConsoleDefaults =

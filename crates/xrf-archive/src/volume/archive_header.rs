@@ -1,6 +1,6 @@
 use crate::volume::name_table::ArchiveNameTable;
 
-/// What a volume's header chunks declare: its `[header] entry_point`, if it carries metadata, and its name table.
+/// Entry point, when the volume has metadata, and name table read from a `.db` volume's chunks.
 pub(crate) struct ArchiveHeader {
   pub(crate) entry_point: Option<String>,
   pub(crate) name_table: ArchiveNameTable,

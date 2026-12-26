@@ -4,8 +4,7 @@ use xrf_report::Report;
 
 use crate::verify::level_ai_graph_stats::LevelAiGraphStats;
 
-/// A level AI map check's report and the counts behind it; no counts where the level ships no map or it could not be
-/// read.
+/// Report of an AI map check and its counts, absent when the level has no map or it could not be read.
 #[derive(Debug)]
 pub struct LevelAiGraphVerifyResult {
   pub stats: Option<LevelAiGraphStats>,

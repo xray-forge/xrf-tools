@@ -11,9 +11,10 @@ use crate::parts::LevelCollisionForm;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_COLLISION_FORM_PART: &str = "collisionForm";
 
-/// A level's collision form, read once for what is derived from it: the collision tracer, the grass and the start, and
-/// a host's physics. Transient, as the parsed form of a large level holds tens of megabytes no reader needs once its
-/// own part is built.
+/// Collision form of a level, read once for the data derived from it.
+///
+/// The part is transient: the parsed form of a large level takes tens of megabytes, which nothing needs once the
+/// derived parts are built.
 pub struct LevelCollisionFormPart;
 
 impl SessionPart for LevelCollisionFormPart {
@@ -34,7 +35,7 @@ impl LevelCollisionFormPart {
     parts.with::<Self>(form, inputs)
   }
 
-  /// Returns the open level's collision form, read on first request and kept while a reader naming it runs.
+  /// Returns the open level's collision form, read on first request and kept only while a reader depending on it runs.
   ///
   /// # Errors
   ///

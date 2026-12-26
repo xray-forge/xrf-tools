@@ -5,30 +5,28 @@ use serde::{Deserialize, Serialize};
 use crate::mount::{FsgameFile, XrayMountPlan, XrayRootKind};
 use crate::path::XrayLogicalPath;
 
-/// What a path turns out to be when planned, and why.
+/// Description of a path before it is mounted.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct XrayRootProbe {
-  /// What the path is, as planning sees it.
+  /// Detected kind of the path.
   pub kind: XrayRootKind,
-  /// Which of the well-known entries sit directly beneath the path.
+  /// Well-known directories found directly beneath the path.
   pub evidence: Vec<String>,
-  /// How many sources the path plans into: zero where it plans into none, or cannot be planned.
+  /// Number of sources the path plans into; zero when it plans into none or cannot be planned.
   pub mounts: usize,
-  /// Why the path cannot be planned, as opening it would say, such as an installation whose volumes are of two formats;
-  /// none where it plans.
+  /// Reason the path cannot be planned, such as volumes of two formats; `None` when it can.
   pub error: Option<String>,
 }
 
 impl XrayRootProbe {
-  /// Logical directories that identify an X-Ray root together: `fsgame.ltx` defines `$game_meshes$` and
-  /// `$game_textures$` relative to `$game_data$`, so a directory holding both is the root those aliases resolve against.
+  /// Directory that, together with `textures`, identifies an X-Ray root: `fsgame.ltx` defines `$game_meshes$` and
+  /// `$game_textures$` relative to `$game_data$`.
   const MESHES_DIRECTORY: &str = "meshes";
   const TEXTURES_DIRECTORY: &str = "textures";
 
-  /// Well-known entries a probe reports finding, in the order it reports them: the identifying pair, and further
-  /// directories that are evidence of a root without identifying one.
+  /// Directories a probe reports as evidence, in report order; only `meshes` and `textures` identify a root.
   const PROBED_ENTRIES: [&str; 5] = [
     "configs",
     Self::MESHES_DIRECTORY,
@@ -37,7 +35,7 @@ impl XrayRootProbe {
     "spawns",
   ];
 
-  /// Describes what `path` is without opening anything.
+  /// Describes `path` without opening or indexing its sources.
   pub fn describe(path: impl AsRef<Path>) -> Self {
     let path: &Path = path.as_ref();
 
@@ -66,8 +64,8 @@ impl XrayRootProbe {
     };
 
     Self {
-      // Planning alone cannot tell game data from any other readable directory, so what is beneath it decides: a tree
-      // holding nothing an engine would load is the mistake this probe exists to catch.
+      // Planning accepts any readable directory, so one holding nothing an engine would load is reported as
+      // unrecognized.
       kind: if kind == XrayRootKind::Root && evidence.is_empty() {
         XrayRootKind::Unrecognized
       } else {
@@ -79,17 +77,17 @@ impl XrayRootProbe {
     }
   }
 
-  /// The X-Ray root a physical asset path sits under, if any: what a search plan centred on the asset searches first.
+  /// Finds the X-Ray root a host asset path sits in.
   ///
-  /// The nearest ancestor holding both `meshes` and `textures`, tried first so a nested `textures` directory does not
-  /// hide a real gamedata root; failing that, the parent of the nearest asset directory the file sits in.
+  /// It is the nearest ancestor holding both `meshes` and `textures`, so a nested `textures` directory does not hide
+  /// the real root. Without one, it is the parent of the nearest asset directory above the file.
   pub fn implied_root(asset: impl AsRef<Path>) -> Option<PathBuf> {
     let asset: &Path = asset.as_ref();
 
     Self::find_complete_root(asset).or_else(|| Self::find_partial_root(asset))
   }
 
-  /// The engine identity of a loose file, read against the root [`Self::implied_root`] finds for it.
+  /// Returns the logical path of a loose file relative to its [`Self::implied_root`].
   pub fn implied_logical_path(asset: impl AsRef<Path>) -> Option<XrayLogicalPath> {
     let asset: &Path = asset.as_ref();
     let root: PathBuf = Self::implied_root(asset)?;
@@ -103,8 +101,7 @@ impl XrayRootProbe {
     XrayLogicalPath::new(&components.join("\\")).ok()
   }
 
-  /// The nearest installation containing a physical asset path: an ancestor holding an fsgame file, whether or not its
-  /// gamedata holds loose `meshes` and `textures`.
+  /// Finds the nearest ancestor of an asset that holds an fsgame file.
   pub(crate) fn implied_installation(asset: &Path) -> Option<PathBuf> {
     asset
       .ancestors()
@@ -113,12 +110,12 @@ impl XrayRootProbe {
       .map(Path::to_path_buf)
   }
 
-  /// Whether a directory holds archive volumes directly, which makes it an archive source.
+  /// Whether a directory holds archive volumes directly.
   pub fn holds_volumes(path: impl AsRef<Path>) -> bool {
     XrayMountPlan::holds_volumes(path.as_ref())
   }
 
-  /// Whether a file is an archive volume, asked of the crate that owns the format.
+  /// Whether a path is an archive volume file, by its extension.
   pub fn is_volume(path: impl AsRef<Path>) -> bool {
     XrayMountPlan::is_volume(path.as_ref())
   }
@@ -131,7 +128,7 @@ impl XrayRootProbe {
       .collect()
   }
 
-  /// The nearest ancestor holding every directory a root is identified by.
+  /// Finds the nearest ancestor holding both `meshes` and `textures`.
   fn find_complete_root(asset: &Path) -> Option<PathBuf> {
     asset
       .ancestors()
@@ -142,7 +139,7 @@ impl XrayRootProbe {
       .map(Path::to_path_buf)
   }
 
-  /// The parent of the nearest asset directory the file lives under, for a tree holding only one of them.
+  /// Finds the parent of the nearest asset directory above the file, for a tree holding only one of them.
   fn find_partial_root(asset: &Path) -> Option<PathBuf> {
     asset
       .ancestors()
@@ -208,7 +205,7 @@ mod tests {
 
   #[test]
   fn reports_an_enhanced_edition_installation_by_its_game_named_fsgame() {
-    // Nothing at the root of an Enhanced Edition looks like game data; only the fsgame file identifies it.
+    // Only the fsgame file identifies the root of an Enhanced Edition.
     let root: PathBuf = tree(
       "enhanced_edition",
       &["gamedata/textures", "resources"],
@@ -254,8 +251,7 @@ mod tests {
 
   #[test]
   fn refuses_to_call_a_source_repository_game_data() {
-    // The mistake this probe exists for: a repository plans as a root exactly like game data does, and only the
-    // absence of anything an engine loads tells them apart.
+    // A repository plans as a root like game data does; only the missing evidence tells them apart.
     let root: PathBuf = tree("repository", &["src/engine/configs", "target/gamedata"], &[]);
 
     let probe: XrayRootProbe = XrayRootProbe::describe(&root);
@@ -264,7 +260,6 @@ mod tests {
     assert!(probe.evidence.is_empty());
   }
 
-  /// A loose file is named the way the root that implies it would list it, whatever separators the host used.
   #[test]
   fn names_a_loose_file_by_its_logical_path_inside_the_implied_root() {
     let root: PathBuf = tree("implied_logical_path", &["meshes", "textures/ston"], &[]);
@@ -276,7 +271,7 @@ mod tests {
       Some(String::from("textures\\ston\\ston_beton05.dds"))
     );
 
-    // The root's own parent holds no meshes or textures, so a file beside the root is inside no root at all.
+    // A file beside the root is inside no root.
     let beside: PathBuf = root.parent().expect("scratch root has a parent").join("loose.dds");
 
     assert_eq!(
@@ -315,8 +310,6 @@ mod tests {
 
   #[test]
   fn implies_the_root_of_a_tree_holding_only_one_asset_directory() {
-    // A modder shipping textures alone still has files with exactly one engine reference, and refusing to read one
-    // because no meshes were shipped beside it serves nobody.
     let root: PathBuf = tree("implied_textures_only", &["textures/act"], &[]);
 
     assert_eq!(
@@ -334,8 +327,7 @@ mod tests {
 
   #[test]
   fn implies_a_complete_root_over_the_asset_directory_the_file_sits_in() {
-    // Both rules answer for this file. The complete one is the gamedata tree, which is what every other root in the
-    // search order is relative to; the loose one would name a directory halfway down it.
+    // Both rules match this file, and the complete root must win over the nested `textures`.
     let root: PathBuf = tree("implied_complete_wins", &["meshes", "textures/act/textures"], &[]);
     let texture: PathBuf = root.join("textures/act/textures/act_arm_1.dds");
 
@@ -344,7 +336,7 @@ mod tests {
 
   #[test]
   fn implies_the_nearest_root_when_one_tree_nests_another() {
-    // An addon unpacked inside a gamedata tree resolves against itself, not its host.
+    // An addon unpacked inside a gamedata tree resolves against itself.
     let outer: PathBuf = tree(
       "implied_nested",
       &["meshes", "textures", "mods/addon/meshes", "mods/addon/textures"],
@@ -358,7 +350,6 @@ mod tests {
 
   #[test]
   fn implies_a_root_by_its_directories_rather_than_a_meshes_component() {
-    // The word appearing in the path is not evidence; holding both directories is.
     let root: PathBuf = tree("implied_misleading", &["meshes/meshes", "textures"], &[]);
     let visual: PathBuf = root.join("meshes/meshes/wpn.ogf");
 

@@ -23,7 +23,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemPda {
     self.base.set_spawned_update(header);
   }
 
-  /// Read pda object data from both packets; its own fields are all in the spawn packet.
+  /// Reads the PDA from both packets; the spawn packet holds all of its own fields.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -37,7 +37,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemPda {
     })
   }
 
-  /// Write pda object data into both packets.
+  /// Writes the PDA into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -52,7 +52,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemPda {
     Ok(())
   }
 
-  /// Import pda object data from ltx config section.
+  /// Imports the PDA from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -70,7 +70,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemPda {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 

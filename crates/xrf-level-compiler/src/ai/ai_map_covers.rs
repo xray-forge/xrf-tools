@@ -1,22 +1,22 @@
 use serde::{Deserialize, Serialize};
 
-/// Which covers the AI map compiler computes.
+/// Covers the AI map compiler computes.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AiMapCovers {
-  /// None, as xrAI's `-draft` leaves them: every value 0, and no `build.cform` needed.
+  /// Every cover 0, as xrAI's `-draft` leaves them; needs no `build.cform`.
   None,
-  /// Each corner node traced against `build.cform` and the other nodes mixed from them, as xrAI's full run does.
+  /// Corner nodes traced against `build.cform` and the other nodes mixed from them, as xrAI's full run does.
   #[default]
   Full,
 }
 
 impl AiMapCovers {
-  /// Every choice, in the order a command line lists them.
+  /// Every choice, in command line order.
   pub const ALL: [Self; 2] = [Self::None, Self::Full];
 
-  /// The choice's name on a command line, `none` or `full`.
+  /// Returns the command line name, `none` or `full`.
   pub fn get_name(self) -> &'static str {
     match self {
       Self::None => "none",
@@ -24,7 +24,7 @@ impl AiMapCovers {
     }
   }
 
-  /// The choice a command line names, by [`Self::get_name`]; none for another name.
+  /// Returns the choice with the given [`Self::get_name`], or `None` for an unknown name.
   pub fn from_name(name: &str) -> Option<Self> {
     Self::ALL.into_iter().find(|covers| covers.get_name() == name)
   }

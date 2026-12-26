@@ -7,7 +7,7 @@ use crate::ai::cover::trace::gpu::ai_cover_gpu_buffers::AiCoverGpuBuffers;
 use crate::ray::gpu::ray_gpu_scene::RayGpuScene;
 use crate::ray::ray_rules::RayRules;
 
-/// Traces batches of the corner nodes' rays by [`RayRules::COVERS`] through a [`RayGpuScene`] (`cover_rays.wgsl`).
+/// Traces batches of corner rays under [`RayRules::COVERS`] through a [`RayGpuScene`] (`cover_rays.wgsl`).
 pub(crate) struct AiCoverGpuTracer {
   pub(crate) scene: RayGpuScene,
   layout: wgpu::BindGroupLayout,
@@ -15,7 +15,7 @@ pub(crate) struct AiCoverGpuTracer {
 }
 
 impl AiCoverGpuTracer {
-  /// The tracer through `scene`.
+  /// Creates a tracer over `scene`.
   ///
   /// # Errors
   ///
@@ -44,11 +44,11 @@ impl AiCoverGpuTracer {
     })
   }
 
-  /// The covers of each of `batch`'s nodes, through the buffers it keeps, made again larger where it outgrows them.
+  /// Returns the covers of each node of `batch`, replacing its buffers when they are too small.
   ///
   /// # Errors
   ///
-  /// Returns an error when the GPU refuses the dispatch, or its answers cannot be read back.
+  /// Returns an error when the GPU refuses the dispatch, or its results cannot be read back.
   pub(crate) fn trace(&self, batch: &mut AiCoverGpuBatch) -> XrfResult<Vec<AiNodeCovers>> {
     if batch.targets.is_empty() {
       return Ok(batch.sum(&[]));

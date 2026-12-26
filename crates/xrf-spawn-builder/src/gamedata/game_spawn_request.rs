@@ -4,34 +4,35 @@ use serde::{Deserialize, Serialize};
 
 use crate::game_spawn::game_spawn_options::GameSpawnOptions;
 
-/// A game spawn to build from a gamedata root's level list and the levels' directories, written as `<name>.spawn`.
+/// Request to build a game spawn from a gamedata root.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameSpawnRequest {
-  /// The root holding `configs/game_levels.ltx`, and by default the levels and the spawns.
+  /// Root directory that holds `configs/game_levels.ltx`.
   pub gamedata: PathBuf,
-  /// The directory holding the levels' directories; none for `levels/` under `gamedata`.
+  /// Directory of the levels' directories; `None` for `levels/` under `gamedata`.
   pub levels_root: Option<PathBuf>,
-  /// The levels to build, by directory name; none builds every level `[levels]` lists whose directory holds
-  /// `level.ai`, `level.spawn` and `level.game`.
+  /// Levels to build, by directory name; `None` for every listed level whose directory holds `level.ai`, `level.spawn`
+  /// and `level.game`.
   pub levels: Option<Vec<String>>,
-  /// The directory the spawn is written into; none for `spawns/` under `gamedata`.
+  /// Directory the spawn is written into; `None` for `spawns/` under `gamedata`.
   pub destination: Option<PathBuf>,
-  /// The spawn's name, written as `<name>.spawn`.
+  /// Name of the spawn, written as `<name>.spawn`.
   pub name: String,
   pub options: GameSpawnOptions,
-  /// Write over a spawn already there in any case of its name; unforced, the build refuses before reading a level.
+  /// Whether to replace an existing spawn of the same name, ignoring case. Otherwise the build fails before reading a
+  /// level.
   pub is_forced: bool,
 }
 
 impl GameSpawnRequest {
-  /// Where a gamedata root keeps its levels' directories.
+  /// Directory of the levels' directories in a gamedata root.
   pub const LEVELS_DIRECTORY: &'static str = "levels";
-  /// Where a gamedata root keeps its spawns.
+  /// Directory of the spawns in a gamedata root.
   pub const SPAWNS_DIRECTORY: &'static str = "spawns";
 
-  /// The directory holding the levels' directories: the one named, else `levels/` under the gamedata root.
+  /// Returns the directory of the levels' directories.
   pub fn get_levels_root(&self) -> PathBuf {
     self
       .levels_root
@@ -39,7 +40,7 @@ impl GameSpawnRequest {
       .unwrap_or_else(|| self.gamedata.join(Self::LEVELS_DIRECTORY))
   }
 
-  /// The spawn file written: `<name>.spawn` in the directory named, else in `spawns/` under the gamedata root.
+  /// Returns the path of the spawn file to write.
   pub fn get_spawn_path(&self) -> PathBuf {
     self
       .destination

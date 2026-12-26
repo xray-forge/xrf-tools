@@ -10,7 +10,7 @@ use crate::volume::ArchiveDescriptor;
 pub(crate) struct ArchiveVolumeDiscovery;
 
 impl ArchiveVolumeDiscovery {
-  /// Volume paths at a path, in merge order: a named file is itself, a directory is walked to `depth`.
+  /// Lists the volumes at a path in merge order: a file is returned as is, a directory is walked to `depth`.
   pub(crate) fn discover(path: &Path, depth: usize) -> XrfResult<Vec<PathBuf>> {
     if path.is_file() {
       return Ok(vec![path.to_path_buf()]);
@@ -24,7 +24,7 @@ impl ArchiveVolumeDiscovery {
     )
   }
 
-  /// The volumes among walked entries, in merge order, failing on the first entry the walk could not reach.
+  /// Keeps the volumes of walked entries in merge order, failing on the first entry the walk could not reach.
   fn collect_volumes(entries: impl IntoIterator<Item = XrfResult<PathBuf>>) -> XrfResult<Vec<PathBuf>> {
     let mut volumes: Vec<PathBuf> = Vec::new();
 
@@ -41,7 +41,7 @@ impl ArchiveVolumeDiscovery {
     Ok(volumes)
   }
 
-  /// Keeps the failing path and the io kind, which `walkdir` carries only as display text.
+  /// Converts a walk error, keeping its path and IO kind.
   fn describe_walk_failure(error: WalkError) -> XrfError {
     let at: String = format_path_or(error.path(), "an unnamed entry").to_string();
 
@@ -51,7 +51,7 @@ impl ArchiveVolumeDiscovery {
     }
   }
 
-  /// Orders volumes the way the engine registers them, so the last one merged is the one it would answer with.
+  /// Sorts volumes in the order the engine registers them, the winning one last.
   fn sort_volumes(volumes: &mut [PathBuf]) {
     volumes.sort();
   }
@@ -68,8 +68,8 @@ mod tests {
 
   #[test]
   fn volumes_merge_in_the_order_the_engine_registers_them() {
-    // `Recurse` sorts each directory's entries by name and descends as the name comes up, so a subdirectory is read
-    // where its own name sorts rather than before or after every file. `patches` is not special to any engine.
+    // The engine's `Recurse` sorts the entries of each directory by name and descends in that order, so a subdirectory
+    // is read at the place its name sorts to. `patches` has no special priority.
     let mut volumes: [PathBuf; 5] = [
       PathBuf::from("/game/db/patches/xpatch_1.db"),
       PathBuf::from("/game/db/textures/textures.db0"),
@@ -88,15 +88,14 @@ mod tests {
         "/game/db/addons/mod.db0",
         "/game/db/configs.db0",
         "/game/db/patches/xpatch_1.db",
-        // The directory sorts before the file whose name it prefixes, as `xr_strcmp` orders the two entries.
+        // A directory sorts before a file whose name it prefixes, as with `xr_strcmp`.
         "/game/db/textures/textures.db0",
         "/game/db/textures.db0",
       ]
     );
   }
 
-  /// A walk failure used to be filtered away, so an unreadable descendant left the project quietly short of the volumes
-  /// below it whenever a readable sibling kept the open succeeding.
+  /// An unreadable descendant must fail the open instead of leaving out the volumes below it.
   #[test]
   fn discovery_fails_on_an_entry_the_walk_cannot_reach() {
     let entries: [XrfResult<PathBuf>; 3] = [
@@ -138,8 +137,7 @@ mod tests {
     Ok(())
   }
 
-  /// The end of the same contract on a real walk: only Unix can make a directory the process cannot enter, and a run as
-  /// root ignores the mode, so the check states what it skipped rather than passing without making it.
+  /// Only Unix can make a directory the process cannot enter, and root ignores the mode, so such a run reports a skip.
   #[test]
   #[cfg(unix)]
   fn discovery_fails_on_an_unreadable_directory() -> XrfResult {
@@ -160,7 +158,7 @@ mod tests {
     let is_enforced: bool = xrf_fs::read_dir(&locked).is_err();
     let discovered: XrfResult<Vec<PathBuf>> = ArchiveProject::discover_volumes(&root);
 
-    // Restored before asserting, or the failure leaves a directory the run cannot clean up.
+    // Restored before asserting, so that a failure leaves no directory that cannot be removed.
     xrf_fs::set_permissions(&locked, xrf_fs::Permissions::from_mode(0o700))?;
     xrf_fs::remove_dir_all(&root)?;
 

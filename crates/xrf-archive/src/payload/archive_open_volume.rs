@@ -6,7 +6,7 @@ use xrf_fs::File;
 use crate::payload::archive_located_entry::ArchiveLocatedEntry;
 use crate::volume::{ArchiveBlockTable, ArchiveDescriptor, ArchiveFileDescriptor};
 
-/// One open volume, with the length every entry of it is bounded by.
+/// Open volume file and its length in bytes.
 pub(super) struct ArchiveOpenVolume {
   file: File,
   size: u64,
@@ -20,7 +20,7 @@ impl ArchiveOpenVolume {
     Ok(Self { file, size })
   }
 
-  /// Locates an entry only after its stored byte range is proven to fit this volume.
+  /// Returns an entry ready to read, after checking that its stored byte range fits this volume.
   pub(super) fn locate<'a>(
     &'a self,
     volume: &'a ArchiveDescriptor,

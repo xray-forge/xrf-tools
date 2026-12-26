@@ -28,31 +28,32 @@ use crate::light::point::light_color::LightColor;
 use crate::light::vertex::light_models::LightModels;
 use crate::light::vertex::light_reference::LightReference;
 
-/// A level's multi-use models as xrLC's `RunAfterLight` exports them: each model's visuals once, each reference's
-/// placements of them, and its LOD.
+/// A level's multi-use models as xrLC's `RunAfterLight` exports them: each model's visuals once, then each reference's
+/// placements and LOD.
 ///
-/// A model's faces are sorted by material (`calc_materials`), and each rendering material's run becomes a visual with
-/// no fast path, its basis mended (`GeometryVisual::mend_basis`), or several past [`GeometryVisual::FACE_LIMIT`] faces
-/// ([`GeometrySplits::cut_by_count`]), where xrLC's 16-bit indices wrap. xrLC's sort is unstable; this one keeps face
-/// order within a material. A reference places each visual as a [`GeometryTree`], and a [`GeometryLod`] where its model
-/// names one.
+/// A model's faces are sorted by material (`calc_materials`), and each rendered material becomes a visual with no fast
+/// path and a mended basis (`GeometryVisual::mend_basis`). One with over [`GeometryVisual::FACE_LIMIT`] faces becomes
+/// several (`GeometrySplits::cut_by_count`), where xrLC's 16-bit indices would wrap. xrLC's sort is unstable; this
+/// one keeps the face order within a material.
+///
+/// A reference places each visual as a `GeometryTree`, and adds a `GeometryLod` when its model names one.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GeometryModels {
-  /// Each `build.prj` multi-use model, in its order.
+  /// Multi-use models in `build.prj`'s order.
   pub models: Vec<GeometryModel>,
-  /// Each reference's placements, in reference order, a model's visuals in theirs.
+  /// Placements in reference order, each with its model's visuals in order.
   pub trees: Vec<GeometryTree>,
-  /// Each LOD node, after the trees of its reference.
+  /// LOD nodes in reference order.
   pub lods: Vec<GeometryLod>,
 }
 
 impl GeometryModels {
-  /// The models and placements of `project`, lit by `light`, or by the draft light where none is given.
+  /// Creates the models and placements of `project`, lit by `light`, or by the neutral light for `None`.
   ///
   /// # Errors
   ///
-  /// Returns an error for a model whose faces xrLC would read past, a face of a material with no compiler shader or a
-  /// missing one, or a reference or model naming a missing model or LOD.
+  /// Returns an error for a model that cannot be loaded, a face whose material is missing or has no compiler shader, or
+  /// a reference or model that names a missing model or LOD.
   pub fn build(
     project: &BuildPrjFile,
     shaders: &CompilerShaders,
@@ -90,7 +91,7 @@ impl GeometryModels {
         });
       }
 
-      // A model that draws nothing has no tree for its LOD to hold, so it gets no LOD.
+      // A model that draws nothing has no trees for a LOD to hold.
       if model.lod == u16::MAX || trees.len() == first {
         continue;
       }
@@ -139,8 +140,10 @@ impl GeometryModels {
     Ok(Self { models, trees, lods })
   }
 
-  /// Packs the models' visuals into the level's buffers in the tree layout as `export_geometry` does, before the static
-  /// visuals, adding progressive windows to `slide_windows`; returns where each went, by model and visual.
+  /// Packs the models' visuals into the level's buffers in the tree layout, before the static visuals
+  /// (`export_geometry`).
+  ///
+  /// Progressive windows are added to `slide_windows`. Returns the place of each visual, by model and visual.
   ///
   /// # Errors
   ///
@@ -196,7 +199,7 @@ impl GeometryModels {
     Ok(packed)
   }
 
-  /// One model's visuals.
+  /// Creates one model's visuals.
   #[expect(
     clippy::manual_midpoint,
     reason = "`Fbox::getcenter` sums and halves in single precision, which `f32::midpoint` does not"
@@ -289,7 +292,7 @@ impl GeometryModels {
 
         visual.mend_basis()?;
 
-        // Each model visual is made progressive, except at draft quality (`xrMU_Model::calc_ogf`).
+        // Draft quality skips progressive visuals (`xrMU_Model::calc_ogf`).
         if !project.params.is_draft() {
           visual.make_progressive(GeometryVisual::MODEL_METRIC_LIMIT);
         }
@@ -314,8 +317,10 @@ impl GeometryModels {
     })
   }
 
-  /// A LOD corner's light: the placed vertices' light (`colors`, or the draft light) weighted by `1 / (1 + 100 d²)`,
-  /// summed in order and divided by the weights plus `EPS`.
+  /// Returns the light of a LOD corner: the light of the placed `vertices`, weighted by `1 / (1 + 100 d²)`, summed in
+  /// order and divided by the weights plus `EPS`.
+  ///
+  /// The light is `colors`, or the neutral light for `None`.
   fn get_lod_light(corner: &Vector3d, vertices: &[Vector3d], colors: Option<&[LightColor]>) -> [f32; 5] {
     let terms = |color: &LightColor| [color.rgb.x, color.rgb.y, color.rgb.z, color.hemi, color.sun];
     let mut sum: [f32; 5] = [0.0; 5];
@@ -338,8 +343,8 @@ impl GeometryModels {
     sum.map(|term| term * scale)
   }
 
-  /// A tree vertex's stored form (`export_geometry`): the hemisphere in the normal's fourth byte, and the wind fraction
-  /// beside its coordinate at 2,048 a tile.
+  /// Returns a tree vertex as stored (`export_geometry`), with the hemisphere in the normal's fourth byte and the wind
+  /// fraction beside the coordinate, at 2,048 a tile.
   #[expect(
     clippy::manual_midpoint,
     reason = "xrLC averages the two wind terms in single precision, which `f32::midpoint` does not"

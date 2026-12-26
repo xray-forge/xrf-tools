@@ -3,15 +3,15 @@ use xrf_level::{LevelDetailsFile, LevelLightsFile};
 use crate::ray::ray_scene::RayScene;
 use crate::ray::ray_tracing::RayTracing;
 
-/// What [`crate::detail::detail_lighter::DetailLighter::light`] lights a level's details from, each already read.
+/// Input of [`crate::detail::detail_lighter::DetailLighter::light`].
 #[derive(Clone, Copy)]
 pub struct DetailLightRequest<'a> {
-  /// The details as the Build exported them, `build.details`: the slots to light, their light zeroed.
+  /// Unlit details the build exported, `build.details`.
   pub details: &'a LevelDetailsFile,
-  /// xrLC's ray model, `build.cform`'s faces (`BuildCformFile::build_tracer`), and how each meets a light ray.
+  /// Ray model of `build.cform` (`BuildCformFile::build_tracer`) with its shadow materials.
   pub scene: RayScene<'a>,
-  /// xrLC's light lists, `build.lights`.
+  /// Light lists of `build.lights`.
   pub lights: &'a LevelLightsFile,
-  /// What traces the shadow rays.
+  /// Tracer of the shadow rays.
   pub tracing: &'a RayTracing,
 }

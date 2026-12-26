@@ -5,42 +5,43 @@ use crate::light::lightmap::atlas::lightmap_placement::LightmapPlacement;
 use crate::light::lightmap::chart::light_chart_scene::LightChartScene;
 use crate::light::lightmap::chart::lightmap_orientation::LightmapOrientation;
 
-/// One lightmap chart, xrLC's deflector (`CDeflector`, `xrLC_Light/xrDeflector.cpp`): faces of one material that lie
-/// within the smoothing angle of one face, projected along their mean normal onto a plane, and the texels a side that
-/// plane takes at the bake's density.
+/// Lightmap chart, xrLC's deflector (`CDeflector`, `xrLC_Light/xrDeflector.cpp`).
+///
+/// It holds faces of one material within the smoothing angle of one face, projected along their mean normal onto a
+/// plane.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LightChart {
-  /// Its faces, by index into the mesh's faces, in the order they were placed on it (`UVpolys`).
+  /// Mesh face indices, in the order they joined the chart (`UVpolys`).
   pub(crate) faces: Vec<u32>,
-  /// The normal it is projected along.
+  /// Normal the chart is projected along.
   pub(crate) normal: Vector3d,
-  /// Each face's corners projected onto its plane, in metres.
+  /// Corners of each face projected onto the plane, in metres.
   pub(crate) projected: Vec<[Vector2d; 3]>,
-  /// Its texels a side before borders.
+  /// Width in texels without borders.
   pub(crate) width: u32,
   pub(crate) height: u32,
-  /// Its faces' material (`GetBaseMaterial`).
+  /// Material of the faces (`GetBaseMaterial`).
   pub(crate) material: u16,
 }
 
 impl LightChart {
-  /// `BORDER`: the texels a chart's mask reaches past its own on each side.
+  /// Border of a chart in texels on each side, `BORDER`.
   pub(crate) const BORDER: u32 = 1;
 
-  /// `c_LMAP_size`: a lightmap page's side in texels.
+  /// Side of a lightmap page in texels, `c_LMAP_size`.
   pub(crate) const PAGE_SIDE: u32 = 1024;
 
-  /// The most texels a chart takes a side, `512 - 2 * BORDER` (`xrDeflector.cpp`).
+  /// Largest side of a chart in texels, `512 - 2 * BORDER` (`xrDeflector.cpp`).
   pub(crate) const MAXIMUM_SIDE: u32 = 512 - 2 * Self::BORDER;
 
-  /// `EPS`: how much a face's area weighs its normal into its chart's (`OA_Export`).
+  /// Weight of a face's area in the chart's normal, `EPS` (`OA_Export`).
   const AREA_WEIGHT: f32 = 0.000_01;
 
-  /// `xrPhase_UVmap`: the charts one material split of `scene` is cut into, in cut order, each sized by [`Self::of`].
+  /// Cuts one material split into charts, in cut order (`xrPhase_UVmap`), each sized by `Self::of`.
   ///
-  /// Each starts from the largest uncharted face of some area, the first of equals, and takes every face within the
-  /// smoothing angle and a degree of its normal (`CDeflector::OA_Place`), depth first through the faces sharing a split
-  /// vertex in the split's order (`Face::OA_Unwarp`).
+  /// Each chart starts from the largest uncharted face, the first of equals. It takes every face within the smoothing
+  /// angle plus one degree of that normal (`CDeflector::OA_Place`), depth first through faces sharing a split vertex
+  /// (`Face::OA_Unwarp`). Faces of no area start no chart.
   pub fn cut(split: &[u32], scene: &LightChartScene<'_>) -> Vec<Self> {
     let mut adjacency: HashMap<u32, Vec<u32>> = HashMap::new();
 
@@ -70,7 +71,7 @@ impl LightChart {
       let normal: Vector3d = scene.face_normals[seed as usize].normalize();
       let accepts = |face: u32| normal.dot(&scene.face_normals[face as usize]) >= limit;
       let mut faces: Vec<u32> = Vec::new();
-      // Each frame: a face placed on the chart, the corner and the adjacent face it goes on from.
+      // Each frame holds a charted face, and the corner and adjacent face to continue from.
       let mut stack: Vec<(u32, usize, usize)> = Vec::new();
       let mut visit = |face: u32, faces: &mut Vec<u32>, stack: &mut Vec<(u32, usize, usize)>| {
         let charted: &mut bool = is_charted.get_mut(&face).expect("a face of the split");
@@ -105,7 +106,7 @@ impl LightChart {
         visit(neighbour, &mut faces, &mut stack);
       }
 
-      // A seed whose own normal it refuses, one of no finite direction, starts no chart.
+      // A seed with no finite normal is refused by its own test and starts no chart.
       if !faces.is_empty() {
         charts.push(Self::of(faces, scene));
       }
@@ -114,11 +115,11 @@ impl LightChart {
     charts
   }
 
-  /// `CDeflector::OA_Export`: the chart of `faces`, in their order.
+  /// Creates the chart of `faces` (`CDeflector::OA_Export`).
   ///
-  /// Its normal is the faces' normals, each weighed by a hair of its area, summed and normalised; its plane is
-  /// `build_camera`'s view along it. Each side is the projected rectangle's at the density times the faces' mean light
-  /// density, rounded up from a half texel, between 1 and [`Self::MAXIMUM_SIDE`].
+  /// The normal is the sum of the faces' normals, slightly weighted by area, and the plane is `build_camera`'s view
+  /// along it. Each side in texels is the projected extent times the density and the faces' mean light density, plus a
+  /// half, rounded up and clamped to 1..=[`Self::MAXIMUM_SIDE`].
   pub(crate) fn of(faces: Vec<u32>, scene: &LightChartScene<'_>) -> Self {
     let mut sum: Vector3d = Vector3d::ZERO;
     let mut density: f32 = 0.0;
@@ -162,9 +163,11 @@ impl LightChart {
     }
   }
 
-  /// `CDeflector::RemapUV`: each face's corners mapped from the projected rectangle into the texels `size` from `base`
-  /// of a texture `texture` a side, a half texel in from each edge, lying in `orientation`; an empty span is a hair
-  /// either side of its middle.
+  /// Maps each face's corners into the texels `size` from `base` of a texture of `texture` texels
+  /// (`CDeflector::RemapUV`).
+  ///
+  /// The result is in texture coordinates, a half texel in from each edge. A side with no extent becomes a tiny span
+  /// around its middle.
   pub(crate) fn remap(
     &self,
     base: [u32; 2],
@@ -207,8 +210,7 @@ impl LightChart {
       .collect()
   }
 
-  /// `CLightmap::Capture`: each face's lightmap coordinates where the chart was placed, its rectangle less the border
-  /// on each side.
+  /// Returns each face's lightmap coordinates at `placement`, inside the border (`CLightmap::Capture`).
   pub(crate) fn get_page_coordinates(&self, placement: &LightmapPlacement) -> Vec<[Vector2d; 3]> {
     let border: u32 = Self::BORDER;
 
@@ -220,8 +222,9 @@ impl LightChart {
     )
   }
 
-  /// Each face's corners in the view `build_camera(normal, 0, up)` gives (`transform_tiny`), `up` being the world's up,
-  /// or its x for a normal near it.
+  /// Projects each face's corners into the view of `build_camera(normal, 0, up)` (`transform_tiny`).
+  ///
+  /// `up` is the world's up, or its x axis for a nearly vertical normal.
   fn project(faces: &[u32], normal: &Vector3d, scene: &LightChartScene<'_>) -> Vec<[Vector2d; 3]> {
     let world_up: Vector3d = if normal.y.abs() > 0.99 {
       Vector3d::new(1.0, 0.0, 0.0)
@@ -230,7 +233,7 @@ impl LightChart {
     };
     let right: Vector3d = world_up.cross(normal).normalize_safe();
     let up: Vector3d = normal.cross(&right).normalize_safe();
-    // `build_camera`, from the normal towards the origin.
+    // `build_camera`, looking from the normal towards the origin.
     let view: Vector3d = Vector3d::new(-normal.x, -normal.y, -normal.z).normalize();
     let along: f32 = up.dot(&view);
     let view_up: Vector3d =
@@ -253,7 +256,7 @@ impl LightChart {
       .collect()
   }
 
-  /// `CDeflector::GetRect`: the projected corners' least and greatest coordinates.
+  /// Returns the least and greatest projected coordinates (`CDeflector::GetRect`).
   fn get_rect(projected: &[[Vector2d; 3]]) -> (Vector2d, Vector2d) {
     let first: Vector2d = projected.first().map_or(Vector2d::new(0.0, 0.0), |corners| corners[0]);
 

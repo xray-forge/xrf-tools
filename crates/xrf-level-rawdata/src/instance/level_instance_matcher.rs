@@ -9,32 +9,36 @@ use crate::instance::level_instance_triangles::LevelInstanceTriangles;
 use crate::instance::level_library_object::LevelLibraryObject;
 use crate::instance::level_library_triangle::LevelLibraryTriangle;
 
-/// Finds library objects placed in a level's static geometry, which the Build merged into it.
+/// Finds library objects that the Build merged into a level's static geometry.
 ///
-/// A rigid placement keeps edge lengths, so each level triangle matching an anchor (an object triangle of rare texture
-/// and lengths) gives a candidate placement. A candidate stands once a sample of the object's largest triangles and
-/// then enough of its area are found; it then claims the level triangles on its surface. Objects are tried largest
-/// first, so one contained in a larger object is not found inside it.
+/// Each level triangle alike in texture and edge lengths to an anchor, a large triangle of the object, gives a
+/// candidate placement. It stands when a sample of the object's largest triangles and then enough of its area are
+/// found, and then claims the level triangles on its surface. Objects should come largest first, so that one contained
+/// in a larger object is not found inside it.
 ///
-/// A placement is found only where the level keeps one of the object's larger triangles whole to anchor on; the pieces
-/// xrLC cut the others into still count towards its area.
+/// The level must keep one of the object's larger triangles whole to anchor on; pieces xrLC cut the others into still
+/// count towards the area.
 pub(crate) struct LevelInstanceMatcher;
 
 impl LevelInstanceMatcher {
-  /// How much of an object's rendered area a placement must find among the level's triangles.
+  /// Share of an object's rendered area a placement must find.
   pub(crate) const COVERAGE: f64 = 0.8;
 
-  /// How many of an object's triangles are tried as anchors, and how many of its largest a candidate checks first.
+  /// Most triangles of an object tried as anchors.
   const ANCHORS: usize = 3;
+  /// Number of an object's largest triangles the anchors are chosen from.
   const ANCHOR_SCAN: usize = 64;
+  /// Number of an object's largest triangles a candidate checks first.
   const SAMPLE: usize = 12;
 
-  /// The scales a scaled placement is looked for at, and how near one a scale is left to the rigid search.
+  /// Scales searched for a scaled placement.
   const SCALES: std::ops::RangeInclusive<f64> = 0.25..=4.0;
+  /// Distance from one within which a scale is left to the rigid search.
   const RIGID_SCALE: f64 = 1e-3;
 
-  /// Every placement of `objects` in `triangles` covering at least `coverage`, claiming its triangles as found; each
-  /// match names its object by its index in `objects`.
+  /// Finds every placement of `objects` in `triangles` covering at least `coverage`, and claims its triangles.
+  ///
+  /// A match names its object by index in `objects`.
   pub(crate) fn find(
     objects: &[LevelLibraryObject],
     triangles: &mut LevelInstanceTriangles,
@@ -44,7 +48,7 @@ impl LevelInstanceMatcher {
 
     for (index, object) in objects.iter().enumerate() {
       for is_scaled in [false, true] {
-        // Anchors are chosen again each round: a placement's claims may have taken every whole copy of an anchor.
+        // Anchors are chosen again each round, since the claims may have taken every whole copy of one.
         loop {
           let found: Vec<LevelInstanceMatch> = Self::search(index, object, triangles, coverage, is_scaled);
 
@@ -60,7 +64,7 @@ impl LevelInstanceMatcher {
     matches
   }
 
-  /// One round of the search for `object`, rigid or scaled: each placement its anchors find, claimed as found.
+  /// Runs one round of the rigid or scaled search for `object`, claiming each placement found.
   fn search(
     index: usize,
     object: &LevelLibraryObject,
@@ -80,7 +84,7 @@ impl LevelInstanceMatcher {
       };
 
       for candidate in candidates {
-        // A placement found from an earlier candidate claims this one.
+        // An earlier candidate's placement may have claimed this one.
         if triangles.triangles[candidate as usize].is_claimed {
           continue;
         }
@@ -113,7 +117,7 @@ impl LevelInstanceMatcher {
     matches
   }
 
-  /// The object placed by `fit`, refitted over the matched corners, where its sample and then its area are found.
+  /// Checks the sample and then the area of `object` at `fit`, refitted over the matched corners.
   fn try_place(
     index: usize,
     object: &LevelLibraryObject,
@@ -123,7 +127,7 @@ impl LevelInstanceMatcher {
     is_scaled: bool,
   ) -> Option<LevelInstanceMatch> {
     let sample: usize = object.triangles.len().min(Self::SAMPLE);
-    // A sampled triangle counts whole, or where the level holds at least half of it in pieces.
+    // A sampled triangle counts when the level holds it whole, or at least half of it in pieces.
     let sampled: usize = object.triangles[..sample]
       .iter()
       .filter(|triangle| {
@@ -164,8 +168,8 @@ impl LevelInstanceMatcher {
     })
   }
 
-  /// The area of `object` placed by `fit` that the level holds, whole or in pieces, and each whole triangle's corners
-  /// paired with the nearest level corners.
+  /// Measures the area of `object` at `fit` that the level holds, and pairs the corners of its whole triangles with the
+  /// nearest level corners.
   fn measure(object: &LevelLibraryObject, fit: &LevelInstanceFit, triangles: &LevelInstanceTriangles) -> Measure {
     let mut area: f64 = 0.0;
     let mut pairs: Vec<LevelInstancePointPair> = Vec::new();
@@ -199,8 +203,8 @@ impl LevelInstanceMatcher {
     Measure { area, pairs }
   }
 
-  /// The level's whole copies of `triangle` at `placed` that one placement takes: one facing along, plus one facing
-  /// away where two-sided. A further copy belongs to another object placed on the same spot.
+  /// Returns the whole copies of `triangle` that one placement takes: one facing along, and one facing away where it is
+  /// two-sided. A further copy belongs to another object on the same spot.
   fn get_whole(triangle: &LevelLibraryTriangle, placed: &[DVec3; 3], triangles: &LevelInstanceTriangles) -> Vec<u32> {
     let normal: DVec3 = (placed[1] - placed[0]).cross(placed[2] - placed[0]);
     let found: Vec<u32> = triangles.find_all_at(triangle.texture, placed, triangle.uvs.as_ref());
@@ -219,7 +223,7 @@ impl LevelInstanceMatcher {
     }
   }
 
-  /// The area of the level's pieces of `triangle` placed at `placed` ([`Self::get_pieces`]).
+  /// Returns the area of the level's pieces of `triangle` at `placed`.
   fn get_piece_area(triangle: &LevelLibraryTriangle, placed: &[DVec3; 3], triangles: &LevelInstanceTriangles) -> f64 {
     Self::get_pieces(triangle, placed, triangles)
       .iter()
@@ -227,10 +231,11 @@ impl LevelInstanceMatcher {
       .sum()
   }
 
-  /// The unclaimed level triangles of `triangle`'s texture lying on it at `placed` and mapped as it is (up to a shift
-  /// of whole repeats): itself, its mirror, and the pieces xrLC cut it into.
+  /// Returns the unclaimed level triangles that lie on `triangle` at `placed` with its texture and mapping: itself, its
+  /// mirror, and the pieces xrLC cut it into.
   ///
-  /// The mapping tells apart overlapping copies on one plane, such as GSC's rows of lamps.
+  /// The mapping, compared up to whole repeats, tells overlapping copies on one plane apart, such as GSC's rows of
+  /// lamps.
   fn get_pieces(triangle: &LevelLibraryTriangle, placed: &[DVec3; 3], triangles: &LevelInstanceTriangles) -> Vec<u32> {
     let margin: DVec3 = DVec3::splat(LevelInstanceTriangles::TOLERANCE);
     let min: DVec3 = placed[0].min(placed[1]).min(placed[2]);
@@ -250,8 +255,8 @@ impl LevelInstanceMatcher {
       .collect()
   }
 
-  /// Whether `piece`'s texture coordinates are those `uvs` give at its corners' places on the triangle `placed`, moved
-  /// by one shift of whole repeats.
+  /// Returns whether the texture coordinates of `piece` are those `uvs` give at its corners, moved by one shift of
+  /// whole repeats.
   fn is_mapped_alike(piece: &LevelInstanceTriangle, placed: &[DVec3; 3], uvs: &[DVec2; 3]) -> bool {
     let expected: [DVec2; 3] = piece.points.map(|point| {
       let [u, v, w] = Self::get_barycentric(point, placed);
@@ -265,7 +270,7 @@ impl LevelInstanceMatcher {
       && (1..3).all(|corner| (piece.uvs[corner] - expected[corner] - shift).abs().max_element() <= tolerance)
   }
 
-  /// The barycentric coordinates of `point` in the triangle `points`, projected onto its plane (Ericson, 3.4).
+  /// Returns the barycentric coordinates of `point`, projected onto the triangle's plane (Ericson, 3.4).
   fn get_barycentric(point: DVec3, [a, b, c]: &[DVec3; 3]) -> [f64; 3] {
     let (first, second, offset) = (*b - *a, *c - *a, point - *a);
     let (d00, d01, d11) = (first.dot(first), first.dot(second), second.dot(second));
@@ -282,7 +287,7 @@ impl LevelInstanceMatcher {
     [1.0 - v - w, v, w]
   }
 
-  /// The level triangles, whole or in pieces, lying on `object` placed by `fit`, sorted, each with the lowest numbered
+  /// Returns the level triangles lying on `object` at `fit`, whole or in pieces, sorted, each with the lowest numbered
   /// mesh it lies on.
   fn get_claimed(
     object: &LevelLibraryObject,
@@ -311,8 +316,9 @@ impl LevelInstanceMatcher {
     claimed
   }
 
-  /// The triangles of `object` tried as anchors: its largest the level holds a match for, scalene ones first since a
-  /// match fixes their corners. A large anchor magnifies its corners' rounding least across the object.
+  /// Returns the triangles of `object` to anchor on, from its largest that the level holds a match for.
+  ///
+  /// Scalene ones go first, since a match fixes their corners. A large anchor magnifies its corners' rounding least.
   fn get_anchors(object: &LevelLibraryObject, triangles: &LevelInstanceTriangles, is_scaled: bool) -> Vec<usize> {
     let mut anchors: Vec<usize> = object
       .triangles
@@ -332,14 +338,16 @@ impl LevelInstanceMatcher {
       .map(|(index, _)| index)
       .collect();
 
-    // Stable, so the largest of each kind stays first.
+    // The sort is stable, so the largest of each kind stays first.
     anchors.sort_by_cached_key(|index| !Self::is_scalene(&object.triangles[*index].points));
     anchors.truncate(Self::ANCHORS);
     anchors
   }
 
-  /// Whether the two triangles' edges, corner by corner, are as long within the tolerance. Where `is_scaled`, `from`
-  /// is first scaled by the perimeter ratio, which must lie in [`Self::SCALES`] and not near one.
+  /// Returns whether the triangles' edges are equal within the tolerance, corner by corner.
+  ///
+  /// Where `is_scaled`, `from` is first scaled by the ratio of the perimeters, which must lie in [`Self::SCALES`] and
+  /// not near one.
   fn is_alike(from: &[DVec3; 3], to: &[DVec3; 3], is_scaled: bool) -> bool {
     let edge = |points: &[DVec3; 3], a: usize, b: usize| points[a].distance(points[b]);
     let pairs: [(usize, usize); 3] = [(0, 1), (1, 2), (2, 0)];
@@ -361,7 +369,7 @@ impl LevelInstanceMatcher {
       .all(|(a, b)| (edge(from, *a, *b) * scale - edge(to, *a, *b)).abs() <= 2.0 * LevelInstanceTriangles::TOLERANCE)
   }
 
-  /// Whether no two of the triangle's edges are as long within the tolerance, so it matches another one way only.
+  /// Returns whether all edges differ past the tolerance, so the triangle matches another in one order only.
   fn is_scalene(points: &[DVec3; 3]) -> bool {
     let edges: [f64; 3] = LevelLibraryTriangle::get_edges(points);
     let tolerance: f64 = 4.0 * LevelInstanceTriangles::TOLERANCE;
@@ -369,13 +377,13 @@ impl LevelInstanceMatcher {
     edges[1] - edges[0] > tolerance && edges[2] - edges[1] > tolerance
   }
 
-  /// Whether `point` lies within the tolerance of the triangle `points`.
+  /// Returns whether `point` lies within the tolerance of a triangle.
   fn is_on_triangle(point: DVec3, points: &[DVec3; 3]) -> bool {
     Self::get_closest_point(point, points).distance_squared(point)
       <= LevelInstanceTriangles::TOLERANCE * LevelInstanceTriangles::TOLERANCE
   }
 
-  /// The point of the triangle `points` closest to `point` (Ericson, "Real-Time Collision Detection", 5.1.5).
+  /// Returns the point of a triangle closest to `point` (Ericson, "Real-Time Collision Detection", 5.1.5).
   fn get_closest_point(point: DVec3, [a, b, c]: &[DVec3; 3]) -> DVec3 {
     let (ab, ac, ap) = (*b - *a, *c - *a, point - *a);
     let (d1, d2) = (ab.dot(ap), ac.dot(ap));
@@ -422,10 +430,10 @@ impl LevelInstanceMatcher {
   }
 }
 
-/// How much of an object the level holds where a fit places it.
+/// Part of an object the level holds at a fit.
 struct Measure {
-  /// The area held, whole or in pieces.
+  /// Area held, whole or in pieces.
   area: f64,
-  /// Each whole triangle's corners, each with the level corner nearest its place.
+  /// Corners of the whole triangles, each with the nearest level corner.
   pairs: Vec<LevelInstancePointPair>,
 }

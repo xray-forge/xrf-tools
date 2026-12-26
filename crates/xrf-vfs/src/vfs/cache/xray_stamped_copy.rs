@@ -1,7 +1,7 @@
 use crate::input::XrayRevision;
 use crate::source::XrayFileStamp;
 
-/// A loose copy a retained value was parsed from, as the read saw its file.
+/// Loose copy behind a retained value, with the stamp its file had when read.
 #[derive(Debug)]
 pub(crate) struct XrayStampedCopy {
   pub(crate) opening: u64,

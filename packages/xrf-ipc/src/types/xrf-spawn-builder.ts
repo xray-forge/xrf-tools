@@ -2,22 +2,22 @@
 
 import { Report } from "#/types/xrf-report";
 
-/** How a game spawn is built beyond its levels. */
+/** Options of a game spawn build. */
 export type GameSpawnOptions = {
-  /** The level the actor starts on, if not its own: xrAI's `-start`. */
+  /** Level the actor starts on, xrAI's `-start`; `None` keeps the actor's own level. */
   start: string | null;
   /**
-   * Refuse, rather than report, a restrictor cutting an AI map apart: xrAI's check without `-no_separator_check`,
-   * kept to real cuts.
+   * Whether a restrictor that cuts an AI map apart is an error rather than a warning, as in xrAI without
+   * `-no_separator_check`.
    */
   isSeparatorStrict: boolean;
 };
 
-/** What a game spawn build from a gamedata root wrote. */
+/** Result of a game spawn build from a gamedata root. */
 export type GameSpawnOutcome = {
-  /** The spawn file written. */
+  /** Path of the written spawn file. */
   path: string;
-  /** The levels built, in id order. */
+  /** Names of the levels built, in id order. */
   levels: Array<string>;
   guid: string;
   graphGuid: string;
@@ -27,33 +27,36 @@ export type GameSpawnOutcome = {
   report: Report;
 };
 
-/** A game spawn to build from a gamedata root's level list and the levels' directories, written as `<name>.spawn`. */
+/** Request to build a game spawn from a gamedata root. */
 export type GameSpawnRequest = {
-  /** The root holding `configs/game_levels.ltx`, and by default the levels and the spawns. */
+  /** Root directory that holds `configs/game_levels.ltx`. */
   gamedata: string;
-  /** The directory holding the levels' directories; none for `levels/` under `gamedata`. */
+  /** Directory of the levels' directories; `None` for `levels/` under `gamedata`. */
   levelsRoot: string | null;
   /**
-   * The levels to build, by directory name; none builds every level `[levels]` lists whose directory holds
-   * `level.ai`, `level.spawn` and `level.game`.
+   * Levels to build, by directory name; `None` for every listed level whose directory holds `level.ai`, `level.spawn`
+   * and `level.game`.
    */
   levels: Array<string> | null;
-  /** The directory the spawn is written into; none for `spawns/` under `gamedata`. */
+  /** Directory the spawn is written into; `None` for `spawns/` under `gamedata`. */
   destination: string | null;
-  /** The spawn's name, written as `<name>.spawn`. */
+  /** Name of the spawn, written as `<name>.spawn`. */
   name: string;
   options: GameSpawnOptions;
-  /** Write over a spawn already there in any case of its name; unforced, the build refuses before reading a level. */
+  /**
+   * Whether to replace an existing spawn of the same name, ignoring case. Otherwise the build fails before reading a
+   * level.
+   */
   isForced: boolean;
 };
 
-/** A level the game lists, as a front-end offers it for a build. */
+/** A level of the game's level list. */
 export type SpawnListedLevel = {
-  /** Its directory name, as a request names it. */
+  /** Directory name, as used in a request. */
   name: string;
-  /** The name a graph point names it by in a connection. */
+  /** Name used for the level in a graph point's connection. */
   caption: string;
   id: number;
-  /** Whether its directory holds `level.ai`, `level.spawn` and `level.game`. */
+  /** Whether the level's directory holds `level.ai`, `level.spawn` and `level.game`. */
   isComplete: boolean;
 };

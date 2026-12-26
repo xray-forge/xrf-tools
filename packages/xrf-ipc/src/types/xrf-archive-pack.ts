@@ -2,36 +2,39 @@
 
 import { JobOutcome } from "#/types/xrf-job";
 
-/** What extracting one archived directory produced. */
+/** Result of extracting one directory. */
 export type ArchiveExtractDirectoryResult = {
   prefix: string;
   destination: string;
-  /** Whether the run reached the end of what it selected or was stopped between entries. */
+  /** Whether the run finished or was cancelled between entries. */
   outcome: JobOutcome;
   extractedCount: number;
   size: number;
 };
 
-/** What extracting one archived file produced. */
+/** Result of extracting one file. */
 export type ArchiveExtractResult = {
   name: string;
   destination: string;
   size: number;
 };
 
-/** Everything needed to pack one archive volume set. */
+/** Configuration of one packed volume set. */
 export type ArchivePackConfig = {
   /** Root the archived names are relative to, normally a `gamedata` directory. */
   source: string;
   destination: string;
-  /** Base name of the volumes, which become `<name>.db`, or `<name>.db0`, `<name>.db1` and so on for several. */
+  /**
+   * Base name of the volumes: `<name>.db` for one, `<name>.db0`, `<name>.db1` and so on for several, with the
+   * configured extension.
+   */
   name: string;
   includeFiles: Array<string>;
   includeDirectories: Array<ArchivePackDirectory>;
   excludeDirectories: Array<ArchivePackDirectory>;
   /** Extension patterns from `[options] exclude_exts`, matched against the extension with its dot. */
   excludeExtensions: Array<string>;
-  /** Apply the skip rules xrCompress hard-codes for editor and source leftovers. */
+  /** Whether to apply the skip rules xrCompress hard-codes for editor and source leftovers. */
   isWithSkipList: boolean;
 } & ArchiveVolumeSettings;
 
@@ -41,104 +44,89 @@ export type ArchivePackDirectory = {
   isRecursive: boolean;
 };
 
-/**
- * The `[header]` chunk 666 carries into every volume, held as the entries it is written from.
- *
- * Every surface chooses a header as entries and the text exists only where a volume is laid out ([`Self::to_text`]),
- * so the format has one writer and `require_loadable` judges exactly what the engine will be handed.
- */
+/** Entries of the `[header]` that chunk 666 stores in every volume. */
 export type ArchivePackHeader = Array<ArchivePackHeaderEntry>;
 
-/** One `[header]` key and its value, in the engine's own spelling. */
+/** One `[header]` key and its value, spelled as the engine reads them. */
 export type ArchivePackHeaderEntry = {
   key: string;
   value: string;
 };
 
-/** How file payloads are stored in the archive. */
+/** Storage mode of file payloads. */
 export enum EArchivePackMode {
   /**
-   * Compress what it pays for and store the rest: in a `.db` volume only what the engine expects compressed, in an
+   * Compresses a file where that saves enough: in a `.db` volume only files the engine expects compressed, in an
    * `.xrfdb` one any file.
    */
   COMPRESS = "Compress",
-  /** Store everything, the `-store` flag of xrCompress. */
+  /** Stores every file as read, like the `-store` flag of xrCompress. */
   STORE = "Store",
 }
 
 /** Every `EArchivePackMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type ArchivePackMode = `${EArchivePackMode}`;
 
-/** What one packing run produced. */
+/** Result of one packing run. */
 export type ArchivePackResult = {
   /**
-   * Volumes written, in mount order.
+   * Closed volumes, in mount order.
    *
-   * A volume appears here once it has been closed. On a forced run that stopped early this is the part of the set
-   * that is structurally complete — not the part that is usable, since a set missing its later volumes is missing
-   * entries. On any other run that did not finish it is empty, because such a run publishes nothing.
+   * After a forced run that stopped early these are complete files of an incomplete set. After any other unfinished
+   * run the list is empty.
    */
   volumes: Array<string>;
   /**
    * Every volume path this run created, closed or not.
    *
-   * Wider than `volumes` on purpose. A volume is opened with `File::create`, so it exists — and has replaced whatever
-   * stood at that path — from the moment writing begins.
-   *
-   * Empty on a run that did not finish and was not forced: such a run began over a destination holding no volume of
-   * its set, so every file it made was its own and was removed again. A forced run is where this earns its place —
-   * there the same paths may have held a working set beforehand, deleting them would compound the loss, and the
-   * caller needs the list to say what is now on disk.
+   * Creating a volume replaces whatever stood at its path, so after a forced run that stopped early this names every
+   * file it touched. Any other unfinished run removes its volumes, and the list is empty.
    */
   volumesOpened: Array<string>;
   /**
-   * Whether the run reached the end of its work or was stopped between entries.
+   * Whether the run finished or was cancelled between entries.
    *
-   * A cancelled pack publishes nothing and leaves the destination as it found it, unless it was forced — see
-   * `volumes_opened` for what a forced run leaves behind.
+   * A cancelled run leaves the destination as it found it unless it was forced; `volumes_opened` lists what a forced
+   * run leaves.
    */
   outcome: JobOutcome;
   filesTotal: number;
-  /** Files the include, exclude, and skip rules left out. */
+  /** Files left out by the include, exclude, and skip rules. */
   filesSkipped: number;
   filesStored: number;
   filesCompressed: number;
-  /** Files that shared an identical earlier payload and cost only a descriptor row. */
+  /** Files that share an identical earlier payload and take only a descriptor row. */
   filesAliased: number;
-  /** Bytes of every selected source file, the data the run had to read. */
+  /** Total bytes of the selected source files. */
   sizeSource: number;
-  /** Bytes of every closed volume, headers and descriptor tables included. */
+  /** Total bytes of the closed volumes, headers and descriptor tables included. */
   sizeWritten: number;
-  /** Everything the run took, which the three phase durations below divide between them. */
+  /** Time of the whole run, the sum of the three phases below. */
   duration: number;
-  /** The share of `duration` spent walking the source tree, before anything was created. */
+  /** Time spent walking the source tree. */
   collectDuration: number;
-  /** The share of `duration` spent reading, compressing, and placing the selected entries. */
+  /** Time spent reading, compressing, and writing the selected entries. */
   writeDuration: number;
-  /** The share of `duration` spent closing the last volume and naming the set. */
+  /** Time spent closing the last volume and naming the set. */
   finalizeDuration: number;
-  /**
-   * Source bytes per second over the whole run, so a reader compares two runs without dividing.
-   *
-   * Zero where the run took no measurable time, rather than a division a caller has to guard.
-   */
+  /** Source bytes per second over the whole run, or zero when it took no measurable time. */
   speed: number;
 };
 
-/** One entry a comparison classified, named by the identity both sides fold it to. */
+/** One added or modified entry of a comparison. */
 export type ArchivePatchChange = {
-  /** Engine identity: lower-case, backslash-separated, as `CLocatorAPI::Register` folds both spellings to. */
+  /** Engine name: lower case with `\` separators, as `CLocatorAPI::Register` folds it. */
   name: string;
   class: ArchivePatchClass;
   base: ArchivePatchSide | null;
   target: ArchivePatchSide | null;
 };
 
-/** What a comparison decided about one engine identity. */
+/** Kind of difference found for one entry. */
 export enum EArchivePatchClass {
-  /** Only the target has it, so the patch carries it. */
+  /** Only the target has the entry. */
   ADDED = "added",
-  /** Both have it and their payloads differ, so the patch carries the target's. */
+  /** Both sides have the entry with different payloads, and the patch carries the target's. */
   MODIFIED = "modified",
 }
 
@@ -147,159 +135,142 @@ export type ArchivePatchClass = `${EArchivePatchClass}`;
 
 /** Comparison roots, entry filters, and patch volume settings. */
 export type ArchivePatchConfig = {
-  /** What the patch is built against. Installations use `fsgame.ltx` mount order; later declarations win. */
+  /** Base of the comparison. An installation mounts in `fsgame.ltx` order, where later declarations win. */
   input: string;
   /**
-   * The tree the patch delivers, or the loose half of [`Self::input`] when absent.
+   * Tree the patch delivers, or `None` to compare the archives of [`Self::input`] with its loose files.
    *
-   * Absent is the case nobody can spell by hand. An installation declares its volumes and its loose `gamedata\`
-   * together and the loose half wins, so comparing an installation with itself finds every loose file equal to
-   * itself; and naming `db\` mounts only the volumes sitting directly in it, because that is what a non-recursive
-   * declaration means. Splitting one mount plan by source kind is the only reading that answers "what have I
-   * actually changed in my game".
+   * Naming the installation as both sides would find no difference, because its loose files win on both. Naming only
+   * its `db\` directory would miss volumes in subdirectories.
    */
   target: string | null;
   destination: string;
-  /** Base name of the volumes, which become `<name>.db`, or `<name>.db0`, `<name>.db1` and so on for several. */
+  /**
+   * Base name of the volumes: `<name>.db` for one, `<name>.db0`, `<name>.db1` and so on for several, with the
+   * configured extension.
+   */
   name: string;
-  /** Logical prefixes the comparison is restricted to, or the whole of both worlds when empty. */
+  /** Logical path prefixes to compare, or everything when empty. */
   include: Array<string>;
-  /** Logical prefixes dropped from the comparison, applied after [`Self::include`]. */
+  /** Logical path prefixes left out, even when [`Self::include`] covers them. */
   ignore: Array<string>;
-  /** Extension patterns that keep a file out of the comparison, such as `*.txt`, matched with the dot. */
+  /** Extension patterns that leave a file out, such as `*.txt`, matched with the dot. */
   excludeExtensions: Array<string>;
 } & ArchiveVolumeSettings;
 
 /** Every `kind` the `ArchivePatchOrigin` union is told apart by, so a switch or a comparison names one. */
 export enum EArchivePatchOrigin {
-  /** A loose tree, named by the root it mounted at. */
+  /** Loose tree mounted at `root`. */
   DIRECTORY = "directory",
-  /** The archive volume at `path`. */
+  /** Archive volume at `path`. */
   ARCHIVE = "archive",
 }
 
 /**
- * One place a comparison read entries from, listed once per report and referred to by index.
+ * Volume or loose root that a comparison read entries from, listed once per report and referred to by index.
  *
- * Mirrors [`XrayAssetContainer`] without its `relative_path`. That field is the reason a container cannot simply be
- * shared — it differs per entry — and it is also the reason sharing is worth arranging: nothing downstream reads it,
- * because the logical name is the identity every consumer of a comparison already works in.
+ * Mirrors [`XrayAssetContainer`] without its `relative_path`, which differs per entry.
  */
 export type ArchivePatchOrigin =
-  /** A loose tree, named by the root it mounted at. */
+  /** Loose tree mounted at `root`. */
   | { kind: "directory"; root: string }
-  /** The archive volume at `path`. */
+  /** Archive volume at `path`. */
   | { kind: "archive"; path: string };
 
 /** Every `kind` the `ArchivePatchPublication` union is told apart by, so a switch or a comparison names one. */
 export enum EArchivePatchPublication {
-  /** No write was attempted: a comparison or a run cancelled before publication. */
+  /** Nothing was written, because the run only compared or was cancelled before publishing. */
   COMPARED = "compared",
-  /** No added or modified entries required publication. Removed entries may still exist. */
+  /** Nothing was written, because no entry was added or modified. */
   UNNECESSARY = "unnecessary",
-  /** Publication was attempted; the result records completion, cancellation, and retained volumes. */
+  /** Volumes were written, or a write was started; the result says whether it finished. */
   PUBLISHED = "published",
 }
 
-/** Patch publication outcome, serialized with a `kind` tag. */
+/** Outcome of publishing a patch, serialized with a `kind` tag. */
 export type ArchivePatchPublication =
-  /** No write was attempted: a comparison or a run cancelled before publication. */
+  /** Nothing was written, because the run only compared or was cancelled before publishing. */
   | { kind: "compared" }
-  /** No added or modified entries required publication. Removed entries may still exist. */
+  /** Nothing was written, because no entry was added or modified. */
   | { kind: "unnecessary" }
-  /** Publication was attempted; the result records completion, cancellation, and retained volumes. */
+  /** Volumes were written, or a write was started; the result says whether it finished. */
   | ({
       kind: "published";
     } & ArchivePackResult);
 
-/**
- * Archive comparison details and publication outcome. Empty change lists are serialized; unchanged entries are
- * counted.
- */
+/** Result of comparing two sides and publishing the difference. */
 export type ArchivePatchResult = {
-  /** Whether the run reached the end of its work or was stopped. */
+  /** Whether the run finished or was cancelled. */
   outcome: JobOutcome;
   /** Entries only the target holds, which the patch carries. */
   added: Array<ArchivePatchChange>;
-  /** Entries both hold with differing payloads, which the patch carries from the target. */
+  /** Entries both sides hold with different payloads; the patch carries the target's. */
   modified: Array<ArchivePatchChange>;
-  /** Entries both sides read identically, counted rather than listed. */
+  /** Number of entries that are equal on both sides. */
   unchanged: number;
-  /**
-   * Every volume set and loose root the run read from, which each side of each change names by index.
-   *
-   * Shared rather than repeated per entry: a comparison meets a handful of origins and classifies tens of thousands
-   * of entries, so naming one on every side is most of a large report's weight.
-   */
+  /** Volumes and loose roots the entries were read from, which [`crate::ArchivePatchSide::origin`] refers to by index. */
   origins: Array<ArchivePatchOrigin>;
-  /** Entry pairs requiring a computed checksum. Excludes optional byte-for-byte verification reads. */
+  /**
+   * Number of entry pairs for which a payload was read to compute a checksum, without the reads of the optional byte
+   * comparison.
+   */
   payloadsRead: number;
   /**
-   * Total unpacked size of added and modified target entries, including previews. Matches `size_source` for a
-   * complete publication; archive size is determined when writing.
+   * Total unpacked bytes of the added and modified target entries, known without writing. It equals the `size_source`
+   * of a finished publication.
    */
   sizeCarried: number;
-  /** What was done with the difference. */
+  /** Outcome of publishing the difference. */
   publication: ArchivePatchPublication;
   duration: number;
-  /** The share of `duration` spent mounting both sides and deciding what differs. */
+  /** Time spent mounting and comparing both sides. */
   compareDuration: number;
-  /** The share of `duration` spent writing the difference into volumes, zero where none was written. */
+  /** Time spent writing volumes, or zero when none were written. */
   packDuration: number;
 };
 
-/** Which side of a comparison an entry was read from, and how big it was there. */
+/** Origin and size of an entry on one side of a comparison. */
 export type ArchivePatchSide = {
-  /**
-   * Position in the report's `origins` of the volume set or loose root this was read from.
-   *
-   * An index rather than the path itself: a comparison names a handful of origins over tens of thousands of entries,
-   * so spelling one out per side is the bulk of a large report and says nothing a shared table cannot.
-   */
+  /** Index into [`crate::ArchivePatchResult::origins`]. A path on every side would be most of a large report. */
   origin: number;
-  /** Unpacked payload size, from the name table for an archived entry and from metadata for a loose one. */
+  /** Unpacked payload size in bytes, from the name table of an archive or the metadata of a loose file. */
   size: number;
 };
 
 /**
- * What unpacking a whole archive project produced.
+ * Result of unpacking a whole archive project.
  *
- * The two path fields are rendered for a person through `xrf_fs::format_path`, never addresses: a
- * host name that is not valid Unicode renders lossily rather than failing a run whose files are already
- * on disk. A caller that needs to open the destination uses the path it supplied.
- *
- * Every count here describes what the run actually did, not what the project holds. That distinction only becomes
- * visible when a run stops early, which is exactly when a caller most needs the numbers to be true.
+ * The paths are for display, formatted by `xrf_fs::format_path`: a name that is not valid Unicode loses characters, so
+ * do not open files through them.
  */
 export type ArchiveUnpackResult = {
-  /** Volume files that were read, rendered for display. */
+  /** Paths of the project's volumes, for display. */
   archives: Array<string>;
   duration: number;
-  /** Root the files were written under, rendered for display. */
+  /** Root the files were written under, for display. */
   destination: string;
   /**
-   * Whether the run reached the end of its work or was stopped at an entry boundary.
+   * Whether the run finished or was cancelled between entries.
    *
-   * A cancelled run leaves what it had already written where it is: the files below `destination` are a real but
-   * partial tree, and nothing removes them. Read the counts below as what is on disk, never as a total.
+   * A cancelled run keeps the files it finished, so the destination holds a partial tree.
    */
   outcome: JobOutcome;
-  /** Entries dealt with, directory rows included, which is what the counts are measured against. */
+  /** Number of names in the project, directory rows included, whether or not the run reached them. */
   filesTotal: number;
-  /** Files actually written. */
+  /** Number of files written. */
   filesUnpacked: number;
   prepareDuration: number;
-  /** Bytes written, summed from the entries that were written rather than from the project. */
+  /** Total bytes of the files written. */
   unpackedSize: number;
   unpackDuration: number;
 };
 
-/** Extension the produced volumes carry, which decides their format and how the engine treats a missing header. */
+/** Extension of the written volumes, which decides their format and how the engine treats a missing header. */
 export enum EArchiveVolumeExtension {
   DB = "Db",
-  /** A `.db` volume the engine reads as plain without a header. */
+  /** Engine volume that the engine reads as unencrypted even without a header. */
   XDB = "Xdb",
-  /** Compressed throughout and of any size, which only these tools and the native game read. */
+  /** Volume of any size with every kind of file compressed, read only by these tools and the native game. */
   XRFDB = "Xrfdb",
 }
 
@@ -307,29 +278,27 @@ export enum EArchiveVolumeExtension {
 export type ArchiveVolumeExtension = `${EArchiveVolumeExtension}`;
 
 /**
- * How a set of archive volumes is written, whatever chose what goes in it: the header every volume carries, how
- * payloads are stored, how large a volume may grow, and the extension the volumes take.
+ * Settings of the volumes that a pack or a patch writes.
  *
- * A packing and a patching configuration both publish volumes and hold one of these each, flattened, so the wire and
- * the generated types name these fields beside the configuration's own.
+ * Both configurations hold it flattened, so its fields appear beside their own in JSON and in the generated types.
  */
 export type ArchiveVolumeSettings = {
   /**
-   * `[header]` written into every volume as chunk 666, or none for volumes without one. An `.xrfdb` volume keeps only
-   * where it mounts ([`Self::list_unstored_header_keys`]).
+   * `[header]` written into every volume as chunk 666, or `None` for volumes without one. An `.xrfdb` volume keeps
+   * only its entry point ([`Self::list_unstored_header_keys`]).
    */
   header: ArchivePackHeader | null;
   mode: ArchivePackMode;
   /**
-   * Hard maximum for a produced volume file, counting every byte it holds: chunk headers, header text, payloads as
-   * they are actually stored, and the descriptor table written last. Packing refuses a cap it cannot keep rather
-   * than exceeding it, which is stricter than the target xrCompress tests before each file and routinely overshoots.
-   * None leaves it to the format ([`Self::get_volume_cap`]).
+   * Maximum size of a volume file in bytes, counting chunk headers, header text, stored payloads and the descriptor
+   * table. `None` uses the format's own limit ([`Self::get_volume_cap`]).
+   *
+   * Packing refuses a cap it cannot keep, while xrCompress treats its size as a target and often exceeds it.
    */
   maxVolumeSize: number | null;
   /**
-   * Let `max_volume_size` exceed [`Self::VOLUME_SIZE_MAX`], for an engine fork that raised `XRP_MAX_SIZE`. It says
-   * nothing of `.xrfdb` volumes, which that limit does not hold for.
+   * Whether `max_volume_size` may exceed [`Self::VOLUME_SIZE_MAX`], for an engine fork that raised `XRP_MAX_SIZE`. It
+   * has no effect on `.xrfdb` volumes.
    */
   isWithOversizedVolumes?: boolean;
   volumeExtension: ArchiveVolumeExtension;

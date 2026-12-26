@@ -8,7 +8,7 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::host_path::{HostLinkPolicy, HostNameFault, HostRelativePath, format_path, resolve_file_link};
 
-/// A destination root that data-named writes only ever grow downwards from.
+/// Destination root that keeps writes named by data below it.
 pub struct HostDestination {
   root: PathBuf,
   link_policy: HostLinkPolicy,
@@ -22,12 +22,12 @@ impl HostDestination {
     }
   }
 
-  /// The same policy below another root.
+  /// Creates a destination with the same link policy and another root.
   pub(crate) fn with_root(&self, root: &Path) -> Self {
     Self::new(root, self.link_policy)
   }
 
-  /// Creates the root itself, once, before anything is written below it.
+  /// Creates the root directory and those above it.
   ///
   /// # Errors
   ///
@@ -42,7 +42,7 @@ impl HostDestination {
     &self.root
   }
 
-  /// Creates the directory `relative` names below the root and returns its host path.
+  /// Creates the directory `relative` below the root and returns its host path.
   ///
   /// # Errors
   ///
@@ -59,11 +59,11 @@ impl HostDestination {
     Ok(path)
   }
 
-  /// Creates the directories above `relative` and returns its host path, for a writer that opens files by path.
+  /// Creates the directories above the file `relative` and returns the file's host path.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when `relative` names no file, or a component on the way down is refused.
+  /// Returns an invalid error when `relative` names no file, or a component of it is refused.
   pub fn prepare_file(&self, relative: &HostRelativePath) -> XrfResult<PathBuf> {
     let (parent, name) = self.create_parent(relative)?;
     let path: PathBuf = parent.join(name);
@@ -73,11 +73,11 @@ impl HostDestination {
     Ok(path)
   }
 
-  /// The host path of the file `relative` names, checked as far as it exists and creating nothing.
+  /// Returns the host path of the file `relative`, checking the components that exist and creating nothing.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when `relative` names no file, or an existing component on the way down is refused.
+  /// Returns an invalid error when `relative` names no file, or an existing component of it is refused.
   pub fn resolve_file(&self, relative: &HostRelativePath) -> XrfResult<PathBuf> {
     if relative.file_name().is_none() {
       return Err(XrfError::invalid(format!(
@@ -92,7 +92,7 @@ impl HostDestination {
 
       match self.read_metadata(&path) {
         Ok(metadata) => self.ensure_directory(&path, &metadata)?,
-        // Nothing below a missing directory exists, so there is nothing left to check.
+        // Nothing exists below a missing directory, so there is nothing left to check.
         Err(error) if error.kind() == ErrorKind::NotFound => break,
         Err(error) => return Err(error.into()),
       }
@@ -105,16 +105,15 @@ impl HostDestination {
     Ok(path)
   }
 
-  /// The path a write of `name` lands in, inside a parent directory this run already walked down to: through a link in
-  /// its place where the policy follows one.
+  /// Returns the path a write of `name` reaches inside `parent`, a directory this run already checked. Under
+  /// [`HostLinkPolicy::Follow`] a link at that path is resolved to its target.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when `parent` is not below the root, `name` is not one `HostFileName::new` takes, or a
-  /// link the policy refuses already occupies it.
+  /// Returns an invalid error when `parent` is not below the root, `name` is not a safe file name, or the policy
+  /// refuses a link at that path.
   pub(crate) fn resolve_file_in(&self, parent: &Path, name: &OsStr) -> XrfResult<PathBuf> {
-    // Lexical and free: a parent reaching the root from anywhere else, or climbing back out of it, is refused rather
-    // than trusted.
+    // Compares spelling only: a parent that does not start with the root, or climbs back out of it, is refused.
     let is_below_root: bool = parent.strip_prefix(&self.root).is_ok_and(|below: &Path| {
       below
         .components()
@@ -142,14 +141,14 @@ impl HostDestination {
 
     self.check_file_slot(&path)?;
 
-    // Refused links are never resolved, so one put there since the check is replaced rather than written through.
+    // Under `Refuse` the path is not resolved, so a link created since the check is replaced, not written through.
     match self.link_policy {
       HostLinkPolicy::Follow => Ok(resolve_file_link(&path)?),
       HostLinkPolicy::Refuse => Ok(path),
     }
   }
 
-  /// Creates the directories above `relative`, and returns their path and the file's name.
+  /// Creates the directories above `relative` and returns their path with the file's name.
   pub(crate) fn create_parent<'a>(&self, relative: &'a HostRelativePath) -> XrfResult<(PathBuf, &'a OsStr)> {
     let Some(name) = relative.file_name() else {
       return Err(XrfError::invalid(format!(
@@ -162,7 +161,7 @@ impl HostDestination {
     Ok((self.create_directory(&parent)?, name))
   }
 
-  /// The one step down, refused unless it is an ordinary name, whoever built the path.
+  /// Returns the component as a path, refusing one that is not an ordinary name.
   fn descend<'a>(component: Component<'a>, relative: &Path) -> XrfResult<&'a Path> {
     match component {
       Component::Normal(name) => Ok(Path::new(name)),
@@ -173,7 +172,7 @@ impl HostDestination {
     }
   }
 
-  /// Overwriting a file is ordinary; a link in its place is refused only when the policy says so.
+  /// Refuses a link at the file's path when the policy does; an ordinary file there may be overwritten.
   fn check_file_slot(&self, path: &Path) -> XrfResult {
     if self.link_policy == HostLinkPolicy::Follow {
       return Ok(());
@@ -187,13 +186,13 @@ impl HostDestination {
     }
   }
 
-  /// Makes one component a directory, without walking through a link the policy refuses.
+  /// Creates one directory, or accepts an existing one unless it is a link the policy refuses.
   fn create_component(&self, path: &Path) -> XrfResult {
     match self.read_metadata(path) {
       Ok(metadata) => self.ensure_directory(path, &metadata),
       Err(error) if error.kind() == ErrorKind::NotFound => match fs::create_dir(path) {
         Ok(()) => Ok(()),
-        // Another worker of the same run got there first; what it left still has to be a directory.
+        // Another worker created it first, but it still has to be a directory.
         Err(error) if error.kind() == ErrorKind::AlreadyExists => {
           self.ensure_directory(path, &self.read_metadata(path)?)
         }
@@ -233,9 +232,8 @@ impl HostDestination {
   }
 }
 
-/// Whether an existing entry redirects a write somewhere the path does not spell.
-///
-/// Windows tests the reparse-point attribute: a junction or an unknown filter-driver tag redirects as a symlink does.
+/// Whether an entry is a symlink, or on Windows any reparse point: junctions and filter-driver tags redirect writes
+/// too.
 #[cfg(windows)]
 fn is_link(metadata: &Metadata) -> bool {
   use std::os::windows::fs::MetadataExt;

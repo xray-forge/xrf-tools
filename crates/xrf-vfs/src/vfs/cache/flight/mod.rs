@@ -1,4 +1,4 @@
-//! The loads in progress, so concurrent readers of one value produce one load.
+//! Loads in progress, so concurrent readers of one value share one load.
 
 mod xray_cache_flight;
 mod xray_cache_flight_claim;

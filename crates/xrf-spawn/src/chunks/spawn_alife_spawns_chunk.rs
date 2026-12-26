@@ -11,10 +11,11 @@ use xrf_ltx::{DirectoryImportExport, LtxImportExport, LtxRecordReader, LtxRecord
 
 use crate::data::alife::alife_object::AlifeObject;
 
-/// ALife spawns chunk has the following structure:
-/// 0 - count
-/// 1 - objects
-/// 2 - edges
+/// ALife spawns chunk, made of three child chunks:
+///
+/// - 0: object count.
+/// - 1: objects, one child chunk each.
+/// - 2: vertices, always empty.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Serialize, Deserialize)]
 pub struct SpawnALifeSpawnsChunk {
@@ -31,14 +32,15 @@ impl SpawnALifeSpawnsChunk {
   pub const OBJECT_INDEX_CHUNK_ID: u32 = 0;
   pub const OBJECT_DATA_CHUNK_ID: u32 = 1;
 
-  /// Reads the chunk's objects one at a time, handing `visit` each one's index with the object or the reason it could
-  /// not be read, so a reader keeps what it can of a spawn holding a class it has no reader for. Answers the count the
-  /// chunk declares.
+  /// Reads the objects one at a time and returns the declared count.
+  ///
+  /// `visit` receives each object's index with the object, or with the reason it could not be read, so a caller can
+  /// skip an object of an unsupported class.
   ///
   /// # Errors
   ///
-  /// Returns an error when the chunk's own layout cannot be read: its count, its objects, or one object's chunk, or when
-  /// it holds another number of objects than it declares.
+  /// Returns an error when the count, the objects chunk or an object's chunk frame cannot be read, or when the chunk
+  /// holds another number of objects than it declares.
   pub fn read_each<D: ChunkDataSource>(
     reader: &mut ChunkReader<D>,
     visit: impl FnMut(u32, XrfResult<AlifeObject>),
@@ -46,7 +48,7 @@ impl SpawnALifeSpawnsChunk {
     Self::walk(reader, visit).map(|(count, _)| count)
   }
 
-  /// The walk behind both readers, answering the declared count and the objects chunk it walked to the end of.
+  /// Walks the objects, returning the declared count and the objects chunk read to its end.
   fn walk<D: ChunkDataSource>(
     reader: &mut ChunkReader<D>,
     mut visit: impl FnMut(u32, XrfResult<AlifeObject>),
@@ -57,7 +59,7 @@ impl SpawnALifeSpawnsChunk {
 
     count_reader.ensure_read("Expect count chunk to be ended")?;
 
-    // The count is declared in its own chunk, so the objects chunk is what has to hold that many records.
+    // The count has its own chunk, so it is checked against the size of the objects chunk.
     DeclaredCount::new(count.into(), "alife objects")
       .ensure_fits(objects_reader.read_bytes_remain(), AlifeObject::MIN_SERIALIZED_SIZE)?;
 
@@ -70,7 +72,7 @@ impl SpawnALifeSpawnsChunk {
       visited += 1;
     }
 
-    // Answering the count is answering how many objects there are, so it has to be how many the chunk holds.
+    // Callers take the count as the number of objects, so it must match what the chunk holds.
     if visited != count {
       return Err(XrfError::invalid(format!(
         "Unexpected ALife spawns chunk holding {visited} objects, its count chunk declares {count}"
@@ -80,7 +82,7 @@ impl SpawnALifeSpawnsChunk {
     Ok((count, objects_reader))
   }
 
-  /// One object's chunk: its index, which is the chunk's id, then its data.
+  /// Reads one object's chunk: the index, equal to the chunk's id, then the data.
   fn read_object<D: ChunkDataSource>(object_reader: &mut ChunkReader<D>) -> XrfResult<AlifeObject> {
     let mut index_reader: ChunkReader<D> = object_reader.read_child_by_index(Self::OBJECT_INDEX_CHUNK_ID)?;
     let index: u16 = index_reader.read_u16()?;
@@ -98,7 +100,7 @@ impl SpawnALifeSpawnsChunk {
 }
 
 impl ChunkReadWrite for SpawnALifeSpawnsChunk {
-  /// Read spawns chunk by position descriptor from the chunk.
+  /// Reads the ALife spawns chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     log::debug!("Reading ALife spawns chunk, {} bytes", reader.read_bytes_remain());
 
@@ -126,7 +128,7 @@ impl ChunkReadWrite for SpawnALifeSpawnsChunk {
     Ok(Self { objects })
   }
 
-  /// Write ALife chunk data into the writer.
+  /// Writes the ALife spawns chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut count_writer: ChunkWriter = ChunkWriter::new();
     let mut objects_writer: ChunkWriter = ChunkWriter::new();
@@ -159,7 +161,7 @@ impl ChunkReadWrite for SpawnALifeSpawnsChunk {
 }
 
 impl DirectoryImportExport for SpawnALifeSpawnsChunk {
-  /// Import ALife spawns data from the unpacked directory.
+  /// Imports the ALife spawns from the unpacked directory.
   fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
     let objects: Vec<AlifeObject> = LtxRecordReader::import_all(directory, "alife_spawns.ltx")?;
 
@@ -168,7 +170,7 @@ impl DirectoryImportExport for SpawnALifeSpawnsChunk {
     Ok(Self { objects })
   }
 
-  /// Export ALife spawns data into the unpacked directory.
+  /// Exports the ALife spawns into the unpacked directory.
   fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut ltx: LtxRecordWriter = LtxRecordWriter::new();
 
@@ -293,7 +295,6 @@ mod tests {
     Ok(())
   }
 
-  // The declared count is answered as the spawn's total, so a chunk holding fewer objects must not overstate it.
   #[test]
   fn refuses_to_answer_a_count_the_objects_do_not_add_up_to() -> XrfResult {
     let mut readable: ChunkWriter = ChunkWriter::new();
@@ -303,7 +304,7 @@ mod tests {
 
     restrictor().write(&mut readable)?;
     count_writer.write_u32(2)?;
-    // One object, which is room enough for the count's bound to pass it.
+    // One object is large enough to pass the count's size check.
     objects_writer.write_all(&object_chunk(0, &mut readable)?)?;
     count_writer.flush_chunk_into(&mut spawns_writer, 0)?;
     objects_writer.flush_chunk_into(&mut spawns_writer, 1)?;

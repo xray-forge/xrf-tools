@@ -10,17 +10,17 @@ use crate::volume::archive_constants::{
 };
 use crate::volume::writer::{DbPayloadLocation, DescriptorName};
 
-/// Archive descriptor rows encoded as chunk 1.
+/// Descriptor rows of a volume, written as chunk 1.
 #[derive(Default)]
 pub(super) struct ArchiveDescriptorTable {
   rows: Vec<u8>,
 }
 
 impl ArchiveDescriptorTable {
-  /// Cheapest row an entry can cost: the leading size field, the numeric fields, and a one-character name.
+  /// Smallest size of a row in bytes: the size field, the numeric fields and a one-character name.
   pub(super) const ROW_SIZE_MIN: u64 = DESCRIPTOR_ROW_SIZE_FIELD_SIZE as u64 + DESCRIPTOR_ROW_FIELDS_SIZE as u64 + 1;
 
-  /// Append one row, whether it names a directory or a file.
+  /// Appends the row of a file or directory.
   pub(super) fn push_entry(&mut self, name: &DescriptorName, location: &DbPayloadLocation) {
     self.rows.extend_from_slice(&name.declared_size.to_le_bytes());
     self.rows.extend_from_slice(&location.size_real.to_le_bytes());
@@ -30,20 +30,21 @@ impl ArchiveDescriptorTable {
     self.rows.extend_from_slice(&location.offset.to_le_bytes());
   }
 
-  /// Bytes the plain table occupies, which is what a volume reserves for its descriptor chunk.
+  /// Returns the size of the uncompressed table in bytes.
   pub(super) fn get_size(&self) -> u64 {
     self.rows.len() as u64
   }
 
-  /// Write the table as chunk 1 and report the bytes it took.
+  /// Writes the table as chunk 1, compressed when that is smaller, and returns the bytes written.
   pub(super) fn write_to(&self, writer: &mut impl Write) -> XrfResult<u64> {
     let (chunk_id, payload): (u32, Cow<'_, [u8]>) = self.to_chunk()?;
 
     Self::write_chunk(writer, chunk_id, &payload)
   }
 
-  /// Write the table as chunk 1 uncompressed, as a volume without metadata needs it: `CLocatorAPI::LoadArchive` takes a
-  /// compressed table there for an enciphered one and cannot read it.
+  /// Writes the table as chunk 1 uncompressed, for a volume without metadata, and returns the bytes written.
+  ///
+  /// `CLocatorAPI::LoadArchive` takes a compressed table there as enciphered and cannot read it.
   pub(super) fn write_plain_to(&self, writer: &mut impl Write) -> XrfResult<u64> {
     Self::write_chunk(writer, CHUNK_ID_FILE_DESCRIPTORS, &self.rows)
   }
@@ -56,7 +57,7 @@ impl ArchiveDescriptorTable {
     Ok(CHUNK_HEADER_SIZE + payload.len() as u64)
   }
 
-  /// Returns chunk 1 with LZHUF compression only when it shrinks the table.
+  /// Returns the id and payload of chunk 1, LZHUF-compressed only when that is smaller.
   fn to_chunk(&self) -> XrfResult<(u32, Cow<'_, [u8]>)> {
     if self.rows.is_empty() {
       return Ok((CHUNK_ID_FILE_DESCRIPTORS, Cow::Borrowed(&self.rows)));
@@ -123,7 +124,7 @@ mod tests {
 
     table.push_entry(&name, &LOCATION);
 
-    // `archive_file_header` reads this field as the bytes following it, so it must exclude its own two.
+    // `archive_file_header` reads this field as the bytes after it, so its own two are not counted.
     let declared: u16 = u16::from_le_bytes(table.rows[..2].try_into().expect("size field"));
 
     assert_eq!(u64::from(declared), table.get_size() - 2);
@@ -136,8 +137,7 @@ mod tests {
 
   #[test]
   fn a_written_chunk_never_outgrows_the_size_placement_reserved() {
-    // The whole cap guarantee rests on this: placement budgets `size()` for a chunk whose coded length it cannot yet
-    // know, so no table may write more than that plus its chunk header.
+    // The volume size limit relies on this: placement reserves the plain table's size, so no table may take more.
     for entries in [0, 1, 2, 8, 64, 512] {
       let table: ArchiveDescriptorTable = fill(entries);
       let mut written: Vec<u8> = Vec::new();
@@ -154,9 +154,7 @@ mod tests {
 
   #[test]
   fn the_written_form_is_never_the_larger_of_the_two() {
-    // Whichever way the table happens to code at a given size, the mark must describe what was written and the
-    // payload must not exceed the plain table. Sizes are swept rather than picked, because where coding starts to
-    // pay is a property of the coder and not something this rule may depend on.
+    // The compression mark must match what was written at every size, wherever compression starts to pay.
     for entries in 0..24 {
       let table: ArchiveDescriptorTable = fill(entries);
       let (chunk_id, payload): (u32, Cow<'_, [u8]>) = table.to_chunk().expect("table codes");
@@ -172,8 +170,7 @@ mod tests {
 
   #[test]
   fn an_empty_table_is_written_plain_rather_than_coded() {
-    // LZHUF refuses an empty source, so asking it would fail rather than fall back. Chunk 1 with a zero payload is
-    // what a reader walks past.
+    // LZHUF refuses an empty source, so an empty table is written as a plain chunk 1 without payload.
     let mut written: Vec<u8> = Vec::new();
 
     ArchiveDescriptorTable::default()

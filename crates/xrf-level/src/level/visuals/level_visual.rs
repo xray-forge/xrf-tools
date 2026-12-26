@@ -11,38 +11,36 @@ use crate::geom::window::level_geom_slide_window::LevelGeomSlideWindow;
 use crate::geom::window::level_geom_slide_window_item::LevelGeomSlideWindowItem;
 use crate::level::visuals::level_visual_windows::LevelVisualWindows;
 
-/// One visual of a compiled level, as `fsL_VISUALS` stores it.
+/// One visual of a compiled level, from the `fsL_VISUALS` chunk.
 #[derive(Debug)]
 pub struct LevelVisual {
   pub header: OgfHeaderChunk,
-  /// The shader and texture the visual is dressed with, absent when the visual takes them from the level shader
-  /// table by `header.shader_id` instead.
+  /// Shader and texture of the visual, absent when it takes them from the level shader table by `header.shader_id`.
   pub texture: Option<OgfTextureChunk>,
-  /// Where the visual's geometry sits in the buffers of `level.geom`.
+  /// Buffers and ranges of the visual's geometry in `level.geom`.
   pub geometry: Option<OgfGeometryContainerChunk>,
-  /// The same for `level.geomX`, with a progressive visual's windows over it, present only for a visual the compiler
-  /// gave a fast path.
+  /// Ranges in `level.geomx` and a progressive visual's windows over them, absent for a visual without a fast path.
   pub fastpath: Option<OgfFastpathChunk>,
-  /// Visuals this one composes, by their index in the run, for a hierarchy visual.
+  /// Child visuals of a hierarchy visual, by index in the run.
   pub children: Vec<u32>,
-  /// Where a tree stands and how it is lit, absent for every visual that is not one.
+  /// Placement and lighting of a tree, absent for any other visual.
   pub tree: Option<OgfTreeDefinitionChunk>,
-  /// The impostor a `MT_LOD` visual draws in place of the trees it composes, seen from far enough away, or why it could
-  /// not be read: a drawing detail, which costs the visual that part rather than the level.
+  /// Impostor an `MT_LOD` visual draws from afar in place of its trees, or the reason it could not be read.
   pub lod: Option<XrfResult<OgfLodDefinitionChunk>>,
-  /// The windows of a progressive static mesh, stored with the visual, or why they could not be read.
+  /// Slide windows of a progressive static mesh, or the reason they could not be read.
   pub swi: Option<XrfResult<OgfSwiDataChunk>>,
-  /// Which of `level.geom`'s window tables a progressive tree draws from, or why that could not be read.
+  /// Window table of `level.geom` a progressive tree draws from, or the reason it could not be read.
   pub swi_container: Option<XrfResult<OgfSwiContainerChunk>>,
 }
 
 impl LevelVisual {
   /// Reads one visual from a reader positioned at its chunk.
   ///
+  /// The impostor and slide windows keep their own read errors, so a malformed one does not fail the visual.
+  ///
   /// # Errors
   ///
-  /// Returns an error when the visual carries no header, or when a chunk it does carry does not end where its record
-  /// says it should; its impostor and slide windows are kept as read or as the reason they were not instead.
+  /// Returns an error when the header is absent, or any other chunk does not end where its record does.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
@@ -62,17 +60,17 @@ impl LevelVisual {
     })
   }
 
-  /// Whether the visual draws from the level's shared buffers at all.
+  /// Returns whether the visual draws from the level's shared buffers.
   pub const fn is_drawable(&self) -> bool {
     self.geometry.is_some()
   }
 
-  /// The first of the visual's slide windows, which holds its full detail; `None` for a visual that is not
-  /// progressive, whose every index draws.
+  /// Returns the first slide window, which holds the full detail; `None` for a visual that is not progressive and draws
+  /// every index.
   ///
   /// # Errors
   ///
-  /// As [`Self::get_windows`].
+  /// Returns an error as [`Self::get_windows`] does.
   pub fn get_full_detail_window(&self, geometry: &LevelGeomFile) -> XrfResult<Option<LevelGeomSlideWindow>> {
     Ok(
       self
@@ -81,13 +79,12 @@ impl LevelVisual {
     )
   }
 
-  /// The visual's slide windows, finest first ([`LevelVisualWindows`]); `None` for a visual carrying none, which draws
-  /// every index.
+  /// Returns the visual's slide windows, finest first; `None` for a visual without any, which draws every index.
   ///
   /// # Errors
   ///
   /// Returns an error when the windows cannot be read, the named table is not in `geometry`, or a progressive visual
-  /// carries no window, which the engine asserts against (`FProgressive::Load`, `FTreeVisual_PM::Load`).
+  /// has no window, which the engine asserts against (`FProgressive::Load`, `FTreeVisual_PM::Load`).
   pub fn get_windows<'a>(&'a self, geometry: &'a LevelGeomFile) -> XrfResult<Option<LevelVisualWindows<'a>>> {
     let windows: Option<LevelVisualWindows<'_>> = match (&self.swi, &self.swi_container) {
       (Some(swi), _) => {
@@ -101,7 +98,7 @@ impl LevelVisual {
         let container: &OgfSwiContainerChunk = container
           .as_ref()
           .map_err(|error| XrfError::invalid(format!("A visual's slide window table was not read: {error}")))?;
-        // `CRender::getSWI` indexes the level's tables unchecked.
+        // `CRender::getSWI` does not check this index.
         let table: &LevelGeomSlideWindowItem = geometry
           .slide_windows
           .get(container.ext_swib_index as usize)
@@ -129,7 +126,7 @@ impl LevelVisual {
     Ok(windows)
   }
 
-  /// The transform placing this visual in the level, for one stored in its own space.
+  /// Returns the transform placing this visual in the level, for one stored in its own space.
   pub const fn get_placement(&self) -> Option<&Matrix4x4> {
     match &self.tree {
       Some(definition) => Some(&definition.transform),

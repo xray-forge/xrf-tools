@@ -8,8 +8,7 @@ use xrf_ltx::{DirectoryImportExport, LtxImportExport, LtxRecordReader, LtxRecord
 
 use crate::data::artefact_spawn::artefact_spawn_point::ArtefactSpawnPoint;
 
-/// Artefacts spawns samples.
-/// Is single plain chunk with nodes list in it.
+/// Artefact spawn points, a counted list in one plain chunk.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -22,8 +21,7 @@ impl SpawnArtefactSpawnsChunk {
 }
 
 impl ChunkReadWrite for SpawnArtefactSpawnsChunk {
-  /// Read header chunk by position descriptor.
-  /// Parses binary data into artefact spawns chunk representation object.
+  /// Reads the artefact spawns chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     log::debug!("Reading artefacts spawns chunk: {} bytes", reader.read_bytes_remain());
 
@@ -34,7 +32,7 @@ impl ChunkReadWrite for SpawnArtefactSpawnsChunk {
       "artefact spawn points",
     )?;
 
-    // Parsing CLevelPoint structure, 20 bytes per one.
+    // `CLevelPoint`, 20 bytes each.
     for _ in 0..count {
       nodes.push(ArtefactSpawnPoint::read(reader)?);
     }
@@ -45,8 +43,7 @@ impl ChunkReadWrite for SpawnArtefactSpawnsChunk {
     Ok(Self { nodes })
   }
 
-  /// Write artefact spawns into chunk writer.
-  /// Writes artefact spawns data in binary format.
+  /// Writes the artefact spawns into the chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u32(u32::narrow(self.nodes.len(), "artefact spawn nodes")?)?;
 
@@ -61,8 +58,7 @@ impl ChunkReadWrite for SpawnArtefactSpawnsChunk {
 }
 
 impl DirectoryImportExport for SpawnArtefactSpawnsChunk {
-  /// Import artefact spawns data from the unpacked directory.
-  /// Parse ltx files and populate spawn file.
+  /// Imports the artefact spawns from the unpacked directory.
   fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
     let nodes: Vec<ArtefactSpawnPoint> = LtxRecordReader::import_all(directory, "artefact_spawns.ltx")?;
 
@@ -71,7 +67,7 @@ impl DirectoryImportExport for SpawnArtefactSpawnsChunk {
     Ok(Self { nodes })
   }
 
-  /// Export artefact spawns data into the unpacked directory.
+  /// Exports the artefact spawns into the unpacked directory.
   fn export(&self, directory: &mut UnpackedDirectory) -> XrfResult {
     let mut ltx: LtxRecordWriter = LtxRecordWriter::new();
 

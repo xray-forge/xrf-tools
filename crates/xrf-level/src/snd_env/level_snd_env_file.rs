@@ -9,27 +9,26 @@ use xrf_math::{Aabb, Vector3d};
 use crate::cform::level_cform_file::LevelCformHeader;
 use crate::snd_env::level_snd_env_face::LevelSndEnvFace;
 
-/// The sound environment mesh of a level, `level.snd_env`: which reverb environment a listener is in.
+/// Sound environment mesh of a level, `level.snd_env`, which sets the reverb where the listener is.
 ///
-/// Two chunks: the environment names, which the sound renderer resolves against its environment library, and a mesh
-/// laid out as a collision form - a `hdrCFORM`, the vertices, then the faces - whose faces name the environment on
-/// either side (`CSoundRender_Scene::set_geometry_env`). The level editor builds the mesh from box-shaped volumes, so
-/// every shipped mesh is whole boxes: 8 vertices and 12 faces each.
+/// One chunk holds the environment names, sections of the sound environment library. The other holds a mesh laid out as
+/// a collision form (`hdrCFORM`, vertices, faces), whose faces name the environment on either side
+/// (`CSoundRender_Scene::set_geometry_env`). Shipped meshes are whole boxes of 8 vertices and 12 faces.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSndEnvFile {
-  /// The environments the faces name, by position: each a section of the sound environment library.
+  /// Environments the faces name by index, each a section of the sound environment library.
   pub environments: Vec<String>,
-  /// The mesh header's version, `CFORM_CURRENT_VERSION` as the editor writes it; the sound renderer does not check it.
+  /// Version in the mesh header, `CFORM_CURRENT_VERSION` from the editor; the sound renderer does not check it.
   pub version: u32,
-  /// The mesh header's box, kept as the editor wrote it; the sound renderer does not read it.
+  /// Box in the mesh header, which the sound renderer does not read.
   pub bounds: Aabb,
   pub vertices: Vec<Vector3d<f32>>,
   pub faces: Vec<LevelSndEnvFace>,
 }
 
 impl LevelSndEnvFile {
-  /// The file a level's sound environment mesh is shipped as, in its directory.
+  /// File name of a level's sound environment mesh, in its directory.
   pub const FILE_NAME: &'static str = "level.snd_env";
 
   pub const NAMES_CHUNK_ID: u32 = 0;
@@ -54,7 +53,7 @@ impl LevelSndEnvFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived mesh arrives.
+  /// Reads from bytes in memory.
   ///
   /// # Errors
   ///
@@ -68,7 +67,7 @@ impl LevelSndEnvFile {
   /// # Errors
   ///
   /// Returns an error when a chunk is absent, the mesh is not exactly what its header counts, or a face names a vertex
-  /// or an environment the file does not hold - the last of which the engine asserts on.
+  /// or an environment the file does not hold.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
     let mut names: ChunkReader<D> = ChunkReader::find_required_by_id(&chunks, Self::NAMES_CHUNK_ID)?;
@@ -107,12 +106,11 @@ impl LevelSndEnvFile {
     Ok(file)
   }
 
-  /// Writes the mesh back in the layout the sound renderer reads.
+  /// Writes the mesh in the layout the sound renderer reads.
   ///
   /// # Errors
   ///
-  /// Returns an error when a face names a vertex or an environment the file does not hold, or the writer refuses the
-  /// bytes.
+  /// Returns an error when a face names a vertex or an environment the file does not hold, or the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     self.ensure_faces_resolve()?;
 
@@ -175,12 +173,12 @@ impl LevelSndEnvFile {
 }
 
 impl LevelSndEnvFile {
-  /// The environment a face's front side is in.
+  /// Returns the environment in front of a face.
   pub fn get_front_environment(&self, face: &LevelSndEnvFace) -> Option<&str> {
     self.environments.get(usize::from(face.front)).map(String::as_str)
   }
 
-  /// The environment a face's back side is in.
+  /// Returns the environment behind a face.
   pub fn get_back_environment(&self, face: &LevelSndEnvFace) -> Option<&str> {
     self.environments.get(usize::from(face.back)).map(String::as_str)
   }

@@ -7,10 +7,11 @@ use xrf_ogf::{
 
 /// One visual of a compiled level as xrLC writes it; [`LevelVisual`](crate::LevelVisual) reads it back.
 ///
-/// A visual is written in the order its kind's `Save` writes it (`xrLC/OGF_Face_Save.cpp`, `OGF_Face.cpp`):
-/// - a static visual (`OGF::Save_Normal_PM`): geometry, its windows, its fast path, then the header;
-/// - a tree (`OGF_Reference::Save`): geometry, placement, the header, then its window table;
-/// - a hierarchy or LOD node (`OGF_Node::Save`, `OGF_LOD::Save`): the header, its children, then the impostor.
+/// The chunk order depends on the kind (`xrLC/OGF_Face_Save.cpp`, `OGF_Face.cpp`):
+///
+/// - a static visual (`OGF::Save_Normal_PM`): geometry, windows, fast path, header;
+/// - a tree (`OGF_Reference::Save`): geometry, placement, header, window table;
+/// - a hierarchy or LOD node (`OGF_Node::Save`, `OGF_LOD::Save`): header, children, impostor.
 #[derive(Debug)]
 pub struct LevelVisualRecord {
   pub header: OgfHeaderChunk,
@@ -24,7 +25,7 @@ pub struct LevelVisualRecord {
 }
 
 impl LevelVisualRecord {
-  /// Writes the visual's chunks into `writer`, which the caller wraps in the visual's own chunk.
+  /// Writes the visual's chunks into `writer`; the caller wraps them in the visual's own chunk.
   ///
   /// # Errors
   ///
@@ -59,7 +60,7 @@ impl LevelVisualRecord {
     Ok(())
   }
 
-  /// Writes `record` as chunk `id` where it is present.
+  /// Writes `record`, when present, as chunk `id`.
   fn put<R: ChunkReadWrite>(writer: &mut ChunkWriter, id: u32, record: Option<&R>) -> XrfResult {
     if let Some(record) = record {
       let mut chunk: ChunkWriter = ChunkWriter::new();

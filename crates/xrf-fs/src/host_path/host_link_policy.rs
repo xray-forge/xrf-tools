@@ -1,4 +1,4 @@
-/// What a [`crate::HostDestination`] does with a link already present below its root.
+/// Treatment of links already present below the root of a [`crate::HostDestination`].
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum HostLinkPolicy {
   /// Write through links, junctions and mod-manager overlays as the filesystem resolves them.

@@ -1,4 +1,4 @@
-//! What a report answers for entries no caller in this workspace supplies, but the traits admit.
+//! Reports over custom entry types.
 
 use std::path::PathBuf;
 

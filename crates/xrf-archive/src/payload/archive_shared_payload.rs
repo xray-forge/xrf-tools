@@ -4,7 +4,7 @@ use serde::Serialize;
 
 use crate::volume::ArchiveFileDescriptor;
 
-/// The fields a reader locates and checks a payload by, ordered by where the payload sits.
+/// Fields that identify a payload, ordered by its place in the volume set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct PayloadLocation {
   volume: u32,
@@ -14,38 +14,35 @@ struct PayloadLocation {
   crc: u32,
 }
 
-/// One file row's name at its payload's location, ordered by location and then name.
+/// Name of a file row with its payload's location, ordered by location and then name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct LocatedName<'a> {
   location: PayloadLocation,
   name: &'a Arc<str>,
 }
 
-/// Stored bytes that several file entries of one volume set locate at once.
+/// Payload shared by several file entries of one volume set.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveSharedPayload {
-  /// Which volume holds the bytes, as a position in [`crate::ArchiveProject::list_archives`].
+  /// Position of the volume in [`crate::ArchiveProject::list_archives`].
   pub volume: u32,
-  /// Byte offset of the payload inside its volume.
+  /// Offset of the payload in its volume, in bytes.
   pub offset: u64,
-  /// Payload bytes as stored in the volume.
+  /// Stored size in bytes.
   pub size_compressed: u64,
-  /// Payload bytes once unpacked.
+  /// Unpacked size in bytes.
   pub size_real: u64,
   /// CRC32 of the unpacked payload.
   pub crc: u32,
-  /// Authored names of every file entry located here, in name order; always two or more.
+  /// Project names of the file entries sharing the payload, sorted; always two or more.
   #[cfg_attr(feature = "typescript-bindings", specta(type = Vec<String>))]
   pub names: Vec<Arc<str>>,
 }
 
 impl ArchiveSharedPayload {
-  /// The payloads more than one file entry locates, in volume and offset order.
-  ///
-  /// Every file row is sorted once by its location and name, so each payload is a run of equal locations whose names
-  /// already stand in order, and a payload one entry alone locates costs no allocation.
+  /// Finds the payloads shared by two or more file entries, in volume and offset order.
   pub fn derive<'a>(entries: impl IntoIterator<Item = &'a ArchiveFileDescriptor>) -> Vec<Self> {
     let mut rows: Vec<LocatedName<'a>> = entries
       .into_iter()
@@ -76,12 +73,12 @@ impl ArchiveSharedPayload {
       .collect()
   }
 
-  /// Whether `entry` is one of the rows located here.
+  /// Returns whether `entry` is a file with this payload.
   pub fn locates(&self, entry: &ArchiveFileDescriptor) -> bool {
     !entry.is_directory && Self::location_of(entry) == self.get_location()
   }
 
-  /// The names located here other than `name`, in name order.
+  /// Lists the names sharing this payload other than `name`, sorted.
   pub fn get_others_of(&self, name: &str) -> impl Iterator<Item = &Arc<str>> {
     self.names.iter().filter(move |it| it.as_ref() != name)
   }
@@ -160,7 +157,7 @@ mod tests {
 
   #[test]
   fn an_equal_location_in_another_volume_is_another_payload() {
-    // An offset addresses one volume, so the same numbers in two volumes are two payloads that happen to agree.
+    // The same offset in two volumes is two payloads.
     let entries: [ArchiveFileDescriptor; 4] = [
       entry("a.dds", 0, 64, 40, 40, 9),
       entry("b.dds", 0, 64, 40, 40, 9),
@@ -182,8 +179,8 @@ mod tests {
 
   #[test]
   fn a_field_apart_is_not_shared() {
-    // Every field a reader checks has to agree: an empty file and the entry written right after it share an offset
-    // and nothing else, and two payloads of one size and checksum at different offsets are two payloads.
+    // Every field has to match: an empty file shares its offset with the entry written after it, and two payloads can
+    // have one size and checksum at different offsets.
     let entries: [ArchiveFileDescriptor; 4] = [
       entry("configs\\empty.ltx", 0, 64, 0, 0, 0),
       entry("configs\\system.ltx", 0, 64, 20, 80, 7),
@@ -210,8 +207,7 @@ mod tests {
 
   #[test]
   fn empty_files_at_one_offset_are_one_payload() {
-    // xrCompress and xrf-archive-pack both alias a second empty file onto the first, so the reader sees two
-    // zero-length rows at one offset, which is a shared payload of nothing.
+    // xrCompress and xrf-archive-pack alias a second empty file to the first, which gives two empty rows at one offset.
     let entries: [ArchiveFileDescriptor; 2] = [
       entry("configs\\a_empty.ltx", 0, 64, 0, 0, 0),
       entry("configs\\b_empty.ltx", 0, 64, 0, 0, 0),

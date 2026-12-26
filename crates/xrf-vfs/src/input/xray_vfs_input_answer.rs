@@ -4,9 +4,10 @@ use crate::search::XrayLookupScope;
 use crate::vfs::XrayVfs;
 
 impl XrayVfs {
-  /// What this snapshot answers for an input now: two answers that differ mean what a build read of it changed between.
-  /// A listing's answer moves only with a file created or deleted below it, never with one modified, so a size or
-  /// content a listing carried is not followed.
+  /// Returns the current answer to an input; a different answer later means the input changed.
+  ///
+  /// The answer to a listing changes only when a file below it is created or deleted, not when one is modified, so
+  /// sizes and contents are not tracked.
   pub fn answer_input(&self, input: &XrayInput) -> XrayInputAnswer {
     let scopes: &[XrayLookupScope] = input.get_key().get_scopes();
 

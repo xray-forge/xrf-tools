@@ -5,6 +5,6 @@ use crate::light::lightmap::chart::light_chart::LightChart;
 #[derive(Clone, Debug, PartialEq)]
 pub struct GeometryCut {
   pub(crate) splits: GeometrySplits,
-  /// The charts in xrLC's order of its deflectors; none where no charts are cut.
+  /// Charts in the order of xrLC's deflectors; empty when none are cut.
   pub(crate) charts: Vec<LightChart>,
 }

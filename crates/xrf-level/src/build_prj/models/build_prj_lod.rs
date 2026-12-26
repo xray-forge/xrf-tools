@@ -4,12 +4,12 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::build_prj::models::build_prj_lod_face::BuildPrjLodFace;
 
-/// One impostor a multi-use model is drawn as from afar, `b_lod` (`communicate.h`): eight views and their material.
+/// Impostor of a distant multi-use model, `b_lod` (`communicate.h`): eight views and their material.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildPrjLod {
   pub faces: [BuildPrjLodFace; Self::FACES],
-  /// Its material, by index into the material table.
+  /// Material, by index into the material table.
   pub material: u32,
 }
 

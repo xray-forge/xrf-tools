@@ -5,28 +5,28 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::host_path::HostNameFault;
 
-/// One file name taken from data, spelled as authored, that cannot leave the directory it is joined to.
+/// File name taken from data, spelled as authored, that cannot leave the directory it is joined to.
 ///
-/// Both separators and the colon are refused on every host: Linux reads `..\outside` and `C:\outside` as one ordinary
-/// component, which would carry the escape to the host that recognizes it. So are the names Windows reserves for a
-/// device and the closing dot or space it drops, where a write would go elsewhere without an error.
+/// The same names are refused on every host, because a name that is harmless on Linux, such as `..\outside` or
+/// `C:\outside`, can escape on Windows. Windows also redirects device names and drops a closing dot or space without an
+/// error.
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct HostFileName(String);
 
 impl HostFileName {
-  /// Validates `name` as one file name, naming it as `what` in the error.
+  /// Validates `name` as one file name; `what` names the value in the error.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the name is empty, `.` or `..`, holds a separator or a colon, names a Windows
-  /// device with or without an extension (`NUL`, `com1.ltx`), or ends in a dot or a space.
+  /// Returns an invalid error when the name is empty, `.` or `..`, holds a separator or a colon, names a Windows device
+  /// with or without an extension (`NUL`, `com1.ltx`), or ends in a dot or a space.
   pub fn new(name: &str, what: &str) -> XrfResult<Self> {
     HostNameFault::check(name).map_err(|fault| XrfError::invalid(format!("{what} '{name}' {fault}")))?;
 
     Ok(Self(name.to_string()))
   }
 
-  /// The same name with `.extension` appended; the extension is a caller constant, never data.
+  /// Returns the name with `.extension` appended. The extension is not validated, so never take it from data.
   pub fn with_extension(&self, extension: &str) -> Self {
     let name: String = format!("{}.{extension}", self.0);
 

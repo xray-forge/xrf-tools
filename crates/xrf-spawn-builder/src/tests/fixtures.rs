@@ -11,11 +11,11 @@ use xrf_spawn::{
 use crate::graph::spawn_graph_point::SpawnGraphPoint;
 use crate::map::spawn_ai_map::SpawnAiMap;
 
-/// No neighbour across an edge: past the map's nodes.
+/// Link to no neighbour.
 const NONE: u32 = (1 << 23) - 1;
 
-/// A flat map of one-metre cells, `columns` along x by `rows` along z, a node in every cell but `holes`, each linked
-/// across its four sides.
+/// Creates a flat map of one-metre cells, `columns` along x by `rows` along z, with a node in every cell but `holes`,
+/// each linked to its four neighbours.
 pub(crate) fn grid(columns: u32, rows: u32, holes: &[(u32, u32)], guid: Uuid) -> XrfResult<SpawnAiMap> {
   let cells: Vec<(u32, u32)> = (0..columns)
     .flat_map(|x| (0..rows).map(move |z| (x, z)))
@@ -58,7 +58,7 @@ pub(crate) fn grid(columns: u32, rows: u32, holes: &[(u32, u32)], guid: Uuid) ->
   SpawnAiMap::new(header, &LevelAiNodes::from_nodes(LevelAiVersion::CsCop, &nodes)?)
 }
 
-/// A graph point standing on its cell's node, connecting nowhere.
+/// Creates a graph point on its cell's node, without a connection.
 pub(crate) fn point(map: &SpawnAiMap, x: f32, z: f32) -> SpawnGraphPoint {
   let position: Vector3d = Vector3d::new(x, 0.0, z);
 
@@ -72,7 +72,7 @@ pub(crate) fn point(map: &SpawnAiMap, x: f32, z: f32) -> SpawnGraphPoint {
   }
 }
 
-/// A single player object of `section` named `name` at `position`, as `level.spawn` lists it in Call of Pripyat.
+/// Creates a single player object as Call of Pripyat's `level.spawn` holds it.
 fn object(section: &str, name: &str, position: Vector3d, inherited: AlifeObjectInherited) -> XrfResult<AlifeObject> {
   Ok(AlifeObject {
     header: SpawnPacketHeader {
@@ -99,7 +99,7 @@ fn object(section: &str, name: &str, position: Vector3d, inherited: AlifeObjectI
   })
 }
 
-/// What a restrictor or zone holds of its own before xrAI places it.
+/// Creates the base of a restrictor or zone before xrAI places it.
 fn restrictor() -> AlifeObjectSpaceRestrictor {
   AlifeObjectSpaceRestrictor {
     base: AlifeObjectAbstract {
@@ -117,7 +117,7 @@ fn restrictor() -> AlifeObjectSpaceRestrictor {
   }
 }
 
-/// A graph point named `name` at `x`, `z`, connecting to point `target` of level `level`, or nowhere when empty.
+/// Creates a graph point that connects to point `target` of level `level`; empty names mean no connection.
 pub(crate) fn graph_point_object(name: &str, x: f32, z: f32, level: &str, target: &str) -> XrfResult<AlifeObject> {
   object(
     "graph_point",
@@ -134,7 +134,7 @@ pub(crate) fn graph_point_object(name: &str, x: f32, z: f32, level: &str, target
   )
 }
 
-/// The actor, named `name`, at `x`, `z`.
+/// Creates an actor.
 pub(crate) fn actor_object(name: &str, x: f32, z: f32) -> XrfResult<AlifeObject> {
   let position: Vector3d = Vector3d::new(x, 0.0, z);
 
@@ -146,7 +146,7 @@ pub(crate) fn actor_object(name: &str, x: f32, z: f32) -> XrfResult<AlifeObject>
   )
 }
 
-/// A level changer named `name` at `x`, `z`, leading to graph point `point` of level `level`.
+/// Creates a level changer that leads to graph point `point` of level `level`.
 pub(crate) fn changer_object(name: &str, x: f32, z: f32, level: &str, point: &str) -> XrfResult<AlifeObject> {
   object(
     "level_changer",
@@ -167,7 +167,7 @@ pub(crate) fn changer_object(name: &str, x: f32, z: f32, level: &str, point: &st
   )
 }
 
-/// A radiation field named `name` at `x`, `z`, keeping `count` artefact points within `radius`.
+/// Creates a radiation field with `count` artefact points within `radius`.
 pub(crate) fn zone_object(name: &str, x: f32, z: f32, radius: f32, count: u16) -> XrfResult<AlifeObject> {
   object(
     "zone_field_radioactive",
@@ -192,7 +192,7 @@ pub(crate) fn zone_object(name: &str, x: f32, z: f32, radius: f32, count: u16) -
   )
 }
 
-/// `level.spawn` listing `objects` in order.
+/// Creates a `level.spawn` of `objects` in order.
 pub(crate) fn spawn_file(objects: &[AlifeObject]) -> XrfResult<LevelSpawnFile> {
   Ok(LevelSpawnFile {
     objects: objects
@@ -203,7 +203,7 @@ pub(crate) fn spawn_file(objects: &[AlifeObject]) -> XrfResult<LevelSpawnFile> {
   })
 }
 
-/// A restrictor named `name`, flagged for xrAI's separator check, of one box of `sides` centred at `x`, `z`.
+/// Creates a restrictor flagged for xrAI's separator check, with one box of `sides` centred at `x`, `z`.
 pub(crate) fn separator_object(name: &str, x: f32, z: f32, sides: Vector3d) -> XrfResult<AlifeObject> {
   let mut base: AlifeObjectSpaceRestrictor = restrictor();
 

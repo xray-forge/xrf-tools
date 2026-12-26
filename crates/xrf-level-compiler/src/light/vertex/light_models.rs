@@ -25,19 +25,18 @@ use crate::light::vertex::light_reference::LightReference;
 use crate::light::vertex::light_tree_color::LightTreeColor;
 use crate::shadow::shadow_materials::ShadowMaterials;
 
-/// One multi-use model's vertices, as its own normals pass splits them, with what lighting them needs.
+/// Multi-use model with its vertices split by its own normals pass, prepared for lighting.
 struct LitModel {
   positions: Vec<Vector3d>,
   normals: Vec<Vector3d>,
-  /// Each vertex's faces' mean `vert_ambient` and `vert_translucency`.
+  /// Mean `vert_ambient` of each vertex's faces, beside their mean `vert_translucency` in `translucency`.
   ambient: Vec<f32>,
   translucency: Vec<f32>,
-  /// Each vertex's group of vertices within `EPS_L` of the first at its place.
+  /// Group of each vertex: those within `EPS_L` of the first at a place.
   groups: Vec<u32>,
 }
 
-/// One lighting of a model's vertices ([`LightModels::get_samples`], [`LightModels::finish`]): placed by `transform`,
-/// from `samples` jittered samples each, seeded by `seed`.
+/// One lighting of a model's vertices, placed by `transform` with `samples` jittered samples each.
 struct LightPass<'a> {
   model: &'a LitModel,
   transform: &'a Matrix4x4,
@@ -45,29 +44,26 @@ struct LightPass<'a> {
   seed: u64,
 }
 
-/// The multi-use models' light as xrLC computes it (`xrLC/xrMU_Model_Calc_lighting.cpp`).
+/// Light of the multi-use models as xrLC computes it (`xrLC/xrMU_Model_Calc_lighting.cpp`).
 ///
-/// - **A model**'s vertices are lit in its own space by the sky alone, through a ray model of its own shadow-casting
-///   faces (`xrMU_Model::calc_lighting`): the sky term its trees store in each vertex.
-/// - **A placement**'s vertices are lit with every term through the level's ray model
-///   (`xrMU_Reference::calc_lighting`). Its tree's scale and bias for each term are a least-squares line of the
-///   placement's term on the model's sky term (`vfComputeLinearRegression`), then `simple_optimize` on the model's
-///   sun, which is 0, so only the bias moves toward the term's mean.
+/// - **A model** is lit in its own space by the sky alone, through its own shadow-casting faces
+///   (`xrMU_Model::calc_lighting`). Its trees store this sky term in each vertex.
+/// - **A placement** is lit by every light through the level's ray model (`xrMU_Reference::calc_lighting`). Its tree's
+///   scale and bias of each term are a least-squares line of the placement's term on the model's sky term
+///   (`vfComputeLinearRegression`), refined by `simple_optimize` on the model's sun. That sun is 0, so only the bias
+///   moves toward the term's mean.
 ///
-/// A vertex is lit from [`Self::SAMPLES`] samples ([`Self::DRAFT_SAMPLES`] at draft), each from a normal jittered
-/// within `Self::JITTER_DEGREES` and a step along it, its faces' mean `vert_ambient` added to the sky. Vertices within
-/// `EPS_L` of the first at a place then move toward their brightest by their mean `vert_translucency`, never darker,
-/// and are halved. Where xrLC jitters from its global random source, this seeds by model, placement, vertex and
-/// sample, so a compile is repeatable.
+/// A vertex takes the mean of its samples ([`Self::SAMPLES`], or [`Self::DRAFT_SAMPLES`] at draft), each from a normal
+/// jittered within `Self::JITTER_DEGREES` and a step along it, plus its faces' mean `vert_ambient` on the sky. Vertices
+/// of one place then move toward their brightest by their mean `vert_translucency`, never darker, and are halved.
 ///
-/// A model's own faces are traced through a [`BvhTracer`] of them, every face a ray crosses found. The placements'
-/// samples are lit together, about `Self::CHUNK_SAMPLES` at a time, by whatever traces the level's ray model: the
-/// light step's GPU in a compile.
+/// Jitter is seeded by model, placement, vertex and sample, where xrLC uses its global random source, so compiles are
+/// repeatable.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LightModels {
-  /// Each model's vertices' light, by model in `build.prj`'s order and vertex as its normals pass splits them.
+  /// Light of each model's split vertices, by model in `build.prj`'s order.
   pub models: Vec<Vec<LightColor>>,
-  /// Each placement's, in `build.prj`'s order.
+  /// Light of each placement, in `build.prj`'s order.
   pub references: Vec<LightReference>,
 }
 
@@ -78,22 +74,20 @@ impl LightModels {
   /// Samples a vertex at draft quality.
   pub const DRAFT_SAMPLES: u32 = 1;
 
-  /// The cone a sample's normal is jittered within.
+  /// Angle in degrees a sample's normal is jittered within.
   pub const JITTER_DEGREES: f32 = 30.0;
 
-  /// How far along its normal the last sample steps, the first not at all.
+  /// Distance in metres the samples step along their normals: none for the first, growing evenly towards this.
   const SAMPLE_REACH: f32 = 0.2;
 
-  /// The placements' samples lit together at most, unless one placement holds more: as many as the GPU lights charts
-  /// in at a time.
+  /// Samples of placements at which a chunk lit together is full.
   const CHUNK_SAMPLES: usize = 1 << 21;
 
-  /// The faces each model lights itself through, in model space and their models' order, as records for
-  /// `ShadowMaterials::load`, with where each model's start.
+  /// Returns the faces each model shadows itself with, as records for `ShadowMaterials::load`.
   ///
   /// # Errors
   ///
-  /// Returns an error for a model face naming a vertex the model lacks or a material of no compiler shader.
+  /// Returns an error for a face that names a missing vertex or a material with no compiler shader.
   pub fn get_model_faces(project: &BuildPrjFile, shaders: &CompilerShaders) -> XrfResult<LightModelFaces> {
     let mut faces: Vec<BuildCformRaycastFace> = Vec::new();
     let mut starts: Vec<usize> = Vec::with_capacity(project.mu_models.len());
@@ -118,12 +112,12 @@ impl LightModels {
     Ok(LightModelFaces { faces, starts })
   }
 
-  /// The light of the input's project's models and placements: the models through their own faces, the placements
-  /// through the level's ray model in `tracer`, each face dimming a ray as `shadows` says, on the CPU.
+  /// Lights the models and placements of the input's project on the CPU, the placements through the level's ray model
+  /// in `tracer` and its `shadows`.
   ///
   /// # Errors
   ///
-  /// Returns an error where a model cannot be loaded or a placement names a model the project lacks.
+  /// Returns an error when a model cannot be loaded or a placement names a missing model.
   pub fn of(input: &LightModelsInput<'_>, tracer: &(impl Tracer + Sync), shadows: &ShadowMaterials) -> XrfResult<Self> {
     Self::of_by(input, |samples| {
       Ok(
@@ -134,13 +128,11 @@ impl LightModels {
     })
   }
 
-  /// [`Self::of`], the placements' samples lit by `light_placements`, each sample's light from every light of the
-  /// input's in their order.
+  /// Lights as [`Self::of`], with `light_placements` returning the light of the placements' samples in order.
   ///
   /// # Errors
   ///
-  /// Returns an error where a model cannot be loaded, a placement names a model the project lacks, or
-  /// `light_placements` fails.
+  /// Returns an error when a model cannot be loaded, a placement names a missing model, or `light_placements` fails.
   pub(crate) fn of_by(
     input: &LightModelsInput<'_>,
     light_placements: impl FnMut(&[LightSamplePoint]) -> XrfResult<Vec<LightColor>>,
@@ -157,7 +149,7 @@ impl LightModels {
     Ok(Self { models, references })
   }
 
-  /// Each model's vertices lit in its own space by the sky alone, through its own shadow-casting faces.
+  /// Lights each model in its own space by the sky alone, through its own shadow-casting faces.
   fn light_own(input: &LightModelsInput<'_>, lit_models: &[LitModel]) -> Vec<Vec<LightColor>> {
     let sky: LightSources = LightSources::only_sky(&input.lights.hemi);
 
@@ -190,8 +182,7 @@ impl LightModels {
       .collect()
   }
 
-  /// Each placement's vertices lit by `light_placements`, a chunk of placements' samples at a time, and fitted to its
-  /// model's light of `models`.
+  /// Lights the placements with `light_placements`, a chunk at a time, and fits each to its model's light in `models`.
   fn light_references(
     input: &LightModelsInput<'_>,
     lit_models: &[LitModel],
@@ -249,7 +240,7 @@ impl LightModels {
     Ok(references)
   }
 
-  /// A model's vertices split by its own normals pass, and each one's ambient, translucency and group.
+  /// Splits a model's vertices by its own normals pass, with each one's ambient, translucency and group.
   fn prepare(model: &BuildPrjMuModel, shaders: &CompilerShaders) -> XrfResult<LitModel> {
     let mesh: GeometryMesh = GeometryMesh::of_model(model)?;
     let normals: GeometryNormals = GeometryNormals::of(&mesh);
@@ -280,8 +271,7 @@ impl LightModels {
     })
   }
 
-  /// The ray model a model lights itself through: its shadow-casting faces in its own space, every one kept
-  /// (`export_cform_rcast` with no transform).
+  /// Returns the ray model of a model's shadow-casting faces in its own space (`export_cform_rcast` with no transform).
   fn get_model_tracer(model: &BuildPrjMuModel, shaders: &CompilerShaders) -> BvhTracer {
     let corner = |index: u32| {
       let vertex: &Vector3d = &model.vertices[index as usize];
@@ -303,8 +293,8 @@ impl LightModels {
     BvhTracer::of_triangles(triangles)
   }
 
-  /// `xrMU_Model::calc_lighting`'s samples: each vertex of the pass's model placed as the pass says, then its samples
-  /// in turn, each from a jittered normal and a step along it; vertex after vertex.
+  /// Returns the samples of `xrMU_Model::calc_lighting`, vertex by vertex, each from a jittered normal and a step along
+  /// it.
   fn get_samples(pass: &LightPass<'_>) -> Vec<LightSamplePoint> {
     let LightPass {
       model,
@@ -330,8 +320,10 @@ impl LightModels {
       .collect()
   }
 
-  /// `xrMU_Model::calc_lighting`'s finish: each vertex's light the mean of its samples' `lit`, in
-  /// [`Self::get_samples`]'s order, the sky with its ambient; then the translucency pass and the halving.
+  /// Returns each vertex's light from its samples' light `lit`, in [`Self::get_samples`]'s order.
+  ///
+  /// It is the mean with the ambient added to the sky, then the translucency pass and the halving of
+  /// `xrMU_Model::calc_lighting`.
   fn finish(pass: &LightPass<'_>, lit: &[LightColor]) -> Vec<LightColor> {
     let LightPass { model, samples, .. } = *pass;
     let colors: Vec<LightColor> = lit
@@ -386,8 +378,9 @@ impl LightModels {
       .collect()
   }
 
-  /// A normal turned by `transform`'s rotation, its translation dropped (the inverse transpose of the rotation by
-  /// `transform_dir`; the rotation of a placement is orthonormal, so the transform's own 3 by 3 part).
+  /// Rotates a normal by `transform` without its translation.
+  ///
+  /// A placement's rotation is orthonormal, so its 3 by 3 part equals the inverse transpose `transform_dir` applies.
   fn rotate(transform: &Matrix4x4, normal: &Vector3d) -> Vector3d {
     let m: &[f32; Matrix4x4::ELEMENTS] = &transform.values;
 
@@ -398,7 +391,7 @@ impl LightModels {
     )
   }
 
-  /// A direction within [`Self::JITTER_DEGREES`] of `axis`, uniform over the cone, from `seed`.
+  /// Returns a direction uniform over the cone of [`Self::JITTER_DEGREES`] around `axis`, from `seed`.
   fn jitter(axis: Vec3, seed: u64) -> Vec3 {
     let mut state: u64 = seed;
     let mut next = || {
@@ -419,8 +412,8 @@ impl LightModels {
     (axis * cosine + side * (sine * turn.cos()) + up * (sine * turn.sin())).normalize()
   }
 
-  /// `xrMU_Reference::calc_lighting`'s fit: the placement lit `colors`, its tree's scale and bias for each of red,
-  /// green, blue, sky and sun the placement's term on the model's sky term.
+  /// Returns a placement's light with its tree's scale and bias, fitting each of red, green, blue, sky and sun to the
+  /// model's sky term (`xrMU_Reference::calc_lighting`).
   fn fit(model: &[LightColor], colors: Vec<LightColor>) -> LightReference {
     let terms = |color: &LightColor| [color.rgb.x, color.rgb.y, color.rgb.z, color.hemi, color.sun];
     let sky: Vec<f64> = model.iter().map(|color| f64::from(color.hemi)).collect();
@@ -449,7 +442,7 @@ impl LightModels {
     }
   }
 
-  /// `vfComputeLinearRegression`: the least-squares line `b = a * scale + bias`, in double precision.
+  /// Returns the least-squares line `b = a * scale + bias`, summed in double precision (`vfComputeLinearRegression`).
   pub fn regress(a: &[f64], b: &[f64]) -> LightLine {
     let count: f64 = a.len() as f64;
     let sum_a: f64 = a.iter().sum();
@@ -471,7 +464,8 @@ impl LightModels {
     LightLine { scale, bias }
   }
 
-  /// `simple_optimize`: the line moved a seventh at a time toward the mean of `b` over `a`, while its mean error falls.
+  /// Moves the line a seventh at a time toward the mean of `b` over `a`, while its mean error falls
+  /// (`simple_optimize`).
   pub fn optimize(a: &[f64], b: &[f64], start: LightLine) -> LightLine {
     let count: f64 = a.len() as f64;
     let (mut scale, mut bias): (f64, f64) = (f64::from(start.scale), f64::from(start.bias));

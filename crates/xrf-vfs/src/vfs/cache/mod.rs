@@ -1,5 +1,4 @@
-//! What a VFS snapshot keeps after parsing an asset, the policy deciding what is worth keeping, and the coordination
-//! that keeps two readers from parsing one asset twice.
+//! Parsed assets a VFS snapshot retains, the policy for what to retain, and the coordination of concurrent loads.
 
 mod entries;
 mod flight;

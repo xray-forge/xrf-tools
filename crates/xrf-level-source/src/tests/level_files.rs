@@ -22,7 +22,7 @@ fn names_a_level_file_by_its_logical_path_inside_the_level() {
   );
 }
 
-// A spawn names an object's motion by a path its author wrote, which must not reach outside the level.
+// A spawn names an object's motion by a free path, which must not reach outside the level.
 #[test]
 fn refuses_a_name_leaving_the_level() {
   for file in [
@@ -39,7 +39,6 @@ fn refuses_a_name_leaving_the_level() {
   }
 }
 
-// A directory is read through the search by the path its implied root gives it, so its reads are recorded too.
 #[test]
 fn names_a_level_directorys_files_by_the_root_it_lies_under() {
   let root: PathBuf = GeneratedResources::path("level_read/directory");

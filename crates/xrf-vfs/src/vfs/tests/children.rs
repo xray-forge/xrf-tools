@@ -1,4 +1,4 @@
-//! Lists what sits directly inside a logical directory.
+//! Listing the direct content of a logical directory.
 
 use crate::search::{XrayDirectoryListing, XrayLookupScope};
 use crate::vfs::XrayVfs;
@@ -42,7 +42,6 @@ fn separates_directories_from_files_directly_inside() {
 
 #[test]
 fn does_not_answer_with_everything_below_the_directory() {
-  // The difference from `entries` with a prefix scope, which is what a tree view must not do.
   let vfs: XrayVfs = mounted(
     "children_shallow",
     &["textures/wpn/wpn_ak74.dds", "textures/wpn/scopes/scope.dds"],
@@ -131,8 +130,7 @@ fn answers_an_empty_listing_for_a_directory_nothing_holds() {
 
 #[test]
 fn a_scoped_view_lists_nothing_for_a_directory_outside_its_subtree() {
-  // The view's own guard: `find` and `read` refuse to answer outside the scope's subtree, and listing must not be the
-  // one read-path operation that reaches past it.
+  // Like `find` and `read`, a listing must not reach outside the scope's subtree.
   let vfs: XrayVfs = mounted(
     "children_scope_escape",
     &["configs/system.ltx", "textures/wpn/wpn_ak74.dds"],
@@ -152,7 +150,7 @@ fn a_scoped_view_lists_nothing_for_a_directory_outside_its_subtree() {
 
 #[test]
 fn a_scoped_view_keeps_its_own_subtree_when_listing_an_ancestor() {
-  // Listing the root of a view narrowed below it shows the way down, not everything the VFS holds.
+  // Listing the root of a narrowed scope shows only the way down to its subtree.
   let vfs: XrayVfs = mounted(
     "children_scope_ancestor",
     &["configs/weapons/w_ak74.ltx", "configs/system.ltx", "textures/wpn/a.dds"],

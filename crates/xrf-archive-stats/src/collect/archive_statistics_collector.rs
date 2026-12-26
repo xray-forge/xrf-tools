@@ -15,10 +15,10 @@ use crate::report::archive_size_band::ArchiveSizeBand;
 use crate::report::archive_statistics::ArchiveStatistics;
 use crate::report::archive_volume_summary::ArchiveVolumeSummary;
 
-/// How many entries the largest-files part of the report names.
+/// Number of largest files the report names.
 const LARGEST_ENTRIES: usize = 20;
 
-/// One group of entries keyed by something read off a name, with the stored size only while every member had one.
+/// Entries sharing an extension or directory, with a stored size only while every member has one.
 #[derive(Default)]
 struct ArchiveGroup {
   measure: ArchiveMeasure,
@@ -37,13 +37,13 @@ impl ArchiveGroup {
   }
 }
 
-/// Everything one walk of a subject's entries accumulates.
+/// Totals accumulated in one pass over the entries.
 #[derive(Default)]
 pub(crate) struct ArchiveStatisticsCollector<'a> {
   extensions: HashMap<Option<&'a str>, ArchiveGroup>,
   directories: HashMap<Option<&'a str>, ArchiveGroup>,
   bands: [ArchiveMeasure; ArchiveSizeBand::FLOORS.len()],
-  /// Every file's unpacked size, kept so the median needs no second walk.
+  /// Unpacked size of every file, kept for the median.
   sizes: Vec<u64>,
   largest: Vec<ArchiveLargestEntry>,
   total: ArchiveGroup,
@@ -53,7 +53,7 @@ pub(crate) struct ArchiveStatisticsCollector<'a> {
 }
 
 impl<'a> ArchiveStatisticsCollector<'a> {
-  /// Accumulates every entry of a subject.
+  /// Accumulates every entry.
   pub(crate) fn collect<E: ArchiveStatisticsEntry + 'a>(entries: impl Iterator<Item = &'a E>) -> Self {
     let mut collector: Self = Self::default();
 
@@ -64,8 +64,7 @@ impl<'a> ArchiveStatisticsCollector<'a> {
     collector
   }
 
-  /// Turns the walk into the report, completed by what only the subject itself knows: how many sources it counts,
-  /// its volumes, and where its files come from.
+  /// Builds the report, given the number of sources, the volumes and the origins.
   pub(crate) fn into_report(
     self,
     sources: u64,
@@ -73,7 +72,7 @@ impl<'a> ArchiveStatisticsCollector<'a> {
     origins: ArchiveOrigins,
   ) -> ArchiveStatistics {
     ArchiveStatistics {
-      // Read before the walk is taken apart: these borrow what the moves below consume.
+      // Computed first, because these borrow the fields moved below.
       compression: self.to_compression(),
       sizes: self.to_size_bands(),
       overview: ArchiveOverview {
@@ -112,8 +111,8 @@ impl<'a> ArchiveStatisticsCollector<'a> {
       self.empty_files += 1;
     }
 
-    // A volume of either format keeps a payload compressed only where it shrank. Not a defect: the extended tree stores
-    // every `geom`, `cform` and `ai` payload uncompressed.
+    // A volume keeps a payload compressed only where it shrank. The extended tree stores every `geom`, `cform` and `ai`
+    // payload uncompressed.
     if stored == Some(size) {
       self.stored_uncompressed += 1;
     }
@@ -132,10 +131,7 @@ impl<'a> ArchiveStatisticsCollector<'a> {
     self.keep_if_largest(name, size, stored);
   }
 
-  /// Keeps the running largest entries, bounded, rather than sorting every name once the walk is over.
-  ///
-  /// Equal sizes are ordered by name as every other part of the report is, so the same files are named whatever order
-  /// the walk met them in.
+  /// Inserts an entry into the bounded list of largest files, ordering equal sizes by name.
   fn keep_if_largest(&mut self, name: &str, size_real: u64, size_compressed: Option<u64>) {
     let at: usize = self
       .largest
@@ -156,7 +152,7 @@ impl<'a> ArchiveStatisticsCollector<'a> {
     self.largest.truncate(LARGEST_ENTRIES);
   }
 
-  /// The middle size, the upper of the two where there is an even count, or zero where there are none.
+  /// Returns the median size, the upper of the two middle ones for an even count, or zero for no sizes.
   fn find_median(mut sizes: Vec<u64>) -> u64 {
     if sizes.is_empty() {
       return 0;
@@ -210,7 +206,7 @@ impl<'a> ArchiveStatisticsCollector<'a> {
       .collect()
   }
 
-  /// Heaviest first, with the key breaking ties so two readings of one subject order equal groups the same way.
+  /// Sorts groups by unpacked size, largest first, then by key.
   fn sort_heaviest_first(
     groups: HashMap<Option<&str>, ArchiveGroup>,
   ) -> impl Iterator<Item = (Option<&str>, ArchiveGroup)> {
@@ -227,7 +223,7 @@ impl<'a> ArchiveStatisticsCollector<'a> {
     groups.into_iter()
   }
 
-  /// The extension an engine path's last segment spells, as it spells it, or `None` when it has none.
+  /// Returns the extension of a path as spelled, or `None` when it has none or only a leading or trailing dot.
   fn extension_of(name: &str) -> Option<&str> {
     let base: &str = name.rsplit(['\\', '/']).next()?;
     let dot: usize = base.rfind('.')?;
@@ -235,7 +231,7 @@ impl<'a> ArchiveStatisticsCollector<'a> {
     (dot > 0).then(|| &base[dot + 1..]).filter(|it| !it.is_empty())
   }
 
-  /// The first segment of an engine path, or `None` for a file sitting at the root.
+  /// Returns the first segment of an engine path, or `None` for a file at the root.
   fn directory_of(name: &str) -> Option<&str> {
     let (directory, _) = name.split_once(['\\', '/'])?;
 
@@ -311,7 +307,6 @@ mod tests {
     assert_eq!(group.measure.files, 4);
   }
 
-  /// The order entries arrive in decides neither which equal sizes are named nor how they are listed.
   #[test]
   fn largest_entries_of_one_size_are_ordered_by_name() {
     let names: Vec<String> = (0..LARGEST_ENTRIES + 5)

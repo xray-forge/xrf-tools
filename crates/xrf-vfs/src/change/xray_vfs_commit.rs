@@ -16,13 +16,13 @@ use crate::source::{XrayAssetSource, XraySourceKind};
 use crate::vfs::XrayVfs;
 
 impl XrayVfs {
-  /// Writes a transaction to disk and answers the snapshot it leaves, with what it changed: every file or none.
+  /// Writes a transaction to disk, every file or none, and returns the next snapshot with what changed.
   ///
   /// # Errors
   ///
-  /// Returns an error, with nothing on disk changed, when what the transaction expected moved, a write's path is not one
-  /// [`HostRelativePath`] takes, a path cannot be placed in a writable mount, a delete names a path no loose file
-  /// answers for, or a file cannot be staged or swapped.
+  /// Returns an error, with nothing on disk changed, when an expectation of the transaction no longer holds,
+  /// [`HostRelativePath`] refuses a written path, no writable mount can take a path, a delete names a path without a
+  /// loose winner, or a file cannot be staged or swapped.
   pub fn commit(&self, transaction: &XrayTransaction) -> XrfResult<(Self, XrayChangeSet)> {
     transaction.check_expected(self)?;
     self.check_written_names(transaction)?;
@@ -50,21 +50,20 @@ impl XrayVfs {
     self.apply(changes)
   }
 
-  /// Answers the snapshot that `changes`, already on disk, leave, writing nothing: the seam a watcher or a refresh from
-  /// disk uses, and the second half of every commit.
+  /// Returns the snapshot after `changes` that are already on disk, writing nothing. Without changes the revision
+  /// stays.
   ///
   /// # Errors
   ///
-  /// Returns an error, with nothing this snapshot retains dropped, when a change names a mount this snapshot does not
-  /// have, a path outside the mount's base, or an archive, whose volumes cannot take a change in place.
+  /// Returns an error, keeping everything this snapshot retains, when a change names an unknown mount, a path outside
+  /// the mount's base, or an archive.
   pub fn apply(&self, changes: Vec<XrayChange>) -> XrfResult<(Self, XrayChangeSet)> {
     // todo: Let a change carry bytes, so an edit to an open buffer applies in memory with nothing on disk written.
-    // Nothing changed is no change: the project revision moves only with a path that did.
     if changes.is_empty() {
       return Ok((self.fork(), XrayChangeSet::new(self.get_revision(), changes)));
     }
 
-    // Taken from the lineage, not counted from this snapshot, so a second change branched from it never reuses one.
+    // The lineage issues the revision, so two changes branched from this snapshot never share one.
     let revision: XrayRevision = self.get_cache().issue_revision(self.get_revision());
     let mut next: Self = self.fork();
     let mut changed: Vec<(&XrayMount, &str)> = Vec::with_capacity(changes.len());
@@ -98,7 +97,7 @@ impl XrayVfs {
       next.replace_source(id, source);
     }
 
-    // Only once the next snapshot stands: the lineage shares one cache, so this one's readers lose these values too.
+    // Dropped last, because the lineage shares one cache and this snapshot's readers lose the values too.
     for (mount, source_path) in changed {
       next.forget_retained(mount, source_path);
     }
@@ -108,13 +107,13 @@ impl XrayVfs {
     Ok((next, XrayChangeSet::new(revision, changes)))
   }
 
-  /// The loose mount a change names and the changed path in its source.
+  /// Returns the loose mount a change names and the changed path in its source.
   fn locate_change<'a>(&'a self, change: &'a XrayChange) -> XrfResult<(&'a XrayMount, &'a str)> {
     let mount: &XrayMount = self.get_mount(change.get_mount())?;
     let path: &str = change.get_path().as_str();
 
     if mount.get_kind() == XraySourceKind::Archive {
-      // todo: open a changed volume set again and move every entry it holds, for a watcher that sees one change.
+      // todo: Open a changed volume set again and move every entry it holds, for a watcher that sees one change.
       return Err(XrfError::unsupported(format!(
         "cannot apply a change to '{path}': archive '{}' cannot take one in place",
         mount.get_label()
@@ -131,15 +130,15 @@ impl XrayVfs {
     Ok((mount, source_path))
   }
 
-  /// Refuses a write whose path holds a name Windows would put elsewhere, such as a device's. Only a write: a file
-  /// already there under such a name still reads, and can be deleted.
+  /// Refuses a write to a name Windows would redirect, such as a device's. Existing files with such names can still be
+  /// read and deleted.
   fn check_written_names(&self, transaction: &XrayTransaction) -> XrfResult<()> {
     for write in transaction.get_writes().iter().filter(|write| write.content.is_some()) {
       match &write.target {
         XrayTransactionTarget::Path(path) => {
           HostRelativePath::new(path.as_str(), "Written path")?;
         }
-        // Below the mount's root alone: what leads there is the person's own, under whatever names their host allows.
+        // Only the path below the mount's root is checked; the root itself is the user's choice.
         XrayTransactionTarget::File(file) => {
           for (_, source_path) in self.list_writable_holding(transaction.get_scopes(), file) {
             HostRelativePath::new(&source_path, "Written path")?;
@@ -151,8 +150,8 @@ impl XrayVfs {
     Ok(())
   }
 
-  /// Where a transaction's write of a logical path lands, as the change it makes and the file it replaces, creates or
-  /// deletes: never behind the copy the search answers with, which would leave the write unseen.
+  /// Chooses the mount and file for a write or delete of a logical path. A new file is never placed behind the winning
+  /// copy, where no lookup would see it.
   fn place_write(&self, transaction: &XrayTransaction, path: &str, is_write: bool) -> XrfResult<(XrayChange, PathBuf)> {
     let scopes: &[XrayLookupScope] = transaction.get_scopes();
     let winner: Option<&XrayMount> = scopes
@@ -196,10 +195,10 @@ impl XrayVfs {
       (true, false) => XrayChange::created(mount.get_id(), path)?,
     };
 
-    // The snapshot holds no file there, so the author wrote without ever reading one: a file on disk now appeared behind
-    // it, and replacing it would lose bytes nobody saw. Refused as a stale change, for the author to reopen and decide.
+    // The snapshot holds no file there, so one on disk appeared after it was taken. Replacing it would lose bytes
+    // nobody has read, so the change is refused as stale.
     // todo: Swap a created file into place exclusively, linking rather than renaming, so one that appears between this
-    // check and the swap is refused too.
+    //  check and the swap is refused too.
     if change.get_kind() == XrayChangeKind::Created && target.exists() {
       return Err(XrfError::invalid(format!(
         "refusing a stale change: '{}' appeared on disk after this snapshot was taken, and writing '{path}' would \
@@ -211,8 +210,8 @@ impl XrayVfs {
     Ok((change, target))
   }
 
-  /// Where a write of a file on disk lands: that file, changed in every writable loose mount the scopes reach whose
-  /// root holds it, since each indexes it as a copy of its own.
+  /// Places a write of a host file, as a change in every writable loose mount the scopes reach whose root holds it,
+  /// since each indexes its own copy.
   fn place_file_write(&self, scopes: &[XrayLookupScope], file: &Path) -> XrfResult<(Vec<XrayChange>, PathBuf)> {
     let changes: Vec<XrayChange> = self
       .list_writable_holding(scopes, file)
@@ -238,8 +237,8 @@ impl XrayVfs {
     Ok((changes, file.to_path_buf()))
   }
 
-  /// Every writable loose mount the scopes reach, once each and in search order, whose root holds `file` below it, with
-  /// the path the file takes in its source.
+  /// Lists every writable loose mount the scopes reach whose root holds `file`, once each in search order, with the
+  /// path of the file in its source.
   pub(crate) fn list_writable_holding<'a>(
     &'a self,
     scopes: &'a [XrayLookupScope],
@@ -260,8 +259,8 @@ impl XrayVfs {
       .collect()
   }
 
-  /// The first writable mount the scopes reach whose base holds `path` and which does not leave it out, in search order,
-  /// ahead of `winner`, the read-only mount answering for it, where one does.
+  /// Finds the first writable mount in search order that can hold `path`: its base covers the path, it does not ignore
+  /// it, and it comes ahead of `winner`, the read-only mount that holds the path now.
   fn find_writable_for<'a>(
     &'a self,
     scopes: &[XrayLookupScope],
@@ -269,7 +268,7 @@ impl XrayVfs {
     winner: Option<&XrayMount>,
   ) -> XrfResult<&'a XrayMount> {
     let mut is_behind: bool = false;
-    // A mount whose base holds the path but leaves it out: a file written there would never be answered for.
+    // First writable mount that ignores the path, for the error; a file written there would never be found.
     let mut excluding: Option<(&XrayMount, &str)> = None;
 
     for mount in scopes

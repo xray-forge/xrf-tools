@@ -5,17 +5,17 @@ use xrf_math::Vector3d;
 
 use crate::build_prj::geometry::build_prj_face::BuildPrjFace;
 
-/// One multi-use model, `b_mu_model` (`communicate.h`): geometry the compiler lights once and every placement shares.
+/// One multi-use model, `b_mu_model` (`communicate.h`): geometry lit once and shared by every placement.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildPrjMuModel {
   pub name: String,
   pub vertices: Vec<Vector3d<f32>>,
-  /// Its faces, naming its own vertices.
+  /// Faces, indexing the model's own vertices.
   pub faces: Vec<BuildPrjFace>,
-  /// The impostor it is drawn as from afar, by index into the impostors; `u16::MAX` for none.
+  /// Impostor drawn from afar, by index into the impostors; `u16::MAX` for none.
   pub lod: u16,
-  /// A smoothing group per face, which version 18 added and xrLC asserts.
+  /// Smoothing group of each face, present from version 18 on and asserted by xrLC.
   pub smoothing_groups: Option<Vec<u32>>,
 }
 
@@ -60,8 +60,8 @@ impl BuildPrjMuModel {
   ///
   /// # Errors
   ///
-  /// Returns an error when the smoothing groups do not match the faces one for one, a count does not fit its field, or
-  /// the writer refuses the bytes.
+  /// Returns an error when the smoothing groups are not one per face, a count does not fit its field, or the writer
+  /// fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     if let Some(groups) = &self.smoothing_groups
       && groups.len() != self.faces.len()

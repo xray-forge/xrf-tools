@@ -1,13 +1,12 @@
 use crate::volume::{ArchiveBlockTable, ArchiveDescriptor, ArchiveFileDescriptor};
 
-/// One volume as its reader returns it: what describes the volume, and its entries in name table order, which the
-/// project merges and then owns alone ([`crate::ArchiveProject::from_volumes`]).
+/// One volume as its reader returns it, ready for [`crate::ArchiveProject::from_volumes`].
 #[derive(Debug)]
 pub struct ArchiveVolumeContents {
-  /// What describes the volume: its file, entry point and totals.
+  /// File, mount prefix and totals of the volume.
   pub descriptor: ArchiveDescriptor,
-  /// The volume's rows in name table order, which is the order the merge registers them in.
+  /// Rows in name table order, in which the project merges them.
   pub entries: Vec<ArchiveFileDescriptor>,
-  /// How the volume's LZ4 entries are cut into blocks; the default one for a volume without any.
+  /// Blocks of the LZ4 entries; the default for a volume without any.
   pub blocks: ArchiveBlockTable,
 }

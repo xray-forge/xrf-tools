@@ -11,8 +11,7 @@ use crate::compile::level_compile_step::LevelCompileStep;
 use crate::compile::level_compiler::LevelCompiler;
 use crate::ray::ray_tracing::RayTracing;
 
-/// A compile of a level's directory checked and read, every refusal behind it, ready to run
-/// ([`LevelCompiler::prepare`]).
+/// Checked compile of a level's directory with its files read ([`LevelCompiler::prepare`]).
 pub struct PreparedLevelCompile<'a> {
   pub(crate) request: &'a LevelCompileRequest,
   pub(crate) files: BTreeMap<String, Vec<u8>>,
@@ -23,20 +22,20 @@ pub struct PreparedLevelCompile<'a> {
 }
 
 impl PreparedLevelCompile<'_> {
-  /// Runs the compile, writing nothing: [`LevelCompiler::write`] puts its files in the level's directory.
+  /// Runs the compile without writing anything; [`LevelCompiler::write`] stores its files.
   ///
   /// # Errors
   ///
-  /// Returns an error when `shaders_xrlc.xr` does not read, a step fails or the job is cancelled.
+  /// Returns an error when `shaders_xrlc.xr` cannot be read, a step fails or the job is cancelled.
   pub fn run(self, job: &JobHandle) -> XrfResult<LevelCompilation> {
     self.run_with(job, |_, _| Ok(()))
   }
 
-  /// [`Self::run`], handing each step's files to `on_step` once it has run.
+  /// Runs the compile, passing each step's files to `on_step` once it has run.
   ///
   /// # Errors
   ///
-  /// Returns an error where [`Self::run`] does, or `on_step` does.
+  /// Returns an error when [`Self::run`] would, or `on_step` fails.
   pub(crate) fn run_with(
     self,
     job: &JobHandle,

@@ -20,8 +20,7 @@ use crate::volume::{
 };
 use crate::xrfdb::{XRFDB_MAGIC, XrfdbVolumeReader};
 
-/// Reads what one archive volume holds: a `.db` volume's header chunks here, an `.xrfdb` one's tables through
-/// [`XrfdbVolumeReader`].
+/// Reads one archive volume: the chunks of a `.db` one here, an `.xrfdb` one through [`XrfdbVolumeReader`].
 pub(crate) struct ArchiveReader {
   path: PathBuf,
   file: File,
@@ -48,15 +47,14 @@ impl ArchiveReader {
     }
   }
 
-  /// Reads a volume's own tables into its descriptor and its entries. A volume whose extension names neither format is
-  /// taken for a `.db` one.
+  /// Reads the descriptor and entries of a volume. A volume whose extension names neither format is read as `.db`.
+  ///
+  /// A malformed volume is always an error and never a panic, so a caller can skip or report it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the volume cannot be read, starts as the other format does, declares sizes its bytes cannot
-  /// hold, contains no file descriptors chunk, a second one or a second metadata chunk, or holds a compressed name
-  /// table without metadata that neither release's key opens. Malformed volumes are errors, never panics: a corrupt
-  /// volume must become a skipped or reported mount rather than aborting the tool.
+  /// Returns an error when the volume cannot be read, starts as the other format, declares sizes past its end, lacks or
+  /// repeats its name table or metadata chunk, or has a name table that does not decode.
   pub(crate) fn read_archive(&mut self) -> XrfResult<ArchiveVolumeContents> {
     let metadata: Metadata = self.file.metadata()?;
     let format: ArchiveVolumeFormat = ArchiveVolumeFormat::of_path(&self.path).unwrap_or(ArchiveVolumeFormat::Db);
@@ -73,8 +71,7 @@ impl ArchiveReader {
       ArchiveVolumeFormat::Xrfdb => XrfdbVolumeReader::new(&self.path, &self.file, metadata.len()).read()?,
     };
 
-    // Summed here because this is the last point the volume's own entries are known: after the merge a later volume
-    // may shadow one of them, and a per-volume total counts what the volume holds rather than what survives.
+    // Summed before merging, because these totals count every entry of the volume, shadowed ones included.
     let size_compressed: u64 = entries.iter().map(|entry| entry.size_compressed).sum();
     let size_real: u64 = entries.iter().map(|entry| entry.size_real).sum();
 
@@ -95,7 +92,7 @@ impl ArchiveReader {
     })
   }
 
-  /// Refuses a volume that starts as the other format does, and leaves the file at its start.
+  /// Refuses a volume that starts as the other format, and rewinds the file.
   fn ensure_format(&mut self, format: ArchiveVolumeFormat) -> XrfResult {
     let mut magic: Vec<u8> = Vec::with_capacity(XRFDB_MAGIC.len());
 
@@ -115,7 +112,7 @@ impl ArchiveReader {
     }
   }
 
-  /// Reads a `.db` volume's header chunks, the file being at its start.
+  /// Reads the chunks of a `.db` volume from the start of the file.
   fn read_db(&mut self, volume_size: u64) -> XrfResult<ArchiveListing> {
     let header: ArchiveHeader = self.read_header(volume_size)?;
     let name_table: ArchiveNameTable = if header.entry_point.is_none() && !self.is_xdb() {
@@ -143,7 +140,7 @@ impl ArchiveReader {
       .and_then(|duration| u64::try_from(duration.as_millis()).ok())
   }
 
-  /// Whether this volume is an `.xdb`, whose name table the engine never deciphers.
+  /// Returns whether this is an `.xdb*` volume, whose name table the engine never deciphers.
   fn is_xdb(&self) -> bool {
     self
       .path
@@ -151,11 +148,10 @@ impl ArchiveReader {
       .is_some_and(|extension| extension.to_string_lossy().to_ascii_lowercase().starts_with("xdb"))
   }
 
-  /// Walks the volume's top-level chunks, keeping the name table and the metadata and skipping the rest.
+  /// Walks the volume's top-level chunks, keeping the name table and the metadata.
   ///
-  /// `CLocatorAPI` reads the first chunk of each id and stops there, so a volume holding two would answer with
-  /// whichever one a reader happened to keep: a second of either is refused. The name table is kept as stored until
-  /// the walk ends, since whether it is enciphered depends on whether any chunk carried metadata, wherever it stands.
+  /// A second chunk of either kind is refused, because `CLocatorAPI` reads only the first. The name table stays
+  /// undecoded until the walk ends, since whether it is enciphered depends on whether any chunk holds metadata.
   fn read_header(&mut self, volume_size: u64) -> XrfResult<ArchiveHeader> {
     let mut name_table: Option<ArchiveNameTable> = None;
     let mut entry_point: Option<String> = None;
@@ -168,8 +164,7 @@ impl ArchiveReader {
       };
       let chunk_size: u32 = self.file.read_u32()?;
 
-      // A chunk's payload lives in this file, so a declared size beyond it is corruption — checked before the size can
-      // reach an allocation.
+      // Checked against the file's length before the declared size reaches an allocation.
       let position: u64 = self.file.stream_position()?;
 
       if u64::from(chunk_size) > volume_size.saturating_sub(position) {
@@ -214,7 +209,7 @@ impl ArchiveReader {
           ))
         })?);
       } else {
-        // A volume may carry chunks this reader has no use for; skipping keeps an unknown one from ending the walk.
+        // Any other chunk is skipped.
         self.file.seek(SeekFrom::Current(i64::from(chunk_size)))?;
       }
     }
@@ -230,7 +225,7 @@ impl ArchiveReader {
     })
   }
 
-  /// Reads the payload of the chunk the file is positioned at, as stored.
+  /// Reads the stored payload of the chunk at the file's current position.
   fn read_stored_chunk(&mut self, size: u32) -> XrfResult<Vec<u8>> {
     let mut buffer: Vec<u8> = new_archive_buffer(size as usize, "an archive header chunk")?;
 
@@ -239,7 +234,7 @@ impl ArchiveReader {
     Ok(buffer)
   }
 
-  /// Refuses a chunk of a kind this volume already declared, naming where the second one starts.
+  /// Returns the error for a repeated chunk, with the position of the second one.
   fn second_chunk(&self, kind: &str, position: u64) -> XrfError {
     XrfError::invalid(format!(
       "archive {} holds a second {kind} chunk at {position}, and the engine reads only the first",
@@ -260,7 +255,6 @@ mod tests {
   use crate::volume::ArchiveVolumeContents;
   use crate::volume::name_table::ArchiveHeaderCipher;
 
-  /// Writes raw bytes as a volume file, since malformed input is a byte-level condition.
   fn volume(name: &str, bytes: &[u8]) -> PathBuf {
     let root: PathBuf = GeneratedResources::path("archive_reader");
 
@@ -273,8 +267,7 @@ mod tests {
     path
   }
 
-  /// A corrupt volume must come back as an error the mount planner can skip and report — with `panic = "abort"` in
-  /// release builds, a panic here would take the whole tool down over one bad file.
+  /// Release builds use `panic = "abort"`, so a panic here would end the whole tool over one bad file.
 
   #[test]
   fn a_volume_with_no_descriptor_chunk_is_an_error_not_a_panic() {
@@ -290,7 +283,7 @@ mod tests {
 
   #[test]
   fn a_chunk_size_beyond_the_volume_is_an_error_not_an_allocation() {
-    // Chunk id 1, declared size u32::MAX: the size must be rejected against the file length before any allocation.
+    // Chunk id 1 with a declared size of `u32::MAX`, refused before any allocation.
     let mut bytes: Vec<u8> = Vec::new();
 
     bytes.write_u32(1).expect("chunk id");
@@ -307,7 +300,7 @@ mod tests {
 
   #[test]
   fn an_entry_header_smaller_than_its_prefix_is_an_error_not_an_underflow() {
-    // Chunk id 1 holding one descriptor whose header_size (8) is smaller than the fixed 16-byte prefix.
+    // Chunk id 1 with one row whose declared size of 8 is below its fixed 16 bytes.
     let mut descriptors: Vec<u8> = Vec::new();
 
     descriptors.write_u16(8).expect("header size");
@@ -352,7 +345,7 @@ mod tests {
 
   #[test]
   fn a_truncated_descriptor_chunk_is_an_error_not_a_panic() {
-    // A descriptor declaring a 20-character name the chunk does not contain.
+    // A row declaring a 20-character name the chunk does not contain.
     let mut descriptors: Vec<u8> = Vec::new();
 
     descriptors.write_u16(36).expect("header size");
@@ -379,7 +372,7 @@ mod tests {
 
   #[test]
   fn reads_a_name_table_shadow_of_chornobyl_enciphered() {
-    // One entry, compressed and enciphered, in a volume with no metadata: a Russian release's volume.
+    // A compressed and enciphered table without metadata, as in a volume of the Russian release.
     let name: &[u8] = b"meshes\\crate.ogf";
     let mut descriptors: Vec<u8> = Vec::new();
 
@@ -410,7 +403,7 @@ mod tests {
 
   #[test]
   fn a_name_the_engine_buffer_cannot_hold_is_an_error() {
-    // A 520-byte name fills the engine's buffer and leaves no room for its terminator.
+    // A 520-byte name fills the engine's buffer without room for its terminator.
     let mut descriptors: Vec<u8> = Vec::new();
 
     descriptors.write_u16(16 + 520).expect("header size");
@@ -435,7 +428,6 @@ mod tests {
     assert!(error.to_string().contains("520-byte buffer"), "got: {error}");
   }
 
-  /// One plain name table chunk holding a single empty entry named `name`.
   fn name_table_chunk(bytes: &mut Vec<u8>, name: &[u8]) {
     let mut descriptors: Vec<u8> = Vec::new();
 
@@ -453,8 +445,7 @@ mod tests {
 
   #[test]
   fn a_second_name_table_is_an_error() {
-    // `CLocatorAPI::LoadArchive` reads the first table and never sees the second, so which one a volume means is not
-    // something a reader may pick.
+    // `CLocatorAPI::LoadArchive` reads only the first table, so a second one is refused.
     let mut bytes: Vec<u8> = Vec::new();
 
     name_table_chunk(&mut bytes, b"configs\\first.ltx");
@@ -497,8 +488,8 @@ mod tests {
 
   #[test]
   fn a_compressed_table_no_key_opens_is_an_error() {
-    // The engine deciphers such a table with each release's key and fails the load when neither opens it, so a plain
-    // one written without metadata is not a volume the game reads.
+    // The engine deciphers a compressed table without metadata and fails when no key opens it, so a plain compressed
+    // one is not readable by the game.
     let mut descriptors: Vec<u8> = Vec::new();
 
     name_table_chunk(&mut descriptors, b"configs\\system.ltx");
@@ -543,8 +534,8 @@ mod tests {
 
   #[test]
   fn a_byte_left_after_the_last_row_is_an_error() {
-    // `CLocatorAPI::LoadArchive` reads rows until the table is empty, so a lone byte is the start of a row its two-byte
-    // size field runs past, and the load fails there.
+    // `CLocatorAPI::LoadArchive` reads rows until the table is empty, so a lone byte starts a row that runs past the
+    // end.
     let mut bytes: Vec<u8> = Vec::new();
 
     name_table_chunk(&mut bytes, b"configs\\system.ltx");

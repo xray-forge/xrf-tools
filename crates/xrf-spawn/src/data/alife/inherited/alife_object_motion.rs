@@ -11,21 +11,21 @@ pub struct AlifeObjectMotion {
 }
 
 impl AlifeObjectMotion {
-  /// The motion it names, `CSE_Motion::get_motion`; none where it names none.
+  /// Returns the name of the motion (`CSE_Motion::get_motion`), `None` when it is empty.
   pub fn get_name(&self) -> Option<&str> {
     Some(self.motion_name.trim()).filter(|name| !name.is_empty())
   }
 }
 
 impl ChunkFieldReadWrite for AlifeObjectMotion {
-  /// Read motion object data from the chunk.
+  /// Reads the motion object from the chunk.
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
     Ok(Self {
       motion_name: reader.read_w1251_string()?,
     })
   }
 
-  /// Write motion object data into the writer.
+  /// Writes the motion object into the chunk.
   fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
     writer.write_w1251_string(&self.motion_name)?;
 
@@ -34,7 +34,7 @@ impl ChunkFieldReadWrite for AlifeObjectMotion {
 }
 
 impl LtxImportExport for AlifeObjectMotion {
-  /// Import motion object data from ltx config section.
+  /// Imports the motion object from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -49,7 +49,7 @@ impl LtxImportExport for AlifeObjectMotion {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx.with_section(section_name).set("motion_name", &self.motion_name);
 

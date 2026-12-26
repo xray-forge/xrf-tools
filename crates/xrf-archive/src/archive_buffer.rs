@@ -1,8 +1,8 @@
 use xrf_error::{XrfError, XrfResult};
 
-/// A zeroed buffer of a size an archive declared (a stored or decompressed entry, a header chunk), allocated fallibly.
+/// Allocates a zeroed buffer of a size declared by an archive, where `what` names its content for the error.
 ///
-/// Nothing in the file bounds such a size, so a hostile one fails the read here instead of aborting the process.
+/// The size comes from an untrusted file, so a failed allocation is an error instead of an abort.
 pub(crate) fn new_archive_buffer(size: usize, what: &str) -> XrfResult<Vec<u8>> {
   let mut buffer: Vec<u8> = Vec::new();
 

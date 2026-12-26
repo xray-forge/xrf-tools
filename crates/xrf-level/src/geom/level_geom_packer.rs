@@ -8,12 +8,12 @@ use crate::geom::level_geom_vertex_data::LevelGeomVertexData;
 use crate::geom::window::level_geom_slide_window_item::LevelGeomSlideWindowItem;
 use crate::level::level_header_chunk::LevelHeaderChunk;
 
-/// Visuals' vertices and indices gathered into a level's shared buffers as xrLC gathers them (`VBContainer` and
-/// `IBContainer`, `xrLC/vbm.h`).
+/// Packs visuals' vertices and indices into a level's shared buffers as xrLC does (`VBContainer` and `IBContainer`,
+/// `xrLC/vbm.h`).
 ///
-/// A visual's vertices go to the first buffer of the same declaration they fit in whole, under
-/// [`Self::MAXIMUM_VERTEX_BYTES`] and [`Self::MAXIMUM_VERTICES`], or start a buffer; its indices to the first index
-/// buffer that stays under [`Self::INDEX_LIMIT`] with them, or start one.
+/// A visual's vertices go whole to the first buffer of the same declaration with room under
+/// [`Self::MAXIMUM_VERTEX_BYTES`] and [`Self::MAXIMUM_VERTICES`], and its indices to the first index buffer that stays
+/// under [`Self::INDEX_LIMIT`]. Either starts a new buffer when none has room.
 #[derive(Clone, Debug, Default)]
 pub struct LevelGeomPacker {
   vertex_buffers: Vec<LevelGeomVertexData>,
@@ -21,21 +21,21 @@ pub struct LevelGeomPacker {
 }
 
 impl LevelGeomPacker {
-  /// `c_VB_maxSize`, the bytes a vertex buffer holds at most.
+  /// `c_VB_maxSize`, the most bytes a vertex buffer holds.
   pub const MAXIMUM_VERTEX_BYTES: usize = 4096 * 1024;
 
-  /// `c_VB_maxVertices`, the vertices a buffer holds at most, which 16-bit indices address.
+  /// `c_VB_maxVertices`, the most vertices a buffer holds, which 16-bit indices address.
   pub const MAXIMUM_VERTICES: usize = 65535;
 
   /// `IBContainer::LIMIT`: an index buffer holds fewer indices than this.
   pub const INDEX_LIMIT: usize = 1024 * 1024;
 
-  /// Packs a visual's vertices, `bytes` whole vertices of `declaration`, and says where they went.
+  /// Packs a visual's vertices, `bytes` of whole vertices of `declaration`, and returns their range.
   ///
   /// # Errors
   ///
-  /// Returns an error for no vertex, a declaration of no known stride, bytes that are not whole vertices of it, or
-  /// buffers past what the file numbers.
+  /// Returns an error for no vertex, a declaration of no known stride, bytes that are not whole vertices, or more
+  /// buffers than the file can number.
   pub fn add_vertices(&mut self, declaration: &[LevelGeomVertexElement], bytes: &[u8]) -> XrfResult<LevelGeomRange> {
     let added: LevelGeomVertexData = LevelGeomVertexData {
       declaration: declaration.to_vec(),
@@ -74,11 +74,11 @@ impl LevelGeomPacker {
     })
   }
 
-  /// Packs a visual's indices and says where they went.
+  /// Packs a visual's indices and returns their range.
   ///
   /// # Errors
   ///
-  /// Returns an error when the buffers are past what the file numbers.
+  /// Returns an error when there are more buffers than the file can number.
   pub fn add_indices(&mut self, indices: &[u16]) -> XrfResult<LevelGeomRange> {
     for (buffer, held) in self.index_buffers.iter_mut().enumerate() {
       if held.len() + indices.len() < Self::INDEX_LIMIT {
@@ -101,7 +101,7 @@ impl LevelGeomPacker {
     })
   }
 
-  /// The geometry file of everything packed, under `header`, with `slide_windows`.
+  /// Returns everything packed as a geometry file with `header` and `slide_windows`.
   pub fn into_buffers(
     self,
     header: LevelHeaderChunk,

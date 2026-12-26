@@ -2,8 +2,7 @@ use xrf_editable_level::EditableSceneObject;
 use xrf_editable_object::{EditableMesh, EditableObjectFile, EditableSurface, EditableSurfaceFaces};
 use xrf_error::{XrfError, XrfResult};
 
-/// A placed object's surfaces, found by the names its meshes' face groups give them, as every walk of a build's
-/// objects reads them.
+/// Surfaces of a placed object, by name.
 pub(crate) struct LevelBuildSurfaces<'a> {
   reference: &'a str,
   surfaces: &'a [EditableSurface],
@@ -17,12 +16,11 @@ impl<'a> LevelBuildSurfaces<'a> {
     }
   }
 
-  /// Each face group of `mesh` with the surface it names, in the order `BuildMesh` walks them
-  /// (`EditableMesh::get_surface_faces_in_surface_order`).
+  /// Returns each face group of `mesh` with its surface, in the order `BuildMesh` walks them.
   ///
   /// # Errors
   ///
-  /// Returns an error, as the Build stops, for a group naming a surface the object does not hold.
+  /// Returns an error, as the Build stops, for a group naming a surface the object lacks.
   pub(crate) fn get_groups<'m>(
     &self,
     mesh: &'m EditableMesh,

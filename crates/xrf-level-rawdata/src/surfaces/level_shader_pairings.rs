@@ -1,11 +1,10 @@
 use xrf_collections::HashMap;
 use xrf_editable_object::EditableObjectFile;
 
-/// How often an object library's surfaces pair each engine shader with each compiler shader, which breaks ties between
-/// compiler shaders that fit a compiled surface.
+/// Counts of how often an object library's surfaces pair each engine shader with each compiler shader.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LevelShaderPairings {
-  /// Surfaces by engine shader, then by compiler shader, both lowercased.
+  /// Number of surfaces by engine shader, then by compiler shader, both lowercased.
   counts: HashMap<String, HashMap<String, usize>>,
 }
 
@@ -17,7 +16,7 @@ impl LevelShaderPairings {
     }
   }
 
-  /// Counts one surface of `engine` shader paired with `compiler` shader.
+  /// Counts one surface with the shaders `engine` and `compiler`.
   pub fn add(&mut self, engine: &str, compiler: &str) {
     *self
       .counts
@@ -27,7 +26,7 @@ impl LevelShaderPairings {
       .or_default() += 1;
   }
 
-  /// How many surfaces paired `engine` with `compiler`.
+  /// Returns the number of surfaces that pair `engine` with `compiler`.
   pub fn get(&self, engine: &str, compiler: &str) -> usize {
     self
       .counts

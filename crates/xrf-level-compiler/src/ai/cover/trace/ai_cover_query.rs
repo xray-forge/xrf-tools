@@ -1,15 +1,16 @@
 use crate::ai::ai_vertex::AiVertex;
 use crate::ai::cover::ai_cover_node::AiCoverNode;
 
-/// The nodes a cover node traces its rays to (`Query::Perform`, `xrAI/compiler_cover.cpp`): every node reached
-/// through links whose position lies within `cover_distance` of the cover node's, in the order the engine's recursion
-/// lists them, the cover node first. A node past the distance is marked and not walked through, as in the engine.
+/// Finds the nodes a cover node traces its rays to (`Query::Perform`, `xrAI/compiler_cover.cpp`).
+///
+/// These are the nodes reached through links within `cover_distance`, listed in the engine's recursion order with the
+/// cover node first. A node past the distance is marked and not walked through, as in the engine.
 pub(crate) struct AiCoverQuery {
-  /// The query each node was last marked by, so a query clears none.
+  /// Number of the query that last marked each node, so a new query clears nothing.
   marks: Vec<u32>,
   query: u32,
   stack: Vec<u32>,
-  /// The nodes the last query listed.
+  /// Nodes the last query found.
   pub list: Vec<u32>,
 }
 
@@ -26,8 +27,7 @@ impl AiCoverQuery {
     }
   }
 
-  /// Lists the nodes the cover node `start` of `nodes` reaches into [`Self::list`], in the engine's depth-first
-  /// order.
+  /// Lists the nodes `start` reaches into [`Self::list`], in the engine's depth-first order.
   pub(crate) fn perform(&mut self, nodes: &[AiCoverNode], start: u32) {
     let base = nodes[start as usize].position;
 

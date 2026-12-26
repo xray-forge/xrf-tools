@@ -11,18 +11,19 @@ use xrf_job::{JobHandle, JobOutcome, JobScope};
 
 use crate::unpack::{ArchiveExtractOptions, TreeEntry, TreeWriteSummary};
 
-/// Writes a selected set of entries below a destination root, as wide as the installed pool.
+/// Writes entries below a destination root on the installed pool.
 pub(crate) struct TreeWriter;
 
 impl TreeWriter {
-  /// Refuses, unless `options` force it, a destination already holding a file an entry writes; then creates every
-  /// directory the entries need, writes each file's payload through `write` into a [`StagedTree`], and puts all of them
-  /// in place together. A cancelled run puts in place those it had written, each of them whole.
+  /// Creates the directories of the entries, writes each payload through `write` into a [`StagedTree`], and puts all
+  /// files in place together.
+  ///
+  /// A cancelled run puts in place the files it had finished, each of them whole.
   ///
   /// # Errors
   ///
-  /// Returns an already-exists error naming the files found unforced, and whatever creating a directory, `write`, or
-  /// staging or publishing a file answers with. No file has changed unless publishing itself failed part way.
+  /// Returns an already-exists error naming existing files that an unforced run would replace, and any error of
+  /// creating a directory, `write`, staging or publishing. Only a failed publish can leave some files changed.
   pub(crate) fn write<T, F>(
     destination: &HostDestination,
     entries: &[TreeEntry<T>],
@@ -63,12 +64,11 @@ impl TreeWriter {
         .par_iter()
         .enumerate()
         .try_for_each(|(index, entry)| -> XrfResult {
-          // Between entries alone: what a cancelled run wrote is put in place, so each file of it has to be whole.
+          // Checked only between entries, because a cancelled run keeps its files and each must be whole.
           job.check_cancelled()?;
 
-          // A directory record carries no payload, and the tree it names was created during preparation; an entry the
-          // host stores in the same file as a later one is passed over. Both are counted anyway, so the progress total
-          // stays the entry count the caller selected.
+          // Directories already exist, and an entry whose host file a later entry also writes is skipped. Both still
+          // count as progress, so it reaches the number of entries.
           if !entry.is_directory && written_by.get(&Self::format_host_key(&entry.relative)) == Some(&index) {
             let mut written: u64 = 0;
 
@@ -87,8 +87,7 @@ impl TreeWriter {
           Ok(())
         });
 
-      // The run's own cancellation is control flow, not a failure, and counts only where it stopped the run. Any other
-      // error is the caller's to see.
+      // The run's own cancellation is not a failure.
       match outcome {
         Ok(()) => false,
         Err(XrfError::Cancelled { .. }) => true,
@@ -114,8 +113,7 @@ impl TreeWriter {
     })
   }
 
-  /// Which entry writes each file the host keeps: the last of the entries it stores in one file, so two workers never
-  /// write the same file at once.
+  /// Returns the index of the last entry for each host file, so two workers never write one file at once.
   fn find_writers<T>(entries: &[TreeEntry<T>]) -> HashMap<String, usize> {
     entries
       .iter()
@@ -125,7 +123,7 @@ impl TreeWriter {
       .collect()
   }
 
-  /// The file `relative` lands in as the host tells files apart: Windows and macOS name a file regardless of case.
+  /// Returns a key equal for names of one host file: Windows and macOS ignore case.
   fn format_host_key(relative: &HostRelativePath) -> String {
     let path: String = relative.as_path().to_string_lossy().into_owned();
 
@@ -136,7 +134,7 @@ impl TreeWriter {
     }
   }
 
-  /// Writes one entry's file, reusing the parent directory the preparation phase already verified.
+  /// Writes the file of one entry, using the parent directory that was already created and checked.
   fn write_file(
     tree: &StagedTree,
     prepared: &HashMap<PathBuf, PathBuf>,
@@ -155,7 +153,7 @@ impl TreeWriter {
     }
   }
 
-  /// Creates every directory the entries need, and returns where each one landed.
+  /// Creates every directory the entries need and returns the host path of each.
   fn create_directories<T>(
     tree: &StagedTree,
     entries: &[TreeEntry<T>],

@@ -2,32 +2,32 @@ use serde::Serialize;
 
 use crate::asset::XrayAsset;
 
-/// What one reference lookup came to.
+/// Outcome of one reference lookup.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum XrayResolution {
-  /// The reference itself resolved.
+  /// The reference resolved.
   Resolved {
     search_path: String,
     assets: Vec<XrayAsset>,
   },
-  /// The reference did not resolve, but the fallback the caller offered did.
+  /// The reference did not resolve, but its fallback did.
   Substituted {
     search_path: String,
     fallback: String,
     assets: Vec<XrayAsset>,
   },
-  /// Nothing resolved, across every search path of the search.
+  /// Nothing resolved in any search path; `roots` lists those searched.
   Missing { roots: Vec<String> },
-  /// There was nothing to search: the search had no search path, or no search path selected a mounted source.
+  /// Nothing was searched: the search has no search path, or none selects a mounted source.
   NoScope,
-  /// The reference could not be turned into a lookup at all, so none was attempted.
+  /// The reference is not a valid lookup, so nothing was searched.
   Rejected { reason: String },
 }
 
 impl XrayResolution {
-  /// The located assets, empty unless the reference or its fallback resolved.
+  /// Returns the located assets, empty unless the reference or its fallback resolved.
   pub fn get_assets(&self) -> &[XrayAsset] {
     match self {
       Self::Resolved { assets, .. } | Self::Substituted { assets, .. } => assets,
@@ -35,12 +35,12 @@ impl XrayResolution {
     }
   }
 
-  /// The first located asset, for a reference that cannot be a mask.
+  /// Returns the first located asset, enough for a reference that is not a mask.
   pub fn get_asset(&self) -> Option<&XrayAsset> {
     self.get_assets().first()
   }
 
-  /// The located assets, for a caller that needs no report of how they were found.
+  /// Consumes the outcome and returns the located assets.
   pub fn into_assets(self) -> Vec<XrayAsset> {
     match self {
       Self::Resolved { assets, .. } | Self::Substituted { assets, .. } => assets,
@@ -48,12 +48,12 @@ impl XrayResolution {
     }
   }
 
-  /// The first located asset, for a caller that needs no report of how it was found.
+  /// Consumes the outcome and returns the first located asset.
   pub fn into_asset(self) -> Option<XrayAsset> {
     self.into_assets().into_iter().next()
   }
 
-  /// The search path that answered, for a located outcome.
+  /// Returns the label of the search path that answered, or `None` when nothing was located.
   pub fn get_search_path(&self) -> Option<&str> {
     match self {
       Self::Resolved { search_path, .. } | Self::Substituted { search_path, .. } => Some(search_path),
@@ -61,7 +61,7 @@ impl XrayResolution {
     }
   }
 
-  /// Whether anything was located, by the reference or by its fallback.
+  /// Whether the reference or its fallback was located.
   pub fn is_located(&self) -> bool {
     !self.get_assets().is_empty()
   }

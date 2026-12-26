@@ -3,13 +3,13 @@ use std::sync::Arc;
 
 use crate::source::XrayFileStamp;
 
-/// One retained value, with what it weighs against the budget and when it was retained.
+/// Retained value with its size and age.
 #[derive(Debug)]
 pub(crate) struct XrayCacheEntry {
   pub(crate) value: Arc<dyn Any + Send + Sync>,
   pub(crate) bytes: u64,
-  /// How the copy's file looked when it was read, for a loose copy.
+  /// Stamp of the file when it was read; `None` for an archived copy.
   pub(crate) stamp: Option<XrayFileStamp>,
-  /// When it was retained, against every other entry, so the oldest goes first.
+  /// Insertion number among all entries; the lowest is evicted first.
   pub(crate) order: u64,
 }

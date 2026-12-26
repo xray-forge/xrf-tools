@@ -1,9 +1,8 @@
 use xrf_lzo::LzoEncoder;
 
-/// Compresses entry payloads the way a volume stores them, LZO1X as xrCompress writes and the engine reads.
+/// Compresses payloads for a `.db` volume with LZO1X, as xrCompress does.
 ///
-/// Keeps the compressor's working tables between entries, so one per worker compresses a whole volume without
-/// allocating them again for each.
+/// Reuses its working tables between entries, so keep one per worker.
 #[derive(Default)]
 pub struct ArchiveCompressor {
   encoder: LzoEncoder,
@@ -14,7 +13,7 @@ impl ArchiveCompressor {
     Self::default()
   }
 
-  /// `contents` compressed, longer than they are where nothing in them repeats.
+  /// Compresses `contents`. The result is longer than the input when nothing in it repeats.
   ///
   /// # Panics
   ///
@@ -35,7 +34,7 @@ mod tests {
     let mut compressor: ArchiveCompressor = ArchiveCompressor::new();
     let entries: [&[u8]; 2] = [&b"[section]\nkey = value\n".repeat(64), b"short"];
 
-    // One compressor across entries, as a packing worker uses it, so what it keeps never leaks between them.
+    // One compressor for every entry, so state kept between them would show.
     for contents in entries {
       let compressed: Vec<u8> = compressor.compress(contents);
       let mut restored: Vec<u8> = vec![0; contents.len()];

@@ -4,15 +4,18 @@ use std::path::{Path, PathBuf};
 
 use crate::host_path::format_path;
 
-/// More links than any layout chains, so links leading back to themselves are refused rather than followed for ever.
+/// Links followed before a chain is refused as a loop.
 const MOST_LINKS: usize = 40;
 
-/// The file a write to `path` lands in: where the links at `path` lead, whether or not a file is there yet, or `path`
-/// itself where no link is. A staged write takes it for its target, since its rename would otherwise replace the link.
+/// Follows the links at `path` to the file a write there reaches, whether or not that file exists. Returns `path`
+/// itself when it is not a link.
+///
+/// Stage a write for this path to write through a link, because publishing renames over its target and would replace
+/// the link.
 ///
 /// # Errors
 ///
-/// Returns an IO error when `path` or a link on the way cannot be read, or the links lead back to themselves.
+/// Returns an IO error when `path` or a link on the way cannot be read, or the links form a loop.
 pub fn resolve_file_link(path: &Path) -> IoResult<PathBuf> {
   let mut resolved: PathBuf = path.to_path_buf();
 
@@ -21,7 +24,7 @@ pub fn resolve_file_link(path: &Path) -> IoResult<PathBuf> {
       Ok(metadata) if metadata.is_symlink() => {
         let linked: PathBuf = fs::read_link(&resolved)?;
 
-        // A relative link is read from the directory holding it; an absolute one replaces the whole path.
+        // A relative link starts from the directory holding it; an absolute one replaces the whole path.
         resolved = resolved.parent().unwrap_or_else(|| Path::new("")).join(linked);
       }
       Ok(_) => return Ok(resolved),

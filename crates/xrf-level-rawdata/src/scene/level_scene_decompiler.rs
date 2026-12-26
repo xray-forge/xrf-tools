@@ -35,22 +35,21 @@ use crate::scene::steps::level_geometry_step::LevelGeometryStep;
 use crate::scene::steps::level_map_step::LevelMapStep;
 use crate::scene::steps::level_scene_step::LevelSceneStep;
 
-/// Decompiles a level's directory into a Level Editor scene, running its steps in turn over one draft: map settings,
-/// geometry, glows and lights, passed-through parts, details, AI map, ways and spawn points.
+/// Decompiles a level's directory into a Level Editor scene, one step after another over a shared draft.
 ///
-/// Every step's files are read once and hashed into the scene's GUID, so decompiling the same level twice gives the
-/// same scene.
+/// Every file read is hashed into the scene's GUID, so decompiling the same level twice gives the same scene.
 pub struct LevelSceneDecompiler;
 
 impl LevelSceneDecompiler {
-  /// The owner the scene's `[level_tag]` names.
+  /// Owner named in the scene's `[level_tag]`.
   pub const OWNER: &'static str = LevelSceneDraft::OWNER;
 
-  /// What a job reports a decompile under: its steps, each named as its detail, and the writing after them.
+  /// Progress stage of the decompile steps, each named in the job's detail.
   pub const PROGRESS_STEPS: &'static str = "steps";
+  /// Progress stage of the writing after the steps.
   pub const PROGRESS_WRITE: &'static str = "write";
 
-  /// Each step's name in a job's detail: reading the directory, then the steps in the order they run.
+  /// Names of the steps in a job's detail, in the order they run.
   const STEP_NAMES: [&'static str; 8] = [
     "Reading the level",
     "Map settings",
@@ -62,7 +61,7 @@ impl LevelSceneDecompiler {
     "Ways and spawn points",
   ];
 
-  /// The files of a level's directory the decompile reads, every step's, in the order the steps run.
+  /// Returns the names of the level files the steps read, in the order the steps run.
   pub fn get_source_files() -> Vec<&'static str> {
     let mut files: Vec<&'static str> = [
       LevelMapStep::FILES,
@@ -85,7 +84,7 @@ impl LevelSceneDecompiler {
     files
   }
 
-  /// The files every step reads by what their names hold.
+  /// Returns the listings of files the steps read by name pattern.
   fn get_listings() -> Vec<LevelSceneListing> {
     [
       LevelMapStep::LISTINGS,
@@ -99,8 +98,7 @@ impl LevelSceneDecompiler {
     .concat()
   }
 
-  /// Whether a decompile reads the file at `path` in a level's directory, `/` between directories: one of
-  /// [`Self::get_source_files`], or one a step reads by what its name holds.
+  /// Returns whether a decompile reads the file at `path` in a level's directory, separated by `/`.
   pub fn is_source_file(path: &str) -> bool {
     match path.split_once('/') {
       Some((directory, name)) => Self::get_listings()
@@ -110,11 +108,11 @@ impl LevelSceneDecompiler {
     }
   }
 
-  /// The files of the level in `directory` a decompile reads, by their paths in it.
+  /// Lists the files of a level's directory that a decompile reads.
   ///
   /// # Errors
   ///
-  /// Returns an error when a directory a step reads whole cannot be listed.
+  /// Returns an error when a directory with a listing cannot be read.
   pub(crate) fn list_source_files(directory: &Path) -> XrfResult<Vec<String>> {
     let mut files: Vec<String> = Self::get_source_files()
       .into_iter()
@@ -129,23 +127,23 @@ impl LevelSceneDecompiler {
     Ok(files)
   }
 
-  /// Decompiles the level of `sources`: a part per tool whose compiled file it holds, the geometry's objects, and the
-  /// main file.
+  /// Decompiles a level into a scene and the objects it places.
   ///
   /// # Errors
   ///
-  /// Returns an error when the level holds none of [`Self::get_source_files`], a file is not what its name says, the
-  /// game spawn cannot be read or lacks an objects chunk or graph, or a step refuses its data.
+  /// Returns an error when the level holds none of [`Self::get_source_files`], a file does not read, the game spawn
+  /// lacks an objects chunk or graph, or a step refuses its data.
   pub fn decompile(sources: LevelDecompileSources, options: &LevelDecompileOptions) -> XrfResult<LevelSceneDecompile> {
     Self::decompile_with(sources, options, &JobHandle::inert())
   }
 
-  /// [`Self::decompile`], reporting each step to `job` and stopping once it is cancelled: between steps, and between
-  /// the objects of a library walk.
+  /// Decompiles a level as [`Self::decompile`] does, reporting each step to `job`.
+  ///
+  /// Cancelling `job` stops it between steps and between the objects of a library walk.
   ///
   /// # Errors
   ///
-  /// As [`Self::decompile`], or a cancelled error once `job` is cancelled.
+  /// Returns the errors of [`Self::decompile`], or a cancelled error once `job` is cancelled.
   pub fn decompile_with(
     sources: LevelDecompileSources,
     options: &LevelDecompileOptions,
@@ -225,16 +223,13 @@ impl LevelSceneDecompiler {
     Ok(draft.finish(options, &sources))
   }
 
-  /// Decompiles `request.source` into the scene `request.destination`, writes its objects and textures under their
-  /// roots, and reports what was written.
+  /// Decompiles the level of `request`, writes its scene, objects and textures, and reports them.
   ///
   /// # Errors
   ///
-  /// Returns an error when the request does not resolve; unforced, before the level is read, when the scene or one of
-  /// the level's objects exists ([`LevelDecompileRequest::get_scene_outputs`],
-  /// [`LevelDecompileRequest::get_object_outputs`]); when the decompile fails or is cancelled; unforced, when a library
-  /// copy or texture it writes exists; when a link the request's policy refuses stands where a file goes; or when a
-  /// file does not write or a stale one is not removed.
+  /// Returns an error when the request does not resolve, the decompile fails or is cancelled, a link is refused by the
+  /// request's policy, or a file cannot be written or removed. An unforced request also fails when a file it would
+  /// write already exists.
   pub fn decompile_to_path(request: &LevelDecompileRequest, job: &JobHandle) -> XrfResult<LevelDecompileReport> {
     let options: LevelDecompileOptions = request.get_options()?;
     let (source, destination) = (&request.source, &request.destination);
@@ -245,7 +240,7 @@ impl LevelSceneDecompiler {
     object_outputs.ensure_free(request.is_forced)?;
 
     let decompiled: LevelSceneDecompile = Self::decompile_with(request.read_sources()?, &options, job)?;
-    // Resolved before anything is removed or written, so a name that would leave its root refuses the whole run.
+    // Resolved before anything is removed or written, so a name that leaves its root refuses the whole run.
     let written_scene: Vec<PathBuf> = decompiled.get_written_scene_paths(destination)?;
     let written_objects: Vec<PathBuf> = decompiled.get_written_object_paths(&objects)?;
     let mut existing: Vec<PathBuf> = decompiled.get_existing_object_paths(&objects)?;
@@ -270,13 +265,12 @@ impl LevelSceneDecompiler {
 
       job.set_detail(Some(format_path(destination).to_string()));
 
-      // Checked and staged before anything is removed, so a link the policy refuses or a file that does not write
-      // leaves the earlier scene whole.
+      // Staged before anything is removed, so a refused link or failed write leaves the earlier scene whole.
       let write: LevelSceneWrite<'_> = decompiled.check_write(destination, &objects, &textures, request.link_policy)?;
       let batch: StagedBatch = decompiled.stage_checked(write)?;
 
-      // The parts an earlier scene had and this one has not go first: the editor would read them as this scene's. Other
-      // files in the part directory are the user's, read by no editor.
+      // An earlier scene's extra parts go first, or the editor would read them as this scene's. Other files in the part
+      // directory are the user's.
       removed.extend(scene_outputs.remove_stale_where(&written_scene, |path| {
         path
           .file_name()
@@ -285,7 +279,7 @@ impl LevelSceneDecompiler {
       })?);
       decompiled.scene.check_writable(destination)?;
       batch.publish()?;
-      // The family's names are the SDK's too: only what a decompile's sidecar marks is this run's to remove.
+      // The SDK uses the same names, so only objects marked by a decompile's sidecar are removed.
       removed.extend(object_outputs.remove_stale_where(&written_objects, ObjectProvenance::is_decompiled)?);
     }
 

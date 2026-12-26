@@ -12,11 +12,9 @@ use crate::build::level_build_part_box::LevelBuildPartBox;
 use crate::build::level_build_parts::LevelBuildParts;
 use crate::instance::level_instance_placement::LevelInstancePlacement;
 
-/// The boxes of the ladders and breakable parts the placed library objects make again when the scene is built, cut as
-/// the Build cuts them ([`LevelBuildParts`]).
+/// Boxes of the ladders and breakables the Build will cut out of the placed library objects.
 ///
-/// A packet matching one already comes back with its placement; folded into an object of its own too, it would be
-/// built twice.
+/// A packet matching one comes back with its placement; an object of its own would build it twice.
 #[derive(Default)]
 pub(crate) struct LevelInstanceCutouts {
   ladders: Vec<LevelBuildPartBox>,
@@ -24,16 +22,17 @@ pub(crate) struct LevelInstanceCutouts {
 }
 
 impl LevelInstanceCutouts {
-  /// How far a packet's box centre and half sizes may differ from a part's, metres: well above placement and
-  /// single-precision error, and below the gap between any two vanilla ladders or breakables.
+  /// Largest difference of a packet's box centre and half sizes from a part's, in metres.
+  ///
+  /// It is well above placement and rounding error, and below the gap between any two vanilla ladders or breakables.
   const TOLERANCE: f64 = 0.05;
 
-  /// The parts `placements` make, each placed object's file read once.
+  /// Cuts the parts out of `placements`, reading each placed object's file once.
   ///
   /// # Errors
   ///
-  /// Returns an error when a placed object's file does not read, or, as in the Build, a face names a surface, point or
-  /// game material that does not exist.
+  /// Returns an error when a placed object's file does not read, or a face names a missing surface, point or game
+  /// material.
   pub(crate) fn of(placements: &[LevelInstancePlacement], game_materials: &GameMtlFile) -> XrfResult<Self> {
     let mut objects: HashMap<&PathBuf, EditableObjectFile> = HashMap::new();
     let mut ladders: LevelBuildParts = LevelBuildParts::new(GameMtlMaterial::FLAG_CLIMABLE);
@@ -61,10 +60,10 @@ impl LevelInstanceCutouts {
     })
   }
 
-  /// Whether `entity` is a ladder or breakable a placement makes again: a ladder matching a part's box but for its
-  /// thickness, or a breakable standing at a part's box.
+  /// Returns whether a placement makes `entity` again: a ladder matching a part's box but for its thickness, or a
+  /// breakable at a part's box centre.
   ///
-  /// Thickness is skipped because the SDK's library has some vanilla ladders flat that GSC built up to 20 cm thick.
+  /// Thickness is ignored because the SDK's library has flat ladders that GSC built up to 20 cm thick.
   pub(crate) fn is_made(&self, entity: &AlifeObject) -> bool {
     let position: DVec3 = Vec3::from(entity.header.position).as_dvec3();
 
@@ -87,7 +86,7 @@ impl LevelInstanceCutouts {
     }
   }
 
-  /// Each part's box; a part whose corners hold none makes no entity.
+  /// Fits a box to each part, skipping one whose corners hold none.
   fn get_boxes(parts: &LevelBuildParts) -> Vec<LevelBuildPartBox> {
     parts
       .group()
@@ -101,7 +100,7 @@ impl LevelInstanceCutouts {
     (first - second).abs().cmple(DVec3::splat(Self::TOLERANCE)).all()
   }
 
-  /// Whether two boxes' sorted half sizes, thinnest first, agree but for the thinnest.
+  /// Returns whether two boxes agree in all but thickness, given their half sizes thinnest first.
   fn is_near_outline(first: &[f64; 3], second: &[f64; 3]) -> bool {
     first[1..]
       .iter()

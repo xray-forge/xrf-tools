@@ -1,4 +1,4 @@
-//! What a positional read costs, as workers read an archive's entries through one handle.
+//! Cost of a positional read when workers read an archive's entries through one handle.
 
 use std::fs::File;
 use std::hint::black_box;
@@ -24,7 +24,7 @@ fn bench_positional_read(criterion: &mut Criterion) {
   read_exact_at(&file, &mut buffer, page as u64).expect("reads");
   assert_eq!(buffer, content[page..2 * page]);
 
-  // Every page of a file the page cache holds, out of order, as workers read an archive's entries.
+  // Reads every page of a cached file out of order, as workers read an archive's entries.
   group.throughput(Throughput::Bytes((ITEMS * page) as u64));
   group.bench_function("read_exact_at", |bencher| {
     bencher.iter(|| {

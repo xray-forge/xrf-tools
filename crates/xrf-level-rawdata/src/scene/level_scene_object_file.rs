@@ -5,43 +5,43 @@ use xrf_error::XrfResult;
 use xrf_fs::HostRelativePath;
 use xrf_object_rawdata::ObjectProvenance;
 
-/// One object a decompiled scene places, written under the objects root (`$objects$`) with its own sidecar.
+/// Object of a decompiled scene, written under the objects root (`$objects$`) with a sidecar.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelSceneObjectFile {
-  /// Its path under the objects root without the extension, as the scene object's `reference_name` names it.
+  /// Path under the objects root without the extension, as a scene object's `reference_name` has it.
   pub reference: String,
   pub object: EditableObjectFile,
   pub provenance: ObjectProvenance,
 }
 
 impl LevelSceneObjectFile {
-  /// The extension the reference leaves off.
+  /// Extension the reference leaves off.
   pub const EXTENSION: &'static str = "object";
 
-  /// Its path under `objects_root`, the reference's `\` parts as directories.
+  /// Returns the object's path under `objects_root`.
   ///
   /// # Errors
   ///
-  /// As [`Self::get_reference_path`].
+  /// Returns the errors of [`Self::get_reference_path`].
   pub fn get_path(&self, objects_root: &Path) -> XrfResult<PathBuf> {
     Self::get_reference_path(objects_root, &self.reference)
   }
 
-  /// The path under `objects_root` of the object `reference` names, as the Level Editor resolves `$objects$`.
+  /// Returns the path of the object `reference` under `objects_root`, as the Level Editor resolves `$objects$`.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the reference, taken from a scene or a library, names no file below the root: one
-  /// climbing out of it with `..`, carrying a drive, holding a name Windows reserves, or empty.
+  /// Returns an invalid error when the reference is empty, climbs out of the root with `..`, has a drive, or holds a
+  /// name Windows reserves.
   pub fn get_reference_path(objects_root: &Path, reference: &str) -> XrfResult<PathBuf> {
     Ok(objects_root.join(Self::get_relative_path(reference)?))
   }
 
-  /// The path below the objects root of the object `reference` names.
+  /// Returns the path of the object `reference` relative to the objects root.
   ///
   /// # Errors
   ///
-  /// As [`Self::get_reference_path`].
+  /// Returns the errors of [`Self::get_reference_path`].
   pub fn get_relative_path(reference: &str) -> XrfResult<HostRelativePath> {
     Ok(HostRelativePath::new_file(reference, "Object reference")?.with_extension(Self::EXTENSION))
   }

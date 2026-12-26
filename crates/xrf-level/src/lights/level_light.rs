@@ -7,16 +7,15 @@ use xrf_math::Vector3d;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelLight {
-  /// xrLC's `LT_DIRECT` 0, `LT_POINT` 1 or `LT_SECONDARY` 2 (`xrLC_Light/R_light.h`); `CLight_DB::LoadHemi` takes only
-  /// the point ones.
+  /// Kind of the light: xrLC's `LT_DIRECT` 0, `LT_POINT` 1 or `LT_SECONDARY` 2.
   pub kind: u16,
-  /// Global illumination level the compiler bounced this light at.
+  /// Global illumination bounce the compiler made this light at.
   pub level: u16,
   pub diffuse: Vector3d<f32>,
   pub position: Vector3d<f32>,
   pub direction: Vector3d<f32>,
   pub range: f32,
-  /// The range squared, precomputed by the compiler.
+  /// Range squared, precomputed by the compiler.
   pub range_squared: f32,
   pub falloff: f32,
   pub attenuation_constant: f32,
@@ -24,26 +23,26 @@ pub struct LevelLight {
   pub attenuation_quadratic: f32,
   /// Radiosity energy, which the runtime never reads.
   pub energy: f32,
-  /// The triangle the light was emitted from, which only the compiler's own bounce pass uses.
+  /// Triangle the light was emitted from, used only by the compiler's bounce pass.
   pub triangle: [Vector3d<f32>; 3],
 }
 
 impl LevelLight {
-  /// `LT_DIRECT`: a light from a direction, the sun's or a hemisphere sample's, at no position.
+  /// `LT_DIRECT`, a light without a position: the sun's or a hemisphere sample's.
   pub const KIND_DIRECTIONAL: u16 = 0;
 
   /// `LT_POINT`, the only kind `CLight_DB::LoadHemi` turns into a runtime light.
   pub const KIND_POINT: u16 = 1;
 
-  /// Bytes one light occupies, which is what tells a light chunk from any other.
+  /// Bytes one light occupies.
   pub const SERIALIZED_SIZE: u64 = 2 + 2 + 12 + 12 + 12 + 4 + 4 + 4 + 4 + 4 + 4 + 4 + 36;
 
-  /// Whether the runtime would make a light of this, which only a point light becomes.
+  /// Returns whether the runtime would create a light source from this one.
   pub const fn is_point(&self) -> bool {
     self.kind == Self::KIND_POINT
   }
 
-  /// Whether the light comes from a direction rather than a position, `LT_DIRECT`; the light compilers trace every
+  /// Returns whether the light has a direction rather than a position, `LT_DIRECT`. The light compilers trace every
   /// other kind from its position.
   pub const fn is_directional(&self) -> bool {
     self.kind == Self::KIND_DIRECTIONAL

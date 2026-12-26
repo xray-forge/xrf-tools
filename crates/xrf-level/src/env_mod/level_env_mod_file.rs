@@ -7,7 +7,7 @@ use xrf_fs::{File, open_file};
 
 use crate::env_mod::level_env_modifier::LevelEnvModifier;
 
-/// The local weather overrides of a level, `level.env_mod`.
+/// Local weather modifiers of a level, `level.env_mod`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelEnvModFile {
@@ -16,10 +16,10 @@ pub struct LevelEnvModFile {
 }
 
 impl LevelEnvModFile {
-  /// The file a level's weather modifiers are shipped as, in its directory.
+  /// File name of a level's weather modifiers, in its directory.
   pub const FILE_NAME: &'static str = "level.env_mod";
 
-  /// What `CEnvironment::mods_load` assumes when the file declares nothing.
+  /// Version `CEnvironment::mods_load` assumes when the file declares none.
   pub const DEFAULT_VERSION: u32 = 0x0015;
 
   pub const VERSION_CHUNK_ID: u32 = 0;
@@ -42,7 +42,7 @@ impl LevelEnvModFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived list arrives.
+  /// Reads from bytes in memory.
   ///
   /// # Errors
   ///
@@ -73,11 +73,11 @@ impl LevelEnvModFile {
     Ok(Self { version, modifiers })
   }
 
-  /// Writes the modifiers back in the layout the engine reads.
+  /// Writes the modifiers in the layout the engine reads.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes.
+  /// Returns an error when the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut version: ChunkWriter = ChunkWriter::new();
 

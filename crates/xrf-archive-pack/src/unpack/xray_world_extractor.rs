@@ -10,16 +10,15 @@ use crate::unpack::{
   ArchiveExtractDirectoryResult, ArchiveExtractOptions, ArchiveExtractResult, TreeEntry, TreeWriteSummary, TreeWriter,
 };
 
-/// Writes what a mounted world resolves out to a directory.
+/// Writes the files a mounted world resolves to a directory.
 pub struct XrayWorldExtractor;
 
 impl XrayWorldExtractor {
-  /// Write every entry the world resolves under one directory into a destination root.
+  /// Writes every file the world resolves under one directory below a destination root.
   ///
   /// # Errors
   ///
-  /// Returns a not-found error when nothing resolves under the prefix, and whatever reading or writing an entry
-  /// answers with.
+  /// Returns a not-found error when nothing resolves under the prefix, and any read or write error.
   pub fn extract_directory<P: AsRef<Path>>(
     search: &XraySearch,
     prefix: &str,
@@ -28,12 +27,11 @@ impl XrayWorldExtractor {
     Self::extract_directory_opt(search, prefix, destination, ArchiveExtractOptions::default())
   }
 
-  /// Write every entry the world resolves under one directory into a destination root, as `options` asks.
+  /// Writes every file the world resolves under one directory below a destination root, with the given run options.
   ///
   /// # Errors
   ///
-  /// Returns a not-found error when nothing resolves under the prefix, and whatever reading or writing an entry
-  /// answers with.
+  /// Returns a not-found error when nothing resolves under the prefix, and any read or write error.
   pub fn extract_directory_opt<P: AsRef<Path>>(
     search: &XraySearch,
     prefix: &str,
@@ -45,9 +43,7 @@ impl XrayWorldExtractor {
 
     destination.create_root()?;
 
-    // Selected before anything is written, so the run knows how much it is about to do — the same reason an archive
-    // extraction selects first. The world is listed rather than filtered per read, because a search answers for a
-    // whole mounted order and asking it once is what makes the total knowable.
+    // Selected before anything is written, so the progress total is known.
     let selected: Vec<TreeEntry<XrayMountedEntry>> = search
       .list_entries()
       .into_iter()
@@ -86,11 +82,11 @@ impl XrayWorldExtractor {
     ))
   }
 
-  /// Write the copy the world resolves for one engine path to an exact path of the caller's choosing.
+  /// Writes the file the world resolves for one engine path to an exact host path.
   ///
   /// # Errors
   ///
-  /// Returns a not-found error when nothing resolves the path, and whatever reading or writing it answers with.
+  /// Returns a not-found error when nothing resolves the path, and any read or write error.
   pub fn extract_file<P: AsRef<Path>>(
     search: &XraySearch,
     name: &str,
@@ -102,8 +98,7 @@ impl XrayWorldExtractor {
 
     let bytes: Vec<u8> = search.read_verified_asset(&asset)?;
 
-    // The caller named this path, so it is written where it points rather than through a rooted destination — the
-    // same rule an archive extraction of one file follows. Staged, so a failed write leaves what was there.
+    // The caller chose this path, so a link there is followed. The file is staged, so a failed write keeps the old one.
     resolve_file_link(destination.as_ref())
       .and_then(|target| StagedFile::write_creating_directories(&target, &bytes))
       .map_err(|error| {

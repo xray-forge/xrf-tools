@@ -19,19 +19,18 @@ pub struct AlifeObjectPhysic {
   pub physic_type: u32,
   pub mass: f32,
   pub fixed_bones: String,
-  /// The physics state the update packet carries. `CPhysicObject::net_Import` drops it for a local object, so a single
-  /// player game never applies it, which is why vanilla's are often left uninitialised.
+  /// Physics state of the update packet. Often uninitialised in vanilla spawns, since `CPhysicObject::net_Import` drops
+  /// it for a local object and a single player game never applies it.
   pub update_state: PhysicsClosingState,
 }
 
 impl AlifePacketsReadWrite for AlifeObjectPhysic {
-  /// No state: the physic object leaves its physics state's count uninitialised, so xrAI writes the zero byte that
-  /// stands for none.
+  /// Sets no state. The engine leaves the state's count uninitialised, and xrAI writes the zero byte for none.
   fn set_spawned_update(&mut self, _: &SpawnPacketHeader) {
     self.update_state = PhysicsClosingState::Unset;
   }
 
-  /// Read a physic object from both packets, the state closing the update packet as [`PhysicsClosingState`] keeps it.
+  /// Reads a physic object from both packets; the update packet ends with a [`PhysicsClosingState`].
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -47,7 +46,7 @@ impl AlifePacketsReadWrite for AlifeObjectPhysic {
     })
   }
 
-  /// Write a physic object into both packets.
+  /// Writes a physic object into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -63,7 +62,7 @@ impl AlifePacketsReadWrite for AlifeObjectPhysic {
     self.update_state.write(update)
   }
 
-  /// Import ALife physic object data from ltx config section.
+  /// Imports the physic object from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -83,7 +82,7 @@ impl AlifePacketsReadWrite for AlifeObjectPhysic {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
     self.skeleton.export(section_name, ltx)?;
@@ -178,7 +177,7 @@ mod tests {
     assert!(update.buffer.is_empty());
 
     let mut spawn_reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&spawn.buffer)?;
-    // The packet's length and `M_UPDATE` action, which `AlifeObject` reads, leaving nothing behind them.
+    // Packet length and `M_UPDATE` action, already read by `AlifeObject`, with nothing after them.
     let mut update_reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&[2, 0, 0, 0])?;
 
     update_reader.read_u32()?;
@@ -191,7 +190,7 @@ mod tests {
     Ok(())
   }
 
-  // The SDK's 2009 factory writes a state of no items and both velocities set behind a zero byte.
+  // The SDK's 2009 factory writes a zero byte, then a state of no items with both velocities set.
   #[test]
   fn reads_a_state_the_sdk_packed_to_zero() -> XrfResult {
     let mut original: AlifeObjectPhysic = new_object();

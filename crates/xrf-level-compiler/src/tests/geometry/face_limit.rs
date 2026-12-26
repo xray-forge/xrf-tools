@@ -19,8 +19,8 @@ use crate::tests::geometry::geometry_mesh::library;
 use crate::tests::geometry::level::level_project;
 use crate::tests::geometry::visuals::shaders_rendering_material_zero;
 
-/// `count` faces no two of which share a corner's place, each centred on the one point near an end of their box, so no
-/// plane across an axis parts them.
+/// Makes `count` faces that share no corner and are all centred on one point near an end of their box, so no axis plane
+/// separates them.
 fn centre_faces(count: u32) -> GeometryMesh {
   // Whole numbers, whose sums are exact.
   let mut vertices: Vec<Vector3d> = vec![
@@ -74,7 +74,7 @@ fn cuts_a_split_no_plane_halves_only_past_what_one_visual_holds() {
 fn orders_the_faces_it_cuts_by_count_along_their_boxs_longest_axis() {
   let mut mesh: GeometryMesh = centre_faces(7);
 
-  // Their centres' `z`, two of them alike; `z` is the longest axis once they are spread.
+  // The `z` of their centres, two of them alike; `z` is the longest axis once they are spread.
   for (face, place) in [6.0, 5.0, 4.0, 3.0, 3.0, 1.0, 0.0].into_iter().enumerate() {
     for corner in 0..3 {
       mesh.vertices[face * 3 + corner] = Vector3d::new(0.0, 0.0, place * 10.0);
@@ -88,8 +88,7 @@ fn orders_the_faces_it_cuts_by_count_along_their_boxs_longest_axis() {
   assert_eq!(GeometrySplits::cut_by_count(&mesh, &[4, 0, 2], 3), vec![vec![4, 0, 2]]);
 }
 
-// A model of one face more than a visual holds, compiled, written and read back: its placement stands two trees of its
-// material under the one LOD, and every face is in one of them. Its faces share corners, so welding them is quick.
+// The model has one face more than a visual holds. Its faces share corners, so welding them is quick.
 #[test]
 fn compiles_a_model_past_what_one_visual_holds_into_several_trees_of_its_material() -> XrfResult {
   const SIDE: u32 = 150;

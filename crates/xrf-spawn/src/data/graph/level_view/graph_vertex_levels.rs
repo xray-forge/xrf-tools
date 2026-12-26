@@ -6,12 +6,12 @@ use crate::data::graph::graph_header::GraphHeader;
 use crate::data::graph::graph_level::GraphLevel;
 use crate::data::graph::graph_vertex::GraphVertex;
 
-/// Which level each game vertex stands on, and where: the head of a graph chunk, its levels and vertices, read without
-/// its edges, points and cross tables.
+/// Levels and vertices of a game graph, read without its edges, points and cross tables. They map a game vertex to its
+/// level.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GraphVertexLevels {
   pub levels: Vec<GraphLevel>,
-  /// The game vertices, by id.
+  /// Game vertices, indexed by id.
   pub vertices: Vec<GraphVertex>,
 }
 
@@ -20,7 +20,7 @@ impl GraphVertexLevels {
   ///
   /// # Errors
   ///
-  /// Returns an error when the head of the chunk cannot be read.
+  /// Returns an error when any of them cannot be read.
   pub(crate) fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let header: GraphHeader = reader.read_xr()?;
 
@@ -47,13 +47,13 @@ impl GraphVertexLevels {
     Ok(Self { levels, vertices })
   }
 
-  /// The level a spawned object stands on, by its game vertex; `None` for a graph point, which has none, or a vertex
-  /// the graph does not hold.
+  /// Returns the level of an object's game vertex; `None` for a graph point, which has no vertex, or a vertex missing
+  /// from the graph.
   pub(crate) fn get_object_level(&self, object: &AlifeObject) -> Option<&GraphLevel> {
     self.get_level(object.inherited.get_abstract()?.game_vertex_id)
   }
 
-  /// The level a game vertex stands on, or `None` for a vertex or level id the graph does not hold.
+  /// Returns the level of a game vertex, or `None` when the graph lacks the vertex or its level.
   pub(crate) fn get_level(&self, game_vertex_id: u16) -> Option<&GraphLevel> {
     let id: u8 = self.vertices.get(usize::from(game_vertex_id))?.level_id;
 

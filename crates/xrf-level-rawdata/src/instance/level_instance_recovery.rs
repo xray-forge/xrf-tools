@@ -10,29 +10,28 @@ use crate::instance::level_instance_mesh::LevelInstanceMesh;
 use crate::instance::level_instance_placement::LevelInstancePlacement;
 use crate::instance::level_instance_triangles::LevelInstanceTriangles;
 
-/// The library objects found placed in a level's static geometry, sector by sector ([`LevelInstanceMatcher`]): each
-/// placement, and the triangles it takes out of each visual.
+/// Library objects found placed in a level's static geometry, and the triangles they take out of each visual.
 pub(crate) struct LevelInstanceRecovery {
   pub(crate) placements: Vec<LevelInstancePlacement>,
-  /// For each sector given and each of its visuals, the triangles the placements took, by their place in the visual,
-  /// sorted.
+  /// Sorted indices of the triangles taken, by sector and by visual within it.
   pub(crate) taken: Vec<Vec<Vec<u32>>>,
 }
 
 impl LevelInstanceRecovery {
-  /// The placements of `library`'s objects in `sectors`' static visuals, each mesh in a sector as
-  /// [`LevelInstanceMesh::sector`] says. Where `collision` is given, each placement's collision-only triangles cover
-  /// their faces there, so they come back with the placement.
+  /// Finds the placements of `library`'s objects in the static visuals of `sectors`.
+  ///
+  /// With `collision`, the collision-only triangles of each placement cover their faces there, so they come back with
+  /// the placement.
   ///
   /// # Errors
   ///
-  /// Returns an error when a placement's fit is no transform the editor saves.
+  /// Returns an error when a placement has no transform the editor can save.
   pub(crate) fn find(
     library: &LevelInstanceLibrary,
     sectors: &[&[LevelVisualGeometry]],
     mut collision: Option<&mut LevelCollisionIndex>,
   ) -> XrfResult<Self> {
-    // Each visual indexed, by its sector and its place there.
+    // Sector of each visual, and its index there.
     let owners: Vec<(usize, usize)> = sectors
       .iter()
       .enumerate()
@@ -46,7 +45,7 @@ impl LevelInstanceRecovery {
 
     for found in &matches {
       let object = &library.objects[found.object];
-      // The triangles taken from each sector, by the whole placement and by each of its meshes.
+      // Triangles taken from each sector, by the whole placement and by each mesh.
       let mut held: BTreeMap<usize, usize> = BTreeMap::new();
       let mut held_by_mesh: Vec<BTreeMap<usize, usize>> = vec![BTreeMap::new(); object.meshes.len()];
 
@@ -103,7 +102,7 @@ impl LevelInstanceRecovery {
     Ok(Self { placements, taken })
   }
 
-  /// The sector `held` counts the most triangles in, the lowest numbered of a tie; none where it counts none.
+  /// Returns the sector with the most triangles, the lowest numbered of a tie, or `None` for no triangles.
   fn get_most_held(held: BTreeMap<usize, usize>) -> Option<usize> {
     held
       .into_iter()

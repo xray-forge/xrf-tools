@@ -1,5 +1,4 @@
-//! One place a search looks: its label, the mounts and subtree its scope admits, and the key the search paths make
-//! together.
+//! Search paths: their labels, the mounts and subtree their scopes select, and the key they form together.
 
 mod xray_lookup_scope;
 mod xray_mount_selection;

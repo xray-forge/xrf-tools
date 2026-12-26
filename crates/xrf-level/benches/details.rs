@@ -1,7 +1,7 @@
-//! What reading, writing and totalling a level's detail grid cost, over a grid made here.
+//! Costs of reading, writing and totalling a level's detail grid.
 //!
-//! The grid is as large as the largest shipped one, 667,489 slots, each corner planting one of a small library's
-//! objects or nothing, under hashed densities and light, so no slot repeats its neighbour.
+//! The generated grid is as large as the largest shipped one, with hashed objects, densities and light, so no slot
+//! repeats its neighbour.
 
 use std::hint::black_box;
 
@@ -32,7 +32,7 @@ fn bench_details(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("details");
 
   group.throughput(Throughput::Elements(file.get_slots_count()));
-  // The bytes are cloned outside the measurement, since the read takes them by value as a level open does.
+  // Cloned outside the measurement, since the read takes the bytes by value.
   group.bench_function("read", |bencher| {
     bencher.iter_batched(
       || bytes.clone(),

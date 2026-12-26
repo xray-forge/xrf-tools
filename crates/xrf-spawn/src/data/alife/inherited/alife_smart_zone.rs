@@ -15,7 +15,7 @@ pub struct AlifeSmartZone {
 }
 
 impl AlifePacketsReadWrite for AlifeSmartZone {
-  /// Read generic ALife smart zone object from the chunk.
+  /// Reads the smart zone from the chunk.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -37,14 +37,14 @@ impl AlifePacketsReadWrite for AlifeSmartZone {
     Ok(())
   }
 
-  /// Import generic ALife smart zone object from ltx config section.
+  /// Imports the smart zone from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     Ok(Self {
       base: AlifeObjectSpaceRestrictor::import(section_name, ltx, layout)?,
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 

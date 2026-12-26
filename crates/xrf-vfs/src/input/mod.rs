@@ -1,5 +1,4 @@
-//! What a build read: the inputs a recording search resolved, the revision each had, and the revisions a VFS snapshot
-//! keeps.
+//! Inputs a recording search resolved, with the revision each had, and the revisions a VFS snapshot keeps.
 
 mod xray_input;
 mod xray_input_answer;

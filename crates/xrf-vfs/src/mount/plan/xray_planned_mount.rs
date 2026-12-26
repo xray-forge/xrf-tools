@@ -5,26 +5,26 @@ use xrf_error::XrfResult;
 
 use crate::source::{XrayArchiveSource, XrayAssetSource, XrayDirectorySource, XraySourceKind};
 
-/// One source to mount before it is opened or indexed.
+/// Source to mount, not yet opened or indexed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct XrayPlannedMount {
-  /// Where the source lives.
+  /// Host path of the source.
   pub path: PathBuf,
   /// Logical base the source mounts at, empty for a root.
   pub base: String,
-  /// Source implementation to construct for this path.
+  /// Kind of source to open at this path.
   pub kind: XraySourceKind,
-  /// Caller-supplied diagnostic label, such as an `fsgame.ltx` alias.
+  /// Diagnostic label, such as an `fsgame.ltx` alias.
   pub origin: String,
   /// Logical prefixes this source omits when indexed.
   pub ignored: Vec<String>,
-  /// Gamedata location of the declaring installation, which decides what of an archive is reachable.
+  /// Gamedata location of the installation, which decides the archive entries a lookup can reach.
   pub data_root: ArchiveDataRoot,
 }
 
 impl XrayPlannedMount {
-  /// Opens the source on this thread alone, settling any commit cut short in a directory, which only a caller no commit
-  /// runs beside may do.
+  /// Opens the source on this thread, settling interrupted commits found in a directory. Call it only when no commit
+  /// can be running.
   ///
   /// # Errors
   ///
@@ -36,12 +36,12 @@ impl XrayPlannedMount {
     })
   }
 
-  /// Opens the source beside whatever else runs, a directory walked in parallel on the caller's pool; `None` where only
-  /// [`Self::open`] may, a commit's journal standing in it.
+  /// Opens the source while commits may be running, walking a directory in parallel on the caller's pool. Returns
+  /// `None` when the directory holds a commit journal, which only [`Self::open`] may settle.
   ///
   /// # Errors
   ///
-  /// As [`Self::open`].
+  /// Returns an error as [`Self::open`] does.
   pub(crate) fn open_unsettled(&self) -> XrfResult<Option<Box<dyn XrayAssetSource>>> {
     match self.kind {
       XraySourceKind::Archive => self.open().map(Some),
@@ -52,8 +52,7 @@ impl XrayPlannedMount {
     }
   }
 
-  /// Whether one opened source serves both: the same path read as the same kind and, for an archive, under the same data
-  /// root.
+  /// Whether one opened source serves both mounts: the same path and kind and, for an archive, the same data root.
   pub(crate) fn is_same_source(&self, other: &Self) -> bool {
     self.path == other.path
       && self.kind == other.kind

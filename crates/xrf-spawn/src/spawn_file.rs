@@ -24,8 +24,8 @@ use crate::data::graph::level_view::spawn_level_graph::SpawnLevelGraph;
 use crate::data::graph::level_view::spawn_level_graph_point::SpawnLevelGraphPoint;
 use crate::data::patrols::patrol::Patrol;
 
-/// A game spawn file such as `all.spawn`: chunks 0 to 4 hold the header, the alife spawns, the artefact spawns, the
-/// patrols and the game graph.
+/// A game spawn file such as `all.spawn`: chunks 0 to 4 hold the header, alife spawns, artefact spawns, patrols and the
+/// game graph.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -38,7 +38,7 @@ pub struct SpawnFile {
 }
 
 impl SpawnFile {
-  /// The files a set unpacks into.
+  /// Files of an unpacked game spawn.
   pub const UNPACKED_FILE_NAMES: [&'static str; 12] = [
     "alife_spawns.ltx",
     "artefact_spawns.ltx",
@@ -54,26 +54,24 @@ impl SpawnFile {
     "patrols.ltx",
   ];
 
-  /// Read spawn file from provided path.
+  /// Reads the spawn file at a path.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(File::open(path)?)
   }
 
-  /// Read spawn file from file.
+  /// Reads the spawn file from an open file.
   pub fn read_from_file(file: File) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from a chunk reader over any data source.
-  ///
-  /// The route an archived entry takes: a volume holds no file to slice, only bytes.
+  /// Reads the spawn file from a chunk reader over any data source, such as the bytes of an archived file.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
     Self::read_from_chunks(&chunks)
   }
 
-  /// Read spawn file from chunks.
+  /// Reads the spawn file from its root chunks.
   pub fn read_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
     XrfError::ensure_length(chunks, 5, "Spawn file root chunks")?;
 
@@ -90,8 +88,7 @@ impl SpawnFile {
     Ok(spawn_file)
   }
 
-  /// Refuse a header whose object and level counts are not what the file holds, as the engine sizes its registries by
-  /// them.
+  /// Refuses a header whose object and level counts do not match the file; the engine sizes its registries by them.
   fn ensure_header_counts(&self) -> XrfResult {
     XrfError::ensure_length(
       &self.alife_spawn.objects,
@@ -105,12 +102,12 @@ impl SpawnFile {
     )
   }
 
-  /// Refuses a file the engine would refuse or misread: a spawn graph GUID other than the graph's
-  /// (`CALifeSpawnRegistry::load`), or a graph [`SpawnGraphsChunk::ensure_engine_layout`] refuses.
+  /// Checks what the engine requires of a file: the header's graph GUID equals the graph's
+  /// (`CALifeSpawnRegistry::load`), and the graph passes [`SpawnGraphsChunk::ensure_engine_layout`].
   ///
   /// # Errors
   ///
-  /// Returns an error naming the first disagreement.
+  /// Returns an error naming the first mismatch.
   pub fn ensure_engine_agreement(&self) -> XrfResult {
     if self.header.graph_guid != self.graphs.header.guid {
       return Err(XrfError::invalid(format!(
@@ -122,39 +119,34 @@ impl SpawnFile {
     self.graphs.ensure_engine_layout()
   }
 
-  /// Read only the game graphs chunk of the spawn file by provided path.
-  ///
-  /// Unlike [`Self::read_from_path`], ALife, artefact spawn and patrol chunks are not parsed at all.
-  /// Consumers that only need the level roster stay readable on spawn files containing ALife object
-  /// classes without a CLSID mapping, and skip the bulk of the file.
+  /// Reads only the game graph of the spawn file at `path`. The other chunks are not parsed, so this also works for a
+  /// file with unsupported objects.
   pub fn read_graphs_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<SpawnGraphsChunk> {
     Self::read_graphs_from_file(File::open(path)?)
   }
 
-  /// Read only the game graphs chunk of the spawn file from file.
+  /// Reads only the game graph from an open file.
   pub fn read_graphs_from_file(file: File) -> XrfResult<SpawnGraphsChunk> {
     Self::read_graphs_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Read only the game graphs chunk from a reader over any data source.
-  ///
-  /// The route an archived spawn file takes: a volume holds no file to slice, only bytes.
+  /// Reads only the game graph from a chunk reader over any data source.
   pub fn read_graphs_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<SpawnGraphsChunk> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
     Self::read_graphs_from_chunks(&chunks)
   }
 
-  /// Read only the game graphs chunk of the spawn file from chunks.
+  /// Reads only the game graph from the root chunks.
   pub fn read_graphs_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<SpawnGraphsChunk> {
     ChunkReader::find_required_by_id(chunks, SpawnGraphsChunk::CHUNK_ID)?.read_xr()
   }
 
-  /// Reads which level each game vertex stands on out of a spawn file's root chunks, and nothing else of the graph.
+  /// Reads only the graph's levels and vertices from the root chunks, to map game vertices to levels.
   ///
   /// # Errors
   ///
-  /// Returns an error when the graph chunk is missing or its head cannot be read.
+  /// Returns an error when the graph chunk is missing, or its levels or vertices cannot be read.
   pub(crate) fn read_vertex_levels_from_chunks<D: ChunkDataSource>(
     chunks: &[ChunkReader<D>],
   ) -> XrfResult<GraphVertexLevels> {
@@ -164,12 +156,12 @@ impl SpawnFile {
     )?)
   }
 
-  /// Reads every alife object a spawn file places, with its level, reading only the objects chunk and the graph header.
-  /// Objects no reader handles are skipped with a reason.
+  /// Reads every alife object with its level, using only the objects chunk and the graph's levels and vertices. An
+  /// object that cannot be read is listed as skipped with the reason.
   ///
   /// # Errors
   ///
-  /// Returns an error when the objects chunk or the graph header is missing or unreadable.
+  /// Returns an error when the objects chunk, or the graph's levels or vertices, are missing or cannot be read.
   pub fn read_objects_from_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> XrfResult<SpawnPlacedObjects> {
     let levels: GraphVertexLevels = Self::read_vertex_levels_from_chunks(chunks)?;
     let mut objects: Vec<SpawnPlacedObject> = Vec::new();
@@ -196,12 +188,12 @@ impl SpawnFile {
     })
   }
 
-  /// The alife objects a spawn file places on one level, by the level each one's game vertex stands on, reading nothing
-  /// of the file but its objects and the head of its graph.
+  /// Reads the alife objects of one level and the arrivals of level changers that lead to it, using only the objects
+  /// chunk and the graph's levels and vertices. Unreadable objects of the whole spawn are listed as skipped.
   ///
   /// # Errors
   ///
-  /// Returns an error when the objects chunk or the head of the graph is missing or cannot be read.
+  /// Returns an error when the objects chunk, or the graph's levels or vertices, are missing or cannot be read.
   pub fn read_level_objects_from_chunks<D: ChunkDataSource>(
     chunks: &[ChunkReader<D>],
     level: &str,
@@ -242,8 +234,8 @@ impl SpawnFile {
     })
   }
 
-  /// What a spawn file's graph and patrols hold of one level: the graph's levels, the level's game vertices, and the
-  /// patrols whose first point's game vertex stands on it, reading nothing of the objects.
+  /// Reads the graph's levels, one level's game vertices, and the patrols whose first point is on that level. Objects
+  /// are not read.
   ///
   /// # Errors
   ///
@@ -285,8 +277,7 @@ impl SpawnFile {
     })
   }
 
-  /// Write spawn file data to the file by provided path, making the directories above it: encoded whole first and
-  /// staged beside it, so a failure leaves whatever was there before.
+  /// Writes the spawn file to `path`, creating its directories. A failure leaves the previous file in place.
   pub fn write_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
     let mut bytes: Vec<u8> = Vec::new();
 
@@ -299,8 +290,8 @@ impl SpawnFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the header's counts disagree with what the file holds, the engine would refuse or misread
-  /// the file ([`Self::ensure_engine_agreement`]), or a chunk cannot be written.
+  /// Returns an error when the header's counts do not match the file, [`Self::ensure_engine_agreement`] refuses it, or
+  /// a chunk cannot be written.
   pub fn write_to(&self, writer: &mut dyn Write) -> XrfResult {
     self.ensure_header_counts()?;
     self.ensure_engine_agreement()?;
@@ -328,23 +319,22 @@ impl SpawnFile {
     Ok(())
   }
 
-  /// Imports the unpacked set on disk at `path`, as [`Self::import`] does one in memory.
+  /// Imports the unpacked directory at `path` ([`Self::import`]).
   ///
   /// # Errors
   ///
-  /// Returns an error when `path` is not a directory or a file in it cannot be read, or for what [`Self::import`]
-  /// refuses.
+  /// Returns an error when `path` is not a directory, a file in it cannot be read, or [`Self::import`] refuses it.
   pub fn import_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::import(&UnpackedDirectory::read_from_path(path.as_ref(), |name| {
       Self::UNPACKED_FILE_NAMES.contains(&name)
     })?)
   }
 
-  /// Exports the set into the directory on disk at `path`, creating it.
+  /// Exports the set into the directory at `path`, creating it.
   ///
   /// # Errors
   ///
-  /// Returns an error for what [`Self::export`] refuses, or when a file cannot be written.
+  /// Returns an error when [`Self::export`] fails or a file cannot be written.
   pub fn export_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
     let mut directory: UnpackedDirectory = UnpackedDirectory::new(path.as_ref());
 
@@ -452,7 +442,6 @@ mod tests {
     Ok(())
   }
 
-  // The engine sizes its registry by the header's count.
   #[test]
   fn refuses_to_write_a_header_that_miscounts_its_objects() {
     let mut spawn: SpawnFile = EmptySpawnFile::build();

@@ -12,35 +12,34 @@ use crate::archive_buffer::new_archive_buffer;
 use crate::payload::archive_block_piece::ArchiveBlockPiece;
 use crate::volume::{ArchiveBlockTable, ArchiveDescriptor, ArchiveEntryCoding, ArchiveFileDescriptor};
 
-/// An entry whose stored byte range has been checked against its open volume.
+/// Entry whose stored byte range was checked against its open volume.
 pub(super) struct ArchiveLocatedEntry<'a> {
   pub(super) file: &'a File,
   pub(super) volume: &'a ArchiveDescriptor,
-  /// Its volume's blocks, which an LZ4 entry finds its own among.
+  /// Block table of the entry's volume.
   pub(super) blocks: &'a ArchiveBlockTable,
   pub(super) descriptor: &'a ArchiveFileDescriptor,
 }
 
 impl ArchiveLocatedEntry<'_> {
-  /// Bytes held in memory at a time while copying a stored entry out.
+  /// Bytes held in memory at a time while copying a raw entry.
   ///
-  /// Measured against a 4.48GB set on one worker: 64KB costs 6% and 1MB costs 9%, both against this. With a pool the
-  /// time is flat because the copy is bound by the disk, but the buffer is per worker, so a larger one is paid once per
-  /// core for nothing - 1MB adds 4.4MB of resident set across 32 of them.
+  /// On one worker, 64 KiB took 1.06 times and 1 MiB 1.09 times as long as this. In a pool the time does not change,
+  /// and each worker holds its own buffer.
   const COPY_BUFFER_SIZE: usize = 256 * 1024;
 
-  /// Least unpacked bytes [`Self::read_bytes_parallel`] takes several workers for.
+  /// Smallest unpacked size [`Self::read_bytes_parallel`] splits between workers.
   ///
-  /// Four blocks of 256 KiB decompress 2.8 times as fast on four workers and two blocks 1.5 times. Under this the most
-  /// there is to win is 0.2 ms, and the workers are better left to other files.
+  /// Four blocks of 256 KiB decompress 2.8 times as fast on four workers, and two blocks 1.5 times. Below this size at
+  /// most 0.2 ms can be saved.
   const PARALLEL_SIZE_MIN: u64 = 1024 * 1024;
 
-  /// Reads one entry into memory, decompressing it when it is stored compressed. An LZO entry is held to its checksum.
+  /// Reads the unpacked contents into memory, checking the CRC32 of an LZO entry only.
   ///
   /// # Errors
   ///
-  /// Returns an error when reading or allocating the payload fails, it does not decompress to what its volume
-  /// recorded, or its coding is unknown.
+  /// Returns an error when the payload cannot be read or allocated, does not decompress to its recorded size, fails its
+  /// checksum, or has an unknown coding.
   pub(super) fn read_bytes(&self) -> XrfResult<Vec<u8>> {
     if self.descriptor.coding == ArchiveEntryCoding::Lzo {
       return self.read_lzo();
@@ -55,13 +54,14 @@ impl ArchiveLocatedEntry<'_> {
     Ok(contents)
   }
 
-  /// Reads one entry as [`Self::read_bytes`] does, a large LZ4 one on every worker of the pool it was called on.
+  /// Reads as [`Self::read_bytes`] does, decompressing a large LZ4 entry on every worker of the current pool.
   ///
-  /// A caller on no pool reads alone: fanning out would start Rayon's global one, which nothing bounds.
+  /// Outside a pool it reads on the calling thread, because splitting the work would start Rayon's unbounded global
+  /// pool.
   ///
   /// # Errors
   ///
-  /// Returns what [`Self::read_bytes`] does.
+  /// Returns the errors of [`Self::read_bytes`].
   pub(super) fn read_bytes_parallel(&self) -> XrfResult<Vec<u8>> {
     if self.descriptor.coding != ArchiveEntryCoding::Lz4
       || self.descriptor.size_real < Self::PARALLEL_SIZE_MIN
@@ -80,11 +80,11 @@ impl ArchiveLocatedEntry<'_> {
     Ok(contents)
   }
 
-  /// Reads one entry and holds it to its checksum however it is stored.
+  /// Reads the unpacked contents and checks their CRC32 in every coding.
   ///
   /// # Errors
   ///
-  /// Returns what [`Self::read_bytes`] does, and an invalid error when the checksum disagrees.
+  /// Returns the errors of [`Self::read_bytes`], and an invalid error when the checksum differs.
   pub(super) fn read_verified(&self) -> XrfResult<Vec<u8>> {
     let contents: Vec<u8> = self.read_bytes()?;
 
@@ -95,11 +95,11 @@ impl ArchiveLocatedEntry<'_> {
     Ok(contents)
   }
 
-  /// Fills `target` with the entry's unpacked bytes from `start` on.
+  /// Fills `target` with the unpacked bytes from `start` on.
   ///
   /// # Errors
   ///
-  /// Returns what [`Self::read_bytes`] does, and an invalid error when the range reaches past the entry's end.
+  /// Returns the errors of [`Self::read_bytes`], and an invalid error when the range ends past the entry.
   pub(super) fn read_range(&self, start: u64, target: &mut [u8]) -> XrfResult {
     let descriptor: &ArchiveFileDescriptor = self.descriptor;
     let is_within: bool = start
@@ -116,11 +116,11 @@ impl ArchiveLocatedEntry<'_> {
     }
 
     match descriptor.coding {
-      // In range: the stored bytes end inside the volume, and a raw entry has as many as it unpacks to.
+      // In range: the stored bytes end inside the volume, and a raw entry unpacks to as many.
       ArchiveEntryCoding::Raw => Ok(read_exact_at(self.file, target, descriptor.offset + start)?),
       ArchiveEntryCoding::Lz4 => self.read_blocks(start, target),
       ArchiveEntryCoding::Lzo => {
-        // In a `usize`: the whole entry is, once it was read.
+        // `start` fits a `usize`, as the whole entry was just read into memory.
         let contents: Vec<u8> = self.read_lzo()?;
 
         target.copy_from_slice(&contents[start as usize..][..target.len()]);
@@ -131,12 +131,14 @@ impl ArchiveLocatedEntry<'_> {
     }
   }
 
-  /// Copies one entry into an already opened target, a buffer at a time since it can be arbitrarily large, and holds
-  /// what was written to its checksum. An LZO entry goes whole, and is checked before any of it is written.
+  /// Copies the unpacked contents into an open file and checks their CRC32.
+  ///
+  /// Raw and LZ4 entries go through a bounded buffer and are checked once written. An LZO entry is decompressed whole
+  /// and checked before anything is written.
   ///
   /// # Errors
   ///
-  /// Returns what [`Self::read_verified`] does, and an error when writing or resizing fails.
+  /// Returns the errors of [`Self::read_verified`], and an error when writing or resizing fails.
   pub(super) fn write_verified(&self, target: &mut File) -> XrfResult {
     let size: u64 = self.descriptor.size_real;
 
@@ -145,7 +147,7 @@ impl ArchiveLocatedEntry<'_> {
     if self.descriptor.coding == ArchiveEntryCoding::Lzo {
       target.write_all(&self.read_lzo()?)?;
     } else {
-      // A block at a time for an LZ4 entry, so that none is decompressed twice.
+      // Whole blocks for an LZ4 entry, so that none is decompressed twice.
       let step: usize = if self.descriptor.coding == ArchiveEntryCoding::Lz4 {
         self.blocks.get_block_size() as usize
       } else {
@@ -161,8 +163,7 @@ impl ArchiveLocatedEntry<'_> {
         self.read_range(position, part)?;
         hasher.update(part);
 
-        // `write_all`, not `write`: a short write would otherwise drop the tail of this part silently, and `set_len`
-        // would pad the file to the right length.
+        // `write_all`, because `write` can stop short and `set_len` would then pad the file to the right length.
         target.write_all(part)?;
 
         position += part.len() as u64;
@@ -176,7 +177,7 @@ impl ArchiveLocatedEntry<'_> {
     Ok(())
   }
 
-  /// Reads a range of an LZ4 entry by the blocks it lies in.
+  /// Reads a range of an LZ4 entry, decompressing only the blocks it covers.
   fn read_blocks(&self, start: u64, target: &mut [u8]) -> XrfResult {
     let mut scratch: Vec<u8> = Vec::new();
 
@@ -186,7 +187,7 @@ impl ArchiveLocatedEntry<'_> {
       .map_err(|error| self.describe_failure(error))
   }
 
-  /// Reads a payload LZO compressed whole and checks it against the size and checksum the volume recorded.
+  /// Reads and decompresses an LZO payload, checking its recorded size and CRC32.
   fn read_lzo(&self) -> XrfResult<Vec<u8>> {
     let descriptor: &ArchiveFileDescriptor = self.descriptor;
     let mut stored: Vec<u8> = self.new_buffer(descriptor.size_compressed, "an archived entry")?;
@@ -224,7 +225,7 @@ impl ArchiveLocatedEntry<'_> {
     Ok(())
   }
 
-  /// Refuses an entry of a coding these tools do not know, before its declared size is worth anything.
+  /// Refuses an entry of an unknown coding, before its declared size is used.
   fn ensure_known(&self) -> XrfResult {
     if let ArchiveEntryCoding::Unknown(code) = self.descriptor.coding {
       return Err(XrfError::unsupported(format!(
@@ -237,7 +238,7 @@ impl ArchiveLocatedEntry<'_> {
     Ok(())
   }
 
-  /// Names the entry a decompression failed in. A failed read keeps its own kind.
+  /// Adds the entry and volume to a decompression error. An IO error is returned unchanged.
   fn describe_failure(&self, error: XrfError) -> XrfError {
     if matches!(error, XrfError::Io { .. }) {
       return error;

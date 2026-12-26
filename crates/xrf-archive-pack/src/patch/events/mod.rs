@@ -1,4 +1,4 @@
-//! What a patch run tells whoever is watching: the events it hands out as it decides, and the printer that says them.
+//! Events of a patch run and the printer that shows them.
 
 mod archive_patch_emitter;
 mod archive_patch_event;

@@ -23,8 +23,7 @@ impl LevelTextureReference {
     }
   }
 
-  /// Resolves the textures a run of surfaces binds: `references`, then each surface's detail, script-bound files and
-  /// bump pair.
+  /// Resolves the textures `surfaces` bind: `references`, then each surface's detail, script-bound files and bump pair.
   pub fn resolve_bound(
     mut references: BTreeSet<String>,
     surfaces: &[XraySurfaceDescriptor],
@@ -35,13 +34,13 @@ impl LevelTextureReference {
       references.insert(detail.reference.clone());
     }
 
-    // A scripted surface binds files of its own, which the shader table never names: water's normal map and foam.
+    // A scripted surface binds files the shader table never names, such as water's normal map and foam.
     for sampler in surfaces.iter().flat_map(|surface| &surface.samplers) {
       references.insert(sampler.texture.clone());
     }
 
-    // A bump pair is found as the descriptor that declared it found it, beside the level first and the engine's dummy
-    // where its file is absent.
+    // A bump pair is resolved as its descriptor found it: beside the level first, and the engine's dummy when its file
+    // is absent.
     let bumps: BTreeMap<String, Option<String>> = surfaces
       .iter()
       .flat_map(|surface| {
@@ -68,7 +67,7 @@ impl LevelTextureReference {
       .collect()
   }
 
-  /// Returns the logical path a lookup landed on.
+  /// Returns the logical path of a resolved lookup.
   fn get_located_path(resolution: &XrayResolution) -> Option<String> {
     resolution
       .get_asset()

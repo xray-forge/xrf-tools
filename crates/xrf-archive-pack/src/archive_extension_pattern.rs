@@ -1,8 +1,7 @@
-/// The `[options] exclude_exts` dialect a packing and a patching configuration share.
+/// Matches the `[options] exclude_exts` patterns of a packing or patching configuration.
 ///
-/// A pattern is matched against the extension of a name's last component with its dot, without case, through the `*`
-/// and `?` wildcards of xrCompress's `PatternMatch`. Both configurations read the field from the same LTX key and the
-/// same JSON name, so one pattern means one thing whichever run it is handed to.
+/// A pattern is matched, without case, against the extension of a name's last component with its dot. It takes the `*`
+/// and `?` wildcards of xrCompress's `PatternMatch`.
 pub(crate) struct ArchiveExtensionPattern;
 
 impl ArchiveExtensionPattern {
@@ -17,14 +16,14 @@ impl ArchiveExtensionPattern {
     patterns.iter().any(|pattern| Self::matches(&extension, pattern))
   }
 
-  /// The extension of a name's last component, with its dot, or empty when it has none.
+  /// Returns the extension of a name's last component with its dot, or an empty string when it has none.
   pub(crate) fn extension_of(name: &str) -> &str {
     let file: &str = name.rsplit(['\\', '/']).next().unwrap_or(name);
 
     file.rfind('.').map_or("", |dot| &file[dot..])
   }
 
-  /// Match a `*` and `?` wildcard pattern, case-insensitively, the way `PatternMatch` does.
+  /// Whether `text` matches a `*` and `?` wildcard pattern without case, as `PatternMatch` decides.
   pub(crate) fn matches(text: &str, pattern: &str) -> bool {
     let text: Vec<char> = text.to_ascii_lowercase().chars().collect();
     let pattern: Vec<char> = pattern.to_ascii_lowercase().chars().collect();
@@ -47,7 +46,7 @@ impl ArchiveExtensionPattern {
           text_index += 1;
           pattern_index += 1;
         }
-        // Backtrack to the last star and let it swallow one more character.
+        // Backtrack to the last star and let it take one more character.
         _ => match star {
           Some((star_index, matched)) => {
             pattern_index = star_index + 1;
@@ -95,7 +94,7 @@ mod tests {
 
   #[test]
   fn a_name_is_matched_by_its_extension_alone() {
-    // A pattern reaches only the extension, so one naming more of the name than that matches nothing.
+    // A pattern reaches only the extension, so one naming more of the name matches nothing.
     assert!(ArchiveExtensionPattern::is_any_matched(
       "Configs\\Data.JSON",
       &patterns(&["*.js?n"])

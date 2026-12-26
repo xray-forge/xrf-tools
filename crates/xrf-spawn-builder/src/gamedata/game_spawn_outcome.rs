@@ -2,14 +2,14 @@ use serde::Serialize;
 use uuid::Uuid;
 use xrf_report::Report;
 
-/// What a game spawn build from a gamedata root wrote.
+/// Result of a game spawn build from a gamedata root.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameSpawnOutcome {
-  /// The spawn file written.
+  /// Path of the written spawn file.
   pub path: String,
-  /// The levels built, in id order.
+  /// Names of the levels built, in id order.
   pub levels: Vec<String>,
   pub guid: Uuid,
   pub graph_guid: Uuid,

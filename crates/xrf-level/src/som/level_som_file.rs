@@ -7,7 +7,7 @@ use xrf_fs::{File, open_file};
 
 use crate::som::level_som_polygon::LevelSomPolygon;
 
-/// The sound occlusion mesh of a level, `level.som`.
+/// Sound occlusion mesh of a level, `level.som`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSomFile {
@@ -16,10 +16,10 @@ pub struct LevelSomFile {
 }
 
 impl LevelSomFile {
-  /// The file a level's sound occlusion mesh is shipped as, in its directory.
+  /// File name of a level's sound occlusion mesh, in its directory.
   pub const FILE_NAME: &'static str = "level.som";
 
-  /// The version `CSoundRender_Scene::set_geometry_som` asserts on.
+  /// Version `CSoundRender_Scene::set_geometry_som` asserts.
   pub const CURRENT_VERSION: u32 = 0;
 
   pub const VERSION_CHUNK_ID: u32 = 0;
@@ -44,7 +44,7 @@ impl LevelSomFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived mesh arrives.
+  /// Reads from bytes in memory.
   ///
   /// # Errors
   ///
@@ -57,8 +57,7 @@ impl LevelSomFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when a chunk is absent, the version is one the engine refuses, or the geometry is not whole
-  /// triangles.
+  /// Returns an error when a chunk is absent, the engine refuses the version, or the geometry is not whole triangles.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
     let version: u32 = ChunkReader::find_required_by_id(&chunks, Self::VERSION_CHUNK_ID)?.read_u32()?;
@@ -76,11 +75,11 @@ impl LevelSomFile {
     Ok(Self { version, polygons })
   }
 
-  /// Writes the mesh back in the layout the sound renderer reads.
+  /// Writes the mesh in the layout the sound renderer reads.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes.
+  /// Returns an error when the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut version: ChunkWriter = ChunkWriter::new();
 
@@ -100,12 +99,12 @@ impl LevelSomFile {
 }
 
 impl LevelSomFile {
-  /// Faces the loader builds, which is more than the triangle count wherever an occluder is two-sided.
+  /// Returns the number of faces the loader builds, two for each two-sided triangle.
   pub fn get_faces_count(&self) -> usize {
     self.polygons.iter().map(LevelSomPolygon::get_faces_count).sum()
   }
 
-  /// Triangles that occlude from both sides.
+  /// Returns the number of triangles that occlude from both sides.
   pub fn get_two_sided_count(&self) -> usize {
     self.polygons.iter().filter(|polygon| polygon.is_two_sided != 0).count()
   }

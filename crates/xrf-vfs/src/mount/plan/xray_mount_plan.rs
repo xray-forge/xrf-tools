@@ -10,11 +10,11 @@ use crate::mount::{FsgameFile, XrayPlannedMount, XrayRootProbe};
 use crate::path::{normalize, normalize_base};
 use crate::source::XraySourceKind;
 
-/// An ordered list of sources to mount, highest priority first: what one search path means before anything is opened.
+/// Ordered sources to mount for one search path, highest priority first.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct XrayMountPlan {
   mounts: Vec<XrayPlannedMount>,
-  /// Gamedata location of the installation; the default when the path is not one.
+  /// Gamedata location of the installation, or the default for any other path.
   data_root: ArchiveDataRoot,
 }
 
@@ -24,12 +24,12 @@ impl XrayMountPlan {
     Self::default()
   }
 
-  /// Plans one directory as a complete X-Ray root.
+  /// Plans one directory as a complete loose root.
   pub(crate) fn root(path: impl AsRef<Path>) -> XrfResult<Self> {
     Self::new().with(path, "", "root")
   }
 
-  /// Plans the root implied by an asset path, or returns an empty plan when none is found.
+  /// Plans the loose root an asset sits in, or an empty plan when none is found.
   pub(crate) fn implied(asset: impl AsRef<Path>) -> XrfResult<Self> {
     match XrayRootProbe::implied_root(asset) {
       Some(root) => Self::new().with(root, "", "implied"),
@@ -37,11 +37,12 @@ impl XrayMountPlan {
     }
   }
 
-  /// Plans the nearest installation containing an asset.
+  /// Plans the nearest installation containing an asset, or an empty plan when there is none.
   ///
   /// # Errors
   ///
-  /// Returns an error when an installation is found but its fsgame file cannot be read, decoded, or parsed.
+  /// Returns an error when the fsgame file of the installation cannot be read, decoded, or parsed, or as
+  /// [`Self::from_fsgame_file`] does.
   pub(crate) fn implied_install(asset: impl AsRef<Path>) -> XrfResult<Self> {
     match XrayRootProbe::implied_installation(asset.as_ref()) {
       Some(install) => Self::from_fsgame(install),
@@ -49,12 +50,11 @@ impl XrayMountPlan {
     }
   }
 
-  /// Plans the volume set a directory holds, as one archive source.
+  /// Plans one volume, or the volumes directly in a directory, as one archive source.
   ///
   /// # Errors
   ///
-  /// Returns an error when the mount cannot be planned at the root base, and an invalid error when the directory holds
-  /// volumes of two formats.
+  /// Returns an invalid error when the directory holds volumes of two formats.
   pub(crate) fn volumes(path: impl AsRef<Path>) -> XrfResult<Self> {
     Self::new()
       .with_kind(path, "", "volumes", XraySourceKind::Archive)?
@@ -65,15 +65,14 @@ impl XrayMountPlan {
   ///
   /// # Errors
   ///
-  /// Returns an error when a descendant of the path cannot be walked, or a mount cannot be planned at the root base,
-  /// and an invalid error when the volumes are of two formats.
+  /// Returns an error when the path cannot be walked, and an invalid error when the volumes are of two formats.
   pub(crate) fn nested_volumes(path: impl AsRef<Path>) -> XrfResult<Self> {
     Self::new()
       .with_volumes(ArchiveProject::discover_volumes(path)?, "volumes")?
       .ensure_single_format()
   }
 
-  /// Appends one archive mount per volume, given in merge order, highest priority first.
+  /// Appends one archive mount per volume, highest priority first; `volumes` is in merge order.
   fn with_volumes(self, volumes: Vec<PathBuf>, origin: &str) -> XrfResult<Self> {
     let mut plan: Self = self;
 
@@ -88,24 +87,24 @@ impl XrayMountPlan {
   ///
   /// # Errors
   ///
-  /// Returns an error when the installation holds no fsgame file, or it cannot be read, decoded, or parsed, and what
-  /// [`Self::from_fsgame_file`] returns.
+  /// Returns an error when the fsgame file is missing or cannot be read, decoded, or parsed, or as
+  /// [`Self::from_fsgame_file`] does.
   pub(crate) fn from_fsgame(install: impl AsRef<Path>) -> XrfResult<Self> {
     Self::from_fsgame_file(&FsgameFile::read(install)?)
   }
 
-  /// Plans mounts from a parsed fsgame file and the current filesystem contents.
+  /// Plans the mounts of a parsed fsgame file from the directories that exist now.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the directories it declares hold, between them, volumes of two formats.
+  /// Returns an invalid error when the declared directories hold volumes of two formats between them.
   pub(crate) fn from_fsgame_file(fsgame: &FsgameFile) -> XrfResult<Self> {
     let mut plan: Self = Self {
       data_root: fsgame.find_data_root(),
       ..Self::new()
     };
 
-    // Reversed: last declared wins, so it must be searched first.
+    // Reversed, because the last declaration wins and must be searched first.
     for declaration in fsgame.get_declarations().iter().rev() {
       let Some(path) = fsgame.resolve(&declaration.alias) else {
         continue;
@@ -115,39 +114,33 @@ impl XrayMountPlan {
         continue;
       }
 
-      // Always plan declared gamedata, even when empty: archive-only installations such as the extended tree's still
-      // use it as the writable override root.
+      // Declared gamedata is planned even when empty: archive-only installations write overrides there.
       if Self::is_gamedata_root(fsgame, &path) {
         plan = plan.with_kind(path, "", &declaration.alias, XraySourceKind::Directory)?;
 
         continue;
       }
 
-      // A recursive alias reaches volumes a subdirectory holds, because `ProcessOne` archives any `.db*` file `Recurse`
-      // descends onto, whether or not the directory holds one itself. The extended tree declares every `$arch_dir*$`
-      // with `recurs = false`, which stops at the directory itself.
+      // The engine's `Recurse` archives any volume it descends onto (`ProcessOne`), so a recursive alias also reaches
+      // volumes in subdirectories, while a non-recursive one stops at its own directory.
       //
-      // A recursive alias inside gamedata is searched only when it holds volumes directly: the gamedata mount already
-      // reads its loose files, and walking every such subtree for volumes nothing ships there would cost a full
-      // gamedata walk on every mount.
+      // A recursive alias inside gamedata is searched only when it holds volumes directly. The gamedata mount already
+      // reads its loose files, and walking every such subtree would cost a full gamedata walk on every mount.
       // todo: Mount volumes a recursive alias inside gamedata reaches only in its subdirectories, which the engine
-      // archives too.
+      //  archives too.
       let scan: VolumeScan = Self::scan_volumes(&path);
 
       match scan {
-        // Planned as one archive despite the failed listing, so opening it fails where the omission is recorded and
-        // reported rather than here, where nothing but the log would ever say the source went unread. Never the
-        // recursive branch: discovering volumes beneath a directory that cannot be listed is the same failure, and
-        // raising it would cost the caller the rest of the installation.
+        // Planned as one archive despite the failed listing, so that opening it fails and the source is reported as
+        // skipped. Walking it for volumes instead would fail the same way and cost the rest of the installation.
         VolumeScan::Unreadable => {
           plan = plan.with_kind(path, "", &declaration.alias, XraySourceKind::Archive)?;
         }
         _ if declaration.is_recursive && (scan == VolumeScan::Present || !Self::is_inside_gamedata(fsgame, &path)) => {
           plan = match ArchiveProject::discover_volumes(&path) {
             Ok(volumes) => plan.with_volumes(volumes, &declaration.alias)?,
-            // Walked only for being recursive, holding no volume of its own: a subtree that cannot be walked is the
-            // unreadable case one level down, planned the same way so it is recorded rather than failing the rest of
-            // the installation.
+            // A subtree that cannot be walked is planned the same way, so it is reported as skipped and the rest of the
+            // installation still mounts.
             Err(error) if scan == VolumeScan::Absent => {
               log::warn!("Cannot walk declared directory {}: {error}", format_path(&path));
 
@@ -159,9 +152,8 @@ impl XrayMountPlan {
         VolumeScan::Present => {
           plan = plan.with_kind(path, "", &declaration.alias, XraySourceKind::Archive)?;
         }
-        // The fsgame norm: most declared aliases resolve inside gamedata or name writable state, and a real
-        // installation omits some twenty of them. Recording those would make every healthy project report incomplete
-        // coverage.
+        // Normal for fsgame: most aliases resolve inside gamedata or name writable state, so reporting them would make
+        // every healthy installation look incomplete.
         VolumeScan::Absent => {}
       }
     }
@@ -169,8 +161,8 @@ impl XrayMountPlan {
     plan.ensure_single_format()
   }
 
-  /// Refuses a plan whose archive mounts hold volumes of two formats. Decided while planning, since a mount that fails
-  /// is skipped and reported, and half an installation would go on being read.
+  /// Refuses a plan whose archive mounts hold volumes of two formats. Checked while planning, because a mount that
+  /// fails later is only skipped, and half an installation would still be read.
   fn ensure_single_format(self) -> XrfResult<Self> {
     let volumes: Vec<PathBuf> = self
       .mounts
@@ -184,8 +176,8 @@ impl XrayMountPlan {
     Ok(self)
   }
 
-  /// The volumes an archive mount at `path` opens: that volume, or those directly in that directory. None for a
-  /// directory that cannot be listed, which opening it reports.
+  /// Lists the volumes an archive mount at `path` opens: that volume, or those directly in that directory. A directory
+  /// that cannot be listed gives none; opening it reports the failure.
   fn list_volumes(path: &Path) -> Vec<PathBuf> {
     if path.is_file() {
       return vec![path.to_path_buf()];
@@ -236,7 +228,7 @@ impl XrayMountPlan {
     Ok(self)
   }
 
-  /// Applies logical prefixes for every directory mount in this plan to omit.
+  /// Sets the logical prefixes that every directory mount of this plan omits.
   ///
   /// # Errors
   ///
@@ -261,7 +253,7 @@ impl XrayMountPlan {
     &self.mounts
   }
 
-  /// The mounts of one source kind, in the order this plan holds them.
+  /// Returns a plan with only the mounts of one source kind, in the same order.
   pub(crate) fn of_kind(&self, kind: XraySourceKind) -> Self {
     Self {
       mounts: self.mounts.iter().filter(|mount| mount.kind == kind).cloned().collect(),
@@ -269,7 +261,7 @@ impl XrayMountPlan {
     }
   }
 
-  /// Returns whether the plan contains no mounts.
+  /// Whether the plan contains no mounts.
   #[cfg(test)]
   pub(crate) fn is_empty(&self) -> bool {
     self.mounts.is_empty()
@@ -280,12 +272,12 @@ impl XrayMountPlan {
     self.mounts.len()
   }
 
-  /// Whether a directory holds archive volumes directly, behind [`crate::XrayRootProbe::holds_volumes`].
+  /// Whether a directory holds archive volumes directly.
   pub(crate) fn holds_volumes(path: &Path) -> bool {
     matches!(Self::scan_volumes(path), VolumeScan::Present)
   }
 
-  /// Classifies what listing a declared directory said about the volumes it holds directly.
+  /// Looks for volumes directly in a declared directory.
   fn scan_volumes(path: &Path) -> VolumeScan {
     let entries: xrf_fs::ReadDir = match xrf_fs::read_dir(path) {
       Ok(entries) => entries,
@@ -303,19 +295,19 @@ impl XrayMountPlan {
     }
   }
 
-  /// Whether a file is an archive volume, asked of the crate that owns the format.
+  /// Whether a path is an archive volume file, by its extension.
   pub(crate) fn is_volume(path: &Path) -> bool {
     path.is_file() && ArchiveDescriptor::is_volume_path(path)
   }
 
-  /// Whether a loose directory is the installation's gamedata root rather than one of its subdirectories.
+  /// Whether a declared directory is the gamedata root itself.
   fn is_gamedata_root(fsgame: &FsgameFile, path: &Path) -> bool {
     fsgame
       .resolve(FsgameFile::DATA_ALIAS)
       .is_some_and(|gamedata| gamedata == path)
   }
 
-  /// Whether a declared directory is the installation's gamedata root or lies below it.
+  /// Whether a declared directory is the gamedata root or lies below it.
   fn is_inside_gamedata(fsgame: &FsgameFile, path: &Path) -> bool {
     fsgame
       .resolve(FsgameFile::DATA_ALIAS)
@@ -335,11 +327,6 @@ mod tests {
     GeneratedTree::fill_with(&format!("xray_mount_plan/{name}"), files, "").expect("scan root")
   }
 
-  /// A declared directory holding volumes is an archive source, and one holding none is the fsgame norm.
-  ///
-  /// Separated from `Unreadable` because only the first two are a decision about content; the third is a decision about
-  /// whether the question was answered at all, and a plan that cannot tell them apart drops an unreadable `db\` as
-  /// quietly as it drops `$logs$`.
   #[test]
   fn classifies_what_a_declared_directory_holds() {
     let with_volume: PathBuf = directory("scan_present", &["gamedata.db0", "readme.txt"]);
@@ -355,7 +342,6 @@ mod tests {
     xrf_fs::remove_dir_all(without).expect("cleanup");
   }
 
-  /// A directory the host refuses to list is the case the predicate cannot express.
   #[test]
   fn reports_a_directory_it_cannot_list_as_unknown_rather_than_empty() {
     let absent: PathBuf = GeneratedResources::path("xray_mount_plan/scan_unreadable");

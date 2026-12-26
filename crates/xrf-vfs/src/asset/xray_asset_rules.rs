@@ -3,7 +3,7 @@ use xrf_extension::XrayExtension;
 
 use crate::path::XrayLogicalPath;
 
-/// Where a kind of asset lives and what extension the engine loads it as.
+/// Home directory and extensions the engine uses for one kind of asset.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct XrayAssetRules {
   /// Logical directory the engine resolves this kind under.
@@ -15,7 +15,7 @@ pub struct XrayAssetRules {
 }
 
 impl XrayAssetRules {
-  /// Converts a raw engine reference into the logical path below the kind's directory.
+  /// Converts an engine reference into a path below the kind's directory, setting the extension the engine loads.
   pub fn to_logical_path(self, reference: &str) -> String {
     if let Some((stem, extension)) = reference.rsplit_once('.') {
       if XrayExtension::parse(extension).is_some_and(|authored| self.authoring_extensions.contains(&authored)) {
@@ -30,7 +30,7 @@ impl XrayAssetRules {
     format!("{reference}.{}", self.extension)
   }
 
-  /// The logical path the engine reads `reference` at, under this kind's directory.
+  /// Returns the logical path the engine reads for `reference`, including the kind's directory.
   ///
   /// # Errors
   ///
@@ -39,7 +39,7 @@ impl XrayAssetRules {
     XrayLogicalPath::new(self.directory)?.join(&self.to_logical_path(reference))
   }
 
-  /// Converts a logical path below this kind's directory back into the reference the engine names it by.
+  /// Converts a logical path back into an engine reference, or returns `None` when it is not of this kind.
   pub fn to_reference(self, logical_path: &XrayLogicalPath) -> Option<String> {
     let below: &str = logical_path.strip_prefix(self.directory).ok()??;
 
@@ -47,8 +47,7 @@ impl XrayAssetRules {
       return None;
     }
 
-    // The extension matched, so the final dot is inside the final segment and this splits the name rather than a
-    // directory holding one.
+    // The extension matched, so the last dot is in the file name, not in a directory name.
     let (reference, _) = below.rsplit_once('.')?;
 
     (!reference.is_empty()).then(|| reference.to_owned())
@@ -83,7 +82,7 @@ mod tests {
         .as_deref(),
       Some("actors\\stalker")
     );
-    // Round trip: the reference resolves back to the path it was read from.
+    // The reference resolves back to the path it came from.
     assert_eq!(
       rules(XrayAssetType::Dds).to_logical_path("pfx\\smoke"),
       "pfx\\smoke.dds"
@@ -164,7 +163,7 @@ mod tests {
 
   #[test]
   fn leaves_an_already_loaded_extension_alone_whatever_its_case() {
-    // Appending a second extension resolves to nothing, which is how mesh references silently failed.
+    // Appending a second extension would resolve to nothing.
     assert_eq!(
       rules(XrayAssetType::Ogf).to_logical_path("actors\\stalker.OGF"),
       "actors\\stalker.OGF"
@@ -177,8 +176,7 @@ mod tests {
 
   #[test]
   fn treats_an_unknown_extension_as_part_of_the_name() {
-    // Not a gap in the authoring list: a reference is a name rather than a filename, so an extension the row does not
-    // claim stays part of it and the loaded one is appended.
+    // An extension the rules do not list is part of the reference's name, so the loaded one is appended.
     assert_eq!(
       rules(XrayAssetType::Dds).to_logical_path("pfx\\smoke.png"),
       "pfx\\smoke.png.dds"

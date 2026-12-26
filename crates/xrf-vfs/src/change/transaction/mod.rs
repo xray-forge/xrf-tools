@@ -1,4 +1,4 @@
-//! One gesture's writes and deletes, addressed through the search they were made from.
+//! Writes and deletes committed together, addressed through the search they were made from.
 
 mod xray_transaction;
 mod xray_transaction_target;

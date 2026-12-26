@@ -1,4 +1,4 @@
-//! What the compilers read beside the level's files: the compiler shaders and the textures.
+//! Compiler shaders and textures the compilers read beside the level's files.
 
 pub(crate) mod compiler_shaders;
 pub(crate) mod compiler_texture;

@@ -49,13 +49,13 @@ fn device(dxc: Option<&PathBuf>) -> Option<RayQueryDevice> {
 fn stops_a_ray_at_a_face_seen_from_its_front_alone() -> XrfResult {
   let tracer: BvhTracer = tracer();
   let rays: [Ray; 4] = [
-    // Down onto the ground's top, its front.
+    // Down onto the ground's front.
     Ray::new(Vec3::new(0.5, 2.0, 1.0), Vec3::NEG_Y, 10.0),
-    // Up through the ground from below, its back, then into the open beside the roof.
+    // Up through the ground's back, then into the open beside the roof.
     Ray::new(Vec3::new(0.5, 0.0, 1.0), Vec3::Y, 10.0),
     // Up onto the roof's underside, its front.
     Ray::new(Vec3::new(3.0, 1.0, 1.0), Vec3::Y, 10.0),
-    // Down toward the ground, ending short of it.
+    // Down toward the ground, but too short to reach it.
     Ray::new(Vec3::new(0.5, 2.0, 1.0), Vec3::NEG_Y, 1.0),
   ];
 
@@ -65,7 +65,7 @@ fn stops_a_ray_at_a_face_seen_from_its_front_alone() -> XrfResult {
     };
     let name: String = device.name.clone();
 
-    // Where the checkout holds DXC, the device asked with it traces on D3D12 rather than falling back.
+    // With DXC in the checkout, the device must trace on D3D12 instead of falling back.
     if dxc.as_ref().is_some_and(|dxc| dxc.is_file()) {
       assert!(name.ends_with("(D3D12)"), "{name}");
     }
@@ -86,7 +86,7 @@ fn stops_a_ray_at_a_face_seen_from_its_front_alone() -> XrfResult {
       [0.0, 1.0, 0.0, 1.0],
       "{name}"
     );
-    // By xrLC's rules a face stops a ray from either side: the ground's back too.
+    // By xrLC's rules a face stops a ray from either side.
     assert_eq!(
       gpu.trace(&batch(RayGpuScene::NO_SKIP), RayRules::LEVEL)?,
       [0.0, 0.0, 0.0, 1.0],
@@ -100,7 +100,7 @@ fn stops_a_ray_at_a_face_seen_from_its_front_alone() -> XrfResult {
 #[test]
 fn passes_a_ray_through_its_own_face_by_xrlc_s_rules() -> XrfResult {
   let tracer: BvhTracer = tracer();
-  // The ground stops it unless it passes the face it meets.
+  // The ground stops the ray unless its face is skipped.
   let ray: Ray = Ray::new(Vec3::new(0.5, 2.0, 1.0), Vec3::NEG_Y, 10.0);
   let mut met: Option<u32> = None;
 
@@ -130,7 +130,7 @@ fn passes_a_ray_through_its_own_face_by_xrlc_s_rules() -> XrfResult {
       [0.0],
       "{name}"
     );
-    // The detail lighter's rules pass no face.
+    // The detail lighter's rules skip no face.
     assert_eq!(
       gpu.trace(&batch(gpu.scene.get_skip(Some(met))), RayRules::DETAILS)?,
       [0.0],
@@ -144,8 +144,8 @@ fn passes_a_ray_through_its_own_face_by_xrlc_s_rules() -> XrfResult {
 #[test]
 fn stops_a_ray_at_another_face_than_its_own() -> XrfResult {
   let tracer: BvhTracer = tracer();
-  // Down through the roof and the ground. The device ends the ray at whichever it likes, so passing each in turn also
-  // has it end at the one passed, the other still to be found.
+  // Down through the roof and the ground. The device may end the ray at either, so skipping each in turn also covers a
+  // ray that ends at the skipped one with the other still to find.
   let ray: Ray = Ray::new(Vec3::new(3.1, 10.0, 0.7), Vec3::NEG_Y, 20.0);
   let mut met: Vec<u32> = Vec::new();
 
@@ -178,7 +178,7 @@ fn stops_a_ray_at_another_face_than_its_own() -> XrfResult {
 #[test]
 fn lights_a_chart_by_a_lamp_and_the_sun_as_the_cpu_does() -> XrfResult {
   let mesh: GeometryMesh = charts::floor_and_wall(0.0);
-  // A lamp 6 m over the wall's foot, 1 m behind it: the wall's top shades the floor's far half from it.
+  // A lamp 6 m above the wall's foot and 1 m behind it, so the wall shades the floor's far half.
   let lamp: LightSource = LightSource {
     is_directional: false,
     is_point: true,
@@ -227,7 +227,7 @@ fn lights_a_chart_by_a_lamp_and_the_sun_as_the_cpu_does() -> XrfResult {
 #[test]
 fn lights_samples_on_no_face_as_the_cpu_does() -> XrfResult {
   let mesh: GeometryMesh = charts::floor_and_wall(0.0);
-  // A lamp behind the wall: the samples near the wall are in its shadow, those further out see the lamp over it.
+  // A lamp behind the wall: samples near the wall are in its shadow, those further out see the lamp over it.
   let lights: LightSources = LightSources {
     rgb: vec![LightSource {
       is_directional: false,
@@ -281,7 +281,7 @@ fn lights_samples_on_no_face_as_the_cpu_does() -> XrfResult {
 
     assert_eq!(on_gpu.len(), on_cpu.len());
 
-    // The lamp's attenuation and cosine part from the CPU's in a last bit, some 500 times under a stored step.
+    // The lamp's attenuation and cosine differ from the CPU's in a last bit, about 500 times less than a stored step.
     for (on_gpu, on_cpu) in on_gpu.iter().zip(&on_cpu) {
       assert!(
         on_gpu.rgb.abs_diff_eq(on_cpu.rgb, 1.0e-6),
@@ -334,8 +334,7 @@ fn covers_the_ai_map_as_the_cpu_does() -> XrfResult {
   Ok(())
 }
 
-/// A GPU lost during a compile is an error to whatever traces on it, and to a scene started on it after, so a compile
-/// free to choose goes on tracing on the CPU.
+/// A lost GPU must fail both a trace and a new scene, so a compile free to choose continues on the CPU.
 #[test]
 fn a_lost_gpu_fails_a_trace_and_starts_no_scene() -> XrfResult {
   let Some(device) = device(None) else {

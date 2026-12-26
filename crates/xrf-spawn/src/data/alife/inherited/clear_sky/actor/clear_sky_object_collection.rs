@@ -6,9 +6,10 @@ use xrf_ltx::{LtxSectionRead, LtxSectionWrite, LtxWrite};
 use crate::data::generic::script_absent_state::ScriptAbsentState;
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
 
-/// An id generator of Clear Sky's scripts, `object_collection:save` (`object_collection.script`): the id count and the
-/// last id, then the freed and the given ids, under a save marker. A spawn holds a generator that gave none, so both
-/// lists are read as empty and any other count is refused.
+/// An id generator of Clear Sky's scripts (`object_collection:save`, `object_collection.script`).
+///
+/// Stores the id count, the last id, then the lists of freed and given ids, under a save marker. A spawn holds a
+/// generator that gave no ids, so a non-empty list is refused.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -22,7 +23,7 @@ pub struct ClearSkyObjectCollection {
 impl ClearSkyObjectCollection {
   const SCRIPT_CLASS: &'static str = "object_collection";
 
-  /// Import the generator kept under `prefix`.
+  /// Imports the generator stored under `prefix`.
   pub fn import(section: &impl LtxSectionRead, prefix: &str) -> XrfResult<Self> {
     Ok(Self {
       count: section.read_field(&format!("{prefix}.count"))?,
@@ -30,7 +31,7 @@ impl ClearSkyObjectCollection {
     })
   }
 
-  /// Export the generator under `prefix`.
+  /// Exports the generator under `prefix`.
   pub fn export(&self, section_name: &str, prefix: &str, ltx: &mut impl LtxWrite) {
     ltx
       .with_section(section_name)
@@ -88,7 +89,6 @@ mod tests {
     Ok(())
   }
 
-  // A given id would be followed by the list holding it, which is not read.
   #[test]
   fn refuses_given_ids() -> XrfResult {
     let error: String = ClearSkyObjectCollection::read(&mut ChunkReader::<InMemoryChunkDataSource>::from_bytes(

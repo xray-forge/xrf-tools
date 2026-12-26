@@ -1,4 +1,4 @@
-//! The light baker and the light it shares with the detail lighter.
+//! Light baker, and the light evaluation it shares with the detail lighter.
 
 pub(crate) mod bake;
 pub(crate) mod gpu;

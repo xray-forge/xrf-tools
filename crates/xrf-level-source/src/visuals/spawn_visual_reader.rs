@@ -31,7 +31,7 @@ impl SpawnVisualReader {
   /// Cycle a lamp plays from spawn (`CHangingLamp::net_Spawn`); its first frame is the rest pose.
   const IDLE_MOTION: &'static str = "idle";
 
-  /// Creates a reader into `visuals`, resolving textures in `scope` and searching only shared meshes until
+  /// Creates a reader into `visuals` that resolves textures in `scope` and searches only shared meshes until
   /// `Self::beside` sets a level directory.
   pub fn new(visuals: Arc<SpawnVisuals>, search: XraySearch, scope: XrayTextureScope) -> Self {
     Self {
@@ -48,21 +48,21 @@ impl SpawnVisualReader {
     Self { level, ..self }
   }
 
-  /// Returns a spawned visual posed by its `idle` cycle's first frame, read and packed on first request and kept.
+  /// Returns a spawned visual posed by the first frame of its `idle` cycle, read and packed on first request and kept.
   ///
   /// # Errors
   ///
-  /// Returns the invalid error, reported once and kept without retry.
+  /// Returns the read error, logged once and kept without a retry.
   pub fn get(&self, name: &str) -> XrfResult<Arc<SpawnVisual>> {
     self.get_posed(name, Self::IDLE_MOTION)
   }
 
-  /// Returns a spawned visual posed by the first frame of `motion`, else its bind pose (logged once), read on first
-  /// request and kept per motion.
+  /// Returns a spawned visual posed by the first frame of `motion`, read on first request and kept per motion. A motion
+  /// that gives no pose leaves the bind pose, logged once.
   ///
   /// # Errors
   ///
-  /// Returns the invalid error, reported once and kept without retry.
+  /// Returns the read error, logged once and kept without a retry.
   pub fn get_posed(&self, name: &str, motion: &str) -> XrfResult<Arc<SpawnVisual>> {
     let key: SpawnVisualKey = SpawnVisualKey {
       name: name.to_owned(),
@@ -77,14 +77,14 @@ impl SpawnVisualReader {
     })
   }
 
-  /// Returns what `name` plays motions on while a game runs: its skeleton, with the animation files it names parsed once
-  /// through the search's cache for every visual naming them.
+  /// Returns the skeleton `name` plays motions on. The animation files it names are parsed once through the search's
+  /// cache.
   ///
   /// # Errors
   ///
-  /// Returns an error for a visual that cannot be read or carries no bind pose to animate.
+  /// Returns an error for a visual that cannot be read or has no bind pose.
   pub fn read_skeleton(&self, name: &str) -> XrfResult<AnimatedSkeleton> {
-    // The skeleton's chunks alone: its meshes are a model's to read, and parsing them cost seconds a game's creatures.
+    // Reads only the skeleton's chunks, since parsing the meshes too is far slower.
     let skeleton: Arc<OgfSkeleton> = self
       .find_asset(name)
       .and_then(|asset| self.search.read_parsed(&asset, OgfSkeleton::read_from_bytes))
@@ -101,8 +101,8 @@ impl SpawnVisualReader {
     self.find_asset(name).is_ok()
   }
 
-  /// Returns whether `name`'s file parses and holds geometry [`Self::get`] packs, without packing it. Static vertices
-  /// alone pack to nothing.
+  /// Returns whether `name`'s file parses and holds geometry [`Self::get`] can pack, without packing it. Static
+  /// vertices alone pack to nothing.
   pub fn is_drawable(&self, name: &str) -> bool {
     self
       .read_file(name)
@@ -116,7 +116,7 @@ impl SpawnVisualReader {
       .map_err(|error| XrfError::invalid(format!("Failed to read visual '{name}': {error}")))?;
     let package: VisualPackage = VisualPacker::pack(&file);
 
-    // Drawn as nothing, it would stand where its spawn point's icon is: a load failure says why instead.
+    // A visual that draws nothing fails with the reason, rather than replacing its spawn point's icon with nothing.
     if package.description.computed_bounds.is_none() {
       return Err(XrfError::invalid(format!(
         "Visual '{name}' packs no geometry: {}",
@@ -146,7 +146,7 @@ impl SpawnVisualReader {
     })
   }
 
-  /// Reads the box `name`'s header declares around it, the header alone.
+  /// Reads the bounding box from `name`'s header, without reading the rest.
   ///
   /// # Errors
   ///
@@ -159,15 +159,15 @@ impl SpawnVisualReader {
       .map_err(|error| XrfError::invalid(format!("Failed to read visual '{name}': {error}")))
   }
 
-  /// Reads the visual's file through the search's cache, shared with other levels, scenes and the model viewer.
+  /// Reads the visual's file through the search's shared cache.
   fn read_file(&self, name: &str) -> XrfResult<Arc<OgfFile>> {
     let asset: XrayAsset = self.find_asset(name)?;
 
     self.search.read_parsed(&asset, OgfFile::read_from_bytes)
   }
 
-  /// Finds a visual as `CModelPool::Instance_Load` does: the level directory first, then shared meshes; names no level
-  /// path can spell go to shared meshes only.
+  /// Finds a visual as `CModelPool::Instance_Load` does: in the level directory, then in the shared meshes. A name that
+  /// is no valid level path is searched only in the shared meshes.
   fn find_asset(&self, name: &str) -> XrfResult<XrayAsset> {
     let beside: Option<XrayAsset> = self
       .level
@@ -184,7 +184,7 @@ impl SpawnVisualReader {
     }
   }
 
-  /// Describes why a visual's pieces packed nothing, each reason once.
+  /// Lists why a visual's pieces were not packed, each reason once.
   fn describe_skips(package: &VisualPackage) -> String {
     let reasons: BTreeSet<&str> = package
       .description
@@ -200,8 +200,7 @@ impl SpawnVisualReader {
     }
   }
 
-  /// Finds the rest pose as `PlayCycle(motion)` then `CalculateBones` does: the cycle's first frame, else the bind
-  /// pose.
+  /// Finds the rest pose as `PlayCycle(motion)` then `CalculateBones` do: the cycle's first frame, else the bind pose.
   fn find_rest_pose(
     search: &XraySearch,
     name: &str,

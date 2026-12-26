@@ -1,4 +1,4 @@
-//! What a search's listings answer: the entries it reaches, the copies they hide, and the sources it searches.
+//! Results of a search's listings: the entries it reaches, the copies they hide, and the sources it searches.
 
 mod xray_directory_listing;
 mod xray_mounted_entry;

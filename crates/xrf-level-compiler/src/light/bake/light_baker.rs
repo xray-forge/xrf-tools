@@ -38,26 +38,27 @@ use crate::ray::ray_scene::RayScene;
 use crate::shadow::shadow_materials::ShadowMaterials;
 use crate::shadow::shadow_materials_request::ShadowMaterialsRequest;
 
-/// The light baker, the light step's part of a level's compile: the vertices ([`LightHemisphere`], [`LightVertices`]),
-/// multi-use models and placements ([`LightModels`]) lit; the lightmapped faces cut into charts, lit and compressed
-/// ([`LightChartLighter`]) and packed onto pages ([`LightmapAtlas`]); and each implicitly lit texture's map
-/// ([`ImplicitLighter`]).
+/// Bakes a level's light within its geometry compile, for the light step.
 ///
-/// Every pass traces through a [`BvhTracer`], which finds every face a ray crosses. The lightmaps, the implicit maps
-/// and the placements' vertices trace the level's ray model on the request's backend ([`LightBackend`]), which the GPU
-/// mirrors byte for byte; the welded vertices' sky, the static vertices and the models' own light trace on the CPU.
-/// Their light is matched to xrLC's in distribution, not vertex for vertex: where xrLC's tree loses a ray grazing a
-/// face's edge, light leaks that this stops.
+/// - vertices ([`LightHemisphere`], [`LightVertices`]), multi-use models and placements ([`LightModels`]) are lit;
+/// - lightmapped faces are cut into charts, lit and compressed ([`LightChartLighter`]), then packed onto pages
+///   ([`LightmapAtlas`]);
+/// - each implicitly lit texture gets a map ([`ImplicitLighter`]).
+///
+/// Lightmaps, implicit maps and the placements' vertices trace on the request's backend ([`LightBackend`]), the rest on
+/// the CPU.
+///
+/// The light matches xrLC's in distribution, not vertex for vertex. xrLC's tree loses rays that graze a face edge and
+/// leaks light there, while [`BvhTracer`] finds every face a ray crosses.
 pub(crate) struct LightBaker;
 
 impl LightBaker {
-  /// The request's geometry lit, and its splits with each chart cut into a split of its own (`xrPhase_UVmap`).
+  /// Lights the request's geometry and cuts each chart into a split of its own (`xrPhase_UVmap`).
   ///
   /// # Errors
   ///
-  /// Returns an error when the shadow materials cannot be loaded, a multi-use model refuses its light, an implicitly
-  /// lit texture's image is missing or unreadable, the job is cancelled, or the GPU backend cannot trace or fails.
-  /// `Auto` falls back to the CPU where the GPU does not start.
+  /// Returns an error when the shadow materials do not load, a multi-use model cannot be lit, an implicitly lit
+  /// texture's image is missing or unreadable, the GPU backend fails, or the job is cancelled.
   pub(crate) fn bake(request: &LightBakeInput<'_>) -> XrfResult<LightBaked> {
     let started: Instant = Instant::now();
     let LightBakeInput {
@@ -71,7 +72,7 @@ impl LightBaker {
       lights,
     } = *request;
     let project: &BuildPrjFile = level.project;
-    // The bake runs within the geometry's compile, and its spans are the light step's.
+    // The bake runs within the geometry's compile, but its spans belong to the light step.
     let job: JobHandle = level.job.recording_spans();
     let sources: LightSources = LightSources::from_file(lights);
     let load = |faces: &[BuildCformRaycastFace]| {
@@ -218,12 +219,11 @@ impl LightBaker {
     })
   }
 
-  /// Each implicitly lit texture's map (`hasImplicitLighting`), over the faces of `mesh` rendered with it, its image
-  /// read from `source`, the textures.
+  /// Returns the map of each implicitly lit texture (`hasImplicitLighting`) over the faces of `mesh` that use it.
   ///
   /// # Errors
   ///
-  /// Returns an error for a texture whose image is missing or unreadable, and when the GPU refuses a batch.
+  /// Returns an error when a texture's image is missing from `source` or unreadable, or the GPU refuses a batch.
   fn get_implicit_maps(
     backend: &LightBackend,
     lighter: &ImplicitLighter<'_>,

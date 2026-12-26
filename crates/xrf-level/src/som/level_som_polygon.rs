@@ -8,9 +8,9 @@ use xrf_math::Vector3d;
 #[serde(rename_all = "camelCase")]
 pub struct LevelSomPolygon {
   pub vertices: [Vector3d<f32>; 3],
-  /// Whether the occluder blocks from both sides, which the loader turns into a second, reversed face.
+  /// Whether the triangle occludes from both sides; the loader adds a second, reversed face for it.
   pub is_two_sided: u32,
-  /// How much sound the face absorbs, handed to the collision collector as its face flags.
+  /// Sound the face absorbs, passed to the collision collector as its face flags.
   pub occlusion: f32,
 }
 
@@ -18,7 +18,7 @@ impl LevelSomPolygon {
   /// Bytes one triangle occupies: three positions, the two-sided word and the occlusion value.
   pub const SERIALIZED_SIZE: u64 = 3 * 12 + 4 + 4;
 
-  /// Faces this triangle contributes to the sound collision model, which is two when it occludes both ways.
+  /// Returns the faces this triangle adds to the sound collision model, two when it occludes from both sides.
   pub const fn get_faces_count(&self) -> usize {
     if self.is_two_sided == 0 { 1 } else { 2 }
   }

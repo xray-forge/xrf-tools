@@ -22,10 +22,10 @@ pub enum LevelSpawnRelease {
 }
 
 impl LevelSpawnRelease {
-  /// Every release, an object two of them list going by the first.
+  /// Every release, in order; the first one listing an object applies.
   const ALL: [Self; 2] = [Self::RemoveObjects, Self::ReplaceItems];
 
-  /// The config listing it, below `configs`, as `game_setup.script` passes it to `ini_file`.
+  /// Returns the config that lists the objects, relative to `configs`, as `game_setup.script` passes it to `ini_file`.
   fn get_file(self) -> &'static str {
     match self {
       Self::RemoveObjects => "plugins\\new_game_setup.ltx",
@@ -33,7 +33,7 @@ impl LevelSpawnRelease {
     }
   }
 
-  /// The section of it whose keys are the objects' names.
+  /// Returns the config section whose keys are the objects' names.
   fn get_section(self) -> &'static str {
     match self {
       Self::RemoveObjects => "remove_objects",
@@ -41,8 +41,8 @@ impl LevelSpawnRelease {
     }
   }
 
-  /// Reads the spawned objects a new game releases by name, with reasons; missing or unreadable lists are skipped.
-  /// Lists resolve under `project`'s dialect, so DLTX `mod_` files count.
+  /// Reads the objects a new game releases, by name with the reason; missing or unreadable lists are skipped. Lists
+  /// resolve under `project`'s dialect, so DLTX `mod_` files count.
   pub fn read_new_game(project: &LtxProject) -> HashMap<String, Self> {
     let mut released: HashMap<String, Self> = HashMap::new();
 
@@ -60,8 +60,8 @@ impl LevelSpawnRelease {
     released
   }
 
-  /// Returns why a new game releases `object`, by its name in `released`. Inventory box items are never replaced, only
-  /// removed outright.
+  /// Returns why a new game releases `object`, by its name in `released`. An inventory box is only ever removed, never
+  /// replaced.
   pub fn find(released: &HashMap<String, Self>, object: &AlifeObject) -> Option<Self> {
     released
       .get(&object.header.name)
@@ -77,7 +77,7 @@ impl LevelSpawnRelease {
       .unwrap_or_default()
   }
 
-  /// Reads the names it lists after dialect patches; empty when the game lacks the list.
+  /// Reads the names in this release's list after dialect patches; empty when the game lacks the list.
   fn read_released(self, project: &LtxProject) -> XrfResult<Vec<String>> {
     let path: XrayLogicalPath = project.config_path(self.get_file())?;
 

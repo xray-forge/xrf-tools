@@ -12,23 +12,22 @@ use xrf_object_rawdata::ProvenanceSidecar;
 use crate::level_object_library_entry::LevelObjectLibraryEntry;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 
-/// The `.object` files under a decompile's object library roots, listed once for every step, and each one that could
-/// not be read, with why.
+/// `.object` files under a decompile's library roots, listed once for every step, and those that could not be used.
 ///
-/// Each root is walked in name order, so results match on every machine, following links and junctions; a link back
-/// to a directory above it, or to nothing, is recorded, not followed.
+/// Each root is walked in name order, following links and junctions. A link to a directory above it, or to nothing, is
+/// recorded instead of followed.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LevelObjectLibrary {
   roots: Vec<PathBuf>,
   entries: Vec<LevelObjectLibraryEntry>,
-  /// What was not read, by file: a file failing for two steps is recorded once.
+  /// First failure of each file that was not used.
   unread: BTreeMap<PathBuf, String>,
 }
 
 impl LevelObjectLibrary {
   const OBJECT_EXTENSION: &'static str = "object";
 
-  /// The objects under each of `roots`, in their order, each root's in name order.
+  /// Lists the objects under `roots`, in their order and each in name order.
   ///
   /// # Errors
   ///
@@ -53,18 +52,18 @@ impl LevelObjectLibrary {
     Ok(library)
   }
 
-  /// Every object listed, in order.
+  /// Returns the listed objects, in order.
   #[cfg(test)]
   pub(crate) fn get_entries(&self) -> &[LevelObjectLibraryEntry] {
     &self.entries
   }
 
-  /// Reads each object `is_wanted` keeps once, in order, and hands it to `visit`; one that does not read is recorded
-  /// and skipped. A large library takes a while, so `job` is checked before each object.
+  /// Reads each object `is_wanted` accepts, in order, and passes it to `visit`; one that does not read is recorded and
+  /// skipped.
   ///
   /// # Errors
   ///
-  /// Returns the first error `visit` returns, or a cancelled error once `job` is cancelled.
+  /// Returns the first error of `visit`, or a cancelled error once `job` is cancelled.
   pub fn read_each(
     &mut self,
     job: &JobHandle,
@@ -76,7 +75,7 @@ impl LevelObjectLibrary {
     for entry in entries.iter().filter(|entry| is_wanted(entry)) {
       job.check_cancelled()?;
 
-      // Opened here, so a file that does not open says why without naming its host path.
+      // Opened here, so that an open failure does not name the host path.
       match File::open(&entry.path)
         .map_err(XrfError::from)
         .and_then(EditableObjectFile::read_from_file)
@@ -89,14 +88,14 @@ impl LevelObjectLibrary {
     Ok(())
   }
 
-  /// Records that the file at `path` was not used for `cause`, unless it already was.
+  /// Records the reason the file at `path` was not used, unless one is recorded already.
   pub(crate) fn record_unread(&mut self, path: &Path, cause: String) {
     Self::record(&mut self.unread, path, cause);
   }
 
-  /// What was not read, as the decompile's findings: each file, and why nothing in the scene can come from it. They go
-  /// by root, each root's in name order, and name a file by its path under its root, so they are the same wherever the
-  /// libraries stand.
+  /// Returns a finding per file not used, by root and then in name order.
+  ///
+  /// A file is named by its path under its root, so findings do not depend on the library's location.
   pub fn list_findings(&self) -> Vec<LevelSceneFinding> {
     let mut findings: Vec<LevelSceneFinding> = Vec::new();
 
@@ -131,8 +130,7 @@ impl LevelObjectLibrary {
       let entry: DirEntry = match walked {
         Ok(entry) => entry,
         Err(error) => {
-          // A link is the user's layout: one looping back or left dangling is a file not used, where a directory that
-          // cannot be listed leaves the library unknown.
+          // A broken link only costs its own file, while a directory that cannot be listed leaves the library unknown.
           let cause: Option<&str> = match (error.loop_ancestor(), error.io_error().map(IoError::kind)) {
             (Some(_), _) => Some("it links back to a directory above it"),
             (None, Some(ErrorKind::NotFound)) => Some("it links to nothing that exists"),

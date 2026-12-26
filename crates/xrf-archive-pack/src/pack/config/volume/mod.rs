@@ -1,5 +1,4 @@
-//! How a set of volumes is written, apart from what goes in it: the payload mode, the extension, and the settings both
-//! a pack and a patch publish volumes with.
+//! Settings of the volumes that a pack or a patch writes: payload mode, extension, header and size cap.
 
 mod archive_pack_mode;
 mod archive_volume_extension;

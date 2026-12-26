@@ -12,8 +12,8 @@ use crate::level::{LevelSource, SelectedLevel};
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_GEOMETRY_PART: &str = "geometry";
 
-/// Render geometry sectors are packed from: `level.geom` read whole and served by range. It is shared rather than
-/// locked, so sectors pack in parallel.
+/// Render geometry of a level, `level.geom` read whole and served by range. It is shared without a lock, so sectors
+/// pack in parallel.
 pub struct LevelGeometryPart;
 
 impl SessionPart for LevelGeometryPart {
@@ -46,14 +46,14 @@ impl LevelGeometryPart {
       .get_or_record::<Self>(search, |search| Self::read(&current.source, search).map(Arc::new))
   }
 
-  /// Drops the open level's render geometry, read again on the next request. Later snapshots still carry the part, and
-  /// it goes stale with `level.geom`.
+  /// Drops the open level's render geometry, which the next request reads again. Later snapshots still carry the part,
+  /// and it goes stale with `level.geom`.
   pub fn release(current: &SessionSnapshot<SelectedLevel>) {
     current.parts.release::<Self>();
   }
 
-  /// Reads a level's render geometry, keeping payloads in memory. On the calling thread alone, since [`Self::get`] reads
-  /// it inside the part's lock.
+  /// Reads a level's render geometry into memory, on the calling thread alone, since [`Self::get`] calls it inside the
+  /// part's lock.
   ///
   /// # Errors
   ///
@@ -62,8 +62,8 @@ impl LevelGeometryPart {
     Self::parse(source, source.read_file(search, LevelGeomFile::FILE_NAME)?)
   }
 
-  /// Reads a level's render geometry as [`Self::read`] does, decoding `level.geom` on every worker of the pool the call
-  /// runs on, for an open holding no lock ([`LevelSource::read_file_parallel`]).
+  /// Reads a level's render geometry as [`Self::read`] does, decoding it on every worker of the current pool. The
+  /// caller must hold no lock ([`LevelSource::read_file_parallel`]).
   ///
   /// # Errors
   ///

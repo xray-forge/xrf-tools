@@ -13,8 +13,9 @@ use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::physics::actor_physics_state::ActorPhysicsState;
 use crate::data::physics::scaled_direction::ScaledDirection;
 
-/// The actor, `CSE_ALifeCreatureActor`: a creature and a trader with a skeleton. Its update packet follows the
-/// creature's fields with its own movement and the body it saved; the trader and the skeleton add none.
+/// The actor, `CSE_ALifeCreatureActor`: a creature and a trader with a skeleton.
+///
+/// The update packet holds the creature's fields, then the actor's movement and saved body.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -23,18 +24,18 @@ pub struct AlifeObjectActor {
   pub trader: AlifeObjectTraderAbstract,
   pub skeleton: AlifeObjectSkeleton,
   pub holder_id: u16,
-  /// The movement state flags, `mstate`.
+  /// Movement state flags, `mstate`.
   pub update_movement_state: u16,
   pub update_acceleration: ScaledDirection,
   pub update_velocity: ScaledDirection,
   pub update_radiation: f32,
-  /// The weapon slot in hand, `weapon`.
+  /// Active weapon slot, `weapon`.
   pub update_weapon: u8,
   pub update_body: ActorPhysicsState,
 }
 
 impl AlifeObjectActor {
-  /// Place the actor at `position` facing `direction`, carrying the body it saved along with it.
+  /// Moves the actor and its saved body to `position`, facing `direction`.
   pub fn move_to(&mut self, position: &Vector3d, direction: &Vector3d) {
     self.update_body.translate(&(position - &self.base.update_position));
     self.base.move_to(position, direction);
@@ -46,7 +47,7 @@ impl AlifePacketsReadWrite for AlifeObjectActor {
     self.base.set_spawned_update(header);
   }
 
-  /// Read the actor from both packets.
+  /// Reads the actor from both packets.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -66,7 +67,7 @@ impl AlifePacketsReadWrite for AlifeObjectActor {
     })
   }
 
-  /// Write the actor into both packets.
+  /// Writes the actor into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -88,7 +89,7 @@ impl AlifePacketsReadWrite for AlifeObjectActor {
     update.write_xr(&self.update_body)
   }
 
-  /// Import actor data from ltx config section.
+  /// Imports the actor from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -112,7 +113,7 @@ impl AlifePacketsReadWrite for AlifeObjectActor {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
     self.trader.export(section_name, ltx, layout)?;
@@ -135,7 +136,7 @@ impl AlifePacketsReadWrite for AlifeObjectActor {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeObjectActor {
-  /// An actor at `position` as a new game places one, with no body saved.
+  /// Creates an actor at `position` as in a new game, with no saved body.
   pub fn new_mock(position: Vector3d) -> Self {
     Self {
       base: AlifeObjectCreature::new_mock(position),
@@ -197,7 +198,7 @@ mod tests {
     }
   }
 
-  // The 61-byte update packet a new game's actor carries.
+  // A new game's actor has a 61-byte update packet.
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeObjectActor = AlifeObjectActor::new_mock(Vector3d::new(256.24, 19.81, 550.82));
@@ -222,7 +223,6 @@ mod tests {
     Ok(())
   }
 
-  // A saved body moves with the actor.
   #[test]
   fn moves_its_body_along_with_it() {
     let mut actor: AlifeObjectActor = AlifeObjectActor::new_mock(Vector3d::new(10.0, 0.0, 10.0));

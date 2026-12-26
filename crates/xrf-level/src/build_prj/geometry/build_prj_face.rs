@@ -7,14 +7,14 @@ use xrf_math::Vector2d;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildPrjFace {
-  /// Its corners, by index into the vertices of the chunk or model holding it.
+  /// Corners, by index into the vertices of the chunk or model holding the face.
   pub vertices: [u32; 3],
   pub texture_coordinates: [Vector2d; 3],
-  /// Its material, by index into the material table.
+  /// Material, by index into the material table.
   pub material: u16,
-  /// The two bytes `#pragma pack(4)` puts before the game material, kept so a rewrite gives back what was read.
+  /// Two bytes `#pragma pack(4)` puts before the game material, kept for a byte-for-byte rewrite.
   pub material_padding: u16,
-  /// The game material it is made of, by its id in `gamemtl.xr`.
+  /// Game material, by its id in `gamemtl.xr`.
   pub game_material: u32,
 }
 

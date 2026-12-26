@@ -1,7 +1,4 @@
-//! Names crossing from the host tree into an archive: what survives, and what has to be refused rather than mangled.
-//!
-//! Folding two authored names into one engine name is registration's own concern and is tested beside
-//! `archive_pack_name_table`. These are the names an archive cannot carry at all.
+//! Tests of host names that an archive can or cannot store.
 
 use xrf_archive::ArchiveProject;
 
@@ -14,7 +11,7 @@ fn keeps_names_the_engine_can_read() {
   let (_, destination) = pack("keeps_names_the_engine_can_read", &[(name, CONFIG)], |_| {});
   let project: ArchiveProject = open(&destination);
 
-  // The reader decodes names as windows-1251, so a Cyrillic name only survives if it was written so.
+  // The reader decodes names as Windows-1251.
   assert_eq!(read(&project, name), CONFIG);
 }
 
@@ -22,13 +19,10 @@ fn keeps_names_the_engine_can_read() {
 fn refuses_a_name_it_cannot_encode() {
   let (config, _) = create_config("refuses_a_name_it_cannot_encode", &[("configs\\ロゴ.ltx", CONFIG)]);
 
-  // Silently mangling a name would produce an archive the engine cannot resolve by that name.
   assert!(ArchivePacker::pack(&config).is_err());
 }
 
-/// A Unix filename is bytes, not text, so a source file can be perfectly valid and have no archive name at all. The
-/// writer already refuses a name it cannot encode as windows-1251; this one never reached it, because a host path
-/// that is not valid Unicode produced no name to refuse.
+/// A Unix file name is bytes, so a valid file may have no archive name.
 #[test]
 #[cfg(target_os = "linux")]
 fn refuses_a_source_file_whose_host_name_is_not_valid_unicode() {

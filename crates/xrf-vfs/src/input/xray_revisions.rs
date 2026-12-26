@@ -3,8 +3,7 @@ use xrf_collections::HashMap;
 use crate::input::XrayRevision;
 use crate::mount::XrayMountId;
 
-/// The revisions a snapshot holds for its loose files and indexed directories, stored only where one moved past
-/// [`XrayRevision::MOUNTED`].
+/// Revisions of a snapshot's loose files and indexed directories, stored only past [`XrayRevision::MOUNTED`].
 #[derive(Clone, Debug, Default)]
 pub(crate) struct XrayRevisions {
   files: HashMap<XrayMountId, HashMap<String, XrayRevision>>,
@@ -12,17 +11,17 @@ pub(crate) struct XrayRevisions {
 }
 
 impl XrayRevisions {
-  /// When a mount's copy of a normalized logical path last changed.
+  /// Returns the revision that last changed a mount's copy of a normalized logical path.
   pub(crate) fn get_file(&self, mount: XrayMountId, logical_path: &str) -> XrayRevision {
     Self::get(&self.files, mount, logical_path)
   }
 
-  /// When anything under a mount's normalized logical directory, empty for the root, was last created or deleted.
+  /// Returns the revision that last created or deleted anything under a normalized directory, empty for the root.
   pub(crate) fn get_directory(&self, mount: XrayMountId, directory: &str) -> XrayRevision {
     Self::get(&self.directories, mount, directory)
   }
 
-  /// Moves a mount's copy of a normalized logical path to `revision`.
+  /// Sets the revision of a mount's copy of a normalized logical path.
   pub(crate) fn set_file(&mut self, mount: XrayMountId, logical_path: &str, revision: XrayRevision) {
     self
       .files
@@ -31,8 +30,7 @@ impl XrayRevisions {
       .insert(logical_path.to_owned(), revision);
   }
 
-  /// Moves every directory above a normalized logical path in a mount to `revision`, the logical root included: what
-  /// sits under each of them changed.
+  /// Sets the revision of every directory above a normalized logical path, the logical root included.
   pub(crate) fn set_directories_above(&mut self, mount: XrayMountId, logical_path: &str, revision: XrayRevision) {
     let directories: &mut HashMap<String, XrayRevision> = self.directories.entry(mount).or_default();
 

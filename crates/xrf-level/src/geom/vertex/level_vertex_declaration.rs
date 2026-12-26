@@ -1,11 +1,11 @@
 use crate::geom::buffers::level_geom_vertex_element::LevelGeomVertexElement;
 use crate::geom::vertex::level_vertex_layout::LevelVertexLayout;
 
-/// The vertex declarations xrLC stores a level's static geometry in (`xrLC/OGF_Face_Save.cpp`).
+/// Vertex declarations xrLC stores a level's static geometry in (`xrLC/OGF_Face_Save.cpp`).
 pub struct LevelVertexDeclaration;
 
 impl LevelVertexDeclaration {
-  /// `r1_decl_lmap`, 32 bytes: position, normal, tangent, binormal, base and lightmap coordinates.
+  /// Returns `r1_decl_lmap`, 32 bytes: position, normal, tangent, binormal, base and lightmap coordinates.
   pub fn get_lightmapped() -> Vec<LevelGeomVertexElement> {
     vec![
       Self::element(0, LevelVertexLayout::KIND_FLOAT3, LevelVertexLayout::USAGE_POSITION, 0),
@@ -27,7 +27,7 @@ impl LevelVertexDeclaration {
     ]
   }
 
-  /// `r1_decl_vert`, 32 bytes: position, normal, tangent, binormal, colour and base coordinate.
+  /// Returns `r1_decl_vert`, 32 bytes: position, normal, tangent, binormal, colour and base coordinate.
   pub fn get_vertex_lit() -> Vec<LevelGeomVertexElement> {
     vec![
       Self::element(0, LevelVertexLayout::KIND_FLOAT3, LevelVertexLayout::USAGE_POSITION, 0),
@@ -49,7 +49,7 @@ impl LevelVertexDeclaration {
     ]
   }
 
-  /// `x_decl_vert`, 12 bytes: the fast path's position alone.
+  /// Returns `x_decl_vert`, 12 bytes: the fast path's position alone.
   pub fn get_fast_path() -> Vec<LevelGeomVertexElement> {
     vec![Self::element(
       0,
@@ -59,8 +59,8 @@ impl LevelVertexDeclaration {
     )]
   }
 
-  /// A tree's (`xrMU_Model_export_geometry.cpp`), 32 bytes: position, normal, tangent, binormal, and the base
-  /// coordinate with its wind terms.
+  /// Returns a tree's declaration (`xrMU_Model_export_geometry.cpp`), 32 bytes: position, normal, tangent, binormal,
+  /// and the base coordinate with its wind terms.
   pub fn get_tree() -> Vec<LevelGeomVertexElement> {
     vec![
       Self::element(0, LevelVertexLayout::KIND_FLOAT3, LevelVertexLayout::USAGE_POSITION, 0),
@@ -81,7 +81,7 @@ impl LevelVertexDeclaration {
     ]
   }
 
-  /// An element of stream 0 read by `D3DDECLMETHOD_DEFAULT`.
+  /// Creates an element of stream 0 read by `D3DDECLMETHOD_DEFAULT`.
   const fn element(offset: u16, kind: u8, usage: u8, usage_index: u8) -> LevelGeomVertexElement {
     LevelGeomVertexElement {
       stream: 0,

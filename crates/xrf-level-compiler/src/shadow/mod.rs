@@ -1,4 +1,5 @@
-//! How a light ray meets each face of the ray model: passed, blocked, or dimmed by its texture's alpha.
+//! Shadow materials: whether each face of the ray model passes a light ray, blocks it, or dims it by its texture's
+//! alpha.
 
 pub(crate) mod shadow_casting;
 pub(crate) mod shadow_casting_counts;

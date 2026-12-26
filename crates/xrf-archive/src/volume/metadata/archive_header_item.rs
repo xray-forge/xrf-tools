@@ -1,9 +1,8 @@
-/// One `name = value` line of a volume's `[header]`, as the engine loads it.
+/// One `name = value` line of a volume's `[header]`, as the engine reads it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ArchiveHeaderItem {
-  /// The name before the first `=`, trimmed and spelled as authored.
+  /// Name before the first `=`, trimmed, with its case kept.
   pub key: String,
-  /// The value after the first `=`, without its comment and without any whitespace outside quotes, whose quotes stay.
-  /// Empty for a line with no `=` or nothing after it.
+  /// Value after the first `=`, without its comment and unquoted whitespace, quotes kept. Empty when there is none.
   pub value: String,
 }

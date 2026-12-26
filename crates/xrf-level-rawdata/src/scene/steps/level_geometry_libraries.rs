@@ -8,25 +8,24 @@ use crate::scene::level_source_file::LevelSourceFile;
 use crate::scene::steps::level_inference_libraries::LevelInferenceLibraries;
 use crate::surfaces::level_surfaces::LevelSurfaces;
 
-/// The game material and compiler shader libraries a level's geometry is decompiled with, and the sidecar's record of
-/// each read, whatever dresses the surfaces.
+/// Game material and compiler shader libraries a level's geometry is decompiled with, and the sidecar's record of them.
 pub(crate) struct LevelGeometryLibraries {
-  /// Both, where the surfaces are inferred from them; they then also tell the placed library objects apart.
+  /// Both libraries, where surfaces are inferred.
   pub(crate) inferred: Option<LevelInferenceLibraries>,
-  /// Where the surfaces are not inferred and library roots are named: the game materials telling the placed objects'
-  /// ladders and breakables, and the compiler shaders naming their surfaces, each where it was given.
+  /// Game materials that tell the ladders and breakables of placed library objects, where surfaces are not inferred.
   pub(crate) game_materials: Option<GameMtlFile>,
+  /// Compiler shaders that name the surfaces of placed library objects, where surfaces are not inferred.
   compiler_shaders: Option<ShaderCompilerFile>,
   pub(crate) record: LevelSceneLibraries,
 }
 
 impl LevelGeometryLibraries {
-  /// Those of the libraries given that the geometry of a level reads by `options`, `has_collision` saying whether it
-  /// holds the collision form inferring surfaces needs.
+  /// Reads the libraries the options need; surfaces are inferred only when `has_collision`, the level having a
+  /// collision form.
   ///
   /// # Errors
   ///
-  /// Returns an error when inferring surfaces lacks a library it needs, or one given does not read.
+  /// Returns an error when inferring lacks a library, or a library does not read.
   pub(crate) fn read(
     options: &LevelDecompileOptions,
     game_materials: Option<&LevelSourceFile>,
@@ -56,7 +55,7 @@ impl LevelGeometryLibraries {
     })
   }
 
-  /// The compiler shaders the placed library objects' surfaces are named from: the inference's, else those named.
+  /// Returns the compiler shaders that name the surfaces of placed library objects.
   pub(crate) fn get_compiler_shaders(&self) -> Option<&ShaderCompilerFile> {
     self
       .inferred
@@ -65,8 +64,7 @@ impl LevelGeometryLibraries {
       .or(self.compiler_shaders.as_ref())
   }
 
-  /// What dresses the surfaces beside the library's pairings: the game material and compiler shader libraries, both
-  /// needed.
+  /// Reads both libraries for inferring surfaces, which needs them.
   fn read_inferred(
     game_materials: Option<&LevelSourceFile>,
     compiler_shaders: Option<&LevelSourceFile>,

@@ -1,39 +1,39 @@
 use xrf_fs::HostLinkPolicy;
 use xrf_job::JobHandle;
 
-/// How one unpack or directory extraction should behave, beyond what it reads and where it writes.
+/// Run options of an unpack or a directory extraction.
 #[derive(Default)]
 pub struct ArchiveExtractOptions {
-  /// Where progress goes and where cancellation comes from.
+  /// Handle for progress and cancellation.
   pub job: JobHandle,
-  /// What to do with a link already below the destination.
+  /// Treatment of links already below the destination.
   pub link_policy: HostLinkPolicy,
-  /// Whether the run writes over files already below the destination, names compared without case; unforced, it
-  /// refuses before writing any. None is replaced before every new file is whole.
+  /// Whether the run may replace files already below the destination, compared by name without case. An unforced run
+  /// refuses before writing any file, and a forced one replaces none before every new file is whole.
   pub is_forced: bool,
 }
 
 impl ArchiveExtractOptions {
-  /// Phase an unpack or extraction reports while it creates the destination tree.
+  /// Phase that creates the destination directories.
   pub const PHASE_PREPARE: &str = "prepare";
 
-  /// Phase an unpack or extraction reports while it writes the entries it selected.
+  /// Phase that writes the selected entries.
   pub const PHASE_WRITE: &str = "write";
 
-  /// Phase an unpack or extraction reports while it puts the files it wrote in place.
+  /// Phase that puts the written files in place.
   pub const PHASE_PUBLISH: &str = "publish";
 
-  /// The same options, reporting to and cancellable through `job`.
+  /// Returns the options reporting to and cancellable through `job`.
   pub fn with_job(self, job: JobHandle) -> Self {
     Self { job, ..self }
   }
 
-  /// The same options, treating links below the destination as `link_policy` says.
+  /// Returns the options with a policy for links below the destination.
   pub fn with_link_policy(self, link_policy: HostLinkPolicy) -> Self {
     Self { link_policy, ..self }
   }
 
-  /// The same options, writing over files already below the destination where `is_forced`.
+  /// Returns the options with permission to replace files already below the destination.
   pub fn with_forced(self, is_forced: bool) -> Self {
     Self { is_forced, ..self }
   }

@@ -1,9 +1,10 @@
 use crate::light::lightmap::lit::lightmap_layer::LightmapLayer;
 use crate::light::lightmap::lit::lit_chart::LitChart;
 
-/// Where a chart stands once first lit and filled
-/// ([`crate::light::lightmap::lit::light_chart_lighter::LightChartLighter::settle`]): lit already, one colour; to be
-/// lit again at a smaller size, its texels a side; or to take its border as it is.
+/// Next stage of a chart after its first lighting
+/// ([`crate::light::lightmap::lit::light_chart_lighter::LightChartLighter::settle`]).
+///
+/// It is finished as one colour, lit again at a smaller size in texels, or bordered as it is.
 pub(crate) enum LitChartNext {
   Lit(LitChart),
   Relit(u32, u32),

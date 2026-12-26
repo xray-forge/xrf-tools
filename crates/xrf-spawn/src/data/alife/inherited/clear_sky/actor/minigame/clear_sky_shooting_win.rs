@@ -3,8 +3,8 @@ use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxSectionRead, LtxSectionWrite, LtxWrite};
 
-/// The shooting minigame's `win` parameter, a boolean or a count by the game played: a kind byte, 0 for a `w_bool` and
-/// 1 for a `u16`. The script reads any other kind as a count and writes 1, so only 0 and 1 are accepted.
+/// Parameter `win` of the shooting minigame, stored after a kind byte: 0 for a `w_bool`, 1 for a `u16` count. The
+/// script reads any other kind as a count and writes 1, so other kinds are refused.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", content = "value")]
@@ -20,7 +20,7 @@ impl ClearSkyShootingWin {
   const FLAG_TEXT: &'static str = "flag";
   const COUNT_TEXT: &'static str = "count";
 
-  /// Import the value kept under `prefix`.
+  /// Imports the value stored under `prefix`.
   pub fn import(section: &impl LtxSectionRead, prefix: &str) -> XrfResult<Self> {
     let kind: String = section.read_field(&format!("{prefix}.win_kind"))?;
     let key: String = format!("{prefix}.win");
@@ -36,7 +36,7 @@ impl ClearSkyShootingWin {
     })
   }
 
-  /// Export the value under `prefix`, its kind beside it.
+  /// Exports the value and its kind under `prefix`.
   pub fn export(&self, section_name: &str, prefix: &str, ltx: &mut impl LtxWrite) {
     let mut section = ltx.with_section(section_name);
 

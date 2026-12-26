@@ -5,7 +5,6 @@ use crate::hom::level_hom_file::LevelHomFile;
 use crate::hom::level_hom_polygon::LevelHomPolygon;
 use crate::tests::fixtures::{chunk, triangle};
 
-/// An occlusion mesh: a version chunk and a packed run of triangles.
 fn mesh_bytes(flags: &[u32]) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = chunk(LevelHomFile::VERSION_CHUNK_ID, &0u32.to_le_bytes())?;
   let mut geometry: Vec<u8> = Vec::new();

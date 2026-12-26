@@ -18,7 +18,7 @@ fn names_an_asset_level_by_the_path_it_was_opened_as() {
 
 #[test]
 fn names_a_directory_level_by_its_own_name_below_levels() {
-  // A loose directory still has an engine identity, which is what its lightmaps are addressed under.
+  // A loose directory still has an engine identity, which its lightmaps are addressed under.
   assert_eq!(
     LevelSource::Directory {
       path: HostFilesystem::host_path("C:\\game\\gamedata\\levels\\l01_escape"),

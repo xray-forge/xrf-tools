@@ -15,21 +15,19 @@ use crate::ray::ray_rules::RayRules;
 use crate::ray::ray_scene::RayScene;
 use crate::ray::ray_trace_device::RayTraceDevice;
 
-/// What traces the corner nodes' rays ([`RayRules::COVERS`]): the CPU, each node whole on a thread; or a GPU
-/// (`AiCoverGpu`), nodes in batches.
+/// Tracer of the corner nodes' rays ([`RayRules::COVERS`]): the CPU node by node, or a GPU in batches (`AiCoverGpu`).
 pub(crate) struct AiCoverBackend<'a> {
   scene: RayScene<'a>,
   device: RayDevice<AiCoverGpu>,
 }
 
 impl<'a> AiCoverBackend<'a> {
-  /// The backend `rays` names, started with its ray scene where it traces on a GPU; `Auto` on the CPU where the GPU does
-  /// not start.
+  /// Starts the backend `rays` names, falling back to the CPU under `Auto` when the GPU does not start.
   ///
   /// # Errors
   ///
-  /// Returns an error for the GPU backend where no GPU traces rays, or the GPU refuses the ray
-  /// model or the cover shader.
+  /// Returns an error for the GPU backend when no GPU traces rays, or the GPU refuses the ray model or the cover
+  /// shader.
   pub(crate) fn start(rays: &AiCoverTracing<'a>) -> XrfResult<Self> {
     let what: &str = "the AI map's cover rays";
 
@@ -39,12 +37,12 @@ impl<'a> AiCoverBackend<'a> {
     })
   }
 
-  /// The device tracing, as a report names it.
+  /// Returns the tracing device, for reports.
   pub(crate) fn get_traced_on(&self) -> &RayTraceDevice {
     self.device.get_traced_on()
   }
 
-  /// The covers of each of the corner nodes `corners` of `nodes`, in their order, each counted to `scope`.
+  /// Returns the covers of `corners` in their order, counting each to `scope`.
   ///
   /// # Errors
   ///

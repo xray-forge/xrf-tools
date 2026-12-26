@@ -1,11 +1,10 @@
-/// Points lying close together and the lights reaching them, lit by one workgroup, as `light_points.wgsl` reads it
-/// (`Cluster`).
+/// Neighbouring points and the lights reaching them, lit by one workgroup; `Cluster` in `light_points.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct LightGpuCluster {
   pub(crate) first_point: u32,
   pub(crate) point_count: u32,
-  /// The first of its lights among the batch's: its static lights, then the sky's, then the suns.
+  /// Index of the first light in the batch: static lights come first, then the sky's, then the suns.
   pub(crate) first_light: u32,
   pub(crate) rgb_count: u32,
   pub(crate) hemi_count: u32,
@@ -14,6 +13,6 @@ pub(crate) struct LightGpuCluster {
 }
 
 impl LightGpuCluster {
-  /// The most points a cluster holds, `CLUSTER_LANES` in the shader.
+  /// Most points in a cluster, `CLUSTER_LANES` in the shader.
   pub(crate) const MOST_POINTS: usize = 256;
 }

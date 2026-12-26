@@ -1,12 +1,12 @@
 use std::path::PathBuf;
 
-/// A source a plan named that could not be opened, and why.
+/// Planned source that could not be opened, and the reason.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct XraySkippedMount {
-  /// Where the source that failed to open lives.
+  /// Host path of the source.
   pub path: PathBuf,
-  /// How the plan described it, such as an `fsgame.ltx` alias.
+  /// Label from the plan, such as an `fsgame.ltx` alias.
   pub origin: String,
-  /// Why it could not be opened, rendered for a person.
+  /// Reason it could not be opened, for display.
   pub reason: String,
 }

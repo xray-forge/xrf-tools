@@ -2,8 +2,8 @@ use xrf_ogf::OgfSlideWindow;
 
 use crate::geom::window::level_geom_slide_window::LevelGeomSlideWindow;
 
-/// A progressive visual's slide windows, its levels of detail finest first, wherever it keeps them: a static
-/// progressive mesh in its own `OGF_SWIDATA`, a progressive tree in the table of `level.geom` its container names.
+/// Slide windows of a progressive visual, its levels of detail finest first: a static mesh's own `OGF_SWIDATA`, or the
+/// table of `level.geom` a tree names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LevelVisualWindows<'a> {
   Own(&'a [OgfSlideWindow]),
@@ -11,7 +11,7 @@ pub enum LevelVisualWindows<'a> {
 }
 
 impl LevelVisualWindows<'_> {
-  /// Each window, finest first.
+  /// Iterates the windows, finest first.
   pub fn iter(&self) -> impl Iterator<Item = LevelGeomSlideWindow> + '_ {
     let (own, table): (&[OgfSlideWindow], &[LevelGeomSlideWindow]) = match self {
       Self::Own(windows) => (windows, &[]),
@@ -28,7 +28,7 @@ impl LevelVisualWindows<'_> {
       .chain(table.iter().copied())
   }
 
-  /// The window drawing the visual's full detail, its first.
+  /// Returns the first window, which draws the full detail.
   pub fn get_full_detail(&self) -> Option<LevelGeomSlideWindow> {
     self.iter().next()
   }

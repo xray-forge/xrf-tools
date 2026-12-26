@@ -11,8 +11,8 @@ use crate::game::level_game_way_point::LevelGameWayPoint;
 pub struct LevelGameWay {
   pub version: u16,
   pub name: String,
-  /// `EWayType`, absent in every shipped file - the editor writes the chunk only for a path that is not the default
-  /// patrol kind, and nothing across the five workspace trees is.
+  /// `EWayType`, absent in every shipped file, since the editor writes the chunk only for a path of another kind than
+  /// patrol.
   pub kind: Option<u32>,
   pub points: Vec<LevelGameWayPoint>,
   pub links: Vec<LevelGameWayLink>,
@@ -25,7 +25,7 @@ impl LevelGameWay {
   pub const TYPE_CHUNK_ID: u32 = 0x0004;
   pub const NAME_CHUNK_ID: u32 = 0x0005;
 
-  /// Reads one path off its own chunk.
+  /// Reads one path from its own chunk.
   ///
   /// # Errors
   ///
@@ -46,11 +46,11 @@ impl LevelGameWay {
     })
   }
 
-  /// Writes one path back, in the chunk order the editor emits.
+  /// Writes one path, in the editor's chunk order.
   ///
   /// # Errors
   ///
-  /// Returns an error when a count exceeds what the format's `u16` holds.
+  /// Returns an error when a count exceeds a `u16`.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     let mut version: ChunkWriter = ChunkWriter::new();
 
@@ -92,7 +92,7 @@ impl LevelGameWay {
     Ok(())
   }
 
-  /// The path's nodes, from its node chunk.
+  /// Reads the path's nodes from their chunk.
   ///
   /// # Errors
   ///
@@ -111,7 +111,7 @@ impl LevelGameWay {
     Ok(points)
   }
 
-  /// The path's edges, from its link chunk.
+  /// Reads the path's edges from their chunk.
   ///
   /// # Errors
   ///

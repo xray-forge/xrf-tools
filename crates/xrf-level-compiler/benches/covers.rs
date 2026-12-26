@@ -1,8 +1,7 @@
-//! What mixing an AI map node's covers costs, over a map made here.
+//! Cost of mixing an AI map node's covers, for a thousand nodes on one thread.
 //!
-//! A map of 400² cells 0.7 m apart, 280 m a side, with 1,300 blocks of one to eight cells a side missing, as buildings
-//! and trees leave a shipped level's: the nodes beside each block's ends stand at corners, and a node finds a few hundred
-//! of them within 30 m, as on `jupiter`. A thousand nodes spread over the map are mixed on one thread.
+//! The map has 400² cells of 0.7 m, 280 m a side, with 1,300 blocks of one to eight cells a side missing, like a
+//! shipped level's buildings and trees. A node finds a few hundred corners within 30 m, as on `jupiter`.
 //!
 //! - **Nearest.** The corners within reach, in the engine's order.
 //! - **Mix.** The whole of a node: those corners, the straight walk to each, and the covers of the ones reached.
@@ -17,13 +16,13 @@ use xrf_testing::SyntheticNoise;
 /// Cells a side of the map.
 const SIDE: u32 = 400;
 
-/// A cell's side, xrAI's default patch.
+/// Side of a cell in metres, xrAI's default patch.
 const PATCH: f32 = 0.7;
 
 /// Blocks missing from the map.
 const BLOCKS: u32 = 1_300;
 
-/// Nodes mixed a measurement.
+/// Nodes mixed in one measurement.
 const MIXED: usize = 1_000;
 
 fn nodes() -> Vec<AiCoverNode> {
@@ -71,7 +70,7 @@ fn nodes() -> Vec<AiCoverNode> {
     .collect()
 }
 
-/// The nodes missing a link on a side that a neighbour across it has, or two links side by side.
+/// Returns the nodes that miss a link a neighbour across that side has, or miss two links side by side.
 fn corners(nodes: &[AiCoverNode]) -> Vec<AiCoverCorner> {
   let is_linked = |link: u32| link != AiCoverNode::NO_LINK;
 

@@ -1,17 +1,16 @@
 use crate::volume::ArchiveEntryCoding;
 
-/// Where a payload lies in its volume and what it unpacks to: a row of the file list without its name. Another entry of
-/// the same contents takes the same one ([`crate::XrfdbVolumeWriter::write_alias`]). It means nothing in another
-/// volume.
+/// Location and sizes of a payload written to a volume, valid only for that volume. Pass it to
+/// [`crate::XrfdbVolumeWriter::write_alias`] for another entry with the same contents.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct XrfdbPayloadLocation {
-  /// The coding's number in the file.
+  /// Number of the coding in the file: 0 raw, 1 LZ4.
   pub(in crate::xrfdb) code: u8,
   pub(in crate::xrfdb) crc: u32,
   pub(in crate::xrfdb) offset: u64,
   pub(in crate::xrfdb) size_compressed: u64,
   pub(in crate::xrfdb) size_real: u64,
-  /// Position of the payload's first block, zero for one that has none.
+  /// Position of the first block in the block table, zero for a payload without blocks.
   pub(in crate::xrfdb) first_block: u32,
 }
 
@@ -27,7 +26,7 @@ impl XrfdbPayloadLocation {
     }
   }
 
-  /// Bytes the payload takes in its volume.
+  /// Returns the stored size in bytes.
   pub fn get_size_compressed(&self) -> u64 {
     self.size_compressed
   }

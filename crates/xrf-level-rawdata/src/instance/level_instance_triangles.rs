@@ -7,9 +7,10 @@ use crate::instance::level_instance_triangle::LevelInstanceTriangle;
 use crate::instance::level_library_object::LevelLibraryObject;
 use crate::instance::level_library_triangle::LevelLibraryTriangle;
 
-/// A level's static triangles of library textures, indexed for instance recovery by texture and edge lengths (kept by
-/// a rigid placement), edge ratios (kept by a scaled one), corner cells (to find a triangle at placed corners), and
-/// coarse centre cells (to find what a placement covers). Each triangle records whether a placement claimed it.
+/// Static triangles of a level that draw library textures, indexed for the search for placed objects.
+///
+/// Each is found by its texture and its edge lengths, for a rigid placement, its edge ratios, for a scaled one, the
+/// cells of its corners, or the coarse cell of its centre. Each records whether a placement claimed it.
 pub(crate) struct LevelInstanceTriangles {
   pub(crate) triangles: Vec<LevelInstanceTriangle>,
   by_edges: HashMap<(u32, [i64; 3]), Vec<u32>>,
@@ -19,22 +20,23 @@ pub(crate) struct LevelInstanceTriangles {
 }
 
 impl LevelInstanceTriangles {
-  /// How far apart, in metres, a placed library corner and the level's may stand and be the same point: xrLC welds and
-  /// moves level vertices by up to its weld distance, and stores them in single precision.
+  /// Largest distance, in metres, between a placed library corner and the level's: xrLC welds and moves vertices by up
+  /// to its weld distance, and stores them in single precision.
   pub(crate) const TOLERANCE: f64 = 0.005;
 
-  /// Cells: edge lengths in steps of two tolerances, so a length and its match are at most one step apart; corners in
-  /// cells of two tolerances, so a match is in the corner's cell or a neighbour; centres in two-metre cells.
+  /// Step of the edge length cells, in metres: an edge and its match are at most one step apart.
   const EDGE_STEP: f64 = 2.0 * Self::TOLERANCE;
+  /// Size of the corner cells, in metres: a match is in the corner's cell or a neighbour.
   const CORNER_CELL: f64 = 2.0 * Self::TOLERANCE;
+  /// Size of the centre cells, in metres.
   const AREA_CELL: f64 = 2.0;
 
-  /// Edge ratios, the two shorter edges over the longest, in steps of a hundredth; a triangle whose longest edge is
-  /// shorter than a few tolerances has ratios its rounding decides, and is not indexed by them.
+  /// Step of the edge ratio cells, the two shorter edges over the longest.
   const RATIO_STEP: f64 = 0.01;
+  /// Shortest longest edge, in metres, of a triangle indexed by its ratios; rounding decides them below it.
   pub(crate) const RATIO_EDGE: f64 = 8.0 * Self::TOLERANCE;
 
-  /// Every cell offset to a neighbour and the cell itself.
+  /// Offsets to a cell and its 26 neighbours.
   const NEIGHBOURS: [[i64; 3]; 27] = {
     let mut offsets: [[i64; 3]; 27] = [[0; 3]; 27];
     let mut next: usize = 0;
@@ -61,14 +63,14 @@ impl LevelInstanceTriangles {
     offsets
   };
 
-  /// How far apart, in texture repeats, two texture coordinates may be and be the same: the level stores them in 16
-  /// bits and a byte.
+  /// Largest difference, in texture repeats, between two equal texture coordinates, which the level stores in 16 bits
+  /// and a byte.
   pub(crate) const UV_TOLERANCE: f64 = 0.004;
 
-  /// Every order of a triangle's three corners.
+  /// All orders of a triangle's three corners.
   pub(crate) const PERMUTATIONS: [[usize; 3]; 6] = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
 
-  /// The index over `visuals`' triangles whose texture `library` numbers.
+  /// Indexes the triangles of `visuals` whose texture `library` numbers.
   pub(crate) fn new(library: &LevelInstanceLibrary, visuals: &[&LevelVisualGeometry]) -> Self {
     let mut index: Self = Self {
       triangles: Vec::new(),
@@ -111,8 +113,7 @@ impl LevelInstanceTriangles {
     index
   }
 
-  /// The index over `object`'s triangles, in its own space: a decompiled model to look for library objects in, its
-  /// triangles by their place in its list.
+  /// Indexes the triangles of a decompiled model in its own space, to look for library objects in it.
   pub(crate) fn of_object(object: &LevelLibraryObject) -> Self {
     let mut index: Self = Self {
       triangles: Vec::new(),
@@ -136,7 +137,7 @@ impl LevelInstanceTriangles {
     index
   }
 
-  /// The unclaimed triangles of `texture` whose edge lengths are within a step of `edges`, shortest first.
+  /// Finds the unclaimed triangles of `texture` whose edges are within a step of `edges`, given shortest first.
   pub(crate) fn find_by_edges(&self, texture: u32, edges: &[f64; 3]) -> Vec<u32> {
     let key: [i64; 3] = edges.map(|edge| Self::get_cell(edge, Self::EDGE_STEP));
     let mut found: Vec<u32> = Vec::new();
@@ -154,7 +155,8 @@ impl LevelInstanceTriangles {
     found
   }
 
-  /// The unclaimed triangles of `texture` whose edge ratios are within a step of those of `edges`, shortest first.
+  /// Finds the unclaimed triangles of `texture` whose edge ratios are within a step of those of `edges`, given shortest
+  /// first.
   pub(crate) fn find_by_ratios(&self, texture: u32, edges: &[f64; 3]) -> Vec<u32> {
     let key: [i64; 2] = Self::get_ratios(edges);
     let mut found: Vec<u32> = Vec::new();
@@ -172,14 +174,15 @@ impl LevelInstanceTriangles {
     found
   }
 
-  /// The unclaimed triangle of `texture` whose corners are `points`, in any order, each within the tolerance, and where
-  /// `uvs` are given, whose texture coordinates are theirs moved by a whole number of repeats.
+  /// Finds the unclaimed triangle of `texture` with its corners at `points`, in any order, within the tolerance.
+  ///
+  /// With `uvs`, its texture coordinates must match them up to one shift of whole repeats.
   pub(crate) fn find_at(&self, texture: u32, points: &[DVec3; 3], uvs: Option<&[DVec2; 3]>) -> Option<u32> {
     self.find_all_at(texture, points, uvs).first().copied()
   }
 
-  /// Every unclaimed triangle [`Self::find_at`] would take: a triangle, its mirror, and copies of either that two
-  /// objects placed on one spot left.
+  /// Finds every unclaimed triangle [`Self::find_at`] accepts: a triangle, its mirror, and copies left by objects on
+  /// the same spot.
   pub(crate) fn find_all_at(&self, texture: u32, points: &[DVec3; 3], uvs: Option<&[DVec2; 3]>) -> Vec<u32> {
     let key: [i64; 3] = points[0]
       .to_array()
@@ -213,7 +216,7 @@ impl LevelInstanceTriangles {
     found
   }
 
-  /// The unclaimed triangles of `texture` whose centres stand within the box from `min` to `max`.
+  /// Finds the unclaimed triangles of `texture` whose centres are in the box from `min` to `max`.
   pub(crate) fn find_within(&self, texture: u32, min: DVec3, max: DVec3) -> Vec<u32> {
     let low: [i64; 3] = min.to_array().map(|value| Self::get_cell(value, Self::AREA_CELL));
     let high: [i64; 3] = max.to_array().map(|value| Self::get_cell(value, Self::AREA_CELL));
@@ -274,14 +277,15 @@ impl LevelInstanceTriangles {
     self.triangles.push(triangle);
   }
 
-  /// Whether `level`'s corner `order[i]` stands within the tolerance of `placed`'s corner `i`, for each corner.
+  /// Returns whether corner `order[i]` of `level` is within the tolerance of corner `i` of `placed`, for each corner.
   fn is_same_order(level: &[DVec3; 3], placed: &[DVec3; 3], order: &[usize; 3]) -> bool {
     (0..3).all(|corner| level[order[corner]].distance_squared(placed[corner]) <= Self::TOLERANCE * Self::TOLERANCE)
   }
 
-  /// Whether `level`'s texture coordinates, corner `order[i]` for the library's corner `i`, are the library's moved by
-  /// one shift of whole repeats: xrLC moves a face's coordinates near the origin where its compiler shader optimises
-  /// them.
+  /// Returns whether the texture coordinates of `level`, in `order`, are those of `library` moved by one shift of whole
+  /// repeats.
+  ///
+  /// xrLC moves a face's coordinates near the origin where its compiler shader optimises them.
   fn is_same_mapping(level: &[DVec2; 3], library: &[DVec2; 3], order: &[usize; 3]) -> bool {
     let shift: DVec2 = level[order[0]] - library[0];
     let whole: DVec2 = shift.round();
@@ -290,7 +294,7 @@ impl LevelInstanceTriangles {
       && (1..3).all(|corner| (level[order[corner]] - library[corner] - shift).abs().max_element() <= Self::UV_TOLERANCE)
   }
 
-  /// The cell of a triangle's two shorter edges over its longest, `edges` shortest first.
+  /// Returns the ratio cell of a triangle's `edges`, given shortest first.
   fn get_ratios(edges: &[f64; 3]) -> [i64; 2] {
     [
       Self::get_cell(edges[0] / edges[2], Self::RATIO_STEP),

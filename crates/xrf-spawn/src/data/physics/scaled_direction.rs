@@ -6,18 +6,18 @@ use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
 
-/// A vector as `NET_Packet::w_sdir` writes it: its direction compressed into a `u16` (`pvCompress`), then its length.
+/// A vector as `NET_Packet::w_sdir` writes it: a direction compressed into a `u16` (`pvCompress`), then a length.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ScaledDirection {
-  /// The unit direction as `pvCompress` packs it.
+  /// Unit direction packed by `pvCompress`.
   pub direction: u16,
   pub magnitude: f32,
 }
 
 impl ScaledDirection {
-  /// The vector `NET_Packet::r_sdir` reads: the decompressed direction scaled by the magnitude.
+  /// Returns the vector `NET_Packet::r_sdir` reads: the decompressed direction scaled by the magnitude.
   pub fn get_vector(&self) -> Vector3d {
     &Vector3d::from_compressed_normal(self.direction) * self.magnitude
   }
@@ -95,7 +95,7 @@ mod tests {
     Ok(())
   }
 
-  // 126 in the low bits is the compressed normal straight along y.
+  // 126 in the low bits is the compressed normal along y.
   #[test]
   fn reads_the_vector_the_engine_decompresses() {
     let vector: Vector3d = ScaledDirection {

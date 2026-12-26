@@ -6,8 +6,8 @@ use xrf_error::{XrfError, XrfResult};
 use crate::host_path::{HostRelativePath, format_path};
 use crate::source::file_source::FileSource;
 
-/// Directories searched in order, each file read from the first holding it, as the SDK resolves a path alias (such as
-/// `$game_textures$`) over several roots.
+/// Directories searched in order, reading each file from the first that holds it, as the SDK resolves a path alias such
+/// as `$game_textures$` over several roots.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DirectorySource {
   roots: Vec<PathBuf>,
@@ -18,7 +18,7 @@ impl DirectorySource {
     Self { roots }
   }
 
-  /// The roots, in the order they are searched.
+  /// Returns the roots in search order.
   pub fn get_roots(&self) -> &[PathBuf] {
     &self.roots
   }

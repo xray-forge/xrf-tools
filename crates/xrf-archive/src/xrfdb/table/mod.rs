@@ -1,4 +1,4 @@
-//! The file list of an `.xrfdb` volume: the sizes of every block, then a row for each entry.
+//! File list of an `.xrfdb` volume: the size of every block, then one row per entry.
 
 mod xrfdb_table_builder;
 mod xrfdb_table_cursor;

@@ -8,21 +8,22 @@ use crate::map::spawn_ai_map::SpawnAiMap;
 use crate::separator::spawn_restrictor::SpawnRestrictor;
 use crate::separator::spawn_separator_cut::SpawnSeparatorCut;
 
-/// xrAI's separator check, `CSpaceRestrictorWrapper::verify_connectivity`, kept to real cuts: a flagged restrictor
-/// whose border, the nodes it holds in part, cuts nodes off.
+/// Finds flagged restrictors whose border, the nodes only partly inside, cuts AI map nodes off
+/// (`CSpaceRestrictorWrapper::verify_connectivity`).
 ///
-/// GSC floods from its first node outside the restrictor, border masked, to 6,000 m, and asserts unless the nodes
-/// reached and held make the map. That also fires on a part already apart and on held nodes counted twice. Here the
-/// map's parts are found once; each part the border touches is flooded into pieces from every outside node, border
-/// masked, with no range. The cut is the outside nodes of every piece but each part's largest.
+/// Each connected part of the map that the border touches is flooded into pieces around the border. The cut is every
+/// node outside the restrictor that is not in the largest piece of its part.
+///
+/// GSC's check floods once, up to 6,000 m, from the first node outside the restrictor. It also fires on parts that were
+/// already separate and on nodes it counts twice.
 pub struct SpawnSeparatorCheck<'a> {
   map: &'a SpawnAiMap,
-  /// The part each node belongs to, named by its lowest node ([`LevelAiParts`]).
+  /// Part of each node, named by the part's lowest node ([`LevelAiParts`]).
   parts: Vec<u32>,
 }
 
 impl<'a> SpawnSeparatorCheck<'a> {
-  /// A node in no piece: on the border, held and unreached from outside, or in an untouched part.
+  /// Marks a node in no piece: on the border, enclosed by it, or in an untouched part.
   const NO_PIECE: u32 = u32::MAX;
 
   pub fn new(map: &'a SpawnAiMap) -> Self {
@@ -42,7 +43,7 @@ impl<'a> SpawnSeparatorCheck<'a> {
     }
   }
 
-  /// The cuts of the flagged restrictors among `objects`, in their order, on level `level`.
+  /// Returns the cuts of the flagged restrictors among `objects`, in object order; `level` names the level in each cut.
   pub fn find_cuts(&self, level: &str, objects: &[AlifeObject]) -> Vec<SpawnSeparatorCut> {
     let restrictors: Vec<SpawnRestrictor> = objects.iter().filter_map(SpawnRestrictor::from_object).collect();
 
@@ -79,7 +80,7 @@ impl<'a> SpawnSeparatorCheck<'a> {
     touched.dedup();
 
     let is_touched = |node: usize| touched.binary_search(&self.parts[node]).is_ok();
-    // Each flooded node's piece; a piece's size counts only its nodes outside the restrictor.
+    // Piece of each flooded node; a piece's size counts only nodes outside the restrictor.
     let mut pieces: Vec<u32> = vec![Self::NO_PIECE; count];
     let mut piece_sizes: Vec<u32> = Vec::new();
     let mut piece_parts: Vec<u32> = Vec::new();
@@ -115,7 +116,7 @@ impl<'a> SpawnSeparatorCheck<'a> {
       piece_parts.push(self.parts[index]);
     }
 
-    // The part's largest piece stays, the first of equals; the rest is cut off.
+    // The largest piece of each part stays, the first of equals; the others are cut off.
     let mut kept: Vec<u32> = Vec::with_capacity(touched.len());
 
     for part in &touched {

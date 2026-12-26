@@ -1,4 +1,4 @@
-//! The `[header]` chunk 666 carries into every volume: its entries, its default, and the rules the engine loads it by.
+//! The `[header]` stored in chunk 666 of every volume, and the rules the engine loads it by.
 
 mod archive_pack_header;
 mod archive_pack_header_entry;

@@ -2,24 +2,23 @@ use std::fmt::{Display, Formatter, Result as FormatResult};
 
 use serde::Serialize;
 
-/// How an entry's payload is stored in its volume.
+/// Storage of an entry's payload in its volume.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ArchiveEntryCoding {
-  /// As the file is.
+  /// Uncompressed bytes.
   Raw,
-  /// LZO1X, compressed whole: a `.db` entry that shrank.
+  /// LZO1X of the whole payload, in a `.db` volume.
   Lzo,
-  /// LZ4 blocks, each decompressed alone: an `.xrfdb` entry that shrank.
+  /// LZ4 blocks, each decompressed on its own, in an `.xrfdb` volume.
   Lz4,
-  /// A coding these tools do not know, by its number in the volume. The entry is listed and refused once it is read.
+  /// Unknown coding, by its number in the volume. The entry is listed, and reading it fails.
   Unknown(#[serde(skip)] u8),
 }
 
 impl ArchiveEntryCoding {
-  /// The coding of a `.db` entry, which records none: its sizes differ where it is compressed and are equal where it is
-  /// not.
+  /// Returns the coding of a `.db` entry, which records none: different sizes mean LZO, and equal sizes raw.
   pub(crate) fn of_db_sizes(size_compressed: u64, size_real: u64) -> Self {
     if size_compressed == size_real {
       Self::Raw

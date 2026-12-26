@@ -1,4 +1,4 @@
-//! The directory a packed file unpacks into.
+//! In-memory directory of the files a packed file unpacks into.
 
 #[cfg(test)]
 mod tests;

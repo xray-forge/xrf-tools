@@ -1,4 +1,4 @@
-//! Narrowing the comparison, which must never invent or hide a difference by acting on one side only.
+//! Tests of narrowing a comparison.
 
 use std::path::PathBuf;
 
@@ -6,7 +6,6 @@ use crate::patch::config::{ArchivePatchConfig, ArchivePatchScope};
 use crate::patch::tests::fixtures::{BASE_FILES, BINARY, CONFIG_EDITED, config, create_tree, destination, names_of};
 use crate::patch::{ArchivePatchResult, ArchivePatcher};
 
-/// A scope from authored prefixes, as the configuration would fold it.
 fn scope(include: &[&str], ignore: &[&str], extensions: &[&str]) -> ArchivePatchScope {
   let owned = |values: &[&str]| values.iter().map(|value| String::from(*value)).collect::<Vec<_>>();
 
@@ -47,7 +46,6 @@ fn an_ignore_beats_an_include() {
 
 #[test]
 fn a_prefix_is_folded_to_the_engine_identity() {
-  // Authored as a person types it; compared as the engine registers it.
   assert!(scope(&["Configs/Weapons"], &[], &[]).admits("configs\\weapons\\ak74.ltx"));
 }
 
@@ -61,8 +59,8 @@ fn an_excluded_extension_keeps_a_file_out() {
 
 #[test]
 fn an_extension_pattern_means_what_it_means_to_a_pack() {
-  // One `exclude_exts` field, read from one LTX key and one JSON name in both configurations. Read as a literal
-  // suffix, `?` would match nothing and `*.tar.gz` would reach past the extension.
+  // The patterns must match as in a packing configuration: `?` is a wildcard, and `*.tar.gz` does not reach past the
+  // extension.
   let scope: ArchivePatchScope = scope(&[], &[], &["*.js?n", "*.tar.gz"]);
 
   assert!(

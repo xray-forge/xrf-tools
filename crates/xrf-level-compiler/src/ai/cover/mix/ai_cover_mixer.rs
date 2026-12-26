@@ -10,31 +10,34 @@ use crate::ai::cover::mix::ai_cover_mix_scratch::{AiCoverMixScratch, AiCoverWeig
 use crate::ai::cover::mix::ai_cover_tree::AiCoverTree;
 use crate::ai::cover::mix::ai_cover_walk::AiCoverWalk;
 
-/// Mixes the covers of the nodes standing at no corner (`compute_non_covers`, `xrAI/compiler_cover.cpp`) from the
-/// corner nodes' not open both ways.
+/// Mixes the covers of non-corner nodes from the corner nodes (`compute_non_covers`, `xrAI/compiler_cover.cpp`).
+///
+/// Corner nodes open at both heights are left out.
 pub struct AiCoverMixer<'a> {
   nodes: &'a [AiCoverNode],
   corners: Vec<AiCoverCorner>,
-  /// The corners by where they stand.
+  /// Corners by position.
   tree: AiCoverTree,
   half_cell: f32,
 }
 
 impl<'a> AiCoverMixer<'a> {
-  /// What a job reports mixing under: the other nodes.
+  /// Progress label of mixing the other nodes.
   pub(crate) const PROGRESS_OTHERS: &'static str = "other nodes";
 
-  /// `cover_distance`, how far a node's covers look across the ground.
+  /// Horizontal reach of a node's covers in metres, `cover_distance`.
   const REACH: f32 = 30.0;
 
-  /// A cover summed over its four directions from which a node counts as open, `4 * .999f`.
+  /// Sum of four covers from which a node counts as open, `4 * .999f`.
   const OPEN: f32 = 4.0 * 0.999;
 
-  /// The nodes mixed as one parallel loop, a fraction of a second on every thread: a thread waiting on other work beside
-  /// the map, such as the light, may take up half of such a loop, and is back once that half is done.
+  /// Nodes mixed in one parallel loop.
+  ///
+  /// A thread waiting on other work, such as the light, may pick up half of a loop, so a loop is kept to a fraction of
+  /// a second.
   const BLOCK_NODES: usize = 1 << 13;
 
-  /// What mixes from `corners` over `nodes`, the map's cells `cell_size` across.
+  /// Creates a mixer from `corners` over `nodes`, with cells `cell_size` across.
   ///
   /// # Errors
   ///
@@ -66,7 +69,7 @@ impl<'a> AiCoverMixer<'a> {
     })
   }
 
-  /// The covers of every node `is_corner` does not name a corner, by its index; `None` for a corner.
+  /// Returns the covers of every node by index, with `None` for those `is_corner` marks.
   ///
   /// # Errors
   ///
@@ -100,8 +103,10 @@ impl<'a> AiCoverMixer<'a> {
     Ok(mixed)
   }
 
-  /// The covers of node `node`: those of the corners it walks straight to within reach, each weighted by one over its
-  /// distance; all open where it reaches none.
+  /// Returns the covers of `node`, mixed from the corners it walks straight to within reach, weighted by one over
+  /// distance.
+  ///
+  /// A node that reaches no corner is fully open.
   pub fn mix(&self, node: u32, scratch: &mut AiCoverMixScratch) -> AiNodeCovers {
     let AiCoverMixScratch { nearest, weights } = scratch;
     let position: &Vector3d = &self.nodes[node as usize].position;
@@ -152,7 +157,7 @@ impl<'a> AiCoverMixer<'a> {
     }
   }
 
-  /// The corners within reach of node `node`, by their places, in the engine's order, in place of what `found` held.
+  /// Replaces `found` with the corners within reach of `node`, by index among the mixer's, in the engine's order.
   pub fn find_nearest(&self, node: u32, found: &mut Vec<u32>) {
     self
       .tree

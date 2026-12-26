@@ -1,7 +1,7 @@
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, ThreadId};
 
-/// One load in progress, and the thread performing it.
+/// Load in progress, and the thread running it.
 #[derive(Debug)]
 pub(crate) struct XrayCacheFlight {
   pub(super) owner: ThreadId,
@@ -10,10 +10,10 @@ pub(crate) struct XrayCacheFlight {
 }
 
 impl XrayCacheFlight {
-  /// Blocks until the owner is done, returning at once when it already is.
+  /// Blocks until the owner is done, or returns at once when it already is.
   ///
-  /// Safe against a finish that lands between a caller receiving this flight and waiting on it: the owner sets the flag
-  /// before notifying, and a waiter that arrives afterwards sees the flag rather than a notification it missed.
+  /// A finish between receiving this flight and waiting on it is not missed, because the owner sets the flag before
+  /// notifying.
   pub(crate) fn wait(&self) {
     let mut is_finished = self.lock();
 

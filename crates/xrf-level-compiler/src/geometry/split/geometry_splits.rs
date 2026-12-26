@@ -10,41 +10,44 @@ use crate::input::compiler_shaders::CompilerShaders;
 use crate::light::lightmap::chart::light_chart::LightChart;
 use crate::light::lightmap::chart::light_chart_scene::LightChartScene;
 
-/// One split while the splits are cut: its faces, and the chart it holds whole, by index into the charts so far.
+/// Split while the splits are cut: its faces, and the index of the chart it holds whole.
 struct ChartedSplit {
   faces: Vec<u32>,
   chart: Option<usize>,
 }
 
-/// A level's rendered faces grouped into the splits that each become a visual, as xrLC groups them: by material
-/// (`xrPhase_ResolveMaterials`), each lightmapped one into its charts (`xrPhase_UVmap`), cut in space
-/// (`xrPhase_Subdivide`), then joined again where small ([`Self::merge`], `xrPhase_MergeGeometry`).
+/// A level's rendered faces grouped into the splits that each become a visual, as xrLC groups them.
 ///
-/// A split is cut on its box's longest axis while it is wider than [`Self::MAXIMUM_SIZE`] or holds more than
-/// [`Self::HIGH_FACES`], each half keeping at least [`Self::LOW_FACES`]; a chart's split cut gives each half a chart of
-/// its own. xrLC also cuts a split whose chart outgrows a page, which a chart's largest side never does. One no axis
-/// halves stays whole up to [`GeometryVisual::FACE_LIMIT`], past which xrLC's 16-bit indices wrap: that one is cut by
-/// count ([`Self::cut_by_count`]). Joined splits hold at most four thirds of the high limit, far within it.
+/// - Faces are split by material (`xrPhase_ResolveMaterials`), and a lightmapped material into its charts
+///   (`xrPhase_UVmap`).
+/// - A split wider than [`Self::MAXIMUM_SIZE`] or with over [`Self::HIGH_FACES`] faces is cut on its box's longest
+///   axis, each half keeping at least [`Self::LOW_FACES`] (`xrPhase_Subdivide`). Each half of a chart's split gets its
+///   own chart.
+/// - Small splits are joined again ([`Self::merge`], `xrPhase_MergeGeometry`), up to four thirds of the high limit.
 ///
-/// Which split a face lands in is not held to xrLC's, as xrLC's splits follow its lightmap pages, and this crate packs
-/// the charts onto pages its own way.
+/// A split no axis can halve stays whole up to [`GeometryVisual::FACE_LIMIT`]. A larger one is cut by count
+/// (`Self::cut_by_count`), where xrLC's 16-bit indices would wrap. xrLC also cuts a split whose chart outgrows a
+/// page, which cannot happen within a chart's largest side.
+///
+/// Faces may land in other splits than xrLC's, because splits follow the lightmap pages and this crate packs pages its
+/// own way.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GeometrySplits {
-  /// Each split's faces, by index into the mesh's faces.
+  /// Faces of each split, by index into the mesh's faces.
   pub splits: Vec<Vec<u32>>,
 }
 
 impl GeometrySplits {
-  /// `c_SS_LowVertLimit`: the fewest faces a half of a cut may hold.
+  /// Fewest faces in a half of a cut, `c_SS_LowVertLimit`.
   pub const LOW_FACES: usize = 64;
 
-  /// `c_SS_HighVertLimit`: the most faces a split may hold before it is cut.
+  /// Most faces in a split before it is cut, `c_SS_HighVertLimit`.
   pub const HIGH_FACES: usize = 2 * 1024;
 
-  /// `c_SS_maxsize`: the widest a split's box may be on an axis before it is cut.
+  /// Widest side in metres of a split's box before it is cut, `c_SS_maxsize`.
   pub const MAXIMUM_SIZE: f32 = 32.0;
 
-  /// The splits of `mesh`'s faces whose compiler shader renders, by `shaders`, with no chart cut: cut and joined.
+  /// Creates the splits of `mesh`'s rendered faces, cut and joined, with no charts.
   pub fn of(mesh: &GeometryMesh, shaders: &CompilerShaders) -> Self {
     let mut splits: Self = Self::cut(mesh, shaders, None).splits;
 
@@ -52,9 +55,9 @@ impl GeometrySplits {
     splits
   }
 
-  /// The splits of `mesh`'s faces whose compiler shader renders, by `shaders`, before they are joined, and where
-  /// `scene` is given the lightmap charts they were cut by, in xrLC's order of its deflectors: a chart cut in two
-  /// leaves it, its halves joining the end.
+  /// Cuts `mesh`'s rendered faces into splits that are not joined yet, with lightmap charts when `scene` is given.
+  ///
+  /// The charts are in the order of xrLC's deflectors: a chart cut in two is removed and its halves go last.
   pub fn cut(mesh: &GeometryMesh, shaders: &CompilerShaders, scene: Option<&LightChartScene<'_>>) -> GeometryCut {
     let mut splits: Vec<ChartedSplit> = Self::by_material(mesh, shaders)
       .into_iter()
@@ -76,12 +79,13 @@ impl GeometrySplits {
     }
   }
 
-  /// `xrPhase_UVmap`: each split of a lightmapped material cut into its charts, each chart's faces a split of their own
-  /// at the end in the split's order; a split left empty goes.
+  /// Cuts each split of a lightmapped material into its charts (`xrPhase_UVmap`).
+  ///
+  /// The faces of each chart become a split at the end, in their split's order. Faces in no chart stay where they were.
   fn chart(splits: &mut Vec<ChartedSplit>, charts: &mut Vec<Option<LightChart>>, scene: &LightChartScene<'_>) {
     let mut kept: Vec<ChartedSplit> = Vec::with_capacity(splits.len());
     let mut charted: Vec<ChartedSplit> = Vec::new();
-    // Each split's charts, none for one of a material that takes no lightmap.
+    // Charts of each split, `None` for a material that takes no lightmap.
     let cut: Vec<Option<Vec<LightChart>>> = splits
       .par_iter()
       .map(|split| {
@@ -134,13 +138,13 @@ impl GeometrySplits {
     splits.extend(charted);
   }
 
-  /// Joins the splits as `xrPhase_MergeGeometry` does, each only with splits of its first face's material and, where
-  /// `pages` gives each face's lightmap page, page.
+  /// Joins small splits as `xrPhase_MergeGeometry` does, only within one material and, when `pages` gives each face's
+  /// lightmap page, one page.
   ///
-  /// Only splits of one material and page can join, so each looks for its candidates among the later splits of its own
-  /// kind alone, in their order, which gives xrLC's choice without its search over every split.
+  /// Each split looks for candidates only among the later splits of its own material and page, in order. That gives
+  /// xrLC's choice without its search over every split.
   pub fn merge(&mut self, mesh: &GeometryMesh, pages: Option<&[Option<u32>]>) {
-    // A split of no face has no kind to join by, and draws nothing.
+    // An empty split draws nothing and has no material to join by.
     let mut splits: Vec<Option<Vec<u32>>> = self
       .splits
       .drain(..)
@@ -214,7 +218,7 @@ impl GeometrySplits {
     self.splits = splits.into_iter().flatten().collect();
   }
 
-  /// `xrPhase_ResolveMaterials`: a split a material, in the order faces first name it.
+  /// Returns one split a rendered material, in the order faces first name it (`xrPhase_ResolveMaterials`).
   fn by_material(mesh: &GeometryMesh, shaders: &CompilerShaders) -> Vec<Vec<u32>> {
     let mut slots: HashMap<u16, usize> = HashMap::new();
     let mut splits: Vec<Vec<u32>> = Vec::new();
@@ -233,8 +237,8 @@ impl GeometrySplits {
     splits
   }
 
-  /// `xrPhase_Subdivide`: each split cut while it is too wide or holds too many faces, a chart's split giving each part
-  /// a chart of its own.
+  /// Cuts splits that are too wide or hold too many faces, giving each part of a chart's split its own chart
+  /// (`xrPhase_Subdivide`).
   fn subdivide(
     mesh: &GeometryMesh,
     splits: &mut Vec<ChartedSplit>,
@@ -286,8 +290,10 @@ impl GeometrySplits {
     }
   }
 
-  /// The faces of one visual cut into the fewest even parts of at most `most` faces each, in the order of their centres
-  /// along their box's longest axis, ties by face; the faces as they are where they are no more than that.
+  /// Cuts the faces of one visual into the fewest even parts of at most `most` faces.
+  ///
+  /// Faces are ordered by their centres along the box's longest axis, ties by index. `faces` are returned as they are
+  /// when they fit in one part.
   pub(crate) fn cut_by_count(mesh: &GeometryMesh, faces: &[u32], most: usize) -> Vec<Vec<u32>> {
     if faces.len() <= most {
       return vec![faces.to_vec()];
@@ -307,7 +313,7 @@ impl GeometrySplits {
       .collect()
   }
 
-  /// The longest of a box's axes, the first of equals.
+  /// Returns the longest of a box's axes, the first of equals.
   fn get_longest_axis(size: [f32; 3]) -> usize {
     if size[0] >= size[1] && size[0] >= size[2] {
       0
@@ -318,9 +324,10 @@ impl GeometrySplits {
     }
   }
 
-  /// One split's cut into two halves of at least [`Self::LOW_FACES`] each, or none found: halved on the box's longest
-  /// axis, each face by its centre, the cut moved by half the larger half's width towards it up to ten times while the
-  /// split holds more than four times the least, then on the next axis, three in all.
+  /// Cuts a split into two halves of at least [`Self::LOW_FACES`] faces by their centres, or returns `None`.
+  ///
+  /// The first cut is the middle of the box's longest axis. Each next one moves by half the larger half's width towards
+  /// it, up to ten cuts on each of the three axes. A split of at most four times the least faces gets a single try.
   fn halve(mesh: &GeometryMesh, split: &[u32], bounds: &GeometrySplitBox, size: [f32; 3]) -> Option<[Vec<u32>; 2]> {
     let mut axis: usize = Self::get_longest_axis(size);
     let [mut lower_box, mut upper_box] = bounds.halve(axis);
@@ -368,8 +375,10 @@ impl GeometrySplits {
     }
   }
 
-  /// `NeedMerge`: a split's box grown by `EPS_S` where it holds under three quarters of the high limit and is narrower
-  /// than the size on some axis; none where it needs no joining.
+  /// Returns the split's box grown by `EPS_S`, or `None` for a split that needs no joining (`NeedMerge`).
+  ///
+  /// A split may join while it holds under three quarters of the high limit and is narrower than the size limit on some
+  /// axis.
   fn get_mergeable_box(faces: usize, bounds: &GeometrySplitBox) -> Option<GeometrySplitBox> {
     if faces >= 3 * Self::HIGH_FACES / 4 {
       return None;
@@ -384,9 +393,13 @@ impl GeometrySplits {
       .then_some(grown)
   }
 
-  /// `ValidateMerge`: the joined box's volume where two splits may join, none where they may not. They may where they
-  /// hold at most four thirds of the high limit together, every axis of the joined box stays within four thirds of the
-  /// size or a metre of either part's, and the box is at most eight times the two parts' cubes.
+  /// Returns the volume of two splits' joined box, or `None` when they may not join (`ValidateMerge`).
+  ///
+  /// They may join when all of these hold:
+  ///
+  /// - together they have at most four thirds of the high limit's faces;
+  /// - every axis of the joined box is within four thirds of the size limit, or at most a metre over one part's;
+  /// - the joined box has at most eight times the volume of the parts' cubes.
   fn get_merged_volume(
     faces: usize,
     bounds: &GeometrySplitBox,
@@ -415,7 +428,7 @@ impl GeometrySplits {
     (volume <= 2.0 * 2.0 * 2.0 * (bounds.get_cube().get_volume() + other.get_cube().get_volume())).then_some(volume)
   }
 
-  /// `CalcCenter`: the corners summed in order and divided by three.
+  /// Returns the centre of `face`, its corners summed in order and divided by three (`CalcCenter`).
   fn get_center(mesh: &GeometryMesh, face: u32) -> Vector3d {
     let [first, second, third] = mesh.faces[face as usize].get_corners(&mesh.vertices);
     let sum: Vector3d = &(&first + &second) + &third;

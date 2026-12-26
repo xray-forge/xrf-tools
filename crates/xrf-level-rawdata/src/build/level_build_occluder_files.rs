@@ -1,10 +1,10 @@
 use xrf_level::{LevelHomFile, LevelSomFile};
 
-/// The occluder files of a build, each `None` where the scene places nothing for it.
+/// Occluder files of a build, each `None` where the scene has no such occluder.
 #[derive(Debug, Default, PartialEq)]
 pub(crate) struct LevelBuildOccluderFiles {
-  /// `level.hom`, what hides from view.
+  /// `level.hom`, the occluders of the view.
   pub(crate) hom: Option<LevelHomFile>,
-  /// `level.som`, what muffles sound.
+  /// `level.som`, the occluders of sound.
   pub(crate) som: Option<LevelSomFile>,
 }

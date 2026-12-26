@@ -1,5 +1,5 @@
-//! How a VFS snapshot is read: the ordered search, its search paths and their scopes, the plan a search is mounted
-//! from, and what lookups and listings answer.
+//! Reading a VFS snapshot: the ordered search, its search paths and their scopes, the plan that mounts them, and the
+//! results of lookups and listings.
 
 mod listing;
 mod path;

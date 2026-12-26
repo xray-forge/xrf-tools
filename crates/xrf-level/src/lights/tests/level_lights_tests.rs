@@ -7,7 +7,6 @@ use crate::lights::level_lights_chunk::LevelLightsChunk;
 use crate::lights::level_lights_file::LevelLightsFile;
 use crate::tests::fixtures::{chunk, floats};
 
-/// One compiled light, laid out exactly as the compiler blits `R_Light`.
 fn light_bytes(kind: u16, range: f32) -> Vec<u8> {
   let mut bytes: Vec<u8> = kind.to_le_bytes().to_vec();
 
@@ -21,7 +20,6 @@ fn light_bytes(kind: u16, range: f32) -> Vec<u8> {
   bytes
 }
 
-/// A light chunk holding the given kinds.
 fn lights_chunk(id: u32, kinds: &[u16]) -> XrfResult<Vec<u8>> {
   let mut payload: Vec<u8> = Vec::new();
 
@@ -56,7 +54,7 @@ fn a_light_list_reads_every_chunk_as_the_run_of_lights_it_is() -> XrfResult {
 
 #[test]
 fn only_the_point_lights_of_the_header_chunk_reach_the_runtime() -> XrfResult {
-  // `CLight_DB::LoadHemi` opens `fsL_HEADER` alone and keeps only `D3DLIGHT_POINT`.
+  // `CLight_DB::LoadHemi` opens only `fsL_HEADER` and keeps only `D3DLIGHT_POINT`.
   let mut bytes: Vec<u8> = lights_chunk(0, &[1, 1])?;
 
   bytes.extend(lights_chunk(LevelLightsChunk::HEMI_CHUNK_ID, &[1, 3, 1])?);
@@ -93,8 +91,7 @@ fn reads_each_role_s_lights_from_its_own_chunk_point_and_directional_alike() -> 
 
 #[test]
 fn a_chunk_that_is_not_whole_lights_is_kept_verbatim_rather_than_refused() -> XrfResult {
-  // `gamedata-cop-ee\levels\pripyat\build.lights` carries a two-byte chunk 10 ahead of the usual three, and the
-  // engine never notices because it opens its one chunk by id.
+  // A shipped `build.lights` of Pripyat has a two-byte chunk 10 ahead of the usual three.
   let mut bytes: Vec<u8> = chunk(10, &[7, 9])?;
 
   bytes.extend(lights_chunk(LevelLightsChunk::HEMI_CHUNK_ID, &[1])?);

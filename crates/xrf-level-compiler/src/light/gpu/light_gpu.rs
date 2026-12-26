@@ -20,28 +20,30 @@ use crate::light::source::light_roles::LightRoles;
 use crate::light::source::light_sources::LightSources;
 use crate::ray::gpu::ray_gpu_scene::RayGpuScene;
 
-/// The lightmaps' and implicit maps' points and the placements' vertex samples lit by xrLC's rules on a started GPU.
-/// The CPU's threads find the lights reaching each cluster of points; the GPU traces every point's shadow rays and sums
-/// its light ([`LightGpuEvaluator`]), in dispatch-sized batches.
+/// Lights points of the lightmaps, the implicit maps and the placements on a GPU by xrLC's rules.
 ///
-/// A face the device meets counts only where the CPU's test meets it, so a point's light is the CPU's but where the
-/// GPU's arithmetic parts in a last bit: one point in a few hundred on a level of trees, a few steps of light, which
-/// settling a chart can carry further.
+/// The CPU finds the lights reaching each cluster of points. The GPU traces the shadow rays and sums each point's light
+/// ([`LightGpuEvaluator`]), in dispatch-sized batches.
+///
+/// A face counts only when the CPU's test meets it too, so the light differs from the CPU's only by the last bit of the
+/// GPU's arithmetic. On a level of trees that moves one point in a few hundred by a few steps, which settling a chart
+/// can carry further.
 pub(crate) struct LightGpu {
   evaluator: LightGpuEvaluator,
-  /// The lights the evaluator holds.
+  /// Lights the evaluator holds.
   lights: LightSources,
 }
 
 impl LightGpu {
-  /// How much wider than its points a cluster's sphere is taken when selecting the lights reaching them, in meters: far
-  /// more than a level's coordinate rounding, so a light reaching a point at the edge stays.
+  /// Margin in metres added to a cluster's sphere when selecting its lights.
+  ///
+  /// It is far above the rounding of level coordinates, so a light reaching a point at the edge is kept.
   const REACH_MARGIN: f32 = 0.01;
 
-  /// The texel samples a chunk of charts is lit for together at most, each round of a chunk one batch or a few.
+  /// Samples at which a chunk of charts is full.
   const CHUNK_POINTS: usize = 1 << 21;
 
-  /// What lights by `lights` through `scene`.
+  /// Creates a lighter of `lights` over `scene`.
   ///
   /// # Errors
   ///
@@ -53,8 +55,9 @@ impl LightGpu {
     })
   }
 
-  /// Every chart of `charts` lit and bordered as [`LightChartLighter::light`] lights it, chunk by chunk, a few chunks
-  /// at once ([`CompilePipeline`]), each counted to `scope`.
+  /// Returns every chart lit and bordered as by [`LightChartLighter::light`], counting each to `scope`.
+  ///
+  /// A few chunks of charts are lit at once ([`CompilePipeline`]).
   ///
   /// # Errors
   ///
@@ -80,7 +83,7 @@ impl LightGpu {
     Ok(lit.into_iter().flatten().collect())
   }
 
-  /// `charts` in runs of about [`Self::CHUNK_POINTS`] points at `samples` a texel, a chart at least.
+  /// Splits `charts` into runs of about [`Self::CHUNK_POINTS`] points at `samples` a texel, each at least one chart.
   fn get_chunks(charts: &[LightChart], samples: usize) -> Vec<&[LightChart]> {
     let mut chunks: Vec<&[LightChart]> = Vec::new();
     let mut rest: &[LightChart] = charts;
@@ -106,8 +109,7 @@ impl LightGpu {
     chunks
   }
 
-  /// Each of `chunk`'s charts lit and bordered: their points lit together, each chart settled, those shrinking lit
-  /// again together, each bordered.
+  /// Lights and borders the charts of `chunk`: all at first size, then those that shrink again at their smaller size.
   fn light_chunk(&self, lighter: &LightChartLighter<'_>, chunk: &[LightChart]) -> XrfResult<Vec<LitChart>> {
     let sizes: Vec<(u32, u32)> = chunk.iter().map(|chart| (chart.width, chart.height)).collect();
     let firsts: Vec<_> = self.light_layers(lighter, chunk, &sizes)?;
@@ -129,7 +131,7 @@ impl LightGpu {
 
     xrf_profiler::scope!("charts border");
 
-    // A chart to be lit again is none here, its second layer bordered beside the first ones.
+    // `None` for a chart lit again, whose second layer is bordered below.
     let firsts: Vec<Option<LitChart>> = nexts
       .into_par_iter()
       .map(|next| match next {
@@ -157,7 +159,7 @@ impl LightGpu {
     Ok(lit)
   }
 
-  /// Each of `charts` lit at its size of `sizes`, its points lit together.
+  /// Returns the layer of each chart, lit at its entry in `sizes`.
   fn light_layers(
     &self,
     lighter: &LightChartLighter<'_>,
@@ -176,7 +178,7 @@ impl LightGpu {
     let all: Vec<LightGpuPoint> = {
       xrf_profiler::scope!("charts points joined");
 
-      // Millions of points: the memory comes zeroed and each chart's thread writes its own run of it.
+      // With millions of points, zeroed memory lets each chart's thread write its own run.
       let mut all: Vec<LightGpuPoint> = bytemuck::zeroed_vec(points.iter().map(Vec::len).sum());
       let mut rest: &mut [LightGpuPoint] = &mut all;
       let mut runs: Vec<&mut [LightGpuPoint]> = Vec::with_capacity(points.len());
@@ -222,7 +224,8 @@ impl LightGpu {
     )
   }
 
-  /// Each of `points`' light, the face it lies on passed (its index in the ray model by `ray_faces`), in their order.
+  /// Returns the light of each of `points` in order, skipping the face it lies on; `ray_faces` maps mesh faces to the
+  /// ray model's.
   ///
   /// # Errors
   ///
@@ -240,15 +243,14 @@ impl LightGpu {
     self.light_each(&points)
   }
 
-  /// `point` as the shader reads it, the face it lies on passed.
+  /// Returns the shader's record of `point`, with the skip code of its face.
   fn get_point(&self, ray_faces: &[Option<u32>], point: &LightTexelPoint) -> LightGpuPoint {
     let face: Option<u32> = ray_faces.get(point.face as usize).copied().flatten();
 
     LightGpuPoint::new(point.point, point.normal, self.evaluator.scene.get_skip(face))
   }
 
-  /// Each of `samples`' light, in their order, as [`Self::light_points`] lights a point lying on no face of the ray
-  /// model.
+  /// Returns the light of each of `samples` in order, skipping no face.
   ///
   /// # Errors
   ///
@@ -262,8 +264,7 @@ impl LightGpu {
     self.light_each(&points)
   }
 
-  /// Each of `points`' light, in their order: clustered as they come, each cluster with the lights reaching it, and lit
-  /// in dispatch-sized batches.
+  /// Lights `points` in dispatch-sized batches of clusters and returns their light in order.
   fn light_each(&self, points: &[LightGpuPoint]) -> XrfResult<Vec<LightColor>> {
     let reaching: Vec<LightRoles<Vec<u32>>> = {
       xrf_profiler::scope!("light clusters");
@@ -294,9 +295,9 @@ impl LightGpu {
     Ok(colors)
   }
 
-  /// The lights reaching any of `cluster`'s points, each role's by their place among every role's lights in turn. The
-  /// points lie close together, on a chart or a few or along a model, so only the lights reaching their sphere give them
-  /// light.
+  /// Returns the lights reaching the sphere around `cluster`, by index in the evaluator's buffer of all roles.
+  ///
+  /// Neighbouring points lie close together, so their sphere is small.
   fn select_reaching(&self, cluster: &[LightGpuPoint]) -> LightRoles<Vec<u32>> {
     let (low, high): (Vec3, Vec3) = cluster.iter().map(LightGpuPoint::get_position).fold(
       (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)),

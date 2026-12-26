@@ -18,12 +18,13 @@ use crate::input::compiler_textures::CompilerTextures;
 use crate::light::lightmap::atlas::lightmap_faces::LightmapFaces;
 use crate::ray::ray_tracing::RayTracing;
 
-/// A compile's geometry step, xrLC's part ([`GeometryLevel`]), with the light step where the compile runs it: the
-/// level's files, lightmap pages and implicit maps from `build.prj`, `shaders_xrlc.xr` and the textures.
+/// Geometry step of a compile, xrLC's part ([`GeometryLevel`]), together with the light step when the compile runs it.
+///
+/// It makes the level's files, lightmap pages and implicit maps from `build.prj`, `shaders_xrlc.xr` and the textures.
 pub(crate) struct GeometryStep;
 
 impl GeometryStep {
-  /// The files the step always writes in the level's directory.
+  /// Files the step always writes in the level's directory.
   pub(crate) const OUTPUTS: [&'static str; 6] = [
     LevelFile::FILE_NAME,
     LevelGeomFile::FILE_NAME,
@@ -33,22 +34,23 @@ impl GeometryStep {
     LevelLightsFile::FILE_NAME,
   ];
 
-  /// The prefix of every lightmap page's file, as many as the compile bakes.
+  /// Prefix of every lightmap page's file.
   pub(crate) const LIGHTMAP_FAMILY: &'static str = "lmap#";
 
-  /// The `.dds` textures an implicitly lit texture's maps are written as below the level's directory: its base with the
+  /// Returns the `.dds` paths, below the level's directory, of an implicitly lit texture's maps: its base with the
   /// hemisphere in alpha, then its lightmap.
   pub(crate) fn get_implicit_textures(name: &str) -> [String; 2] {
     [String::from(name), format!("{name}_lm")]
   }
 
-  /// Compiles the level and answers what xrLC writes, its light baked with rays traced by `light` where given, else
-  /// neutral. `on_ray_model` takes `build.cform`'s bytes as soon as they are made.
+  /// Compiles the level and returns xrLC's files, with light baked through `light`, or neutral light for `None`.
+  ///
+  /// `on_ray_model` receives `build.cform`'s bytes as soon as they are made.
   ///
   /// # Errors
   ///
-  /// Returns an error when a texture does not read, a phase refuses the project, the bake fails, the job is cancelled,
-  /// or a file does not encode.
+  /// Returns an error when a texture cannot be read, a phase refuses the project, the bake fails, the job is cancelled,
+  /// or a file cannot be encoded.
   pub(crate) fn run(
     context: &LevelCompileContext<'_>,
     job: &JobHandle,
@@ -93,12 +95,13 @@ impl GeometryStep {
     })
   }
 
-  /// The files of the compiled level, by their paths in the level's directory, each lightmap and implicit map encoded;
-  /// `ray_model` is `build.cform`'s, encoded already.
+  /// Returns the compiled level's files by path in the level's directory, with lightmaps and implicit maps encoded.
+  ///
+  /// `ray_model` holds the encoded `build.cform`.
   ///
   /// # Errors
   ///
-  /// Returns an error when a file does not encode.
+  /// Returns an error when a file cannot be encoded.
   fn encode_files(compiled: &GeometryLevel, ray_model: Vec<u8>) -> XrfResult<BTreeMap<String, Vec<u8>>> {
     let collision = compiled.get_collision_file()?;
     let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
@@ -151,7 +154,7 @@ impl GeometryStep {
     Ok(files)
   }
 
-  /// A lightmap texture as BC3 with no mips, the DXT5 of `CLightmap::Save` and the implicit maps.
+  /// Encodes a lightmap texture as BC3 without mips, the DXT5 of `CLightmap::Save` and the implicit maps.
   fn encode_texture(texels: &[[u8; 4]], width: u32, height: u32) -> XrfResult<Vec<u8>> {
     let image: RgbaImage = RgbaImage::from_raw(width, height, texels.as_flattened().to_vec())
       .ok_or_else(|| XrfError::internal("A lightmap texture holds as many texels as its size"))?;

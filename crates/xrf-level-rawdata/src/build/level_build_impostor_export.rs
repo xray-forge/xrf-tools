@@ -2,11 +2,11 @@ use xrf_level::BuildPrjLod;
 
 use crate::build::level_build_impostor_atlas::LevelBuildImpostorAtlas;
 
-/// The impostors a build made of its multi-use models.
+/// Impostors of a build's multi-use models.
 #[derive(Default)]
 pub(crate) struct LevelBuildImpostorExport {
-  /// The project's `b_lod`s, their coordinates into the atlas.
+  /// `b_lod` records of the project, with coordinates into the atlas.
   pub(crate) lods: Vec<BuildPrjLod>,
-  /// The strips packed and encoded, `None` where there is no impostor.
+  /// Encoded atlas of the strips, `None` where no model has an impostor.
   pub(crate) atlas: Option<LevelBuildImpostorAtlas>,
 }

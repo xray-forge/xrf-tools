@@ -1,9 +1,8 @@
-/// What a shadow ray's walk through the ray model found ([`crate::ray::ray_rules::RayRules::trace`]): how much of it
-/// passes, and the face that stopped it whole, if one did.
+/// Result of tracing a shadow ray ([`crate::ray::ray_rules::RayRules::trace`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct RayTransmission {
-  /// The product of each face's transmittance, `0` once a face stops the ray whole.
+  /// Product of the crossed faces' transmittances, 0 once a face blocks the ray.
   pub(crate) transmittance: f32,
-  /// The first face met that stops the ray whole, where the walk ended.
+  /// Face that blocked the ray, if any.
   pub(crate) occluder: Option<u32>,
 }

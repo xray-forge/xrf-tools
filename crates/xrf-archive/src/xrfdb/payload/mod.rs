@@ -1,4 +1,4 @@
-//! An entry's payload on its way into an `.xrfdb` volume: encoded apart from where it lands, then located there.
+//! Payloads of an `.xrfdb` volume: encoded first, then placed in the volume.
 
 mod xrfdb_encoder;
 mod xrfdb_payload;

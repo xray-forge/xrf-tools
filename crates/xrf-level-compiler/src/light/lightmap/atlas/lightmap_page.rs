@@ -1,14 +1,13 @@
 use crate::light::lightmap::chart::light_chart::LightChart;
 
-/// The texels of one lightmap page charts take, a bit each, row by row, and each row's longest run left free, which
-/// rules out rows quickly.
+/// Taken texels of a lightmap page, a bit each, with each row's longest free run to rule rows out quickly.
 pub struct LightmapPage {
   rows: Vec<[u64; Self::WORDS]>,
   longest_free: Vec<u32>,
 }
 
 impl Default for LightmapPage {
-  /// An empty page.
+  /// Creates an empty page.
   fn default() -> Self {
     Self {
       rows: vec![[0; Self::WORDS]; LightChart::PAGE_SIDE as usize],
@@ -18,12 +17,13 @@ impl Default for LightmapPage {
 }
 
 impl LightmapPage {
-  /// The words a row of [`LightChart::PAGE_SIDE`] bits takes.
+  /// Words in a row of [`LightChart::PAGE_SIDE`] bits.
   const WORDS: usize = (LightChart::PAGE_SIDE / 64) as usize;
 
-  /// The first place, by row and then by column, from row `from` on, a mask of `rows` spans `width` texels wide fits
-  /// where no texel it takes is taken; none where it fits nowhere. A row of places is tried by the widest span first,
-  /// then by spans far apart on the mask: a page's neighbouring rows are much alike, so the next span rules out little.
+  /// Returns the first place, by row and then column, where a mask of `rows` spans fits at or below row `from`.
+  ///
+  /// The widest span is tried first, then spans far apart on the mask: neighbouring page rows are much alike, so the
+  /// next span rules out little.
   pub fn find(&self, rows: &[Option<(u32, u32)>], width: u32, from: u32) -> Option<(u32, u32)> {
     let side: u32 = LightChart::PAGE_SIDE;
     let height: u32 = rows.len() as u32;
@@ -51,8 +51,8 @@ impl LightmapPage {
     while y <= side - height {
       let free: &[u32] = &self.longest_free[y as usize..(y + height) as usize];
 
-      // A page's row too full for the mask's row lying on it is too full for the rows above as the mask moves down, up
-      // to the first that is short enough: the mask moves past them all at once. The lowest such row moves it furthest.
+      // A page row too full for its mask row stays too full for the mask rows above that are longer than its free run,
+      // so the mask moves past them all at once. The lowest such page row moves it furthest.
       if let Some(offset) = (0..lengths.len()).rev().find(|offset| free[*offset] < lengths[*offset]) {
         y += lengths[..=offset]
           .iter()
@@ -84,7 +84,7 @@ impl LightmapPage {
     None
   }
 
-  /// Takes the texels of a mask of `rows` spans at `x`, `y`.
+  /// Marks the texels of a mask of `rows` spans at `x`, `y` as taken.
   pub fn take(&mut self, rows: &[Option<(u32, u32)>], x: u32, y: u32) {
     for (offset, span) in rows.iter().enumerate() {
       let Some((first, last)) = span else {
@@ -100,13 +100,13 @@ impl LightmapPage {
     }
   }
 
-  /// `values` from the first, each next one far from those before it: the middle, the quarters, the eighths and so on.
+  /// Returns `values` reordered so each is far from those before it: the first, the middle, the quarters and so on.
   fn get_spread<T: Copy>(values: &[T]) -> Vec<T> {
     let count: usize = values.len().next_power_of_two();
 
     (0..count)
       .filter_map(|index| {
-        // The index's bits in reverse.
+        // Bits of the index in reverse order.
         let spread: usize = index
           .reverse_bits()
           .checked_shr(usize::BITS - count.trailing_zeros())
@@ -117,7 +117,7 @@ impl LightmapPage {
       .collect()
   }
 
-  /// The bits of the first `count` texels.
+  /// Returns a row with the first `count` bits set.
   fn get_prefix(count: u32) -> [u64; Self::WORDS] {
     std::array::from_fn(|word| {
       let start: u32 = word as u32 * 64;
@@ -130,7 +130,7 @@ impl LightmapPage {
     })
   }
 
-  /// The texels of `row` from which `length` texels in a row are free.
+  /// Returns the texels of `row` that start a run of `length` free texels.
   fn get_free_runs(row: &[u64; Self::WORDS], length: u32) -> [u64; Self::WORDS] {
     let mut runs: [u64; Self::WORDS] = row.map(|word| !word);
     let mut covered: u32 = 1;
@@ -146,17 +146,17 @@ impl LightmapPage {
     runs
   }
 
-  /// Each texel takes the bit `by` texels on, a texel past the row's end counting as taken.
+  /// Shifts each bit `by` texels toward the row's start; texels past the end count as taken.
   fn shift_down(bits: &[u64; Self::WORDS], by: u32) -> [u64; Self::WORDS] {
     let (words, rest) = ((by / 64) as usize, by % 64);
-    // The row with a row of taken texels past its end, so every word read exists and the shifts run without a branch.
+    // Padded with a row of taken texels, so every word read exists and the shifts need no branch.
     let mut padded: [u64; 2 * Self::WORDS + 1] = [0; 2 * Self::WORDS + 1];
 
     padded[..Self::WORDS].copy_from_slice(bits);
 
     let shifted: &[u64] = &padded[words.min(Self::WORDS)..][..=Self::WORDS];
 
-    // Two shifts, as one by 64 for a `rest` of 0 is no shift at all.
+    // Shifted twice, because a single shift by 64 for a `rest` of 0 would not shift at all.
     std::array::from_fn(|index| (shifted[index] >> rest) | ((shifted[index + 1] << 1) << (63 - rest)))
   }
 
@@ -166,7 +166,7 @@ impl LightmapPage {
     }
   }
 
-  /// The first texel set, none for none.
+  /// Returns the first set texel, if any.
   fn get_first(bits: &[u64; Self::WORDS]) -> Option<u32> {
     bits
       .iter()
@@ -175,7 +175,7 @@ impl LightmapPage {
       .map(|(index, word)| index as u32 * 64 + word.trailing_zeros())
   }
 
-  /// The longest run of free texels in `row`.
+  /// Returns the length of the longest free run in `row`.
   fn get_longest_free(row: &[u64; Self::WORDS]) -> u32 {
     let (mut longest, mut current): (u32, u32) = (0, 0);
 

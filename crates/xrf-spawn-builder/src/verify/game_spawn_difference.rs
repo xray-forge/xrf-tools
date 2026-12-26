@@ -2,15 +2,15 @@ use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use serde::Serialize;
 
-/// How one part of a game spawn differs from another's.
+/// A difference between one part of two game spawns.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameSpawnDifference {
-  /// What the part holds, such as `patrols`.
+  /// Name of the part, such as `patrols`.
   pub part: &'static str,
-  /// How many of them differ, one only either spawn holds among them.
+  /// Number of items that differ, including those only one spawn holds.
   pub count: usize,
-  /// The first of them, and how it differs.
+  /// Description of the first differing item.
   pub example: String,
 }
 

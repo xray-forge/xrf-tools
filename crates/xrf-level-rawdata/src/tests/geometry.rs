@@ -139,7 +139,7 @@ fn hierarchy(children: Vec<u32>) -> LevelVisual {
   }
 }
 
-// The first sector a hierarchy over the west square, the second the east square as its own root.
+// The first sector is a hierarchy over the west square, the second the east square as its own root.
 fn level(portal_sectors: (u16, u16)) -> LevelFile {
   LevelFile {
     header: LevelHeaderChunk {
@@ -191,7 +191,7 @@ fn decompile(level: &LevelFile) -> XrfResult<LevelGeometryDecompile> {
   decompile_with(level, vec![drawable(0), drawable(1), hierarchy(vec![0])], None, None)
 }
 
-// The two squares the sectors draw, then two a tree's subdivisions may draw in its own space.
+// The two squares the sectors draw, then two for a tree's subdivisions in its own space.
 fn decompile_with(
   level: &LevelFile,
   visuals: Vec<LevelVisual>,
@@ -305,7 +305,7 @@ fn decompiles_each_sector_into_a_shell_with_its_sector_and_portals() -> XrfResul
 
 #[test]
 fn places_library_objects_found_in_the_shells_and_counts_their_triangles() -> XrfResult {
-  // The library's square is one of the level's own, decompiled without a library: it stands where both squares do.
+  // The library's square is one of the level's own, so it fits where both squares are.
   let mut library: LevelInstanceLibrary = LevelInstanceLibrary::default();
   let shell: &EditableObjectFile = &decompile(&level((0, 1)))?.objects[1].decompile.object;
 
@@ -346,7 +346,6 @@ fn places_library_objects_found_in_the_shells_and_counts_their_triangles() -> Xr
     ["statics\\square", "statics\\square"]
   );
 
-  // Each sector names the placement standing in it, so the Build keeps each square in its own sector.
   for (sector, placed) in decompiled.sectors.objects.iter().zip(&decompiled.scene_objects.objects) {
     assert_eq!(sector.items.len(), 1);
     assert_eq!(sector.items[0].object, placed.object.name);
@@ -357,8 +356,8 @@ fn places_library_objects_found_in_the_shells_and_counts_their_triangles() -> Xr
 
 #[test]
 fn keeps_each_sector_a_library_object_spans_by_the_meshes_it_holds() -> XrfResult {
-  // One library object of two meshes, a square in each sector: the editor puts each mesh in a sector of its own, so
-  // neither sector draws a shell and each names one mesh of the one placement.
+  // The library object has a mesh in each sector, so neither sector draws a shell and each names one mesh of the
+  // placement.
   let shells: Vec<ObjectDecompile> = decompile(&level((0, 1)))?
     .objects
     .into_iter()
@@ -566,7 +565,6 @@ fn folds_tree_visuals_into_models_and_their_placements() -> XrfResult {
   Ok(())
 }
 
-// The Build loads a placement's strips by its object's library name.
 #[test]
 fn names_the_strips_of_a_library_trees_impostor_for_it() -> XrfResult {
   let placement: Matrix4x4 = Matrix4x4::from_translation(&Vector3d::new(1.0, 0.0, 20.0));
@@ -685,11 +683,10 @@ fn names_the_strips_of_a_library_trees_impostor_for_it() -> XrfResult {
   Ok(())
 }
 
-// GSC hid trees by scaling them to nothing, so no box reads back through the placement; the Build stands a library
-// tree's impostor in the library object's own box.
+// GSC hid some trees by scaling them to nothing, so their placements give no box.
 #[test]
 fn fits_no_impostor_box_for_a_model_a_library_tree_stands_for() -> XrfResult {
-  // Far enough out that the impostor's corners, stored in the level's space, fall within a step of f32 of each other.
+  // Far enough out that `f32` rounding merges the impostor's corners in the level's space.
   let placement: Matrix4x4 = Matrix4x4::from_translation(&Vector3d::new(118.3, 121.7, 115.9))
     .multiply(&Matrix4x4::from_scale(&Vector3d::new(1e-6, 1e-6, 1e-6)));
   let strips: [RgbaImage; 2] = [strip(7), strip(8)];
@@ -755,7 +752,7 @@ fn fits_no_impostor_box_for_a_model_a_library_tree_stands_for() -> XrfResult {
 const STONE: u16 = 3;
 const EARTH: u16 = 5;
 
-// The earth face lies beneath the east square, where only a ray finds it.
+// Only a ray finds the earth face beneath the east square.
 fn collision(with_earth: bool, with_wall: bool) -> XrfResult<LevelCollisionIndex> {
   let face = |vertices: [u32; 3], material: u16, sector: u16| LevelCformFace {
     vertices,
@@ -898,7 +895,6 @@ fn counts_the_collision_a_trees_triangles_lie_on_as_the_trees_where_surfaces_are
     sector: 0,
   };
   let placement: Matrix4x4 = Matrix4x4::from_translation(&Vector3d::new(0.0, 0.0, 20.0));
-  // The trunk's collision: the tree's square, placed.
   let trunk: Vec<Vector3d> = square(0.0)
     .iter()
     .map(|[x, y, z]| placement.transform_point(&Vector3d::new(*x, *y, *z)))
@@ -994,7 +990,7 @@ fn drops_the_static_copies_of_wall_marks() -> XrfResult {
     v: 0.0,
   };
   let east: [[f32; 3]; 4] = square(4.0);
-  // The Build adds each decal to the static faces too: here one triangle of the east square, a slot of its texture.
+  // The Build also adds each decal to the static faces, here one triangle of the east square.
   let wallmarks: LevelWallmarksFile = LevelWallmarksFile {
     slots: vec![LevelWallmarkSlot {
       shader: String::from("default"),
@@ -1112,14 +1108,14 @@ fn decompiles_a_part_no_breakable_places_into_an_object_the_scene_does_not_place
 
 #[test]
 fn takes_a_triangle_xrlc_measures_no_area_in_for_a_needle() {
-  // One of the faces of `labx8`'s compiled geometry xrLC refused: 11 m long, about 2 mm across.
+  // A face of `labx8` that xrLC refused, 11 m long and about 2 mm across.
   assert!(LevelGeometryConversion::is_needle(&[
     Vector3d::new(-75.476135, 2.162382, 99.757_22),
     Vector3d::new(-75.4795, -1.505456, 99.757_22),
     Vector3d::new(-75.4795, -8.841132, 99.757_22),
   ]));
   assert!(LevelGeometryConversion::is_needle(&[Vector3d::ZERO; 3]));
-  // A sliver a centimetre across holds area enough.
+  // A sliver a centimetre across has enough area.
   assert!(!LevelGeometryConversion::is_needle(&[
     Vector3d::new(0.0, 0.0, 0.0),
     Vector3d::new(5.0, 0.01, 0.0),

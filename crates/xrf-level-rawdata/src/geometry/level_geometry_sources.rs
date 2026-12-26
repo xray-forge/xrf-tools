@@ -10,7 +10,7 @@ use crate::geometry::level_decal_index::LevelDecalIndex;
 use crate::instance::level_instance_library::LevelInstanceLibrary;
 use crate::trees::level_tree_impostor_atlas::LevelTreeImpostorAtlas;
 
-/// What a level's geometry decompiles from; the optional files are those the level's directory may lack.
+/// Inputs of a geometry decompile; files the level's directory may lack are optional.
 pub struct LevelGeometrySources<'a, D: ChunkDataSource> {
   pub name: &'a str,
   pub level: &'a LevelFile,
@@ -19,17 +19,17 @@ pub struct LevelGeometrySources<'a, D: ChunkDataSource> {
   pub collision: Option<&'a mut LevelCollisionIndex>,
   pub hom: Option<&'a LevelHomFile>,
   pub som: Option<&'a LevelSomFile>,
-  /// The wall marks, whose copies in the static geometry are dropped, since the scene's `wallmark.part` holds them.
+  /// Wall marks, whose copies in the static geometry are dropped.
   pub decals: Option<&'a LevelDecalIndex>,
-  /// The spawn list the Build wrote, whose ladders and breakables are folded back into objects.
+  /// Spawn list, whose ladders and breakables are folded back into objects.
   pub spawn: Option<&'a LevelSpawnFile>,
-  /// The breakable parts the Build wrote beside it, by their paths in the level's directory, `meshes/brkbl#<N>.ogf`.
+  /// Breakable parts by path in the level's directory, `meshes/brkbl#<N>.ogf`.
   pub breakable_parts: &'a BTreeMap<String, OgfFile>,
-  /// The trees' impostor atlas, `level_lods.dds` and its normals, which the tree models' strips are cut from.
+  /// Impostor atlas, from which the tree models' strips are cut.
   pub impostors: Option<&'a LevelTreeImpostorAtlas>,
-  /// The library objects looked for in the static geometry, each found placement placed by reference.
+  /// Library objects to look for in the static geometry.
   pub library: Option<&'a LevelInstanceLibrary>,
-  /// The game material library telling which placed library faces the Build cuts into ladders and breakables, used
-  /// where surfaces are not inferred. With neither, no ladder or breakable folds into a placement.
+  /// Game materials that tell which faces of placed library objects are ladders or breakables, used where surfaces are
+  /// not inferred. Without either, none folds into a placement.
   pub game_materials: Option<&'a GameMtlFile>,
 }

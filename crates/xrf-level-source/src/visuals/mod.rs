@@ -1,5 +1,4 @@
-//! Spawned object visuals shared by level spawns and scene spawn points: packed, posed and dressed visuals, their
-//! session cache and reader.
+//! Visuals of spawned objects, packed, posed and dressed, with their session cache and reader.
 
 mod spawn_visual;
 pub(crate) mod spawn_visual_key;

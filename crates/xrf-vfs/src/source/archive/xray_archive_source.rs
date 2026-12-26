@@ -14,12 +14,11 @@ use crate::search::{XrayShadowedCopy, XrayShadowingEntry};
 use crate::source::archive::{IndexKey, XrayArchiveIndex};
 use crate::source::{XrayAssetSource, XrayOutsideEntries, XraySourceKind, label_from_path};
 
-/// Mounts an archive volume set as a read-only asset source.
+/// Archive volume set as a read-only asset source.
 pub struct XrayArchiveSource {
   label: String,
   project: ArchiveProject,
-  /// Normalized logical path to the position, in the project's [`ArchiveProject::list_entries`], of the copy that
-  /// answers for it.
+  /// Position in [`ArchiveProject::list_entries`] of the winning copy, by normalized logical path.
   entries: BTreeMap<String, u32>,
   collisions: Vec<XrayPathCollision>,
   /// Copies a later volume overrode, in engine-path order.
@@ -33,7 +32,7 @@ impl XrayArchiveSource {
   ///
   /// # Errors
   ///
-  /// Returns an error when the path holds no volume or a volume cannot be read.
+  /// Returns an error when the path holds no volume, or a volume cannot be read.
   pub fn read(path: impl AsRef<Path>) -> XrfResult<Self> {
     Self::read_within(path, &ArchiveDataRoot::default())
   }
@@ -60,13 +59,13 @@ impl XrayArchiveSource {
     Ok(source)
   }
 
-  /// Returns every engine path with several copies, and every unreachable copy, by project name, including files
-  /// outside gamedata behind `$fs_root$\`.
+  /// Returns every engine path with several copies and every unreachable copy, by project name. Files outside gamedata
+  /// are named behind `$fs_root$\`.
   pub fn describe_overrides_of(project: &ArchiveProject) -> (Vec<XrayShadowingEntry>, Vec<XrayPathCollision>) {
     let index: XrayArchiveIndex = XrayArchiveIndex::build(project, &IndexKey::Name);
     let mut overrides: Vec<XrayShadowingEntry> = Vec::new();
 
-    // `shadowed` is already ordered by engine path, so the copies of one path arrive together and in precedence order.
+    // `shadowed` is ordered by engine path, so the copies of one path are adjacent and in precedence order.
     for copy in index.shadowed {
       let logical_path: &str = copy.asset.get_logical_path().as_str();
 
@@ -96,7 +95,7 @@ impl XrayArchiveSource {
     (overrides, index.collisions)
   }
 
-  /// Keys an already-read volume set by engine identity.
+  /// Indexes an already read volume set by engine identity.
   fn from_project(project: ArchiveProject, label: String, data_root: &ArchiveDataRoot) -> Self {
     let XrayArchiveIndex {
       entries,
@@ -115,19 +114,18 @@ impl XrayArchiveSource {
     }
   }
 
-  /// The merged volume set behind this source, for consumers that need descriptor-level detail.
+  /// Returns the merged volume set behind this source.
   pub fn get_project(&self) -> &ArchiveProject {
     &self.project
   }
 
-  /// Every engine identity under a component prefix, or all of them, with its row's position.
+  /// Lists every engine identity under a component prefix, or all of them, with its row's position.
   fn list_positions<'a>(&'a self, prefix: Option<&'a str>) -> Box<dyn Iterator<Item = (&'a String, &'a u32)> + 'a> {
     let Some(prefix) = prefix else {
       return Box::new(self.entries.iter());
     };
 
-    // Ordered keys put everything under a prefix in one run starting at it, so a listing reads its own subtree
-    // instead of every entry the volume set holds.
+    // Keys are ordered, so everything under a prefix is one run starting at it.
     Box::new(
       self
         .entries
@@ -137,7 +135,7 @@ impl XrayArchiveSource {
     )
   }
 
-  /// The copy that answers for a normalized logical path, read through its position in the project.
+  /// Finds the winning copy of a normalized logical path.
   fn find_entry(&self, path: &str) -> Option<&ArchiveFileDescriptor> {
     self
       .entries
@@ -145,13 +143,11 @@ impl XrayArchiveSource {
       .and_then(|position| self.project.get_entry(*position))
   }
 
-  /// [`Self::find_entry`] for a read, with the entry's own volume opened for it: a read costs one open however many
-  /// volumes the set holds.
+  /// Finds an entry as [`Self::find_entry`] does and opens only the volume holding it.
   ///
   /// # Errors
   ///
-  /// Returns a not-found error for a path the set does not hold, which lets a caller fall back rather than fail, and an
-  /// IO error when the volume cannot be opened.
+  /// Returns a not-found error for a path the set does not hold, or an IO error when the volume cannot be opened.
   fn open_entry(&self, path: &str) -> XrfResult<(ArchiveOpenVolumes<'_>, &ArchiveFileDescriptor)> {
     let entry: &ArchiveFileDescriptor = self
       .find_entry(path)
@@ -161,8 +157,7 @@ impl XrayArchiveSource {
   }
 }
 
-/// Written by hand rather than derived, because a derived one would print the whole name table - 17,188 assets for
-/// The extended tree's texture volumes alone. What identifies a mount is which volume set it is and how much it holds.
+/// Written by hand, because a derived one would print the whole name table, often thousands of entries.
 impl Debug for XrayArchiveSource {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     formatter
@@ -183,8 +178,7 @@ impl XrayAssetSource for XrayArchiveSource {
     XraySourceKind::Archive
   }
 
-  /// Always false. Writing into a volume is out of scope; a caller wanting to change an archived asset writes a loose
-  /// override instead.
+  /// Always false: an archived asset is changed by writing a loose override.
   fn is_writable(&self) -> bool {
     false
   }
@@ -197,8 +191,7 @@ impl XrayAssetSource for XrayArchiveSource {
     self.entries.contains_key(path)
   }
 
-  /// Names the volume the entry sits in, not the set's root: a directory-mounted set answers for many volumes, and a
-  /// caller comparing two copies of one path needs to see which files they are.
+  /// Names the volume holding the entry, not the set's root, so two copies of one path can be told apart.
   fn locate(&self, path: &str) -> Option<XrayAssetContainer> {
     self
       .find_entry(path)
@@ -211,7 +204,7 @@ impl XrayAssetSource for XrayArchiveSource {
     volumes.read_bytes(entry)
   }
 
-  /// Decodes a large LZ4 entry's blocks on the pool's workers; every other entry reads as [`Self::read`] reads it.
+  /// Decodes the blocks of a large LZ4 entry on the pool's workers, and reads any other entry as [`Self::read`] does.
   fn read_parallel(&self, path: &str) -> XrfResult<Vec<u8>> {
     let (volumes, entry): (ArchiveOpenVolumes<'_>, &ArchiveFileDescriptor) = self.open_entry(path)?;
 
@@ -224,7 +217,7 @@ impl XrayAssetSource for XrayArchiveSource {
     volumes.read_verified(entry)
   }
 
-  /// Reads no more of the volume than the start lies in, except of an LZO entry, which is compressed whole.
+  /// Reads only the start of an entry, except an LZO one, which is compressed as a whole.
   fn read_head(&self, path: &str, count: usize) -> XrfResult<Vec<u8>> {
     let (volumes, entry): (ArchiveOpenVolumes<'_>, &ArchiveFileDescriptor) = self.open_entry(path)?;
     let size: usize = usize::try_from(entry.size_real).map_or(count, |size| size.min(count));
@@ -235,22 +228,22 @@ impl XrayAssetSource for XrayArchiveSource {
     Ok(head)
   }
 
-  /// Answers from the volume's name table, so no entry is decompressed to learn its size.
+  /// Taken from the volume's name table, so nothing is decompressed.
   fn get_size(&self, path: &str) -> Option<u64> {
     self.find_entry(path).map(|entry| entry.size_real)
   }
 
-  /// Answers from the keyed name table, which already folded away directory records and unreachable duplicates.
+  /// Counts indexed identities, so directory records and unreachable duplicates are left out.
   fn count_entries(&self) -> usize {
     self.entries.len()
   }
 
-  /// The set's volumes as [`ArchiveProject`] merged them, so the last one is the one that won a shared name.
+  /// Returns the volumes in merge order, where the last one wins a shared name.
   fn list_volumes(&self) -> &[ArchiveDescriptor] {
     self.project.list_archives()
   }
 
-  /// Answers from the volume's name table, which is where the packer recorded it and where the engine reads it back.
+  /// Returns the checksum the packer recorded in the volume's name table.
   fn get_recorded_crc(&self, path: &str) -> Option<u32> {
     self.find_entry(path).map(|entry| entry.crc)
   }
@@ -263,7 +256,7 @@ impl XrayAssetSource for XrayArchiveSource {
     &'a self,
     prefix: Option<&'a str>,
   ) -> Box<dyn Iterator<Item = (String, XrayAssetContainer)> + 'a> {
-    // Positions come with the keys, so each container is read off its row rather than found again by name.
+    // Positions come with the keys, so no container is looked up by name again.
     Box::new(self.list_positions(prefix).filter_map(|(path, position)| {
       let entry: &ArchiveFileDescriptor = self.project.get_entry(*position)?;
 
@@ -309,15 +302,12 @@ mod tests {
   const BASE: &str = "C:\\game\\db\\base.db0";
   const PATCH: &str = "C:\\game\\db\\patch.db1";
 
-  /// A merged name table, as [`ArchiveProject`] hands one over: volumes in merge order, entries keyed as authored.
   fn project(volumes: &[&str], files: &[(&str, &str, u64)]) -> ArchiveProject {
     project_mounted_at(volumes, &vec!["gamedata\\"; volumes.len()], files)
   }
 
-  /// Merges the cases the way [`ArchiveProject`] does, its volumes mounted at `mount_prefixes` in `volumes` order.
   fn project_mounted_at(volumes: &[&str], mount_prefixes: &[&str], files: &[(&str, &str, u64)]) -> ArchiveProject {
-    // Cases name their volume, which reads better than a position; each volume's rows keep the order the cases list
-    // them in, which is the order of their rows, however a case interleaves its volumes.
+    // Rows of each volume keep the order the cases list them in, however the cases interleave volumes.
     let contents: Vec<ArchiveVolumeContents> = volumes
       .iter()
       .zip(mount_prefixes)
@@ -349,7 +339,6 @@ mod tests {
     XrayArchiveSource::from_project(project(volumes, files), String::from("db"), &ArchiveDataRoot::default())
   }
 
-  /// Asserts a container names the volume file a copy sits in, rather than the set's root.
   fn assert_container(container: &XrayAssetContainer, expected_volume: &str) {
     match container {
       XrayAssetContainer::Archive { path } => assert_eq!(path, Path::new(expected_volume)),
@@ -357,7 +346,6 @@ mod tests {
     }
   }
 
-  /// Asserts a site names one authored entry of one volume.
   fn assert_site(site: &XrayCollisionSite, expected_volume: &str, expected_name: &str) {
     match site {
       XrayCollisionSite::Archived { volume, name } => {
@@ -387,7 +375,7 @@ mod tests {
     assert_eq!(source.read_head("noise.ogg", usize::MAX).expect("a whole"), contents);
     assert_eq!(source.read_verified("noise.ogg").expect("a checked read"), contents);
 
-    // The payload's last byte changes: the head never reaches it and a checked read must.
+    // Only the last payload byte changes, so the head never reaches it and a verified read must.
     let mut bytes: Vec<u8> = xrf_fs::read(&path).expect("volume reads");
     let last: usize = bytes
       .windows(contents.len())
@@ -406,7 +394,7 @@ mod tests {
   #[test]
   fn a_large_compressed_entry_reads_the_same_on_every_worker() {
     let path: PathBuf = GeneratedResources::path("xray_archive_source/parallel.xrfdb");
-    // Text LZ4 shrinks, over enough blocks for the read to take several workers.
+    // Compressible text over enough blocks for the read to use several workers.
     let contents: Vec<u8> = "configs\\system.ltx = 1\n".repeat(80_000).into_bytes();
 
     xrf_fs::create_dir_all(path.parent().expect("a parent")).expect("scratch root");
@@ -428,8 +416,7 @@ mod tests {
 
   #[test]
   fn a_later_volume_overrides_a_case_folded_entry_rather_than_colliding() {
-    // Volume order beats the name tiebreak, so a patch overrides `Textures\A.DDS` exactly as it overrides
-    // `textures\a.dds` - otherwise a patch would win or lose by how the two happened to be spelled.
+    // Volume order decides before spelling, so a patch overrides `Textures\A.DDS` as it does `textures\a.dds`.
     let source: XrayArchiveSource = source(
       &[BASE, PATCH],
       &[(BASE, "textures\\a.dds", 10), (PATCH, "Textures\\A.DDS", 20)],
@@ -456,8 +443,7 @@ mod tests {
 
   #[test]
   fn a_later_volume_overrides_an_identically_spelled_entry() {
-    // The ordinary patch, and the case that was invisible: the merged name table keeps one row, so without the
-    // displaced descriptor nothing anywhere could say the base copy had ever existed.
+    // The merged name table keeps one row per name, so the hidden base copy comes from the displaced descriptor.
     let source: XrayArchiveSource = source(
       &[BASE, PATCH],
       &[(BASE, "configs\\system.ltx", 10), (PATCH, "configs\\system.ltx", 20)],
@@ -476,8 +462,8 @@ mod tests {
 
   #[test]
   fn a_copy_is_unreachable_only_behind_one_from_its_own_volume() {
-    // Three copies of one identity: the patch wins, the base copy behind it is an override, and the base copy of the
-    // earlier row is unreachable, overwritten inside its own volume before the patch was read.
+    // The patch wins and hides the base copy behind it. The earlier base row is unreachable, overwritten inside its own
+    // volume.
     let source: XrayArchiveSource = source(
       &[BASE, PATCH],
       &[
@@ -520,8 +506,8 @@ mod tests {
 
   #[test]
   fn the_later_row_wins_inside_one_volume_whatever_the_names_sort_as() {
-    // `CLocatorAPI::Register` folds case and overwrites what it holds, so of two spellings one volume lists, the later
-    // row answers - here the one whose name sorts first.
+    // `CLocatorAPI::Register` folds case, so of two spellings in one volume the later row wins, here the one that sorts
+    // first.
     let source: XrayArchiveSource = source(&[BASE], &[(BASE, "textures\\a.dds", 10), (BASE, "Textures\\A.DDS", 20)]);
 
     assert_eq!(source.get_size("textures\\a.dds"), Some(20));
@@ -535,8 +521,7 @@ mod tests {
 
   #[test]
   fn the_winner_does_not_depend_on_name_table_iteration_order() {
-    // The defect this pins: two `HashMap`s over the same keys iterate differently, so a fold that let insertion order
-    // decide answered from a different volume run to run.
+    // Repeated because `HashMap`s over the same keys iterate differently, and the winner must not depend on it.
     for _ in 0..16 {
       let source: XrayArchiveSource = source(
         &[BASE, PATCH],
@@ -571,8 +556,7 @@ mod tests {
 
   #[test]
   fn a_prefix_lists_its_own_subtree_on_component_boundaries() {
-    // `configs-old` and `configs.ltx` sort between `configs` and `configs\`, inside the range a listing walks, and
-    // `configs_backup` sorts after it.
+    // `configs-old` and `configs.ltx` sort between `configs` and `configs\`, inside the range a listing walks.
     let source: XrayArchiveSource = source(
       &[BASE],
       &[
@@ -595,7 +579,6 @@ mod tests {
     assert_eq!(source.list_entries(None).count(), 6);
   }
 
-  /// Creates a set whose volumes use `mount_prefixes`, in `volumes` order.
   fn source_mounted_at(
     volumes: &[&str],
     mount_prefixes: &[&str],
@@ -611,8 +594,7 @@ mod tests {
 
   #[test]
   fn a_project_lists_every_entry_where_the_vfs_mounts_it() {
-    // The project names an entry against the default gamedata and a mount answers for it through the same root: the
-    // two must agree on every entry, or the explorer lists a file at a path no lookup answers.
+    // The project and a mount name entries through the same root, so they must agree on every entry.
     let prefixes: [&str; 10] = [
       "gamedata\\",
       "GameData\\",
@@ -663,7 +645,7 @@ mod tests {
           more => panic!("one entry mounted as {more:?}"),
         }
 
-        // What no lookup spells lies nowhere, so it is never reported as outside gamedata, where something might.
+        // A name no lookup can spell is nowhere, so it is not reported as outside gamedata.
         if !source.list_outside().is_empty() {
           let registered: &str = listed
             .strip_prefix(ArchiveDescriptor::FS_ROOT_ALIAS)
@@ -681,7 +663,7 @@ mod tests {
 
   #[test]
   fn a_volume_at_the_fs_root_mounts_each_entry_where_it_registers() {
-    // Decided per entry: one volume can hold names on both sides of the gamedata directory.
+    // One volume can hold names on both sides of the gamedata directory.
     let source: XrayArchiveSource = source_mounted_at(
       &[BASE],
       &[""],
@@ -769,8 +751,7 @@ mod tests {
 
   #[test]
   fn a_directory_row_never_collides_with_the_directory_it_names() {
-    // Directory rows are not entries. Counting one would both inflate the listing and report a collision against the
-    // trailing-separator form of a name that is already indexed.
+    // A directory row is not an entry; counting one would also report a collision with the name it repeats.
     let source: XrayArchiveSource = source(
       &[BASE],
       &[

@@ -8,17 +8,17 @@ use xrf_error::{XrfError, XrfResult};
 use crate::host_path::{format_path, format_portable_path};
 use crate::staging::StagedFile;
 
-/// The files one packed file unpacks into, held in memory: a format reads and writes them here, and whoever asked puts
-/// them on disk, into a tree or nowhere. Names are kept in lower case, so a directory reads the same on every host.
+/// Files a packed file unpacks into, held in memory by name. Names are kept in lower case, so a directory reads the
+/// same on every host.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct UnpackedDirectory {
-  /// Where the directory stands or is to stand, which errors name its files by.
+  /// Path that errors name the files by; it need not exist.
   path: PathBuf,
   files: BTreeMap<String, Vec<u8>>,
 }
 
 impl UnpackedDirectory {
-  /// An empty directory, its files to be named under `path`.
+  /// Creates an empty directory whose errors name files under `path`.
   pub fn new(path: impl Into<PathBuf>) -> Self {
     Self {
       path: path.into(),
@@ -26,13 +26,12 @@ impl UnpackedDirectory {
     }
   }
 
-  /// The files standing directly in the directory at `path` whose lowercase names `is_wanted` takes. The rest are not
-  /// read, as a directory named by mistake can hold anything.
+  /// Reads the files directly inside the directory at `path` whose lowercase names `is_wanted` accepts, and no others.
   ///
   /// # Errors
   ///
-  /// Returns an IO error when `path` is not a directory, or a file in it cannot be read, and an invalid
-  /// error when the names of two wanted files differ only in case, as either could be the one meant.
+  /// Returns an IO error when `path` is not a directory or a wanted file cannot be read, and an invalid error when two
+  /// wanted names differ only in case.
   pub fn read_from_path(path: &Path, is_wanted: impl Fn(&str) -> bool) -> XrfResult<Self> {
     let unread = |path: &Path, error: std::io::Error| {
       XrfError::io(format!("{} was not read: {error}", format_path(path)), error.kind())
@@ -68,12 +67,12 @@ impl UnpackedDirectory {
     Ok(directory)
   }
 
-  /// Writes every file into the directory at `path`, creating it: each staged beside its place, so a failure leaves the
-  /// file that was there.
+  /// Writes every file into the directory at `path`, creating it. Each file is staged, so a failure keeps the previous
+  /// one.
   ///
   /// # Errors
   ///
-  /// Returns an error when the directory cannot be created, or a file cannot be written.
+  /// Returns an error when the directory cannot be created or a file cannot be written.
   pub fn write_to_path(&self, path: &Path) -> XrfResult {
     fs::create_dir_all(path)?;
 
@@ -84,7 +83,7 @@ impl UnpackedDirectory {
     Ok(())
   }
 
-  /// Puts `bytes` in as the file `name`, in place of one already there.
+  /// Inserts the file `name`, replacing one already there.
   pub fn insert(&mut self, name: &str, bytes: Vec<u8>) {
     self.files.insert(name.to_lowercase(), bytes);
   }
@@ -93,7 +92,7 @@ impl UnpackedDirectory {
     self.files.contains_key(name)
   }
 
-  /// The bytes of the file `name`, given in lower case.
+  /// Returns the bytes of the file `name`, given in lower case.
   ///
   /// # Errors
   ///
@@ -111,13 +110,12 @@ impl UnpackedDirectory {
     &self.path
   }
 
-  /// What errors name the file `name` by: separated by `/`, which every host also opens, so a report naming it reads
-  /// the same wherever it was written.
+  /// Returns the path errors name the file `name` by, separated by `/` on every host.
   pub fn get_file_path(&self, name: &str) -> PathBuf {
     PathBuf::from(format_portable_path(self.path.join(name)))
   }
 
-  /// The files by name, in the order of their names.
+  /// Returns the files, ordered by name.
   pub fn into_files(self) -> BTreeMap<String, Vec<u8>> {
     self.files
   }

@@ -9,23 +9,22 @@ use crate::data::generic::script_absent_state::ScriptAbsentState;
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
 use crate::data::generic::script_to_string::ScriptToString;
 
-/// The shooting range minigame's state, `CMGShooting:save` (`minigame_shooting.script`): the manager's parameters for
-/// it, the inventory taken from the actor and the game in progress, under a save marker.
+/// State of the shooting range minigame (`CMGShooting:save`, `minigame_shooting.script`): the manager's parameters, the
+/// inventory taken from the actor and the game in progress, under a save marker.
 ///
-/// Playing fills the targets, the inventory taken and the game; a spawn holds no targets, nothing taken and the game
-/// `nil`, which are read as such, and any other value is refused.
+/// A spawn holds no targets, no taken inventory and a `nil` game; any other value is refused.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClearSkyShooting {
   pub game_type: String,
   pub wpn_type: String,
-  /// The patrol paths, each `tostring` of a name; `None` for `nil`.
+  /// Patrol path names, saved with `tostring`; `None` for `nil`.
   pub stand_way: Option<String>,
   pub look_way: Option<String>,
   pub stand_way_back: Option<String>,
   pub look_way_back: Option<String>,
-  /// The target object's name; `None` for `nil`.
+  /// Name of the target object; `None` for `nil`.
   pub obj_name: Option<String>,
   pub win: ClearSkyShootingWin,
   pub distance: u8,
@@ -35,10 +34,10 @@ pub struct ClearSkyShooting {
 }
 
 impl ClearSkyShooting {
-  /// The profile name the minigames manager saves for it.
+  /// Profile name saved by the minigames manager.
   pub(crate) const PROFILE: &'static str = "CMGShooting";
 
-  /// Import the state kept under `prefix`.
+  /// Imports the state stored under `prefix`.
   pub fn import(section: &impl LtxSectionRead, prefix: &str) -> XrfResult<Self> {
     let key = |name: &str| format!("{prefix}.{name}");
     let text =
@@ -60,7 +59,7 @@ impl ClearSkyShooting {
     })
   }
 
-  /// Export the state under `prefix`.
+  /// Exports the state under `prefix`.
   pub fn export(&self, section_name: &str, prefix: &str, ltx: &mut impl LtxWrite) {
     let key = |name: &str| format!("{prefix}.{name}");
 
@@ -88,7 +87,7 @@ impl ClearSkyShooting {
   }
 }
 
-/// What `CMinigames`' constructor gives the game, which a new game's actor saves.
+/// State set by the constructor of `CMinigames`, saved by a new game's actor.
 impl Default for ClearSkyShooting {
   fn default() -> Self {
     Self {
@@ -170,7 +169,7 @@ impl ChunkFieldReadWrite for ClearSkyShooting {
       // No targets.
       writer.write_u8(0)?;
       writer.write_u8(self.target_counter)?;
-      // No inventory taken.
+      // No taken inventory.
       writer.write_u8(0)?;
       writer.write_u32(self.prev_time)?;
       // No game in progress.
@@ -188,7 +187,7 @@ mod tests {
   use crate::data::alife::inherited::clear_sky::actor::minigame::clear_sky_shooting::ClearSkyShooting;
   use crate::data::alife::inherited::clear_sky::actor::minigame::clear_sky_shooting_win::ClearSkyShootingWin;
 
-  // The constructor's state as a Clear Sky level's actor saves it, closed by its marker counting 38 bytes.
+  // Constructor state as a Clear Sky level saves it; the marker counts 38 bytes.
   const CONSTRUCTED: &[u8] = b"\0\0nil\0nil\0nil\0nil\0nil\0\x01\0\0\0\0\0\0\0\0\0\0\0nil\0\x26\0";
 
   #[test]
@@ -206,7 +205,6 @@ mod tests {
     Ok(())
   }
 
-  // A game in progress would be followed by its own state, which is not read.
   #[test]
   fn refuses_a_game_in_progress() -> XrfResult {
     let mut bytes: Vec<u8> = CONSTRUCTED[..CONSTRUCTED.len() - 6].to_vec();

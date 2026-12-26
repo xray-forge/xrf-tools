@@ -11,49 +11,45 @@ use crate::light::bake::light_quality::LightQuality;
 use crate::ray::ray_backend::RayBackend;
 use crate::ray::ray_tracing::RayTracing;
 
-/// A level's compile, as a front-end asks for it: the level's directory the build wrote into, the steps to run, and
-/// what they read.
+/// Request to compile a level's directory.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelCompileRequest {
-  /// The level's directory, `<levels>/<level>`, holding what `level build` wrote; the compile writes beside it.
+  /// Level's directory, `<levels>/<level>`, holding what `level build` wrote; the compile writes there too.
   pub level: PathBuf,
-  /// The steps to run, each once in [`LevelCompileStep::ALL`]'s order whatever the order given; every step when empty.
+  /// Steps to run, always in [`LevelCompileStep::ALL`]'s order; every step when empty.
   pub steps: Vec<LevelCompileStep>,
-  /// The game data the compilers read their libraries from (`$game_data$`): `gamemtl.xr` and `shaders_xrlc.xr`.
+  /// Game data directory (`$game_data$`) holding `shaders_xrlc.xr`.
   pub gamedata: PathBuf,
-  /// The textures roots (`$game_textures$`) searched before the game data's own `textures`, such as one a decompile
-  /// wrote impostor strips into ([`Self::get_textures_roots`]).
+  /// Textures roots (`$game_textures$`) searched before the game data's own `textures`, such as a decompile's output.
   pub textures: Vec<PathBuf>,
-  /// Whether the compile replaces files its steps write and removes an earlier compile's surplus lightmap pages;
-  /// unforced, it refuses before any step runs when one is there.
+  /// Whether to replace existing outputs and remove surplus lightmap pages; otherwise an existing output refuses the
+  /// compile before any step runs.
   pub is_forced: bool,
-  /// What traces the rays: the light step's lightmap and implicit map shadow rays, the details step's shadow rays and
-  /// the AI step's corner rays.
+  /// Backend that traces the shadow rays of the light and details steps and the corner rays of the AI step.
   pub backend: RayBackend,
-  /// DXC's `dxcompiler.dll`, with which the GPU backend traces on D3D12; Vulkan alone without it.
+  /// Path of DXC's `dxcompiler.dll`, which the GPU backend needs for D3D12; it uses Vulkan without it.
   pub dxc: Option<PathBuf>,
-  /// The GPU the GPU backend traces on; the high-performance one without it.
+  /// GPU to trace on, the high-performance one by default.
   pub gpu: Option<RenderGpu>,
-  /// The covers the AI step computes: full ones traced against `build.cform`, or none, needing no `build.cform`.
+  /// Covers the AI step computes.
   pub ai_covers: AiMapCovers,
-  /// The identity of the AI map the level was decompiled from, which the AI step keeps while the graph is unchanged and
-  /// the level's directory holds no map to take it from.
+  /// Identity of the AI map the level was decompiled from, kept while the graph is unchanged and used only when the
+  /// level's directory has no map.
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub ai_identity: Option<LevelAiIdentity>,
-  /// How finely the light step lights the level: `build.prj`'s settings, or a draft with a regenerated sun and fewer
-  /// samples. It also decides the sun the geometry step writes to `build.lights`.
+  /// Quality of the light step. It also decides the sun the geometry step writes to `build.lights`.
   pub light_quality: LightQuality,
 }
 
 impl LevelCompileRequest {
-  /// The directory below the game data holding the game's own textures.
+  /// Directory of the game's textures inside the game data.
   pub const TEXTURES_DIRECTORY: &'static str = "textures";
 
-  /// The textures roots the steps search in order for each `.thm` and image: the roots named, then the game data's
-  /// `textures` unless named, so a root holding only a decompile's output finds the rest in the game's.
+  /// Returns the textures roots in search order: the requested ones, then the game data's `textures` unless already
+  /// listed.
   pub fn get_textures_roots(&self) -> Vec<PathBuf> {
     let game: PathBuf = self.gamedata.join(Self::TEXTURES_DIRECTORY);
     let mut roots: Vec<PathBuf> = self.textures.clone();
@@ -65,12 +61,12 @@ impl LevelCompileRequest {
     roots
   }
 
-  /// What traces the steps' rays, for one run of the compile to hold.
+  /// Creates the ray tracing one run of the compile shares.
   pub fn create_tracing(&self) -> RayTracing {
     RayTracing::new(self.backend, self.dxc.clone(), self.gpu)
   }
 
-  /// How the compile runs, its rays traced by `tracing`, apart from the directories it reads and writes.
+  /// Returns the settings of the compile, tracing with `tracing`.
   pub fn get_settings<'a>(&'a self, tracing: &'a RayTracing) -> LevelCompileSettings<'a> {
     LevelCompileSettings {
       steps: &self.steps,

@@ -14,7 +14,7 @@ use crate::geom::vertex::level_vertex_layout::LevelVertexLayout;
 use crate::geom::vertex::level_vertex_payload::LevelVertexPayload;
 use crate::level::visuals::level_visual::LevelVisual;
 
-/// A level's render geometry with its payloads still where they were, able to serve any range a visual names.
+/// Render geometry of a level that reads the range a visual names on demand, leaving the payloads in their source.
 pub struct LevelGeomSource<D: ChunkDataSource> {
   file: LevelGeomFile,
   vertices: ChunkReader<D>,
@@ -40,7 +40,7 @@ impl LevelGeomSource<xrf_chunk::InMemoryChunkDataSource> {
     Self::open_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Opens render geometry from bytes already in hand, which is how an archived level arrives.
+  /// Opens render geometry from bytes in memory.
   ///
   /// # Errors
   ///
@@ -55,7 +55,7 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
   ///
   /// # Errors
   ///
-  /// Returns an error when a required chunk is absent or the geometry's shape cannot be read.
+  /// Returns an error when a required chunk is absent or the geometry's layout cannot be read.
   pub fn open_from_chunk(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Self::open_from_children(&reader.read_children()?)
   }
@@ -64,7 +64,7 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
   ///
   /// # Errors
   ///
-  /// Returns an error when a required chunk is absent or the geometry's shape cannot be read.
+  /// Returns an error when a required chunk is absent or the geometry's layout cannot be read.
   pub fn open_from_children(chunks: &[ChunkReader<D>]) -> XrfResult<Self> {
     Ok(Self {
       file: LevelGeomFile::read_from_children(chunks)?,
@@ -73,17 +73,17 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
     })
   }
 
-  /// The geometry's shape: what buffers there are, and what a vertex of each is made of.
+  /// Returns the layout of the geometry: its buffers and their declarations.
   pub const fn get_file(&self) -> &LevelGeomFile {
     &self.file
   }
 
-  /// Reads one visual's vertices, decoded out of whichever declaration stored them.
+  /// Reads and decodes one visual's vertices.
   ///
   /// # Errors
   ///
-  /// Returns an error when the buffer does not exist, the range reaches past its vertices, or its declaration is
-  /// one xrLC does not write.
+  /// Returns an error when the buffer does not exist, the range reaches past its vertices, or xrLC does not write its
+  /// declaration.
   pub fn read_vertices(&self, buffer: u32, base: u32, count: u32) -> XrfResult<Vec<LevelVertex>> {
     let range: LevelVertexRange = self.locate_vertices(buffer, base, count)?;
 
@@ -94,12 +94,12 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
     })
   }
 
-  /// Reads one visual's vertices as they are stored, with the declaration that says where each attribute sits.
+  /// Reads one visual's vertices as stored, with their layout.
   ///
   /// # Errors
   ///
-  /// Returns an error when the buffer does not exist, the range reaches past its vertices, or its declaration is
-  /// one xrLC does not write.
+  /// Returns an error when the buffer does not exist, the range reaches past its vertices, or xrLC does not write its
+  /// declaration.
   pub fn read_vertex_payload(&self, buffer: u32, base: u32, count: u32) -> XrfResult<LevelVertexPayload> {
     let range: LevelVertexRange = self.locate_vertices(buffer, base, count)?;
     let bytes: Vec<u8> = Self::read_payload_with(&self.vertices, range.offset, range.size, "vertices", <[u8]>::to_vec)?;
@@ -107,12 +107,12 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
     Ok(LevelVertexPayload::new(range.layout, bytes))
   }
 
-  /// Where one visual's vertices sit in their buffer, and the declaration they were stored in.
+  /// Returns the byte range and layout of one visual's vertices.
   ///
   /// # Errors
   ///
-  /// Returns an error when the buffer does not exist, the range reaches past its vertices, or its declaration is
-  /// one xrLC does not write.
+  /// Returns an error when the buffer does not exist, the range reaches past its vertices, or xrLC does not write its
+  /// declaration.
   fn locate_vertices(&self, buffer: u32, base: u32, count: u32) -> XrfResult<LevelVertexRange> {
     let declared: &LevelGeomVertexBuffer = self
       .file
@@ -161,7 +161,7 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
     )
   }
 
-  /// Reads the indices `visual` draws at full detail: its index range, cut to its first slide window when progressive
+  /// Reads the indices `visual` draws at full detail, cut to its first slide window when it is progressive
   /// ([`LevelVisual::get_full_detail_window`]). `None` for a visual drawing nothing from the buffers.
   ///
   /// # Errors
@@ -187,7 +187,7 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
     })
   }
 
-  /// Hands the bytes of one payload that a range covers to `visit`, leaving the chunk where it was.
+  /// Passes the bytes of a payload range to `visit`, leaving the chunk's position unchanged.
   fn read_payload_with<R>(
     reader: &ChunkReader<D>,
     offset: u64,
@@ -202,7 +202,7 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
     })
   }
 
-  /// Refuses a range that reaches past what the buffer declared, rather than reading a neighbour's bytes.
+  /// Refuses a range that reaches past the count its buffer declares.
   fn require_range(kind: &str, buffer: u32, base: u32, count: u32, declared: u32) -> XrfResult {
     match base.checked_add(count) {
       Some(end) if end <= declared => Ok(()),
@@ -213,7 +213,7 @@ impl<D: ChunkDataSource> LevelGeomSource<D> {
     }
   }
 
-  /// Refuses a buffer id no buffer answers to.
+  /// Creates the error for a buffer id the geometry does not hold.
   fn unknown_buffer(kind: &str, buffer: u32, count: usize) -> XrfError {
     XrfError::invalid(format!(
       "Unexpected level render geometry {kind} buffer {buffer}, of {count} the geometry carries"

@@ -6,21 +6,20 @@ use crate::cform::level_cform_face::LevelCformFace;
 use crate::cform::level_cform_file::LevelCformHeader;
 use crate::cform::level_cform_geometry::LevelCformGeometry;
 
-/// The game materials a collision form's faces are made of, by their `gamemtl.xr` ids, which the engine resolves to
-/// library entries on load (`CLevel::Load_GameSpecific_CFORM`).
+/// Game materials used by a collision form's faces, by their `gamemtl.xr` ids, which the engine resolves on load
+/// (`CLevel::Load_GameSpecific_CFORM`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LevelCformMaterials {
   ids: BTreeSet<u16>,
 }
 
 impl LevelCformMaterials {
-  /// Every material id a face can name.
+  /// Number of material ids a face can name.
   const IDS: usize = LevelCformFace::MATERIAL_MASK as usize + 1;
 
-  /// Reads the payload after a header, keeping only each face's material.
+  /// Reads the payload after a header, keeping only the material of each face.
   ///
-  /// A level names a few dozen materials across millions of faces, so each face marks a table of every id rather than
-  /// paying a set lookup.
+  /// Faces mark a table of every id, which is cheaper than a set lookup for each of millions of faces.
   ///
   /// # Errors
   ///
@@ -49,7 +48,7 @@ impl LevelCformMaterials {
     Ok(Self { ids })
   }
 
-  /// Every material id some face names, ascending.
+  /// Returns every material id a face names, ascending.
   pub fn get_ids(&self) -> &BTreeSet<u16> {
     &self.ids
   }

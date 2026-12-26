@@ -17,7 +17,7 @@ fn parses_a_declaration_with_every_field() {
 
 #[test]
 fn parses_a_declaration_that_names_its_root_and_nothing_else() {
-  // `$downloads$` is one of these: three fields, so the alias is the root path itself.
+  // Three fields, as in `$downloads$`: the alias is the root path itself.
   let declaration: FsgameDeclaration =
     FsgameDeclaration::parse("$downloads$ = false | false | $app_data_root$").expect("line parses");
 
@@ -61,7 +61,7 @@ fn skips_comments_and_blank_lines() {
 
 #[test]
 fn reads_a_flag_as_the_engine_reads_a_boolean() {
-  // `CInifile::isBool`: exactly `on`, `yes`, `true` or `1`, case and all.
+  // `CInifile::isBool` accepts exactly `on`, `yes`, `true` or `1`, case-sensitively.
   for enabled in ["on", "yes", "true", "1"] {
     let declaration: FsgameDeclaration =
       FsgameDeclaration::parse(&format!("$x$ = {enabled} | {enabled} | $fs_root$")).expect("line parses");

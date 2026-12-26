@@ -8,11 +8,11 @@ use crate::game_spawn::game_spawn_level::GameSpawnLevel;
 use crate::merge::spawn_skipped_connection::SpawnSkippedConnection;
 use crate::separator::spawn_separator_cut::SpawnSeparatorCut;
 
-/// The checks of the game spawn build's report, each finding a warning naming its level.
+/// Creates the checks of the game spawn build's report; every finding is a warning.
 pub(crate) struct GameSpawnReport;
 
 impl GameSpawnReport {
-  /// `spawn.graph-points`: the graph points each level's graph left out, as xrAI does with a message.
+  /// Creates `spawn.graph-points`: graph points left out of each level's graph.
   pub(crate) fn get_graph_points(levels: &[&GameSpawnLevel<'_>]) -> CheckReport {
     Self::new_check(
       "spawn.graph-points",
@@ -35,7 +35,8 @@ impl GameSpawnReport {
     )
   }
 
-  /// `spawn.configs`: the game's configs left unread, `unread` why, so each section's class came from the table alone.
+  /// Creates `spawn.configs`: warns when the game's configs could not be read, so classes came from the built-in table
+  /// alone.
   pub(crate) fn get_configs(unread: Option<&XrfError>) -> CheckReport {
     Self::new_check(
       "spawn.configs",
@@ -53,7 +54,7 @@ impl GameSpawnReport {
     )
   }
 
-  /// `spawn.connections`: the merge's skipped connections to levels outside the build.
+  /// Creates `spawn.connections`: connections to levels outside the build, which the merge skipped.
   pub(crate) fn get_connections(skipped: &[SpawnSkippedConnection]) -> CheckReport {
     Self::new_check(
       "spawn.connections",
@@ -74,7 +75,7 @@ impl GameSpawnReport {
     )
   }
 
-  /// `spawn.separators`: the restrictors cutting an AI map apart, timed at `took`.
+  /// Creates `spawn.separators`: restrictors that cut an AI map apart, with the check's duration `took`.
   pub(crate) fn get_separators(cuts: &[SpawnSeparatorCut], took: Duration) -> CheckReport {
     Self::new_check(
       "spawn.separators",
@@ -86,7 +87,7 @@ impl GameSpawnReport {
     )
   }
 
-  /// A check whose findings are all warnings, so it passes whatever it finds unless the run is strict.
+  /// Creates a check with warnings only, which passes unless the run is strict.
   fn new_check(id: &'static str, took: Option<Duration>, findings: Vec<Finding>) -> CheckReport {
     CheckReport::judge(CheckId::of_static(id), took, findings)
   }

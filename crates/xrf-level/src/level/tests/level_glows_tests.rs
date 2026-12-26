@@ -7,7 +7,6 @@ use crate::level::level_file::LevelFile;
 use crate::level::level_header_chunk::LevelHeaderChunk;
 use crate::tests::fixtures::{chunk, floats};
 
-/// One glow record: a position, a radius and a shader row.
 fn glow(position: [f32; 3], radius: f32, shader: u16) -> Vec<u8> {
   let mut bytes: Vec<u8> = floats(&[position[0], position[1], position[2], radius]);
 
@@ -16,7 +15,6 @@ fn glow(position: [f32; 3], radius: f32, shader: u16) -> Vec<u8> {
   bytes
 }
 
-/// A whole `level` carrying a header and the glows.
 fn level(glows: &[u8]) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = chunk(LevelHeaderChunk::CHUNK_ID, &[14, 0, 1, 0])?;
 

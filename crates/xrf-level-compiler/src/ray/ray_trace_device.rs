@@ -2,23 +2,23 @@ use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use serde::Serialize;
 
-/// What traced a step's rays, as its report names it.
+/// Device that traced a step's rays, for reports.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum RayTraceDevice {
   Gpu {
-    /// The GPU and what it was driven through, such as `NVIDIA GeForce RTX 5080 (Vulkan)`.
+    /// GPU and graphics API, such as `NVIDIA GeForce RTX 5080 (Vulkan)`.
     name: String,
   },
   Cpu {
-    /// Why no GPU traced them where one was looked for; none where the CPU was asked for.
+    /// Reason no GPU traced the rays, absent when the CPU was requested.
     fallback: Option<String>,
   },
 }
 
 impl RayTraceDevice {
-  /// Why the CPU traced the rays in a GPU's place, none where it did not.
+  /// Returns the reason the CPU replaced a GPU, or `None` when it did not.
   pub fn get_fallback(&self) -> Option<&str> {
     match self {
       Self::Gpu { .. } => None,
@@ -28,7 +28,7 @@ impl RayTraceDevice {
 }
 
 impl Display for RayTraceDevice {
-  /// The device as a sentence names it: the GPU's name, or `the CPU`.
+  /// Writes the GPU's name, or `the CPU`.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
     match self {
       Self::Gpu { name } => formatter.write_str(name),

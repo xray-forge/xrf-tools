@@ -9,19 +9,19 @@ use crate::path::XrayPathCollision;
 use crate::search::XrayShadowedCopy;
 use crate::source::{XrayFileStamp, XrayOutsideEntries, XraySourceKind};
 
-/// Names a source after the directory or volume set it was opened from, for [`XrayAssetSource::get_label`].
+/// Returns a source label from the name of its directory or volume set, for [`XrayAssetSource::get_label`].
 pub fn label_from_path(path: &Path) -> String {
   path
     .file_name()
     .map_or_else(|| path.display().to_string(), |name| name.to_string_lossy().to_string())
 }
 
-/// An asset source addressed by normalized paths relative to itself.
+/// Asset source addressed by normalized paths relative to itself.
 pub trait XrayAssetSource: Debug + Send + Sync {
-  /// Short name for reporting, such as a directory or volume-set name.
+  /// Returns a short name for reports, such as a directory or volume-set name.
   fn get_label(&self) -> &str;
 
-  /// Classifies the source's physical storage.
+  /// Returns the kind of the source's physical storage.
   fn get_kind(&self) -> XraySourceKind;
 
   /// Whether a commit may write, create and delete files in this source, each at [`Self::get_writable_path`].
@@ -30,7 +30,7 @@ pub trait XrayAssetSource: Debug + Send + Sync {
   /// Returns the directory root or the directory containing the archive volumes.
   fn get_root_path(&self) -> &Path;
 
-  /// Checks whether the source contains a source-relative logical path.
+  /// Whether the source holds a source-relative logical path.
   fn contains(&self, path: &str) -> bool {
     self.locate(path).is_some()
   }
@@ -41,24 +41,22 @@ pub trait XrayAssetSource: Debug + Send + Sync {
   /// Reads an existing entry.
   fn read(&self, path: &str) -> XrfResult<Vec<u8>>;
 
-  /// Reads an existing entry as [`Self::read`] does, decoding it on every worker of the Rayon pool the call runs on
-  /// where the source stores it in parts that decode alone. This default reads on the calling thread.
+  /// Reads an entry as [`Self::read`] does, decoding it on every worker of the current Rayon pool when it is stored in
+  /// independent blocks. The default reads on the calling thread.
   ///
-  /// The caller must hold no lock another job of that pool may wait for, a `OnceLock` being filled included: while it
-  /// waits for the other workers its thread takes up the pool's jobs, and one that waits for that lock never returns.
+  /// The caller must hold no lock that another job of the pool may wait for, including a `OnceLock` being filled. This
+  /// thread runs other jobs while it waits, and one waiting for that lock would never return.
   fn read_parallel(&self, path: &str) -> XrfResult<Vec<u8>> {
     self.read(path)
   }
 
-  /// Reads an existing entry and holds it to the checksum the source recorded for it, for a reader that keeps the bytes
-  /// rather than using them once. This default has none to hold a loose file to.
+  /// Reads an entry and checks it against its recorded checksum. The default does not check, since a loose file has no
+  /// recorded checksum.
   fn read_verified(&self, path: &str) -> XrfResult<Vec<u8>> {
     self.read(path)
   }
 
-  /// The first `count` bytes of an existing entry, or the whole of a shorter one, for a reader wanting only a header.
-  ///
-  /// This default reads the entry whole; a source that can reach the start alone does.
+  /// Reads the first `count` bytes of an entry, or all of a shorter one. The default reads the whole entry.
   fn read_head(&self, path: &str, count: usize) -> XrfResult<Vec<u8>> {
     let mut bytes: Vec<u8> = self.read(path)?;
 
@@ -67,29 +65,29 @@ pub trait XrayAssetSource: Debug + Send + Sync {
     Ok(bytes)
   }
 
-  /// Where a writable source keeps a source-relative path on disk: the file it holds for it, or where a new one goes.
-  /// `None` for a source nothing writes to.
+  /// Returns the host path of a source-relative path: the file holding it, or the place for a new one. `None` for a
+  /// read-only source.
   fn get_writable_path(&self, path: &str) -> Option<PathBuf> {
     let _ = path;
 
     None
   }
 
-  /// The prefix this source leaves out that a source-relative path lies under, so a file written there is never answered
-  /// for; `None` for a path the source takes.
+  /// Finds the ignored prefix a source-relative path lies under, where a written file would never be found. `None` when
+  /// the source takes the path.
   fn find_ignored_prefix(&self, path: &str) -> Option<&str> {
     let _ = path;
 
     None
   }
 
-  /// This source once the `created` paths were added on disk and the `deleted` ones removed, without reading anything
-  /// it holds again.
+  /// Returns this source with the `created` paths added and the `deleted` ones removed on disk, without reading it
+  /// again.
   ///
   /// # Errors
   ///
-  /// Returns an error when a path is not a valid X-Ray logical path, or when the source cannot take changes in place,
-  /// as a set of archive volumes cannot.
+  /// Returns an error when a path is not a valid X-Ray logical path, or the source cannot be changed, as an archive
+  /// cannot.
   fn with_changes(&self, created: &[&str], deleted: &[&str]) -> XrfResult<Box<dyn XrayAssetSource>> {
     let _ = (created, deleted);
 
@@ -99,11 +97,11 @@ pub trait XrayAssetSource: Debug + Send + Sync {
     )))
   }
 
-  /// Enumerates source-relative logical paths, each already normalized, optionally restricted to a component prefix.
+  /// Lists source-relative logical paths, already normalized, optionally only those under a component prefix.
   fn list_entries<'a>(&'a self, prefix: Option<&'a str>) -> Box<dyn Iterator<Item = String> + 'a>;
 
-  /// Enumerates source-relative logical paths with the container each one's bytes sit in, as [`Self::list_entries`]
-  /// and [`Self::locate`] would answer them, leaving out an entry the source cannot locate.
+  /// Lists source-relative logical paths with their containers, as [`Self::list_entries`] and [`Self::locate`] do.
+  /// Entries that cannot be located are left out.
   fn list_located_entries<'a>(
     &'a self,
     prefix: Option<&'a str>,
@@ -115,40 +113,40 @@ pub trait XrayAssetSource: Debug + Send + Sync {
     }))
   }
 
-  /// How many engine identities this source answers for, before anything mounted in front of it shadows one.
+  /// Returns the number of engine identities in this source, whether or not another mount hides them.
   fn count_entries(&self) -> usize {
     self.list_entries(None).count()
   }
 
-  /// The volumes this source merged into one name table, in merge order — a later one wins.
+  /// Returns the volumes of this source in merge order, where a later one wins.
   fn list_volumes(&self) -> &[ArchiveDescriptor] {
     &[]
   }
 
-  /// Size in bytes of an entry this source holds, without reading it.
+  /// Returns the size in bytes of an entry without reading it.
   fn get_size(&self, path: &str) -> Option<u64>;
 
-  /// How an entry's file looks on disk now, for a source whose files can change behind it; `None` where entries never
-  /// change in place, or where the file cannot be looked at.
+  /// Returns the current stamp of an entry's file, or `None` when entries cannot change in place or the file cannot be
+  /// inspected.
   fn get_stamp(&self, path: &str) -> Option<XrayFileStamp> {
     let _ = path;
 
     None
   }
 
-  /// CRC32 of an entry's unpacked payload, when the source already knows it without reading anything.
+  /// Returns the recorded CRC32 of an entry's unpacked payload, or `None` when it would have to be read.
   fn get_recorded_crc(&self, path: &str) -> Option<u32> {
     let _ = path;
 
     None
   }
 
-  /// Files this source holds but cannot reach, because another file already claims their engine identity.
+  /// Returns the files no lookup reaches, because another file of this source has their engine identity.
   fn get_collisions(&self) -> &[XrayPathCollision] {
     &[]
   }
 
-  /// Copies this source holds behind the one it answers with, because its own ordering put another in front.
+  /// Returns the copies this source holds behind its own winners.
   fn list_shadowed(&self) -> &[XrayShadowedCopy] {
     &[]
   }

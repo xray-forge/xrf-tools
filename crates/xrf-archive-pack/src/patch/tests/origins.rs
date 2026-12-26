@@ -1,4 +1,4 @@
-//! What the report says about where entries came from, and why it says it once.
+//! Tests of the origins a report lists.
 
 use std::path::{Path, PathBuf};
 
@@ -8,7 +8,6 @@ use crate::patch::tests::fixtures::{
   BASE_FILES, BINARY, CONFIG, CONFIG_EDITED, compare, create_tree, create_volumes, destination,
 };
 
-/// The origin a side names, resolved against the report's table.
 fn origin_of(result: &ArchivePatchResult, side: &ArchivePatchSide) -> ArchivePatchOrigin {
   result
     .origins
@@ -17,7 +16,6 @@ fn origin_of(result: &ArchivePatchResult, side: &ArchivePatchSide) -> ArchivePat
     .clone()
 }
 
-/// The path an origin points at, whichever kind it is.
 fn path_of(origin: &ArchivePatchOrigin) -> PathBuf {
   match origin {
     ArchivePatchOrigin::Directory { root } => root.clone(),
@@ -27,8 +25,6 @@ fn path_of(origin: &ArchivePatchOrigin) -> PathBuf {
 
 #[test]
 fn two_loose_trees_are_named_twice_rather_than_once_per_entry() {
-  // The whole point of the table. Every side of every change resolves to one of two roots, so listing the root on
-  // each of them is the bulk of a large report and says nothing this does not.
   let scope: &str = "patch_origins_two_loose_trees";
   let base: PathBuf = create_tree(scope, "base", BASE_FILES);
   let target: PathBuf = create_tree(
@@ -56,8 +52,7 @@ fn two_loose_trees_are_named_twice_rather_than_once_per_entry() {
 
 #[test]
 fn every_side_resolves_to_the_root_it_was_actually_read_from() {
-  // An index is only worth writing if it means the right thing, and base and target share one table: a side numbered
-  // against the wrong half would still resolve, just to a lie.
+  // Both sides share one table, so an index against the wrong one would still resolve, to the wrong origin.
   let scope: &str = "patch_origins_resolve_per_side";
   let base: PathBuf = create_tree(scope, "base", BASE_FILES);
   let target: PathBuf = create_tree(scope, "target", &[("configs\\system.ltx", CONFIG_EDITED)]);
@@ -77,7 +72,6 @@ fn every_side_resolves_to_the_root_it_was_actually_read_from() {
 
 #[test]
 fn an_archived_side_is_listed_as_its_volume_set_rather_than_as_a_directory() {
-  // The kind survives interning, because "which volume won" is the question an installation makes worth asking.
   let scope: &str = "patch_origins_name_the_volume_set";
   let base: PathBuf = create_volumes(scope, "base", BASE_FILES);
   let target: PathBuf = create_tree(
@@ -103,7 +97,6 @@ fn an_archived_side_is_listed_as_its_volume_set_rather_than_as_a_directory() {
 
 #[test]
 fn a_run_over_one_world_lists_that_world_once() {
-  // Both sides sharing one table is what makes this one entry rather than two identical ones.
   let scope: &str = "patch_origins_shared_between_sides";
   let files: &[(&str, &[u8])] = &[("configs\\system.ltx", CONFIG)];
   let base: PathBuf = create_tree(scope, "base", files);

@@ -6,32 +6,31 @@ use xrf_thm::{ThmFile, ThmTextureFlag, ThmTextureParamChunk};
 
 use crate::input::compiler_textures::CompilerTextures;
 
-/// One `build.prj` texture as `CBuild::Load` loads it.
+/// Texture of `build.prj` as `CBuild::Load` loads it.
 ///
-/// The size and flags come from its `.thm`; the image is loaded where the texture has alpha or is lit implicitly and is
-/// not a `lod\` texture, and its size then wins over the `.thm`'s. The merged impostors' atlas, `level_lods`, has no
-/// `.thm` read: 1024 a side, alpha, no image.
+/// Size and flags come from its `.thm`. The image is loaded when the texture has alpha or is lit implicitly, unless it
+/// is a `lod\` texture, and its size then replaces the `.thm`'s. The merged impostors' atlas, `level_lods`, has no
+/// `.thm`: it is 1024 a side with alpha and no image.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CompilerTexture {
-  /// The name cut at its first dot and lowered (`CompilerTextures::get_name`), as visuals name it.
+  /// Name cut at its first dot and lowercased (`CompilerTextures::get_name`), as visuals name it.
   pub name: String,
   pub width: u32,
   pub height: u32,
   pub has_alpha: bool,
-  /// Whether xrLC loaded its image (`THM.HasSurface`).
+  /// Whether xrLC loads its image (`THM.HasSurface`).
   pub has_image: bool,
   pub is_implicitly_lit: bool,
 }
 
 impl CompilerTexture {
-  /// The atlas's side, which xrLC sets for it.
+  /// Side in texels xrLC gives the impostors' atlas.
   pub const UNLOADED_SIDE: u32 = 1024;
 
-  /// The directory of textures whose images xrLC never loads.
+  /// Directory of textures whose images xrLC never loads.
   const LOD_DIRECTORY: &'static str = "lod\\";
 
-  /// The name of each texture of `project` the compilers load, below the textures without the extension: each needs its
-  /// `.thm` there.
+  /// Returns the names of the textures that need a `.thm`, without extension and relative to the textures root.
   pub fn list_names(project: &BuildPrjFile) -> Vec<String> {
     project
       .textures
@@ -41,11 +40,11 @@ impl CompilerTexture {
       .collect()
   }
 
-  /// Every texture `project` names, as `source`, the textures, holds it.
+  /// Resolves every texture of `project` from `source`, the textures.
   ///
   /// # Errors
   ///
-  /// Returns an error listing the textures with no texture `.thm`, or for an image xrLC loads that cannot be read.
+  /// Returns an error naming the first texture with no texture `.thm`, or when an image xrLC loads cannot be read.
   pub fn resolve_all(project: &BuildPrjFile, source: &dyn FileSource) -> XrfResult<Vec<Self>> {
     let mut missing: Vec<String> = Vec::new();
     let mut textures: Vec<Self> = Vec::with_capacity(project.textures.len());
@@ -110,14 +109,13 @@ impl CompilerTexture {
     }
   }
 
-  /// Whether xrLC loads the image of the texture `name`, which `parameters` describe: one with alpha or lit implicitly,
-  /// outside `lod\`.
+  /// Returns whether xrLC loads the texture's image: it has alpha or is lit implicitly, and is outside `lod\`.
   pub fn is_image_loaded(name: &str, parameters: &ThmTextureParamChunk) -> bool {
     (parameters.format.has_alpha_channel() || parameters.flags.has(ThmTextureFlag::ImplicitLighted))
       && !name.starts_with(Self::LOD_DIRECTORY)
   }
 
-  /// Whether faces of it are opaque to xrLC (`CacheOpacity`): no alpha, or alpha with no image loaded.
+  /// Returns whether faces with this texture are opaque to xrLC (`CacheOpacity`): no alpha, or no image loaded.
   pub fn is_opaque(&self) -> bool {
     !self.has_alpha || !self.has_image
   }

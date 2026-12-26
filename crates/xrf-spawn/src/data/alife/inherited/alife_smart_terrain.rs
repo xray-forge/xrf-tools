@@ -13,8 +13,8 @@ use crate::data::generic::script_save_marker::ScriptSaveMarker;
 #[serde(rename_all = "camelCase")]
 pub struct AlifeSmartTerrain {
   pub base: AlifeSmartZone,
-  /// The script class's own fields, `se_smart_terrain` in vanilla and `SmartTerrain` in xrf-engine: list counts and
-  /// presence flags, each zero in a compiled spawn because the simulation has not run.
+  /// Script class fields, saved by `se_smart_terrain` (`SmartTerrain` in xrf-engine): list counts and presence flags,
+  /// all zero in a compiled spawn.
   pub arriving_objects_count: u8,
   pub object_job_descriptors_count: u8,
   pub dead_objects_infos_count: u8,
@@ -24,10 +24,10 @@ pub struct AlifeSmartTerrain {
 }
 
 impl AlifeSmartTerrain {
-  /// The script class the trailing fields belong to, named in a refused save marker.
+  /// Script class name used in save marker errors.
   const SCRIPT_CLASS: &'static str = "se_smart_terrain";
 
-  /// Refuse a terrain carrying simulation state, whose lists and records follow the counts and flags.
+  /// Refuses a terrain with simulation state, whose lists and records are not supported.
   // todo: Read and write the lists and records `SmartTerrain::STATE_Write` puts behind non-zero counts and flags.
   fn ensure_compiled_state(&self) -> XrfResult {
     for (value, what) in [
@@ -50,7 +50,7 @@ impl AlifeSmartTerrain {
 }
 
 impl AlifePacketsReadWrite for AlifeSmartTerrain {
-  /// Read ALife smart terrain data from the chunk.
+  /// Reads the smart terrain from the chunk.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -94,7 +94,7 @@ impl AlifePacketsReadWrite for AlifeSmartTerrain {
     Ok(object)
   }
 
-  /// Write smart terrain data into the writer.
+  /// Writes the smart terrain into the chunk.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -117,7 +117,7 @@ impl AlifePacketsReadWrite for AlifeSmartTerrain {
     })
   }
 
-  /// Import ALife smart terrain data from ltx config section.
+  /// Imports the smart terrain from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -138,7 +138,7 @@ impl AlifePacketsReadWrite for AlifeSmartTerrain {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 
@@ -220,7 +220,7 @@ mod tests {
     Ok(())
   }
 
-  // The game would read a count with nothing behind it as the start of a list.
+  // The game would read a non-zero count as the start of a list.
   #[test]
   fn refuses_to_write_simulation_state_it_cannot_carry() {
     let mut terrain: AlifeSmartTerrain = new_terrain();

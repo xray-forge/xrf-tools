@@ -11,11 +11,11 @@ use crate::search::{XrayLookupScope, XraySearch, XraySearchKey};
 use crate::source::XrayFileStamp;
 use crate::vfs::XrayVfs;
 
-/// One gesture's writes and deletes, committed all at once or not at all through [`XrayVfs::commit`].
-// todo: Tag a transaction with the owner that issued it (the application's session scope), so undoing it is that
-//  owner's alone.
+/// Writes and deletes committed all at once or not at all through [`XrayVfs::commit`].
 #[derive(Clone, Debug)]
 pub struct XrayTransaction {
+  // todo: Tag a transaction with the owner that issued it (the application's session scope), so undoing it is that
+  //  owner's alone.
   key: XraySearchKey,
   writes: Vec<XrayTransactionWrite>,
   expected: Option<XrayInputRecord>,
@@ -24,7 +24,7 @@ pub struct XrayTransaction {
 }
 
 impl XrayTransaction {
-  /// An empty transaction addressing paths as `search` reads them.
+  /// Creates an empty transaction whose paths are addressed through the search paths of `search`.
   pub fn new(search: &XraySearch) -> Self {
     Self {
       key: XraySearchKey::of(search.get_search_paths()),
@@ -47,9 +47,8 @@ impl XrayTransaction {
     ))
   }
 
-  /// Writes `bytes` to the file at `file` on disk, in every writable loose mount of the search whose root holds it,
-  /// whichever copy of its logical path the search answers with: for a writer that names files on disk. Refused at
-  /// commit where no such mount holds it ([`XraySearch::holds_file`]).
+  /// Writes `bytes` to the host path `file`, in every writable loose mount of the search whose root holds it, whichever
+  /// copy wins its logical path. The commit is refused when no such mount holds it ([`XraySearch::holds_file`]).
   pub fn with_file_write(self, file: impl Into<PathBuf>, bytes: impl Into<Vec<u8>>) -> Self {
     self.with(
       XrayTransactionTarget::File(file.into()),
@@ -57,9 +56,9 @@ impl XrayTransaction {
     )
   }
 
-  /// Writes a file streamed into `staged`, for content too large to hold in memory. It must be staged under
-  /// [`StagedFile::name_sibling`] beside the target; the first commit spends it, publishing it on success and removing
-  /// it on failure.
+  /// Writes a file already streamed into `staged`, for content too large to hold in memory. It must be staged under a
+  /// [`StagedFile::name_sibling`] name beside the target. The first commit spends it, publishing it on success and
+  /// removing it on failure.
   pub fn with_staged_file_write(self, staged: StagedFile) -> Self {
     let target: PathBuf = staged.get_target().to_path_buf();
 
@@ -78,16 +77,15 @@ impl XrayTransaction {
     Ok(self.with(XrayTransactionTarget::Path(XrayLogicalPath::new(path)?), None))
   }
 
-  /// Refuses the commit when any input `record` holds answers differently by then: what the author read moved under it.
+  /// Refuses the commit when the answer to any input in `record` has changed since it was read.
   pub fn with_expected(mut self, record: &XrayInputRecord) -> Self {
     self.expected = Some(record.clone());
 
     self
   }
 
-  /// Refuses the commit unless the file at `file` still carries the `stamp` its author read it under, compared to the
-  /// millisecond, or is still absent for `None`. For an author that names files on disk by their stamps, outside any
-  /// [`XrayInputRecord`].
+  /// Refuses the commit unless the file at `file` still has the given `stamp`, compared to the millisecond, or is still
+  /// absent for `None`. Use it for host files read outside any [`XrayInputRecord`].
   pub fn with_unchanged_file(mut self, file: impl Into<PathBuf>, stamp: Option<XrayFileStamp>) -> Self {
     self.unchanged.push(XrayUnchangedFile {
       file: file.into(),
@@ -97,8 +95,7 @@ impl XrayTransaction {
     self
   }
 
-  /// Refuses the commit unless a writable loose copy answers for every logical path it writes, so each lands in the
-  /// file the search answers with rather than in a new one created ahead of an archived copy.
+  /// Refuses the commit unless a writable loose copy wins every logical path it writes, so none of them creates a file.
   pub fn with_write_in_place(mut self) -> Self {
     self.is_in_place = true;
 
@@ -121,7 +118,11 @@ impl XrayTransaction {
     &self.writes
   }
 
-  /// Fails when what the author read no longer answers as it did in `vfs`, or a file it read changed on disk.
+  /// Checks that the expected inputs have the same answers in `vfs` and the unchanged files the same stamps.
+  ///
+  /// # Errors
+  ///
+  /// Returns an invalid error for the first difference, or an error when a file cannot be inspected.
   pub(crate) fn check_expected(&self, vfs: &XrayVfs) -> XrfResult<()> {
     for unchanged in &self.unchanged {
       let stamp: Option<XrayFileStamp> = XrayFileStamp::read(&unchanged.file)?.map(XrayFileStamp::to_milliseconds);
@@ -138,7 +139,7 @@ impl XrayTransaction {
       return Ok(());
     };
 
-    // Named by text order, since the record keeps no order of its own and a refusal should read the same every time.
+    // Names the smallest by text, since the record has no order and the message should be the same every time.
     let moved: Vec<String> = expected.list_moved_in(vfs).iter().map(ToString::to_string).collect();
 
     match moved.iter().min() {

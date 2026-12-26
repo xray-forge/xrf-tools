@@ -59,7 +59,7 @@ pub(crate) fn project(vertices: &[[f32; 3]], faces: &[([u32; 3], u32)]) -> XrfRe
       })
       .collect(),
     smoothing_groups: Some(faces.iter().map(|(_, flags)| *flags).collect()),
-    // The second material has no compiler shader, as a glow's; the third is drawn and does not collide.
+    // The second material has no compiler shader, like a glow's; the third is drawn but does not collide.
     materials: vec![material(0), material(u16::MAX), material(1)],
     render_shaders: vec![BuildPrjShader {
       name: BuildPrjName::new("default", BuildPrjName::LONG_SIZE)?,
@@ -111,7 +111,7 @@ pub(crate) fn library() -> ShaderCompilerFile {
   }
 }
 
-// `0 1 2 3` round its edge, two faces over the diagonal `0 2`.
+// Corners `0 1 2 3` in order, two faces over the diagonal `0 2`.
 fn square(first: u32, second: u32) -> XrfResult<BuildPrjFile> {
   project(
     &[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0], [0.0, 0.0, 1.0]],
@@ -150,8 +150,8 @@ fn loads_a_project_and_refuses_one_xrlc_would_stop_on_or_read_past() -> XrfResul
 
 #[test]
 fn welds_vertices_within_the_distance_strictly_and_drops_the_faces_it_closes() -> XrfResult {
-  // Vertex 4 stands 0.4 mm from vertex 1, in the grid cell vertex 1 is filed under: within the 5 mm asked it welds,
-  // and the face it closes against vertex 1 goes.
+  // Vertex 4 is 0.4 mm from vertex 1, in a grid cell vertex 1 is filed under: it welds within 5 mm, and the face that
+  // becomes degenerate is dropped.
   let vertices: [[f32; 3]; 5] = [
     [0.0, 0.0, 0.0],
     [1.0, 0.0, 0.0],
@@ -173,7 +173,7 @@ fn welds_vertices_within_the_distance_strictly_and_drops_the_faces_it_closes() -
   );
   assert_eq!((mesh.vertices.len(), mesh.faces.len()), (4, 2));
 
-  // A distance of 0 welds nothing, the test being strict.
+  // A distance of 0 welds nothing, because the test is strict.
   let mut apart: GeometryMesh = GeometryMesh::load(&project(&vertices, &faces)?)?;
 
   assert_eq!(apart.optimize(0.0)?.welded_vertices, 0);
@@ -184,8 +184,8 @@ fn welds_vertices_within_the_distance_strictly_and_drops_the_faces_it_closes() -
 
 #[test]
 fn welds_no_further_than_the_grid_reaches_across_a_cell_border() -> XrfResult {
-  // Vertex 4 stands 4 mm past vertex 1, in the next of the grid's cells: vertex 1 reaches only 1 mm into it, so even a
-  // 5 mm weld leaves them apart, as xrLC does.
+  // Vertex 4 is 4 mm past vertex 1, in the next grid cell. Vertex 1 reaches only 1 mm into it, so even a 5 mm weld
+  // leaves them apart, as in xrLC.
   let vertices: [[f32; 3]; 5] = [
     [0.0, 0.0, 0.0],
     [1.0, 0.0, 0.0],
@@ -222,7 +222,7 @@ fn refuses_a_face_of_no_area_and_one_mapped_to_a_point() -> XrfResult {
 
 #[test]
 fn cuts_a_long_edge_in_every_face_sharing_it_until_none_is_left() -> XrfResult {
-  // A 10 m square over its 14.1 m diagonal: both faces are cut at the diagonal's middle, every edge then under 12.8 m.
+  // A 10 m square with a 14.1 m diagonal: both faces are cut at its middle, which leaves every edge under 12.8 m.
   let mut mesh: GeometryMesh = GeometryMesh::load(&project(
     &[[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 0.0, 10.0], [0.0, 0.0, 10.0]],
     &[([0, 2, 1], SOFT), ([0, 3, 2], 0b001)],
@@ -239,8 +239,8 @@ fn cuts_a_long_edge_in_every_face_sharing_it_until_none_is_left() -> XrfResult {
         < GeometryMesh::LONGEST_EDGE
     })
   }));
-  // Each half keeps its face's material and source; the second face's hard edge `0 3` stays hard in its half, and the
-  // new edge to the middle is soft.
+  // Halves keep their face's material and source. The second face's hard edge `0 3` stays hard, and the new edge to the
+  // middle is soft.
   assert_eq!(
     mesh.faces.iter().map(|face| face.source).collect::<Vec<_>>(),
     [0, 0, 1, 1]
@@ -315,14 +315,14 @@ fn packs_a_point_into_a_vertex_strictly_within_a_millimetre_found_in_its_own_cel
   assert_eq!(collector.pack(&Vector3d::new(5.0005, 5.0, 5.0)), 0);
   assert_eq!(collector.pack(&Vector3d::new(5.002, 5.0, 5.0)), 1);
 
-  // A vertex just below a border is filed in the cell above too, so a point just past the border finds it; one just
-  // past it is filed only there, and a point just below does not.
+  // A vertex just below a border is also filed in the cell above, so a point just past the border finds it. One just
+  // past the border is filed only there, so a point just below misses it.
   assert_eq!(collector.pack(&Vector3d::new(0.4163, 5.0, 5.0)), 2);
   assert_eq!(collector.pack(&Vector3d::new(0.4168, 5.0, 5.0)), 2);
   assert_eq!(collector.pack(&Vector3d::new(0.8338, 5.0, 5.0)), 3);
   assert_eq!(collector.pack(&Vector3d::new(0.8333, 5.0, 5.0)), 4);
 
-  // A point below the box lands in the last cell, so it misses a vertex just inside the box's first.
+  // A point below the box lands in the last cell, so it misses a vertex in the first.
   assert_eq!(collector.pack(&Vector3d::new(0.0004, 5.0, 5.0)), 5);
   assert_eq!(collector.pack(&Vector3d::new(-0.0001, 5.0, 5.0)), 6);
   assert_eq!(collector.into_vertices().len(), 7);
@@ -330,7 +330,7 @@ fn packs_a_point_into_a_vertex_strictly_within_a_millimetre_found_in_its_own_cel
 
 #[test]
 fn packs_every_point_as_a_scan_of_its_grid_cell_does() {
-  // A box 2.4 m wide, its cells 0.1 or 0.15 m: points crowd the borders on every axis, some outside the box.
+  // A box 2.4 m wide with cells of 0.1 or 0.15 m: points crowd the borders on every axis, some outside the box.
   let bounds: Aabb = Aabb {
     min: Vector3d::new(-1.2, -1.2, -1.2),
     max: Vector3d::new(1.2, 1.2, 1.2),
@@ -361,7 +361,7 @@ fn packs_every_point_as_a_scan_of_its_grid_cell_does() {
   };
 
   for _ in 0..40_000 {
-    // One of a few borders on each axis, then up to 2 mm to either side of it in steps of a fifth of a millimetre.
+    // A border on each axis, plus up to 2 mm to either side in steps of 0.2 mm.
     let mut axis = |width: f32| [-1.2, 0.0, 0.3, 1.2][next(4) as usize] + width * (next(21) as f32 - 10.0);
     let point: Vector3d = Vector3d::new(axis(0.0002), axis(0.0002), axis(0.0002));
     let cell: [usize; 3] = get_cell(&point);
@@ -386,7 +386,7 @@ fn packs_every_point_as_a_scan_of_its_grid_cell_does() {
 
 #[test]
 fn collides_static_faces_of_a_colliding_shader_then_each_reference_placed_in_its_sector() -> XrfResult {
-  // The square on the floor collides; a wall face of the `ghost` shader is only drawn.
+  // The floor square collides; a wall face of the `ghost` shader is only drawn.
   let mut file: BuildPrjFile = project(
     &[
       [0.0, 0.0, 0.0],
@@ -492,8 +492,7 @@ fn collides_static_faces_of_a_colliding_shader_then_each_reference_placed_in_its
 
 #[test]
 fn snaps_a_corner_to_a_coordinate_its_split_vertex_already_holds_within_eps() -> XrfResult {
-  // Both faces meet at vertex 0, the second's coordinate there 5e-6 off the first's; at vertex 2 the second's is 2e-5
-  // off, past `EPS`.
+  // At vertex 0 the second face's coordinate is 5e-6 off the first's; at vertex 2 it is 2e-5 off, past `EPS`.
   let coordinates = |first: u32| -> XrfResult<GeometryBaseCoordinates> {
     let mut file: BuildPrjFile = square(first, SOFT)?;
 
@@ -527,7 +526,7 @@ fn snaps_a_corner_to_a_coordinate_its_split_vertex_already_holds_within_eps() ->
       Vector2d::new(1.000_02, 0.0)
     ]
   );
-  // Across a hard diagonal the faces hold vertex 0 apart, and each keeps its own.
+  // A hard diagonal splits vertex 0, so each face keeps its own coordinate.
   assert_eq!(coordinates(0b001)?.faces[1][0], Vector2d::new(0.000_005, 0.0));
 
   Ok(())
@@ -535,7 +534,7 @@ fn snaps_a_corner_to_a_coordinate_its_split_vertex_already_holds_within_eps() ->
 
 #[test]
 fn casts_static_and_model_faces_once_a_split_corner_set() -> XrfResult {
-  // The square, a drawn-only wall, the first face again wound the other way, and again as a back face.
+  // The square, a drawn-only wall, and the first face twice more: wound the other way, and as a back face.
   let mut file: BuildPrjFile = project(
     &[
       [0.0, 0.0, 0.0],
@@ -566,8 +565,7 @@ fn casts_static_and_model_faces_once_a_split_corner_set() -> XrfResult {
 
   file.faces[2].material = 2;
   file.faces[4].game_material = 6;
-  // A model's repeated face is left out, its back face kept apart by the model's own smoothing split, and its
-  // drawn-only face left out.
+  // A model's repeated face and drawn-only face are left out; its smoothing split keeps the back face.
   file.mu_models = vec![BuildPrjMuModel {
     name: String::from("crate"),
     vertices: vec![
@@ -608,7 +606,7 @@ fn casts_static_and_model_faces_once_a_split_corner_set() -> XrfResult {
     [0, 1, 2, 3, 4]
   );
 
-  // Before the smoothing split the model's back face shares its front's vertices, and is left out with the repeat.
+  // Before the smoothing split the model's back face shares its front's vertices, so it is left out as a repeat.
   let welded: BuildCformFile = GeometryRayModel::build_welded(&mesh, &file, &shaders)?;
 
   assert_eq!(
@@ -653,7 +651,7 @@ fn casts_static_and_model_faces_once_a_split_corner_set() -> XrfResult {
 
 #[test]
 fn averages_the_normals_of_faces_joined_across_a_fold() -> XrfResult {
-  // Two faces folded at a right angle along `1 2`, both facing out of the fold.
+  // Two faces folded at a right angle along `1 2`, both facing outwards.
   let mut mesh: GeometryMesh = GeometryMesh::load(&project(
     &[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0], [1.0, 1.0, 0.0]],
     &[([0, 1, 2], SOFT), ([1, 3, 2], SOFT)],

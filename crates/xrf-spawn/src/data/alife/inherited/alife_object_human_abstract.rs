@@ -11,30 +11,30 @@ use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
-/// A human, `CSE_ALifeHumanAbstract`: a trader and a monster, in that order, so unlike the actor's its spawn packet
-/// opens with the trader's fields, ahead of every field the object inherits. The human brain follows them with the
-/// equipment and weapon preferences it picks at random. Its update packet is the monster's.
+/// A human, `CSE_ALifeHumanAbstract`: a trader and a monster, in that order.
+///
+/// Unlike the actor's, the spawn packet opens with the trader's fields. The monster's fields follow, then the equipment
+/// and weapon preferences the human brain picks at random. The update packet is the monster's.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObjectHumanAbstract {
   pub trader: AlifeObjectTraderAbstract,
   pub base: AlifeObjectMonsterAbstract,
-  /// `CALifeHumanBrain::m_cpEquipmentPreferences`, five values in 0..3 as the SDK writes them.
+  /// `CALifeHumanBrain::m_cpEquipmentPreferences`; the SDK writes five values in `0..3`.
   pub equipment_preferences: Vec<u8>,
-  /// `CALifeHumanBrain::m_cpMainWeaponPreferences`, four values in 0..3 as the SDK writes them.
+  /// `CALifeHumanBrain::m_cpMainWeaponPreferences`; the SDK writes four values in `0..3`.
   pub main_weapon_preferences: Vec<u8>,
 }
 
 impl AlifeObjectHumanAbstract {
-  /// Place the human at `position`, facing `direction`.
+  /// Moves the human to `position`, facing `direction`.
   pub fn move_to(&mut self, position: &Vector3d, direction: &Vector3d) {
     self.base.move_to(position, direction);
   }
 
-  /// Reads a preference list as `load_data` reads an `xr_vector<u8>`: a `u32` count, then a byte each. The brain reads
-  /// it from bytes alone (`CALifeHumanBrain::on_state_read`), so fields hold none and the editor's random values read
-  /// as none.
+  /// Reads a preference list: a `u32` count, then a byte each (`load_data` of an `xr_vector<u8>`). The brain reads it
+  /// from bytes only (`CALifeHumanBrain::on_state_read`), so the field form gives an empty list.
   fn read_preferences<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Vec<u8>> {
     if reader.is_field_form() {
       return Ok(Vec::new());
@@ -45,7 +45,7 @@ impl AlifeObjectHumanAbstract {
     reader.read_bytes(count as usize)
   }
 
-  /// Write a preference list as `save_data` writes it, to bytes alone (`CALifeHumanBrain::on_state_write`).
+  /// Writes a preference list (`save_data`), in bytes only (`CALifeHumanBrain::on_state_write`).
   fn write_preferences<W: ChunkFieldWriter>(writer: &mut W, preferences: &[u8]) -> XrfResult {
     if writer.is_field_form() {
       return Ok(());
@@ -61,7 +61,7 @@ impl AlifePacketsReadWrite for AlifeObjectHumanAbstract {
     self.base.set_spawned_update(header);
   }
 
-  /// Read the human from both packets.
+  /// Reads the human from both packets.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -75,7 +75,7 @@ impl AlifePacketsReadWrite for AlifeObjectHumanAbstract {
     })
   }
 
-  /// Write the human into both packets.
+  /// Writes the human into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -90,7 +90,7 @@ impl AlifePacketsReadWrite for AlifeObjectHumanAbstract {
     Self::write_preferences(spawn, &self.main_weapon_preferences)
   }
 
-  /// Import human data from ltx config section.
+  /// Imports the human from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -108,7 +108,7 @@ impl AlifePacketsReadWrite for AlifeObjectHumanAbstract {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.trader.export(section_name, ltx, layout)?;
     self.base.export(section_name, ltx, layout)?;
@@ -130,7 +130,7 @@ impl AlifePacketsReadWrite for AlifeObjectHumanAbstract {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeObjectHumanAbstract {
-  /// A human at `position` as the SDK compiles one: a character profile, no money, and random preferences.
+  /// Creates a human at `position` as the SDK compiles one: a character profile, no money and random preferences.
   pub fn new_mock(position: Vector3d) -> Self {
     Self {
       trader: AlifeObjectTraderAbstract {
@@ -167,7 +167,7 @@ mod tests {
   // The mock trader's money, two strings, flags, profile, three ranks and two bytes.
   const TRADER_SIZE: usize = 4 + 1 + 4 + "sim_default_stalker_0".len() + 1 + 12 + 1 + 2;
 
-  // The trader's fields come first, then the monster's, then two counted lists; the update packet is the monster's.
+  // Trader fields, monster fields, then two counted lists; the update packet is the monster's.
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeObjectHumanAbstract = AlifeObjectHumanAbstract::new_mock(Vector3d::new(1.0, 2.0, 3.0));
@@ -181,7 +181,7 @@ mod tests {
     Ok(())
   }
 
-  // The trader's money opens the packet where the actor's would hold its game vertex.
+  // The trader's money comes first, where the actor's packet has its game vertex.
   #[test]
   fn opens_its_spawn_fields_with_the_trader() -> XrfResult {
     let mut original: AlifeObjectHumanAbstract = AlifeObjectHumanAbstract::new_mock(Vector3d::ZERO);

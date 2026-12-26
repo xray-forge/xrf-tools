@@ -31,7 +31,6 @@ fn scene_object(name: &str) -> EditableSceneObject {
   }
 }
 
-// A build cuts ladders and breakables out of placed objects by game material.
 #[test]
 fn refuses_to_build_a_scene_placing_objects_without_the_game_materials() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "no_materials"))?;
@@ -104,7 +103,6 @@ fn builds_a_request_in_memory_writing_nothing() -> XrfResult {
     &JobHandle::inert(),
   )?;
 
-  // A scene of nothing makes no details, AI map, occluders or impostors.
   assert_eq!(
     built
       .files
@@ -118,7 +116,7 @@ fn builds_a_request_in_memory_writing_nothing() -> XrfResult {
   Ok(())
 }
 
-// Objects that keep the path of every file a build read through them.
+// Records the path of every file a build reads.
 struct RecordedObjects {
   objects: DirectorySource,
   reads: Mutex<BTreeSet<String>>,

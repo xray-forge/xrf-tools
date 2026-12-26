@@ -16,9 +16,9 @@ use crate::report::LevelReport;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_COLLISION_PART: &str = "collision";
 
-/// The level's collision tracer and each face's material, derived from its collision form and shared by object
-/// lighting, particle collision and the acoustics. It must stay pooled, since its tracer sorts triangles over Rayon
-/// when it is built rather than restored.
+/// Collision tracer of a level and each face's material, derived from its collision form.
+///
+/// It must stay pooled, since building the tracer sorts triangles over Rayon.
 pub struct LevelCollisionPart;
 
 impl SessionPart for LevelCollisionPart {
@@ -30,8 +30,10 @@ impl SessionPart for LevelCollisionPart {
 }
 
 impl LevelCollisionPart {
-  /// Returns the open level's collision, its tracer built on first request and kept; with the level's cache, the
-  /// tracer's hierarchy is restored from there, or built and kept there for the next open.
+  /// Returns the open level's collision, read on first request and kept.
+  ///
+  /// With a derived data cache, the tracer's hierarchy is restored from it, or built and stored there for the next
+  /// open.
   ///
   /// # Errors
   ///
@@ -42,11 +44,11 @@ impl LevelCollisionPart {
       .get_or_record::<Self>(search, |search| Self::read(current, search))
   }
 
-  /// The bucket a level's tracer hierarchies are kept in.
+  /// Cache bucket of the tracer hierarchies.
   const CACHE_BUCKET: &'static str = "tracer";
 
-  /// What names the tracer of a form keyed `key` (`LevelCollisionForm::key`) in the derived data cache: the hierarchy's
-  /// revision and the form's key, which a change to how the form is read changes too.
+  /// Returns the cache key of the tracer of a form with `key` (`LevelCollisionForm::key`), which includes the
+  /// hierarchy's revision.
   fn get_cache_key(key: &[u8; 16]) -> DerivedDataKey {
     DerivedDataKey::of(Self::CACHE_BUCKET, &[&BvhTracer::HIERARCHY_REVISION.to_le_bytes(), key])
   }
@@ -72,8 +74,8 @@ impl LevelCollisionPart {
     }))
   }
 
-  /// The tracer over `geometry`, its hierarchy restored from what `cache` keeps under `key` on a hit; on a miss built
-  /// and kept there. A cached hierarchy that is rejected is warned of, then built and replaced.
+  /// Returns the tracer over `geometry`, restored from the hierarchy `cache` holds under `key`, or built and stored
+  /// there. A rejected hierarchy is logged and replaced.
   fn read_cached_tracer(
     source: &LevelSource,
     cache: &dyn DerivedDataCache,
@@ -104,7 +106,7 @@ impl LevelCollisionPart {
   }
 }
 
-/// A level's collision tracer, and whether its hierarchy came from the cache rather than being built.
+/// Collision tracer of a level, and whether its hierarchy came from the cache.
 struct TracerRead {
   tracer: BvhTracer,
   is_restored: bool,

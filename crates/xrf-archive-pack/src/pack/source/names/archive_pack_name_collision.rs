@@ -5,7 +5,7 @@ use xrf_fs::format_path;
 
 use crate::pack::config::ArchivePackConfig;
 
-/// Authored names of different files that one engine name would fold together.
+/// Authored names of different files that fold to one engine name.
 #[derive(Debug)]
 pub(crate) struct ArchivePackNameCollision {
   pub(crate) engine_name: String,
@@ -13,7 +13,7 @@ pub(crate) struct ArchivePackNameCollision {
 }
 
 impl ArchivePackNameCollision {
-  /// Why a set whose files the engine would fold together stopped before anything was written.
+  /// Returns the error naming every collision of a set.
   pub(crate) fn describe_refusal(config: &ArchivePackConfig, collisions: &[Self]) -> XrfError {
     let described: Vec<String> = collisions.iter().map(ToString::to_string).collect();
 

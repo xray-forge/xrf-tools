@@ -1,14 +1,11 @@
-//! What opening a volume set, reading its entries back and packing a payload cost, over volumes written here.
+//! Cost of opening a volume set, reading its entries and packing a payload.
 //!
-//! The set is synthetic so the figures follow the crate rather than one installation: four volumes of
-//! [`ENTRY_COUNT`] entries and a patch volume that overrides [`PATCHED_COUNT`] of their names, as a mod's patch does.
-//! Configs are stored LZO-compressed and textures as they are, so a read measures decompression and checksumming in one
-//! case and the plain copy in the other. Every [`ALIAS_STRIDE`]th entry shares the payload of the one before it, the
-//! way a packer aliases identical files.
+//! The set is synthetic: four volumes of [`ENTRY_COUNT`] entries and a patch volume that overrides [`PATCHED_COUNT`] of
+//! their names. Configs are LZO-compressed and textures raw, so reads cover both decompression and the plain copy.
+//! Every [`ALIAS_STRIDE`]th entry shares the payload of the one before it.
 //!
-//! The volumes sit in the page cache after the first round, so the figures are the parse, the merge and the codecs, not
-//! the disk. Copying an entry into a file ([`ArchiveOpenVolumes::write_verified`]) is the destination filesystem's cost
-//! and is left to `xrf-archive-pack`'s unpack bench.
+//! After the first round the volumes sit in the page cache, so disk time is not measured.
+//! [`ArchiveOpenVolumes::write_verified`] is measured by the unpack bench of `xrf-archive-pack`.
 
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
@@ -23,24 +20,24 @@ use xrf_testing::GeneratedResources;
 /// Volumes of the base set, before the patch.
 const VOLUME_COUNT: usize = 4;
 
-/// Entries per base volume, about what one of a release's `configs.db*` volumes holds.
+/// Entries per base volume, about as many as one released `configs.db*` volume holds.
 const ENTRY_COUNT: usize = 4096;
 
-/// Names of the base set the patch volume carries again, each shadowing its first copy.
+/// Names of the base set that the patch volume overrides.
 const PATCHED_COUNT: usize = 512;
 
-/// Every this many entries, one shares the payload of the entry written before it.
+/// One entry in this many shares the payload of the entry before it.
 const ALIAS_STRIDE: usize = 16;
 
-/// Directories entries spread over, each recorded as its own row the way a packer records them.
+/// Directories the entries are spread over, each with its own row.
 const DIRECTORY_COUNT: usize = 32;
 
-/// How a volume stores its name table, which decides the path the reader takes through it.
+/// Storage of a volume's name table.
 #[derive(Clone, Copy)]
 enum TableLayout {
-  /// Plain rows, as a volume without a metadata chunk keeps them.
+  /// Plain rows, as in a volume without a metadata chunk.
   Stored,
-  /// LZH-compressed rows behind a metadata chunk, as xrCompress writes a volume.
+  /// LZH-compressed rows after a metadata chunk, as xrCompress writes them.
   Compressed,
 }
 
@@ -54,7 +51,7 @@ impl TableLayout {
     }
   }
 
-  /// The header a volume of this layout opens with: the writer compresses the table of a headed volume alone.
+  /// Returns the header of a volume with this layout; the writer compresses the table only when there is one.
   fn header(self) -> Option<&'static str> {
     match self {
       Self::Stored => None,
@@ -63,10 +60,10 @@ impl TableLayout {
   }
 }
 
-/// Which payloads a read case walks.
+/// Payloads a read case covers.
 #[derive(Clone, Copy)]
 enum PayloadKind {
-  /// Textures, stored as they are.
+  /// Textures, stored raw.
   Stored,
   /// Configs, stored LZO-compressed.
   Compressed,
@@ -87,14 +84,14 @@ impl PayloadKind {
   }
 }
 
-/// One entry to write: its authored name and unpacked bytes, or none for a directory row.
+/// Entry to write: its authored name and unpacked bytes, or none for a directory row.
 struct SourceEntry {
   name: String,
   contents: Option<Vec<u8>>,
   kind: PayloadKind,
 }
 
-/// A config's text, distinct per entry so the compressor sees realistic repetition rather than one block.
+/// Returns the text of a config, distinct per entry so its repetition is realistic.
 fn config_text(index: usize) -> Vec<u8> {
   let mut text: String = format!("[section_{index}]:base_{}\r\n", index % 8);
 
@@ -108,12 +105,12 @@ fn config_text(index: usize) -> Vec<u8> {
   text.into_bytes()
 }
 
-/// A texture's bytes, which the packer stores as they are.
+/// Returns the bytes of a texture.
 fn texture_bytes(index: usize) -> Vec<u8> {
   (0..1024).map(|byte| ((byte * 31 + index * 7) % 251) as u8).collect()
 }
 
-/// The entries of one volume: its directory rows, then `count` files numbered from `first`.
+/// Returns the entries of one volume: its directory rows, then `count` files numbered from `first`.
 fn source_entries(first: usize, count: usize) -> Vec<SourceEntry> {
   let mut entries: Vec<SourceEntry> = (0..DIRECTORY_COUNT)
     .map(|directory| SourceEntry {
@@ -125,7 +122,7 @@ fn source_entries(first: usize, count: usize) -> Vec<SourceEntry> {
 
   for index in first..first + count {
     let directory: usize = index % DIRECTORY_COUNT;
-    // Configs and textures alternate, so each volume holds as many of one as of the other.
+    // Configs and textures alternate, so each volume holds as many of both.
     entries.push(if index % 2 == 0 {
       SourceEntry {
         name: format!("configs\\misc\\group_{directory:02}\\entry_{index:05}.ltx"),
@@ -176,7 +173,7 @@ fn write_volume(path: &Path, entries: &[SourceEntry], layout: TableLayout) {
   writer.finish().expect("a volume can be finished");
 }
 
-/// Writes the base volumes and the patch under a fresh directory for `layout`, and returns it.
+/// Writes the base volumes and the patch into a fresh directory for `layout`, and returns the directory.
 fn create_volume_set(layout: TableLayout) -> PathBuf {
   let root: PathBuf =
     GeneratedResources::create_dir(&format!("bench/archive/{}", layout.label())).expect("a set can be replaced");
@@ -189,7 +186,7 @@ fn create_volume_set(layout: TableLayout) -> PathBuf {
     );
   }
 
-  // Names from the middle of the first volume, merged last, as a patch volume is.
+  // Names from the middle of the first volume, merged last as a patch volume is.
   write_volume(
     &root.join("patches.db0"),
     &source_entries(ENTRY_COUNT / 2, PATCHED_COUNT),

@@ -4,21 +4,18 @@ use xrf_math::glam::DVec3;
 
 use crate::instance::level_library_triangle::LevelLibraryTriangle;
 
-/// One object of an object library as instance recovery looks for it in a compiled level: the triangles of its
-/// surfaces that render, in its own space, which the Build moves into the level by the scene object's transform
-/// (`SceneBuilder::BuildMesh`) and xrLC keeps as drawn.
+/// Library object to look for in a compiled level, by the triangles of its surfaces that render, in its own space.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelLibraryObject {
-  /// Its path under the library's root without the extension, directories joined by backslashes: what a scene object's
-  /// `reference_name` names.
+  /// Path under the library's root without the extension, joined by `\`, which a scene object's `reference_name` holds.
   pub reference: String,
   pub path: PathBuf,
-  /// Its meshes' names, each of which the sector holding that mesh's triangles of a placement names.
+  /// Mesh names, which the sectors holding a placement name.
   pub meshes: Vec<String>,
-  /// Its rendered triangles, the largest first.
+  /// Rendered triangles, the largest first.
   pub triangles: Vec<LevelLibraryTriangle>,
-  /// Its triangles that collide without rendering, which xrLC writes to the collision form alone.
+  /// Triangles that collide without rendering, which xrLC writes only to the collision form.
   pub collision: Vec<[DVec3; 3]>,
-  /// The rendered triangles' area, square metres.
+  /// Area of the rendered triangles, in square metres.
   pub area: f64,
 }

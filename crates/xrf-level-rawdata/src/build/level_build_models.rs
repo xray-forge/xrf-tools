@@ -11,25 +11,27 @@ use crate::build::level_build_sectors::LevelBuildSectors;
 use crate::build::level_build_tables::LevelBuildTables;
 use crate::build::level_build_textures::LevelBuildTextures;
 
-/// A build's multi-use objects, `SceneBuilder::BuildMUObject`: each object's model, built once in its own space, its
-/// impostor where it has one, and a reference per placement.
+/// Multi-use objects of a build (`SceneBuilder::BuildMUObject`): each model once in its own space, its impostor if it
+/// has one, and a reference per placement.
 #[derive(Default)]
 pub(crate) struct LevelBuildModels {
   pub(crate) models: Vec<BuildPrjMuModel>,
-  /// Each model's index by the object it was built of, as a level places one object many times.
+  /// Index of each model by its object reference.
   model_indexes: HashMap<String, usize>,
   pub(crate) references: Vec<BuildPrjMuReference>,
   pub(crate) impostors: LevelBuildImpostors,
 }
 
 impl LevelBuildModels {
-  /// Adds a reference placing `object` by `placed`'s transform in the sector of its first mesh. The first placement
-  /// of a name also builds the model in that sector, after its impostor where it is flagged `eoUsingLOD`.
+  /// Adds a placement of `object`, in the sector of its first mesh.
+  ///
+  /// The first placement of an object also builds its model in that sector, after its impostor where it is flagged
+  /// `eoUsingLOD`.
   ///
   /// # Errors
   ///
-  /// Returns an error, as the Build stops, when the model does not build, or it has an impostor and `textures` names
-  /// no root or the impostor does not build ([`LevelBuildImpostors::add`]).
+  /// Returns an error, as the Build stops, when the model or its impostor does not build, or an impostor is needed and
+  /// `textures` has none to read.
   pub(crate) fn add(
     &mut self,
     placed: &EditableSceneObject,

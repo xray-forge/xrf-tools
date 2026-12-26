@@ -4,11 +4,10 @@ use xrf_spawn::AlifeObject;
 use crate::graph::spawn_removed_graph_point::SpawnRemovedGraphPoint;
 use crate::merge::spawn_merge_level::SpawnMergeLevel;
 
-/// One level as the game spawn build takes it: its merge input, entities, patrols where it has a `level.game`, and
-/// the graph points left out, for the report.
+/// Input of the game spawn build for one level.
 pub struct GameSpawnLevel<'a> {
   pub merge: SpawnMergeLevel<'a>,
-  /// Every object of its `level.spawn` in order, typed as its section's class.
+  /// Objects of `level.spawn` in order, typed by their sections' classes.
   pub objects: &'a [AlifeObject],
   pub game: Option<&'a LevelGameFile>,
   pub removed: &'a [SpawnRemovedGraphPoint],

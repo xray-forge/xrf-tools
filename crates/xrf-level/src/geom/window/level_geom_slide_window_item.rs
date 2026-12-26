@@ -2,19 +2,17 @@ use serde::{Deserialize, Serialize};
 
 use crate::geom::window::level_geom_slide_window::LevelGeomSlideWindow;
 
-/// One progressive mesh's chain of detail levels, `FSlideWindowItem` (`xrCore/FMesh.hpp`).
-///
-/// Usually a tree: `CRender::LoadSWIs` reads these so a visual can drop detail with distance.
+/// Chain of detail levels of one progressive mesh, usually a tree, `FSlideWindowItem` (`xrCore/FMesh.hpp`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelGeomSlideWindowItem {
-  /// Four words the loader reads into `FSlideWindowItem::reserved` and never looks at again.
+  /// Four words the loader reads into `FSlideWindowItem::reserved` and never uses.
   pub reserved: [u32; 4],
-  /// The detail levels, finest first, as the renderer indexes them.
+  /// Detail levels, finest first.
   pub windows: Vec<LevelGeomSlideWindow>,
 }
 
 impl LevelGeomSlideWindowItem {
-  /// Bytes the fixed head of a record occupies, before its own detail levels.
+  /// Bytes of a record's fixed head, before its detail levels.
   pub const HEADER_SIZE: u64 = 4 * 4 + 4;
 }

@@ -3,7 +3,7 @@ use xrf_vfs::XrayAssetContainer;
 
 use crate::patch::compare::ArchivePatchOrigin;
 
-/// The distinct origins a comparison met, in the order it met them.
+/// Distinct origins of a comparison, in the order they were first seen.
 #[derive(Debug, Default)]
 pub(crate) struct ArchivePatchOrigins {
   entries: Vec<ArchivePatchOrigin>,
@@ -11,7 +11,7 @@ pub(crate) struct ArchivePatchOrigins {
 }
 
 impl ArchivePatchOrigins {
-  /// The index naming `container`, adding it when this is the first entry to come out of it.
+  /// Returns the index of `container`, adding it when it is new.
   pub(crate) fn intern(&mut self, container: &XrayAssetContainer) -> u32 {
     let origin: ArchivePatchOrigin = ArchivePatchOrigin::from(container);
 
@@ -27,7 +27,7 @@ impl ArchivePatchOrigins {
     position
   }
 
-  /// The table itself, for the report every index is read against.
+  /// Returns the origins, in the order of their indices.
   pub(crate) fn into_entries(self) -> Vec<ArchivePatchOrigin> {
     self.entries
   }

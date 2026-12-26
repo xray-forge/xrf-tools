@@ -21,37 +21,36 @@ use crate::verify::level_geometry_findings::LevelGeometryFindings;
 use crate::verify::level_geometry_stats::LevelGeometryStats;
 use crate::verify::level_geometry_verify_result::LevelGeometryVerifyResult;
 
-/// Reads every drawable visual of a compiled level the way the renderer would address it, and accounts for what could
-/// not be drawn. Every check here is an invariant the engine relies on without testing.
+/// Reads every drawable visual of a compiled level as the renderer addresses it, and checks the invariants the engine
+/// relies on without testing.
 pub struct LevelGeometryVerifier<'a, S: LevelFileSource + ?Sized> {
   source: &'a S,
 }
 
 impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
-  /// The bundle every compiled level has.
+  /// Render bundle, which every compiled level has.
   const LEVEL_FILE: &'static str = LevelFile::FILE_NAME;
 
-  /// Slack allowed when a decoded position sits outside its declared box, which quantization alone can cost it.
+  /// Distance, in metres, a decoded position may lie outside its declared box from quantization.
   const BOUNDS_TOLERANCE: f32 = 0.05;
 
-  /// The render geometry a visual's ordinary container addresses.
+  /// Render geometry of the visuals' ordinary containers.
   const GEOMETRY_FILE: &'static str = LevelGeomFile::FILE_NAME;
 
-  /// The alternative buffers a visual's fast path addresses.
+  /// Render geometry of the visuals' fast paths.
   const DETAIL_GEOMETRY_FILE: &'static str = LevelGeomFile::DETAIL_FILE_NAME;
 
-  /// A verifier of the level `source` reads.
+  /// Creates a verifier of the level `source` reads.
   pub fn new(source: &'a S) -> Self {
     Self { source }
   }
 
-  /// Sweeps the level and reports every range the renderer could not draw.
+  /// Checks the level and reports every range the renderer could not draw.
   pub fn run(&self) -> LevelGeometryVerifyResult {
     let started: Instant = Instant::now();
     let mut state: LevelGeometryFindings = LevelGeometryFindings::default();
 
-    // Read and split once, parsed twice: an archived bundle is the largest file of the set, and a missing one is one
-    // finding.
+    // Read once and parsed twice, since the bundle is large and a missing one is a single finding.
     let bundle: Option<Vec<ChunkReader<InMemoryChunkDataSource>>> = self
       .require_file(Self::LEVEL_FILE, "level.read", &mut state)
       .and_then(|bytes| self.read_bundle(bytes, &mut state));
@@ -59,8 +58,8 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     let visuals: Option<LevelVisualsChunk> = bundle
       .as_deref()
       .and_then(|chunks| self.read_visuals(chunks, &mut state));
-    // Either geometry file may be absent: the visuals that address it are then never drawn from, which leaves nothing to
-    // check rather than a range read wrong, and a fast path falls back to its visual's ordinary container.
+    // Either geometry file may be absent. The visuals addressing it are then not checked, and a fast path falls back to
+    // its visual's ordinary container.
     let mut geometry: Option<LevelGeomSource<_>> = self.open(Self::GEOMETRY_FILE, &mut state);
     let mut detail: Option<LevelGeomSource<_>> = self.open(Self::DETAIL_GEOMETRY_FILE, &mut state);
 
@@ -101,7 +100,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     }
   }
 
-  /// Splits the bundle into the chunks both its readings take.
+  /// Reads the bundle's root chunks, for the level and the visuals to be read from.
   fn read_bundle(
     &self,
     bytes: Vec<u8>,
@@ -119,7 +118,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     }
   }
 
-  /// Reads the bundle, reporting an absent shader table as the defect the renderer asserts on.
+  /// Reads the bundle, reporting an absent shader table, which the renderer asserts on.
   fn read_level(
     &self,
     chunks: &[ChunkReader<InMemoryChunkDataSource>],
@@ -149,7 +148,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     Some(level)
   }
 
-  /// Reads the visuals run, which is the bulk of the bundle and a separate door for that reason.
+  /// Reads the visuals run.
   fn read_visuals(
     &self,
     chunks: &[ChunkReader<InMemoryChunkDataSource>],
@@ -167,7 +166,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     }
   }
 
-  /// Reads one visual's range the way the renderer addresses it, and reports what could not be read.
+  /// Reads one visual's range as the renderer addresses it, and reports a failure.
   fn verify_container<D: ChunkDataSource>(
     &self,
     index: usize,
@@ -232,7 +231,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     self.verify_geometry(index, file, container, &vertices, &indices, has_normal, state);
   }
 
-  /// Judges whether a visual sits where its own header says it does.
+  /// Checks that a visual's vertices lie in the box its header declares.
   fn verify_declared_bounds(
     &self,
     index: usize,
@@ -243,8 +242,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
   ) {
     let declared: &Aabb = &visual.header.bounding_box;
 
-    // A box of no extent declares nothing rather than contradicting the geometry. Every visual of every shipped level
-    // declares a real one, so this only skips a hand-built fixture that never set one.
+    // An empty box declares nothing. Every shipped visual has a real one.
     if declared.min == declared.max {
       return;
     }
@@ -286,7 +284,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     }
   }
 
-  /// Judges what a decoded range holds, once it is known to be readable.
+  /// Checks the contents of a range that was read.
   #[expect(
     clippy::too_many_arguments,
     reason = "one visual's coordinates and decoded range, judged in one pass"
@@ -301,8 +299,8 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     has_normal: bool,
     state: &mut LevelGeometryFindings,
   ) {
-    // The renderer passes the visual's vertex base as the base vertex index, so an index is relative to that visual's
-    // own range and one past its end reads a neighbour's vertex (`xray-16/src/Layers/xrRender/FVisual.cpp`).
+    // The renderer passes the visual's vertex base as the base vertex index, so an index past the visual's own range
+    // reads a neighbour's vertex (`Layers/xrRender/FVisual.cpp`).
     if let Some(stray) = indices
       .iter()
       .find(|index| u32::from(**index) >= container.vertex_count)
@@ -332,7 +330,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     }
   }
 
-  /// Checks that every sector and portal names something that exists.
+  /// Checks that every sector and portal names something the level holds.
   fn verify_sectors(
     &self,
     level: Option<&LevelFile>,
@@ -421,7 +419,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     }
   }
 
-  /// Walks one sector from its root and reports the links that lead nowhere.
+  /// Walks one sector from its root and reports its broken links.
   fn verify_composition(
     &self,
     index: usize,
@@ -438,8 +436,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
       *reached.entry(*drawable).or_default() += 1;
     }
 
-    // The root is judged by the caller, which names the relationship rather than the walk that found it, so
-    // reporting it again here would make one defect two findings.
+    // The caller reports an unknown root itself, so it is not reported twice.
     if let Some(unknown) = composition.unknown.iter().find(|index| **index != sector.root) {
       state.ranges.push(self.finding(
         "level.sectors.child.out_of_range",
@@ -501,7 +498,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     }
   }
 
-  /// Opens one render geometry file where the level ships it, reporting a read failure rather than stopping the sweep.
+  /// Opens a render geometry file when the level has it, reporting a read failure as a finding.
   fn open(&self, name: &str, state: &mut LevelGeometryFindings) -> Option<LevelGeomSource<InMemoryChunkDataSource>> {
     let bytes: Vec<u8> = self.read_file(name, "level.geometry.read", state)?;
 
@@ -517,10 +514,9 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     }
   }
 
-  /// Reads one of the level's files, where the level not having it is a finding.
+  /// Reads a file the level must have, reporting its absence as a finding.
   ///
-  /// The bundle is not optional: a level without one is what a path naming no level at all looks like, and reporting
-  /// nothing would let it pass every check by having nothing to check.
+  /// Without this, a path that names no level would pass every check with nothing to check.
   fn require_file(&self, name: &str, rule: &'static str, state: &mut LevelGeometryFindings) -> Option<Vec<u8>> {
     match self.source.read(name) {
       Ok(Some(bytes)) => Some(bytes),
@@ -541,7 +537,7 @@ impl<'a, S: LevelFileSource + ?Sized> LevelGeometryVerifier<'a, S> {
     }
   }
 
-  /// Reads one of the level's files, where the level not having it is ordinary, as either geometry file is.
+  /// Reads a file the level may lack, reporting only a read failure.
   fn read_file(&self, name: &str, rule: &'static str, state: &mut LevelGeometryFindings) -> Option<Vec<u8>> {
     match self.source.read(name) {
       Ok(Some(bytes)) => Some(bytes),

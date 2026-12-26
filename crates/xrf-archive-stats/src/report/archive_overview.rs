@@ -2,14 +2,14 @@ use serde::Serialize;
 
 use crate::report::archive_measure::ArchiveMeasure;
 
-/// What a subject holds, before any breakdown of it.
+/// Totals over every file.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveOverview {
-  /// Files and the bytes they hold, which is the total every breakdown sums back to.
+  /// Files and their unpacked bytes; the extension, directory and size rows each sum to it.
   pub total: ArchiveMeasure,
-  /// Sources answered from: volumes for a volume set, mounts for a world.
+  /// Number of volumes for a volume set, or mounts for a world.
   pub sources: u64,
   /// Entries naming a directory rather than a file.
   pub directories: u64,

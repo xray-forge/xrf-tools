@@ -2,7 +2,7 @@ use xrf_math::glam::Vec3;
 
 use crate::light::point::light_point::LightPoint;
 
-/// A point lit: where it lies, its normal, and where its shadow rays start, lifted along the normal.
+/// Point to light, with its normal and the lifted origin of its shadow rays.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LightSamplePoint {
   pub(crate) point: Vec3,
@@ -11,7 +11,7 @@ pub(crate) struct LightSamplePoint {
 }
 
 impl LightSamplePoint {
-  /// The point at `point` facing `normal`, its rays lifted [`LightPoint::POINT_LIFT`] off it.
+  /// Creates a point with its ray origin lifted by [`LightPoint::POINT_LIFT`].
   pub(crate) fn new(point: Vec3, normal: Vec3) -> Self {
     Self {
       point,

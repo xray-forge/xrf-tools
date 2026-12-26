@@ -7,21 +7,21 @@ use crate::ray::ray_scene::RayScene;
 use crate::ray::ray_trace_device::RayTraceDevice;
 use crate::ray::ray_tracing::RayTracing;
 
-/// What traces a compiler's rays once started: a GPU holding the compiler's ray scene, through the tracer `T` with the
-/// compiler's own shader, or the CPU.
+/// Started device of one compiler: a GPU holding its ray scene behind its own tracer `T`, or the CPU.
 pub(crate) struct RayDevice<T> {
   gpu: Option<T>,
   traced_on: RayTraceDevice,
 }
 
 impl<T> RayDevice<T> {
-  /// The device of `tracing`, with the tracer `start` makes of its GPU holding `scene`. `Auto` falls back to the CPU
-  /// where no GPU starts, or the one started refuses the scene or fails `start`. The log names the device under `what`,
-  /// the rays traced, and warns of a fallback.
+  /// Starts the device of `tracing`, passing the GPU's ray scene to `start` to create the tracer.
+  ///
+  /// `Auto` falls back to the CPU when no GPU starts, the GPU refuses the scene or `start` fails. The log names the
+  /// device, with `what` as the rays traced, and warns of a fallback.
   ///
   /// # Errors
   ///
-  /// Returns an error for the GPU backend where no GPU traces rays, the GPU refuses the ray scene, or `start` fails.
+  /// Returns an error for the GPU backend when no GPU traces rays, the GPU refuses the ray scene, or `start` fails.
   pub(crate) fn start(
     tracing: &RayTracing,
     scene: RayScene<'_>,
@@ -57,7 +57,7 @@ impl<T> RayDevice<T> {
     })
   }
 
-  /// The GPU `started`, or the CPU where it did not, keeping why.
+  /// Returns the started GPU, or the CPU with the reason the GPU did not start.
   pub(crate) fn or_cpu(started: XrfResult<Self>) -> Self {
     started.unwrap_or_else(|error| Self::on_cpu(Some(error.to_string())))
   }
@@ -69,12 +69,12 @@ impl<T> RayDevice<T> {
     }
   }
 
-  /// The device as a report names it.
+  /// Returns the tracing device, for reports.
   pub(crate) fn get_traced_on(&self) -> &RayTraceDevice {
     &self.traced_on
   }
 
-  /// The GPU's tracer, none for the CPU.
+  /// Returns the GPU's tracer, or `None` on the CPU.
   pub(crate) fn get_gpu(&self) -> Option<&T> {
     self.gpu.as_ref()
   }

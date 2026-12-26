@@ -1,15 +1,15 @@
 use xrf_math::Vector3d;
 
-/// One `[levels]` entry of `configs/game_levels.ltx`, as `read_levels` takes it.
+/// An entry of `[levels]` in `configs/game_levels.ltx` (`read_levels`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpawnGameLevel {
-  /// Its section, `level108` for vanilla's zaton.
+  /// Section of the level, such as `level108` for vanilla's zaton.
   pub section: String,
-  /// Its directory under `levels/`.
+  /// Directory of the level under `levels/`.
   pub name: String,
-  /// The name a graph point names it by in a connection.
+  /// Name used for the level in a graph point's connection.
   pub caption: String,
   pub id: u8,
-  /// Where it stands in the world the levels share.
+  /// Offset of the level in the shared world.
   pub offset: Vector3d,
 }

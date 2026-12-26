@@ -18,8 +18,7 @@ use crate::report::LevelReport;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_START_PART: &str = "start";
 
-/// Where the level opens: an arrival or actor spawn under the open sky. Decided from the spawn and the collision form,
-/// so a change to either updates only this part.
+/// Start of a level, an arrival or actor spawn under open sky, decided from the spawn and the collision form.
 pub struct LevelStartPart;
 
 impl SessionPart for LevelStartPart {
@@ -39,7 +38,7 @@ impl LevelStartPart {
     parts.with::<Self>(start, inputs)
   }
 
-  /// Returns where the open level opens, decided on first request and kept; `None` leaves it to the viewer.
+  /// Returns the open level's start, decided on first request and kept; `None` leaves it to the viewer.
   pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> Option<LevelStart> {
     current.parts.get_or_record::<Self>(search, |search| {
       let spawn = LevelSpawnPart::get(current, search).ok();
@@ -55,7 +54,7 @@ impl LevelStartPart {
     })
   }
 
-  /// Returns whether each eye of `spawn` is under the open sky of `form`; all are when the form is unreadable.
+  /// Returns whether each eye of `spawn` is under open sky; all are when the form is unreadable.
   pub(crate) fn find_open(
     source: &LevelSource,
     form: &XrfResult<Arc<LevelCollisionForm>>,

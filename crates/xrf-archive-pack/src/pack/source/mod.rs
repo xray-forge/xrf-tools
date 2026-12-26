@@ -1,8 +1,7 @@
-//! What a run packs: the walk or comparison that finds it, the engine-name table that decides what may be registered,
-//! and the one place its payloads are read from.
+//! Selection of the entries to pack and the source of their payloads.
 //!
-//! - [`names`] — the engine-name table a run registers, and the collisions it refuses.
-//! - [`omissions`] — what the selection rules left out, and why.
+//! - [`names`] registers the engine names and refuses collisions.
+//! - [`omissions`] records what the selection rules left out.
 
 mod archive_pack_entry;
 mod archive_pack_origin;

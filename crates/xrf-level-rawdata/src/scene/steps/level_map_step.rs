@@ -10,8 +10,8 @@ use crate::scene::level_scene_draft::LevelSceneDraft;
 use crate::scene::level_scene_sources::LevelSceneSources;
 use crate::scene::steps::level_scene_step::LevelSceneStep;
 
-/// What `level.ltx` gives ([`LevelMapConversion`]): level options, the map's rectangle as a level-bound shape, and each
-/// sector's part of the map, kept in the draft for the geometry step, which runs after it.
+/// Decompiles `level.ltx` ([`LevelMapConversion`]) into level options and a level-bound shape, and keeps each sector's
+/// map part in the draft for the geometry step.
 pub(crate) struct LevelMapStep;
 
 impl LevelSceneStep for LevelMapStep {
@@ -57,8 +57,7 @@ impl LevelSceneStep for LevelMapStep {
 }
 
 impl LevelMapStep {
-  /// Records what `settings` holds that the scene cannot: game types the Build does not write, and a texture other than
-  /// the one it names after the level.
+  /// Records findings for settings the scene cannot hold: unknown game types, and a texture not named after the level.
   fn refuse(draft: &mut LevelSceneDraft, settings: &LevelMapSettings) {
     let finding = |object: &str, reason: &str| LevelSceneFinding {
       file: String::from(LevelMapConversion::FILE_NAME),

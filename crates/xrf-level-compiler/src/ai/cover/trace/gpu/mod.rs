@@ -1,4 +1,4 @@
-//! The AI map's corner rays traced on the GPU, through the shared `RayGpuScene`.
+//! Corner rays of the AI map traced on the GPU, through the shared `RayGpuScene`.
 
 pub(crate) mod ai_cover_gpu;
 pub(crate) mod ai_cover_gpu_batch;

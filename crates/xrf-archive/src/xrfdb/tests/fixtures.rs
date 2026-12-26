@@ -10,15 +10,15 @@ use crate::xrfdb::xrfdb_header::XrfdbHeader;
 
 pub(super) const BLOCK: usize = XrfdbEncoder::BLOCK_SIZE;
 
-/// Where a forged volume mounts, so its entries go by their own names.
+/// Mount prefix of a forged volume, so entry names equal their authored ones.
 const MOUNT_PREFIX: &str = "gamedata\\";
 
-/// An empty directory for one test.
+/// Creates an empty directory for one test.
 pub(super) fn create_root(name: &str) -> PathBuf {
   GeneratedResources::create_dir(&format!("xrfdb/{name}")).expect("scratch root")
 }
 
-/// Bytes LZ4 finds nothing to repeat in.
+/// Returns bytes LZ4 cannot compress.
 pub(super) fn create_noise(size: usize) -> Vec<u8> {
   let mut state: u32 = 0x9E37_79B9;
 
@@ -32,7 +32,7 @@ pub(super) fn create_noise(size: usize) -> Vec<u8> {
     .collect()
 }
 
-/// Text that shrinks, no block of it the same as the next.
+/// Returns compressible text in which no two blocks are equal.
 pub(super) fn create_text(size: usize) -> Vec<u8> {
   (0..)
     .flat_map(|line: u32| format!("section_{line} = value\r\n").into_bytes())
@@ -44,15 +44,15 @@ pub(super) fn find<'a>(project: &'a ArchiveProject, name: &str) -> &'a ArchiveFi
   project.find_file(name).expect("the entry is listed")
 }
 
-/// Why the volume at `path` does not open.
+/// Returns the error of opening the volume at `path`.
 pub(super) fn describe_refusal(path: &Path) -> String {
   ArchiveProject::new(path)
     .expect_err("the volume is refused")
     .to_string()
 }
 
-/// Writes a volume byte by byte, as no writer would: `payloads` behind the header, then a raw file list of `rows` over
-/// `blocks`, the header last changed by `edit`.
+/// Writes a volume the writer would not produce: a header changed by `edit`, `payloads`, and a raw file list of `rows`
+/// over `blocks`.
 pub(super) fn forge_volume(
   path: &Path,
   payloads: &[u8],
@@ -84,7 +84,7 @@ pub(super) fn forge_volume(
   .expect("volume written");
 }
 
-/// A raw payload of `size` bytes standing first in a forged volume.
+/// Returns the location of a raw payload of `size` bytes at the start of a forged volume.
 pub(super) fn locate_raw(size: u64) -> XrfdbPayloadLocation {
   XrfdbPayloadLocation {
     code: XrfdbPayloadLocation::CODE_RAW,

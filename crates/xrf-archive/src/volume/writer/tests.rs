@@ -99,7 +99,7 @@ fn a_headless_volume_keeps_its_table_plain() {
   let size: u64 = writer.finish().expect("volume finished");
   let bytes: Vec<u8> = xrf_fs::read(&path).expect("the volume reads");
 
-  // The data chunk opens the volume, and the table chunk follows its 64 one-byte payloads with id 1, uncompressed.
+  // The data chunk comes first, then the uncompressed table chunk with id 1 after its 64 one-byte payloads.
   assert_eq!(bytes[..8], [0, 0, 0, 0, 64, 0, 0, 0]);
   assert_eq!(bytes[72..76], [1, 0, 0, 0]);
   assert_eq!(bytes.len() as u64, size);

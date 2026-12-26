@@ -8,26 +8,26 @@ use crate::data::generic::script_absent_state::ScriptAbsentState;
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
 use crate::data::generic::script_to_string::ScriptToString;
 
-/// The combat state a Clear Sky smart terrain saves, `CCombat_manager:save` with its `CCover_manager:save`
-/// (`sim_combat.script`, `cover_manager.script`), each under its own save marker.
+/// Combat state of a Clear Sky smart terrain: `CCombat_manager:save` with `CCover_manager:save` (`sim_combat.script`,
+/// `cover_manager.script`), each under its own save marker.
 ///
-/// A running simulation fills the squads in combat or forced online, the cover table and the time the actor was last
-/// seen; a spawn holds none, so their counts and flags are read as empty and any other value is refused.
+/// A spawn holds no squads in combat or forced online, no covers and no time the actor was last seen; any other value
+/// is refused.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClearSkyCombatManager {
   /// `actor_defence_come`, a `w_bool`.
   pub actor_defence_come: u8,
-  /// `combat_quest` as written; the constructor's is the text `nil`.
+  /// `combat_quest` as written; the constructor sets the text `nil`.
   pub combat_quest: String,
-  /// The task's id, `u16::MAX` for none.
+  /// Task id, `u16::MAX` for none.
   pub task_id: u16,
-  /// `see_actor_enemy` as the script writes it, `tostring` of a value; `None` for `nil`.
+  /// `see_actor_enemy`, saved with `tostring`; `None` for `nil`.
   pub see_actor_enemy: Option<String>,
   /// `force_online`, a `w_bool`.
   pub force_online: u8,
-  /// The cover manager's `is_valid`, a `w_bool`.
+  /// `is_valid` of the cover manager, a `w_bool`.
   pub cover_is_valid: u8,
 }
 
@@ -35,7 +35,7 @@ impl ClearSkyCombatManager {
   const SCRIPT_CLASS: &'static str = "CCombat_manager";
   const COVER_SCRIPT_CLASS: &'static str = "CCover_manager";
 
-  /// Import the state kept under `prefix`.
+  /// Imports the state stored under `prefix`.
   pub fn import(section: &impl LtxSectionRead, prefix: &str) -> XrfResult<Self> {
     Ok(Self {
       actor_defence_come: section.read_field(&format!("{prefix}.actor_defence_come"))?,
@@ -47,7 +47,7 @@ impl ClearSkyCombatManager {
     })
   }
 
-  /// Export the state under `prefix`.
+  /// Exports the state under `prefix`.
   pub fn export(&self, section_name: &str, prefix: &str, ltx: &mut impl LtxWrite) {
     ltx
       .with_section(section_name)
@@ -63,7 +63,7 @@ impl ClearSkyCombatManager {
   }
 }
 
-/// What `CCombat_manager`'s constructor holds, which the Level Editor's form takes in place of saved fields.
+/// State set by the constructor of `CCombat_manager`, used when the Level Editor's field form has no saved fields.
 impl Default for ClearSkyCombatManager {
   fn default() -> Self {
     Self {
@@ -117,7 +117,7 @@ impl ChunkFieldReadWrite for ClearSkyCombatManager {
       writer.write_w1251_string(&self.combat_quest)?;
       writer.write_u16(self.task_id)?;
       writer.write_w1251_string(ScriptToString::format_text(self.see_actor_enemy.as_deref()))?;
-      // No time the actor was seen, and no squads in combat.
+      // No time the actor was seen and no squads in combat.
       writer.write_u8(0)?;
       writer.write_u8(0)?;
       writer.write_u8(self.force_online)?;
@@ -141,8 +141,8 @@ mod tests {
 
   use crate::data::alife::inherited::clear_sky::zone::clear_sky_combat_manager::ClearSkyCombatManager;
 
-  // The constructor's state every Clear Sky smart terrain saves: the cover manager's two bytes and marker sit inside
-  // the combat manager's, which counts them.
+  // Constructor state, saved by every Clear Sky smart terrain. The combat manager's marker counts the cover manager's
+  // two bytes and marker too.
   const CONSTRUCTED: &[u8] = b"\0nil\0\xff\xffnil\0\0\0\0\0\0\0\x02\0\x13\0";
 
   #[test]
@@ -164,12 +164,11 @@ mod tests {
     Ok(())
   }
 
-  // A squad in combat would be followed by its record, which is not read.
   #[test]
   fn refuses_squads_in_combat() -> XrfResult {
     let mut bytes: Vec<u8> = CONSTRUCTED.to_vec();
 
-    // Past the defence flag, the quest, the task and the enemy, then the seen time's flag.
+    // Flag of the seen time, after the defence flag, the quest, the task and the enemy.
     bytes[12] = 1;
 
     let error: String = ClearSkyCombatManager::read(&mut ChunkReader::from_bytes(&bytes)?)

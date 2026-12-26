@@ -1,5 +1,4 @@
-//! What a spawn places: every object with its level and the objects that failed to read, and one level's view of them,
-//! with where a player arrives there.
+//! Objects a spawn places, with their levels, the player arrivals on a level and the objects that could not be read.
 
 pub(crate) mod spawn_level_arrival;
 pub(crate) mod spawn_level_objects;

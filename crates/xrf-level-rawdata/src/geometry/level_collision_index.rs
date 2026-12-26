@@ -7,36 +7,37 @@ use xrf_math::glam::Vec3;
 
 use crate::geometry::level_collision_lookup::LevelCollisionLookup;
 
-/// What drew over a collision face, as the decompile finds out.
+/// Render geometry found lying on a collision face.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum LevelCollisionCover {
-  /// No render triangle lies on it, so far.
+  /// No render triangle found on it yet.
   None,
-  /// A static render triangle lies on it.
+  /// A static render triangle.
   Static,
-  /// Only a tree's triangle lies on it: a trunk's collision, which comes back with the tree.
+  /// Only a tree's triangle; the face comes back with the tree.
   Tree,
-  /// A collision-only triangle of a library object found placed lies on it, which comes back with the object.
+  /// Only a collision-only triangle of a placed library object; the face comes back with the object.
   Instance,
 }
 
-/// A level's collision form (`level.cform`) indexed to tell which collision face each render triangle lies on, and so
-/// which faces no render triangle covers: collision-only geometry, built from surfaces that collide without rendering.
+/// Index of a level's collision form (`level.cform`) that finds the face under each render triangle.
+///
+/// The faces left uncovered are collision-only geometry, built from surfaces that collide without rendering.
 pub struct LevelCollisionIndex {
   geometry: LevelCformGeometry,
-  /// The faces on each set of three exact points.
+  /// Faces by their three exact points.
   exact: HashMap<[[u32; 3]; 3], Vec<u32>>,
-  /// Each sector's faces, in form order.
+  /// Faces of each sector, in form order.
   sector_faces: Vec<Vec<u32>>,
   tracer: BvhTracer,
   covers: Vec<LevelCollisionCover>,
-  /// The material each static render triangle found since the last [`Self::cover_under_static`] lies on, by its
-  /// points in order, so that pass need not locate them again.
+  /// Material under each static render triangle found since the last [`Self::cover_under_static`], by its points in
+  /// order.
   static_materials: HashMap<[[u32; 3]; 3], u16>,
 }
 
 impl LevelCollisionIndex {
-  /// The material of a render triangle lying on no collision face, past every 14-bit face material id.
+  /// Material of a render triangle on no collision face; face materials are 14-bit ids below it.
   const NO_MATERIAL: u16 = u16::MAX;
 
   pub fn new(geometry: LevelCformGeometry) -> Self {
@@ -68,7 +69,7 @@ impl LevelCollisionIndex {
     }
   }
 
-  /// Where a static render triangle of `points` lies, marking the collision face it lies on as covered.
+  /// Finds the collision face under a static render triangle and marks it covered.
   pub fn find_static(&mut self, points: &[Vector3d; 3]) -> LevelCollisionLookup {
     let lookup: LevelCollisionLookup = self.find(points, LevelCollisionCover::Static);
 
@@ -80,29 +81,28 @@ impl LevelCollisionIndex {
     lookup
   }
 
-  /// Where a tree's triangle of `points`, placed in the level, lies, marking the collision face it lies on as the
-  /// tree's where no static triangle covers it already.
+  /// Finds the collision face under a tree's triangle, given in level space, and marks it as the tree's unless already
+  /// covered.
   pub fn find_tree(&mut self, points: &[Vector3d; 3]) -> LevelCollisionLookup {
     self.find(points, LevelCollisionCover::Tree)
   }
 
-  /// Marks the collision face a placed library object's collision-only triangle of `points` lies on, where no static
-  /// triangle covers it already: it comes back with the object.
+  /// Marks the collision face under a placed library object's collision-only triangle as the object's unless already
+  /// covered.
   pub fn cover_instance(&mut self, points: &[Vector3d; 3]) {
     self.find(points, LevelCollisionCover::Instance);
   }
 
-  /// Marks covered each uncovered face of `sector` whose normal through its centre meets one of `triangles`, the
-  /// sector's static render triangles, lying on a face of the same game material.
+  /// Covers each uncovered face of `sector` that lies under one of `triangles`, the sector's static render triangles,
+  /// when that triangle lies on the same game material.
   ///
-  /// This catches faces xrLC kept whole while splitting the render faces over them, whose centres then miss it. A face
-  /// of another material stays uncovered: it is collision of its own, such as a collision-only prop on a floor.
-  ///
-  /// The materials [`Self::find_static`] found are taken for the triangles it found, and dropped after.
+  /// It catches the faces xrLC kept whole while splitting the render faces over them. A face of another material stays
+  /// uncovered, such as a collision-only prop on a floor. The materials [`Self::find_static`] found are used and then
+  /// dropped.
   ///
   /// # Errors
   ///
-  /// Returns an error when the triangles are too many to index, past `u32` corners.
+  /// Returns an error when there are more triangles than `u32` indices.
   pub fn cover_under_static(&mut self, sector: u16, triangles: &[[Vector3d; 3]]) -> XrfResult {
     let found: HashMap<[[u32; 3]; 3], u16> = std::mem::take(&mut self.static_materials);
     let uncovered: Vec<usize> = self
@@ -122,7 +122,7 @@ impl LevelCollisionIndex {
     u32::try_from(triangles.len())
       .map_err(|_| XrfError::invalid("A sector holds more render triangles than a tracer indexes"))?;
 
-    // The material each render triangle lies on, `NO_MATERIAL` where it lies on none.
+    // Material under each render triangle, `NO_MATERIAL` where it lies on no face.
     let materials: Vec<u16> = triangles
       .iter()
       .map(|points| match found.get(&Self::get_ordered_key(points)) {
@@ -158,27 +158,27 @@ impl LevelCollisionIndex {
     Ok(())
   }
 
-  /// The collision faces no render triangle lies on, with their index in the form.
+  /// Returns the collision faces no render triangle lies on, with their indices in the form.
   pub fn get_uncovered(&self) -> impl Iterator<Item = (u32, &LevelCformFace)> {
     self.covered(LevelCollisionCover::None)
   }
 
-  /// How many collision faces only a tree's triangles lie on.
+  /// Counts the collision faces only a tree's triangles lie on.
   pub fn count_tree_covered(&self) -> usize {
     self.covered(LevelCollisionCover::Tree).count()
   }
 
-  /// How many faces only a placed library object's collision-only triangles lie on.
+  /// Counts the faces only a placed library object's collision-only triangles lie on.
   pub fn count_instance_covered(&self) -> usize {
     self.covered(LevelCollisionCover::Instance).count()
   }
 
-  /// How many faces the form holds.
+  /// Counts the faces of the form.
   pub fn count_faces(&self) -> usize {
     self.covers.len()
   }
 
-  /// A face's three corners.
+  /// Returns the corners of a face.
   pub fn get_triangle(&self, face: &LevelCformFace) -> [Vector3d; 3] {
     self.geometry.get_triangle(face)
   }
@@ -194,7 +194,7 @@ impl LevelCollisionIndex {
       .map(|((face, index), _)| (index, face))
   }
 
-  /// Each face found by [`Self::locate`] covered by `cover` where not yet.
+  /// Locates a triangle and marks the faces under it with `cover`.
   fn find(&mut self, points: &[Vector3d; 3], cover: LevelCollisionCover) -> LevelCollisionLookup {
     let (faces, lookup) = self.locate(points);
 
@@ -205,8 +205,8 @@ impl LevelCollisionIndex {
     lookup
   }
 
-  /// The faces a triangle lies on: those on its very points, else the nearest its normal through its centre crosses
-  /// within a few centimetres either side.
+  /// Finds the faces a triangle lies on: those of its exact points, else the nearest one its normal crosses from its
+  /// centre, within [`LevelSurfaceMaterials::COLLISION_REACH`] either side.
   fn locate(&self, points: &[Vector3d; 3]) -> (Vec<u32>, LevelCollisionLookup) {
     if let Some(faces) = self.exact.get(&Self::get_key(points)) {
       return (
@@ -215,7 +215,7 @@ impl LevelCollisionIndex {
       );
     }
 
-    // A degenerate triangle faces nowhere, so no line finds what it lies on.
+    // A degenerate triangle has no normal to trace along.
     let Some((centre, normal)) = Self::get_centre_and_normal(points) else {
       return (Vec::new(), LevelCollisionLookup::None);
     };
@@ -233,7 +233,7 @@ impl LevelCollisionIndex {
     }
   }
 
-  /// A triangle's centre and unit normal; none for a degenerate one.
+  /// Returns a triangle's centre and unit normal, or `None` when it is degenerate.
   fn get_centre_and_normal([a, b, c]: &[Vector3d; 3]) -> Option<(Vector3d, Vector3d)> {
     let cross: Vector3d = (b - a).cross(&(c - a));
     let length: f32 = cross.length();
@@ -241,14 +241,14 @@ impl LevelCollisionIndex {
     length.is_normal().then(|| (&(&(a + b) + c) / 3.0, &cross / length))
   }
 
-  /// A static triangle covers a face for good; any other covers one nothing covers yet.
+  /// Marks a face with `cover`; a static cover replaces any other, and any other only no cover.
   fn mark(current: &mut LevelCollisionCover, cover: LevelCollisionCover) {
     if *current == LevelCollisionCover::None || cover == LevelCollisionCover::Static {
       *current = cover;
     }
   }
 
-  /// A triangle by its three points' bits, in a fixed order, so a face matches whatever corner it starts from.
+  /// Returns the bits of a triangle's points, sorted so the starting corner and winding do not matter.
   fn get_key(points: &[Vector3d; 3]) -> [[u32; 3]; 3] {
     let mut key: [[u32; 3]; 3] = Self::get_ordered_key(points);
 
@@ -256,7 +256,7 @@ impl LevelCollisionIndex {
     key
   }
 
-  /// A triangle by its three points' bits in its own order, as [`Self::locate`] traces along its winding's normal.
+  /// Returns the bits of a triangle's points in their own order, which keeps the winding [`Self::locate`] traces along.
   fn get_ordered_key(points: &[Vector3d; 3]) -> [[u32; 3]; 3] {
     points.map(|point| [point.x.to_bits(), point.y.to_bits(), point.z.to_bits()])
   }

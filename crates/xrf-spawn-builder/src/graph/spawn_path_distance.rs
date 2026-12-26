@@ -5,10 +5,10 @@ use crate::graph::spawn_graph_point::SpawnGraphPoint;
 use crate::map::spawn_ai_map::SpawnAiMap;
 use crate::map::spawn_path_search::SpawnPathSearch;
 
-/// The length of a level game graph edge, `CGameGraphBuilder::path_distance`.
+/// Length of a level game graph edge, `CGameGraphBuilder::path_distance`.
 ///
-/// It is the flat distance where a straight walk from one graph point's node reaches the other point, else the length
-/// of the level path search's path smoothed by straight walks, `CLevelStraightLinePathManager::create_path`.
+/// Uses the flat distance when a straight walk joins the two graph points, otherwise the length of the level path
+/// smoothed by straight walks (`CLevelStraightLinePathManager::create_path`).
 pub(crate) struct SpawnPathDistance<'a> {
   map: &'a SpawnAiMap,
   search: SpawnPathSearch,
@@ -22,11 +22,11 @@ impl<'a> SpawnPathDistance<'a> {
     }
   }
 
-  /// The weight of the edge from graph point `from` to `to`.
+  /// Returns the weight of the edge from graph point `from` to `to`.
   ///
   /// # Errors
   ///
-  /// Returns an error where no path joins the two points' nodes, which xrAI asserts on.
+  /// Returns an error when no path joins the two points' nodes; xrAI asserts there.
   pub(crate) fn measure(&mut self, from: &SpawnGraphPoint, to: &SpawnGraphPoint) -> XrfResult<f32> {
     let (start, finish) = (Self::flatten(&from.position), Self::flatten(&to.position));
 
@@ -46,9 +46,9 @@ impl<'a> SpawnPathDistance<'a> {
     Ok(self.smooth(&path, &from.position, &to.position))
   }
 
-  /// `create_path`'s length of `path` from `start` to `finish`, capped at the search's range.
+  /// Returns the smoothed length of `path` from `start` to `finish` (`create_path`), capped at the search's range.
   ///
-  /// The walk advances to the last node it reaches straight, or steps node to node where it reaches none.
+  /// The walk advances to the last node it reaches in a straight line, or by one node when it reaches none.
   fn smooth(&self, path: &[u32], start: &Vector3d<f32>, finish: &Vector3d<f32>) -> f32 {
     let max: f32 = SpawnPathSearch::MAX_RANGE;
     let (mut cumulative, mut last_direct): (f32, f32) = (0.0, 0.0);
@@ -94,7 +94,8 @@ impl<'a> SpawnPathDistance<'a> {
     }
   }
 
-  /// The distance from `position` to `target` where a straight walk from `node` reaches it, else the search's range.
+  /// Returns the distance from `position` to `target` when a straight walk from `node` reaches it, otherwise the
+  /// search's range.
   fn measure_direct(&self, node: u32, position: &Vector3d<f32>, target: &Vector3d<f32>) -> f32 {
     match self
       .map

@@ -12,25 +12,26 @@ use crate::details::level_detail_match::LevelDetailMatch;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
 
-/// A level's `level.details` back into the detail object tool (`EDetailManager`): each model as the library detail
-/// object drawing it, and the slot grid as stored with its light zeroed, as `EDetailManager::Export` leaves it.
+/// Converts `level.details` back to the detail object tool (`EDetailManager`): each model as the library object drawing
+/// it, and the slots as stored, with their light zeroed.
 pub(crate) struct LevelDetailConversion;
 
 impl LevelDetailConversion {
-  /// The objects per square metre the tool takes, `ps_r__Detail_density` as GSC's scenes save it; the compiled level
-  /// keeps none, since the slots' densities are already spread.
+  /// Detail density of the tool in objects per square metre (`ps_r__Detail_density`), as GSC's scenes save it; the
+  /// compiled level does not keep it.
   pub(crate) const DEFAULT_DENSITY: f32 = 0.3;
 
-  /// The tool of `file`, each model matched in `library`. A model the library lacks is refused and plants nothing,
-  /// since `level.details` keeps no texture for it; with no model found there is no tool, as the Build refuses an
-  /// empty one.
+  /// Decompiles `file` into the detail tool, matching each model in `library`.
   ///
-  /// Each found object's texture is cut from `atlas` where given, since the game ships the atlas but not the textures.
-  /// A texture that does not cut is refused, and a build then needs the library's own.
+  /// A model the library lacks is refused and plants nothing, since `level.details` does not name its texture. With no
+  /// model found there is no tool, as the Build refuses an empty one.
+  ///
+  /// With `atlas`, the found objects' textures are cut from it. A texture that does not cut is refused, and a build
+  /// then needs the library's own.
   ///
   /// # Errors
   ///
-  /// Returns an error when more objects are found than the tool's header counts.
+  /// Returns an error when the found objects are more than the tool's header can count.
   pub(crate) fn decompile(
     file: &LevelDetailsFile,
     library: &LevelDetailLibrary,
@@ -39,7 +40,7 @@ impl LevelDetailConversion {
     let mut findings: Vec<LevelSceneFinding> = Vec::new();
     let mut objects: Vec<EditableDetailObject> = Vec::new();
     let mut found: Vec<LevelDetailMatch<'_>> = Vec::new();
-    // Each model's place among the tool's objects, where it was found.
+    // Index of each model among the tool's objects, `None` where it was not found.
     let places: Vec<Option<u8>> = file
       .objects
       .iter()
@@ -119,8 +120,8 @@ impl LevelDetailConversion {
     })
   }
 
-  /// Each texture the `found` objects draw, cut once at the first of their places that cuts, since
-  /// `EDetailManager::Export` merges each name once; one no place cuts is refused with the first object's reason.
+  /// Cuts each texture of the `found` objects once, at the first of their places that works, since the atlas holds each
+  /// name once. A texture that cuts nowhere is refused with the first error.
   fn cut_textures(
     atlas: &LevelDetailAtlas,
     found: &[LevelDetailMatch<'_>],
@@ -173,12 +174,12 @@ impl LevelDetailConversion {
     textures
   }
 
-  /// The tool's entry for a model the library's `reference` draws, planted at the model's own scale range and flags.
+  /// Returns the tool's entry for library object `reference`, with the scale range and flags of `model`.
   fn get_object(reference: &str, model: &DetailModel) -> EditableDetailObject {
     EditableDetailObject::new(reference, model.min_scale, model.max_scale, model.flags)
   }
 
-  /// The box the grid covers: its slots across, from the lowest slot's base to the highest slot's top.
+  /// Returns the box of the slot grid, from the lowest slot's base to the highest slot's top.
   fn get_bounds(file: &LevelDetailsFile) -> Aabb {
     let size: f32 = xrf_level::DETAIL_SLOT_METERS;
     let (low, high) = file

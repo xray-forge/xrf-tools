@@ -12,11 +12,11 @@ use crate::parts::level_map_conversion::LevelMapConversion;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::trees::level_tree_impostor_atlas::LevelTreeImpostorAtlas;
 
-/// A scene exported for the level compiler: `build.prj` and the files the Build writes beside it.
+/// Scene exported for the level compiler: `build.prj` and the files the Build writes beside it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelBuildExport {
   pub project: BuildPrjFile,
-  /// `level.hom`, where an object occludes the renderer's view.
+  /// `level.hom`, where an object occludes the view.
   pub hom: Option<LevelHomFile>,
   /// `level.som`, where an object occludes sound.
   pub som: Option<LevelSomFile>,
@@ -28,18 +28,18 @@ pub struct LevelBuildExport {
   pub ai_map: Option<BuildAimapFile>,
   /// `level_lods.dds` and `level_lods_nm.dds`, where a multi-use object has an impostor.
   pub impostors: Option<LevelBuildImpostorAtlas>,
-  /// Each breakable part's rigid skeleton, written as `meshes/brkbl#<n>.ogf`.
+  /// Rigid skeletons of the breakable parts, `meshes/brkbl#<n>.ogf`.
   pub(crate) breakable_parts: Vec<LevelBuildBreakablePart>,
-  /// The breakables and then the ladders cut from the geometry, which open `level.spawn`: what
-  /// [`LevelSceneExporter::export`](crate::parts::LevelSceneExporter::export) takes as built.
+  /// Breakables, then ladders, which open `level.spawn`;
+  /// [`LevelSceneExporter::export`](crate::parts::LevelSceneExporter::export) takes them.
   pub entities: Vec<AlifeObject>,
-  /// The parts the build made no entity of, and why; the build goes on without them.
+  /// Parts the build made no entity of, with the reasons.
   pub findings: Vec<LevelSceneFinding>,
   pub stats: LevelBuildStats,
 }
 
 impl LevelBuildExport {
-  /// Every file [`Self::into_files`] may give but its breakable parts, sorted by name.
+  /// Every file [`Self::into_files`] can give except the breakable parts, sorted by name.
   pub const FILE_NAMES: [&'static str; 9] = [
     BuildAimapFile::FILE_NAME,
     LevelBuildDetails::FILE_NAME,
@@ -52,7 +52,7 @@ impl LevelBuildExport {
     LevelTreeImpostorAtlas::NORMAL_FILE_NAME,
   ];
 
-  /// The names of [`Self::FILE_NAMES`] that [`Self::into_files`] gives, sorted by name.
+  /// Returns the [`Self::FILE_NAMES`] that [`Self::into_files`] gives, sorted by name.
   pub fn get_file_names(&self) -> Vec<&'static str> {
     let is_present = |name: &str| match name {
       BuildAimapFile::FILE_NAME => self.ai_map.is_some(),
@@ -66,17 +66,18 @@ impl LevelBuildExport {
     Self::FILE_NAMES.into_iter().filter(|name| is_present(name)).collect()
   }
 
-  /// The breakable parts [`Self::into_files`] gives beside them, by their paths in the level's directory.
+  /// Returns the paths of the breakable parts in the level's directory.
   pub fn get_part_paths(&self) -> impl Iterator<Item = &str> {
     self.breakable_parts.iter().map(|part| part.path.as_str())
   }
 
-  /// Each file by its path in the level's directory: `build.prj` and `level.ltx` always, each
-  /// optional file where it is present, and each breakable part under `meshes`.
+  /// Encodes the files, by path in the level's directory.
+  ///
+  /// `build.prj` and `level.ltx` are always there, the others where the export holds them.
   ///
   /// # Errors
   ///
-  /// Returns an error when a file does not write.
+  /// Returns an error when a file does not encode.
   pub fn into_files(self) -> XrfResult<BTreeMap<String, Vec<u8>>> {
     let encode = |write: &dyn Fn(&mut ChunkWriter) -> XrfResult| -> XrfResult<Vec<u8>> {
       let mut writer: ChunkWriter = ChunkWriter::new();

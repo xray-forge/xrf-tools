@@ -3,17 +3,18 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_level::{LevelGeomSource, LevelShaderEntry, LevelShadersChunk, LevelVertex, LevelVisual};
 use xrf_object_rawdata::{LevelVisualGeometry, SurfaceDress};
 
-/// Reads a compiled level's visuals as the geometry the object decompile takes.
+/// Reads a compiled level's visuals as geometry for the object decompile.
 pub(crate) struct LevelVisualReader;
 
 impl LevelVisualReader {
-  /// The geometry of `visual`: texture and shader from its own chunk, else the first texture of its `shaders` row, and
-  /// full-detail vertices and indices from `source` (a progressive visual's first slide window). `None` for a visual
-  /// drawing nothing from the buffers.
+  /// Reads a visual's full-detail geometry from `source`, or returns `None` when it draws nothing from the buffers.
+  ///
+  /// The texture and shader come from the visual's own chunk, else from its row of `shaders` and that row's first
+  /// texture.
   ///
   /// # Errors
   ///
-  /// Returns an error when the shader row is not a shader reference, or the geometry or its window cannot be read.
+  /// Returns an error when the shader row is not a shader reference, or the geometry cannot be read.
   pub(crate) fn read<D: ChunkDataSource>(
     visual: &LevelVisual,
     shaders: &LevelShadersChunk,

@@ -4,39 +4,36 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::pack::config::ArchivePackHeaderEntry;
 
-/// The `[header]` chunk 666 carries into every volume, held as the entries it is written from.
-///
-/// Every surface chooses a header as entries and the text exists only where a volume is laid out ([`Self::to_text`]),
-/// so the format has one writer and `require_loadable` judges exactly what the engine will be handed.
+/// Entries of the `[header]` that chunk 666 stores in every volume.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct ArchivePackHeader(Vec<ArchivePackHeaderEntry>);
 
 impl ArchivePackHeader {
-  /// The section line every reader looks for first.
+  /// First line of the header text.
   const SECTION: &str = "[header]";
 
-  /// Where a packed `gamedata` tree mounts, which is what nearly every archive is.
+  /// Mount point of a packed `gamedata` tree.
   const DEFAULT_ENTRY_POINT: &str = "$fs_root$\\gamedata\\";
 
   const KEY_AUTO_LOAD: &str = "auto_load";
 
   const KEY_ENTRY_POINT: &str = "entry_point";
 
-  /// Keys `CLocatorAPI` reads without checking whether they are there.
+  /// Keys `CLocatorAPI` reads without checking that they exist.
   const REQUIRED_KEYS: [&str; 2] = [Self::KEY_AUTO_LOAD, Self::KEY_ENTRY_POINT];
 
   pub fn new(entries: Vec<ArchivePackHeaderEntry>) -> Self {
     Self(entries)
   }
 
-  /// The entries in the order they are written.
+  /// Returns the entries in the order they are written.
   pub fn entries(&self) -> &[ArchivePackHeaderEntry] {
     &self.0
   }
 
-  /// Where the archive mounts, as the header names it.
+  /// Returns the mount point the header names.
   pub(crate) fn find_entry_point(&self) -> Option<&str> {
     self
       .0
@@ -45,8 +42,8 @@ impl ArchivePackHeader {
       .map(|entry| entry.value.as_str())
   }
 
-  /// Keys an `.xrfdb` volume has no place for, which records where it mounts and nothing else. The default header's
-  /// own entries are left out: nobody chose them.
+  /// Lists the keys an `.xrfdb` volume drops, since it stores only the entry point. Entries equal to the default
+  /// header's are left out.
   pub(crate) fn list_unstored_keys(&self) -> Vec<&str> {
     let default: Self = Self::default();
 
@@ -58,10 +55,10 @@ impl ArchivePackHeader {
       .collect()
   }
 
-  /// This header with `overrides` applied by key, keeping the order its own entries were written in.
+  /// Returns the header with `overrides` applied by key, keeping the order of its own entries.
   ///
-  /// Keys match without case, so `Entry_Point` sets the existing `entry_point` in the spelling the engine finds: it
-  /// matches keys exactly, and an override added beside the original would be ignored.
+  /// Keys match without case and keep the header's spelling, because the engine matches keys exactly and would ignore
+  /// an `Entry_Point` added beside `entry_point`.
   #[must_use]
   pub fn with_overrides(mut self, overrides: &[ArchivePackHeaderEntry]) -> Self {
     for override_entry in overrides {
@@ -78,7 +75,7 @@ impl ArchivePackHeader {
     self
   }
 
-  /// The text chunk 666 stores: the section line, then one `<key> = <value>` line per entry, each ending in CRLF.
+  /// Returns the text of chunk 666: the section line, then one `<key> = <value>` line per entry, each ending in CRLF.
   pub fn to_text(&self) -> String {
     let mut text: String = format!("{}\r\n", Self::SECTION);
 
@@ -92,12 +89,12 @@ impl ArchivePackHeader {
     text
   }
 
-  /// Refuse a header the engine would fail to load, or would read as something other than its entries.
+  /// Refuses a header the engine would fail to load or would read differently.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for an entry the engine reads back differently ([`Self::require_read_as_written`]), a
-  /// key named twice, a missing `auto_load` or `entry_point`, and an `entry_point` the engine cannot mount
+  /// Returns an invalid error for an entry the engine reads back differently ([`Self::require_read_as_written`]), a key
+  /// named twice, a missing `auto_load` or `entry_point`, and an `entry_point` the engine cannot mount
   /// ([`ArchiveMetadata::is_mountable_entry_point`]).
   pub(crate) fn require_loadable(&self) -> XrfResult {
     for entry in &self.0 {
@@ -106,7 +103,7 @@ impl ArchivePackHeader {
 
     self.require_distinct_keys()?;
 
-    // Spelled exactly: `CInifile` lower-cases section names but finds keys with `strcmp`.
+    // Case matters: `CInifile` lower-cases section names but finds keys with `strcmp`.
     for key in Self::REQUIRED_KEYS {
       if !self.0.iter().any(|entry| entry.key == key) {
         return Err(XrfError::invalid(format!(
@@ -133,12 +130,11 @@ impl ArchivePackHeader {
     Ok(())
   }
 
-  /// Refuse an entry whose own line the engine reads as anything but that key and value.
+  /// Refuses an entry whose line the engine reads back as another key or value.
   ///
-  /// Judged by reading the line back as `CInifile` does rather than by listing forbidden characters, so a line break, a
-  /// comment opened outside quotes, an `=` in the key, a key opening a section, and whitespace the engine drops from an
-  /// unquoted value are all caught by one comparison. A value opening a quote it never closes is refused on its own:
-  /// the engine reads on into the following lines, which a single line cannot show.
+  /// Reads the line back as `CInifile` does, which catches a line break, a comment outside quotes, an `=` in the key, a
+  /// key opening a section, and whitespace dropped from an unquoted value. An unclosed quote is checked separately,
+  /// because the engine reads on into the following lines.
   fn require_read_as_written(entry: &ArchivePackHeaderEntry) -> XrfResult {
     let line: String = format!("{} = {}", entry.key, entry.value);
 
@@ -175,8 +171,10 @@ impl ArchivePackHeader {
     )))
   }
 
-  /// Refuse a key named twice: the engine keeps only the later of two spelled alike, and two differing in case read as
-  /// one key to everyone but the engine, which every editor of the header folds.
+  /// Refuses a key named twice, without case.
+  ///
+  /// Of two equal keys the engine keeps only the later one. Two keys that differ in case are separate to the engine but
+  /// look like one to a person.
   fn require_distinct_keys(&self) -> XrfResult {
     for (index, entry) in self.0.iter().enumerate() {
       let Some(earlier) = self.0[..index]
@@ -205,7 +203,7 @@ impl ArchivePackHeader {
 }
 
 impl Default for ArchivePackHeader {
-  /// The header written unless a configuration supplies its own: loaded at startup, mounted as `gamedata`.
+  /// Returns the header written unless a configuration supplies its own: loaded at startup, mounted as `gamedata`.
   fn default() -> Self {
     Self(vec![
       ArchivePackHeaderEntry::new(Self::KEY_AUTO_LOAD, "true"),

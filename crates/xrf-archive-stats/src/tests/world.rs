@@ -11,7 +11,6 @@ use crate::report::archive_statistics::ArchiveStatistics;
 const LOOSE_ROOT: &str = "C:/game/gamedata";
 const VOLUME: &str = "C:/game/db/textures.db0";
 
-/// Stands in for whatever a consumer already retains, which is the whole point of the trait seam.
 struct Entry {
   name: String,
   size_real: u64,
@@ -52,14 +51,13 @@ fn archived() -> XrayAssetContainer {
   }
 }
 
-/// A loose mod tree in front of a volume set: one overridden path, one loose-only, one archived-only.
 fn world() -> Vec<Entry> {
   vec![
     Entry {
       name: String::from("configs\\system.ltx"),
       size_real: 1000,
       container: loose("configs\\system.ltx"),
-      // Deliberately a different size from the winner: a rollup reporting the winner's bytes would pass otherwise.
+      // A different size from the winner, so reporting the winner's bytes would fail.
       shadowed: vec![(archived(), 7000)],
     },
     Entry {
@@ -106,7 +104,7 @@ fn a_world_counts_only_what_the_engine_would_load() {
 fn a_world_records_no_stored_size_and_no_volumes() {
   let statistics: ArchiveStatistics = ArchiveStatistics::of_world(&world(), &mounts(), &mounts());
 
-  // Absent rather than zero: a loose file has no stored size, so a compression figure here would be invented.
+  // A loose file has no stored size.
   assert!(statistics.compression.is_none());
   assert!(statistics.volumes.is_none());
   assert!(
@@ -190,7 +188,7 @@ fn a_mount_answering_nothing_is_still_reported() {
   let statistics: ArchiveStatistics = ArchiveStatistics::of_world(&world(), &mounts, &mounts);
   let origins: ArchiveOrigins = statistics.origins;
 
-  // A mount contributing nothing is a finding rather than an absence: it is usually a mod that did not load.
+  // An empty mount is still reported, since it is usually a mod that did not load.
   let empty: &ArchiveSourceUsage = source(&origins, "C:/game/db/empty.db0");
 
   assert!(empty.wins.is_empty());
@@ -199,8 +197,8 @@ fn a_mount_answering_nothing_is_still_reported() {
 
 #[test]
 fn a_source_no_mount_named_is_still_reported_in_a_stable_place() {
-  // A volume inside a mounted set names itself, so a container can name a source the mount list does not. Dropping it
-  // would lose bytes the totals already counted, and leaving it in hash order would make the report unreproducible.
+  // A container can name a volume the mount list does not; it is appended in name order, so no bytes are lost and the
+  // report is reproducible.
   let mounts: Vec<String> = vec![String::from(LOOSE_ROOT)];
 
   let first: ArchiveStatistics = ArchiveStatistics::of_world(&world(), &mounts, &mounts);

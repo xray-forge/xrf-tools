@@ -1,19 +1,18 @@
 use xrf_collections::BTreeMap;
 
-/// What one shader table entry's surfaces are made of: their area on each game material's collision faces, and the area
-/// with none under it.
+/// Area one shader table entry covers on each game material, and the area with no collision face under it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LevelSurfaceMaterial {
-  /// Square metres the entry's triangles cover.
+  /// Area of the entry's triangles, in square metres.
   pub area: f64,
-  /// Of it, square metres lying on no collision face: grass, foliage, a prop the level compiler gave no collision.
+  /// Part of [`Self::area`] on no collision face, such as grass, foliage or props without collision, in square metres.
   pub uncovered_area: f64,
-  /// Square metres lying on each game material's faces, by the material's `gamemtl.xr` id.
+  /// Area on each game material's faces, in square metres, by the material's `gamemtl.xr` id.
   pub materials: BTreeMap<u16, f64>,
 }
 
 impl LevelSurfaceMaterial {
-  /// Adds one triangle of `area` lying on `material`, or on none.
+  /// Adds a triangle of `area` lying on `material`, or on no collision face.
   pub(crate) fn add(&mut self, area: f64, material: Option<u16>) {
     self.area += area;
 
@@ -23,7 +22,7 @@ impl LevelSurfaceMaterial {
     }
   }
 
-  /// Folds another tally of the same entry into this one.
+  /// Adds another tally of the same entry to this one.
   pub(crate) fn merge(&mut self, other: Self) {
     self.area += other.area;
     self.uncovered_area += other.uncovered_area;

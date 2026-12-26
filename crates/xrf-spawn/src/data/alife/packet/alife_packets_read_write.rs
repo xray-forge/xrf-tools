@@ -9,26 +9,23 @@ use crate::constants::NET_ACTION_UPDATE;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
-/// A server class payload, read and written across both of an object's packets as the object's [`SpawnLayout`] lays
-/// them out.
+/// A server class payload, read from and written to both packets of an object at its [`SpawnLayout`].
 ///
-/// Each class takes its spawn fields from the spawn packet and its update fields from the update packet, after its
-/// base's in each, as its `STATE_Read` and `UPDATE_Read` do; a class whose update packet is empty leaves that packet
-/// alone. Either packet is bytes or fields, as the engine's `NET_Packet` is with or without an ini stream. The parts
-/// classes share, whose fields no layout changes (the abstract object, a visual, shapes, a skeleton, a motion), read
-/// and write through `ChunkFieldReadWrite`.
+/// Each class reads its base's fields first, then its own spawn fields (`STATE_Read`) and update fields
+/// (`UPDATE_Read`). Either packet can be bytes or fields, like the engine's `NET_Packet` with an ini stream. Shared
+/// parts that no layout changes, such as the abstract object, a visual or shapes, use `ChunkFieldReadWrite`.
 ///
-/// A field the layout lacks reads as the value the engine holds in its place and is not written; any other value is
-/// refused rather than dropped. The LTX form leaves out the same keys, so bytes, fields and text agree.
+/// A field the layout lacks reads as the engine's default for it and is not written; writing another value is refused.
+/// The LTX form leaves out the same keys.
 pub(crate) trait AlifePacketsReadWrite: Sized {
-  /// Read the payload's spawn fields from `spawn` and its update fields from `update`, laid out as `layout`.
+  /// Reads the payload's spawn fields from `spawn` and its update fields from `update` at `layout`.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
     layout: SpawnLayout,
   ) -> XrfResult<Self>;
 
-  /// Write the payload's spawn fields into `spawn` and its update fields into `update`, laid out as `layout`.
+  /// Writes the payload's spawn fields into `spawn` and its update fields into `update` at `layout`.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -36,20 +33,21 @@ pub(crate) trait AlifePacketsReadWrite: Sized {
     layout: SpawnLayout,
   ) -> XrfResult;
 
-  /// Import the payload from its LTX section, the keys `layout` carries.
+  /// Imports the payload from its LTX section, reading the keys `layout` has.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self>;
 
-  /// Export the payload into its LTX section, the keys `layout` carries.
+  /// Exports the payload into its LTX section, writing the keys `layout` has.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult;
 
-  /// Set the update fields as the server entity holds them right after `Spawn_Read`, the state xrAI writes into a game
-  /// spawn's update packet: what `STATE_Read` takes from the spawn packet, and the constructor's values. Read first
-  /// from [`crate::data::alife::packet::zeroed_update_fields::ZeroedUpdateFields`], every field the engine leaves
-  /// uninitialised stays zero, as a clean rebuild writes it. A class whose update packet is empty has none to set.
+  /// Sets the update fields to the values a server entity has right after `Spawn_Read`, as xrAI writes them into a game
+  /// spawn: those `STATE_Read` takes from the spawn packet and the constructor's.
+  ///
+  /// The payload was read over [`crate::data::alife::packet::zeroed_update_fields::ZeroedUpdateFields`], so fields the
+  /// engine leaves uninitialised stay zero. A class with an empty update packet sets nothing.
   fn set_spawned_update(&mut self, _: &SpawnPacketHeader) {}
 
-  /// Write the payload at `layout` and read it back, refusing a byte of either packet left unread, with the sizes of
-  /// the spawn and update fields written.
+  /// Writes the payload at `layout` and reads it back, refusing unread bytes. Returns the sizes of the spawn and update
+  /// fields and the payload read.
   #[cfg(test)]
   fn read_back(&self, layout: SpawnLayout) -> XrfResult<(usize, usize, Self)> {
     let mut spawn: ChunkWriter = ChunkWriter::new();
@@ -58,7 +56,7 @@ pub(crate) trait AlifePacketsReadWrite: Sized {
     self.write(&mut spawn, &mut update, layout)?;
 
     let mut spawn_reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&spawn.buffer)?;
-    // An object's update packet opens with its action, so even an empty class's packet holds bytes to read past.
+    // An update packet opens with its action, so even an empty class's packet holds bytes.
     let framed_update: Vec<u8> = [NET_ACTION_UPDATE.to_le_bytes().as_slice(), &update.buffer].concat();
     let mut update_reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&framed_update)?;
 

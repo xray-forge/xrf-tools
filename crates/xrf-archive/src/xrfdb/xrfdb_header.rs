@@ -2,15 +2,15 @@ use xrf_chunk::XrayBytes;
 
 use crate::xrfdb::xrfdb_constants::{XRFDB_MAGIC, XRFDB_VERSION};
 
-/// The fixed fields an `.xrfdb` volume opens with, its mount prefix following them.
+/// Fixed fields at the start of an `.xrfdb` volume, before its mount prefix.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct XrfdbHeader {
   pub(super) version: u32,
-  /// Unpacked bytes every block but an entry's last holds.
+  /// Unpacked bytes of every block but an entry's last.
   pub(super) block_size: u32,
-  /// Where the file list starts, zero until the volume is finished.
+  /// Offset of the file list, zero until the volume is finished.
   pub(super) table_offset: u64,
-  /// Bytes the file list takes in the volume, where it is stored raw as many as it unpacks to.
+  /// Stored bytes of the file list, equal to its unpacked size when it is raw.
   pub(super) table_size_compressed: u64,
   pub(super) table_size_real: u64,
   /// CRC32 of the unpacked file list.
@@ -19,10 +19,10 @@ pub(super) struct XrfdbHeader {
 }
 
 impl XrfdbHeader {
-  /// Bytes the header takes, its magic included.
+  /// Bytes of the header, its magic included.
   pub(super) const SIZE: usize = 48;
 
-  /// A header of this version with nothing said yet.
+  /// Creates the header of an unfinished volume.
   pub(super) fn new(block_size: u32, mount_prefix_size: u32) -> Self {
     Self {
       version: XRFDB_VERSION,
@@ -32,7 +32,7 @@ impl XrfdbHeader {
     }
   }
 
-  /// The fields as stored, whatever they say: only the magic was looked at before.
+  /// Decodes the fields without checking them.
   pub(super) fn from_bytes(bytes: &[u8; Self::SIZE]) -> Self {
     Self {
       version: XrayBytes::read_u32(&bytes[8..]),
@@ -60,7 +60,7 @@ impl XrfdbHeader {
     bytes
   }
 
-  /// Where payloads may start: past these fields and the mount prefix.
+  /// Returns the lowest offset a payload may have, after these fields and the mount prefix.
   pub(super) fn get_payloads_offset(&self) -> u64 {
     Self::SIZE as u64 + u64::from(self.mount_prefix_size)
   }

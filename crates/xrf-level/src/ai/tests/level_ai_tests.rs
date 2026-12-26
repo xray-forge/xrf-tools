@@ -10,7 +10,6 @@ use crate::ai::level_ai_node::LevelAiNode;
 use crate::ai::level_ai_nodes::LevelAiNodes;
 use crate::ai::level_ai_version::LevelAiVersion;
 
-/// A header of `count` nodes in `version`, over a 10 by 6 metre box of 0.7 metre cells.
 fn header(version: LevelAiVersion, count: u32) -> LevelAiHeader {
   LevelAiHeader {
     version: version as u32,
@@ -25,7 +24,6 @@ fn header(version: LevelAiVersion, count: u32) -> LevelAiHeader {
   }
 }
 
-/// One node packed as `version` lays it out: the links as one little-endian bit run, then cover, plane and cell.
 fn node_bytes(version: LevelAiVersion, node: &LevelAiNode) -> Vec<u8> {
   let (link_bits, link_bytes): (u32, usize) = match version {
     LevelAiVersion::Soc | LevelAiVersion::Priquel | LevelAiVersion::CsCop => (23, 12),
@@ -65,7 +63,6 @@ fn node_bytes(version: LevelAiVersion, node: &LevelAiNode) -> Vec<u8> {
   bytes
 }
 
-/// A whole map: the header, then each node packed in its version.
 fn map_bytes(header: &LevelAiHeader, nodes: &[LevelAiNode]) -> XrfResult<Vec<u8>> {
   let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -80,7 +77,6 @@ fn map_bytes(header: &LevelAiHeader, nodes: &[LevelAiNode]) -> XrfResult<Vec<u8>
   Ok(bytes)
 }
 
-/// A node with every field away from zero, its links filling the version's widest link.
 fn sample_node(widest_link: u32) -> LevelAiNode {
   LevelAiNode {
     links: [1, widest_link, 0, 7],

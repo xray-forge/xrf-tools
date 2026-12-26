@@ -1,6 +1,6 @@
 use crate::ray::gpu::ray_gpu_alpha_texture::RayGpuAlphaTexture;
 
-/// The alpha textures as the GPU takes them ([`RayGpuAlphaTexture::pack`]): each one's record, and every texel's byte.
+/// Alpha textures packed for the GPU ([`RayGpuAlphaTexture::pack`]).
 #[derive(Clone, Debug)]
 pub(crate) struct RayGpuAlphaTextures {
   pub(crate) records: Vec<RayGpuAlphaTexture>,

@@ -15,8 +15,7 @@ fn face(vertices: [u32; 3]) -> LevelCformFace {
   }
 }
 
-// xrLC keeps a collision face whole where it splits the render faces, so one under a render triangle of its material
-// is no collision-only geometry.
+// xrLC splits render faces but keeps the collision face under them whole.
 #[test]
 fn covers_a_collision_face_lying_under_a_render_triangle_no_centre_reaches() -> XrfResult {
   let render: [Vector3d; 3] = [
@@ -29,7 +28,7 @@ fn covers_a_collision_face_lying_under_a_render_triangle_no_centre_reaches() -> 
       render[0],
       render[1],
       render[2],
-      // A sliver inside the render triangle, far from its centre, lying 1 cm under it.
+      // A sliver inside the render triangle, far from its centre and 1 cm under it.
       Vector3d::new(3.0, -0.01, 0.1),
       Vector3d::new(3.0, -0.01, 0.5),
       Vector3d::new(3.5, -0.01, 0.1),
@@ -37,7 +36,7 @@ fn covers_a_collision_face_lying_under_a_render_triangle_no_centre_reaches() -> 
       Vector3d::new(10.0, 0.0, 10.0),
       Vector3d::new(10.0, 0.0, 11.0),
       Vector3d::new(11.0, 0.0, 10.0),
-      // A face of another material inside the render triangle, far from its centre.
+      // Another material inside the render triangle, far from its centre.
       Vector3d::new(0.2, -0.01, 3.0),
       Vector3d::new(0.2, -0.01, 3.4),
       Vector3d::new(0.5, -0.01, 3.0),

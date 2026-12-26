@@ -1,4 +1,4 @@
-//! A level's geometry from `build.prj`, as xrLC shapes it, into the level's visuals and collision forms.
+//! A level's visuals and collision forms, made from `build.prj` as xrLC does.
 
 pub(crate) mod collision;
 pub(crate) mod hierarchy;

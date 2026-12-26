@@ -4,7 +4,7 @@ use crate::build::level_build_stats::LevelBuildStats;
 use crate::build::level_exported_file::LevelExportedFile;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 
-/// What [`crate::LevelBuildExporter::build_to_directory`] wrote, for the front-ends to report.
+/// Files [`crate::LevelBuildExporter::build_to_directory`] wrote and removed, with the build's counts and findings.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,10 +13,10 @@ pub struct LevelBuildReport {
   pub destination: String,
   /// Each file written, its size and what it replaced.
   pub files: Vec<LevelExportedFile>,
-  /// Files an earlier build wrote that this one did not, removed, by path in the directory.
+  /// Files of an earlier build that were removed, by path in the directory.
   pub removed: Vec<String>,
-  /// What `build.prj` took from the scene, where the build wrote one.
+  /// Counts of `build.prj`, `None` where the build wrote none.
   pub geometry: Option<LevelBuildStats>,
-  /// The parts the build made nothing of, and why.
+  /// Parts the build left out, with the reasons.
   pub findings: Vec<LevelSceneFinding>,
 }

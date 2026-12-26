@@ -5,16 +5,18 @@ use crate::geometry::mesh::geometry_face::GeometryFace;
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 
 impl GeometryMesh {
-  /// The longest edge xrLC leaves whole, `aht_max_edge`: `c_SS_maxsize / 2.5`, 12.8 m.
+  /// Edge length in metres from which xrLC cuts an edge, `aht_max_edge`: `c_SS_maxsize / 2.5`.
   pub const LONGEST_EDGE: f32 = 32.0 / 2.5;
 
-  /// The first pass of `CBuild::xrPhase_AdaptiveHT` (`u_Tesselate`), the only one that changes geometry, run at every
-  /// quality: each face with an edge of [`Self::LONGEST_EDGE`] or more is cut at the middle of its longest, with every
-  /// face sharing that edge, until none is left. Returns the faces cut.
+  /// Cuts long edges as the first pass of `CBuild::xrPhase_AdaptiveHT` does (`u_Tesselate`), and returns the number of
+  /// faces cut.
   ///
-  /// Faces are taken in order, halves appended and taken in their turn; a face of an area under `EPS_L` is left whole.
-  /// A half keeps its face's back-face flag and outer edges' softness, the new edge between halves is soft, and the cut
-  /// faces are dropped at the end, the others keeping their order.
+  /// While a face has an edge of at least [`Self::LONGEST_EDGE`], its longest edge is cut in the middle together with
+  /// every face sharing it. Faces are taken in order, with halves appended and taken in turn; one with an area under
+  /// `EPS_L` stays whole. Cut faces are dropped at the end, and the others keep their order.
+  ///
+  /// A half keeps its face's back-face flag and the softness of its outer edges; the new edge between halves is soft.
+  /// This is the only pass that changes geometry, and it runs at every quality.
   pub fn tessellate(&mut self) -> usize {
     let mut around: Vec<Vec<u32>> = self.get_faces_around_vertices();
     let mut is_cut: Vec<bool> = vec![false; self.faces.len()];
@@ -68,8 +70,8 @@ impl GeometryMesh {
     cut
   }
 
-  /// The edge of face `face` to cut, as its two vertices: its longest of [`Self::LONGEST_EDGE`] or more, the first of
-  /// equals (`callback_edge_longest`).
+  /// Returns the vertices of the edge of face `face` to cut: its longest of at least [`Self::LONGEST_EDGE`], the first
+  /// of equals (`callback_edge_longest`).
   fn find_edge_to_cut(&self, face: usize) -> Option<[u32; 2]> {
     let face: &GeometryFace = &self.faces[face];
 
@@ -91,7 +93,7 @@ impl GeometryMesh {
     longest.map(|(ends, _)| ends)
   }
 
-  /// The two halves face `face` is cut into at `middle`, on its edge from `start` to `end`, the half before the edge in
+  /// Returns the halves of face `face` cut at `middle` on its edge from `start` to `end`, the half before the edge in
   /// the face's winding first (`tessalate_faces`).
   fn cut(&self, face: usize, start: u32, end: u32, middle: u32) -> [GeometryFace; 2] {
     let face: &GeometryFace = &self.faces[face];
@@ -103,7 +105,7 @@ impl GeometryMesh {
       middle,
       Self::get_average(&face.texture_coordinates[first], &face.texture_coordinates[second]),
     );
-    // `is_CCW`: whether the edge runs from `start` to `end` in the face's own winding.
+    // `is_CCW`: whether the edge runs from `start` to `end` in the face's winding.
     let is_forward: bool = (first + 1) % 3 == second;
     let half = |corners: [(u32, Vector2d); 3], softness: [bool; 3]| {
       let mut half: GeometryFace = GeometryFace {
@@ -111,7 +113,7 @@ impl GeometryMesh {
         texture_coordinates: corners.map(|(_, coordinate)| coordinate),
         material: face.material,
         game_material: face.game_material,
-        // A new face's flags start all set (`Tface::Tface`), then each is set from its parent.
+        // A new face's flags start all set (`Tface::Tface`), then each is copied from its parent.
         smoothing: u32::MAX,
         source: face.source,
       };
@@ -150,7 +152,7 @@ impl GeometryMesh {
     }
   }
 
-  /// `Fvector::lerp` at a half, each end halved before the sum.
+  /// Returns the middle of a line as `Fvector::lerp` does at a half, with each end halved before the sum.
   fn get_middle(from: &Vector3d, to: &Vector3d) -> Vector3d {
     Vector3d::new(
       from.x * 0.5 + to.x * 0.5,
@@ -159,7 +161,7 @@ impl GeometryMesh {
     )
   }
 
-  /// `Fvector2::averageA`, in its own single-precision sum.
+  /// Returns the mean of two coordinates in single precision (`Fvector2::averageA`).
   #[expect(
     clippy::manual_midpoint,
     reason = "`f32::midpoint` rounds through wider arithmetic, where xrLC sums in single precision"

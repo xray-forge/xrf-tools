@@ -2,7 +2,7 @@ use xrf_math::Vector3d;
 
 use crate::ai::ai_vertex::AiVertex;
 
-/// A node as the cover pass walks the map over and over: its links and where it stands, two nodes to a cache line.
+/// Links and position of a node, packed two nodes to a cache line for the cover pass.
 #[repr(align(32))]
 #[derive(Clone, Copy, Debug)]
 pub struct AiCoverNode {
@@ -12,7 +12,7 @@ pub struct AiCoverNode {
 }
 
 impl AiCoverNode {
-  /// [`AiVertex::NO_LINK`].
+  /// Link of a side with no neighbour, as in `AiVertex`.
   pub const NO_LINK: u32 = AiVertex::NO_LINK;
 }
 

@@ -1,6 +1,6 @@
 use crate::graph::spawn_graph_point_removal::SpawnGraphPointRemoval;
 
-/// A graph point the spawn build leaves out of the game graph.
+/// A graph point left out of the game graph.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SpawnRemovedGraphPoint {
   pub name: String,

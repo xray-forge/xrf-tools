@@ -1,12 +1,11 @@
 # xrf-level-source
 
-Opens a compiled level as data: its bundle, spawn, configs, weather and the parts read beside them. An open level is a
-small root plus separately read parts, each kept with its inputs.
+Opens a compiled level as data: its bundle, spawn, configs and weather. An open level is a small root plus separately
+read parts, each kept with its inputs.
 
-The crate depends on no renderer, world, audio or particle crate, so a host that only simulates builds on it alone.
-[xrf-level-presentation](../xrf-level-presentation/README.md) draws and plays what it opens. The editor opens levels as
-documents through it, and other native hosts can use the same pieces. `xrf-level` parses the level files, `xrf-spawn`
-the spawn and `xrf-environment` the weather.
+The crate depends on no renderer, world, audio or particle crate;
+[xrf-level-presentation](../xrf-level-presentation/README.md) draws and plays what it opens. `xrf-level` parses the
+level files, `xrf-spawn` the spawn and `xrf-environment` the weather.
 
 ## Open a level
 
@@ -20,21 +19,21 @@ changes.
 
 ## Layout
 
-- `level`: the level as a document: its source (`LevelSource`), its `level` bundle, open and re-read
-  (`OpenedLevel`), and its host description.
-- `parts`: data read beside the bundle, one session part type per file (`Level<Part>Part`), grouped by source:
-  `level`, `spawn`, `drawn`, `environment` and `console`. A change to a part's inputs updates only that part.
-- `spawn`, `weather`, `console`: spawn object details and new game releases, weather cycles, their textures and file
-  lookup (`LevelWeatherSource`), and console lighting settings.
-- `visuals`: `SpawnVisualReader` reads spawned visuals beside the level, then in shared meshes, packed, posed at rest
-  and dressed, into a session's `SpawnVisuals`.
+- `level`: the level's source (`LevelSource`), its `level` bundle, opening and re-reading it (`OpenedLevel`), and its
+  host description.
+- `parts`: data read beside the bundle as session parts (`Level<Part>Part`), grouped by source: `level`, `spawn`,
+  `drawn`, `environment` and `console`. A change to a part's inputs updates only that part.
+- `spawn`: spawn object details and new game releases.
+- `weather`: weather cycles, their textures and file lookup (`LevelWeatherSource`).
+- `console`: console lighting settings.
+- `visuals`: spawned visuals, packed, posed at rest and dressed. `SpawnVisualReader` finds them beside the level, then
+  in shared meshes, and keeps them in a session's `SpawnVisuals`.
 - `report`: log messages for reading levels (`LevelReport`).
 
 ## Errors
 
 Readers return `XrfResult`, whose kind says what failed: host I/O (`Io`), a missing file or name (`NotFound`), or data
-or input that cannot be used (`Invalid`). Hosts convert errors to text at their boundary, as the editor's levels plugin
-does into `TauriResult`.
+or input that cannot be used (`Invalid`). Hosts convert errors to text at their boundary.
 
 ## Features
 

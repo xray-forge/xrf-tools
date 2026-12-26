@@ -18,7 +18,7 @@ impl LevelConfigs {
   /// Game configs directory.
   pub(crate) const DIRECTORY: &'static str = "configs";
 
-  /// Returns the configs `level` reads.
+  /// Returns the configs of an open `level`.
   pub fn of(level: &SelectedLevel) -> Self {
     Self {
       roots: level.roots.clone(),
@@ -26,7 +26,7 @@ impl LevelConfigs {
     }
   }
 
-  /// Opens the configs `search` reaches as a lazy project reading through `search`, so reads are recorded.
+  /// Opens the configs `search` reaches as a lazy project, whose reads `search` records.
   ///
   /// # Errors
   ///

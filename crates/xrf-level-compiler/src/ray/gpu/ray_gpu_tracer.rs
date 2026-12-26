@@ -10,22 +10,21 @@ use crate::ray::gpu::ray_gpu_scene::RayGpuScene;
 use crate::ray::gpu::ray_gpu_single::RayGpuSingle;
 use crate::ray::ray_rules::RayRules;
 
-/// Traces batches of shadow rays through a [`RayGpuScene`] (`shadow_rays.wgsl`), for the detail lighter: each
-/// answered with how much light it lets through, as the CPU answers by the batch's [`RayRules`].
+/// Traces batches of the detail lighter's shadow rays through a [`RayGpuScene`] (`shadow_rays.wgsl`).
 pub(crate) struct RayGpuTracer {
   pub(crate) scene: RayGpuScene,
   layout: wgpu::BindGroupLayout,
   packets_pipeline: wgpu::ComputePipeline,
   singles_pipeline: wgpu::ComputePipeline,
-  /// The batch's [`RayGpuBatchSize`].
+  /// Uniform buffer of the batch's [`RayGpuBatchSize`].
   size: wgpu::Buffer,
-  /// The batch's buffers and the bind group over them, made again larger when a batch outgrows them.
+  /// Buffers of the last batch, replaced when a batch outgrows them.
   batch: Mutex<Option<RayGpuBatchBuffers>>,
 }
 
-/// A batch's buffers, each holding `capacity` of its records, and the bind group over them.
+/// GPU buffers of a batch and their bind group.
 struct RayGpuBatchBuffers {
-  /// Packets, origins, singles and rays each holds.
+  /// Number of packets, origins, single rays and rays the buffers can hold.
   capacity: [usize; 4],
   packets: wgpu::Buffer,
   origins: wgpu::Buffer,
@@ -36,20 +35,20 @@ struct RayGpuBatchBuffers {
 }
 
 impl RayGpuTracer {
-  /// Lanes a single rays' workgroup runs, `SINGLE_LANES` in the shader; a packet takes a workgroup of its own.
+  /// Single rays traced by one workgroup, `SINGLE_LANES` in the shader; a packet takes a workgroup of its own.
   const SINGLE_LANES: u32 = 64;
 
-  /// The most single rays one batch holds.
+  /// Most single rays in a batch.
   pub(crate) const MOST_SINGLES: usize = RayGpuScene::MOST_WORKGROUPS * Self::SINGLE_LANES as usize;
 
-  /// The tracer through `scene`.
+  /// Creates a tracer over `scene`.
   ///
   /// # Errors
   ///
   /// Returns an error when the GPU refuses the shader or the pipelines.
   pub(crate) fn new(scene: RayGpuScene) -> XrfResult<Self> {
     let read: wgpu::BufferBindingType = wgpu::BufferBindingType::Storage { read_only: true };
-    // One layout both entries share, as each alone names only the bindings it reads.
+    // Both entries share one layout, because each alone declares only the bindings it reads.
     let layout: wgpu::BindGroupLayout = scene.create_layout(
       "shadow rays",
       &[
@@ -84,12 +83,12 @@ impl RayGpuTracer {
     })
   }
 
-  /// How much light each of `batch`'s rays lets through, by its number, by `rules`.
+  /// Returns the share of light each ray of `batch` lets through under `rules`, by ray number.
   ///
   /// # Errors
   ///
   /// Returns an error when the batch holds more packets or single rays than one dispatch takes, the GPU refuses its
-  /// dispatches, or its answers cannot be read back.
+  /// dispatches, or its results cannot be read back.
   pub(crate) fn trace(&self, batch: &RayGpuBatch, rules: RayRules) -> XrfResult<Vec<f32>> {
     let packets: usize = batch.packets.len();
     let singles: usize = batch.singles.len();
@@ -155,7 +154,7 @@ impl RayGpuTracer {
     )
   }
 
-  /// Buffers holding `wanted` packets, origins, single rays and rays, with room to grow by half, and their bind group.
+  /// Creates buffers for half again as many packets, origins, single rays and rays as `wanted`, with their bind group.
   fn create_batch_buffers(&self, wanted: [usize; 4]) -> RayGpuBatchBuffers {
     let capacity: [usize; 4] = wanted.map(|count| (count + count / 2).max(1));
     let buffer = |label: &str, size: usize, usage: wgpu::BufferUsages| -> wgpu::Buffer {

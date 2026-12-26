@@ -8,7 +8,7 @@ use crate::{
   LevelVertexStored, LevelVisual, LevelVisualsChunk,
 };
 
-/// A flat square floor of drawable tiles in the vertex-lit declaration, its vertices a metre apart.
+/// Flat square floor of drawable tiles in the vertex-lit declaration, its vertices a metre apart.
 #[derive(Clone, Copy)]
 pub struct LevelFloorFixture {
   /// Quads a side of one tile.
@@ -18,20 +18,20 @@ pub struct LevelFloorFixture {
 }
 
 impl LevelFloorFixture {
-  /// Compiler shaders the tiles' visuals name in turn.
+  /// Number of compiler shaders the tiles' visuals name in turn.
   pub const SHADERS: u32 = 64;
 
-  /// How many tiles the floor holds.
+  /// Returns the tile count of the floor.
   pub const fn get_tiles_count(&self) -> u32 {
     self.tiles * self.tiles
   }
 
-  /// How many vertices one tile holds.
+  /// Returns the vertex count of one tile.
   pub const fn get_tile_vertices_count(&self) -> u32 {
     (self.tile + 1) * (self.tile + 1)
   }
 
-  /// The vertices of the tile numbered `tile`, as `level.geom` stores them.
+  /// Builds the vertices of tile number `tile` as `level.geom` stores them.
   ///
   /// # Panics
   ///
@@ -64,7 +64,7 @@ impl LevelFloorFixture {
     bytes
   }
 
-  /// The indices every tile shares: two upward-facing triangles a quad.
+  /// Builds the indices every tile shares, two upward-facing triangles a quad.
   pub fn render_tile_indices(&self) -> Vec<u16> {
     let side: u32 = self.tile + 1;
 
@@ -85,7 +85,7 @@ impl LevelFloorFixture {
       .collect()
   }
 
-  /// The floor as a level build packs it.
+  /// Builds the floor as a level build packs it.
   ///
   /// # Panics
   ///
@@ -132,7 +132,7 @@ impl LevelFloorFixture {
     }
   }
 
-  /// A visual of nothing, for a caller to give its geometry or its children.
+  /// Creates a visual without geometry or children.
   fn render_visual(model_type: OgfModelType, shader: u16) -> LevelVisual {
     LevelVisual {
       header: OgfHeaderChunk {

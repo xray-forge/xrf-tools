@@ -6,7 +6,6 @@ use crate::build_aimap::build_aimap_file::BuildAimapFile;
 use crate::build_aimap::build_aimap_node::BuildAimapNode;
 use crate::tests::fixtures::{chunk, floats};
 
-/// One node with `link_size`-byte links: the first neighbour is node 1 and the rest are the version's invalid link.
 fn node_bytes(link_size: usize, x: i16, y: u16, z: i16) -> Vec<u8> {
   let mut bytes: Vec<u8> = 1u32.to_le_bytes()[..link_size].to_vec();
 
@@ -22,7 +21,6 @@ fn node_bytes(link_size: usize, x: i16, y: u16, z: i16) -> Vec<u8> {
   bytes
 }
 
-/// A map of two nodes in the given version, laid out as the editor exports one.
 fn map_bytes(version: u16, link_size: usize) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = chunk(BuildAimapFile::VERSION_CHUNK_ID, &version.to_le_bytes())?;
 

@@ -4,14 +4,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::mount::XrayMountMode;
 
-/// One place to read from, and how that place becomes mounts.
+/// Place to read from, and the way it becomes mounts.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, Eq, Hash, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct XrayRoot {
-  /// Native host address, retained without rendering it as text.
+  /// Host path, kept native rather than rendered as text.
   pub path: PathBuf,
-  /// How this path becomes mounts. `Auto` unless the caller says otherwise.
+  /// Way this path becomes mounts, `Auto` by default.
   #[serde(default)]
   pub mode: XrayMountMode,
 }

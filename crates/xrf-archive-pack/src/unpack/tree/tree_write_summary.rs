@@ -2,14 +2,14 @@ use std::time::Duration;
 
 use xrf_job::JobOutcome;
 
-/// What one tree write landed on disk.
+/// Totals of one written tree.
 pub(crate) struct TreeWriteSummary {
-  /// Files written, which leaves out directory records.
+  /// Number of files written, without directory records.
   pub(crate) files: usize,
-  /// Payload bytes written across those files.
+  /// Total payload bytes of those files.
   pub(crate) bytes: u64,
-  /// Whether every entry was reached or the run was stopped between entries.
+  /// Whether the run finished or was cancelled between entries.
   pub(crate) outcome: JobOutcome,
-  /// Job time at which every directory existed and the first payload could be written.
+  /// Job time at which every directory existed and writing could start.
   pub(crate) prepared_at: Duration,
 }

@@ -2,16 +2,15 @@ use xrf_fs::FileSource;
 use xrf_level::{BuildCformRaycastFace, BuildPrjFile};
 use xrf_shaders::ShaderCompilerFile;
 
-/// What [`ShadowMaterials::load`](super::shadow_materials::ShadowMaterials::load) reads a level's shadow materials
-/// from: files already read, and the textures holding each `.thm` and alpha image.
+/// Input of [`ShadowMaterials::load`](super::shadow_materials::ShadowMaterials::load).
 #[derive(Clone, Copy)]
 pub struct ShadowMaterialsRequest<'a> {
-  /// The scene's project, `build.prj`: its materials, compiler shaders and textures.
+  /// Materials, compiler shaders and textures of `build.prj`.
   pub project: &'a BuildPrjFile,
-  /// The ray model's faces, `build.cform`'s, in the order its tracer is built over them.
+  /// Ray model faces of `build.cform`, in the order its tracer indexes them.
   pub faces: &'a [BuildCformRaycastFace],
-  /// The compiler shader library, `shaders_xrlc.xr`.
+  /// Compiler shader library, `shaders_xrlc.xr`.
   pub library: &'a ShaderCompilerFile,
-  /// The textures (`$game_textures$`).
+  /// Textures (`$game_textures$`), holding each `.thm` and alpha image.
   pub textures: &'a dyn FileSource,
 }

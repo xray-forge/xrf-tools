@@ -155,7 +155,7 @@ fn cuts_the_found_objects_textures_from_the_level_atlas() -> XrfResult {
   const BLUE: Rgba<u8> = Rgba([0, 0, 255, 255]);
   const GREEN: Rgba<u8> = Rgba([0, 255, 0, 255]);
 
-  // Colours DXT1 keeps exactly, a block each, so the cut reads what was merged.
+  // One DXT1 block per colour, which it keeps exactly.
   let wide: RgbaImage = RgbaImage::from_fn(64, 32, |x, y| if x < 32 && y < 16 { RED } else { GREEN });
   let turned: RgbaImage = RgbaImage::from_fn(32, 16, |x, _| if x < 16 { RED } else { BLUE });
   let wide_place: LevelBuildAtlasPlace = LevelBuildAtlasPlace {
@@ -366,7 +366,7 @@ fn exports_the_planted_details_with_their_atlas() -> XrfResult {
       .write_to_bytes()?,
   )?;
 
-  // The small quad is the tool's second object, and no slot plants it.
+  // No slot plants the small quad, the tool's second object.
   let file: LevelDetailsFile = details(
     vec![quad(2.0, |u, v| (u, v)), quad(1.0, |u, v| (u, v))],
     vec![slot([0, 63, 0, 63]), slot([63; 4])],

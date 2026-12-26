@@ -10,8 +10,7 @@ use crate::scene::level_scene_draft::LevelSceneDraft;
 use crate::scene::level_scene_sources::LevelSceneSources;
 use crate::scene::steps::level_scene_step::LevelSceneStep;
 
-/// What the compiled bundle and the level compiler's light list give besides geometry: glows, lights, and the light
-/// qualities of the level options, from the generated sky and sun.
+/// Decompiles the glows and lights of the bundle and `build.lights`, and the light qualities of the level options.
 pub(crate) struct LevelBundleStep;
 
 impl LevelSceneStep for LevelBundleStep {

@@ -5,14 +5,14 @@ use crate::pack::config::{ArchivePackConfig, ArchivePackDirectory};
 use crate::path::normalize_archive_name;
 
 impl ArchivePackConfig {
-  /// Section listing files by name rather than by directory.
+  /// Section listing single files by name.
   const SECTION_INCLUDE_FILES: &str = "include_files";
 
-  /// Section names keep the engine's `folders` spelling: they are the xrCompress dialect, not ours to rename.
+  /// Section listing directories, spelled `folders` as in the xrCompress dialect.
   const SECTION_INCLUDE_DIRECTORIES: &str = "include_folders";
   const SECTION_EXCLUDE_DIRECTORIES: &str = "exclude_folders";
 
-  /// Apply an xrCompress configuration already in hand.
+  /// Applies a parsed xrCompress configuration.
   pub fn with_ltx(mut self, ltx: &Ltx) -> Self {
     if let Some(extensions) = ArchiveConfigLtx::read_extensions(ltx) {
       self.exclude_extensions = extensions;
@@ -39,7 +39,7 @@ impl ArchivePackConfig {
 
   fn directory_from_entry((path, value): (&str, &str)) -> ArchivePackDirectory {
     ArchivePackDirectory {
-      // `.\` names the source root itself, which is more readable as an empty prefix.
+      // `.\` names the source root, held here as an empty path.
       path: if path == ".\\" || path == "./" {
         String::new()
       } else {
@@ -51,7 +51,7 @@ impl ArchivePackConfig {
 
   fn write_directories(ltx: &mut Ltx, section_name: &str, directories: &[ArchivePackDirectory]) {
     for directory in directories {
-      // An empty path names the packed root, which the dialect spells `.\`.
+      // An empty path names the source root, which the dialect spells `.\`.
       let path: &str = if directory.path.is_empty() {
         ".\\"
       } else {
@@ -69,11 +69,10 @@ impl ArchivePackConfig {
 }
 
 impl From<&ArchivePackConfig> for Ltx {
-  /// Write the selection rules back out as an xrCompress configuration.
+  /// Writes the selection rules and header as an xrCompress configuration, which [`ArchivePackConfig::with_ltx`] reads
+  /// back unchanged.
   ///
-  /// The inverse of [`ArchivePackConfig::with_ltx`], covering the same sections and no others: source,
-  /// destination, name, mode, and volume size stay with the caller, because a configuration file never
-  /// carried them. A file written here reads back through `with_ltx` unchanged.
+  /// Source, destination, name, mode, and volume size are not written, because the dialect does not carry them.
   fn from(config: &ArchivePackConfig) -> Self {
     let mut ltx: Self = Self::new();
 

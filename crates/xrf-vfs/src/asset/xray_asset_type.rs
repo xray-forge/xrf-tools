@@ -3,7 +3,7 @@ use xrf_extension::{XrayExtension, XrayExtensionOf};
 
 use crate::asset::XrayAssetRules;
 
-/// Asset category inferred from an X-Ray logical path's extension or recognized suffix.
+/// Asset kind inferred from the extension or recognized suffix of a logical path.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -44,10 +44,10 @@ pub enum XrayAssetType {
 }
 
 impl XrayAssetType {
-  /// The X-Ray shader library's fixed gamedata-relative logical path.
+  /// Logical path of the X-Ray shader library.
   pub const SHADER_LIBRARY_PATH: &'static str = "shaders.xr";
 
-  /// Converts a sound reference into the name the engine registers it under.
+  /// Converts a sound reference into the name the engine registers it under: lower case, without `sounds\` and `.ogg`.
   pub fn sound_reference_name(reference: &str) -> String {
     let reference: String = reference.trim().replace('/', "\\").to_ascii_lowercase();
     let reference: &str = reference.strip_prefix("sounds\\").unwrap_or(&reference);
@@ -56,28 +56,27 @@ impl XrayAssetType {
       return reference.to_string();
     }
 
-    // The extension matched, so the final dot is inside the final segment and this splits the name rather than a
-    // directory holding one.
+    // The extension matched, so the last dot is in the file name, not in a directory name.
     reference
       .rsplit_once('.')
       .map_or(reference, |(stem, _)| stem)
       .to_string()
   }
 
-  /// Where this kind lives, for the kinds with one canonical home.
+  /// Returns the home directory and extensions of this kind, or `None` when it has no single home.
   pub fn get_rules(self) -> Option<XrayAssetRules> {
     let (directory, extension, authoring_extensions): (&str, XrayExtension, &[XrayExtension]) = match self {
       Self::Ogf => ("meshes", XrayExtension::Ogf, &[]),
       Self::Omf => ("meshes", XrayExtension::Omf, &[]),
-      // A renderer reference may name the authored source; the engine loads the compiled `.dds` beside it.
+      // A reference may name the authored source; the engine loads the compiled `.dds` beside it.
       Self::Dds => (
         "textures",
         XrayExtension::Dds,
         &[XrayExtension::Tga, XrayExtension::Bmp, XrayExtension::Ogm],
       ),
       Self::Thm => ("textures", XrayExtension::Thm, &[]),
-      // An animated texture's frame list, looked up by the texture's reference with its image extension stripped as
-      // the engine strips it (`fix_texture_name`); the engine reads `.seq` alone, never the disabled `.seq_`.
+      // Frame list of an animated texture. The engine strips the image extension from the texture's reference
+      // (`fix_texture_name`) and reads `.seq` alone, never the disabled `.seq_`.
       Self::Seq => (
         "textures",
         XrayExtension::Seq,
@@ -102,11 +101,11 @@ impl XrayAssetType {
     })
   }
 
-  /// The kind an extension names, or `None` for one that names no asset this models.
+  /// Returns the kind an extension names, or `None` when it is not a modelled asset.
   pub fn of(extension: XrayExtension) -> Option<Self> {
     Some(match extension {
       XrayExtension::Ai => Self::Ai,
-      // Two spellings of one animation container, loaded the same way.
+      // Two extensions of one animation container, loaded the same way.
       XrayExtension::Anm | XrayExtension::Anm1 => Self::Anm,
       XrayExtension::CForm => Self::CForm,
       XrayExtension::Dds => Self::Dds,
@@ -121,8 +120,7 @@ impl XrayAssetType {
       XrayExtension::Hom => Self::Hom,
       XrayExtension::Ini => Self::Ini,
       XrayExtension::Lights => Self::Lights,
-      // Not assets: the logs, scripts and batch files a tree accumulates beside them, kept in one bucket because no
-      // consumer resolves one by reference.
+      // Logs, scripts and batch files that trees accumulate; nothing resolves them by reference.
       XrayExtension::Log | XrayExtension::Bat | XrayExtension::Py | XrayExtension::Cmd => Self::Misc,
       XrayExtension::Ltx => Self::Ltx,
       XrayExtension::Ogf => Self::Ogf,
@@ -160,7 +158,7 @@ impl XrayAssetType {
       | XrayExtension::Html
       | XrayExtension::Json
       | XrayExtension::Md
-      // The SDK's source of an OGF, which no game tree resolves by reference.
+      // SDK source of an OGF, which no game tree resolves by reference.
       | XrayExtension::Object
       | XrayExtension::Ts
       | XrayExtension::Txt
@@ -168,13 +166,13 @@ impl XrayAssetType {
     })
   }
 
-  /// The kind a logical path names, read from its extension and then from its name.
+  /// Returns the kind a logical path names, from its extension or, for a level bundle, from its name.
   pub fn from_logical_path(path: &str) -> Option<Self> {
     if let Some(asset_type) = XrayExtensionOf::of(path).known().and_then(Self::of) {
       return Some(asset_type);
     }
 
-    // Reached only by a path carrying no extension this maps to, which is how a level bundle's `level` file is named.
+    // Only a path without a known extension gets here, as the `level` file of a level bundle does.
     path.ends_with("level").then_some(Self::Level)
   }
 }
@@ -191,15 +189,13 @@ mod tests {
 
   #[test]
   fn answers_no_rules_for_kinds_without_one_home() {
-    // `Level` names a directory per level and `Shader` loads a dozen extensions; neither is a directory-plus-extension pair.
+    // Neither is one directory with one extension: `Level` has a directory per level, and `Shader` has many extensions.
     assert!(XrayAssetType::Level.get_rules().is_none());
     assert!(XrayAssetType::Shader.get_rules().is_none());
   }
 
   #[test]
   fn names_the_loaded_extension_undotted_so_no_caller_has_to_trim_one() {
-    // The dot used to be part of the stored spelling, which made every consumer strip it back off before joining it
-    // to a host path - and `Path::with_extension` refuses a dotted one outright.
     assert_eq!(rules(XrayAssetType::Dds).extension, XrayExtension::Dds);
     assert_eq!(rules(XrayAssetType::Dds).extension.as_str(), "dds");
     assert_eq!(
@@ -227,7 +223,7 @@ mod tests {
       seq.to_logical_path(r"artifact\artifact_anim_dist"),
       r"artifact\artifact_anim_dist.seq"
     );
-    // The engine strips an image extension off a texture's name before it looks for the sequence.
+    // The engine strips the image extension from a texture's name before it looks for the sequence.
     assert_eq!(seq.to_logical_path(r"fx\fx_stalker.tga"), r"fx\fx_stalker.seq");
     assert_eq!(seq.to_logical_path(r"fx\fx_stalker.dds"), r"fx\fx_stalker.seq");
   }
@@ -246,7 +242,7 @@ mod tests {
       XrayAssetType::from_logical_path("textures\\wpn\\ak74.dds"),
       Some(XrayAssetType::Dds)
     );
-    // A level bundle's own file carries no extension, which is the only way the trailing guard is reached.
+    // A level bundle's own file has no extension.
     assert_eq!(
       XrayAssetType::from_logical_path("levels\\l01_escape\\level"),
       Some(XrayAssetType::Level)
@@ -256,8 +252,6 @@ mod tests {
 
   #[test]
   fn gathers_the_spellings_the_engine_loads_the_same_way() {
-    // The groupings are this crate's knowledge, not the vocabulary's: `anm1` is a different file from `anm`, and a
-    // reader outside a VFS snapshot is free to treat them differently.
     for extension in [XrayExtension::Anm, XrayExtension::Anm1] {
       assert_eq!(XrayAssetType::of(extension), Some(XrayAssetType::Anm));
     }
@@ -298,7 +292,7 @@ mod tests {
     assert_eq!(XrayAssetType::of(XrayExtension::Hlsl), Some(XrayAssetType::Shader));
     assert_eq!(XrayAssetType::of(XrayExtension::Script), Some(XrayAssetType::Script));
 
-    // The leading-dot renderer script, which a later tree ships as `.lua` where the older trees ship `.s`.
+    // Renderer script with a leading dot, `.s` in older trees and `.lua` in later ones.
     assert_eq!(
       XrayAssetType::from_logical_path("shaders\\r1\\.lua"),
       Some(XrayAssetType::Shader)
@@ -307,7 +301,7 @@ mod tests {
       XrayAssetType::from_logical_path("shaders\\d3d11\\accum_base.ps.hlsl"),
       Some(XrayAssetType::Shader)
     );
-    // A script the engine's own loader registers keeps its own kind, extension and home.
+    // A script of the engine's own loader keeps its kind, extension and home.
     assert_eq!(
       XrayAssetType::from_logical_path("scripts\\xr_logic.script"),
       Some(XrayAssetType::Script)
@@ -320,7 +314,7 @@ mod tests {
 
   #[test]
   fn names_no_kind_for_a_spelling_no_mounted_world_resolves_by_kind() {
-    // `ps_static` is an asset and `png` is not, though both are files a gamedata tree really holds.
+    // `ps_static` is an asset and `png` is not, though a gamedata tree holds both.
     assert_eq!(
       XrayAssetType::of(XrayExtension::PsStatic),
       Some(XrayAssetType::PsStatic)
@@ -344,8 +338,6 @@ mod tests {
 
   #[test]
   fn keeps_a_sound_name_that_merely_ends_in_the_letters() {
-    // The last dotted byte-suffix rule in the workspace lived here, and it was safe only because the value above it is
-    // folded first. The splitter answers the same for a lower-case name and says why for the others.
     assert_eq!(
       XrayAssetType::sound_reference_name("weapons\\ak74_myogg"),
       "weapons\\ak74_myogg"
@@ -355,8 +347,7 @@ mod tests {
 
   #[test]
   fn leaves_a_sound_directory_carrying_the_dot_alone() {
-    // `rsplit_once` is reached only once the extension matched, so an unextensioned name inside `sounds.old\` keeps
-    // every character of it rather than losing its last directory.
+    // A name without an extension inside `sounds.old\` keeps its last directory.
     assert_eq!(
       XrayAssetType::sound_reference_name("weapons.old\\ak74_shot"),
       "weapons.old\\ak74_shot"
@@ -365,7 +356,7 @@ mod tests {
 
   #[test]
   fn reads_a_kind_off_an_extension_whatever_case_a_name_was_authored_in() {
-    // A name table records a name as it was written, and an archive built on Windows holds plenty of upper case.
+    // Name tables keep names as written, and archives built on Windows hold plenty of upper case.
     assert_eq!(
       XrayAssetType::from_logical_path("TEXTURES\\WPN\\AK74.DDS"),
       Some(XrayAssetType::Dds)

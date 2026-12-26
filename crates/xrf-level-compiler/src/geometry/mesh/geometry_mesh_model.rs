@@ -6,13 +6,13 @@ use crate::geometry::mesh::geometry_face::GeometryFace;
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 
 impl GeometryMesh {
-  /// A multi-use model's geometry as `xrMU_Model::Load` reads it: its vertices unwelded, and its faces in order with
+  /// Loads a multi-use model's geometry as `xrMU_Model::Load` does: its vertices unwelded, and its faces in order with
   /// their smoothing flags.
   ///
   /// # Errors
   ///
-  /// Returns an error for a model of no vertex, without a smoothing flag a face, or with a face naming a vertex it
-  /// lacks, which xrLC would read past.
+  /// Returns an error for a model with no vertices, without one smoothing flag a face, or with a face that names a
+  /// missing vertex.
   pub fn of_model(model: &BuildPrjMuModel) -> XrfResult<Self> {
     let smoothing: &[u32] = model.smoothing_groups.as_deref().unwrap_or_default();
 

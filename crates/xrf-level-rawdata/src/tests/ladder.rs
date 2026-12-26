@@ -57,7 +57,6 @@ fn get_mesh(object: &EditableObjectFile) -> &EditableMesh {
   &object.meshes.as_deref().unwrap_or_default()[0]
 }
 
-// In the frame the packet's angles name, at its position.
 fn get_box_faces(ladder: &LevelDecompiledLadder, entity: &AlifeObject) -> Vec<(Vector3d, [Vector3d; 3])> {
   let mesh: &EditableMesh = get_mesh(&ladder.object.decompile.object);
   let transform = &ladder.object.transform;
@@ -125,7 +124,7 @@ fn decompiles_a_ladder_into_its_box_less_the_back_face() -> XrfResult {
   Ok(())
 }
 
-// A box keeping the micrometres of thickness the Build's fit leaves is flat too.
+// The Build's fit leaves a flat ladder a few micrometres thick.
 #[test]
 fn decompiles_a_flat_ladder_into_its_front_standing_at_its_base() -> XrfResult {
   let entity: AlifeObject = ladder(Vector3d::new(10.0, 5.0, 3.0), Vector3d::ZERO, [0.4, 2.0, 0.000_002], "")?;
@@ -165,7 +164,6 @@ fn dresses_a_ladder_with_its_game_material() -> XrfResult {
   Ok(())
 }
 
-/// A breakable placing part `meshes\brkbl#0.ogf` at `position`.
 pub(super) fn breakable(position: Vector3d) -> AlifeObject {
   let ladder: AlifeObject = ladder(position, Vector3d::ZERO, [1.0; 3], "").expect("a ladder");
 
@@ -187,7 +185,7 @@ pub(super) fn breakable(position: Vector3d) -> AlifeObject {
   }
 }
 
-// A ladder panel 0.8 m wide and 2 m high rising from the pivot, and a pane of glass 2 m beside it.
+// A ladder panel 0.8 m wide and 2 m high, and a pane of glass 2 m beside it.
 fn library_ladder(path: &PathBuf) -> XrfResult {
   let dress = |material: &str| SurfaceDress {
     compiler_shader: String::from("default"),
@@ -220,7 +218,6 @@ fn library_ladder(path: &PathBuf) -> XrfResult {
     .write_to_path(path)
 }
 
-// The placed object brings them back, and the Build cuts them out of it again.
 #[test]
 fn tells_the_ladders_and_breakables_a_placed_library_object_makes_again() -> XrfResult {
   let path: PathBuf =

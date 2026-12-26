@@ -1,4 +1,4 @@
-//! Opening a file by its path, and reading one whole, with an error that names the file and keeps why it failed.
+//! Opens a file by its path, or reads one whole, with an error that names the file.
 
 mod file_access;
 

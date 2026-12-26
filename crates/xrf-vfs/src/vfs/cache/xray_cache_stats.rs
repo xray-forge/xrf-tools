@@ -1,17 +1,17 @@
 use serde::{Deserialize, Serialize};
 
-/// What a VFS snapshot is currently holding, and how well it has served reads.
+/// Values a VFS snapshot retains now, and the reads they have served.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct XrayCacheStats {
   pub entries: usize,
-  /// Source length of everything retained, used as the stand-in for parsed size.
+  /// Source length of everything retained, an estimate of its parsed size.
   pub bytes: u64,
-  /// Reads served from what was already retained, so no parse was needed.
+  /// Reads served from a retained value, without a parse.
   pub hits: u64,
-  /// Reads that performed the parse. With `hits`, the number of parse requests the run made.
+  /// Reads that ran the parse; with `hits`, the number of parse requests.
   pub misses: u64,
-  /// Values parsed but not retained because the budget was already met.
+  /// Values parsed but not retained, because the budget had no room.
   pub refused: u64,
 }

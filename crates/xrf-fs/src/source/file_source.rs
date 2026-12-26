@@ -2,16 +2,15 @@ use xrf_error::XrfResult;
 
 use crate::host_path::HostRelativePath;
 
-/// Files a reader looks up by their path below a root, wherever they stand: directories on disk, or a tree whose owner
-/// keeps account of every file read, so what a result was made from is known by construction.
+/// Files looked up by their path below a root, from directories or from a tree that records every read.
 pub trait FileSource: Sync {
-  /// The bytes of the file at `path`, or `None` where the source holds none there.
+  /// Reads the file at `path`, or returns `None` when the source does not hold it.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the file when it is there but cannot be read.
+  /// Returns an error naming the file when it exists but cannot be read.
   fn read(&self, path: &HostRelativePath) -> XrfResult<Option<Vec<u8>>>;
 
-  /// Where the source reads from, as a message names it.
+  /// Describes the source's location for messages.
   fn describe(&self) -> String;
 }

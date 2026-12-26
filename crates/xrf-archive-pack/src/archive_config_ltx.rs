@@ -3,24 +3,21 @@ use xrf_ltx::{Ltx, LtxSectionWrite};
 
 use crate::pack::config::{ArchivePackHeader, ArchivePackHeaderEntry};
 
-/// The LTX sections a packing and a patching configuration share, read and written the one way both mean them.
-///
-/// Both files carry `[options] exclude_exts` and a `[header]`, and both list some section as bare names;
-/// only which sections those are differs. Each configuration's codec keeps its own sections and asks this for the
-/// shared ones, so the two dialects cannot drift apart on what a common section holds.
+/// Reads and writes the LTX sections that packing and patching configurations share: `[options] exclude_exts`,
+/// `[header]`, and sections listing bare names.
 pub(crate) struct ArchiveConfigLtx;
 
 impl ArchiveConfigLtx {
-  /// Section holding the extension patterns that keep a file out, spelled as xrCompress spells it.
+  /// Section holding the extension patterns that keep a file out, named as in xrCompress.
   pub(crate) const SECTION_OPTIONS: &str = "options";
 
-  /// The `[options]` key listing those patterns, comma-separated.
+  /// Key of `[options]` listing those patterns, comma-separated.
   pub(crate) const KEY_EXCLUDE_EXTENSIONS: &str = "exclude_exts";
 
-  /// Section whose pairs become the archive's header, which is what tells the engine where to mount it.
+  /// Section whose pairs become the archive's header.
   pub(crate) const SECTION_HEADER: &str = "header";
 
-  /// `[options] exclude_exts` split into its patterns, or none when the file does not carry the key.
+  /// Returns the patterns of `[options] exclude_exts`, or `None` when the file has no such key.
   pub(crate) fn read_extensions(ltx: &Ltx) -> Option<Vec<String>> {
     let extensions: &str = ltx.section(Self::SECTION_OPTIONS)?.get(Self::KEY_EXCLUDE_EXTENSIONS)?;
 
@@ -34,14 +31,14 @@ impl ArchiveConfigLtx {
     )
   }
 
-  /// A section's keys as bare names, or none when the file does not carry the section.
+  /// Returns the keys of a section as bare names, or `None` when the file has no such section.
   pub(crate) fn read_names(ltx: &Ltx, section_name: &str) -> Option<Vec<String>> {
     let section = ltx.section(section_name)?;
 
     Some(section.iter().map(|(name, _)| String::from(name)).collect())
   }
 
-  /// `[header]` as the header its pairs make, in file order, or none when the file does not carry the section.
+  /// Returns the header made of the `[header]` pairs in file order, or `None` when the file has no such section.
   pub(crate) fn read_header(ltx: &Ltx) -> Option<ArchivePackHeader> {
     let section = ltx.section(Self::SECTION_HEADER)?;
 
@@ -53,7 +50,7 @@ impl ArchiveConfigLtx {
     ))
   }
 
-  /// Write `[options] exclude_exts`, leaving the section out when there are no patterns.
+  /// Writes `[options] exclude_exts`, or nothing when there are no patterns.
   pub(crate) fn write_extensions(ltx: &mut Ltx, extensions: &[String]) {
     if !extensions.is_empty() {
       Self::set(
@@ -65,30 +62,30 @@ impl ArchiveConfigLtx {
     }
   }
 
-  /// Write names as the bare keys of a section, which carry no value, the way xrCompress reads `[include_files]`.
+  /// Writes names as the keys of a section, without values, as xrCompress reads `[include_files]`.
   pub(crate) fn write_names(ltx: &mut Ltx, section_name: &str, names: &[String]) {
     for name in names {
       Self::set(ltx, section_name, name, "");
     }
   }
 
-  /// Write the header back out as the `[header]` section it was read from.
+  /// Writes the header as the `[header]` section.
   pub(crate) fn write_header(ltx: &mut Ltx, header: Option<&ArchivePackHeader>) {
     for entry in header.map(ArchivePackHeader::entries).unwrap_or_default() {
       Self::set(ltx, Self::SECTION_HEADER, &entry.key, &entry.value);
     }
   }
 
-  /// Set one key in a section, creating the section on first use.
+  /// Sets one key in a section, creating the section when it is missing.
   pub(crate) fn set(ltx: &mut Ltx, section_name: &str, key: &str, value: &str) {
     ltx.with_section(section_name).set(key, value);
   }
 
-  /// The bytes of a configuration file.
+  /// Returns the bytes of a configuration file, in the Windows-1251 the reader decodes.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when a rule cannot be written in the Windows-1251 the reader decodes.
+  /// Returns an invalid error when a rule cannot be encoded in Windows-1251.
   pub(crate) fn render(ltx: &Ltx) -> XrfResult<Vec<u8>> {
     let mut rendered: Vec<u8> = Vec::new();
 

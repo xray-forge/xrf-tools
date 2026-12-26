@@ -8,21 +8,22 @@ use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 use crate::geometry::model::geometry_placement::GeometryPlacement;
 use crate::input::compiler_shaders::CompilerShaders;
 
-/// A level's collision form, `level.cform`, as `CBuild::BuildCForm` builds it at draft quality: no simplification.
+/// A level's collision form, `level.cform`, as `CBuild::BuildCForm` builds it at draft quality, without simplification.
 ///
-/// The colliding static faces in mesh order, then each multi-use reference's colliding model faces placed by its
-/// transform (`export_cform_game`), corners packed over the static faces' box. A face keeps its game material, cut to
-/// the form's 14 bits, and its sector: its material's, or a model face's reference's. The two flag bits, uninitialised
-/// in xrLC and set by the engine on load, are written clear.
+/// It holds the colliding static faces in mesh order, then each multi-use reference's colliding model faces, placed by
+/// its transform (`export_cform_game`). Corners are packed over the static faces' box.
+///
+/// A face keeps its game material, cut to the form's 14 bits, and a sector: its material's, or the reference's for a
+/// model face. The two flag bits, uninitialised in xrLC and set by the engine on load, are written as 0.
 pub struct GeometryCollision;
 
 impl GeometryCollision {
-  /// The collision form of `mesh` and `project`'s multi-use references, by `shaders`.
+  /// Creates the collision form of `mesh` and `project`'s multi-use references.
   ///
   /// # Errors
   ///
-  /// Returns an error where xrLC would read past a table (a reference naming a missing model, a model face naming a
-  /// missing vertex or a material of no compiler shader), and for a level with no colliding static face.
+  /// Returns an error for a level with no colliding static face, a reference that names a missing model, or a model
+  /// face that names a missing vertex or a material with no compiler shader.
   pub fn build(
     mesh: &GeometryMesh,
     project: &BuildPrjFile,
@@ -70,7 +71,7 @@ impl GeometryCollision {
     LevelCformGeometry::new(collector.into_vertices(), faces)
   }
 
-  /// One face of the form, its corners packed (`CollectorPacked::add_face`).
+  /// Returns one face of the form with its corners packed (`CollectorPacked::add_face`).
   fn pack(
     collector: &mut GeometryCollector,
     corners: &[Vector3d; 3],

@@ -4,17 +4,16 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use xrf_fs::Metadata;
 
-/// How a loose file looked on disk when it was read: its size and modification time, compared later to tell whether
-/// it changed behind every reader.
+/// Size and modification time of a loose file when it was read, compared later to detect a change.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct XrayFileStamp {
   size: u64,
-  /// `None` where the filesystem keeps no modification time, which leaves the size as the whole comparison.
+  /// `None` when the filesystem keeps no modification time, so only the size is compared.
   modified: Option<SystemTime>,
 }
 
 impl XrayFileStamp {
-  /// The stamp a file's metadata gives it.
+  /// Creates a stamp from a file's metadata.
   pub fn of(metadata: &Metadata) -> Self {
     Self {
       size: metadata.len(),
@@ -22,8 +21,7 @@ impl XrayFileStamp {
     }
   }
 
-  /// A stamp kept outside the VFS as a file's `size` and its modification time in milliseconds since the epoch, zero
-  /// where unknown.
+  /// Creates a stamp from a file size and a modification time in milliseconds since the epoch, zero when unknown.
   pub fn from_parts(size: u64, modified_ms: u64) -> Self {
     Self {
       size,
@@ -31,11 +29,11 @@ impl XrayFileStamp {
     }
   }
 
-  /// The stamp the file at `file` carries now, or `None` where nothing is there.
+  /// Reads the current stamp of `file`, or returns `None` when nothing is there.
   ///
   /// # Errors
   ///
-  /// Returns an error when something is there and its metadata cannot be read.
+  /// Returns an error when the metadata of an existing file cannot be read.
   pub fn read(file: &Path) -> IoResult<Option<Self>> {
     match xrf_fs::metadata(file) {
       Ok(metadata) => Ok(Some(Self::of(&metadata))),
@@ -56,14 +54,13 @@ impl XrayFileStamp {
       .map_or(0, |since| u64::try_from(since.as_millis()).unwrap_or(u64::MAX))
   }
 
-  /// Returns the stamp with its modification time cut to the millisecond, as a stamp kept outside the VFS carries it
-  /// ([`Self::from_parts`]), so the two compare equal for an unchanged file.
+  /// Returns the stamp with its time cut to the millisecond, so it compares equal to one from [`Self::from_parts`].
   pub fn to_milliseconds(self) -> Self {
     Self::from_parts(self.size, self.get_modified_ms())
   }
 
-  /// Returns the stamp as one number that changes with the size or modification time: milliseconds since the epoch,
-  /// zero when unknown, rotated away from the size's low bits.
+  /// Returns one number that changes with the size or the modification time: the milliseconds, rotated left by 24 bits,
+  /// XOR the size.
   pub fn get_fingerprint(&self) -> u64 {
     self.get_modified_ms().rotate_left(24) ^ self.size
   }

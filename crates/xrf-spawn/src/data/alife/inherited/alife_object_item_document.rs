@@ -8,14 +8,13 @@ use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
-/// A document, `CSE_ALifeItemDocument`: an item whose spawn packet closes with the info portion reading it gives; its
-/// update packet is the item's.
+/// A document, `CSE_ALifeItemDocument`: an item whose spawn packet ends with an info portion.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObjectItemDocument {
   pub base: AlifeObjectItem,
-  /// The info portion, `m_wDoc`.
+  /// Info portion given on reading, `m_wDoc`.
   pub info_portion: String,
 }
 
@@ -24,7 +23,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemDocument {
     self.base.set_spawned_update(header);
   }
 
-  /// Read a document from both packets.
+  /// Reads a document from both packets.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -36,7 +35,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemDocument {
     })
   }
 
-  /// Write a document into both packets.
+  /// Writes a document into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -49,7 +48,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemDocument {
     Ok(())
   }
 
-  /// Import a document from ltx config section.
+  /// Imports a document from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -65,7 +64,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemDocument {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 
@@ -95,7 +94,7 @@ mod tests {
     }
   }
 
-  // The info portion closes the item's spawn fields; the update packet is the item's alone.
+  // The info portion ends the spawn packet; the update packet is the item's.
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeObjectItemDocument = new_object();

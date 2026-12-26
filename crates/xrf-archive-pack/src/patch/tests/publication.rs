@@ -1,4 +1,4 @@
-//! What the two writing doors leave on disk, and what the report says became of the difference.
+//! Tests of what a patch and a comparison leave on disk, and of the publication they report.
 
 use std::path::PathBuf;
 
@@ -53,7 +53,7 @@ fn a_comparison_reports_the_difference_and_writes_nothing() {
 
 #[test]
 fn publishing_two_worlds_that_agree_writes_no_volume() {
-  // Distinct from a comparison: this door would have written, and there was nothing worth writing.
+  // Unlike a comparison, this run would have written, but found no difference.
   let scope: &str = "patch_agreeing_worlds_write_no_volume";
   let base: PathBuf = create_tree(scope, "base", BASE_FILES);
   let target: PathBuf = create_tree(scope, "target", BASE_FILES);
@@ -88,7 +88,6 @@ fn the_published_set_reports_what_the_packer_saw() {
 
 #[test]
 fn a_patch_reads_back_through_the_engines_own_identity() {
-  // The whole point of the volume: the engine folds both spellings to one name and the patch registers under it.
   let scope: &str = "patch_reads_back_by_engine_identity";
   let base: PathBuf = create_tree(scope, "base", &[("Configs\\System.ltx", CONFIG)]);
   let target: PathBuf = create_tree(scope, "target", &[("Configs\\System.ltx", CONFIG_EDITED)]);
@@ -102,8 +101,7 @@ fn a_patch_reads_back_through_the_engines_own_identity() {
 
 #[test]
 fn the_carried_size_is_what_the_packer_then_reports_reading() {
-  // The figure a comparison can offer before anything is written, and the guarantee that makes it worth offering: it
-  // is not an estimate of the packer's own `size_source`, it is the same number.
+  // The size reported before writing equals the packer's own `size_source`.
   let scope: &str = "patch_carried_size_matches_the_pack";
   let base: PathBuf = create_tree(scope, "base", BASE_FILES);
   let target: PathBuf = create_tree(

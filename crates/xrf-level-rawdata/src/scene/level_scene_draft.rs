@@ -28,52 +28,52 @@ use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
 use crate::scene::level_source_file::LevelSourceFile;
 use crate::scene::steps::level_game_spawn::LevelGameSpawn;
 
-/// A scene being decompiled, which each step adds its tools, objects, inferences and findings to.
+/// Scene being decompiled, to which each step adds its tools, objects, inferences and findings.
 pub(crate) struct LevelSceneDraft {
   pub(crate) context: LevelDecompileContext,
   pub(crate) level_options: EditableLevelOptions,
-  /// The files the level options were read from, which the main file comes from.
+  /// Files the level options were read from.
   level_sources: Vec<&'static str>,
   tools: Vec<(EditableSceneTool, Vec<&'static str>)>,
   inferred: Vec<LevelSceneInference>,
   pub(crate) findings: Vec<LevelSceneFinding>,
   pub(crate) objects: Vec<LevelDecompiledObject>,
-  /// The library objects the scene places by reference, copied beside the objects.
+  /// Library objects the scene places by reference, to copy beside its objects.
   pub(crate) library: Vec<LevelSceneLibraryFile>,
-  /// The textures the objects need for the Build.
+  /// Textures the objects need for the Build.
   pub(crate) textures: Vec<LevelSceneTextureFile>,
   pub(crate) geometry: Option<LevelSceneGeometry>,
-  /// The identity of the level's AI map, where the directory holds one.
+  /// Identity of the level's AI map, if it has one.
   pub(crate) ai_map: Option<LevelAiIdentity>,
-  /// The names of the entities the objects stand for, which the Build exports again from them.
+  /// Names of the entities replaced by objects, from which the Build exports them again.
   pub(crate) folded_entities: Vec<String>,
-  /// The game spawn the entities come from, where one was given.
+  /// Game spawn the entities come from, if one was given.
   pub(crate) game_spawn: Option<LevelGameSpawn>,
-  /// The game's libraries the geometry step dresses surfaces by, where they were given.
+  /// Game material library, if one was given.
   pub(crate) game_materials: Option<LevelSourceFile>,
+  /// Compiler shader library, if one was given.
   pub(crate) compiler_shaders: Option<LevelSourceFile>,
-  /// `level.spawn` and `level_rs.spawn`, read once before any step: the geometry step folds ladders and breakables
-  /// from them, the game step decompiles their entities.
+  /// Entities of `level.spawn`, from which the geometry step takes ladders and breakables and the game step the rest.
   pub(crate) spawn: Option<LevelSpawnFile>,
+  /// Entities of `level_rs.spawn`.
   pub(crate) respawn: Option<LevelSpawnFile>,
-  /// What `level.ltx` says, where the directory holds one: the sectors' parts of the map and the game types.
+  /// Settings of `level.ltx`, if the level has one.
   pub(crate) map: Option<LevelMapSettings>,
-  /// The options' library roots, listed once; what they could not read is refused when the scene is finished.
+  /// Objects under the library roots; those that did not read become findings when the scene is finished.
   pub(crate) object_library: LevelObjectLibrary,
-  /// The library's detail objects, compiled where the geometry step's walk read them, so the detail step need not read
-  /// them again.
+  /// Detail objects of the library, where the geometry step's walk already read them.
   pub(crate) detail_library: Option<LevelDetailLibrary>,
-  /// The decompile's job, which the library walks stop on when it is cancelled.
+  /// Job of the decompile, whose cancelling stops the library walks.
   pub(crate) job: JobHandle,
 }
 
 impl LevelSceneDraft {
-  /// The owner the scene's `[level_tag]` names.
+  /// Owner named in the scene's `[level_tag]`.
   pub(crate) const OWNER: &'static str = "xrf";
 
-  /// An empty scene of `guid` named `name`, with the inferences every decompiled scene makes.
+  /// Creates an empty scene with the inferences every decompiled scene makes.
   ///
-  /// Every entity's name is reserved from the start, so no name a step generates takes one.
+  /// Every entity's name is reserved, so no generated name takes one.
   pub(crate) fn new(
     guid: EditableLevelGuid,
     name: &str,
@@ -128,27 +128,26 @@ impl LevelSceneDraft {
     }
   }
 
-  /// Records `inferences` where a part holds what they were made for.
+  /// Records `inferences` when `condition` holds.
   pub(crate) fn infer_if(&mut self, condition: bool, inferences: &[LevelSceneInference]) {
     if condition {
       self.inferred.extend_from_slice(inferences);
     }
   }
 
-  /// Adds a tool decompiled from those of `files` the directory held.
+  /// Adds a tool, and records which of `files` it came from.
   pub(crate) fn add(&mut self, tool: EditableSceneTool, files: &[&'static str], sources: &LevelSceneSources) {
     self.tools.push((tool, sources.get_held(files)));
   }
 
-  /// Records that the level options were read from `file`, where the directory held it.
+  /// Records that the level options came from `file`, if the level has it.
   pub(crate) fn add_level_source(&mut self, file: &'static str, sources: &LevelSceneSources) {
     if sources.holds(file) && !self.level_sources.contains(&file) {
       self.level_sources.push(file);
     }
   }
 
-  /// The scene and its provenance: its tools sorted by name, the main file of the level options the steps gave, and
-  /// each object with its sidecar.
+  /// Finishes the scene and its provenance, with the tools sorted by name and a sidecar for each object.
   pub(crate) fn finish(mut self, options: &LevelDecompileOptions, sources: &LevelSceneSources) -> LevelSceneDecompile {
     let objects: Vec<LevelSceneObjectFile> = std::mem::take(&mut self.objects)
       .into_iter()

@@ -5,7 +5,6 @@ use crate::geom::buffers::level_geom_vertex_element::LevelGeomVertexElement;
 use crate::geom::level_geom_file::LevelGeomFile;
 use crate::tests::fixtures::chunk;
 
-/// One declaration element as the file stores it.
 fn element(stream: u16, offset: u16, kind: u8, method: u8) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -16,12 +15,10 @@ fn element(stream: u16, offset: u16, kind: u8, method: u8) -> Vec<u8> {
   bytes
 }
 
-/// `D3DDECL_END`, which closes every declaration.
 fn terminator() -> Vec<u8> {
   element(LevelGeomVertexElement::TERMINATOR_STREAM, 0, 17, 0)
 }
 
-/// A vertex buffer chunk holding one buffer of the given declaration and count.
 fn vertex_buffers(declaration: &[Vec<u8>], vertices: u32, vertex_size: usize) -> Vec<u8> {
   let mut bytes: Vec<u8> = 1u32.to_le_bytes().to_vec();
 
@@ -36,7 +33,6 @@ fn vertex_buffers(declaration: &[Vec<u8>], vertices: u32, vertex_size: usize) ->
   bytes
 }
 
-/// An index buffer chunk holding one buffer of the given count.
 fn index_buffers(indices: u32) -> Vec<u8> {
   let mut bytes: Vec<u8> = 1u32.to_le_bytes().to_vec();
 
@@ -46,7 +42,6 @@ fn index_buffers(indices: u32) -> Vec<u8> {
   bytes
 }
 
-/// A whole geometry file out of the chunks it is given.
 fn geometry(vertices: &[u8], indices: &[u8], slide_windows: Option<&[u8]>) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = chunk(LevelGeomFile::VERTEX_BUFFERS_CHUNK_ID, vertices)?;
 
@@ -78,8 +73,8 @@ fn reads_a_buffer_shape_without_its_vertices() -> XrfResult {
 
 #[test]
 fn takes_a_vertex_size_from_the_furthest_element_rather_than_the_sum() -> XrfResult {
-  // A declaration may leave a gap, so adding the element sizes up would under-measure the vertex and leave the read
-  // short of the chunk's end. `FVF::ComputeVertexSize` takes the maximum of offset plus size instead.
+  // A declaration may leave a gap, so `FVF::ComputeVertexSize` takes the maximum of offset plus size, not the sum of
+  // sizes.
   let declaration: Vec<Vec<u8>> = vec![element(0, 0, 2, 0), element(0, 16, 0, 0)];
   let file: LevelGeomFile =
     LevelGeomFile::read_from_bytes(geometry(&vertex_buffers(&declaration, 2, 20), &index_buffers(3), None)?)?;
@@ -89,8 +84,7 @@ fn takes_a_vertex_size_from_the_furthest_element_rather_than_the_sum() -> XrfRes
   Ok(())
 }
 
-// An offset near the top of its sixteen bits plus the element's size passes what sixteen bits hold: measured narrow,
-// it panics a build checking overflow and wraps to a small stride in one that does not.
+// The largest 16-bit offset plus the element's size overflows 16 bits.
 #[test]
 fn measures_an_element_at_the_last_offset_sixteen_bits_hold_without_wrapping() {
   let buffer: LevelGeomVertexBuffer = LevelGeomVertexBuffer {
@@ -111,8 +105,7 @@ fn measures_an_element_at_the_last_offset_sixteen_bits_hold_without_wrapping() {
 
 #[test]
 fn a_tessellated_element_occupies_no_vertex_bytes() -> XrfResult {
-  // `D3DDECLMETHOD_UV` is generated rather than read, which `ComputeVertexSize` skips: counting it would make the
-  // vertex bigger than the file wrote.
+  // `D3DDECLMETHOD_UV` is generated rather than read, so `ComputeVertexSize` skips it.
   let declaration: Vec<Vec<u8>> = vec![
     element(0, 0, 2, 0),
     element(0, 64, 3, LevelGeomVertexElement::METHOD_UV),
@@ -166,8 +159,7 @@ fn reads_the_detail_levels_of_a_progressive_mesh() -> XrfResult {
 
 #[test]
 fn detail_geometry_carries_no_progressive_meshes() -> XrfResult {
-  // `level.geomX` is read by `LoadBuffers` alone; `LoadSWIs` is called on `level.geom` only, and the file has no
-  // slide window chunk to find.
+  // `LoadSWIs` is called on `level.geom` only; `level.geomx` has no slide window chunk.
   let declaration: Vec<Vec<u8>> = vec![element(0, 0, 2, 0)];
   let file: LevelGeomFile =
     LevelGeomFile::read_from_bytes(geometry(&vertex_buffers(&declaration, 1, 12), &index_buffers(3), None)?)?;
@@ -179,8 +171,8 @@ fn detail_geometry_carries_no_progressive_meshes() -> XrfResult {
 
 #[test]
 fn refuses_a_declaration_naming_a_type_direct3d_does_not() -> XrfResult {
-  // Type 17 is `D3DDECLTYPE_UNUSED` and anything above it names nothing, so the vertex size is unanswerable. The
-  // engine's own answer is a zero-length vertex, which would silently read the buffer as empty.
+  // Type 17 is `D3DDECLTYPE_UNUSED` and anything above it is unknown. The engine takes such a vertex as zero bytes
+  // long.
   let declaration: Vec<Vec<u8>> = vec![element(0, 0, 20, 0)];
 
   assert!(

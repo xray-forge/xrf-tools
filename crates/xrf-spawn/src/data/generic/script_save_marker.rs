@@ -1,16 +1,15 @@
 use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
 
-/// The check a script server class closes its own fields with: a `u16` counting the bytes since the marker opened
-/// (`set_save_marker` in vanilla scripts, `closeSaveMarker` in xrf-engine). Both loaders assert it, so it is derived
-/// from the fields rather than stored, and an edited field still writes a valid marker.
+/// Save marker that closes a script class's fields: a `u16` count of the bytes written since the marker was opened
+/// (`set_save_marker` in vanilla scripts, `closeSaveMarker` in xrf-engine).
 ///
-/// The count is the packet's own (`w_tell`): in field form it counts the bytes the values stand for, as the engine
-/// does with an ini stream attached.
+/// The game asserts the count on load, so it is computed from the fields rather than stored. In the field form it still
+/// counts the bytes the values would take, like the engine's `w_tell`.
 pub(crate) struct ScriptSaveMarker;
 
 impl ScriptSaveMarker {
-  /// Writes the fields `write` puts down, closed by their byte count.
+  /// Writes fields with `write`, then their byte count.
   ///
   /// # Errors
   ///
@@ -26,7 +25,7 @@ impl ScriptSaveMarker {
     writer.write_u16(u16::narrow(writer.get_position() - opened, owner)?)
   }
 
-  /// Reads the fields `read` takes, then the marker closing them, refusing a marker that counts another size.
+  /// Reads fields with `read`, then checks the marker after them.
   ///
   /// # Errors
   ///
@@ -50,13 +49,15 @@ impl ScriptSaveMarker {
     Ok(fields)
   }
 
-  /// Reads the fields as [`Self::read`] does, or takes the constructor's values in the editor's field form when the
-  /// fields end where they would begin. Some SDK scripts return from `STATE_Read` before their own fields under
-  /// `editor()` (`se_actor`, `se_level_changer`, `se_smart_terrain`), so a scene the editor saved without them loads.
+  /// Reads the fields as [`Self::read`] does, or returns `constructed` when the Level Editor's field form ends before
+  /// them.
+  ///
+  /// Some SDK scripts (`se_actor`, `se_level_changer`, `se_smart_terrain`) return from `STATE_Read` before their own
+  /// fields under `editor()`, so a scene saved by the editor can lack them.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::read`] does when the fields are there.
+  /// Returns an error as [`Self::read`] does when the fields are present.
   pub(crate) fn read_or_constructed<R: ChunkFieldReader, V>(
     reader: &mut R,
     owner: &str,
@@ -91,7 +92,7 @@ mod tests {
       ChunkFieldWriter::write_w1251_string(writer, "hint")
     })?;
 
-    // The byte before the marker opened is not counted: one flag and a four-letter string with its terminator.
+    // One flag and a four-letter string with its terminator; the byte before the marker opened is not counted.
     assert_eq!(writer.buffer[writer.buffer.len() - 2..], [6, 0]);
 
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
@@ -110,7 +111,7 @@ mod tests {
     Ok(())
   }
 
-  // Packet bytes ending there are short, not the editor's form.
+  // Bytes that end there are cut short; only the field form may end there.
   #[test]
   fn takes_constructed_values_only_where_fields_end() -> XrfResult {
     fn read<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<u8> {

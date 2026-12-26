@@ -2,19 +2,20 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_level::LevelWallmarksFile;
 use xrf_math::Vector3d;
 
-/// A level's wall marks, indexed to tell which static render triangles are their copies.
+/// Index of a level's wall marks that finds their copies among the static render triangles.
 ///
-/// The Build adds every decal to the static faces as well as to `level.wallmarks` (`ESceneWallmarkTool::ExportStatic`),
-/// so a scene keeping both `wallmark.part` and those copies would draw each decal twice.
+/// The Build writes every decal both to `level.wallmarks` and into the static faces
+/// (`ESceneWallmarkTool::ExportStatic`), so a scene keeping the copies would draw each decal twice.
 pub struct LevelDecalIndex {
-  /// Each decal triangle's centre, by its slot's texture lowercased, in cells of [`Self::REACH`].
+  /// Centres of the decal triangles, by lowercased texture and by cell of [`Self::REACH`].
   centres: HashMap<String, HashMap<[i32; 3], Vec<Vector3d>>>,
   textures: HashSet<String>,
 }
 
 impl LevelDecalIndex {
-  /// How far, metres, a static triangle's centre may lie from a decal triangle's to be its copy. Every such triangle
-  /// of vanilla CoP lies within it: 6,601 exactly, 5,021 within 1 mm, 146 beyond.
+  /// Largest distance, in metres, between the centres of a decal triangle and its copy.
+  ///
+  /// All 11,768 copies in vanilla CoP lie within it, and all but 146 within 1 mm.
   pub const REACH: f32 = 0.01;
 
   pub fn new(wallmarks: &LevelWallmarksFile) -> Self {
@@ -46,8 +47,8 @@ impl LevelDecalIndex {
     index
   }
 
-  /// Whether a static triangle of `points`, drawn with `texture`, is a decal's copy: of a slot's texture, its centre
-  /// within [`Self::REACH`] of one of that slot's decal triangles'.
+  /// Returns whether a static triangle copies a decal: it draws the same texture, and its centre is within
+  /// [`Self::REACH`] of a decal triangle's.
   pub fn holds(&self, texture: &str, points: &[Vector3d; 3]) -> bool {
     let texture: String = texture.to_lowercase();
     let Some(cells) = self.centres.get(&texture) else {
@@ -67,7 +68,7 @@ impl LevelDecalIndex {
     })
   }
 
-  /// Whether any slot draws with `texture`, so a triangle of another needs no look.
+  /// Returns whether any wall mark draws with `texture`.
   pub fn is_decal_texture(&self, texture: &str) -> bool {
     self.textures.contains(&texture.to_lowercase())
   }

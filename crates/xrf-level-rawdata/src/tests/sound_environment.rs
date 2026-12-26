@@ -13,7 +13,7 @@ use crate::level_decompile_context::LevelDecompileContext;
 use crate::parts::level_sound_environment_conversion::LevelSoundEnvironmentConversion;
 use crate::tests::fixtures::GUID;
 
-// Sheared, which no object transform of the unit box gives.
+// No object transform of the unit box gives a sheared one.
 const SHEARED: Affine3d = Affine3d {
   x_axis: Vector3d::new(2.0, 0.0, 0.5),
   y_axis: Vector3d::new(0.0, 3.0, 0.0),
@@ -68,7 +68,7 @@ fn decompile(file: &LevelSndEnvFile) -> XrfResult<EditableObjectPart<EditableSou
 
 #[test]
 fn environments_come_back_to_the_same_file_through_the_parts_text() -> XrfResult {
-  // An eighth of a turn about `y`: the box's long axis measures `16.000002` off the corners, a `%f` step over.
+  // An eighth of a turn about `y`, where the long axis measures `16.000002` from the corners, a `%f` step over.
   let eighth_turn: f32 = EditableLevelValue::round_as_saved(FRAC_PI_4);
   let file: LevelSndEnvFile = export(&part(vec![
     volume(
@@ -133,7 +133,6 @@ fn a_volume_the_export_skips_widens_only_the_bounds() -> XrfResult {
   assert_eq!((both.vertices.len(), both.faces.len()), (8, 12));
   assert_eq!(both.bounds.min, Vector3d::new(-1.0, -1.0, -1.0));
   assert_eq!(both.bounds.max, Vector3d::new(101.0, 1.0, 1.0));
-  // A decompile cannot know the skipped volume: it gives back the one exported, and the bounds it held.
   assert_eq!(decompile(&both)?.objects.len(), 1);
   assert_eq!(export(&decompile(&both)?)?.bounds, alone.bounds);
 
@@ -152,7 +151,7 @@ fn a_part_of_no_exported_volume_exports_no_file() -> XrfResult {
 
 #[test]
 fn merges_corners_within_eps_as_the_editors_collector_does() -> XrfResult {
-  // Two unit boxes side by side share a face's four corners, which the export writes once.
+  // Two boxes side by side share four corners, which the export writes once.
   let file: LevelSndEnvFile = export(&part(vec![
     volume(
       "cave",
@@ -207,7 +206,7 @@ fn refuses_what_the_editor_asserts_on_and_bounds_a_skipped_sphere() -> XrfResult
   }];
   empty.shape.elements.clear();
 
-  // `get_box` asserts only for a volume it exports, `GetBox` for every one.
+  // `get_box` asserts only for exported volumes, `GetBox` for every one.
   assert!(LevelSoundEnvironmentConversion::export(&part(vec![sphere.clone()])).is_err());
   assert!(LevelSoundEnvironmentConversion::export(&part(vec![boxed.clone(), empty])).is_err());
 

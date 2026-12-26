@@ -1,17 +1,14 @@
-//! What normalizing a logical path costs, on both of the two paths through it.
+//! Cost of normalizing a logical path, both when it is already canonical and when it is rewritten.
 
 use std::hint::black_box;
 
 use xrf_bench::{BenchmarkId, Criterion, bench_main};
 use xrf_vfs::XrayLogicalPath;
 
-/// Component depths spanning what real logical paths reach.
-///
-/// A config sits two deep, a level mesh four or five. Ten is past the top of the range, so the cost's growth with
-/// length is visible rather than inferred from one point.
+/// Component depths: a config is two deep, a level mesh four or five, and ten shows growth past the usual range.
 const DEPTHS: [usize; 3] = [2, 5, 10];
 
-/// A path already in the form `normalize` would produce: lower case, backslashes, no leading or trailing separator.
+/// Returns a path in canonical form: lower case, backslashes, no leading or trailing separator.
 fn canonical_path(depth: usize) -> String {
   (0..depth)
     .map(|index| format!("segment_{index:02}"))
@@ -19,7 +16,7 @@ fn canonical_path(depth: usize) -> String {
     .join("\\")
 }
 
-/// The same path in the form a caller hands over: forward slashes and mixed case, so every branch of the rewrite runs.
+/// Returns the same path with forward slashes and mixed case, so every branch of the rewrite runs.
 fn rewritable_path(depth: usize) -> String {
   (0..depth)
     .map(|index| format!("Segment_{index:02}"))

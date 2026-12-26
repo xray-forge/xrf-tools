@@ -2,7 +2,7 @@ use xrf_math::glam::Vec3;
 
 use crate::ray::ray_group::RayGroup;
 
-/// A directional light's packet as `shadow_rays.wgsl` reads it (`Packet`).
+/// Packet of a directional light's rays; `Packet` in `shadow_rays.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct RayGpuPacket {
@@ -16,8 +16,10 @@ pub(crate) struct RayGpuPacket {
 }
 
 impl RayGpuPacket {
-  /// The packet toward `toward` for `range`, its rays starting `lift` along it, from the points of `facing` whose
-  /// origins start at `first_origin`, its answers from `first_ray`.
+  /// Creates a packet toward `toward` for `range`, its rays starting `lift` along it from the points marked in
+  /// `facing`.
+  ///
+  /// The points' origins start at `first_origin`, and the rays' results at `first_ray`.
   pub(crate) fn new(
     toward: Vec3,
     lift: f32,

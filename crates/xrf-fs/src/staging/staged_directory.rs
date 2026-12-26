@@ -6,8 +6,8 @@ use std::{fs, thread};
 use crate::host_path::format_path;
 use crate::staging::StagedFile;
 
-/// The whole content of a directory that holds nothing yet, written in a hidden directory inside it and moved out in a
-/// few renames. Removed when dropped, with whatever was not published.
+/// Content of an empty directory, written in a hidden directory inside it and moved out by renaming the top-level
+/// entries. Dropping it removes whatever was not published.
 #[derive(Debug)]
 pub(crate) struct StagedDirectory {
   target: PathBuf,
@@ -15,8 +15,8 @@ pub(crate) struct StagedDirectory {
 }
 
 impl StagedDirectory {
-  /// How long to wait before each new try of a rename Windows refuses: it moves no directory while another program, as
-  /// a virus scanner reading new files, has a file open in it.
+  /// Waits before each retry of a rename Windows refuses, as it does while another program, such as a virus scanner,
+  /// has a file open inside the directory.
   const RETRY_WAITS: &[Duration] = if cfg!(windows) {
     &[
       Duration::from_millis(50),
@@ -28,8 +28,8 @@ impl StagedDirectory {
     &[]
   };
 
-  /// Starts staging inside `target`, an existing directory; `None` where it already holds something. What killed runs
-  /// left there does not count.
+  /// Starts staging inside the existing directory `target`, or returns `None` when it holds anything other than the
+  /// leftovers of killed runs.
   pub(crate) fn create(target: &Path) -> IoResult<Option<Self>> {
     for entry in fs::read_dir(target)? {
       if !StagedFile::is_sibling(&entry?.file_name()) {
@@ -51,12 +51,12 @@ impl StagedDirectory {
     &self.staged
   }
 
-  /// Moves everything staged into the directory it is for.
+  /// Moves everything staged into the target directory.
   ///
   /// # Errors
   ///
-  /// Returns an IO error naming what could not be moved, or what appeared in its place since; what was moved before it
-  /// stays.
+  /// Returns an IO error naming an entry that could not be moved, or whose place was taken meanwhile; entries moved
+  /// before it stay.
   pub(crate) fn publish(self) -> IoResult<()> {
     for entry in fs::read_dir(&self.staged)?.collect::<IoResult<Vec<fs::DirEntry>>>()? {
       let target: PathBuf = self.target.join(entry.file_name());

@@ -9,25 +9,24 @@ use crate::geometry::level::geometry_level_stats::GeometryLevelStats;
 use crate::light::bake::light_bake_stats::LightBakeStats;
 use crate::ray::ray_trace_device::RayTraceDevice;
 
-/// What ran a step of a level's compile, and what it says of the run. `traced_on` is what traced the step's rays.
+/// Compiler that ran a step, with its statistics and the device that traced its rays.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum LevelCompileStepRun {
-  /// The detail lighter (`DetailLighter`) and how it met the slots.
+  /// Detail lighter (`DetailLighter`), with its slot counts.
   DetailLighter {
     slots: DetailSlotCounts,
     traced_on: RayTraceDevice,
   },
-  /// The geometry compiler (`GeometryLevel`), and what it made.
+  /// Geometry compiler (`GeometryLevel`).
   GeometryCompiler { stats: GeometryLevelStats },
-  /// The light baker (`LightBaker`), run within the geometry compile, and what it made.
+  /// Light baker (`LightBaker`), run within the geometry compile.
   LightBaker {
     stats: LightBakeStats,
     traced_on: RayTraceDevice,
   },
-  /// The AI map compiler (`AiMapCompiler`): the covers it computed, where the map's identity came from, and the graph
-  /// check of the map it wrote with what the map held. It traced nothing where it computed no covers.
+  /// AI map compiler (`AiMapCompiler`), with the origin of the map's identity and the graph check of the written map.
   AiMapCompiler {
     covers: AiMapCovers,
     traced_on: Option<RayTraceDevice>,
@@ -38,7 +37,7 @@ pub enum LevelCompileStepRun {
 }
 
 impl LevelCompileStepRun {
-  /// What traced the step's rays, none where it traced none.
+  /// Returns the device that traced the step's rays, or `None` when it traced none.
   pub fn get_traced_on(&self) -> Option<&RayTraceDevice> {
     match self {
       Self::DetailLighter { traced_on, .. } | Self::LightBaker { traced_on, .. } => Some(traced_on),

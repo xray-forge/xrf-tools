@@ -26,30 +26,29 @@ use crate::input::compiler_textures::CompilerTextures;
 use crate::light::bake::light_bake::LightBake;
 use crate::ray::ray_tracing::RayTracing;
 
-/// Compiles a level from the files `level build` makes, step by step ([`LevelCompileStep`]), in this process: from
-/// files in memory ([`Self::compile_sources`]), or from a level's directory into it (`compile`).
+/// Compiles a level from the files `level build` writes, in memory ([`Self::compile_sources`]) or in its directory
+/// (`compile`).
 ///
-/// Every step's inputs are checked before any runs, so a missing file stops the compile at once rather than an hour in.
-/// The geometry step bakes the light in its own pass where the light step runs; the light step only reports that bake.
+/// Inputs are checked before any step runs. When the light step runs, the geometry step bakes the light in its own pass
+/// and the light step only reports it.
 pub struct LevelCompiler;
 
 impl LevelCompiler {
-  /// What a job reports a compile under: its steps, each named as its detail.
+  /// Progress label of the compile's steps.
   pub(crate) const PROGRESS_STEPS: &'static str = "steps";
 
-  /// The files the geometry step writes that later steps read, so a compile running it needs none of them given.
+  /// Files the geometry step writes for later steps, so a compile running it does not need them as input.
   const GEOMETRY_INPUTS: [&'static str; 2] = [BuildCformFile::FILE_NAME, LevelLightsFile::FILE_NAME];
 
-  /// Runs `settings`' steps on the level `sources` holds, and answers the files they write, each touching no
-  /// directory: what a step reads beyond the level's files it reads from `sources`' textures, so the files it was
-  /// compiled from are known by construction. `on_ray_model` takes `build.cform`'s bytes as soon as the geometry step
-  /// makes them, long before it ends, so a compile of the AI map alone may start on them beside this one.
+  /// Runs the steps of `settings` on the level in `sources` and returns the files they write, touching no directory.
+  ///
+  /// Textures are read only through `sources`. `on_ray_model` receives the bytes of `build.cform` as soon as the
+  /// geometry step makes them, so a compile of the AI map alone can run beside this one.
   ///
   /// # Errors
   ///
-  /// Returns an error before any step runs when the light step is asked for without the geometry step, a step's input
-  /// or `shaders_xrlc.xr` is not given, or a texture lacks its `.thm` where a step reads textures; later, when a step
-  /// fails or the job is cancelled.
+  /// Returns an error before any step runs when the light step lacks the geometry step, or a step's input,
+  /// `shaders_xrlc.xr` or a texture's `.thm` is missing; later when a step fails or the job is cancelled.
   pub fn compile_sources(
     sources: LevelCompileSources<'_>,
     settings: &LevelCompileSettings<'_>,
@@ -61,7 +60,7 @@ impl LevelCompiler {
     Self::run(plan, sources, settings, job, on_ray_model, |_, _| Ok(()))
   }
 
-  /// `steps`, each once in the order a compile runs them; every step when none is given.
+  /// Returns `steps` once each in run order, or every step when empty.
   pub(crate) fn get_steps(steps: &[LevelCompileStep]) -> Vec<LevelCompileStep> {
     LevelCompileStep::ALL
       .into_iter()
@@ -69,8 +68,9 @@ impl LevelCompiler {
       .collect()
   }
 
-  /// Whether a compile of `steps` writes the file at `path` in the level's directory, `/` between directories, where
-  /// the level lights the textures `implicit` by maps of their own.
+  /// Returns whether a compile of `steps` writes `path`, relative to the level's directory with `/` separators.
+  ///
+  /// `implicit` names the textures the level lights with implicit maps.
   pub fn is_output(path: &str, steps: &[LevelCompileStep], implicit: &[String]) -> bool {
     let is_map = |name: &String| {
       GeometryStep::get_implicit_textures(name)
@@ -90,11 +90,11 @@ impl LevelCompiler {
     })
   }
 
-  /// The checks of [`Self::compile_sources`] on `sources`, with `build.prj` read where a step reads it.
+  /// Checks `sources` for [`Self::compile_sources`] and reads `build.prj` when a step needs it.
   ///
   /// # Errors
   ///
-  /// Returns an error where [`Self::compile_sources`] refuses before running a step, or `build.prj` does not read.
+  /// Returns an error when [`Self::compile_sources`] would refuse, or `build.prj` cannot be read.
   pub(crate) fn plan(
     sources: &LevelCompileSources<'_>,
     settings: &LevelCompileSettings<'_>,
@@ -139,12 +139,13 @@ impl LevelCompiler {
     Ok(LevelCompilePlan { steps, project })
   }
 
-  /// Runs `plan` on the level `sources` holds, handing `build.cform` to `on_ray_model` as [`Self::compile_sources`] does
-  /// and each step's files to `on_step` once it has run, and answers every file the steps wrote.
+  /// Runs `plan` on the level in `sources` and returns every file the steps wrote.
+  ///
+  /// `on_ray_model` works as in [`Self::compile_sources`], and `on_step` receives each step's files once it has run.
   ///
   /// # Errors
   ///
-  /// Returns an error when `shaders_xrlc.xr` does not read, a step fails, `on_step` fails or the job is cancelled.
+  /// Returns an error when `shaders_xrlc.xr` cannot be read, a step or `on_step` fails, or the job is cancelled.
   pub(crate) fn run(
     plan: LevelCompilePlan,
     sources: LevelCompileSources<'_>,
@@ -191,7 +192,7 @@ impl LevelCompiler {
       let (duration, output, phases): (Duration, LevelCompileStepOutput, Vec<JobSpan>) = match step {
         LevelCompileStep::Geometry => {
           let GeometryStepRun { output, bake } = GeometryStep::run(&context, &step_job, light, &mut on_ray_model)?;
-          // The bake ran within the geometry's compile; its time is the light step's.
+          // The bake ran within the geometry's compile, but its time belongs to the light step.
           let light: Duration = bake.as_ref().map_or(Duration::ZERO, |bake| bake.duration);
 
           baked = bake;
@@ -247,7 +248,7 @@ impl LevelCompiler {
     })
   }
 
-  /// Whether every step of `steps` runs with the step it needs in the same compile.
+  /// Checks that every step runs with its companion step.
   pub(crate) fn check_companions(steps: &[LevelCompileStep]) -> XrfResult {
     match steps.iter().find(|step| {
       step
@@ -263,14 +264,14 @@ impl LevelCompiler {
     }
   }
 
-  /// Whether a compile of `steps` writes `input` before `step` reads it: what the geometry step leaves for later steps.
+  /// Returns whether the geometry step writes `input` before `step` reads it.
   pub(crate) fn is_written_before(steps: &[LevelCompileStep], step: LevelCompileStep, input: &str) -> bool {
     step != LevelCompileStep::Geometry
       && steps.contains(&LevelCompileStep::Geometry)
       && Self::GEOMETRY_INPUTS.contains(&input)
   }
 
-  /// Whether every texture of `project` has the `.thm` the compilers assert on in `textures`.
+  /// Checks that every texture of `project` has a `.thm`, which the SDK compilers assert on.
   pub(crate) fn check_textures(project: &BuildPrjFile, textures: &dyn FileSource) -> XrfResult {
     let mut missing: Vec<String> = Vec::new();
 

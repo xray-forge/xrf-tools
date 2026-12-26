@@ -1,17 +1,17 @@
 use serde::{Deserialize, Serialize};
 
-/// What a geometry compile made, for its report.
+/// Statistics of a geometry compile.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GeometryLevelStats {
-  /// Static visuals.
+  /// Number of static visuals.
   pub visuals: usize,
-  /// Their triangles at full detail.
+  /// Triangles of the static visuals at full detail.
   pub triangles: usize,
-  /// Static and multi-use visuals made progressive.
+  /// Number of progressive visuals, static and multi-use.
   pub progressive: usize,
-  /// Multi-use placements.
+  /// Number of multi-use placements.
   pub trees: usize,
   pub sectors: usize,
 }

@@ -1,4 +1,4 @@
-//! The archive source: a volume set keyed by engine identity, and the index that folds its names onto them.
+//! Archive source: a volume set indexed by engine identity.
 
 mod entry_place;
 mod index_key;

@@ -5,8 +5,7 @@ use xrf_error::XrfResult;
 use crate::level::shaders::level_shader_entry::LevelShaderEntry;
 use crate::level::shaders::level_shader_reference::LevelShaderReference;
 
-/// `fsL_SHADERS` chunk of the `level` file, listing every shader and texture set the level geometry
-/// references.
+/// Shader table of a level, the `fsL_SHADERS` chunk: every shader and texture set its geometry references.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelShadersChunk {
@@ -16,10 +15,10 @@ pub struct LevelShadersChunk {
 impl LevelShadersChunk {
   pub const CHUNK_ID: u32 = 2;
 
-  /// One entry is a terminated string, so an empty one still costs its terminator.
+  /// Bytes of the smallest entry, the terminator of an empty string.
   pub const MIN_ENTRY_SIZE: u64 = 1;
 
-  /// Iterate over entries the renderer actually resolves.
+  /// Iterates the entries the renderer resolves.
   pub fn references(&self) -> impl Iterator<Item = &LevelShaderReference> {
     self.entries.iter().filter_map(|entry| match entry {
       LevelShaderEntry::Reference(reference) => Some(reference),
@@ -27,7 +26,7 @@ impl LevelShadersChunk {
     })
   }
 
-  /// Iterate over entries the renderer cannot resolve without crashing.
+  /// Iterates the entries that crash the renderer.
   pub fn malformed(&self) -> impl Iterator<Item = &str> {
     self.entries.iter().filter_map(|entry| match entry {
       LevelShaderEntry::Malformed(raw) => Some(raw.as_str()),
@@ -37,7 +36,7 @@ impl LevelShadersChunk {
 }
 
 impl ChunkReadWrite for LevelShadersChunk {
-  /// Read level shaders table from the chunk reader.
+  /// Reads the shader table.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let count: u32 = reader.read_u32()?;
     let mut entries: Vec<LevelShaderEntry> =
@@ -52,7 +51,7 @@ impl ChunkReadWrite for LevelShadersChunk {
     Ok(Self { entries })
   }
 
-  /// Write level shaders table into the chunk writer.
+  /// Writes the shader table.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u32(u32::narrow(self.entries.len(), "level shaders")?)?;
 

@@ -1,4 +1,4 @@
-//! An unpack stopped part way.
+//! Tests of an unpack cancelled part way.
 
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
@@ -12,7 +12,6 @@ use xrf_job::{ExecutionRequest, JobHandle, JobOutcome, JobProgress, ProgressSink
 use super::fixtures::{Entry, create_project, create_temporary_directory, list_files};
 use crate::unpack::{ArchiveExtractOptions, ArchiveUnpackResult, ArchiveUnpacker};
 
-/// Stops the run it watches as soon as one entry has been written.
 #[derive(Default)]
 struct CancelOnFirstEntry {
   job: OnceLock<JobHandle>,
@@ -32,7 +31,6 @@ impl ProgressSink for CancelOnFirstEntry {
   }
 }
 
-/// The files a stopped run counts are whole and in place, and nothing staged is left beside them.
 #[test]
 fn a_run_stopped_part_way_keeps_the_files_it_finished() {
   const NAMES: [&str; 32] = [

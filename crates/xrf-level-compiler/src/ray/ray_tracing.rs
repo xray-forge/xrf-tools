@@ -6,21 +6,21 @@ use xrf_renderer_core::{GpuInstanceFlags, RayQueryDevice, RayQueryDeviceDescript
 
 use crate::ray::ray_backend::RayBackend;
 
-/// What traces a compile's rays: the CPU, or one GPU started where the first rays are traced and shared by every step
-/// after, at once too. A compile holds one for all its steps and levels, so that one choice holds for all of it.
+/// Ray tracing shared by all steps and levels of a compile, on the CPU or on one GPU started with the first rays.
 #[derive(Debug)]
 pub struct RayTracing {
   backend: RayBackend,
   dxc: Option<PathBuf>,
   gpu: Option<RenderGpu>,
-  /// The GPU, or why none traces rays, once asked for.
+  /// Started GPU, or the error that stopped it.
   started: OnceLock<XrfResult<RayQueryDevice>>,
 }
 
 impl RayTracing {
-  /// Tracing on `backend`, its GPU the one `gpu` names, or the high-performance one without it: on Metal on Apple
-  /// platforms; elsewhere on D3D12 where `dxc` gives DXC's `dxcompiler.dll`, else on Vulkan. Nothing starts before a
-  /// ray is traced.
+  /// Creates tracing on `backend`, with `gpu` as its GPU or the high-performance one by default.
+  ///
+  /// It uses Metal on Apple platforms, D3D12 elsewhere when `dxc` gives the path of DXC's `dxcompiler.dll`, and Vulkan
+  /// otherwise. The GPU starts with the first ray traced.
   pub fn new(backend: RayBackend, dxc: Option<PathBuf>, gpu: Option<RenderGpu>) -> Self {
     Self {
       backend,
@@ -30,12 +30,12 @@ impl RayTracing {
     }
   }
 
-  /// Tracing on the CPU.
+  /// Creates tracing on the CPU.
   pub fn on_cpu() -> Self {
     Self::new(RayBackend::Cpu, None, None)
   }
 
-  /// Whether a GPU traces the rays, starting it to tell.
+  /// Returns whether a GPU traces the rays, starting it to find out.
   pub fn is_on_gpu(&self) -> bool {
     self.backend != RayBackend::Cpu && self.start_gpu().is_ok()
   }
@@ -44,11 +44,11 @@ impl RayTracing {
     self.backend
   }
 
-  /// The GPU, started by the first call; a call made meanwhile waits for it.
+  /// Returns the GPU, started by the first call; concurrent calls wait for it.
   ///
   /// # Errors
   ///
-  /// Returns an error where no GPU traces rays, the same one to every call.
+  /// Returns an error when no GPU traces rays, the same to every call.
   pub(crate) fn start_gpu(&self) -> XrfResult<&RayQueryDevice> {
     self
       .started

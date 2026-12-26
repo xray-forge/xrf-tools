@@ -45,51 +45,54 @@ use crate::light::light_draft::LightDraft;
 use crate::light::lightmap::atlas::lightmap_images::LightmapImages;
 use crate::light::source::light_layers::LightLayers;
 
-/// Everything xrLC writes for a level's geometry from its `build.prj`, lit by the light baker or with neutral light.
+/// xrLC's output for a level's geometry, from its `build.prj`, with baked or neutral light.
 #[derive(Debug)]
 pub(crate) struct GeometryLevel {
-  /// `level`.
+  /// Contents of `level`.
   pub(crate) record: LevelRecord,
-  /// `level.geom`.
+  /// Contents of `level.geom`.
   pub(crate) geometry: LevelGeomBuffers,
-  /// `level.geomx`.
+  /// Contents of `level.geomx`.
   pub(crate) fast: LevelGeomBuffers,
-  /// `level.cform`.
+  /// Contents of `level.cform`.
   pub(crate) collision: LevelCformGeometry,
-  /// `build.lights`.
+  /// Contents of `build.lights`.
   pub(crate) lights: LevelLightsFile,
-  /// Each lightmap page's two textures: the baked pages
-  /// ([`LightmapAtlas::compose_all`](crate::light::lightmap::atlas::lightmap_atlas::LightmapAtlas::compose_all)), or
-  /// the one pair of neutral light ([`LightDraft::get_lightmaps`]).
+  /// Textures of each lightmap page.
+  ///
+  /// They are the baked pages
+  /// ([`LightmapAtlas::compose_all`](crate::light::lightmap::atlas::lightmap_atlas::LightmapAtlas::compose_all)) or the
+  /// one neutral pair ([`LightDraft::get_lightmaps`]).
   pub(crate) lightmaps: LightmapImages,
-  /// Each implicitly lit texture's maps, such as terrain's: baked, or neutral ([`LightDraft::get_implicit_map`]) where
-  /// the bake did not light it.
+  /// Maps of each implicitly lit texture, such as terrain's: baked, or neutral ([`LightDraft::get_implicit_map`]) for
+  /// one the bake did not light.
   pub(crate) implicit_maps: Vec<ImplicitMap>,
-  /// What the compile made, for its report.
+  /// Statistics for the compile's report.
   pub(crate) stats: GeometryLevelStats,
-  /// How the light was baked, for the light step's report; none for the neutral light.
+  /// Bake for the light step's report, `None` for neutral light.
   pub(crate) light: Option<LightBake>,
 }
 
 impl GeometryLevel {
-  /// `XRCL_PRODUCTION_VERSION`, the version the engine asserts a level carries.
+  /// Level version the engine asserts, `XRCL_PRODUCTION_VERSION`.
   pub(crate) const VERSION: u16 = 14;
 
-  /// What a job reports the compile under: its phases, the mesh, the light, the visuals and tree, and the packing.
+  /// Progress label of the compile's phases: the mesh, the light, the visuals and tree, and the packing.
   pub(crate) const PROGRESS_PHASES: &'static str = "geometry phases";
 
-  /// How many phases [`Self::PROGRESS_PHASES`] counts.
+  /// Number of phases counted under [`Self::PROGRESS_PHASES`].
   const PHASES: u64 = 4;
 
-  /// Compiles the request's project through xrLC's geometry phases, then bakes its light ([`LightBaker::bake`]) where
-  /// asked, whose pages decide which splits join into a visual; else every lightmapped visual takes the neutral pair
-  /// ([`LightDraft`]). `on_ray_model` takes the ray model once it is built, seconds in, so what only traces through it
-  /// need not wait for the light.
+  /// Compiles the request's project through xrLC's geometry phases.
+  ///
+  /// The light is baked when asked for ([`LightBaker::bake`]), and its pages decide which splits join into a visual.
+  /// Otherwise every lightmapped visual uses the neutral pair ([`LightDraft`]). `on_ray_model` receives the ray model
+  /// as soon as it is built, long before the light, so work that only traces through it can start early.
   ///
   /// # Errors
   ///
-  /// Returns an error where a phase refuses the project, for a static light layer `build.prj` lacks, where
-  /// `on_ray_model` or the bake fails, and when the job is cancelled.
+  /// Returns an error when a phase refuses the project, `build.prj` lacks a static light layer, `on_ray_model` or the
+  /// bake fails, or the job is cancelled.
   pub(crate) fn compile(
     request: &GeometryLevelRequest<'_>,
     on_ray_model: impl FnOnce(&BuildCformFile) -> XrfResult,
@@ -133,8 +136,7 @@ impl GeometryLevel {
     let collision: LevelCformGeometry = collision?;
     let ray_model: BuildCformFile = ray_model?;
 
-    // Handed on once nothing above is waited for: what it starts may be a job of many seconds, which a thread waiting in
-    // a join would take whole.
+    // Called after the join above: a thread waiting in a join could pick up the long job this may start.
     job.in_span("ray model encoded", || on_ray_model(&ray_model))?;
 
     let lights: LevelLightsFile = LightLayers::build(project, quality)?;
@@ -167,7 +169,7 @@ impl GeometryLevel {
     let (visuals, models) = parallel::join(
       || {
         job.in_span("visuals", || {
-          // Splits on one lightmap page only are joined, so the light decides the visuals.
+          // Only splits on one lightmap page are joined, so the light decides the visuals.
           splits.merge(&mesh, light.as_ref().map(|light| light.faces.pages.as_slice()));
 
           GeometryVisuals::build(&GeometryVisualsRequest {
@@ -215,7 +217,7 @@ impl GeometryLevel {
     )?;
     let mut table: GeometryShaderTable = GeometryShaderTable::default();
 
-    // An empty first entry, then the glows', then the visuals' as they are saved, as xrLC orders the table.
+    // xrLC's order: an empty first entry, then the glows', then the visuals' as they are saved.
     table.register("")?;
 
     let glows: Vec<LevelGlow> = project
@@ -230,7 +232,7 @@ impl GeometryLevel {
       })
       .collect::<XrfResult<_>>()?;
     let mut records: Vec<LevelVisualRecord> = Vec::with_capacity(hierarchy.nodes.len());
-    // The node each tree stands at, where a LOD's children start.
+    // Node index of each tree, where a LOD's children start.
     let tree_nodes: HashMap<u32, usize> = hierarchy
       .nodes
       .iter()
@@ -387,8 +389,8 @@ impl GeometryLevel {
       None => (LightDraft::get_lightmaps(), Vec::new(), None),
     };
 
-    // A visual of an implicitly lit texture names its `_lm` whether or not the bake lit it, so an unlit one gets
-    // neutral maps rather than drawing with none.
+    // A visual of an implicitly lit texture names its `_lm` even when the bake did not light it, so it gets neutral
+    // maps.
     for texture in Self::get_implicitly_lit(&visuals, project, textures) {
       if !implicit_maps.iter().any(|map| map.name == texture.name) {
         let image: RgbaImage = CompilerTextures::read_implicit_image(request.texture_files, &texture.name)?;
@@ -446,24 +448,24 @@ impl GeometryLevel {
     })
   }
 
-  /// The `level.cform` file of the collision form.
+  /// Returns the `level.cform` file of the collision form.
   ///
   /// # Errors
   ///
-  /// Returns an error for a form of no vertex.
+  /// Returns an error for a form with no vertices.
   pub(crate) fn get_collision_file(&self) -> XrfResult<LevelCformFile> {
     Ok(LevelCformFile {
       header: LevelCformHeader::of(&self.collision)?,
     })
   }
 
-  /// Counts a phase as done, then stops where the job is cancelled.
+  /// Counts a phase as done, and fails when the job is cancelled.
   fn finish_phase(job: &JobHandle, scope: &JobScope) -> XrfResult {
     scope.advance();
     job.check_cancelled()
   }
 
-  /// The implicitly lit textures `visuals` use, each once, in `build.prj`'s texture order as the bake lights them.
+  /// Returns the implicitly lit textures `visuals` use, each once, in `build.prj`'s texture order as in the bake.
   fn get_implicitly_lit<'t>(
     visuals: &GeometryVisuals,
     project: &BuildPrjFile,
@@ -483,7 +485,7 @@ impl GeometryLevel {
       .collect()
   }
 
-  /// A material's shader table entry, `<render shader>/<texture>`, as glows and LODs are dressed.
+  /// Returns a material's shader table entry, `<render shader>/<texture>`, for glows and LODs.
   fn get_dress(project: &BuildPrjFile, textures: &[CompilerTexture], material: u32) -> XrfResult<String> {
     let entry = project
       .materials
@@ -500,7 +502,7 @@ impl GeometryLevel {
     Ok(format!("{}/{}", shader.name.value, texture.name))
   }
 
-  /// A progressive visual's windows as `OGF_SWIDATA` holds them.
+  /// Returns a progressive visual's windows as `OGF_SWIDATA` stores them.
   fn get_windows(windows: &[ProgressiveWindow]) -> OgfSwiDataChunk {
     OgfSwiDataChunk {
       reserved: [0; 4],
@@ -515,11 +517,11 @@ impl GeometryLevel {
     }
   }
 
-  /// A visual's geometry container: where its vertices and indices were packed, and how many.
+  /// Returns a visual's geometry container: the place and count of its packed vertices and indices.
   ///
   /// # Errors
   ///
-  /// Returns an error for a count past the file's 32 bits.
+  /// Returns an error for a count over 32 bits.
   fn get_container(
     placed: &GeometryPackedVisual,
     vertices: usize,
@@ -535,7 +537,7 @@ impl GeometryLevel {
     })
   }
 
-  /// `count` of `what` as the level's files write it, refused past their 32 bits.
+  /// Returns `count` of `what` as the level's files store it, or an error when it is over 32 bits.
   fn get_count(count: usize, what: &str) -> XrfResult<u32> {
     u32::try_from(count).map_err(|_| XrfError::invalid(format!("{count} {what} pass a level's 32-bit counts")))
   }

@@ -4,15 +4,15 @@ use crate::trees::level_tree_impostor_frame::LevelTreeImpostorFrame;
 use crate::trees::level_tree_model_impostor::LevelTreeModelImpostor;
 use crate::trees::level_tree_placement::LevelTreePlacement;
 
-/// A level's trees decompiled: an object per model, and each placement of one.
+/// Decompiled trees of a level: an object per model, and its placements.
 pub(crate) struct LevelTreeDecompile {
-  /// The models, each at the origin of its own space.
+  /// Models, each at the origin of its own space.
   pub(crate) models: Vec<LevelDecompiledObject>,
   pub(crate) placements: Vec<LevelTreePlacement>,
-  /// The impostor strips of each model that has them.
+  /// Impostor strips of the models that have them.
   pub(crate) impostors: Vec<LevelTreeModelImpostor>,
-  /// Where each model given strips had its impostor stood, for `LevelTreeConversion::fit_impostor_boxes`.
+  /// Impostor placements of those models, for `LevelTreeConversion::fit_impostor_boxes`.
   pub(crate) frames: Vec<LevelTreeImpostorFrame>,
-  /// The impostors that did not cut, the model coming back without one.
+  /// Impostors that could not be recovered.
   pub(crate) findings: Vec<LevelSceneFinding>,
 }

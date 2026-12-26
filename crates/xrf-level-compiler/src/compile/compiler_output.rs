@@ -4,8 +4,7 @@ use xrf_chunk::ChunkWriter;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, format_path};
 
-/// A file a compile step writes: encoded in memory, and staged into a directory so a failed write leaves the file as it
-/// was.
+/// Encodes the files of a compile step and writes them staged, so a failed write leaves the old file.
 pub(crate) struct CompilerOutput;
 
 impl CompilerOutput {
@@ -13,13 +12,13 @@ impl CompilerOutput {
   ///
   /// # Errors
   ///
-  /// Returns an error naming `path` when the file is not written.
+  /// Returns an error naming `path` when the write fails.
   pub(crate) fn write(path: &Path, bytes: &[u8]) -> XrfResult {
     StagedFile::write_creating_directories(path, bytes)
       .map_err(|error| XrfError::io(format!("{} was not written: {error}", format_path(path)), error.kind()))
   }
 
-  /// What `fill` puts in a chunk writer.
+  /// Returns the bytes `fill` writes to a chunk writer.
   ///
   /// # Errors
   ///

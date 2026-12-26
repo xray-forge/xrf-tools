@@ -13,23 +13,26 @@ use crate::build::level_build_tables::LevelBuildTables;
 use crate::build::level_build_textures::LevelBuildTextures;
 use crate::trees::level_lod_strip::LevelLodStrip;
 
-/// The impostors a build draws its multi-use models as from afar, `SceneBuilder::BuildObjectLOD`: for each model
-/// flagged `eoUsingLOD`, eight quads through its box, drawn from its strips `lod\lod_<model>` and `_nm`, which the
-/// Build merges into the level's impostor atlas.
+/// Impostors that draw multi-use models from afar (`SceneBuilder::BuildObjectLOD`).
+///
+/// Each model flagged `eoUsingLOD` gets eight quads through its box, drawn from its strips `lod\lod_<model>` and `_nm`,
+/// which are merged into the level's impostor atlas.
 #[derive(Default)]
 pub(crate) struct LevelBuildImpostors {
   lods: Vec<BuildPrjLod>,
-  /// Each impostor's strip and its normals, as loaded.
+  /// Color and normal strip of each impostor, as loaded.
   strips: Vec<[RgbaImage; 2]>,
 }
 
 impl LevelBuildImpostors {
-  /// The texture and render shader of every impostor's material (`LEVEL_LODS_TEX_NAME`, `LOD_SHADER_NAME`).
+  /// Texture of every impostor's material (`LEVEL_LODS_TEX_NAME`).
   pub(crate) const TEXTURE: &'static str = "level_lods";
+  /// Render shader of that material (`LOD_SHADER_NAME`).
   pub(crate) const SHADER: &'static str = "details\\lod";
 
-  /// Adds the impostor of `object`, the model of `reference`, in `sector`, returning the index its model's `lod`
-  /// names. Its material goes in before the model's own, as the Build adds it.
+  /// Adds the impostor of the model `reference` in `sector` and returns its index, which the model's `lod` names.
+  ///
+  /// Call it before adding the model's geometry, since the Build registers the impostor's material first.
   ///
   /// # Errors
   ///
@@ -78,12 +81,12 @@ impl LevelBuildImpostors {
       .ok_or_else(|| XrfError::invalid("A build holds more impostors than its u16 indices number"))
   }
 
-  /// The project's `b_lod`s, their coordinates moved into the atlas of their strips, and that atlas encoded.
+  /// Packs the strips into the atlas and moves the impostors' coordinates into it.
   ///
   /// # Errors
   ///
-  /// Returns an error, as the Build stops, when the strips do not fit the largest atlas `limit` allows, or the atlas
-  /// does not encode.
+  /// Returns an error, as the Build stops, when the strips do not fit the largest atlas of `limit`, or the atlas does
+  /// not encode.
   pub(crate) fn into_export(mut self, limit: LevelBuildImpostorLimit) -> XrfResult<LevelBuildImpostorExport> {
     if self.lods.is_empty() {
       return Ok(LevelBuildImpostorExport::default());
@@ -122,7 +125,7 @@ impl LevelBuildImpostors {
     })
   }
 
-  /// The strip `name`, a `.dds` of eight frames side by side.
+  /// Reads the strip `name`, eight frames side by side.
   fn read_strip(textures: &LevelBuildTextures<'_>, name: &str) -> XrfResult<RgbaImage> {
     let image: RgbaImage = textures.read("Impostor strip", name)?;
 

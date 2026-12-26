@@ -10,24 +10,24 @@ use crate::map::spawn_path_search::SpawnPathSearch;
 use crate::merge::spawn_merge_level::SpawnMergeLevel;
 use crate::merge::spawn_random::SpawnRandom;
 
-/// A level's entities as `CLevelSpawnConstructor::Execute` leaves them: placed on the AI map, anomalous zones given
-/// artefact points, level changers their own node.
+/// Entities of a level as `CLevelSpawnConstructor::Execute` leaves them: placed on the AI map, with artefact points for
+/// anomalous zones and nodes for level changers.
 ///
-/// Graph points are kept apart for the level changers that lead to this level.
+/// Graph points are kept apart, for level changers of other levels to link to.
 pub(crate) struct SpawnLevelEntities {
   pub(crate) objects: Vec<AlifeObject>,
-  /// Each object's artefact points, parallel to `objects`; only anomalous zones have some.
+  /// Artefact points of each object, parallel to `objects`; `None` unless the object is an anomalous zone.
   pub(crate) artefacts: Vec<Option<Vec<ArtefactSpawnPoint>>>,
   pub(crate) graph_points: Vec<AlifeObject>,
 }
 
 impl SpawnLevelEntities {
-  /// `y_shift_correction`, how far a position is raised before its node is looked up.
+  /// Height in metres a position is raised by before its node is looked up, `y_shift_correction`.
   pub(crate) const Y_SHIFT: f32 = 0.15;
   /// `eGameIDSingle`, the game type bit of objects a single player game loads.
   const SINGLE_PLAYER: u16 = 1;
 
-  /// Builds the level's entities, the zones' shuffles drawn from `random`.
+  /// Builds the level's entities, drawing the zones' shuffles from `random`.
   ///
   /// # Errors
   ///
@@ -49,8 +49,8 @@ impl SpawnLevelEntities {
     let mut search: SpawnPathSearch = SpawnPathSearch::new(level.map);
     let mut buffer: SpawnArtefactBuffer = SpawnArtefactBuffer::default();
 
-    // xrAI runs each step over all objects in turn; one loop matches it because only the draws share state, and they
-    // keep their object order.
+    // xrAI runs each step over all objects in turn. One loop gives the same result, as only the draws share state and
+    // they keep the object order.
     for object in &mut entities.objects {
       Self::place(level, vertices, object);
       entities.artefacts.push(Self::draw_artefacts(
@@ -72,7 +72,7 @@ impl SpawnLevelEntities {
     Ok(entities)
   }
 
-  /// `load_objects`: every single player object, with graph points set apart.
+  /// Collects the single player objects (`load_objects`), with graph points set apart.
   fn load(list: &[AlifeObject]) -> Self {
     let mut entities: Self = Self {
       objects: Vec::new(),
@@ -96,8 +96,8 @@ impl SpawnLevelEntities {
     entities
   }
 
-  /// `correct_objects`: an object using AI locations takes the node under its raised position, moving onto it when
-  /// outside its cell; any other takes the level's first vertex.
+  /// Places an object (`correct_objects`). An object that uses AI locations takes the node under its raised position
+  /// and moves onto it when outside its cell; any other takes the level's first vertex.
   fn place(level: &SpawnMergeLevel<'_>, vertices: &SpawnLevelVertices, object: &mut AlifeObject) {
     if !SpawnAiLocations::is_used(object) {
       let mut fields: AlifeBuiltFields = object.get_built_fields();
@@ -119,10 +119,10 @@ impl SpawnLevelEntities {
     Self::set_node(level, vertices, object, node);
   }
 
-  /// `generate_artefact_spawn_positions` for one object, `None` unless an anomalous zone.
+  /// Draws the artefact points of an anomalous zone (`generate_artefact_spawn_positions`); `None` for any other object.
   ///
-  /// The zone's node is looked up again unless its unraised position lies inside it. The nodes within its offline
-  /// radius are shuffled and the first `artefact_spawn_count` become its points.
+  /// Looks the zone's node up again unless its unraised position is inside it, then shuffles the nodes within the
+  /// zone's offline radius and takes the first `artefact_spawn_count`.
   fn draw_artefacts(
     level: &SpawnMergeLevel<'_>,
     vertices: &SpawnLevelVertices,
@@ -170,7 +170,7 @@ impl SpawnLevelEntities {
     )
   }
 
-  /// Sets an object's node and the game vertex and distance its cell gives.
+  /// Sets an object's node, with the game vertex and distance of the node's cell.
   fn set_node(level: &SpawnMergeLevel<'_>, vertices: &SpawnLevelVertices, object: &mut AlifeObject, node: u32) {
     let cell = level.cells[node as usize];
     let mut fields: AlifeBuiltFields = object.get_built_fields();
@@ -181,7 +181,7 @@ impl SpawnLevelEntities {
     object.set_built_fields(&fields);
   }
 
-  /// Whether the object is the actor, `CSE_ALifeCreatureActor`; a build holds one.
+  /// Whether the object is the actor, `CSE_ALifeCreatureActor`.
   pub(crate) fn is_actor(object: &AlifeObject) -> bool {
     matches!(
       object.inherited,
@@ -189,7 +189,7 @@ impl SpawnLevelEntities {
     )
   }
 
-  /// A position raised by [`Self::Y_SHIFT`] for a node lookup.
+  /// Raises a position by [`Self::Y_SHIFT`] for a node lookup.
   pub(crate) fn raise(position: &Vector3d<f32>) -> Vector3d<f32> {
     Vector3d::new(position.x, position.y + Self::Y_SHIFT, position.z)
   }

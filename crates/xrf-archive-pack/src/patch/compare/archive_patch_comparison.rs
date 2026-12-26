@@ -13,27 +13,27 @@ use crate::patch::compare::{
 use crate::patch::config::ArchivePatchScope;
 use crate::patch::world::{ArchivePatchChecksum, ArchivePatchRole, ArchivePatchWorld};
 
-/// Classified differences and counts for two mounted roots.
+/// Differences between two mounted sides, with counts.
 #[derive(Debug, Default)]
 pub(crate) struct ArchivePatchComparison {
   pub(crate) added: Vec<ArchivePatchChange>,
   pub(crate) modified: Vec<ArchivePatchChange>,
   pub(crate) unchanged: usize,
-  /// Entry pairs requiring a computed checksum.
+  /// Number of entry pairs for which a payload was read to compute a checksum.
   pub(crate) payloads_read: usize,
-  /// Every volume set and loose root the two sides read from, which each side names by index.
+  /// Volumes and loose roots the entries were read from.
   pub(crate) origins: ArchivePatchOrigins,
-  /// Base entries in scope before comparison.
+  /// Number of base entries in scope.
   base_listed: usize,
   target_listed: usize,
 }
 
 impl ArchivePatchComparison {
-  /// Compares sorted engine identities in one pass without building lookup maps.
+  /// Compares the entries of two sides in one pass over their sorted engine names.
   ///
   /// # Errors
   ///
-  /// Propagates payload read errors, reporting the first in merge order so a failure does not depend on scheduling.
+  /// Returns the first payload read error in the order of the names, whatever order the workers ran in.
   pub(crate) fn of(
     base: &ArchivePatchWorld,
     target: &ArchivePatchWorld,
@@ -60,8 +60,7 @@ impl ArchivePatchComparison {
 
       match order {
         Ordering::Less => {
-          // A patch adds to and overrides the base and says nothing about the rest of it, so an entry only the base
-          // holds is a file nobody touched rather than a finding. At an installation that is the whole game.
+          // A patch cannot remove an entry, so one that only the base holds is not reported.
           left += 1;
         }
         Ordering::Greater => {
@@ -89,11 +88,11 @@ impl ArchivePatchComparison {
     Ok(comparison)
   }
 
-  /// Decide every equal-sized pair the merge deferred, in parallel, and fold the answers back in merge order.
+  /// Compares the pairs of equal size in parallel and records the results in the order of `pending`.
   ///
   /// # Errors
   ///
-  /// Returns the first read error in merge order.
+  /// Returns the first read error in that order.
   fn settle(
     &mut self,
     base: &ArchivePatchWorld,
@@ -103,8 +102,7 @@ impl ArchivePatchComparison {
     job: &JobHandle,
     is_verifying_payload: bool,
   ) -> XrfResult<()> {
-    // On whatever pool the caller installed, whose width is the binary's to bound (`-j`, the editor's execution pool).
-    // An indexed collection, so rayon hands the answers back in the order the merge queued them.
+    // Runs on the pool the caller installed, and collecting an indexed iterator keeps the order of `pending`.
     let decided: Vec<XrfResult<ArchivePatchDecision>> = pending
       .par_iter()
       .map(|entry| {
@@ -139,7 +137,7 @@ impl ArchivePatchComparison {
     Ok(())
   }
 
-  /// Returns added and modified engine names in sorted order.
+  /// Returns the engine names of the added and modified entries, sorted.
   pub(crate) fn to_carried_names(&self) -> Vec<&str> {
     let mut names: Vec<&str> = self
       .added
@@ -153,14 +151,9 @@ impl ArchivePatchComparison {
     names
   }
 
-  /// Directory rows for the ancestors of every carried name.
+  /// Returns the parent directories of the carried entries, sorted and unique, for the directory rows of the patch.
   ///
-  /// A volume records the directories it contains so the engine can list a tree it has never seen loose, and a patch
-  /// is a volume like any other. Derived from the carried set rather than from either world: the patch holds what it
-  /// holds, and listing directories none of its entries live in would describe a tree it does not have.
-  ///
-  /// Sorted and unique by construction. The walk up each name stops at the first ancestor already recorded, because
-  /// everything above that one was recorded when it was.
+  /// The walk up from each name stops at a directory already recorded, because its parents were recorded with it.
   pub(crate) fn list_carried_directories(carried: &[&str]) -> Vec<String> {
     let mut directories: BTreeSet<String> = BTreeSet::new();
 
@@ -183,7 +176,7 @@ impl ArchivePatchComparison {
     self.added.len() + self.modified.len()
   }
 
-  /// Total unpacked size of added and modified target entries.
+  /// Returns the total unpacked bytes of the added and modified target entries.
   pub(crate) fn get_carried_size(&self) -> u64 {
     self
       .added
@@ -194,7 +187,7 @@ impl ArchivePatchComparison {
       .sum()
   }
 
-  /// Returns the number of entries in scope on the requested side.
+  /// Returns the number of entries in scope on one side.
   pub(crate) const fn get_listed_count(&self, role: ArchivePatchRole) -> usize {
     match role {
       ArchivePatchRole::Base => self.base_listed,
@@ -202,7 +195,8 @@ impl ArchivePatchComparison {
     }
   }
 
-  /// Which side owns the next entry, or `None` once both are exhausted.
+  /// Compares the next names of both sides, or returns `None` when both are used up. A side that ran out counts as
+  /// greater.
   fn next(base: &[XrayAsset], target: &[XrayAsset]) -> Option<Ordering> {
     match (base.first(), target.first()) {
       (Some(base), Some(target)) => Some(Self::name_of(base).cmp(Self::name_of(target))),
@@ -212,10 +206,9 @@ impl ArchivePatchComparison {
     }
   }
 
-  /// Classifies a shared entry by size, deferring anything a size cannot settle.
+  /// Records a pair of different size as modified, and adds a pair of equal size to `pending`.
   ///
-  /// Interning both origins happens here rather than in the parallel phase: it is the comparison's only shared
-  /// mutable state, and the merge is already sequential.
+  /// Origins are interned here and not in the parallel phase, because they are the only shared mutable state.
   fn plan_pair(
     &mut self,
     base: &ArchivePatchWorld,
@@ -243,7 +236,7 @@ impl ArchivePatchComparison {
       .push(ArchivePatchChange::modified(name, base_side, target_side));
   }
 
-  /// Whether two same-sized entries hold the same payload, and what deciding it cost.
+  /// Compares two entries of equal size by checksum, and by bytes when `is_verifying_payload` is set.
   fn decide(
     base: &ArchivePatchWorld,
     target: &ArchivePatchWorld,
@@ -261,8 +254,7 @@ impl ArchivePatchComparison {
       });
     }
 
-    // Equal size and equal CRC32 is what the engine itself trusts on every decompression, so proving it costs two more
-    // full reads and is asked for rather than assumed.
+    // The engine trusts an equal CRC32 too, so two more full reads are optional.
     let is_alike: bool = if is_verifying_payload {
       base.read_bytes(name)? == target.read_bytes(name)?
     } else {
@@ -275,7 +267,7 @@ impl ArchivePatchComparison {
     })
   }
 
-  /// The engine identity an entry is compared and reported under.
+  /// Returns the engine name of an entry.
   fn name_of(asset: &XrayAsset) -> &str {
     asset.get_logical_path().as_str()
   }

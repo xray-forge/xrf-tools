@@ -11,24 +11,26 @@ use crate::ray::gpu::ray_gpu_alpha_textures::RayGpuAlphaTextures;
 use crate::shadow::shadow_face::ShadowFace;
 use crate::shadow::shadow_materials::ShadowMaterials;
 
-/// The ray model on a GPU, traced by ray queries through `ray_scene.wgsl`: one acceleration structure of an opaque and
-/// an alpha geometry with the alpha textures, uploaded once, and the pipelines, bindings and batches every shader
-/// tracing it makes through here.
+/// Ray model on a GPU, traced with ray queries through `ray_scene.wgsl`.
+///
+/// It holds one acceleration structure of an opaque and an alpha geometry with the alpha textures, uploaded once, and
+/// creates the pipelines, bindings and dispatches of every shader that traces it.
 pub(crate) struct RayGpuScene {
   pub(crate) device: wgpu::Device,
   pub(crate) queue: wgpu::Queue,
-  /// The GPU's name, as a report names it.
+  /// GPU name for reports.
   name: String,
   layout: wgpu::BindGroupLayout,
   bind_group: wgpu::BindGroup,
-  /// Each ray model face's skip code: its geometry in the top bit and its place there; [`Self::NO_SKIP`] for a face
-  /// passing light, which the structure leaves out.
+  /// Skip code of each ray model face: its geometry in the top bit and its index in that geometry.
+  ///
+  /// A face that passes light is not in the structure and has [`Self::NO_SKIP`].
   skips: Vec<u32>,
-  /// Held for the top level, which names it.
+  /// Kept alive for the top level that references it.
   _blas: wgpu::Blas,
 }
 
-/// The corners of the ray model's opaque faces and of its alpha faces, and each face's skip code.
+/// Corners of the opaque and the alpha faces, and each ray model face's skip code.
 struct RaySplitFaces {
   opaque: Vec<[f32; 3]>,
   alpha: Vec<[f32; 3]>,
@@ -36,19 +38,19 @@ struct RaySplitFaces {
 }
 
 impl RayGpuScene {
-  /// The skip code of no face.
+  /// Skip code that matches no face.
   pub(crate) const NO_SKIP: u32 = u32::MAX;
 
-  /// The most workgroups a dispatch's side holds.
+  /// Most workgroups along one side of a dispatch.
   pub(crate) const MOST_WORKGROUPS: usize = 65_535;
 
-  /// The skip code's bit naming the alpha geometry.
+  /// Bit of a skip code that marks the alpha geometry.
   const ALPHA_GEOMETRY: u32 = 1 << 31;
 
-  /// The transform placing the ray model where it stands, a 3 by 4 row-major identity.
+  /// Identity transform of the ray model, 3 by 4 row-major.
   const IDENTITY: [f32; 12] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0];
 
-  /// The scene of `tracer`'s faces and `shadows`' parts, on `device`.
+  /// Uploads the faces of `tracer` and the alpha textures of `shadows` to `device`.
   ///
   /// # Errors
   ///
@@ -66,7 +68,7 @@ impl RayGpuScene {
       skips,
     } = Self::split_faces(tracer, shadows)?;
     let storage = |label: &str, bytes: &[u8], usage: wgpu::BufferUsages| -> XrfResult<wgpu::Buffer> {
-      // A binding cannot be empty: an empty array is bound as one element of the widest record.
+      // A binding cannot be empty, so an empty array is bound as one element of the widest record.
       let padded: Vec<u8> = if bytes.is_empty() {
         vec![0; size_of::<RayGpuAlphaFace>()]
       } else {
@@ -95,7 +97,7 @@ impl RayGpuScene {
         &opaque,
         wgpu::AccelerationStructureGeometryFlags::OPAQUE,
       ),
-      // Each alpha face asked about once a ray, as the product needs.
+      // Each alpha face must be tested once a ray, or its transmittance would count twice.
       (
         model(&alpha_corners)?,
         &alpha_corners,
@@ -197,7 +199,7 @@ impl RayGpuScene {
       resource: wgpu::BindingResource::AccelerationStructure(&tlas),
     }];
 
-    // The corners are read where a face is held to the CPU's test.
+    // The shader reads the corners for the CPU's face test (`RULE_CPU_TEST`).
     for (buffer, binding) in buffers
       .iter()
       .chain(geometries.iter().map(|(corners, _)| corners))
@@ -240,14 +242,14 @@ impl RayGpuScene {
     })
   }
 
-  /// The skip code of ray model face `face`, [`Self::NO_SKIP`] for none or one the structure leaves out.
+  /// Returns the skip code of a ray model face, or [`Self::NO_SKIP`] for `None` or a face not in the structure.
   pub(crate) fn get_skip(&self, face: Option<u32>) -> u32 {
     face
       .and_then(|face| self.skips.get(face as usize).copied())
       .unwrap_or(Self::NO_SKIP)
   }
 
-  /// The layout of a shader's own buffers, its group 1, numbered as `types` lists them.
+  /// Creates the layout of a shader's own buffers, bind group 1, with bindings in the order of `types`.
   pub(crate) fn create_layout(&self, label: &str, types: &[wgpu::BufferBindingType]) -> wgpu::BindGroupLayout {
     let entries: Vec<wgpu::BindGroupLayoutEntry> = types
       .iter()
@@ -261,7 +263,7 @@ impl RayGpuScene {
     })
   }
 
-  /// The bind group of `buffers` in `layout` ([`Self::create_layout`]), numbered as they come.
+  /// Creates the bind group of `buffers` for a layout from [`Self::create_layout`], in binding order.
   pub(crate) fn create_bind_group(
     &self,
     label: &str,
@@ -284,8 +286,9 @@ impl RayGpuScene {
     })
   }
 
-  /// The pipelines of `source`'s compute `entries`, compiled after `ray_scene.wgsl`, its own buffers laid out as
-  /// `layout` and its overrides set to `constants`.
+  /// Creates a compute pipeline for each of `entries` in `source`, compiled after `ray_scene.wgsl`.
+  ///
+  /// `layout` describes the shader's own buffers, and `constants` set its overrides.
   ///
   /// # Errors
   ///
@@ -339,13 +342,14 @@ impl RayGpuScene {
     Ok(pipelines)
   }
 
-  /// What `read` makes of the first `bytes` of `answers` once the GPU has run the dispatches `record` records into one
-  /// pass, the scene bound; `answers` is copied through `readback`, as large at least. Threads may each dispatch at once,
-  /// with buffers of their own.
+  /// Runs the dispatches `record` adds to one pass with the scene bound, and passes the first `bytes` of `answers` to
+  /// `read`.
+  ///
+  /// `readback` must be at least as large as `bytes`. Threads may dispatch at once, each with its own buffers.
   ///
   /// # Errors
   ///
-  /// Returns an error when the GPU refuses the dispatches or does not finish them, or its answers cannot be read back.
+  /// Returns an error when the GPU refuses the dispatches, does not finish them, or its results cannot be read back.
   pub(crate) fn dispatch<T>(
     &self,
     label: &str,
@@ -380,11 +384,11 @@ impl RayGpuScene {
     {
       xrf_profiler::scope!("ray batch on the GPU", label);
 
-      // None for a submission refused, whose error the scope holds.
+      // `None` for a refused submission, whose error the scope holds.
       let submission: Option<wgpu::SubmissionIndex> = self.queue.submit(std::iter::once(encoder.finish()));
 
       slice.map_async(wgpu::MapMode::Read, move |result| {
-        // Not received where the wait below failed first.
+        // The receiver is gone when the wait below failed first.
         let _ = answered.send(result);
       });
       self
@@ -403,7 +407,7 @@ impl RayGpuScene {
       )));
     }
 
-    // Another thread's wait may have taken up this mapping and still be answering it.
+    // Another thread's wait may have picked up this mapping and still be running its callback.
     mapping
       .recv()
       .map_err(|error| unfinished(&error))?
@@ -422,7 +426,7 @@ impl RayGpuScene {
     Ok(read)
   }
 
-  /// A compute shader's buffer of `ty` at `binding`.
+  /// Returns the layout entry of a compute shader's buffer.
   fn layout_entry(binding: u32, ty: wgpu::BufferBindingType) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
       binding,
@@ -436,9 +440,10 @@ impl RayGpuScene {
     }
   }
 
-  /// The corners of the ray model's opaque faces and of its alpha faces, in `ShadowMaterials::get_alpha_faces` order,
-  /// with each face's skip code; faces passing light are left out. An empty geometry holds one triangle of NaN
-  /// corners, which no ray meets, since a structure's geometry cannot be empty.
+  /// Splits the ray model's faces into opaque and alpha geometry, leaving out those that pass light.
+  ///
+  /// Alpha faces keep the order of `ShadowMaterials::get_alpha_faces`. A geometry cannot be empty, so an empty one
+  /// holds a triangle of NaN corners, which no ray meets.
   fn split_faces(tracer: &BvhTracer, shadows: &ShadowMaterials) -> XrfResult<RaySplitFaces> {
     let parts: &[ShadowFace] = shadows.get_faces();
     let alpha_count: usize = shadows.get_alpha_faces().count();

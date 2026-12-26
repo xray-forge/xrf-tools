@@ -1,5 +1,4 @@
-//! The `.xrfdb` volume layout, read and written: the header, the file list at the volume's end, and payloads cut into
-//! blocks. The crate's README draws it.
+//! Reads and writes `.xrfdb` volumes; the crate README documents the layout.
 
 mod payload;
 mod table;

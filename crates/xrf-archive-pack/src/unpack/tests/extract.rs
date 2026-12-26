@@ -7,7 +7,6 @@ use xrf_job::{ExecutionRequest, JobHandle, JobOutcome};
 use super::fixtures::{Entry, create_project, create_temporary_directory, list_files};
 use crate::unpack::{ArchiveExtractDirectoryResult, ArchiveExtractOptions, ArchiveUnpacker};
 
-/// More entries than workers, which is what an ordinary run looks like.
 const TWO: NonZeroUsize = NonZeroUsize::new(2).expect("a non-zero worker count");
 
 #[test]
@@ -61,7 +60,7 @@ fn extract_directory_writes_every_file_under_the_prefix() {
     ArchiveUnpacker::extract_directory(&project, "configs", &out).expect("extraction");
 
   assert_eq!(result.extracted_count, 2);
-  // The prefix is stripped: the user chose the destination for that directory already.
+  // The prefix is not repeated below the destination.
   assert_eq!(
     xrf_fs::read_to_string(out.join("gameplay").join("dialogs.xml")).expect("nested file"),
     "<game_dialogs/>"
@@ -145,7 +144,7 @@ fn read_file_bytes_returns_the_stored_contents() {
     ],
   );
 
-  // Reads by offset, so the second entry must not bleed into the first.
+  // Reads are by offset, so one entry must not run into the next.
   assert_eq!(
     project.read_file_bytes("configs\\system.ltx").expect("bytes"),
     b"[section]"
@@ -164,7 +163,7 @@ fn read_file_bytes_reports_an_unknown_name() {
   assert!(project.read_file_bytes("configs\\other.ltx").is_err());
 }
 
-/// Compressible enough that lzo actually shrinks it, so `size_compressed` really differs.
+/// Text that LZO shrinks, so `size_compressed` differs from the real size.
 const COMPRESSIBLE: &[u8] = b"[section]\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\n";
 
 #[test]
@@ -179,7 +178,7 @@ fn read_file_bytes_decompresses_a_compressed_entry() {
     "the fixture has to be genuinely compressed for this to test anything"
   );
 
-  // Also verifies the crc, which is computed over the decompressed bytes.
+  // Also checks the CRC, which is computed over the decompressed bytes.
   assert_eq!(
     project.read_file_bytes("configs\\system.ltx").expect("bytes"),
     COMPRESSIBLE
@@ -195,15 +194,13 @@ fn read_file_as_string_accepts_a_compressed_entry() {
     .read_file_as_string("configs\\system.ltx", &ARCHIVE_READ_POLICY)
     .expect("read");
 
-  // Previously refused outright, because reading raw bytes at the offset would have produced rubbish.
   assert_eq!(result.content, String::from_utf8_lossy(COMPRESSIBLE));
   assert_eq!(result.size, COMPRESSIBLE.len() as u64);
 }
 
 #[test]
 fn read_file_as_string_decodes_windows_1251_text() {
-  // Archive text is Windows-1251; these bytes spell `Прицел`, which a lossy UTF-8 read used to turn into replacement
-  // characters in the archive explorer.
+  // `Прицел` in Windows-1251, the encoding of archive text, which is not valid UTF-8.
   const CYRILLIC_W1251: &[u8] = b"[wpn]\r\nname = \xCF\xF0\xE8\xF6\xE5\xEB\r\n";
 
   let directory: PathBuf = create_temporary_directory("w1251-string");
@@ -226,12 +223,9 @@ fn extract_file_writes_a_compressed_entry_decompressed() {
 
   ArchiveUnpacker::extract_file(&project, "configs\\system.ltx", &target).expect("extraction");
 
-  // What lands on disk is the file, not the archive's compressed image of it.
   assert_eq!(xrf_fs::read(&target).expect("written file"), COMPRESSIBLE);
 }
 
-/// The ordinary parallel run: more entries than workers, a directory record with nothing to write, and a compressed
-/// entry a worker has to decompress.
 #[test]
 fn extract_directory_writes_every_entry_across_several_workers() {
   let directory: PathBuf = create_temporary_directory("directory-parallel");
@@ -270,7 +264,6 @@ fn extract_directory_writes_every_entry_across_several_workers() {
   assert!(!out.join("actor.ogf").exists(), "must not reach outside the prefix");
 }
 
-/// A run asked to stop before its first entry writes nothing and reports that as a cancellation, not a failure.
 #[test]
 fn extract_directory_stops_between_entries_when_cancelled() {
   let directory: PathBuf = create_temporary_directory("directory-cancelled");
@@ -300,8 +293,7 @@ fn extract_directory_stops_between_entries_when_cancelled() {
   assert!(!out.join("system.ltx").exists());
 }
 
-/// Two entries of one volume spelled apart only by case are one file to the engine, on every host: the later authored
-/// name writes it, the way the engine settles the tie.
+/// Names that differ only by case are one file to the engine, which takes the later one.
 #[test]
 fn extract_directory_writes_a_file_the_engine_names_twice_once() {
   let directory: PathBuf = create_temporary_directory("directory-case");

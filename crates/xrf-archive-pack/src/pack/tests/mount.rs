@@ -1,5 +1,4 @@
-//! Round-trips the writer through the reader, which is the only check that matters: an archive is correct when the
-//! code that mounts one can read it back.
+//! Tests that packed volumes mount and read back.
 
 use std::path::{Path, PathBuf};
 
@@ -11,7 +10,6 @@ use crate::pack::tests::fixtures::{BINARY, CONFIG, empty_destination, open, pack
 
 #[test]
 fn opening_one_volume_opens_only_that_volume() {
-  // What the explorer's archive mode asks for: the volume the user named, not the directory it happens to sit in.
   let scope: &str = "opening_one_volume_opens_only_that_volume";
   let destination: PathBuf = empty_destination(scope);
 
@@ -26,8 +24,7 @@ fn opening_one_volume_opens_only_that_volume() {
   assert_eq!(project.list_archives().len(), 1);
   assert_eq!(project.list_archives()[0].path, first);
 
-  // The root is what a caller mounts to read an entry back out. Left as the parent directory it would reach the
-  // sibling volume too, and an entry both hold would answer out of whichever one sorted last.
+  // The parent directory as a root would reach the sibling volume too.
   assert_eq!(project.get_root(), first);
 
   assert_eq!(read(&project, "configs\\first.ltx"), CONFIG);
@@ -39,8 +36,7 @@ fn opening_one_volume_opens_only_that_volume() {
 
 #[test]
 fn a_named_volume_is_searched_as_a_root() {
-  // The explorer mounts a project's root to read an entry's bytes back, and for a single-volume project that root is
-  // the volume. A root planner that only recognised directories would search nothing and report every entry missing.
+  // The root of a single-volume project is the volume file, not a directory.
   let scope: &str = "a_named_volume_is_searched_as_a_root";
 
   empty_destination(scope);
@@ -48,7 +44,6 @@ fn a_named_volume_is_searched_as_a_root() {
   let first: PathBuf = pack_volume(scope, "first", &[("configs\\first.ltx", CONFIG)], |_| {});
   let sibling: PathBuf = pack_volume(scope, "second", &[("configs\\second.ltx", CONFIG)], |_| {});
 
-  // Searched the way the asset commands search: a search plan over the roots, not a plain mount.
   fn find(root: &Path, logical_path: &str) -> bool {
     let mut vfs: XrayVfs = XrayVfs::new();
     let steps: Vec<XraySearchPath> = XrayRoots::one(root.to_path_buf(), XrayMountMode::Auto)
@@ -70,21 +65,19 @@ fn a_named_volume_is_searched_as_a_root() {
     "the volume beside it is not searched"
   );
 
-  // The directory holding both is a wider root on purpose, and is what a directory-opened project still mounts.
+  // The directory holding both volumes is a wider root.
   assert!(find(sibling.parent().expect("volume parent"), "configs\\second.ltx"));
 }
 
 #[test]
 fn a_volume_in_a_subdirectory_is_read_through_the_project_root() {
-  // The explorer discovers volumes recursively and then mounts the project's root to preview an entry. Planned as one
-  // shallow volume set, that root sees only the volumes directly under it, and every entry stored deeper is listed,
-  // sized and extractable but previews as missing.
+  // A project finds volumes recursively, so mounting its root must reach the ones in subdirectories too.
   let scope: &str = "a_volume_in_a_subdirectory_is_read_through_the_project_root";
   let destination: PathBuf = empty_destination(scope);
 
   pack_volume(scope, "shaders", &[("shaders\\r1\\clouds.vs", CONFIG)], |_| {});
 
-  // Moved below the root the way an installation stores its own: `db\textures\textures.db0` beside `db\shaders.db0`.
+  // Moved into a subdirectory, as an installation stores `db\textures\textures.db0`.
   let packed: PathBuf = pack_volume(scope, "textures", &[("textures\\act.dds", BINARY)], |_| {});
   let nested: PathBuf = destination.join("textures");
 
@@ -137,7 +130,7 @@ fn carries_the_header_the_engine_mounts_by() {
   );
   let project: ArchiveProject = open(&destination);
 
-  // The reader takes the mount prefix out of that header, so reading it back proves the chunk landed.
+  // The reader takes this path from the header, so it proves the header was written.
   assert_eq!(project.list_archives()[0].output_root_path, Path::new("gamedata\\"));
   assert_eq!(project.list_archives()[0].mount_prefix, "gamedata\\");
 }

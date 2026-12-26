@@ -12,7 +12,7 @@ use crate::report::LevelReport;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_MAP_PART: &str = "levelMap";
 
-/// Level map placement, read from `level.ltx` alone, so config edits update only this part.
+/// Map placement of a level, read from `level.ltx`.
 pub struct LevelMapPart;
 
 impl SessionPart for LevelMapPart {
@@ -20,7 +20,7 @@ impl SessionPart for LevelMapPart {
 
   const NAME: &'static str = LEVEL_MAP_PART;
 
-  // Read from one small config, which a thread of its own would only delay.
+  // One small config, read faster than a pool job starts.
   const IS_POOLED: bool = false;
 }
 

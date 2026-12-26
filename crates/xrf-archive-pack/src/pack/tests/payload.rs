@@ -1,8 +1,4 @@
-//! What one entry costs the volume it lands in: compressed, stored, reverted, empty, or a row aliasing a payload
-//! already written.
-//!
-//! Read through the descriptors as well as the counts, because a count proves a decision was made and the descriptor
-//! proves the volume records it. Where an entry lands is `volume_size`.
+//! Tests of how entries are stored: compressed, stored, reverted, empty or aliased.
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
 
@@ -70,7 +66,7 @@ fn writes_an_empty_file_as_a_zero_length_entry() {
   assert_eq!(empty.size_compressed, 0);
   assert!(!empty.is_directory, "a zero-byte file stays a file");
   assert!(project.find_file("configs\\").expect("directory entry").is_directory);
-  // The neighbour must still be intact: an empty entry shares its offset with whatever follows.
+  // An empty entry shares its offset with the next one, which must still read back.
   assert_eq!(read(&project, "configs\\system.ltx"), CONFIG);
 }
 
@@ -88,7 +84,7 @@ fn aliases_identical_payloads_to_one_copy() {
   assert_eq!(result.files_stored, 0);
   assert_eq!(result.files_aliased, 2);
 
-  // The aliases inherit the compressed payload's stored size, not the size of the source they were read from.
+  // An alias takes the stored size of the shared payload, not of its own source.
   let shared: &ArchiveFileDescriptor = assert_one_payload(&project, &names);
 
   assert!(
@@ -128,8 +124,7 @@ fn aliases_a_stored_payload_too() {
 
 #[test]
 fn aliases_an_empty_file_onto_the_first_empty_one() {
-  // xrCompress registers its empty-file branch for aliasing like any other payload, so the second empty entry is an
-  // alias rather than a second zero-length payload, and the counts say so.
+  // xrCompress aliases empty files like any other payload.
   let names: [&str; 2] = ["configs\\a_empty.ltx", "configs\\b_empty.ltx"];
   let (result, destination) = pack(
     "aliases_an_empty_file_onto_the_first_empty_one",
@@ -163,7 +158,7 @@ fn does_not_alias_distinct_payloads_of_one_size() {
   const FIRST: &[u8] = &[0x11; 64];
   const SECOND: &[u8] = &[0x22; 64];
 
-  // The table is keyed by size and checksum and a match is proven by the bytes, so equal size alone shares nothing.
+  // Equal size alone does not make an alias.
   let (result, destination) = pack(
     "does_not_alias_distinct_payloads_of_one_size",
     &[("textures\\a.dds", FIRST), ("textures\\b.dds", SECOND)],

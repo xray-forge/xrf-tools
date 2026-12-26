@@ -6,7 +6,7 @@ use crate::graph::spawn_graph_point_removal::SpawnGraphPointRemoval;
 use crate::graph::spawn_removed_graph_point::SpawnRemovedGraphPoint;
 use crate::map::spawn_ai_map::SpawnAiMap;
 
-/// A level's graph points in `level.spawn` order, `load_graph_points`, with the ones left out and why.
+/// Graph points of a level in `level.spawn` order (`load_graph_points`), with the removed ones.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SpawnGraphPoints {
   pub points: Vec<SpawnGraphPoint>,
@@ -14,10 +14,10 @@ pub struct SpawnGraphPoints {
 }
 
 impl SpawnGraphPoints {
-  /// `EPS_L`, the squared distance under which two graph points are one.
+  /// `EPS_L`, compared with the squared distance between two graph points.
   const TOO_CLOSE_SQUARED: f32 = 0.001;
 
-  /// The graph points among a level's spawn list, each placed on the node under it.
+  /// Collects the graph points of a spawn list, each placed on the node under it.
   pub fn read(objects: &[AlifeObject], map: &SpawnAiMap) -> Self {
     let mut graph_points: Self = Self::default();
 
@@ -30,7 +30,7 @@ impl SpawnGraphPoints {
     graph_points
   }
 
-  /// Keeps a graph point, or records why xrAI drops it.
+  /// Adds a graph point, or records the reason to remove it.
   fn add(&mut self, name: &str, position: Vector3d<f32>, point: &AlifeGraphPoint, map: &SpawnAiMap) {
     match self.place(&position, map) {
       Ok(node) => self.points.push(SpawnGraphPoint {
@@ -48,8 +48,8 @@ impl SpawnGraphPoints {
     }
   }
 
-  /// The node a graph point at `position` takes, testing in xrAI's order: not too close to a kept point, over a node,
-  /// and not on a kept point's node.
+  /// Returns the node for a graph point at `position`. Tests in xrAI's order: too close to a kept point, over no node,
+  /// on a kept point's node.
   fn place(&self, position: &Vector3d<f32>, map: &SpawnAiMap) -> Result<u32, SpawnGraphPointRemoval> {
     if self.points.iter().any(|kept| {
       let (dx, dy, dz) = (

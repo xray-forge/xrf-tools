@@ -1,6 +1,7 @@
-/// A texture lit implicitly ([`crate::light::implicit::implicit_lighter::ImplicitLighter`]): its name as the compilers
-/// find it, its size, its texels with each one's hemisphere in alpha, and its map of static light and sun, both row by
-/// row, which the level keeps as `<name>.dds` and `<name>_lm.dds`.
+/// Maps of an implicitly lit texture, texels row by row.
+///
+/// `base` is the texture with the hemisphere in alpha, stored as `<name>.dds`; `lightmap` holds static light and sun,
+/// stored as `<name>_lm.dds`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct ImplicitMap {
   pub(crate) name: String,

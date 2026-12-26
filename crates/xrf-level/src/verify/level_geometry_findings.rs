@@ -4,7 +4,7 @@ use xrf_report::{CheckId, CheckReport, Finding, Report, Status};
 
 use crate::verify::level_geometry_stats::LevelGeometryStats;
 
-/// What a sweep has found so far, gathered so a check takes one accumulator rather than four.
+/// Counts and findings gathered by the geometry checks.
 #[derive(Debug, Default)]
 pub(crate) struct LevelGeometryFindings {
   pub stats: LevelGeometryStats,
@@ -14,7 +14,7 @@ pub(crate) struct LevelGeometryFindings {
 }
 
 impl LevelGeometryFindings {
-  /// Turns what was gathered into the report a caller judges, one check per list.
+  /// Returns the counts and the report, one check per list of findings.
   pub(crate) fn into_report(self, duration: Duration) -> (LevelGeometryStats, Report) {
     (
       self.stats,
@@ -26,7 +26,7 @@ impl LevelGeometryFindings {
     )
   }
 
-  /// The check `level.<id>` over `findings`, passed where it found nothing.
+  /// Creates the check `level.<id>`, passed when there are no findings.
   fn check(id: &str, findings: Vec<Finding>, duration: Duration) -> CheckReport {
     CheckReport::new(
       CheckId::new(format!("level.{id}")).expect("Expected a non-empty check id"),

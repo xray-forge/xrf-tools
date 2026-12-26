@@ -5,17 +5,18 @@ use xrf_math::{Color, Vector3d};
 
 use crate::light::bake::light_quality::LightQuality;
 
-/// A level's light layers as the compilers light by them, `build.lights`, made from `build.prj`.
+/// Creates `build.lights` from the light layers of `build.prj`.
 pub(crate) struct LightLayers;
 
 impl LightLayers {
-  /// `build.lights` (`Build.cpp`): the `$static`, `$hemi` and `$sun` layers' lights as xrLC loads them
-  /// (`Build_Load.cpp`), chunks 0, 1 and 2, the sun regenerated where `quality` asks for another quality than
-  /// `build.prj`'s ([`Self::get_sun_layer`]).
+  /// Creates `build.lights` as xrLC does (`Build.cpp`, `Build_Load.cpp`): the `$static`, `$hemi` and `$sun` layers
+  /// become chunks 0, 1 and 2.
+  ///
+  /// The sun is regenerated when `quality` asks for its own ([`Self::get_sun_layer`]).
   ///
   /// # Errors
   ///
-  /// Returns an error for a layer `build.prj` lacks or that holds no light, and for a sun the sky cannot place.
+  /// Returns an error for a layer that is missing or empty, or a sun the sky cannot place.
   pub(crate) fn build(project: &BuildPrjFile, quality: LightQuality) -> XrfResult<LevelLightsFile> {
     let control = |name: &str| -> XrfResult<u32> {
       project
@@ -62,9 +63,11 @@ impl LightLayers {
     })
   }
 
-  /// The sun layer at the quality `generated` holds. The editor generates the layer's directional lights and takes the
-  /// scene's lights under the layer as point lights alone (`LevelBuildLights`), so the directional ones are replaced by
-  /// `generated` under `controller` and the scene's kept, unless they are as many as `generated` already.
+  /// Returns the sun layer with its directional lights replaced by `generated`, or `held` when their number already
+  /// matches.
+  ///
+  /// The editor generates the layer's directional lights and adds the scene's own as point lights (`LevelBuildLights`),
+  /// so the point lights are kept.
   fn get_sun_layer(held: Vec<LevelDynamicLight>, controller: u32, generated: Vec<SkyLight>) -> Vec<LevelDynamicLight> {
     if held.iter().filter(|light| light.is_sun()).count() == generated.len() {
       return held;
@@ -83,8 +86,10 @@ impl LightLayers {
       .collect()
   }
 
-  /// The way the sun's light travels: the directional dynamic light under `$sun` the editor writes along it, else the
-  /// mean of the layer's directional `lights`, which spread three degrees about it.
+  /// Returns the direction the sun's light travels.
+  ///
+  /// It is the directional dynamic light the editor writes under `$sun`, or the mean of the layer's directional
+  /// `lights`, which spread three degrees around it.
   fn get_sun_direction(project: &BuildPrjFile, control: u32, lights: &[LevelDynamicLight]) -> Vector3d {
     if let Some(sun) = project
       .dynamic_lights
@@ -108,10 +113,12 @@ impl LightLayers {
       .normalize_or_zero()
   }
 
-  /// One static light as xrLC loads it (`R_Light`): its energy the mean of its diffuse, its colour divided by it, its
-  /// range a tenth longer, and its falloff from the attenuation at that range.
+  /// Converts a light as xrLC loads it (`R_Light`).
+  ///
+  /// The energy is the mean of the diffuse colour, the colour is divided by it, the range is a tenth longer, and the
+  /// falloff comes from the attenuation at that range.
   fn get_light(light: &LevelDynamicLight) -> LevelLight {
-    // xrLC's x87 arithmetic leaves the energy and colour a bit or two apart from these in their last place.
+    // xrLC's x87 arithmetic gives an energy and colour a bit or two apart from these.
     let energy: f32 = (light.diffuse.r + light.diffuse.g + light.diffuse.b) / 3.0;
     let (diffuse, energy): (Vector3d, f32) = if energy.abs() > xrf_math::EPS_S {
       (
@@ -125,7 +132,7 @@ impl LightLayers {
     } else {
       (Vector3d::ZERO, 0.0)
     };
-    // xrLC flushes a subnormal result to zero, which a directional light's tiny range gives.
+    // xrLC flushes a subnormal result to zero, as for a directional light's tiny range.
     let range: f32 = Some(light.range * 1.1)
       .filter(|range| !range.is_subnormal())
       .unwrap_or(0.0);

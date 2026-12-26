@@ -11,16 +11,15 @@ use crate::light::lightmap::chart::light_texel_point::LightTexelPoint;
 use crate::light::lightmap::chart::lightmap_orientation::LightmapOrientation;
 
 impl LightChartScene<'_> {
-  /// The rows of a chart a thread makes the points of at a time, so a chart filling a page is not one thread's work.
+  /// Rows of a chart whose points one thread makes at a time, so a large chart is shared between threads.
   const BAND_ROWS: u32 = 32;
 
-  /// The points `chart` is lit at, `width` by `height` texels, texel by texel then the edges' (`L_Calculate`). They
-  /// depend on geometry alone, known before any light.
+  /// Returns the points `chart` is lit at for a size of `width` by `height` texels, samples first and then edges
+  /// (`L_Calculate`).
   ///
-  /// A texel's points are its jitter samples on a face, the first of the chart's faces holding each, facing its
-  /// corners' normals blended there and joined with the face's own (`L_Direct`). Each face's edges are then walked in
-  /// eighth-texel steps, every texel with no sample and no walk yet taking the edge's point there, facing the face
-  /// (`L_Direct_Edge`).
+  /// Each jitter sample of a texel lies on the first face that covers it, with the corners' normals blended and joined
+  /// with the face's own (`L_Direct`). Each face's edges are then walked in eighth-texel steps, and a texel with no
+  /// point yet takes the edge's point with the face's normal (`L_Direct_Edge`).
   pub fn get_points(&self, chart: &LightChart, width: u32, height: u32) -> Vec<LightTexelPoint> {
     let triangles: Vec<[Vector2d; 3]> =
       chart.remap([0, 0], [width, height], [width, height], LightmapOrientation::Upright);
@@ -95,8 +94,9 @@ impl LightChartScene<'_> {
     points
   }
 
-  /// The points of `rows`' texels of `chart` at `width` by `height`, its faces at `triangles` on it: each texel's
-  /// jitter samples, on the first face holding each. A texel's samples depend on no other row's.
+  /// Returns the jitter samples of the texels in `rows`, each on the first face that covers it.
+  ///
+  /// `triangles` are the chart's faces in its texture coordinates. Rows are independent of each other.
   fn get_samples(
     &self,
     chart: &LightChart,
@@ -110,7 +110,7 @@ impl LightChartScene<'_> {
     let (half_x, half_y) = (0.5 / dimension_x, 0.5 / dimension_y);
     let (spread_x, spread_y) = (0.4999 / dimension_x, 0.4999 / dimension_y);
     let first_texel: u32 = rows.start * width;
-    // Each texel's samples: the chart's face holding each, and where on it.
+    // Chart face that covers each sample, with the sample's weights on its corners.
     let mut held: Vec<Option<(usize, [f32; 3])>> = vec![None; rows.len() * width as usize * jitter.len()];
 
     for (index, triangle) in triangles.iter().enumerate() {
@@ -142,8 +142,8 @@ impl LightChartScene<'_> {
       .collect()
   }
 
-  /// The sample of `texel` at `weights` on `face`: its corners blended there, facing its corners' normals blended there
-  /// and joined with its own normal (`exact_normalize` each time).
+  /// Returns the sample of `texel` at `weights` on `face`, its corners' normals blended and joined with the face's own
+  /// (`exact_normalize` each time).
   fn get_sample(&self, texel: u32, face: u32, weights: &[f32; 3]) -> LightTexelPoint {
     let normals: &GeometryNormals = self.normals;
     let splits: [u32; 3] = normals.faces[face as usize];
@@ -161,7 +161,7 @@ impl LightChartScene<'_> {
     }
   }
 
-  /// `values` at a face's corners blended by `weights` on them.
+  /// Returns the corner `values` blended by `weights`.
   pub(crate) fn blend(values: [Vector3d; 3], weights: &[f32; 3]) -> Vector3d {
     Vector3d::new(
       values[0].x * weights[0] + values[1].x * weights[1] + values[2].x * weights[2],
@@ -170,7 +170,7 @@ impl LightChartScene<'_> {
     )
   }
 
-  /// The texels whose samples may fall on `triangle`, over a layer `width` by `height`.
+  /// Returns the columns and rows whose samples may fall on `triangle`, in a layer of `width` by `height`.
   fn get_texels(triangle: &[Vector2d; 3], width: u32, height: u32) -> (Range<u32>, Range<u32>) {
     let range = |values: [f32; 3], side: u32| {
       let low: f32 = values.into_iter().fold(f32::INFINITY, f32::min);
@@ -187,7 +187,7 @@ impl LightChartScene<'_> {
     )
   }
 
-  /// `_TCF::barycentric`: `point`'s weights on `triangle`'s corners, where each lies between 0 and 1 (`isInside`).
+  /// Returns the weights of `point` on `triangle`'s corners, or `None` outside it (`_TCF::barycentric`, `isInside`).
   pub(crate) fn get_barycentric(triangle: &[Vector2d; 3], point: &Vector2d) -> Option<[f32; 3]> {
     let [first, second, third] = triangle;
     let (v02_x, v02_y) = (first.x - third.x, first.y - third.y);

@@ -12,26 +12,26 @@ use crate::build_cform::build_cform_face::BuildCformFace;
 use crate::build_cform::build_cform_raycast_face::BuildCformRaycastFace;
 use crate::cform::level_cform_file::LevelCformHeader;
 
-/// The collision form xrLC leaves for the AI and detail light compilers, `build.cform`
+/// Collision form xrLC writes for the AI and detail light compilers, `build.cform`
 /// (`utils/xrLC/xrBuildRapidModel.cpp`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildCformFile {
-  /// The header's version, `CFORM_CURRENT_VERSION`, which both compilers reading the file assert.
+  /// Header version, `CFORM_CURRENT_VERSION`, which both compilers assert.
   pub version: u32,
-  /// The compiled scene's box, which xrAI takes as the level's.
+  /// Box of the compiled scene, which xrAI takes as the level's.
   pub bounds: Aabb,
   pub vertices: Vec<Vector3d<f32>>,
   pub faces: Vec<BuildCformFace>,
-  /// One per face, at the face's index.
+  /// Surface records, one per face in the same order.
   pub raycast_faces: Vec<BuildCformRaycastFace>,
 }
 
 impl BuildCformFile {
-  /// The file the compiler's collision form is left as, in a level's directory.
+  /// File name of the compiler's collision form in a level's directory.
   pub const FILE_NAME: &'static str = "build.cform";
 
-  /// `CFORM_CURRENT_VERSION`, the only one xrAI and the detail light compiler accept.
+  /// `CFORM_CURRENT_VERSION`, the only version xrAI and the detail light compiler accept.
   pub const CURRENT_VERSION: u32 = 4;
 
   pub const GEOMETRY_CHUNK_ID: u32 = 0;
@@ -56,7 +56,7 @@ impl BuildCformFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand.
+  /// Reads a compiler collision form from bytes in memory.
   ///
   /// # Errors
   ///
@@ -70,7 +70,7 @@ impl BuildCformFile {
   /// # Errors
   ///
   /// Returns an error when a chunk is absent or unknown, the version is not the current one, the geometry is not
-  /// exactly what its header counts, or the form is not consistent (see [`Self::write`]).
+  /// exactly what its header counts, or the form is inconsistent (see [`Self::write`]).
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
 
@@ -125,12 +125,12 @@ impl BuildCformFile {
     Ok(file)
   }
 
-  /// Writes the form back in the layout xrLC writes it in, the header counting what the form holds.
+  /// Writes the form in xrLC's layout, with the header counts taken from the form.
   ///
   /// # Errors
   ///
-  /// Returns an error when a face names a vertex the form does not hold, the raycast records do not match the faces
-  /// one for one, or the writer refuses the bytes.
+  /// Returns an error when a face names a vertex the form does not hold, the raycast records are not one per face, or
+  /// the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     self.ensure_consistent()?;
 
@@ -163,13 +163,13 @@ impl BuildCformFile {
     Ok(())
   }
 
-  /// The form's faces in a tracer for ray and box queries, the model the light and AI compilers query (`RCAST_Model`).
-  /// Each face is named by its index here, which is its raycast record's.
+  /// Builds a tracer over the form's faces for ray and box queries, as the light and AI compilers use it
+  /// (`RCAST_Model`). It names a face by its index, which its raycast record shares.
   pub fn build_tracer(&self) -> BvhTracer {
     BvhTracer::of_triangles(self.get_triangles())
   }
 
-  /// The form's faces as triangles, in its order, for a tracer of another kind ([`xrf_geometry::XrlcTracer`]).
+  /// Returns the form's faces as triangles in order, for another kind of tracer ([`xrf_geometry::XrlcTracer`]).
   pub fn get_triangles(&self) -> Vec<Triangle> {
     self
       .faces
@@ -178,8 +178,7 @@ impl BuildCformFile {
       .collect()
   }
 
-  /// Refuses a face naming a vertex the form does not hold, and raycast records that are not one per face, which is
-  /// how many both compilers read.
+  /// Refuses a face naming a vertex the form does not hold, and raycast records that are not one per face.
   fn ensure_consistent(&self) -> XrfResult {
     if let Some(face) = self
       .faces

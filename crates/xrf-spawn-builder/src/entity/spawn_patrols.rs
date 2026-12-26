@@ -6,15 +6,15 @@ use crate::entity::spawn_level_entities::SpawnLevelEntities;
 use crate::entity::spawn_level_vertices::SpawnLevelVertices;
 use crate::merge::spawn_merge_level::SpawnMergeLevel;
 
-/// A level's patrol paths read from its `level.game`, `CPatrolPathStorage::load_raw`: points placed on the AI map,
-/// links kept as they came.
+/// Patrol paths of a level from its `level.game`, `CPatrolPathStorage::load_raw`, with points placed on the AI map and
+/// links unchanged.
 pub(crate) struct SpawnPatrols;
 
 impl SpawnPatrols {
-  /// `u32(-1)`, the node of a point with none under it.
+  /// `u32(-1)`, the node of a point over no node.
   const NO_NODE: u32 = u32::MAX;
 
-  /// The level's ways as patrols, in the file's order.
+  /// Builds patrols from the level's ways, in file order.
   pub(crate) fn build(level: &SpawnMergeLevel<'_>, game: &LevelGameFile, vertices: &SpawnLevelVertices) -> Vec<Patrol> {
     game
       .ways
@@ -26,7 +26,7 @@ impl SpawnPatrols {
   fn build_patrol(level: &SpawnMergeLevel<'_>, way: &LevelGameWay, vertices: &SpawnLevelVertices) -> Patrol {
     let mut links: Vec<PatrolLink> = Vec::new();
 
-    // `CGraphAbstract::save` writes each point's links in the order they were added, the points with none left out.
+    // `CGraphAbstract::save` writes each point's links in the order they were added and skips points without links.
     for index in 0..way.points.len() as u32 {
       let targets: Vec<(u32, f32)> = way
         .links
@@ -51,11 +51,10 @@ impl SpawnPatrols {
     }
   }
 
-  /// `CPatrolPoint::load_raw` and `correct_position`: the node under the raised point and its game vertex, the point
-  /// moved onto the node when outside its cell.
+  /// Places a point (`CPatrolPoint::load_raw`, `correct_position`): takes the node under the raised position and its
+  /// game vertex, and moves the point onto the node when outside its cell.
   ///
-  /// A point with no node under it keeps none. xrAI leaves its game vertex uninitialised; this takes the nearest
-  /// node's game vertex, one of its own level.
+  /// A point over no node keeps none. xrAI leaves its game vertex uninitialised; here it takes the nearest node's.
   fn build_point(level: &SpawnMergeLevel<'_>, point: &LevelGameWayPoint, vertices: &SpawnLevelVertices) -> PatrolPoint {
     let raised: Vector3d<f32> = SpawnLevelEntities::raise(&point.position);
     let node: Option<u32> = level

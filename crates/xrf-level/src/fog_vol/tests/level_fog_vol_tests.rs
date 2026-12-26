@@ -4,14 +4,12 @@ use xrf_error::XrfResult;
 use crate::fog_vol::level_fog_vol_file::LevelFogVolFile;
 use crate::tests::fixtures::floats;
 
-/// A 4x4 transform, as the engine blits one, translating to a readable place.
 fn matrix() -> Vec<u8> {
   floats(&[
     1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 10.0, 2.0, -5.0, 1.0,
   ])
 }
 
-/// A fog body: a profile line, a transform, then its obstacles.
 fn volume_bytes(profile: &str, terminator: &str, obstacles: usize) -> Vec<u8> {
   let mut bytes: Vec<u8> = profile.as_bytes().to_vec();
 
@@ -26,7 +24,6 @@ fn volume_bytes(profile: &str, terminator: &str, obstacles: usize) -> Vec<u8> {
   bytes
 }
 
-/// A whole file: a version, a count, then the bodies.
 fn file_bytes(volumes: &[(&str, &str, usize)]) -> Vec<u8> {
   let mut bytes: Vec<u8> = 3u16.to_le_bytes().to_vec();
 
@@ -56,8 +53,7 @@ fn a_fog_body_names_the_config_its_simulation_comes_from() -> XrfResult {
 
 #[test]
 fn a_profile_is_a_line_rather_than_a_terminated_string() -> XrfResult {
-  // `dx113DFluidData::Load` reads it with `r_string`, which stops at the first CR or LF. Every shipped body ends
-  // with a CRLF, and normalising that would cost byte-identical repack.
+  // `dx113DFluidData::Load` reads the profile with `r_string`, which stops at the first CR or LF.
   let file: LevelFogVolFile =
     LevelFogVolFile::read_from_bytes(file_bytes(&[("environment\\fog\\area_02.ltx", "\r\n", 0)]))?;
 
@@ -91,7 +87,7 @@ fn a_fog_body_list_is_written_back_byte_for_byte() -> XrfResult {
 
 #[test]
 fn a_file_declaring_no_bodies_is_the_ordinary_case() -> XrfResult {
-  // 116 of the 117 shipped files are exactly six bytes: a version and a zero count.
+  // Nearly every shipped file is these six bytes: a version and a zero count.
   let bytes: Vec<u8> = file_bytes(&[]);
   let file: LevelFogVolFile = LevelFogVolFile::read_from_bytes(bytes.clone())?;
 

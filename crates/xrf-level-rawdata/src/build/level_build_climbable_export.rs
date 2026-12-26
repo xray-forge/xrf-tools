@@ -2,9 +2,9 @@ use xrf_spawn::AlifeObject;
 
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 
-/// The ladders a build made of the climbable faces, and the parts it could not make one of.
+/// Ladders of a build, and the parts refused.
 pub(crate) struct LevelBuildClimbableExport {
   pub(crate) entities: Vec<AlifeObject>,
-  /// Each part refused, by the name its entity would have, with why.
+  /// Refused parts, under the names their entities would have.
   pub(crate) findings: Vec<LevelSceneFinding>,
 }

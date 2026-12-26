@@ -1,4 +1,4 @@
-//! Which class the comparison puts each entry in, and what deciding it cost.
+//! Tests of how a comparison classifies entries, and of how many payloads it reads.
 
 use std::path::PathBuf;
 
@@ -10,8 +10,6 @@ use crate::patch::tests::fixtures::{
 
 #[test]
 fn classifies_added_and_modified_between_two_loose_trees() {
-  // What the base holds and the patch does not carry is every file the author left alone, so it is not a finding -
-  // and at an installation it is the whole game, which is the point.
   let scope: &str = "patch_classifies_between_two_loose_trees";
   let base: PathBuf = create_tree(scope, "base", BASE_FILES);
   let target: PathBuf = create_tree(
@@ -28,13 +26,12 @@ fn classifies_added_and_modified_between_two_loose_trees() {
   assert_eq!(names_of(&result.added), ["configs\\weapons\\abakan.ltx"]);
   assert_eq!(names_of(&result.modified), ["configs\\system.ltx"]);
   assert_eq!(result.unchanged, 1, "the untouched weapon config is not carried");
-  // `textures\wall.dds` is in the base alone. It is not reported at all: the patch does not carry it, and saying so
-  // for every file an author left alone would be the whole game at an installation.
+  // `textures\wall.dds` is only in the base, so it is not reported.
 }
 
 #[test]
 fn two_archived_sides_decide_without_reading_a_payload() {
-  // The cheap shape, and the reason the recorded checksum is published at all: two name tables answer everything.
+  // Both name tables record checksums, so no payload is read.
   let scope: &str = "patch_archived_sides_read_no_payload";
   let base: PathBuf = create_volumes(scope, "base", BASE_FILES);
   let target: PathBuf = create_volumes(
@@ -83,7 +80,7 @@ fn a_loose_pair_of_equal_size_is_read_to_decide() {
 
 #[test]
 fn an_archived_base_hashes_only_the_loose_target() {
-  // The release workflow: last release as volumes, new build as a tree. Only the tree side costs a read.
+  // Only the loose side has to be read for its checksums.
   let scope: &str = "patch_archived_base_hashes_only_the_target";
   let base: PathBuf = create_volumes(scope, "base", BASE_FILES);
   let target: PathBuf = create_tree(scope, "target", BASE_FILES);
@@ -98,7 +95,6 @@ fn an_archived_base_hashes_only_the_loose_target() {
 
 #[test]
 fn two_identical_worlds_carry_nothing_and_succeed() {
-  // An empty difference is a true answer: two releases may genuinely agree, and that is not a failure.
   let scope: &str = "patch_identical_worlds_carry_nothing";
   let base: PathBuf = create_tree(scope, "base", BASE_FILES);
   let target: PathBuf = create_tree(scope, "target", BASE_FILES);

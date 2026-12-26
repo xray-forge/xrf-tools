@@ -11,8 +11,8 @@ use crate::visuals::{SpawnVisualReader, SpawnVisuals};
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_SPAWN_VISUALS_PART: &str = "spawnVisuals";
 
-/// Visuals of a level's spawned objects, each read on first request and kept with any failure, shared by models and
-/// bone-placed lights. Read through [`Self::with_reader`].
+/// Visuals of a level's spawned objects, each read on first request through [`Self::with_reader`] and kept with any
+/// failure.
 pub struct LevelSpawnVisualsPart;
 
 impl SessionPart for LevelSpawnVisualsPart {
@@ -20,7 +20,7 @@ impl SessionPart for LevelSpawnVisualsPart {
 
   const NAME: &'static str = LEVEL_SPAWN_VISUALS_PART;
 
-  // Built empty, so its build never reaches Rayon; its visuals are each read later into a pool-aware cell of their own.
+  // Built empty, so the build never reaches Rayon; each visual is later read into a pool-aware cell of its own.
   const IS_POOLED: bool = false;
 
   fn to_detached(visuals: &Self::Value) -> Self::Value {
@@ -29,8 +29,8 @@ impl SessionPart for LevelSpawnVisualsPart {
 }
 
 impl LevelSpawnVisualsPart {
-  /// Runs `read` with a reader of the open level's spawned visuals, recording reads as this part's inputs. The reader
-  /// looks beside the level first and resolves textures in the level's scope.
+  /// Runs `read` with a reader of the open level's spawned visuals, recording its reads as this part's inputs. The
+  /// reader looks beside the level first and resolves textures in the level's scope.
   pub fn with_reader<T>(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,

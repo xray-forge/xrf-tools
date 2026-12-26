@@ -1,4 +1,4 @@
-//! One side of a comparison, mounted the way the engine would see it.
+//! One side of a comparison, mounted as the engine would see it.
 
 mod archive_patch_checksum;
 mod archive_patch_entry_point;

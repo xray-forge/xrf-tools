@@ -20,7 +20,7 @@ pub struct Time {
   pub millis: u16,
 }
 
-/// `year,month,day,hour,minute,second,millis`, the form `FromStr` reads back.
+/// Formats as `year,month,day,hour,minute,second,millis`, which `FromStr` parses.
 impl Display for Time {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     write!(
@@ -32,7 +32,7 @@ impl Display for Time {
 }
 
 impl ChunkFieldReadWriteOptional for Time {
-  /// A flag of 1 ahead of the time, or 0 for none; any other flag is refused, as it would not write back.
+  /// Reads a flag of 1 and a time, or 0 for none; any other flag is refused.
   fn read_field_optional<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Option<Self>> {
     match reader.read_u8()? {
       0 => Ok(None),
@@ -54,7 +54,7 @@ impl ChunkFieldReadWriteOptional for Time {
 }
 
 impl ChunkFieldReadWrite for Time {
-  /// Read time object from chunk.
+  /// Reads the optional time from the chunk.
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
     let year: u8 = reader.read_u8()?;
     let month: u8 = reader.read_u8()?;
@@ -75,7 +75,7 @@ impl ChunkFieldReadWrite for Time {
     })
   }
 
-  /// Write time object into the chunk.
+  /// Writes the optional time into the chunk.
   fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
     writer.write_u8(self.year)?;
     writer.write_u8(self.month)?;
@@ -93,7 +93,7 @@ impl Time {
     time.as_ref().map_or(String::from(NIL), |value| value.to_string())
   }
 
-  /// Import optional time from string value.
+  /// Parses the optional time from its LTX value.
   pub fn from_str_optional(value: &str) -> XrfResult<Option<Self>> {
     if value.trim() == NIL {
       return Ok(None);
@@ -159,7 +159,6 @@ mod tests {
 
   use crate::data::generic::time::Time;
 
-  // An archive entry has no file to slice, only its decompressed bytes.
   #[test]
   fn reads_from_bytes_as_well_as_from_a_file() -> XrfResult {
     let original: Time = Time {

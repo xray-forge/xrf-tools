@@ -3,36 +3,33 @@ use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
 use xrf_math::{Matrix4x4, Vector3d};
 
-/// The gametype word that admits every mode, which is what a single-player placement carries.
+/// Game type word that admits every mode, as single-player placements hold.
 pub(crate) const PS_STATIC_ALL_GAME_TYPES: u16 = u16::MAX;
 
-/// One particle effect the level plants, from `CLevel::Load`'s static particle pass.
+/// One particle effect placed in a level, read by `CLevel::Load`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelPsStaticPlacement {
-  /// Modes this placement plays in. Version 0 carries none and plays in all of them.
+  /// Game modes the effect plays in. Absent in version 0, where it plays in all of them.
   pub game_types: Option<u16>,
-  /// The effect it plays, which names a definition inside `particles.xr` rather than a file.
+  /// Effect to play, a definition inside `particles.xr` rather than a file.
   pub effect: String,
-  /// Where it sits, the engine nudging the translation up by a centimetre on load.
+  /// Transform of the effect; the engine raises it by a centimetre on load.
   pub transform: Matrix4x4,
 }
 
 impl LevelPsStaticPlacement {
-  /// Where the placement sits, which is the transform's translation row.
+  /// Returns the placement's position, the transform's translation row.
   pub const fn get_position(&self) -> Vector3d<f32> {
     self.transform.get_translation()
   }
 
-  /// Whether the placement plays in every mode, which all but a handful of multiplayer ones do.
+  /// Returns whether the effect plays in every mode.
   pub fn is_every_game_type(&self) -> bool {
     self.game_types.is_none_or(|types| types == PS_STATIC_ALL_GAME_TYPES)
   }
 
-  /// Reads one placement.
-  ///
-  /// Takes the version rather than reading one, because the file holds it once ahead of every record and it decides
-  /// whether a gametype word is there at all.
+  /// Reads one placement, whose game type word is present from `version` 1 on.
   ///
   /// # Errors
   ///
@@ -47,11 +44,11 @@ impl LevelPsStaticPlacement {
     })
   }
 
-  /// Writes one placement back.
+  /// Writes one placement.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes.
+  /// Returns an error when the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     if let Some(game_types) = self.game_types {
       writer.write_u16(game_types)?;

@@ -5,7 +5,7 @@ use xrf_vfs::{XrayDirectoryListing, XrayLogicalPath, XraySearch};
 
 use crate::level::LevelSource;
 
-/// Compiled level the roots hold, as a picker lists it.
+/// Compiled level found in the roots.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -37,7 +37,7 @@ impl LevelEntry {
           let logical_path: XrayLogicalPath = levels.join(&name).ok()?;
 
           Self::is_present(search, &logical_path, LevelFile::FILE_NAME).then(|| Self {
-            // A level shipping no render geometry draws nothing, which is worth saying in the list rather than on open.
+            // A level without render geometry draws nothing, so the list says it before an open.
             has_geometry: Self::is_present(search, &logical_path, LevelGeomFile::FILE_NAME),
             logical_path: logical_path.as_str().to_owned(),
             name,

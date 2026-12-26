@@ -95,8 +95,8 @@ impl LevelConsoleDefaults {
       let value: &str = value.trim();
       let number = |range: RangeInclusive<f32>| Self::parse_number(value, &range);
 
-      // The ranges `xrRender_console.cpp` registers. Engines differ only on the bloom kernel scale's minimum
-      // (vanilla 0.5, extended 0.05); the `r__` commands are the extended engine's.
+      // Ranges registered in `xrRender_console.cpp`. Engines differ only in the lowest bloom kernel scale (vanilla 0.5,
+      // extended 0.05), and only the extended engine has the `r__` commands.
       match name.to_ascii_lowercase().as_str() {
         "r2_tonemap" => defaults.is_tonemapped = Self::parse_switch(value),
         "r2_tonemap_amount" => defaults.tonemap_amount = number(0.0..=1.0),
@@ -131,8 +131,8 @@ impl LevelConsoleDefaults {
   /// Reads the `user.ltx` of the first installation the roots belong to, located through its `fsgame.ltx`. `None` for
   /// bare data directories or unrun games; an unreadable file is logged.
   fn read_user_console(roots: &XrayRoots) -> Option<String> {
-    // todo: Read an Enhanced Edition's `user.ltx`, which sits at its installation root while its fsgame file leaves
-    // `$app_data_root$` for the engine to declare.
+    // todo: Read an Enhanced Edition's `user.ltx`, which is at its installation root; its fsgame file does not declare
+    // `$app_data_root$`.
     let installation: PathBuf = roots.list_installations().into_iter().next()?;
     let path: PathBuf = FsgameFile::read(&installation)
       .inspect_err(|error| LevelReport::unreadable_console(&installation, error))
@@ -180,7 +180,7 @@ impl LevelConsoleDefaults {
       .filter(|parts: &[f32; 3]| parts.iter().all(|part| (0.0..=1.0).contains(part)))
   }
 
-  /// Returns these commands over `base`, which fills those left unset.
+  /// Returns these settings with those left unset taken from `base`.
   pub(crate) fn over(self, base: Self) -> Self {
     Self {
       is_shipped: self.is_shipped || base.is_shipped,

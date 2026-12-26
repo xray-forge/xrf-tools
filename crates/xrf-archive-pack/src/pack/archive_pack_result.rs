@@ -6,67 +6,59 @@ use xrf_job::JobOutcome;
 
 use crate::pack::ArchivePackEntryOutcome;
 
-/// What one packing run produced.
+/// Result of one packing run.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchivePackResult {
-  /// Volumes written, in mount order.
+  /// Closed volumes, in mount order.
   ///
-  /// A volume appears here once it has been closed. On a forced run that stopped early this is the part of the set
-  /// that is structurally complete — not the part that is usable, since a set missing its later volumes is missing
-  /// entries. On any other run that did not finish it is empty, because such a run publishes nothing.
+  /// After a forced run that stopped early these are complete files of an incomplete set. After any other unfinished
+  /// run the list is empty.
   pub volumes: Vec<PathBuf>,
   /// Every volume path this run created, closed or not.
   ///
-  /// Wider than `volumes` on purpose. A volume is opened with `File::create`, so it exists — and has replaced whatever
-  /// stood at that path — from the moment writing begins.
-  ///
-  /// Empty on a run that did not finish and was not forced: such a run began over a destination holding no volume of
-  /// its set, so every file it made was its own and was removed again. A forced run is where this earns its place —
-  /// there the same paths may have held a working set beforehand, deleting them would compound the loss, and the
-  /// caller needs the list to say what is now on disk.
+  /// Creating a volume replaces whatever stood at its path, so after a forced run that stopped early this names every
+  /// file it touched. Any other unfinished run removes its volumes, and the list is empty.
   pub volumes_opened: Vec<PathBuf>,
-  /// Whether the run reached the end of its work or was stopped between entries.
+  /// Whether the run finished or was cancelled between entries.
   ///
-  /// A cancelled pack publishes nothing and leaves the destination as it found it, unless it was forced — see
-  /// `volumes_opened` for what a forced run leaves behind.
+  /// A cancelled run leaves the destination as it found it unless it was forced; `volumes_opened` lists what a forced
+  /// run leaves.
   pub outcome: JobOutcome,
   pub files_total: usize,
-  /// Files the include, exclude, and skip rules left out.
+  /// Files left out by the include, exclude, and skip rules.
   pub files_skipped: usize,
   pub files_stored: usize,
   pub files_compressed: usize,
-  /// Files that shared an identical earlier payload and cost only a descriptor row.
+  /// Files that share an identical earlier payload and take only a descriptor row.
   pub files_aliased: usize,
-  /// Bytes of every selected source file, the data the run had to read.
+  /// Total bytes of the selected source files.
   pub size_source: u64,
-  /// Bytes of every closed volume, headers and descriptor tables included.
+  /// Total bytes of the closed volumes, headers and descriptor tables included.
   pub size_written: u64,
-  /// Everything the run took, which the three phase durations below divide between them.
+  /// Time of the whole run, the sum of the three phases below.
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
-  /// The share of `duration` spent walking the source tree, before anything was created.
+  /// Time spent walking the source tree.
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub collect_duration: Duration,
-  /// The share of `duration` spent reading, compressing, and placing the selected entries.
+  /// Time spent reading, compressing, and writing the selected entries.
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub write_duration: Duration,
-  /// The share of `duration` spent closing the last volume and naming the set.
+  /// Time spent closing the last volume and naming the set.
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub finalize_duration: Duration,
-  /// Source bytes per second over the whole run, so a reader compares two runs without dividing.
-  ///
-  /// Zero where the run took no measurable time, rather than a division a caller has to guard.
+  /// Source bytes per second over the whole run, or zero when it took no measurable time.
   pub speed: u64,
 }
 
 impl ArchivePackResult {
-  /// Count one entry under the heading the volume would put it in.
+  /// Counts one entry as compressed, stored or aliased.
   pub(crate) fn record_outcome(&mut self, outcome: ArchivePackEntryOutcome<'_>) {
     match outcome {
       ArchivePackEntryOutcome::Compressed => self.files_compressed += 1,
@@ -77,17 +69,17 @@ impl ArchivePackResult {
     }
   }
 
-  /// Close the clock on a run that reached the end of its work.
+  /// Records the durations and speed of a finished run.
   pub(crate) fn measure(&mut self, started_at: Instant, collected_at: Duration, written_at: Duration) {
     self.record(started_at.elapsed(), collected_at, Some(written_at));
   }
 
-  /// Close the clock on a run that stopped between entries.
+  /// Records the durations and speed of a run that stopped between entries.
   pub(crate) fn measure_stopped(&mut self, started_at: Instant, collected_at: Duration) {
     self.record(started_at.elapsed(), collected_at, None);
   }
 
-  /// The one place a measured run becomes the numbers reported for it.
+  /// Records the durations and speed; without `written_at` the finalize phase is zero.
   fn record(&mut self, duration: Duration, collected_at: Duration, written_at: Option<Duration>) {
     let [collecting, writing, finalizing] = Self::split_phases(duration, collected_at, written_at.unwrap_or(duration));
 
@@ -98,7 +90,7 @@ impl ArchivePackResult {
     self.speed = Self::speed_of(self.size_source, duration);
   }
 
-  /// The three phases of a run, in the order they happened.
+  /// Returns the durations of the collect, write and finalize phases.
   fn split_phases(duration: Duration, collected_at: Duration, written_at: Duration) -> [Duration; 3] {
     let collected_at: Duration = collected_at.min(duration);
     let written_at: Duration = written_at.clamp(collected_at, duration);
@@ -106,7 +98,7 @@ impl ArchivePackResult {
     [collected_at, written_at - collected_at, duration - written_at]
   }
 
-  /// Bytes per second, saturating rather than wrapping and answering zero for a run too fast to time.
+  /// Returns bytes per second, saturating, or zero for a run too fast to time.
   fn speed_of(bytes: u64, duration: Duration) -> u64 {
     let seconds: f64 = duration.as_secs_f64();
 
@@ -114,7 +106,7 @@ impl ArchivePackResult {
       return 0;
     }
 
-    // `as` saturates on overflow and truncates the fraction, both of which are the wanted rounding here.
+    // `as` saturates on overflow and truncates the fraction, which is the wanted rounding.
     (bytes as f64 / seconds) as u64
   }
 }
@@ -155,14 +147,13 @@ mod tests {
     assert_eq!(result.collect_duration, Duration::from_millis(40));
     assert_eq!(result.write_duration, Duration::from_millis(660));
 
-    // Exactly zero rather than merely small. Deriving the end by reading the clock a second time leaves the gap
-    // between the two readings here, which a clock fine enough to resolve nanoseconds reports rather than rounds away.
+    // Exactly zero: reading the clock a second time for the end would leave a small gap here.
     assert_eq!(result.finalize_duration, Duration::ZERO);
   }
 
   #[test]
   fn folds_a_stopped_run_into_the_phase_it_reached() {
-    // Cancelled inside the walk: the marks past it were never taken, so they read as the run's own end.
+    // Cancelled inside the walk, so the later marks were never taken.
     let [collecting, writing, finalizing] = ArchivePackResult::split_phases(
       Duration::from_millis(50),
       Duration::from_millis(90),
@@ -190,7 +181,7 @@ mod tests {
       result.record_outcome(outcome);
     }
 
-    // Three transcript lines, one heading: what the reader finds in the volume is a payload written as read.
+    // Stored, reverted and empty entries share one count.
     assert_eq!(result.files_stored, 3);
     assert_eq!(result.files_compressed, 1);
     assert_eq!(result.files_aliased, 1);

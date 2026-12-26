@@ -9,10 +9,10 @@ use crate::path::{XrayPathCollision, is_component_prefix, resolve_host_relative}
 use crate::source::directory::{DirectoryAssetIndex, XrayAssetIndex};
 use crate::source::{XrayAssetSource, XrayFileStamp, XraySourceKind, label_from_path};
 
-/// A directory of loose files, indexed once at mount time.
+/// Directory of loose files, indexed when mounted.
 ///
-/// Two files inside it normalizing to one logical path are reported through [`XrayAssetSource::get_collisions`] rather than
-/// refused, since only shadowing *between* mounts has a priority order to appeal to.
+/// Files that normalize to one logical path are reported by [`XrayAssetSource::get_collisions`], not refused, because
+/// one source has no priority order to choose by.
 #[derive(Debug)]
 pub(crate) struct XrayDirectorySource {
   label: String,
@@ -29,10 +29,8 @@ impl XrayDirectorySource {
     Self::read_ignoring(root, &[])
   }
 
-  /// Walks and indexes a directory, omitting logical prefixes.
-  ///
-  /// Ignoring belongs to one source rather than to a whole VFS: skipping `textures\wip` in an override tree while keeping it
-  /// in the installation underneath is a real thing to want, and a single list could not express it.
+  /// Walks and indexes a directory, omitting logical prefixes. The list applies to this source alone, so another mount
+  /// can still serve the same prefix.
   ///
   /// # Errors
   ///
@@ -41,12 +39,12 @@ impl XrayDirectorySource {
     Self::of(DirectoryAssetIndex::read(root), ignored)
   }
 
-  /// The same read in parallel on the caller's pool, under no lock and recovering nothing; `None` where a commit's
-  /// journal stands in the directory ([`DirectoryAssetIndex::read_unsettled`]).
+  /// Reads the directory in parallel on the caller's pool, without settling commits. Returns `None` when a commit
+  /// journal is found ([`DirectoryAssetIndex::read_unsettled`]). Call it under no lock.
   ///
   /// # Errors
   ///
-  /// As [`Self::read_ignoring`].
+  /// Returns an error as [`Self::read_ignoring`] does.
   pub(crate) fn read_unsettled(root: impl AsRef<Path>, ignored: &[String]) -> XrfResult<Option<Self>> {
     DirectoryAssetIndex::read_unsettled(root)
       .map(|directory| Self::of(directory, ignored))
@@ -60,11 +58,11 @@ impl XrayDirectorySource {
     })
   }
 
-  /// The file on disk holding a source-relative path.
+  /// Returns the file on disk that holds a source-relative path.
   ///
   /// # Errors
   ///
-  /// Returns a not-found error when the source holds no such path, so a caller can fall back rather than fail.
+  /// Returns a not-found error when the source holds no such path.
   fn require_file(&self, path: &str) -> XrfResult<PathBuf> {
     match self.index.find(path)? {
       Some(asset) => Ok(asset.absolute_path()),
@@ -122,7 +120,7 @@ impl XrayAssetSource for XrayDirectorySource {
     xrf_fs::read(&absolute).map_err(|error| Self::new_read_error(&absolute, &error))
   }
 
-  /// Reads no further into the file than `count` bytes.
+  /// Reads at most `count` bytes from the file.
   fn read_head(&self, path: &str, count: usize) -> XrfResult<Vec<u8>> {
     let absolute: PathBuf = self.require_file(path)?;
     let mut bytes: Vec<u8> = Vec::new();
@@ -134,7 +132,7 @@ impl XrayAssetSource for XrayDirectorySource {
     Ok(bytes)
   }
 
-  /// The file indexed for a path, in the case it has on disk, or where a new one goes below the root.
+  /// Returns the indexed file in its on-disk case, or the place of a new one below the root.
   fn get_writable_path(&self, path: &str) -> Option<PathBuf> {
     match self.index.find(path).ok()? {
       Some(asset) => Some(asset.absolute_path()),
@@ -167,7 +165,7 @@ impl XrayAssetSource for XrayDirectorySource {
     )
   }
 
-  /// Answers from the index, which already dropped the ignored prefixes and the files that fold onto one identity.
+  /// Counts indexed identities, so ignored prefixes and colliding files are left out.
   fn count_entries(&self) -> usize {
     self.index.len()
   }
@@ -303,8 +301,8 @@ mod tests {
 
   #[test]
   fn a_prefix_matches_on_component_boundaries_only() {
-    // `configs_backup` must not be swept up by a `configs` prefix, or a scoped operation would touch a sibling tree.
-    // `configs-old` and `configs.ltx` sort between `configs` and `configs\`, inside the range a listing walks.
+    // `configs_backup` must not match the prefix `configs`. `configs-old` and `configs.ltx` sort between `configs` and
+    // `configs\`, inside the range a listing walks.
     let source: XrayDirectorySource = source(
       "boundaries",
       &[

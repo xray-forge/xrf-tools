@@ -2,7 +2,7 @@ use serde::Serialize;
 use xrf_level::LevelDynamicLight;
 use xrf_math::Vector3d;
 
-/// Sun xrLC compiled the level against, from the light chunk.
+/// Sun xrLC compiled the level with, from the light chunk.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,7 +14,7 @@ pub struct LevelSunDescription {
 }
 
 impl LevelSunDescription {
-  /// Describes the level's sun light, if it names one.
+  /// Describes the level's sun light, or returns `None` without one.
   pub fn of(light: Option<&LevelDynamicLight>) -> Option<Self> {
     light.map(|sun| Self {
       color: [sun.diffuse.r, sun.diffuse.g, sun.diffuse.b],

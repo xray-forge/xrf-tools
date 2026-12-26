@@ -7,19 +7,19 @@ use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 use crate::input::compiler_shaders::CompilerShaders;
 
 impl GeometryMesh {
-  /// The game material ids xrLC takes, below `1 << 16`, which `CBuild::Load` asserts.
+  /// Limit of the game material ids xrLC accepts, which `CBuild::Load` asserts.
   const GAME_MATERIAL_LIMIT: u32 = 1 << 16;
 
-  /// The static geometry of `project`, as `CBuild::Load` reads it.
+  /// Loads the static geometry of `project` as `CBuild::Load` does.
   ///
-  /// The smoothing flags are required: projects from Clear Sky's editor on carry them, Shadow of Chernobyl's do not,
+  /// Smoothing flags are required. Projects from Clear Sky's editor onwards have them; Shadow of Chernobyl's do not,
   /// and xrLC reads those only under `-nosmg`.
   ///
   /// # Errors
   ///
-  /// Returns an error for what xrLC would stop on or read past: a face naming a missing vertex or material, a game
-  /// material past its limit, a material naming a missing texture or shader, or smoothing flags missing or not one a
-  /// face. It names a few of each kind with their counts.
+  /// Returns an error listing a few problems of each kind with their counts: a face that names a missing vertex or
+  /// material, a game material over the limit, a material that names a missing texture or shader, or smoothing flags
+  /// that are missing or not one a face.
   pub fn load(project: &BuildPrjFile) -> XrfResult<Self> {
     Self::check(project)?;
 
@@ -47,7 +47,7 @@ impl GeometryMesh {
     })
   }
 
-  /// Every problem of `project` that would stop xrLC or have it read past a table.
+  /// Checks `project` for every problem that would stop xrLC or make it read past a table.
   fn check(project: &BuildPrjFile) -> XrfResult {
     let mut findings: Vec<String> = Vec::new();
     let mut report = |kind: &str, found: Vec<String>| {
@@ -136,7 +136,7 @@ impl GeometryMesh {
     }
   }
 
-  /// Each of `records` `problem` finds one in, by index.
+  /// Returns the problems `finding` reports in `records`, each with its index.
   fn find<T>(records: &[T], finding: impl Fn(&T) -> Option<String>) -> Vec<String> {
     records
       .iter()

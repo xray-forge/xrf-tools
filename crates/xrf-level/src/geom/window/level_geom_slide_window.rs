@@ -6,7 +6,7 @@ use xrf_error::XrfResult;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelGeomSlideWindow {
-  /// Where in the index buffer this level of detail starts.
+  /// Offset in the index buffer where this level of detail starts.
   pub offset: u32,
   pub triangles: u16,
   pub vertices: u16,

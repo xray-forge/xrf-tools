@@ -4,20 +4,14 @@ use crate::archive_config_ltx::ArchiveConfigLtx;
 use crate::patch::config::ArchivePatchConfig;
 
 impl ArchivePatchConfig {
-  /// Prefixes the comparison is restricted to, listed as bare names.
-  ///
-  /// Not `include_folders`: that section of the xrCompress dialect means directories on disk with a recursion flag,
-  /// and these are logical prefixes the engine addresses. Borrowing the name would read like that dialect while
-  /// meaning something else, so the sections say what they hold.
+  /// Section listing the logical path prefixes to compare. It is not named `include_folders`, which in the xrCompress
+  /// dialect lists directories on disk.
   const SECTION_INCLUDE: &str = "include";
 
-  /// Prefixes dropped from the comparison, listed as bare names.
+  /// Section listing the logical path prefixes left out of the comparison.
   const SECTION_IGNORE: &str = "ignore";
 
-  /// Apply a patching configuration already parsed as LTX.
-  ///
-  /// A section the file does not carry leaves what the caller already holds, which is what makes an import a
-  /// layering step rather than a replacement.
+  /// Applies a parsed LTX configuration, keeping the current value of each absent section.
   pub fn with_ltx(mut self, ltx: &Ltx) -> Self {
     if let Some(extensions) = ArchiveConfigLtx::read_extensions(ltx) {
       self.exclude_extensions = extensions;
@@ -40,10 +34,7 @@ impl ArchivePatchConfig {
 }
 
 impl From<&ArchivePatchConfig> for Ltx {
-  /// Write the comparison scope and header back out as an LTX configuration.
-  ///
-  /// The inverse of [`ArchivePatchConfig::with_ltx`], covering the same sections and no others. A file written here
-  /// reads back through `with_ltx` unchanged.
+  /// Writes the comparison scope and header as LTX, which [`ArchivePatchConfig::with_ltx`] reads back unchanged.
   fn from(config: &ArchivePatchConfig) -> Self {
     let mut ltx: Self = Self::new();
 

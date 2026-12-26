@@ -162,7 +162,7 @@ fn hands_out_every_window_finest_first_from_the_visual_or_its_table() -> XrfResu
 
 #[test]
 fn refuses_a_progressive_visual_without_a_window_and_takes_none_for_a_plain_one() -> XrfResult {
-  // A progressive run lays every level of detail end to end, so drawing it whole would draw them all.
+  // A progressive run holds every level of detail end to end.
   assert!(
     visual(OgfModelType::Progressive)
       .get_full_detail_window(&geometry())

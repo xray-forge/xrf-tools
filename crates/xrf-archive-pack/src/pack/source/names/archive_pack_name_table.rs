@@ -1,4 +1,4 @@
-//! The engine-name table one packing run registers: what makes each collected name a row the engine can read.
+//! Table of the engine names one packing run registers.
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_vfs::XrayLogicalPath;
@@ -6,21 +6,22 @@ use xrf_vfs::XrayLogicalPath;
 use crate::pack::config::ArchivePackConfig;
 use crate::pack::source::{ArchivePackEntry, ArchivePackNameCollision, ArchivePackOrigin};
 
-/// Every file and directory one packing run writes, under the name `CLocatorAPI::Register` folds it to, once each, in
-/// the order the engine's own table iterates.
+/// Files and directories of one packing run, one per name folded as `CLocatorAPI::Register` does, in the order of those
+/// names.
 #[derive(Debug)]
 pub(crate) struct ArchivePackNameTable {
   files: Vec<ArchivePackEntry>,
-  /// Written as zero-payload rows with a trailing separator, so any single volume lists the whole tree.
+  /// Directory names, written to every volume as rows without a payload.
   directories: Vec<String>,
 }
 
 impl ArchivePackNameTable {
-  /// Register what the walk found, refusing a set the engine would fold into fewer files.
+  /// Creates the table from the found files and directories.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a name the engine cannot address, and for any engine name more than one file claims.
+  /// Returns an invalid error for a name the engine cannot address, and for engine names that more than one file
+  /// claims.
   pub(crate) fn register(
     config: &ArchivePackConfig,
     files: Vec<ArchivePackEntry>,
@@ -49,7 +50,7 @@ impl ArchivePackNameTable {
     &self.directories
   }
 
-  /// Register the files by engine name: one row per name, and every name more than one file claims.
+  /// Returns the files with one row per engine name, and every name that several files claim.
   fn register_files(files: Vec<ArchivePackEntry>) -> XrfResult<ArchivePackNameRegistration> {
     let mut keyed: Vec<(String, ArchivePackEntry)> = files
       .into_iter()
@@ -67,7 +68,7 @@ impl ArchivePackNameTable {
     Ok(registration.finish())
   }
 
-  /// Register the directories by engine name, keeping the first spelling of each.
+  /// Returns the directories with one row per engine name, keeping the first spelling of each in sorted order.
   fn register_directories(directories: Vec<String>) -> XrfResult<Vec<String>> {
     let mut keyed: Vec<(String, String)> = directories
       .into_iter()
@@ -80,7 +81,7 @@ impl ArchivePackNameTable {
     Ok(keyed.into_iter().map(|(_, directory)| directory).collect())
   }
 
-  /// The name `Register` folds an authored one to.
+  /// Returns the engine name `CLocatorAPI::Register` folds an authored name to.
   fn fold_engine_name(name: &str) -> XrfResult<String> {
     XrayLogicalPath::normalize(name).map_err(|error| {
       XrfError::invalid(format!(
@@ -89,7 +90,7 @@ impl ArchivePackNameTable {
     })
   }
 
-  /// Whether two origins reach one file.
+  /// Whether two origins are the same file.
   fn is_same_file(left: &ArchivePackOrigin, right: &ArchivePackOrigin) -> bool {
     match (left, right) {
       (ArchivePackOrigin::Host(left), ArchivePackOrigin::Host(right)) => {
@@ -104,16 +105,16 @@ impl ArchivePackNameTable {
   }
 }
 
-/// Registration in progress over sorted rows.
+/// Registration of files sorted by engine name.
 struct ArchivePackNameRegistration {
   rows: Vec<ArchivePackEntry>,
   collisions: Vec<ArchivePackNameCollision>,
-  /// The distinct files claiming the engine name under registration, which sorted input hands over as one run.
+  /// Distinct files that claim the current engine name.
   claimants: Vec<(String, ArchivePackEntry)>,
 }
 
 impl ArchivePackNameRegistration {
-  /// Room for every row up front, so registering never reallocates while the keyed rows are still held beside it.
+  /// Creates a registration with room for every row, so it never reallocates beside the sorted input.
   fn with_capacity(rows: usize) -> Self {
     Self {
       rows: Vec::with_capacity(rows),
@@ -122,7 +123,7 @@ impl ArchivePackNameRegistration {
     }
   }
 
-  /// Take the next row: the same name again, or one file more claiming the name under registration, or a new name.
+  /// Adds the next file, ignoring a repeat of one already claiming the same engine name.
   fn claim(&mut self, engine_name: String, file: ArchivePackEntry) {
     if self
       .claimants
@@ -141,7 +142,7 @@ impl ArchivePackNameRegistration {
     }
   }
 
-  /// Close the name under registration: one claimant is its row, several are a collision.
+  /// Closes the current engine name: one claimant becomes a row, several become a collision.
   fn settle(&mut self) {
     if self.claimants.len() > 1 {
       self.collisions.push(ArchivePackNameCollision {
@@ -153,7 +154,7 @@ impl ArchivePackNameRegistration {
     }
   }
 
-  /// Close the last name, leaving every row and every collision.
+  /// Closes the last engine name and returns the registration.
   fn finish(mut self) -> Self {
     self.settle();
 
@@ -172,7 +173,6 @@ mod tests {
   use crate::pack::config::ArchivePackConfig;
   use crate::pack::source::ArchivePackEntry;
 
-  /// Rows the way the walk would hand them over, against host paths that need not exist.
   fn entries(names: &[&str]) -> Vec<ArchivePackEntry> {
     names
       .iter()
@@ -239,7 +239,7 @@ mod tests {
 
   #[test]
   fn one_file_named_twice_registers_once() {
-    // `[include_files]` naming a file the directory walk also reached: one payload, one row.
+    // `[include_files]` may name a file the directory walk also found.
     let table: ArchivePackNameTable = register(&["configs\\system.ltx", "configs\\system.ltx", "configs\\a.ltx"], &[])
       .expect("a repeated name is not a collision");
 
@@ -248,8 +248,7 @@ mod tests {
 
   #[test]
   fn two_spellings_of_one_host_file_register_once_under_the_first() {
-    // What a case-insensitive host produces when `[include_files]` spells a walked file differently: both names reach
-    // one file, so the engine would get the same bytes either way and there is nothing to refuse.
+    // On a case-insensitive host `[include_files]` may spell a walked file differently, and both names reach one file.
     let root: PathBuf = GeneratedResources::path("archive_pack_name_table/two_spellings_of_one_host_file");
     let path: PathBuf = root.join("system.ltx");
 
@@ -270,7 +269,7 @@ mod tests {
 
   #[test]
   fn files_come_out_in_the_order_the_engine_table_iterates() {
-    // Byte order would put `Zeta` before `alpha`; the engine's table is keyed by the folded name.
+    // Byte order would put `Zeta` before `alpha`, but the engine sorts by the folded name.
     let table: ArchivePackNameTable =
       register(&["configs\\Zeta.ltx", "configs\\beta.ltx", "configs\\alpha.ltx"], &[]).expect("distinct names");
 
@@ -282,8 +281,7 @@ mod tests {
 
   #[test]
   fn a_folded_pair_of_directories_registers_once() {
-    // Nothing is lost when two directory rows fold together, so the pair is not a collision; one row lists the
-    // directory.
+    // Two directory rows that fold together lose nothing, so they are not a collision.
     let table: ArchivePackNameTable =
       register(&[], &["textures", "Textures", "configs", "configs"]).expect("directory rows never collide");
 

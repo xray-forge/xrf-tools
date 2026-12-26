@@ -2,17 +2,17 @@ use serde::Serialize;
 
 use crate::path::{XrayCollisionSite, XrayLogicalPath};
 
-/// Two files in one source claiming the same engine identity.
+/// Two files of one source that share an engine identity.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct XrayPathCollision {
   /// Engine identity both files normalize to.
   pub logical_path: XrayLogicalPath,
-  /// File the source resolves.
+  /// File that lookups find.
   #[cfg_attr(feature = "typescript-bindings", specta(type = String))]
   pub kept: XrayCollisionSite,
-  /// File no lookup can reach, because `kept` already claims its identity.
+  /// File no lookup can reach, because `kept` has the same identity.
   #[cfg_attr(feature = "typescript-bindings", specta(type = String))]
   pub unreachable: XrayCollisionSite,
 }
@@ -26,7 +26,6 @@ mod tests {
   use super::{XrayCollisionSite, XrayPathCollision};
   use crate::path::XrayLogicalPath;
 
-  /// The shape every surface reports, pinned here because it is the crate's answer rather than any one command's.
   #[test]
   fn reports_both_sites_as_portable_strings() {
     let collision: XrayPathCollision = XrayPathCollision {

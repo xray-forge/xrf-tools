@@ -18,7 +18,7 @@ pub struct AlifeObjectAnomalyZone {
 }
 
 impl AlifePacketsReadWrite for AlifeObjectAnomalyZone {
-  /// Read anomaly zone object data from the chunk.
+  /// Reads the anomaly zone from the chunk.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -32,7 +32,7 @@ impl AlifePacketsReadWrite for AlifeObjectAnomalyZone {
     })
   }
 
-  /// Write anomaly zone object data into the writer.
+  /// Writes the anomaly zone into the chunk.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -47,7 +47,7 @@ impl AlifePacketsReadWrite for AlifeObjectAnomalyZone {
     Ok(())
   }
 
-  /// Import anomaly zone object data from ltx config section.
+  /// Imports the anomaly zone from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -65,7 +65,7 @@ impl AlifePacketsReadWrite for AlifeObjectAnomalyZone {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 

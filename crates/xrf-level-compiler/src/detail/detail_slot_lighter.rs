@@ -13,35 +13,36 @@ use crate::ray::ray_group::RayGroup;
 use crate::ray::ray_rules::RayRules;
 use crate::ray::ray_scene::RayScene;
 
-/// Lights one planted slot as xrDO_Light's `LightThread::Execute` does, its arithmetic in the same order, but every
-/// shadow ray a full query with no remembered blocker: planned ([`Self::plan`]), traced, then finished
-/// ([`Self::finish`]).
+/// Lights one planted slot with the arithmetic order of xrDO_Light's `LightThread::Execute`.
+///
+/// A slot is planned ([`Self::plan`]), its rays traced, then finished ([`Self::finish`]). Every shadow ray is a full
+/// query with no remembered blocker.
 pub struct DetailSlotLighter<'a> {
   pub(crate) header: &'a LevelDetailsHeader,
   pub(crate) scene: RayScene<'a>,
-  /// The lights of each role.
+  /// Lights by role.
   pub(crate) lights: &'a LightSources,
 }
 
 impl DetailSlotLighter<'_> {
-  /// `get_slot_box`'s growth of the slot's box.
+  /// Growth of the slot's box in metres, from `get_slot_box`.
   const BOX_GROW: f32 = 0.05;
 
-  /// The further growth of the box's half extents for the triangle query.
+  /// Further growth of the box's half extents for the triangle query, in metres.
   const QUERY_GROW: f32 = 0.01;
 
-  /// `LIGHT_Count`: sample points run this many steps each way, a step being a seventh of half a slot.
+  /// Sample points on each side of the centre, `LIGHT_Count`, a seventh of half a slot apart.
   const SAMPLE_STEPS: i32 = 7;
 
-  /// How far under the box a drop ray's height starts, so a point whose ray meets nothing stays out of it.
+  /// Start height below the box in metres, which excludes a point whose drop ray meets nothing.
   const DROP_FLOOR: f32 = 5.0;
 
-  /// The rules the slots' shadow rays follow on either backend.
+  /// Returns the rules of the shadow rays, the same on either backend.
   pub(crate) fn get_rules() -> RayRules {
     LightPoint::DETAILS.variant.get_rules()
   }
 
-  /// The rays lighting the slot in grid cell `cell` needs, or `None` where its box touches no ray model face.
+  /// Plans the rays of the slot in grid cell `cell`, or returns `None` when its box touches no ray model face.
   pub(crate) fn plan(&self, cell: usize, slot: &LevelDetailsSlot) -> Option<LightPlan> {
     // A grid's sides are `u32`, so a cell's column and row are too.
     let column: u32 = (cell % self.header.size_x as usize) as u32;
@@ -54,7 +55,8 @@ impl DetailSlotLighter<'_> {
     let maximum: Vec3 = minimum + Vec3::new(DETAIL_SLOT_METERS, slot.height, DETAIL_SLOT_METERS);
     let low: Vec3 = minimum - Vec3::splat(Self::BOX_GROW);
     let high: Vec3 = maximum + Vec3::splat(Self::BOX_GROW);
-    // `Fbox::get_CD` for the query and the samples, `Fbox::getsphere` for the lights: two centres, computed apart.
+    // Two centres, computed apart as in the SDK: `Fbox::get_CD` for the query and samples, `Fbox::getsphere` for the
+    // lights.
     let half: Vec3 = (high - low) * 0.5;
     let center: Vec3 = low + half;
     let sphere_center: Vec3 = (low + high) * 0.5;
@@ -78,8 +80,9 @@ impl DetailSlotLighter<'_> {
     Some(LightPlan::new(LightPoint::DETAILS, points, self.lights, selected))
   }
 
-  /// How much light each of a plan's rays lets through, traced on the CPU: the product of the transmittances of every
-  /// face it crosses from the front (`rayTrace`).
+  /// Traces a plan's rays on the CPU and returns the share of light each lets through.
+  ///
+  /// A share is the product of the transmittances of every face the ray crosses from the front (`rayTrace`).
   pub(crate) fn trace(&self, plan: &LightPlan) -> Vec<f32> {
     let rules: RayRules = Self::get_rules();
     let RayScene { tracer, shadows } = self.scene;
@@ -104,8 +107,7 @@ impl DetailSlotLighter<'_> {
     transmittances
   }
 
-  /// The slot's light from its rays' transmittances, summed in the SDK's order: point by point, each point's lights in
-  /// turn.
+  /// Returns the slot's light from its rays' transmittances, summed in the SDK's order: by point, then by light.
   pub(crate) fn finish(&self, plan: &LightPlan, transmittances: &[f32]) -> LevelDetailsLight {
     let mut sum: LightColor = LightColor::default();
     let point_count: usize = plan.points.len();
@@ -116,8 +118,8 @@ impl DetailSlotLighter<'_> {
         for (light, source) in lights.iter().enumerate() {
           let amount: f32 = amounts.get(role)[light * point_count + index];
 
-          // Summed in single precision as the SDK's `base_color` members are: wider sums move more slots across a
-          // quantization step than they settle.
+          // Summed in single precision like the SDK's `base_color` members; wider sums move more slots by a
+          // quantization step.
           match role {
             LevelLightRole::Rgb => sum.rgb += self.lights.rgb[*source as usize].diffuse * amount,
             LevelLightRole::Hemi => sum.hemi += amount,
@@ -127,7 +129,7 @@ impl DetailSlotLighter<'_> {
       }
     }
 
-    // No point kept leaves 0 times infinity, which quantizes to 0 as the engine's `iFloor` floors it.
+    // With no points this is 0 times infinity, which quantizes to 0 as the engine's `iFloor` floors it.
     let scale: f32 = 1.0 / point_count as f32;
 
     sum.rgb *= scale;
@@ -146,8 +148,9 @@ impl DetailSlotLighter<'_> {
     }
   }
 
-  /// The slot's 15 by 15 points across the box, each dropped onto the highest face of `triangles` under it (a later
-  /// face wins only from more than `EPS` above); those meeting none inside the box are left out.
+  /// Returns the slot's 15 by 15 points, each dropped onto the highest of `triangles` under it.
+  ///
+  /// A later face wins only from more than `EPS` above. Points that meet no face inside the box are left out.
   fn get_points(triangles: &[Triangle], center: Vec3, low: Vec3, high: Vec3) -> Vec<LightSamplePoint> {
     let step: f32 = (DETAIL_SLOT_METERS * 0.5) / Self::SAMPLE_STEPS as f32;
     let mut points: Vec<LightSamplePoint> = Vec::new();

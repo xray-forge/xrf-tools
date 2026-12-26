@@ -5,28 +5,27 @@ use xrf_ltx::{LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::physics::physics_net_state::PhysicsNetState;
 
-/// The physics state closing a physic object's update packet (`CSE_ALifeObjectPhysic::UPDATE_Read`), kept as stored.
-/// The engine reads an empty packet and a lone zero byte alike as no state.
+/// Physics state at the end of a physic object's update packet (`CSE_ALifeObjectPhysic::UPDATE_Read`), kept as stored.
 ///
-/// A zero byte with bytes behind it is a state packing to zero, which the SDK's 2009 `xrSE_Factory` writes for an
-/// object of no items with both velocities set; the engine reads the zero byte and skips the rest.
+/// The engine reads an empty packet and a lone zero byte both as no state. The SDK's 2009 `xrSE_Factory` can write a
+/// zero byte with a state after it, for an object of no items with both velocities set; the engine skips that state.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", content = "value")]
 pub enum PhysicsClosingState {
-  /// The packet ends before the state's byte.
+  /// The packet ends before the state.
   Absent,
-  /// The zero byte of no state, as the engine writes it.
+  /// A lone zero byte, which the engine writes for no state.
   Unset,
-  /// A state, including one the SDK packed to zero.
+  /// A state, including one the SDK wrote after a zero byte.
   Set(PhysicsNetState),
 }
 
 impl PhysicsClosingState {
-  /// Serialized form of an absent state, distinct from `nil`, which is a written zero byte.
+  /// LTX value of [`Self::Absent`]; `nil` stands for [`Self::Unset`].
   pub const ABSENT: &'static str = "absent";
 
-  /// The state to change, where the packet carries one.
+  /// Returns the state for changes, `None` when the packet has none.
   pub fn get_state_mut(&mut self) -> Option<&mut PhysicsNetState> {
     match self {
       Self::Set(state) => Some(state),
@@ -34,7 +33,7 @@ impl PhysicsClosingState {
     }
   }
 
-  /// Read the state closing the update packet.
+  /// Reads the state closing the update packet.
   ///
   /// # Errors
   ///
@@ -53,7 +52,7 @@ impl PhysicsClosingState {
     PhysicsNetState::read_after(reader, packed).map(Self::Set)
   }
 
-  /// Write the state back as it was read.
+  /// Writes the state back as it was read.
   ///
   /// # Errors
   ///
@@ -66,7 +65,7 @@ impl PhysicsClosingState {
     }
   }
 
-  /// Import the state kept under `prefix`.
+  /// Imports the state stored under `prefix`.
   ///
   /// # Errors
   ///
@@ -82,7 +81,7 @@ impl PhysicsClosingState {
     })
   }
 
-  /// Export the state under `prefix`.
+  /// Exports the state under `prefix`.
   pub fn export(&self, section_name: &str, prefix: &str, ltx: &mut impl LtxWrite) {
     match self {
       Self::Absent => {

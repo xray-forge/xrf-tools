@@ -1,4 +1,4 @@
-//! The light baker: its input, quality, backends, result and report.
+//! Light baker with its input, quality, backends, result and report.
 
 pub(crate) mod light_backend;
 pub(crate) mod light_bake;

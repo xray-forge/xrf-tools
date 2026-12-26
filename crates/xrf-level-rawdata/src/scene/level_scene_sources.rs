@@ -12,19 +12,18 @@ use crate::provenance::level_scene_source::LevelSceneSource;
 use crate::scene::level_bundle::LevelBundle;
 use crate::scene::level_scene_listing::LevelSceneListing;
 
-/// The files of a level's directory a decompile reads: each one's bytes until a step takes them, the bundle once
-/// parsed, and what the sidecar records of each, hashed as it was read.
+/// Files of a level's directory during a decompile: the bytes no step has taken yet, the parsed bundle, and a hashed
+/// record of each file for the sidecar.
 pub(crate) struct LevelSceneSources {
-  /// Each file by its path in the level's directory, `/` between its directories.
+  /// Bytes by path in the level's directory, separated by `/`.
   files: BTreeMap<String, Vec<u8>>,
   recorded: Vec<LevelSceneSource>,
-  /// The bundle, read the first time a step asks for it, and shared with every step after; `None` inside where the
-  /// directory holds none.
+  /// Bundle, read when first asked for and then shared; the inner `None` means the level has none.
   bundle: Option<Option<Rc<LevelBundle>>>,
 }
 
 impl LevelSceneSources {
-  /// The sources a decompile hands its steps, each of `files` hashed for the sidecar.
+  /// Creates the sources, hashing each of `files` for the sidecar.
   pub(crate) fn new(files: BTreeMap<String, Vec<u8>>) -> Self {
     let recorded: Vec<LevelSceneSource> = files
       .iter()
@@ -41,7 +40,7 @@ impl LevelSceneSources {
     }
   }
 
-  /// The paths of the files read of `listing`'s directory and not yet handed over, in name order.
+  /// Returns the paths of `listing` not yet taken, sorted by name.
   pub(crate) fn get_listed(&self, listing: &LevelSceneListing) -> Vec<String> {
     let prefix: String = format!("{}/", listing.directory);
 
@@ -53,8 +52,8 @@ impl LevelSceneSources {
       .collect()
   }
 
-  /// The scene's GUID: the content GUID of each source's name, a zero, its length and its bytes, in the order of their
-  /// names, then `extra`, the hash of a source read beside the directory, where given.
+  /// Returns the scene's GUID, the content GUID of each source in name order (its name, a zero, its length and its
+  /// bytes), then of `extra`, the hash of a source from outside the directory.
   pub(crate) fn get_guid(&self, extra: Option<&str>) -> EditableLevelGuid {
     let mut guid: ContentGuid = ContentGuid::new();
 
@@ -83,16 +82,16 @@ impl LevelSceneSources {
     }
   }
 
-  /// The bytes of `name`, handed over once, or none where the directory holds no such file.
+  /// Takes the bytes of `name`, or returns `None` where the level has no such file or it was taken.
   pub(crate) fn take(&mut self, name: &str) -> Option<Vec<u8>> {
     self.files.remove(name)
   }
 
-  /// The file `name` read by `read`, handed over once, or none where the directory holds no such file.
+  /// Takes the file `name` and parses it with `read`, or returns `None` where there is none to take.
   ///
   /// # Errors
   ///
-  /// Returns an error as `read` does.
+  /// Returns the errors of `read`.
   pub(crate) fn take_read<F>(
     &mut self,
     name: &str,
@@ -101,21 +100,22 @@ impl LevelSceneSources {
     self.take(name).map(read).transpose()
   }
 
-  /// The file `name` read by `read` without handing it over, for a step that needs a file another step decompiles,
-  /// or none where the directory holds no such file or it was handed over already.
+  /// Parses the file `name` with `read` without taking it, or returns `None` where there is none to take.
+  ///
+  /// Use it for a file that a later step decompiles.
   ///
   /// # Errors
   ///
-  /// Returns an error as `read` does.
+  /// Returns the errors of `read`.
   pub(crate) fn peek_read<F>(&self, name: &str, read: impl FnOnce(Vec<u8>) -> XrfResult<F>) -> XrfResult<Option<F>> {
     self.files.get(name).cloned().map(read).transpose()
   }
 
-  /// The compiled bundle, read the first time it is asked for, or none where the directory holds no `level`.
+  /// Returns the compiled bundle, reading it on the first call, or `None` where the level has none.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bundle is not one.
+  /// Returns an error when the bundle does not read.
   pub(crate) fn get_bundle(&mut self) -> XrfResult<Option<Rc<LevelBundle>>> {
     if self.bundle.is_none() {
       let bundle: Option<Rc<LevelBundle>> = match self.take(LevelFile::FILE_NAME) {
@@ -136,17 +136,17 @@ impl LevelSceneSources {
     Ok(self.bundle.clone().flatten())
   }
 
-  /// Whether the directory held `name`, taken or not.
+  /// Returns whether the level has the file `name`, taken or not.
   pub(crate) fn holds(&self, name: &str) -> bool {
     self.recorded.iter().any(|source| source.file == name)
   }
 
-  /// Those of `names` the directory held, in their order.
+  /// Returns those of `names` the level has, in the same order.
   pub(crate) fn get_held(&self, names: &[&'static str]) -> Vec<&'static str> {
     names.iter().copied().filter(|name| self.holds(name)).collect()
   }
 
-  /// What the sidecar records of every source read.
+  /// Returns the sidecar's records of all sources.
   pub(crate) fn get_recorded(&self) -> &[LevelSceneSource] {
     &self.recorded
   }

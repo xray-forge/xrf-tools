@@ -8,13 +8,12 @@ use crate::pack::ArchivePackEntryOutcome;
 use crate::pack::config::{ArchivePackMode, ArchiveVolumeSettings};
 use crate::pack::events::{ArchivePackEvent, ArchivePackListener};
 
-/// What a person reads of a packing run: one verbose line per setting block, directory, omission, placed entry and
-/// volume, in the words xrCompress used for the same outcomes.
+/// Prints a packing run as verbose lines, worded like xrCompress: settings, directories, omissions, entries and
+/// volumes.
 pub struct ArchivePackPrinter;
 
 impl ArchivePackPrinter {
-  /// A listener printing every event to `output`, or none when verbose lines would not be shown, so a run nobody is
-  /// reading skips the work of producing its events.
+  /// Returns a listener printing every event to `output`, or `None` when verbose lines are not shown.
   pub fn new_listener(output: &OutputOptions) -> Option<ArchivePackListener> {
     if !output.is_visible(OutputKind::Verbose) {
       return None;
@@ -27,12 +26,10 @@ impl ArchivePackPrinter {
     }))
   }
 
-  /// Says one event at verbose level.
+  /// Prints one event at verbose level.
   pub fn print_event(event: &ArchivePackEvent<'_>, output: &OutputOptions) {
     match *event {
-      // The settings a transcript needs to explain its own later lines: why a file was stored, where a volume was cut,
-      // why a leftover was skipped. The selection rules are not repeated, since the lines that follow show what they
-      // selected.
+      // Only the settings that explain later lines: why a file was stored or skipped, and where a volume was cut.
       ArchivePackEvent::Settings(config) => xrf_output::verbose!(
         output,
         "Pack mode: {}, volume cap {}, skip list {}, {} excluded extension(s)",
@@ -44,8 +41,7 @@ impl ArchivePackPrinter {
         if config.is_with_skip_list { "on" } else { "off" },
         config.exclude_extensions.len()
       ),
-      // Grouped rather than interleaved, and in this order, because a reader comparing two runs finds the whole
-      // selection in one place instead of sifting it out of the placements.
+      // Printed as one block, so two runs are easy to compare.
       ArchivePackEvent::Selection {
         directories,
         excluded_directories,
@@ -86,7 +82,7 @@ impl ArchivePackPrinter {
     }
   }
 
-  /// The volume cap a set is written within, in words.
+  /// Returns the volume cap in words.
   pub(crate) fn describe_volume_cap(settings: &ArchiveVolumeSettings) -> String {
     settings
       .get_volume_cap()
@@ -124,13 +120,13 @@ impl ArchivePackPrinter {
         xrf_output::verbose!(output, "Empty: {name}");
       }
       ArchivePackEntryOutcome::Aliased { source } => {
-        // The `ALIAS (<source>)` line xrCompress logged for this decision, by logical entry rather than host path.
+        // xrCompress prints `ALIAS (<source>)` for this outcome.
         xrf_output::verbose!(output, "Aliased: {name} -> {source}");
       }
     }
   }
 
-  /// The volume's own file name, which is what a reader of the transcript recognises it by.
+  /// Returns the file name of a volume.
   fn get_volume_name(path: &Path) -> String {
     path.file_name().map_or_else(
       || path.display().to_string(),

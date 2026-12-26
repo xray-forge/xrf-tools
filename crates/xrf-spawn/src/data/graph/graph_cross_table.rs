@@ -10,16 +10,16 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::data::graph::graph_cross_table_cell::GraphCrossTableCell;
 
-/// One level's cross table, `CGameLevelCrossTable`: a header naming the level and the game graph it was built against,
-/// then a cell for each of the level's AI nodes, in node order.
+/// Cross table of one level, `CGameLevelCrossTable`: a header naming the level and the game graph it was built for,
+/// then one cell per AI node in node order.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GraphCrossTable {
   pub version: u32,
-  /// The level's AI node count, which the cells match.
+  /// AI node count of the level, equal to the number of cells.
   pub nodes_count: u32,
-  /// The level's game vertex count.
+  /// Game vertex count of the level.
   pub vertices_count: u32,
   pub level_guid: Uuid,
   pub game_guid: Uuid,
@@ -28,11 +28,11 @@ pub struct GraphCrossTable {
 }
 
 impl GraphCrossTable {
-  /// The header's bytes: version, both counts and both GUIDs.
+  /// Size of the header: version, both counts and both GUIDs.
   pub const HEADER_SIZE: u64 = 4 + 4 + 4 + 16 + 16;
 
-  /// Import cross tables from a separate gct chunk file, read as [`ChunkReadWriteList::read_list`] reads them; an empty
-  /// file, as a graph of no level exports, holds none.
+  /// Imports the cross tables from the bytes of a separate `.gct` file. An empty file, as exported for a graph without
+  /// levels, holds none.
   pub fn import_list(bytes: &[u8]) -> XrfResult<Vec<Self>> {
     if bytes.is_empty() {
       return Ok(Vec::new());
@@ -41,7 +41,7 @@ impl GraphCrossTable {
     Self::read_list(&mut ChunkReader::from_bytes(bytes)?)
   }
 
-  /// Export cross-tables as a separate gct chunk file's bytes.
+  /// Exports the cross tables as the bytes of a separate `.gct` file.
   pub fn export_list(cross_tables: &[Self], file: &mut dyn Write) -> XrfResult {
     let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -49,14 +49,14 @@ impl GraphCrossTable {
     writer.flush_raw_into(file)
   }
 
-  /// The bytes [`ChunkReadWrite::write`] gives the table: its header, then a cell for each node.
+  /// Returns the size of the table written by [`ChunkReadWrite::write`]: the header, then a cell per node.
   pub fn get_serialized_size(&self) -> usize {
     Self::HEADER_SIZE as usize + self.cells.len() * GraphCrossTableCell::SIZE
   }
 }
 
 impl ChunkReadWriteList for GraphCrossTable {
-  /// Read cross tables list data from the chunk.
+  /// Reads the cross tables from the chunk.
   fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<Self>> {
     let mut cross_tables: Vec<Self> = Vec::new();
 
@@ -70,8 +70,7 @@ impl ChunkReadWriteList for GraphCrossTable {
     Ok(cross_tables)
   }
 
-  /// Write cross tables list data into the writer: each table's size, counting its own four bytes, then the table, which
-  /// is written in place because its size is known before it is.
+  /// Writes the cross tables into the chunk, each table after its size, which counts its own four bytes.
   fn write_list(writer: &mut ChunkWriter, cross_tables: &[Self]) -> XrfResult {
     for table in cross_tables {
       writer.write_u32(u32::narrow(
@@ -86,7 +85,7 @@ impl ChunkReadWriteList for GraphCrossTable {
 }
 
 impl ChunkReadWrite for GraphCrossTable {
-  /// Read a cross table, refusing one whose cells are not one a node.
+  /// Reads a cross table, refusing one without exactly one cell per node.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let version: u32 = reader.read_u32()?;
     let nodes_count: u32 = reader.read_u32()?;
@@ -113,7 +112,7 @@ impl ChunkReadWrite for GraphCrossTable {
     })
   }
 
-  /// Write a cross table, refusing one whose cells are not one a node.
+  /// Writes a cross table, refusing one without exactly one cell per node.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     XrfError::ensure_length(&self.cells, self.nodes_count as usize, "Cross table cells")?;
 
@@ -281,7 +280,7 @@ mod tests {
     Ok(())
   }
 
-  // An unreached cell's distance is `u32::MAX` as a float, a NaN that must come back bit for bit.
+  // The distance of an unreached cell is `u32::MAX` as a float: a NaN whose bits must survive.
   fn ensure_table_agrees_with_cells() -> XrfResult {
     let mut original: GraphCrossTable = table(Uuid::nil(), Uuid::nil(), 5, 300);
 

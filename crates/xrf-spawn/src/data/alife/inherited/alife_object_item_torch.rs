@@ -8,14 +8,13 @@ use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
-/// A torch, `CSE_ALifeItemTorch`, whose update packet closes with a byte of whether its light and night vision are on
-/// and whether it is attached; its spawn packet is the item's.
+/// A torch, `CSE_ALifeItemTorch`: an item whose update packet ends with a flags byte.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObjectItemTorch {
   pub base: AlifeObjectItem,
-  /// `eTorchActive`, `eNightVisionActive` and `eAttached` in its three low bits.
+  /// `eTorchActive`, `eNightVisionActive` and `eAttached` in the three low bits.
   pub update_flags: u8,
 }
 
@@ -24,7 +23,7 @@ impl AlifeObjectItemTorch {
   pub const FLAG_ACTIVE: u8 = 1 << 0;
   /// `eNightVisionActive`: the night vision is on.
   pub const FLAG_NIGHT_VISION_ACTIVE: u8 = 1 << 1;
-  /// `eAttached`: the torch sits on an owner's head.
+  /// `eAttached`: the torch is attached to its owner's head.
   pub const FLAG_ATTACHED: u8 = 1 << 2;
 }
 
@@ -33,7 +32,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemTorch {
     self.base.set_spawned_update(header);
   }
 
-  /// Read a torch from both packets.
+  /// Reads a torch from both packets.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -45,7 +44,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemTorch {
     })
   }
 
-  /// Write a torch into both packets.
+  /// Writes a torch into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -58,7 +57,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemTorch {
     Ok(())
   }
 
-  /// Import a torch from ltx config section.
+  /// Imports a torch from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -74,7 +73,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemTorch {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 

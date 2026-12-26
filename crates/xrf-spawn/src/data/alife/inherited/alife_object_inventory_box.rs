@@ -7,8 +7,8 @@ use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynam
 use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-/// `CSE_ALifeInventoryBox`. Up to spawn version 124 the packet stores none of its own fields, which then hold the
-/// constructor's: open to taking, not closed, the `inventory_box_use` tip.
+/// An inventory box, `CSE_ALifeInventoryBox`. Packets up to spawn version 124 store none of its own fields, so they
+/// take the constructor's values: can take, not closed, `inventory_box_use` tip.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,16 +20,16 @@ pub struct AlifeObjectInventoryBox {
 }
 
 impl AlifeObjectInventoryBox {
-  /// `can_take` where the packet does not store it.
+  /// `can_take` of a box whose packet does not store it.
   pub(crate) const DEFAULT_CAN_TAKE: u8 = 1;
 
-  /// `is_closed` where the packet does not store it.
+  /// `is_closed` of a box whose packet does not store it.
   pub(crate) const DEFAULT_IS_CLOSED: u8 = 0;
 
-  /// The tip where the packet does not store it.
+  /// Tip of a box whose packet does not store it.
   pub(crate) const DEFAULT_TIP: &'static str = "inventory_box_use";
 
-  /// The box with the constructor's access fields and tip over `base`.
+  /// Creates a box over `base` with the constructor's access fields and tip.
   fn new_default_access(base: AlifeObjectDynamicVisual) -> Self {
     Self {
       base,
@@ -39,7 +39,7 @@ impl AlifeObjectInventoryBox {
     }
   }
 
-  /// Refuse access fields the layout has no place for unless they hold the constructor's values.
+  /// Refuses access fields the layout cannot store, unless they hold the constructor's values.
   fn ensure_access_fits(&self, layout: SpawnLayout) -> XrfResult {
     if layout.has_inventory_box_access() {
       return Ok(());

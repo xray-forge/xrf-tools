@@ -5,24 +5,24 @@ use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 
-/// A name in one of the editor's fixed buffers, `string128` or `string64`.
+/// Name in one of the editor's fixed buffers, `string128` or `string64`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildPrjName {
   pub value: String,
-  /// The buffer from the terminator to its end, terminator included: the editor blits the whole buffer, so whatever a
-  /// longer name left there follows, and keeping it is what makes a rewrite give back the file it read.
+  /// Bytes from the terminator, included, to the end of the buffer. The editor writes the whole buffer, stale bytes
+  /// too, and they are kept for a byte-for-byte rewrite.
   pub trailing: Vec<u8>,
 }
 
 impl BuildPrjName {
-  /// Bytes a `string128` field occupies: shader and texture names.
+  /// Bytes a `string128` field occupies, for shader and texture names.
   pub const LONG_SIZE: usize = 128;
 
-  /// Bytes a `string64` field occupies: light control names.
+  /// Bytes a `string64` field occupies, for light control names.
   pub const SHORT_SIZE: usize = 64;
 
-  /// A name padded with zeros, which is what a fresh buffer holds.
+  /// Creates a name padded with zeros to `size` bytes.
   ///
   /// # Errors
   ///
@@ -62,12 +62,11 @@ impl BuildPrjName {
     })
   }
 
-  /// Writes the field back, `size` bytes wide.
+  /// Writes the field, `size` bytes wide.
   ///
   /// # Errors
   ///
-  /// Returns an error when the name and its trailing bytes do not fill the field exactly, which means one was changed
-  /// without the other, or the writer refuses the bytes.
+  /// Returns an error when the name and its trailing bytes do not fill the field exactly, or the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter, size: usize) -> XrfResult {
     let mut bytes: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(&self.value)?;
 

@@ -10,12 +10,11 @@ use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::generic::offline_object_state::OfflineObjectState;
 
-/// A monster as its script class `se_monster` saves one: vanilla's `se_monster.script` and xrf-engine's `Monster.ts`
-/// both follow the server class's spawn fields with the offline state alone, unmarked, and add nothing to the update
-/// packet.
+/// A monster as its script class `se_monster` saves it (`Monster.ts` in xrf-engine).
 ///
-/// The tail mirrors `STATE_Write` in xrf-engine's `src/engine/core/objects/creature/Monster.ts`, whose own test pins
-/// its write order, so a change to either side changes the other in the same work.
+/// The spawn packet adds the offline state after the server class's fields, without a save marker; the update packet
+/// adds nothing. The write order must match `STATE_Write` in xrf-engine's
+/// `src/engine/core/objects/creature/Monster.ts`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -25,7 +24,7 @@ pub struct AlifeMonster {
 }
 
 impl AlifeMonster {
-  /// Place the monster at `position`, facing `direction`.
+  /// Moves the monster to `position`, facing `direction`.
   pub fn move_to(&mut self, position: &Vector3d, direction: &Vector3d) {
     self.base.move_to(position, direction);
   }
@@ -33,7 +32,7 @@ impl AlifeMonster {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeMonster {
-  /// A monster at `position` as a compiled spawn holds one.
+  /// Creates a monster at `position` as in a compiled spawn.
   pub fn new_mock(position: Vector3d) -> Self {
     Self {
       base: AlifeObjectMonsterBase::new_mock(position),
@@ -47,7 +46,7 @@ impl AlifePacketsReadWrite for AlifeMonster {
     self.base.set_spawned_update(header);
   }
 
-  /// Read the monster from both packets; the script class adds to the spawn packet alone.
+  /// Reads the monster from both packets; the script class adds fields to the spawn packet only.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -59,7 +58,7 @@ impl AlifePacketsReadWrite for AlifeMonster {
     })
   }
 
-  /// Write the monster into both packets.
+  /// Writes the monster into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -71,7 +70,7 @@ impl AlifePacketsReadWrite for AlifeMonster {
     spawn.write_xr(&self.offline_state)
   }
 
-  /// Import monster data from ltx file section.
+  /// Imports the monster from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -87,7 +86,7 @@ impl AlifePacketsReadWrite for AlifeMonster {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
     self.offline_state.export(section_name, "monster", ltx);
@@ -169,7 +168,7 @@ mod tests {
     Ok(())
   }
 
-  // A compiled spawn's tail: two `nil` strings with no marker counting them.
+  // A compiled spawn's tail: two `nil` strings and no marker.
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeMonster = AlifeMonster::new_mock(Vector3d::new(-12.5, 0.75, 310.0));

@@ -1,14 +1,13 @@
 use xrf_spawn::{AlifeObject, LevelSpawnFile};
 
-/// What a level's entities are decompiled from.
+/// Inputs of an entity decompile.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct LevelEntitySources<'a> {
   pub spawn: Option<&'a LevelSpawnFile>,
   pub respawn: Option<&'a LevelSpawnFile>,
-  /// The game spawn's objects on the level; where any are, they stand in for `spawn`'s entities but its graph points,
+  /// Game spawn objects on the level. When there are any, they replace the entities of `spawn` except its graph points,
   /// which a game spawn keeps as graph vertices.
   pub root: &'a [AlifeObject],
-  /// Names of the entities the Build cut from the geometry, which the decompile folded back into objects: left out of
-  /// every list, as the Build writes them again.
+  /// Names of entities already decompiled into objects, which the Build cuts out of them again; left out of every list.
   pub folded: &'a [String],
 }

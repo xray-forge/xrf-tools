@@ -7,7 +7,6 @@ use crate::build_cform::build_cform_file::BuildCformFile;
 use crate::build_cform::build_cform_raycast_face::BuildCformRaycastFace;
 use crate::tests::fixtures::{chunk, floats};
 
-/// The geometry chunk's payload: a header counting one triangle over three vertices, then both.
 fn geometry_payload(version: u32, corners: [u32; 3]) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -22,13 +21,12 @@ fn geometry_payload(version: u32, corners: [u32; 3]) -> Vec<u8> {
     bytes.extend_from_slice(&corner.to_le_bytes());
   }
 
-  // The address the 32-bit compiler held its face at.
+  // Address of the face in the 32-bit compiler.
   bytes.extend_from_slice(&0x060A_D030u32.to_le_bytes());
 
   bytes
 }
 
-/// One raycast record, with the padding `#pragma pack(4)` puts around its fields.
 fn raycast_payload() -> Vec<u8> {
   let mut bytes: Vec<u8> = 2u16.to_le_bytes().to_vec();
 

@@ -1,30 +1,28 @@
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
-/// Why a name taken from data cannot be one file or directory name on every host.
+/// Reason a name taken from data is not a safe file or directory name.
 ///
-/// The rule is the same on every host, so a name written on Linux is never one Windows would read otherwise. It holds
-/// what would go wrong without an error; a character Windows refuses itself, such as `*`, fails the write that meets
-/// it.
+/// The rules are the same on every host and cover only names that go wrong without an error. A character Windows
+/// refuses itself, such as `*`, fails when the file is written.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum HostNameFault {
-  /// Empty, `.`, `..`, or holding a separator or a colon: not one name below the directory it is joined to.
+  /// Empty, `.`, `..`, or holding a separator or a colon.
   Escape,
-  /// A name Windows opens as a device in any directory, so what is written there is lost or blocks.
+  /// Reserved by Windows for a device in any directory, so a write there is lost or blocks.
   Device,
-  /// A dot or a space at the end, which Windows drops, so the file takes another name or replaces another file.
+  /// Ends in a dot or a space, which Windows drops, so the write reaches another name.
   Ending,
 }
 
 impl HostNameFault {
-  /// Refuses `name` unless it is one ordinary name on every host.
+  /// Checks that `name` is one ordinary file name on every host.
   ///
   /// # Errors
   ///
-  /// Returns the fault, which reads on from the name in a message.
+  /// Returns the fault; its text continues a message that starts with the name.
   pub(crate) fn check(name: &str) -> Result<(), Self> {
-    // With neither separator nor colon, a name is one component on every host unless it is empty, `.` or `..`: no
-    // prefix, root or second component is left to parse. One byte scan, as a three-character `contains` loops per
-    // character.
+    // Without a separator or colon, only an empty name, `.` and `..` are not one ordinary component. Bytes are scanned
+    // once, as `contains` with three characters loops per character.
     if matches!(name, "" | "." | "..") || name.bytes().any(|byte| matches!(byte, b'\\' | b'/' | b':')) {
       return Err(Self::Escape);
     }
@@ -40,13 +38,13 @@ impl HostNameFault {
     Ok(())
   }
 
-  /// Whether Windows reserves `name` for a device: it reads one up to the first dot, whatever follows, and without the
-  /// spaces before that dot. Only Windows 11 takes a device name with an extension for an ordinary file.
+  /// Whether Windows reserves `name` for a device. It compares the text up to the first dot, without the spaces before
+  /// that dot; only Windows 11 treats a device name with an extension as an ordinary file.
   fn is_device(name: &str) -> bool {
     let Some((head, tail)) = name.as_bytes().split_first_chunk::<3>() else {
       return false;
     };
-    // Cut only for a name that opens as a device does, which hardly any does.
+    // Runs only for the few names that start like a device.
     let cut_stem = || {
       tail
         .split(|byte| *byte == b'.')
@@ -62,7 +60,7 @@ impl HostNameFault {
 
         stem.is_empty() || stem.eq_ignore_ascii_case(b"in$") || stem.eq_ignore_ascii_case(b"out$")
       }
-      // One to nine, no port zero being reserved; the superscripts `¹`, `²` and `³` count as digits.
+      // Ports run from one to nine, and the superscripts `¹`, `²` and `³` count as digits.
       b"com" | b"lpt" => matches!(cut_stem(), [b'1'..=b'9'] | [0xc2, 0xb9 | 0xb2 | 0xb3]),
       _ => false,
     }
@@ -91,8 +89,7 @@ mod tests {
 
   #[test]
   fn refuses_a_name_that_is_not_one_component() {
-    // The Windows spellings are refused on Linux too, where they would otherwise write innocent file names and escape
-    // on the host that reads them back.
+    // Linux reads the Windows spellings as ordinary names, but they would escape on Windows.
     assert_fault(
       HostNameFault::Escape,
       &[
@@ -127,7 +124,7 @@ mod tests {
         "LPT³",
         "CONIN$",
         "conout$",
-        // An extension, and the spaces before it, change nothing to Windows.
+        // Windows ignores the extension and the spaces before it.
         "nul.ltx",
         "NUL.tar.gz",
         "con .dds",

@@ -10,25 +10,24 @@ use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::generic::offline_object_state::OfflineObjectState;
 
-/// A stalker as its script class `se_stalker` saves one: vanilla's `se_stalker.script` and xrf-engine's `Stalker.ts`
-/// both follow the server class's spawn fields with the offline state and whether the corpse's loot was dropped,
-/// unmarked, and add nothing to the update packet.
+/// A stalker as its script class `se_stalker` saves it (`Stalker.ts` in xrf-engine).
 ///
-/// The tail mirrors `STATE_Write` in xrf-engine's `src/engine/core/objects/creature/Stalker.ts`, whose own test pins
-/// its write order, so a change to either side changes the other in the same work.
+/// The spawn packet adds the offline state and the loot flag after the server class's fields, without a save marker;
+/// the update packet adds nothing. The write order must match `STATE_Write` in xrf-engine's
+/// `src/engine/core/objects/creature/Stalker.ts`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeStalker {
   pub base: AlifeObjectHumanStalker,
   pub offline_state: OfflineObjectState,
-  /// Whether the death manager already dropped the corpse's loot, `w_bool` of `death_droped` (`isCorpseLootDropped`
-  /// in xrf-engine); zero for a new object.
+  /// Whether the death manager already dropped the corpse's loot, `w_bool` of `death_droped` (`isCorpseLootDropped` in
+  /// xrf-engine); zero for a new object.
   pub loot_dropped: u8,
 }
 
 impl AlifeStalker {
-  /// Place the stalker at `position`, facing `direction`.
+  /// Moves the stalker to `position`, facing `direction`.
   pub fn move_to(&mut self, position: &Vector3d, direction: &Vector3d) {
     self.base.move_to(position, direction);
   }
@@ -36,7 +35,7 @@ impl AlifeStalker {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeStalker {
-  /// A stalker at `position` as a compiled spawn holds one.
+  /// Creates a stalker at `position` as in a compiled spawn.
   pub fn new_mock(position: Vector3d) -> Self {
     Self {
       base: AlifeObjectHumanStalker::new_mock(position),
@@ -51,7 +50,7 @@ impl AlifePacketsReadWrite for AlifeStalker {
     self.base.set_spawned_update(header);
   }
 
-  /// Read the stalker from both packets; the script class adds to the spawn packet alone.
+  /// Reads the stalker from both packets; the script class adds fields to the spawn packet only.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -64,7 +63,7 @@ impl AlifePacketsReadWrite for AlifeStalker {
     })
   }
 
-  /// Write the stalker into both packets.
+  /// Writes the stalker into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -79,7 +78,7 @@ impl AlifePacketsReadWrite for AlifeStalker {
     Ok(())
   }
 
-  /// Import stalker data from ltx file section.
+  /// Imports the stalker from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -96,7 +95,7 @@ impl AlifePacketsReadWrite for AlifeStalker {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
     self.offline_state.export(section_name, "stalker", ltx);
@@ -193,7 +192,7 @@ mod tests {
     Ok(())
   }
 
-  // A compiled spawn's tail: two `nil` strings and the loot byte, with no marker counting them.
+  // A compiled spawn's tail: two `nil` strings and the loot byte, without a marker.
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeStalker = AlifeStalker::new_mock(Vector3d::new(-12.5, 0.75, 310.0));

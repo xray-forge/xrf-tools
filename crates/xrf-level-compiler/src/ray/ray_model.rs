@@ -7,19 +7,18 @@ use crate::ray::ray_scene::RayScene;
 use crate::shadow::shadow_materials::ShadowMaterials;
 use crate::shadow::shadow_materials_request::ShadowMaterialsRequest;
 
-/// What a compile's steps trace their rays through: xrLC's ray model, `build.cform`, in a tracer, and how each of its
-/// faces meets a ray by the build's `build.prj`, the game data's `shaders_xrlc.xr` and the textures.
+/// Ray model of `build.cform` in a tracer, with its faces' shadow materials.
 pub(crate) struct RayModel {
   pub(crate) tracer: BvhTracer,
   pub(crate) shadows: ShadowMaterials,
 }
 
 impl RayModel {
-  /// The level's ray model.
+  /// Reads the level's ray model.
   ///
   /// # Errors
   ///
-  /// Returns an error when an input is unreadable or the shadow materials cannot be loaded (`ShadowMaterials::load`).
+  /// Returns an error when an input is unreadable or the shadow materials do not load (`ShadowMaterials::load`).
   pub(crate) fn read(context: &LevelCompileContext<'_>) -> XrfResult<Self> {
     let cform: BuildCformFile = BuildCformFile::read_from_bytes(context.read(BuildCformFile::FILE_NAME)?)?;
     let shadows: ShadowMaterials = ShadowMaterials::load(&ShadowMaterialsRequest {
@@ -35,7 +34,7 @@ impl RayModel {
     })
   }
 
-  /// The ray model as the compilers trace through it.
+  /// Returns the scene the compilers trace through.
   pub(crate) fn get_scene(&self) -> RayScene<'_> {
     RayScene {
       tracer: &self.tracer,

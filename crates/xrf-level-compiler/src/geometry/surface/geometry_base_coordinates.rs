@@ -3,19 +3,19 @@ use xrf_math::{EPS, Vector2d};
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 use crate::geometry::surface::geometry_normals::GeometryNormals;
 
-/// Each face's base texture coordinates as the tangent-basis pass leaves them (`fill_mender_input`), which every later
-/// phase reads.
+/// Base texture coordinates of each face after the tangent-basis pass (`fill_mender_input`), which every later phase
+/// reads.
 ///
 /// A corner takes the first coordinate already registered at its split vertex within `EPS` on both axes
-/// (`find_same_vertex`), so faces meeting at a vertex with coordinates a rounding apart come out with the same one.
+/// (`find_same_vertex`), so coordinates that differ by rounding become equal.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GeometryBaseCoordinates {
-  /// Each face of the mesh, in its order, its three corners' coordinates.
+  /// Coordinates of each mesh face's three corners, in face order.
   pub faces: Vec<[Vector2d; 3]>,
 }
 
 impl GeometryBaseCoordinates {
-  /// The base coordinates of `mesh`'s faces over the vertices `normals` split them into.
+  /// Returns the base coordinates of `mesh`'s faces over the split vertices of `normals`.
   pub fn of(mesh: &GeometryMesh, normals: &GeometryNormals) -> Self {
     let mut registered: Vec<Vec<Vector2d>> = vec![Vec::new(); normals.positions.len()];
     let faces: Vec<[Vector2d; 3]> = mesh
@@ -41,7 +41,7 @@ impl GeometryBaseCoordinates {
     Self { faces }
   }
 
-  /// `fsimilar` at its default on both axes: strictly within `EPS`.
+  /// Returns whether both axes are strictly within `EPS` (`fsimilar` at its default).
   fn is_similar(first: &Vector2d, second: &Vector2d) -> bool {
     (first.x - second.x).abs() < EPS && (first.y - second.y).abs() < EPS
   }

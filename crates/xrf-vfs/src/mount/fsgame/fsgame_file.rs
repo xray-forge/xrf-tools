@@ -8,7 +8,7 @@ use xrf_text::XrayEncoding;
 
 use crate::mount::fsgame::FsgameDeclaration;
 
-/// One installation's declared directory layout, in declaration order.
+/// Directory layout an installation declares, in declaration order.
 #[derive(Clone, Debug)]
 pub struct FsgameFile {
   root: PathBuf,
@@ -16,18 +16,18 @@ pub struct FsgameFile {
 }
 
 impl FsgameFile {
-  /// Names an installation declares its layout under, in the order a directory is searched for one.
+  /// File names searched for in a directory, in this order.
   ///
-  /// `fsgame.ltx` first, which every engine xrf targets reads; then each Enhanced Edition's own name.
+  /// `fsgame.ltx` is the name every engine except the Enhanced Editions reads; each Enhanced Edition reads its own.
   pub const FILE_NAMES: [&'static str; 4] = ["fsgame.ltx", "fsgame_cop.ltx", "fsgame_cs.ltx", "fsgame_soc.ltx"];
 
   /// Alias for the installation directory that anchors resolved paths.
   pub const ROOT_ALIAS: &'static str = "$fs_root$";
 
-  /// Alias of the gamedata directory, the base of every logical path.
+  /// Alias of the gamedata directory, which every logical path is relative to.
   pub const DATA_ALIAS: &'static str = "$game_data$";
 
-  /// The fsgame file a directory declares an installation with, if it holds one.
+  /// Finds the fsgame file in a directory, trying [`Self::FILE_NAMES`] in order.
   pub fn find(directory: impl AsRef<Path>) -> Option<PathBuf> {
     let directory: &Path = directory.as_ref();
 
@@ -57,11 +57,11 @@ impl FsgameFile {
 
   /// Reads and parses one fsgame file, anchoring `$fs_root$` at the directory holding it.
   ///
-  /// The file is decoded as Windows-1251 so Cyrillic descriptions are preserved.
+  /// The file is decoded as Windows-1251 to preserve Cyrillic descriptions.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read or decoded, or contains no valid declarations.
+  /// Returns an error when the file cannot be read or decoded, or as [`Self::parse`] does.
   pub fn read_file(path: impl AsRef<Path>) -> XrfResult<Self> {
     let path: &Path = path.as_ref();
     let root: &Path = path
@@ -73,12 +73,12 @@ impl FsgameFile {
     Self::parse(root, &XrayEncoding::WINDOWS_1251.decode(&bytes)?)
   }
 
-  /// Parses declarations out of file contents.
+  /// Parses the declarations of `contents`, with `$fs_root$` at `root`.
   ///
   /// # Errors
   ///
-  /// Returns an error when a line that is not a comment is no declaration, when one alias is declared twice (compared
-  /// with ASCII letters folded), or when nothing is declared: the engine refuses each of these.
+  /// Returns an error when a line is malformed, an alias repeats (ASCII case ignored), or nothing is declared, as the
+  /// engine refuses each of these.
   pub fn parse(root: impl AsRef<Path>, contents: &str) -> XrfResult<Self> {
     let declarations: Vec<FsgameDeclaration> = contents
       .lines()
@@ -108,7 +108,7 @@ impl FsgameFile {
     })
   }
 
-  /// Returns the installation directory represented by `$fs_root$`.
+  /// Returns the installation directory, the value of `$fs_root$`.
   pub fn get_root(&self) -> &Path {
     &self.root
   }
@@ -118,14 +118,14 @@ impl FsgameFile {
     &self.declarations
   }
 
-  /// Finds an alias with ASCII letters folded, as the engine lowercases every alias it stores or looks up.
+  /// Finds a declaration by alias, ignoring ASCII case as the engine does.
   pub fn find_declaration(&self, alias: &str) -> Option<&FsgameDeclaration> {
     self.declarations.iter().find(|it| it.alias.eq_ignore_ascii_case(alias))
   }
 
-  /// Resolves one alias, or returns `None` when its chain is undeclared or cyclic.
+  /// Resolves an alias to a host path, or returns `None` when its chain is undeclared or cyclic.
   pub fn resolve(&self, alias: &str) -> Option<PathBuf> {
-    // Bounded by the declaration count, so a cycle terminates instead of recursing forever.
+    // The declaration count bounds the loop, so a cycle ends.
     let mut segments: Vec<&str> = Vec::new();
     let mut current: &str = alias;
 
@@ -156,7 +156,7 @@ impl FsgameFile {
     None
   }
 
-  /// Returns the gamedata location under `$fs_root$`, or the engine default without a `$game_data$` declaration.
+  /// Returns the gamedata location below `$fs_root$`, or the engine default when `$game_data$` does not resolve.
   pub fn find_data_root(&self) -> ArchiveDataRoot {
     let Some(data) = self.resolve(Self::DATA_ALIAS) else {
       return ArchiveDataRoot::default();
@@ -166,8 +166,9 @@ impl FsgameFile {
       .map_or_else(ArchiveDataRoot::outside, |directory| ArchiveDataRoot::at(&directory))
   }
 
-  /// Returns `path` relative to `root` as backslash directories, compared without case; `None` when outside `root` or
-  /// containing `.` or `..`. Paths split as text, since `Path::components` drops `.` that the engine keeps.
+  /// Returns `path` relative to `root` as backslash-separated directories, ignoring ASCII case, or `None` when it is
+  /// outside `root` or contains `.` or `..`. Paths are split as text, because `Path::components` drops a `.` that the
+  /// engine keeps.
   fn find_directory_below(root: &Path, path: &Path) -> Option<String> {
     let root: Cow<'_, str> = root.to_string_lossy();
     let path: Cow<'_, str> = path.to_string_lossy();
@@ -191,8 +192,8 @@ impl FsgameFile {
     Some(directories.join("\\"))
   }
 
-  /// The directory a root column names when it spells a path rather than an alias: an absolute one as it is, a relative
-  /// one under this file's directory, split on either separator so a Windows-authored file resolves on any host.
+  /// Returns the directory a root column spells as a path instead of an alias. An absolute path is used as is, and a
+  /// relative one is resolved under this file's directory, split on either separator.
   fn to_declared_root(&self, root: &str) -> Option<PathBuf> {
     if root.starts_with('$') {
       return None;

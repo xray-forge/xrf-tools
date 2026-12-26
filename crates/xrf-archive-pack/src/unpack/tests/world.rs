@@ -12,7 +12,6 @@ fn tree(name: &str, files: &[(&str, &str)]) -> PathBuf {
   GeneratedTree::fill(&format!("xray_world_extractor/{name}"), files).expect("test tree is creatable")
 }
 
-/// A mod tree in front of the tree it overrides, which is the arrangement extraction has to answer for.
 fn layered(name: &str) -> (XrayVfs, Vec<XraySearchPath>) {
   let front: PathBuf = tree(
     &format!("{name}_front"),
@@ -60,7 +59,7 @@ fn a_directory_extraction_writes_the_copy_the_world_resolves() {
   assert_eq!(result.outcome, JobOutcome::Completed);
   assert_eq!(result.extracted_count, 3, "one file per engine path under the prefix");
 
-  // The prefix itself is not repeated below the destination, as an archive extraction also declines to do.
+  // The prefix is not repeated below the destination.
   assert_eq!(
     xrf_fs::read_to_string(out.join("system.ltx")).expect("the winner is written"),
     "front",
@@ -74,7 +73,6 @@ fn a_directory_extraction_writes_the_copy_the_world_resolves() {
   );
 }
 
-/// The path the caller names is written where it points, as one archived file's extraction does.
 #[test]
 fn one_file_is_written_through_the_link_it_is_given() {
   let (vfs, steps) = layered("linked-file");
@@ -109,7 +107,6 @@ fn an_empty_prefix_extracts_the_whole_world_with_its_layout() {
   assert!(out.join("textures").join("outside.dds").is_file());
 }
 
-/// Many workers read through one search at once, and every winner still lands once.
 #[test]
 fn a_whole_world_extracts_across_several_workers() {
   let (vfs, steps) = layered("parallel");
@@ -142,7 +139,7 @@ fn a_prefix_nothing_resolves_under_is_refused_rather_than_writing_an_empty_tree(
 
 #[test]
 fn a_prefix_matches_on_whole_segments() {
-  // The trap a raw prefix comparison walks into, and the reason extraction shares the packer's boundary rule.
+  // A raw prefix comparison would include names that only start the same.
   let root: PathBuf = tree(
     "segments",
     &[("configs/a.ltx", "keep"), ("configs_backup/b.ltx", "leave")],
@@ -202,8 +199,7 @@ fn a_file_nothing_resolves_is_refused() {
 
 #[test]
 fn an_entry_name_cannot_write_outside_the_destination() {
-  // Names come from the mounts rather than from the caller, so containment is the writer's property: proven here
-  // through the destination the extractor writes every entry through.
+  // Names come from the mounts, so only the writer can keep them inside the destination.
   let (vfs, steps) = layered("contained");
   let search: XraySearch = XraySearch::new(vfs).with_search_paths(steps);
   let out: PathBuf = destination("contained");

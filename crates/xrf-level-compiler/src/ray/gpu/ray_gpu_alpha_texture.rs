@@ -1,7 +1,7 @@
 use crate::ray::gpu::ray_gpu_alpha_textures::RayGpuAlphaTextures;
 use crate::shadow::shadow_texture::ShadowTexture;
 
-/// Where an alpha texture's texels lie among the uploaded bytes, and its size (`AlphaTexture`).
+/// Size of an alpha texture and the offset of its first texel in the uploaded bytes; `AlphaTexture` in the shader.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct RayGpuAlphaTexture {
@@ -12,8 +12,7 @@ pub(crate) struct RayGpuAlphaTexture {
 }
 
 impl RayGpuAlphaTexture {
-  /// Each of `textures`' place among the bytes, and every texel's byte, the textures one after another, padded to a
-  /// whole word.
+  /// Packs `textures` one after another, a byte a texel, padded to a whole word.
   pub(crate) fn pack(textures: &[ShadowTexture]) -> RayGpuAlphaTextures {
     let mut bytes: Vec<u8> = Vec::new();
     let records: Vec<Self> = textures

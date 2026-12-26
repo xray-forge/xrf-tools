@@ -1,4 +1,4 @@
-//! What a run refuses to do, and why each refusal is worth the run it stops.
+//! Tests of the runs a patch refuses.
 
 use std::path::PathBuf;
 
@@ -6,7 +6,6 @@ use crate::patch::config::ArchivePatchConfig;
 use crate::patch::tests::fixtures::{BASE_FILES, CONFIG_EDITED, config, create_tree, create_volumes_at, destination};
 use crate::patch::{ArchivePatchOptions, ArchivePatcher};
 
-/// The message a refused run produced.
 fn refusal(configured: &ArchivePatchConfig, options: ArchivePatchOptions) -> String {
   ArchivePatcher::patch_opt(configured, options)
     .expect_err("the run is refused")
@@ -15,7 +14,7 @@ fn refusal(configured: &ArchivePatchConfig, options: ArchivePatchOptions) -> Str
 
 #[test]
 fn a_scope_matching_nothing_is_refused() {
-  // The refusal that keeps a release gate from passing vacuously after a directory is renamed.
+  // Otherwise a check would pass without comparing anything after a directory is renamed.
   let scope: &str = "patch_scope_matching_nothing_is_refused";
   let base: PathBuf = create_tree(scope, "base", BASE_FILES);
   let target: PathBuf = create_tree(scope, "target", BASE_FILES);
@@ -33,7 +32,7 @@ fn a_scope_matching_nothing_is_refused() {
 
 #[test]
 fn a_destination_inside_a_compared_root_is_refused() {
-  // `db/patches/` is both where a patch belongs and a directory someone would name as a base root.
+  // `db/patches/` may be both the output directory and the base root.
   let scope: &str = "patch_destination_inside_a_root_is_refused";
   let base: PathBuf = create_tree(scope, "base", BASE_FILES);
   let target: PathBuf = create_tree(scope, "target", &[("configs\\system.ltx", CONFIG_EDITED)]);
@@ -48,7 +47,6 @@ fn a_destination_inside_a_compared_root_is_refused() {
 
 #[test]
 fn a_comparison_may_target_a_directory_a_publication_could_not() {
-  // The destination guard protects a write. A comparison writes nothing, so it has nothing to protect.
   let scope: &str = "patch_comparison_ignores_the_destination_guard";
   let base: PathBuf = create_tree(scope, "base", BASE_FILES);
   let target: PathBuf = create_tree(scope, "target", &[("configs\\system.ltx", CONFIG_EDITED)]);
@@ -71,8 +69,8 @@ fn an_empty_root_set_is_refused_before_anything_is_mounted() {
 
 #[test]
 fn a_volume_registering_at_the_fs_root_is_refused() {
-  // `$fs_root$\` unpacks at the root as a volume without metadata does, yet registers outside gamedata: judged by the
-  // unpack root it passed, and its gamedata entries were compared as though they sat beside the target's.
+  // A volume at `$fs_root$\` unpacks where a volume without metadata does, but registers outside gamedata, so the
+  // unpack root alone would accept it.
   let scope: &str = "patch_fs_root_volume_is_refused";
   let base: PathBuf = create_volumes_at(
     scope,
@@ -94,7 +92,6 @@ fn a_volume_registering_at_the_fs_root_is_refused() {
 
 #[test]
 fn a_root_holding_nothing_is_refused() {
-  // An empty world would report every file of the other as a difference, which is not a comparison.
   let scope: &str = "patch_empty_root_is_refused";
   let base: PathBuf = create_tree(scope, "base", &[]);
   let target: PathBuf = create_tree(scope, "target", BASE_FILES);

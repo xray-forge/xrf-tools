@@ -19,7 +19,7 @@ fn decal(offset: f32, vertices: usize) -> LevelWallmark {
       v: 0.5,
     })
     .collect();
-  // A decal of no vertex, which only a broken file holds, keeps a sphere about the origin.
+  // A decal without vertices keeps a sphere about the origin.
   let bounds: Aabb =
     Aabb::from_points(vertices.iter().map(|vertex| vertex.position)).unwrap_or_else(|| Aabb::of_point(&Vector3d::ZERO));
 
@@ -80,7 +80,7 @@ fn wall_marks_come_back_to_the_same_file_through_the_part() -> XrfResult {
 fn leaves_a_wall_mark_triangle_of_no_area_out_of_the_build() -> XrfResult {
   let mut tiny: LevelWallmark = decal(0.0, 6);
 
-  // The second triangle a millimetre across, as `jupiter`'s are.
+  // The second triangle is a millimetre across, as some of `jupiter`'s are.
   for (vertex, position) in tiny.vertices[3..].iter_mut().zip([
     Vector3d::new(5.0, 1.25, 0.0),
     Vector3d::new(5.001, 1.25, 0.0),
@@ -114,7 +114,7 @@ fn leaves_a_wall_mark_triangle_of_no_area_out_of_the_build() -> XrfResult {
 
 #[test]
 fn exports_the_tool_as_the_editor_loaded_it() -> XrfResult {
-  // `LoadStream` drops a fan past 512 vertices, and `RefiningSlots` the slot that leaves empty.
+  // `LoadStream` drops a fan past 512 vertices, and `RefiningSlots` the slot it leaves empty.
   let mut tool: EditableWallmarkTool = LevelWallmarkConversion::decompile(&LevelWallmarksFile {
     slots: vec![
       slot("decal\\decal_graz2", vec![decal(0.0, 4)]),

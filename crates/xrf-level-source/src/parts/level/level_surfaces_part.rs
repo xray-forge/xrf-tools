@@ -12,8 +12,7 @@ use crate::level::SelectedLevel;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_SURFACES_PART: &str = "surfaces";
 
-/// How the renderer draws each shader table entry, in order, resolved through the descriptors the entries name. A
-/// packed surface's shader id indexes it.
+/// Surface descriptor of each shader table entry, in order, so a packed surface's shader id indexes it.
 pub struct LevelSurfacesPart;
 
 impl SessionPart for LevelSurfacesPart {
@@ -48,8 +47,8 @@ impl LevelSurfacesPart {
     current.parts.get::<Self>()
   }
 
-  /// Resolves every shader table entry in order, on the job pool, reading textures within `scope`: an entry reads its
-  /// textures' descriptors, which wait on the disk.
+  /// Resolves every shader table entry in order, reading textures within `scope`. It runs on the job pool, since the
+  /// texture descriptors wait on the disk.
   pub(crate) fn resolve(
     level: &LevelFile,
     search: &XraySearch,
@@ -66,7 +65,7 @@ impl LevelSurfacesPart {
       .par_iter()
       .map(|entry| match entry {
         LevelShaderEntry::Reference(reference) => resolver.describe(&reference.shader, &reference.textures),
-        // An entry the renderer cannot resolve holds the index it occupies rather than shifting every later one.
+        // An entry the renderer cannot resolve keeps its index, so later ones do not shift.
         LevelShaderEntry::Empty | LevelShaderEntry::Malformed(_) => resolver.describe("", &[]),
       })
       .collect()

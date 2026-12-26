@@ -1,4 +1,4 @@
-//! A search declared before anything is mounted: its search paths in order, and how each becomes mounts.
+//! Searches declared before anything is mounted: their search paths in order, and the mounts each becomes.
 
 mod planned_search_path;
 mod xray_search_plan;

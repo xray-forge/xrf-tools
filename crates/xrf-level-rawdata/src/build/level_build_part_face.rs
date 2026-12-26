@@ -1,7 +1,7 @@
 use xrf_math::{Vector2d, Vector3d};
 
-/// One face gathered: its corners placed, their welded points, their normals turned into the level, their texture
-/// coordinates, and its surface by index.
+/// Face of a part: its placed corners, their welded points, their placed normals, their texture coordinates, and the
+/// index of its surface.
 pub(crate) struct LevelBuildPartFace {
   pub(crate) corners: [Vector3d; 3],
   pub(crate) points: [u32; 3],

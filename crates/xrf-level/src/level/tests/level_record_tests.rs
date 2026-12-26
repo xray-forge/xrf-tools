@@ -40,7 +40,6 @@ fn geometry() -> OgfGeometryContainerChunk {
   }
 }
 
-/// A visual of geometry or of children, with nothing else.
 fn visual(
   model_type: OgfModelType,
   geometry: Option<OgfGeometryContainerChunk>,
@@ -58,7 +57,6 @@ fn visual(
   }
 }
 
-/// A level of one mesh under a hierarchy, without portals, lights or glows.
 fn record() -> LevelRecord {
   LevelRecord {
     header: LevelHeaderChunk {

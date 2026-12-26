@@ -4,26 +4,26 @@ use xrf_error::XrfResult;
 
 use crate::level::dynamic_lights::level_dynamic_light::LevelDynamicLight;
 
-/// One light for the dynamic models, `b_light_dynamic` (`communicate.h`): a light and the sectors it reaches.
+/// One light for the dynamic models and the sectors it reaches, `b_light_dynamic` (`communicate.h`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildPrjDynamicLight {
-  /// The controller and the light, laid out as a level's own light records are.
+  /// Controller and light, laid out as a level's own light records.
   pub light: LevelDynamicLight,
-  /// Every slot of the `svector`, the ones past [`Self::sector_count`] holding whatever the editor's memory did; kept
-  /// so a rewrite gives back what was read.
+  /// Every slot of the `svector`. Slots past [`Self::sector_count`] hold uninitialised memory, kept for a byte-for-byte
+  /// rewrite.
   pub sector_slots: [u16; Self::MAXIMUM_SECTORS],
   pub sector_count: u32,
 }
 
 impl BuildPrjDynamicLight {
-  /// The capacity of the sector `svector`.
+  /// Capacity of the sector `svector`.
   pub const MAXIMUM_SECTORS: usize = 16;
 
   /// Bytes one light occupies.
   pub const SERIALIZED_SIZE: u64 = LevelDynamicLight::SERIALIZED_SIZE + Self::MAXIMUM_SECTORS as u64 * 2 + 4;
 
-  /// The sectors the light reaches, its slots up to its count.
+  /// Returns the sectors the light reaches, the slots up to its count.
   pub fn get_sectors(&self) -> &[u16] {
     &self.sector_slots[..(self.sector_count as usize).min(Self::MAXIMUM_SECTORS)]
   }

@@ -19,27 +19,25 @@ use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::source::light_sources::LightSources;
 use crate::ray::ray_scene::RayScene;
 
-/// What lights a level's charts, `CDeflector::Light` (`xrLC_Light/xrDeflectorLight.cpp`): the scene, its lights of
-/// each role, the ray model they are traced through and what each of its faces lets through, and each mesh face's
-/// index in it, which a texel's own face is skipped by.
+/// Lights a level's charts as `CDeflector::Light` does (`xrLC_Light/xrDeflectorLight.cpp`).
 pub(crate) struct LightChartLighter<'a> {
   pub(crate) scene: &'a LightChartScene<'a>,
   pub(crate) lights: &'a LightSources,
-  /// The ray model the lights are traced through, on either backend.
+  /// Ray model the lights are traced through, on either backend.
   pub(crate) rays: RayScene<'a>,
-  /// Each mesh face's index in the ray model ([`GeometryRayModel::get_static_faces`]).
-  ///
-  /// [`GeometryRayModel::get_static_faces`]: crate::geometry::collision::geometry_ray_model::GeometryRayModel::get_static_faces
+  /// Ray model index of each mesh face (`GeometryRayModel::get_static_faces`), which a texel's own face is skipped by.
   pub(crate) ray_faces: &'a [Option<u32>],
-  /// The steps of 255 a chart may stray from its mean and be one colour, `(4 + rms_zero) / 2`.
+  /// Most steps of 255 a one-colour chart may stray from its mean, `(4 + rms_zero) / 2`.
   pub(crate) rms_zero: u32,
-  /// The steps of 255 a chart may lose shrunk and grown again and be shrunk, `(8 + rms) / 2`.
+  /// Most steps of 255 a chart may change by being shrunk and grown back, `(8 + rms) / 2`.
   pub(crate) rms_shrink: u32,
 }
 
 impl LightChartLighter<'_> {
-  /// The light and border `chart` takes, as `CDeflector::Light` leaves it: lit at its size ([`Self::calculate`]) and
-  /// settled ([`Self::settle`]), lit again at a smaller size where it may shrink, then bordered ([`Self::expand`]).
+  /// Lights and borders `chart` as `CDeflector::Light` does.
+  ///
+  /// The chart is lit at its size ([`Self::calculate`]) and settled ([`Self::settle`]), lit again at a smaller size
+  /// when it may shrink, then bordered ([`Self::expand`]).
   pub(crate) fn light(&self, chart: &LightChart) -> LitChart {
     match self.settle(self.calculate(chart, chart.width, chart.height)) {
       LitChartNext::Lit(lit) => lit,
@@ -48,9 +46,10 @@ impl LightChartLighter<'_> {
     }
   }
 
-  /// What a chart's first `layer` leads to once filled ring by ring: one colour, two texels a side, where it may be
-  /// ([`Self::get_one_colour`]); else lit again at a smaller size where it may shrink ([`Self::get_shrunk`]); else
-  /// bordered as it is.
+  /// Fills the borders of a chart's first `layer` and decides its next stage.
+  ///
+  /// A chart of nearly one colour becomes two texels a side ([`Self::get_one_colour`]). One that may shrink is lit
+  /// again at a smaller size ([`Self::get_shrunk`]). Any other is bordered as it is.
   pub(crate) fn settle(&self, mut layer: LightmapLayer) -> LitChartNext {
     layer.fill_borders(1);
 
@@ -68,8 +67,9 @@ impl LightChartLighter<'_> {
     }
   }
 
-  /// `CDeflector::L_Calculate`: `chart` lit at `width` by `height` texels ([`LightChartScene::get_points`]), its points lit on the
-  /// CPU, each light first tested against the face that last stopped it on the chart.
+  /// Lights `chart` on the CPU at `width` by `height` texels (`CDeflector::L_Calculate`).
+  ///
+  /// Each light is first tested against the face that last stopped it on the chart.
   fn calculate(&self, chart: &LightChart, width: u32, height: u32) -> LightmapLayer {
     let points: Vec<LightTexelPoint> = self.scene.get_points(chart, width, height);
     let mut occluders: LightOccluders = LightOccluders::new(self.lights);
@@ -81,8 +81,9 @@ impl LightChartLighter<'_> {
     Self::assemble(width, height, &points, &colors)
   }
 
-  /// The layer `width` by `height` of `points` lit `colors`: each texel the mean of its samples' light, an edge's texel
-  /// its point's, halved, stored.
+  /// Creates a layer from the light of `points`.
+  ///
+  /// A texel stores half the mean of its samples' light, and an edge's texel half the light of its point.
   pub(crate) fn assemble(width: u32, height: u32, points: &[LightTexelPoint], colors: &[LightColor]) -> LightmapLayer {
     let mut layer: LightmapLayer = LightmapLayer::new(width, height);
 
@@ -91,8 +92,7 @@ impl LightChartLighter<'_> {
     layer
   }
 
-  /// [`Self::assemble`] for the run `texels` of `layer`, which holds every texel of `points`, so a large map can be lit
-  /// a band at a time.
+  /// Stores the light of `points` in the run `texels` of `layer`, which must contain every texel of `points`.
   pub(crate) fn assemble_into(
     layer: &mut LightmapLayer,
     texels: Range<usize>,
@@ -128,8 +128,9 @@ impl LightChartLighter<'_> {
     }
   }
 
-  /// `LightPoint` at `point` facing `normal` from every light, `face`'s own triangle letting everything through, each
-  /// light first tested against the face `occluders` remembers last stopping it whole.
+  /// Returns the light of a point on `face` from every light, with the face itself skipped.
+  ///
+  /// Each light is first tested against the face `occluders` remembers for it.
   pub(crate) fn light_point(&self, face: u32, point: Vec3, normal: Vec3, occluders: &mut LightOccluders) -> LightColor {
     let skipped: Option<u32> = self.ray_faces.get(face as usize).copied().flatten();
     LightPoint::LEVEL.evaluate_remembering(
@@ -148,8 +149,10 @@ impl LightChartLighter<'_> {
     )
   }
 
-  /// `compress_Zero`: the lit texels' and first ring's mean, as stored, where every one of them lies within `rms_zero`
-  /// steps of it, the hemisphere a third more; none where one strays or none is lit.
+  /// Returns the mean light of the lit texels and the first ring when all lie within `rms_zero` steps of it
+  /// (`compress_Zero`).
+  ///
+  /// The hemisphere may stray a third more. `None` when a texel strays or none is lit.
   fn get_one_colour(&self, layer: &LightmapLayer) -> Option<LightColor> {
     let near: Vec<&LightColor> = layer
       .surface
@@ -194,8 +197,9 @@ impl LightChartLighter<'_> {
       .then(|| mean.get_stored())
   }
 
-  /// `compress_RMS`: the smaller size the chart may be lit at, none where neither side may shrink. Each side of two
-  /// texels or more tries half; where that holds a quarter, else three quarters; the other side as it is.
+  /// Returns the smaller size the chart may be lit at, or `None` when neither side may shrink (`compress_RMS`).
+  ///
+  /// Each side is tested on its own ([`Self::get_shrunk_side`]) with the other at full size.
   fn get_shrunk(&self, layer: &LightmapLayer) -> Option<(u32, u32)> {
     let (width, height) = (layer.width, layer.height);
     let packed: Vec<[u8; 4]> = layer.get_packed();
@@ -208,7 +212,10 @@ impl LightChartLighter<'_> {
       .then(|| (shrunk_width.unwrap_or(width), shrunk_height.unwrap_or(height)))
   }
 
-  /// The least of a quarter, half and three quarters of `length` that `test` holds, a quarter tried only where half does.
+  /// Returns the least of a quarter, half and three quarters of `length` that passes `test`.
+  ///
+  /// A quarter is tried only when half passes, and three quarters only when half fails. A side under two texels never
+  /// shrinks.
   fn get_shrunk_side(length: u32, test: impl Fn(u32) -> bool) -> Option<u32> {
     if length < 2 {
       return None;
@@ -223,9 +230,11 @@ impl LightChartLighter<'_> {
     }
   }
 
-  /// `rms_test`: whether `layer`, its texels `packed`, shrunk to `width` by `height` and grown back stays within
-  /// `rms_shrink` steps on each of its lit and first two rings' texels. The hemisphere goes untested, as the source's
-  /// hemisphere test reads the sun again.
+  /// Returns whether `layer` changes by at most `rms_shrink` steps when shrunk to `width` by `height` and grown back
+  /// (`rms_test`).
+  ///
+  /// Lit texels and the first two rings are compared. The hemisphere is not tested, because the source's hemisphere
+  /// test reads the sun again.
   fn holds(&self, layer: &LightmapLayer, packed: &[[u8; 4]], width: u32, height: u32) -> bool {
     if width <= 1 || height <= 1 {
       return false;
@@ -261,8 +270,10 @@ impl LightChartLighter<'_> {
       .is_continue()
   }
 
-  /// The border round a lit `layer`: a side one texel across, a strip two texels wide of its texels, every one lit;
-  /// any other, its lit and first-ring texels in a frame a texel wide, filled ring by ring.
+  /// Adds the border around a lit `layer`.
+  ///
+  /// A layer one texel across becomes a fully lit strip two texels wide. Any other keeps its lit and first-ring texels
+  /// in a frame one texel wide, filled ring by ring.
   pub(crate) fn expand(layer: LightmapLayer) -> LitChart {
     let (width, height) = (layer.width, layer.height);
     let border: u32 = LightChart::BORDER;

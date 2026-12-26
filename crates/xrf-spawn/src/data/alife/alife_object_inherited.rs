@@ -116,8 +116,8 @@ pub enum AlifeObjectInherited {
 }
 
 impl AlifeObjectInherited {
-  /// Reads the payload of `alife_class` at `layout`: each class's `STATE_Read` from the spawn packet, script fields
-  /// included, and its `UPDATE_Read` from the update packet, empty for a class without update fields.
+  /// Reads the payload of `alife_class` at `layout`: `STATE_Read` and script fields from the spawn packet,
+  /// `UPDATE_Read` from the update packet, which is empty for a class without update fields.
   pub(crate) fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -247,12 +247,12 @@ impl AlifeObjectInherited {
     })
   }
 
-  /// The error for a class no spawn can hold, which has no payload to read or import.
+  /// Creates the error for an unknown class, which has no payload to read or import.
   fn new_unknown_class_error() -> XrfError {
     XrfError::invalid("ALife object of a class no spawn can hold")
   }
 
-  /// The server class whose `STATE_Read` this payload is shaped for.
+  /// Returns the server class of this payload.
   pub fn get_class(&self) -> AlifeClass {
     match self {
       Self::SeActor(_) => AlifeClass::SeActor,
@@ -306,8 +306,8 @@ impl AlifeObjectInherited {
     }
   }
 
-  /// The abstract object every alife class inherits, which carries its game vertex, flags and custom data; `None`
-  /// for a graph point, which inherits none.
+  /// Returns the abstract object with the game vertex, flags and custom data; `None` for a graph point, the one class
+  /// without it.
   pub fn get_abstract(&self) -> Option<&AlifeObjectAbstract> {
     match self {
       Self::SeActor(object) => Some(&object.base.base.base.base),
@@ -404,7 +404,7 @@ impl AlifeObjectInherited {
     }
   }
 
-  /// The abstract object [`Self::get_abstract`] reads, to change.
+  /// Returns the abstract object of [`Self::get_abstract`] for changes.
   pub fn get_abstract_mut(&mut self) -> Option<&mut AlifeObjectAbstract> {
     match self {
       Self::SeActor(object) => Some(&mut object.base.base.base.base),
@@ -458,8 +458,8 @@ impl AlifeObjectInherited {
     }
   }
 
-  /// The payload's fields xrAI fills in when it builds a game spawn, `spawn_id` aside: game and level vertices, the
-  /// distance to the game vertex, a level changer's destination, an anomalous zone's artefact spawn offset.
+  /// Returns the fields xrAI fills in when it builds a game spawn: game and level vertices, distance to the game
+  /// vertex, a level changer's destination and an anomalous zone's artefact spawn offset. `spawn_id` is passed through.
   pub(crate) fn get_built_fields(&self, spawn_id: u16) -> AlifeBuiltFields {
     let base: Option<&AlifeObjectAbstract> = self.get_abstract();
 
@@ -485,7 +485,7 @@ impl AlifeObjectInherited {
     }
   }
 
-  /// Sets the fields [`Self::get_built_fields`] reads, each that both `fields` and the class have.
+  /// Sets the fields of [`Self::get_built_fields`] that both `fields` and the class have.
   pub(crate) fn set_built_fields(&mut self, fields: &AlifeBuiltFields) {
     if let Some(base) = self.get_abstract_mut() {
       base.game_vertex_id = fields.game_vertex_id.unwrap_or(base.game_vertex_id);
@@ -506,8 +506,8 @@ impl AlifeObjectInherited {
     }
   }
 
-  /// The volume the object encloses, for a class whose `shape()` gives it to the Level Editor: space restrictors and
-  /// the classes built on them, climbable objects and smart covers. A breakable object keeps its shape in its visual.
+  /// Returns the shapes of the object's volume for a class with a `shape()`: space restrictors and classes built on
+  /// them, climbable objects and smart covers. A breakable object has its shape in its visual.
   pub fn get_shapes(&self) -> Option<&[Shape]> {
     match self {
       Self::CseAlifeSpaceRestrictor(object) => Some(&object.shape),
@@ -525,7 +525,7 @@ impl AlifeObjectInherited {
     }
   }
 
-  /// The volume [`Self::get_shapes`] reads, to replace.
+  /// Returns the shapes of [`Self::get_shapes`] for changes.
   pub fn get_shapes_mut(&mut self) -> Option<&mut Vec<Shape>> {
     match self {
       Self::CseAlifeSpaceRestrictor(object) => Some(&mut object.shape),
@@ -543,7 +543,7 @@ impl AlifeObjectInherited {
     }
   }
 
-  /// The zone a `CCustomZone` plays the object as, anomalous, visual or torrid, whose section names its idle effects;
+  /// Returns the `CCustomZone` part of an anomalous, visual or torrid zone, whose section names its idle effects;
   /// `None` for any other class.
   pub fn get_custom_zone(&self) -> Option<&AlifeObjectCustomZone> {
     match self {
@@ -554,7 +554,7 @@ impl AlifeObjectInherited {
     }
   }
 
-  /// The object motion a torrid zone follows (`CTorridZone`); `None` for any other class.
+  /// Returns the motion a torrid zone follows (`CTorridZone`); `None` for any other class.
   pub fn get_zone_motion(&self) -> Option<&AlifeObjectMotion> {
     match self {
       Self::CseAlifeTorridZone(object) => Some(&object.motion),
@@ -562,8 +562,8 @@ impl AlifeObjectInherited {
     }
   }
 
-  /// The visual the object is drawn as, by the name its class keeps it under (`cse_visual::visual_name`); `None` for a
-  /// class drawn as nothing, and for an object naming no visual.
+  /// Returns the name of the object's visual (`cse_visual::visual_name`); `None` for a class without a visual or an
+  /// object that names none.
   pub fn get_visual(&self) -> Option<&str> {
     let name: &str = match self {
       Self::SeActor(object) => object.base.base.base.visual_name.as_str(),
@@ -618,14 +618,13 @@ impl AlifeObjectInherited {
     (!name.is_empty()).then_some(name)
   }
 
-  /// Get custom data of the object if it is supported by underlying alife class.
-  /// Custom data is stored on the shared abstract object and reached through inheritance chains.
+  /// Returns the custom data of the abstract object; `None` for a class without one.
   pub fn get_custom_data(&self) -> Option<&String> {
     self.get_abstract().map(|it| &it.custom_data)
   }
 
-  /// The trading part `CSE_ALifeTraderAbstract` gives the actor, stalkers and traders, which names the profile and the
-  /// specific character the object is spawned as; `None` for every other class.
+  /// Returns the `CSE_ALifeTraderAbstract` part of the actor, stalkers and traders, which names the character profile
+  /// and the specific character; `None` for any other class.
   pub fn get_trader(&self) -> Option<&AlifeObjectTraderAbstract> {
     match self {
       Self::SeActor(object) => Some(&object.base.trader),
@@ -679,8 +678,8 @@ impl AlifeObjectInherited {
     }
   }
 
-  /// The info portion the object gives whoever takes it: a document's (`CInfoDocument::OnH_A_Chield`); `None` for every
-  /// other class, and for a document that names none. A PDA's spawn packet carries one too, but the game never reads it.
+  /// Returns the info portion a document gives whoever takes it (`CInfoDocument::OnH_A_Chield`); `None` for any other
+  /// class or an empty name. A PDA stores one too, but the game never reads it.
   pub fn get_info_portion(&self) -> Option<&str> {
     let info_portion: &str = match self {
       Self::CseAlifeItemDocument(object) => &object.info_portion,
@@ -736,9 +735,8 @@ impl AlifeObjectInherited {
     (!info_portion.is_empty()).then_some(info_portion)
   }
 
-  /// Move the object to `position`, facing `direction`, in the update packet: a creature's position and torso, an
-  /// item's or a physic object's physics state, and the body an actor saved. A class whose update packet stores no
-  /// position keeps none to move.
+  /// Moves the object to `position`, facing `direction`, in the update packet: a creature's position and torso, the
+  /// physics state of an item or physic object, and an actor's saved body. Other classes store no position there.
   pub fn move_to(&mut self, position: &Vector3d, direction: &Vector3d) {
     let state: Option<&mut PhysicsNetState> = match self {
       Self::SeActor(object) => {
@@ -823,8 +821,8 @@ impl AlifeObjectInherited {
     }
   }
 
-  /// Set the update fields as the server entity holds them right after `Spawn_Read`, as each class's
-  /// `AlifePacketsReadWrite::set_spawned_update` does; a class with an empty update packet has none.
+  /// Sets the update fields to the values a server entity has right after `Spawn_Read`
+  /// (`AlifePacketsReadWrite::set_spawned_update`). A class with an empty update packet has none.
   pub fn set_spawned_update(&mut self, header: &SpawnPacketHeader) {
     match self {
       Self::SeActor(object) => object.set_spawned_update(header),
@@ -878,7 +876,7 @@ impl AlifeObjectInherited {
     }
   }
 
-  /// Write the payload's spawn fields into `spawn` and its update fields into `update`, laid out as `layout`.
+  /// Writes the payload's spawn fields into `spawn` and its update fields into `update` at `layout`.
   pub(crate) fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -939,7 +937,7 @@ impl AlifeObjectInherited {
     Ok(())
   }
 
-  /// Import the payload of `alife_class` from its LTX section, the keys `layout` carries.
+  /// Imports the payload of `alife_class` from its LTX section, reading the keys `layout` has.
   pub(crate) fn import<L: LtxRead>(
     section_name: &str,
     ltx: &L,
@@ -1081,7 +1079,7 @@ impl AlifeObjectInherited {
     })
   }
 
-  /// Export the payload into its LTX section, the keys `layout` carries.
+  /// Exports the payload into its LTX section, writing the keys `layout` has.
   pub(crate) fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     match self {
       Self::SeActor(object) => object.export(section_name, ltx, layout),
@@ -1150,7 +1148,6 @@ mod tests {
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::fixtures::GameWrittenPackets;
 
-  // An XRF game writes Call of Pripyat's layout.
   const LAYOUT: SpawnLayout = SpawnLayout::CALL_OF_PRIPYAT;
 
   #[test]
@@ -1158,7 +1155,7 @@ mod tests {
     for (section, class, spawn, update) in GameWrittenPackets::CLASSES {
       let spawn: Vec<u8> = GameWrittenPackets::bytes(spawn);
       let update: Vec<u8> = GameWrittenPackets::bytes(update);
-      // An object's update packet opens with its action, so even an empty class's packet holds bytes to read past.
+      // An update packet opens with its action, so even an empty class's packet holds bytes.
       let framed_update: Vec<u8> = [NET_ACTION_UPDATE.to_le_bytes().as_slice(), &update].concat();
       let mut spawn_reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&spawn)?;
       let mut update_reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&framed_update)?;

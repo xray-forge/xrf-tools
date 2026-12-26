@@ -1,7 +1,8 @@
 use xrf_level::LevelLightRole;
 
-/// One value for each role a light plays, the static lights' colour, the sky's hemisphere and the sun, always visited
-/// in [`LevelLightRole::ALL`]'s order, which the compilers sum each role's light in.
+/// One value for each light role: static colour, sky and sun.
+///
+/// Roles are visited in [`LevelLightRole::ALL`]'s order, in which the compilers sum light.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LightRoles<T> {
   pub rgb: T,
@@ -10,7 +11,7 @@ pub struct LightRoles<T> {
 }
 
 impl<T> LightRoles<T> {
-  /// Each role's value as `make` gives it, asked in [`LevelLightRole::ALL`]'s order.
+  /// Creates each role's value with `make`, in [`LevelLightRole::ALL`]'s order.
   pub fn from_fn(mut make: impl FnMut(LevelLightRole) -> T) -> Self {
     Self {
       rgb: make(LevelLightRole::Rgb),
@@ -19,7 +20,7 @@ impl<T> LightRoles<T> {
     }
   }
 
-  /// The value of `role`.
+  /// Returns the value of `role`.
   pub fn get(&self, role: LevelLightRole) -> &T {
     match role {
       LevelLightRole::Rgb => &self.rgb,
@@ -28,7 +29,7 @@ impl<T> LightRoles<T> {
     }
   }
 
-  /// The value of `role`, to change.
+  /// Returns the value of `role` mutably.
   pub fn get_mut(&mut self, role: LevelLightRole) -> &mut T {
     match role {
       LevelLightRole::Rgb => &mut self.rgb,
@@ -37,12 +38,12 @@ impl<T> LightRoles<T> {
     }
   }
 
-  /// Each role's value turned by `turn`, in [`LevelLightRole::ALL`]'s order.
+  /// Returns each role's value converted by `turn`, in [`LevelLightRole::ALL`]'s order.
   pub fn map<U>(&self, mut turn: impl FnMut(LevelLightRole, &T) -> U) -> LightRoles<U> {
     LightRoles::from_fn(|role| turn(role, self.get(role)))
   }
 
-  /// Each role with its value, in [`LevelLightRole::ALL`]'s order.
+  /// Iterates over roles and values in [`LevelLightRole::ALL`]'s order.
   pub fn iter(&self) -> impl Iterator<Item = (LevelLightRole, &T)> {
     LevelLightRole::ALL.into_iter().map(|role| (role, self.get(role)))
   }

@@ -2,23 +2,25 @@ use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipFilter, DdsMipmaps, ImageFormat, Q
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Vector2d, Vector3d};
 
-/// An object's impostor as the editor lays it out (`CEditableObject::GetLODFrame`): eight quads through its box's
-/// middle, each turned an eighth of a circle further, drawn from a strip of eight 64 by 64 frames.
+/// Impostor layout of an object (`CEditableObject::GetLODFrame`): eight quads through the middle of its box, each
+/// turned an eighth of a circle further, drawn from a strip of eight 64 by 64 frames.
 pub(crate) struct LevelLodStrip;
 
 impl LevelLodStrip {
-  /// `LOD_SAMPLE_COUNT` and `LOD_IMAGE_SIZE`: frames, and the side of one.
+  /// Number of frames in a strip (`LOD_SAMPLE_COUNT`).
   pub(crate) const FRAMES: usize = 8;
+  /// Side of a frame in pixels (`LOD_IMAGE_SIZE`).
   pub(crate) const FRAME_SIZE: u32 = 64;
 
-  /// The strip's size, frames side by side.
+  /// Width of a strip in pixels, its frames side by side.
   pub(crate) const WIDTH: u32 = Self::FRAME_SIZE * Self::FRAMES as u32;
+  /// Height of a strip in pixels.
   pub(crate) const HEIGHT: u32 = Self::FRAME_SIZE;
 
-  /// What the normals' strip's name adds to the colours'.
+  /// Suffix of the normal strip's name after the colour strip's.
   pub(crate) const NORMAL_SUFFIX: &'static str = "_nm";
 
-  /// `image`, a strip or an atlas of them, encoded as the Build saves impostor textures: DXT5 with filtered mips.
+  /// Encodes a strip or an atlas as the Build saves impostor textures, DXT5 with filtered mips.
   ///
   /// # Errors
   ///
@@ -32,14 +34,14 @@ impl LevelLodStrip {
       .write_to_bytes()
   }
 
-  /// The texture the object of `reference` takes its strip from (`CEditableObject::GetLODTextureName`):
-  /// `lod\lod_<reference>`, directories joined by `_`.
+  /// Returns the strip's texture name for an object, `lod\lod_<reference>` with directories joined by `_`
+  /// (`CEditableObject::GetLODTextureName`).
   pub(crate) fn get_texture_name(reference: &str) -> String {
     format!("lod\\lod_{}", reference.replace('\\', "_"))
   }
 
-  /// The texture coordinates of `frame`'s corners in the strip (`CalculateLODTC`): its cell, half a pixel in from each
-  /// edge, corners clockwise from the top left as the quad's are.
+  /// Returns the texture coordinates of a frame's corners in the strip, half a pixel in from each edge and clockwise
+  /// from the top left (`CalculateLODTC`).
   pub(crate) fn get_frame_coordinates(frame: usize) -> [Vector2d; 4] {
     let (half_x, half_y) = (0.5 / Self::WIDTH as f32, 0.5 / Self::HEIGHT as f32);
     let step: f32 = 1.0 / Self::FRAMES as f32;
@@ -54,8 +56,7 @@ impl LevelLodStrip {
     ]
   }
 
-  /// The box the first frame's quad `corners` was stood from, read back from its top left and bottom right corners:
-  /// its middle, widest half side across, and half height.
+  /// Returns the middle, widest half side and half height of the box behind the first frame's quad `corners`.
   pub(crate) fn get_first_frame_extent(corners: &[Vector3d; 4]) -> (Vector3d, f32, f32) {
     let (offset_x, offset_y) = Self::get_corner_offsets();
     let (top_left, bottom_right) = (corners[0], corners[2]);
@@ -71,13 +72,13 @@ impl LevelLodStrip {
     )
   }
 
-  /// How far `LOD_pos` stands its corners in from the unit square's, a pixel of the strip across and up.
+  /// Returns the inset of the corners of `LOD_pos` from the unit square's: one pixel of the strip across and up.
   fn get_corner_offsets() -> (f32, f32) {
     (1.0 / Self::WIDTH as f32, 1.0 / Self::HEIGHT as f32)
   }
 
-  /// `frame`'s quad around an object of `bounds`, in its own space: the square `LOD_pos`, a pixel in from each edge,
-  /// turned about y by the frame's angle and stretched over the box's widest half side and half height.
+  /// Returns the quad of a frame around an object of `bounds`: the square `LOD_pos`, turned about y by the frame's
+  /// angle and stretched over the box's widest half side and half height.
   pub(crate) fn get_frame_corners(frame: usize, bounds: &Aabb) -> [Vector3d; 4] {
     let (offset_x, offset_y) = Self::get_corner_offsets();
     let center: Vector3d = Vector3d::new(
@@ -101,7 +102,7 @@ impl LevelLodStrip {
       (-1.0 + offset_x, -1.0 + offset_y),
     ]
     .map(|(x, y)| {
-      // `rotateY(-angle)`, then the box's scale and middle; the square stands in z = 0.
+      // `rotateY(-angle)`, then the box's scale and middle; the square is at z = 0.
       Vector3d::new(
         x * cos * across + center.x,
         y * half.y + center.y,

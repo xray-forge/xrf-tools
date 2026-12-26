@@ -5,7 +5,6 @@ use crate::game::level_game_file::LevelGameFile;
 use crate::game::level_game_way::LevelGameWay;
 use crate::tests::fixtures::{chunk, floats, string};
 
-/// One patrol path, in the chunk order the editor emits: version, name, points, links.
 fn way_bytes(name: &str, points: &[&str]) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = chunk(LevelGameWay::VERSION_CHUNK_ID, &0x0013u16.to_le_bytes())?;
 
@@ -25,7 +24,6 @@ fn way_bytes(name: &str, points: &[&str]) -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// One respawn point, including the profile string every record stores.
 fn rpoint_bytes(kind: u8, profile: &str) -> Vec<u8> {
   let mut bytes: Vec<u8> = floats(&[1.0, 2.0, 3.0, 0.0, 0.0, 0.0]);
 
@@ -37,7 +35,6 @@ fn rpoint_bytes(kind: u8, profile: &str) -> Vec<u8> {
   bytes
 }
 
-/// A level's game data: the path table, then the respawn table, which is the order every shipped file uses.
 fn file_bytes(ways: &[(&str, Vec<&str>)], rpoints: &[(u8, &str)]) -> XrfResult<Vec<u8>> {
   let mut way_table: Vec<u8> = Vec::new();
 
@@ -90,8 +87,7 @@ fn a_patrol_path_carries_no_type_chunk_because_no_shipped_one_does() -> XrfResul
 
 #[test]
 fn every_respawn_point_stores_a_profile_even_where_the_engine_never_reads_one() -> XrfResult {
-  // An actor spawn's is empty, and the engine skips it - but the byte is there, and a reader that followed the
-  // engine would leave it behind and fail to write the file back.
+  // The profile of an actor spawn is empty and the engine skips it, but its byte is in the file.
   let bytes: Vec<u8> = file_bytes(&[], &[(0, "")])?;
   let file: LevelGameFile = LevelGameFile::read_from_bytes(bytes.clone())?;
 
@@ -126,7 +122,7 @@ fn level_game_data_is_written_back_byte_for_byte() -> XrfResult {
 
 #[test]
 fn a_level_carrying_one_table_and_not_the_other_still_reads() -> XrfResult {
-  // Every shipped file holds both chunks and leaves one empty, which is the single-player shape.
+  // Shipped files hold both chunks; a single-player level leaves the respawn points empty.
   let file: LevelGameFile = LevelGameFile::read_from_bytes(file_bytes(&[("patrol_1", vec!["wp00"])], &[])?)?;
 
   assert!(file.rpoints.is_empty());

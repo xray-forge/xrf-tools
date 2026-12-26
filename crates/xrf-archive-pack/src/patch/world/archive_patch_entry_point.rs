@@ -5,16 +5,15 @@ use xrf_vfs::XrayVfs;
 
 use crate::patch::world::ArchivePatchRole;
 
-/// Entry point a volume set needs for a patch over it to override anything.
+/// Check of where the volumes of a side register, since a patch can override only entries under gamedata.
 pub(crate) struct ArchivePatchEntryPoint;
 
 impl ArchivePatchEntryPoint {
-  /// Refuses a mounted world with a volume not registered at the gamedata root, judged by
-  /// `ArchiveDescriptor::mount_prefix`.
+  /// Refuses a mounted side with a volume whose `ArchiveDescriptor::mount_prefix` is not the gamedata root.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error naming each offending volume and where it registers.
+  /// Returns an invalid error naming each such volume and where it registers.
   pub(crate) fn require_gamedata(vfs: &XrayVfs, role: ArchivePatchRole) -> XrfResult {
     let gamedata: ArchiveDataRoot = ArchiveDataRoot::default();
     let wrong: Vec<String> = vfs
@@ -42,7 +41,7 @@ impl ArchivePatchEntryPoint {
   fn describe(volume: &ArchiveDescriptor) -> String {
     let path: String = format_path(&volume.path).to_string();
 
-    // A prefix without a trailing separator reads like the right directory, so say what it does instead.
+    // A prefix without a trailing separator looks correct, so the message explains the problem.
     if !volume.mount_prefix.is_empty() && !volume.mount_prefix.ends_with('\\') {
       return format!(
         "'{path}' registers at '{}\\{}', which runs into every entry name for want of a trailing '\\'",

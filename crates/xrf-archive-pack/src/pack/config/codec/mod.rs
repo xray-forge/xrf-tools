@@ -1,7 +1,4 @@
-//! The two files a packing configuration is authored in, each read and written by one module.
-//!
-//! The xrCompress LTX dialect and JSON carry the same file-owned fields; which one a path holds is
-//! [`crate::ArchiveConfigFormat`]'s to say.
+//! File formats of a packing configuration: the xrCompress LTX dialect and JSON, which carry the same fields.
 
 mod archive_pack_config_codec;
 mod archive_pack_config_json;

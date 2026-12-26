@@ -2,18 +2,18 @@
 
 import { Vector3d } from "#/types/xrf-math";
 
-/** What a level's AI map held, beside what its graph check found. */
+/** Counts of a level's AI map and its links. */
 export type LevelAiGraphStats = {
   nodes: number;
-  /** Links naming a node of the map, each direction counted on its own. */
+  /** Links to a node of the map, each direction counted separately. */
   links: number;
-  /** Links naming the node they leave, which the engine's path search cannot take. */
+  /** Links from a node to itself, which the engine's path search cannot take. */
   selfLinks: number;
-  /** Links whose node does not link back across the same edge. */
+  /** Links whose target does not link back across the opposite edge. */
   oneWayLinks: number;
-  /** The nodes such a link reaches, as xrAI's `-verify` counts its "single linked nodes". */
+  /** Nodes a one-way link reaches, xrAI `-verify`'s "single linked nodes". */
   oneWayNodes: number;
-  /** Parts of the map no link joins, a link counting either way. */
+  /** Disconnected parts of the map, a link joining nodes in either direction. */
   components: number;
   largestComponent: number;
 };
@@ -30,8 +30,8 @@ export type LevelEnvModifier = {
   skyColor: Vector3d;
   hemiColor: Vector3d;
   /**
-   * Which values the engine actually mixes in. A file below version `0x0016` carries none and the engine uses all
-   * of them, which is what `use_flags.one()` does before the read.
+   * Flags of the values the engine mixes in. Absent below version `0x0016`, where the engine mixes in all of them
+   * (`use_flags.one()`).
    */
   useFlags: number | null;
 };

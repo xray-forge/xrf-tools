@@ -6,26 +6,26 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_extension::get_path_extension;
 use xrf_fs::format_path;
 
-/// How a volume file is laid out, which its extension says.
+/// Layout of a volume file, taken from its extension.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ArchiveVolumeFormat {
-  /// The engine's own chunked volume, `.db*` and `.xdb*`.
+  /// Chunked volume of the engine, `.db*` and `.xdb*`.
   Db,
-  /// The volume only these tools and the native game read, `.xrfdb*`: LZ4 blocks that decompress alone.
+  /// Volume of LZ4 blocks, `.xrfdb*`, read only by these tools and the native game.
   Xrfdb,
 }
 
 impl ArchiveVolumeFormat {
-  /// The format a path's extension names, without case, or `None` where it names no volume.
+  /// Returns the format of a path's extension, ignoring case, or `None` when it names no volume.
   pub fn of_path(path: impl AsRef<Path>) -> Option<Self> {
     Self::of_extension(&get_path_extension(path.as_ref())?.to_ascii_lowercase())
   }
 
-  /// The format a lowercase extension without its dot names, or `None` where it names no volume. The engine opens as an
-  /// archive whatever an extension starting with `db` or `xdb` belongs to, so a volume's index is only one of the ends
-  /// it may have.
+  /// Returns the format of a lowercase extension without its dot, or `None` when it names no volume.
+  ///
+  /// Only the start is compared, because the engine opens any extension starting with `db` or `xdb` as an archive.
   pub fn of_extension(extension: &str) -> Option<Self> {
     if extension.starts_with("xrfdb") {
       Some(Self::Xrfdb)
@@ -36,8 +36,8 @@ impl ArchiveVolumeFormat {
     }
   }
 
-  /// Refuses a set that holds volumes of both formats. They are never ranked against each other, so which copy of a
-  /// file such a set means has no answer. Paths that name no volume are passed over.
+  /// Checks that a set does not mix both formats, which have no order between them. Paths that name no volume are
+  /// ignored.
   ///
   /// # Errors
   ///

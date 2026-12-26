@@ -1,5 +1,4 @@
-//! What reading and writing a level's collision form costs, and finding which places in it are under the open sky: a
-//! million vertices and twice as many faces on a large level.
+//! Costs of reading and writing a level's collision form, and of finding the points in it under open sky.
 
 use std::hint::black_box;
 use std::path::Path;
@@ -13,10 +12,10 @@ use xrf_math::Vector3d;
 /// Grid sides to generate: a small level, and one near Zaton's 1.1 M vertices and 1.9 M faces.
 const GRID_SIDES: [u32; 2] = [256, 1024];
 
-/// Places a level may open at along each side of its box: a large level's arrivals.
+/// Points tested along each side of the form's box.
 const PLACES: u32 = 5;
 
-/// The grid of `side` × `side` vertices, framed as the file the engine reads.
+/// Returns a grid of `side` × `side` vertices as the bytes of a `level.cform`.
 fn grid_form(side: u32) -> Vec<u8> {
   let geometry: LevelCformGeometry = LevelCollisionFixture {
     cells: side - 1,
@@ -36,7 +35,7 @@ fn grid_form(side: u32) -> Vec<u8> {
   writer.buffer
 }
 
-/// Reads a form's header and geometry, and answers its face count so the read cannot be skipped.
+/// Reads a form's header and geometry, and returns its face count so the read cannot be optimised away.
 fn read_faces(bytes: Vec<u8>) -> usize {
   let (_, geometry): (LevelCformFile, LevelCformGeometry) =
     LevelCformFile::read_with_geometry_from_bytes(bytes).expect("a readable collision form");
@@ -44,7 +43,7 @@ fn read_faces(bytes: Vec<u8>) -> usize {
   geometry.get_faces().len()
 }
 
-/// Places spread evenly over a form's box, at half its height.
+/// Returns points spread evenly over a form's box, at half its height.
 fn list_places(header: &LevelCformHeader) -> Vec<Vector3d> {
   let size: Vector3d = header.bounds.get_size();
   let at = |step: u32| (step as f32 + 0.5) / PLACES as f32;
@@ -71,7 +70,7 @@ fn bench_form(criterion: &mut Criterion, name: &str, bytes: &[u8]) {
   let mut group = criterion.benchmark_group("cform");
 
   group.throughput(Throughput::Elements(u64::from(file.header.face_count)));
-  // The bytes are cloned outside the measurement, since the read takes them by value as a level open does.
+  // Cloned outside the measurement, since the read takes the bytes by value.
   group.bench_function(BenchmarkId::new("read", name), |bencher| {
     bencher.iter_batched(
       || bytes.to_vec(),

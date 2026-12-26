@@ -10,7 +10,6 @@ use crate::geom::vertex::level_vertex_layout::LevelVertexLayout;
 use crate::geom::vertex::level_vertex_payload::LevelVertexPayload;
 use crate::tests::fixtures::chunk;
 
-/// One declaration element as the file stores it: stream, offset, type, method, usage, usage index.
 fn new_element(offset: u16, kind: u8, usage: u8, usage_index: u8) -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -21,7 +20,6 @@ fn new_element(offset: u16, kind: u8, usage: u8, usage_index: u8) -> Vec<u8> {
   bytes
 }
 
-/// `D3DDECL_END`.
 fn new_terminator() -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -32,7 +30,6 @@ fn new_terminator() -> Vec<u8> {
   bytes
 }
 
-/// `r1_decl_lmap`, the declaration xrLC writes for a lightmapped surface.
 fn new_lightmapped_declaration() -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -47,7 +44,6 @@ fn new_lightmapped_declaration() -> Vec<u8> {
   bytes
 }
 
-/// One vertex of that declaration, with values chosen so every field decodes to something recognisable.
 fn new_lightmapped_vertex() -> Vec<u8> {
   let mut bytes: Vec<u8> = Vec::new();
 
@@ -56,8 +52,7 @@ fn new_lightmapped_vertex() -> Vec<u8> {
   bytes.extend_from_slice(&3.5f32.to_le_bytes());
   // Normal, written blue, green, red, alpha: x = 255, y = 128, z = 0, and hemi in the alpha.
   bytes.extend_from_slice(&[0, 128, 255, 77]);
-  // Tangent and binormal: a direction in the same packing as the normal, whose alpha is the low byte of a base
-  // coordinate rather than a component.
+  // Tangent and binormal: packed as the normal, with the low byte of a base coordinate in the alpha.
   bytes.extend_from_slice(&[0, 128, 255, 128]);
   bytes.extend_from_slice(&[255, 128, 0, 64]);
   // Base coordinate: one whole tile across, quantized by 1024.
@@ -70,7 +65,6 @@ fn new_lightmapped_vertex() -> Vec<u8> {
   bytes
 }
 
-/// A whole `level.geom` holding one vertex buffer of the given vertices and one index buffer.
 fn new_geometry(declaration: &[u8], vertices: &[u8], vertex_count: u32, indices: &[u16]) -> XrfResult<Vec<u8>> {
   let mut vertex_chunk: Vec<u8> = 1u32.to_le_bytes().to_vec();
 
@@ -115,9 +109,8 @@ fn test_reads_a_vertex_of_the_lightmapped_declaration() -> XrfResult {
   assert!(vertex.normal.z.abs() > 0.99, "normal z comes from the blue byte");
   assert_eq!(vertex.hemi, 77, "the normal's alpha is the hemisphere term");
 
-  // 1024 / 1024 plus the tangent alpha's fraction, and 512 / 1024 plus the binormal's. Compared exactly, so the
-  // divisor stays the engine's 255 - from `unpack_D3DCOLOR` normalizing the byte - rather than drifting to the
-  // 255.5 the compiler wrote it with, which a loose tolerance would not notice.
+  // 1024 / 1024 plus the tangent alpha's fraction, and 512 / 1024 plus the binormal's. Compared exactly, so the divisor
+  // stays the 255 of `unpack_D3DCOLOR` and not the compiler's 255.5.
   assert_eq!(
     vertex.texture_coordinate.x,
     (1024.0_f32 + 128.0_f32 / 255.0_f32) / LevelVertexLayout::BASE_QUANT
@@ -303,8 +296,7 @@ fn test_tree_coordinates_use_the_tree_quantization() -> XrfResult {
   Ok(())
 }
 
-// A tree's tangent and binormal carry bytes in their alphas too, but `deffer_tree_*.vs` takes `I.tc * consts` and
-// adds neither: the coordinate is its shorts alone.
+// A tree's tangent and binormal alphas hold bytes too, but `deffer_tree_*.vs` takes `I.tc * consts` and adds neither.
 #[test]
 fn test_tree_coordinates_add_no_low_bytes_from_the_tangent_frame() -> XrfResult {
   let mut declaration: Vec<u8> = new_element(0, 2, 0, 0);

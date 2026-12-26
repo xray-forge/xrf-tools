@@ -6,14 +6,14 @@ use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::alife::packet::zeroed_update_fields::ZeroedUpdateFields;
 
-/// One entity's spawn packet, `CSE_Abstract::Spawn_Write`: its header, then its class's own fields after the size the
-/// header patches in. `level.spawn` holds these as bytes, and the Level Editor saves one as `[object_N_spawndata]`
-/// fields.
+/// Spawn packet of one entity (`CSE_Abstract::Spawn_Write`): the header, a size, then the class's own fields.
+///
+/// `level.spawn` stores it as bytes; the Level Editor saves it as `[object_N_spawndata]` fields.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpawnPacket<S> {
   pub header: SpawnPacketHeader,
-  /// The class's own fields, `STATE_Write`. Its update fields are not the packet's: they read as a fresh server entity
-  /// holds them, and are not written.
+  /// Spawn fields of the class, `STATE_Write`. The payload's update fields are derived as for a new server entity and
+  /// are not written.
   pub state: S,
 }
 
@@ -136,7 +136,7 @@ mod tests {
     Ok(writer.buffer)
   }
 
-  // As GSC's `labx8` scene saves a space restrictor (`[object_50_spawndata]`), the patched size kept as zero.
+  // A space restrictor of GSC's `labx8` scene (`[object_50_spawndata]`), with the patched size kept as zero.
   #[test]
   fn records_a_restrictor_as_the_editor_numbers_its_fields() -> XrfResult {
     assert_eq!(
@@ -236,7 +236,7 @@ mod tests {
     Ok(())
   }
 
-  // A climbable object's packet stores its material from version 127 on.
+  // A climbable object stores its material from version 127 on.
   #[test]
   fn lays_its_state_out_as_its_header_says() -> XrfResult {
     let packet = |version: u16| {

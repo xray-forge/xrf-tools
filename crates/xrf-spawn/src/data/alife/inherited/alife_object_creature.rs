@@ -12,9 +12,10 @@ use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
-/// A creature, `CSE_ALifeCreatureAbstract`. Its update packet repeats its health, team, squad and group, and carries
-/// where it stands and which way its torso faces; the engine reads them over the spawn packet's, so a creature starts
-/// where its update packet says.
+/// A creature, `CSE_ALifeCreatureAbstract`.
+///
+/// The update packet repeats health, team, squad and group and adds the position and torso direction. The engine reads
+/// it over the spawn packet, so a creature starts where its update packet says.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -31,13 +32,13 @@ pub struct AlifeObjectCreature {
   pub update_health: f32,
   pub update_timestamp: u32,
   pub update_flags: u8,
-  /// Where the creature stands, `o_Position`.
+  /// Position, `o_Position`.
   pub update_position: Vector3d,
-  /// The model's heading, `o_model`.
+  /// Heading of the model, `o_model`.
   pub update_model_yaw: f32,
-  /// The torso's heading, `o_torso.yaw`, which the spawn packet's direction gives as its y.
+  /// Heading of the torso, `o_torso.yaw`; y of the spawn packet's direction.
   pub update_torso_yaw: f32,
-  /// The torso's pitch, `o_torso.pitch`, which the spawn packet's direction gives as its x.
+  /// Pitch of the torso, `o_torso.pitch`; x of the spawn packet's direction.
   pub update_torso_pitch: f32,
   pub update_torso_roll: f32,
   pub update_team: u8,
@@ -46,8 +47,8 @@ pub struct AlifeObjectCreature {
 }
 
 impl AlifeObjectCreature {
-  /// Place the creature at `position`, its torso facing `direction` as the spawn packet's angles give it: pitch about
-  /// x and heading about y, as `CSE_ALifeCreatureAbstract::STATE_Read` derives the torso from `o_Angle`.
+  /// Moves the creature to `position` with the torso facing `direction`: pitch from x and heading from y, as
+  /// `CSE_ALifeCreatureAbstract::STATE_Read` derives them from `o_Angle`.
   pub fn move_to(&mut self, position: &Vector3d, direction: &Vector3d) {
     self.update_position = *position;
     self.update_torso_pitch = direction.x;
@@ -56,9 +57,11 @@ impl AlifeObjectCreature {
 }
 
 impl AlifePacketsReadWrite for AlifeObjectCreature {
-  /// As `CSE_ALifeCreatureAbstract::STATE_Read` leaves them: health, team, squad and group from the spawn packet, the
-  /// position, and the torso's pitch and heading from its angles. The model's heading is taken from the torso before
-  /// the torso is set, so it stays the constructor's zero, as does the roll; the timestamp and flags are uninitialised.
+  /// Sets the values `CSE_ALifeCreatureAbstract::STATE_Read` leaves: health, team, squad, group, position and torso
+  /// angles from the spawn packet.
+  ///
+  /// The model's heading stays zero because the engine copies it from the torso before the torso is set. The roll stays
+  /// zero too, and the timestamp and flags are uninitialised.
   fn set_spawned_update(&mut self, header: &SpawnPacketHeader) {
     self.update_health = self.health;
     self.update_position = header.position;
@@ -71,7 +74,7 @@ impl AlifePacketsReadWrite for AlifeObjectCreature {
     self.update_group = self.group;
   }
 
-  /// Read a creature from both packets.
+  /// Reads a creature from both packets.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -101,7 +104,7 @@ impl AlifePacketsReadWrite for AlifeObjectCreature {
     })
   }
 
-  /// Write a creature into both packets.
+  /// Writes a creature into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -136,7 +139,7 @@ impl AlifePacketsReadWrite for AlifeObjectCreature {
     Ok(())
   }
 
-  /// Import ALife creature object from ltx config section.
+  /// Imports the creature from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -172,7 +175,7 @@ impl AlifePacketsReadWrite for AlifeObjectCreature {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 
@@ -210,7 +213,7 @@ impl AlifePacketsReadWrite for AlifeObjectCreature {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeObjectCreature {
-  /// A living creature at `position`, facing along its spawn packet's direction as the SDK leaves one.
+  /// Creates a living creature at `position`, facing along its spawn packet's direction.
   pub fn new_mock(position: Vector3d) -> Self {
     Self {
       base: AlifeObjectDynamicVisual {
@@ -291,7 +294,7 @@ mod tests {
     assert_eq!(creature.update_position, Vector3d::new(1.0, 2.0, 3.0));
     assert_eq!(creature.update_torso_pitch, -0.25);
     assert_eq!(creature.update_torso_yaw, 1.5);
-    // The model's heading and the torso's roll are not what the spawn packet's direction gives.
+    // The model's heading and the torso's roll do not follow the spawn packet's direction.
     assert_eq!(creature.update_model_yaw, 0.0);
     assert_eq!(creature.update_torso_roll, 0.0);
   }

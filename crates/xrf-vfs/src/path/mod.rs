@@ -1,4 +1,4 @@
-//! X-Ray logical paths: the engine identities every mount, scope and lookup is keyed by.
+//! X-Ray logical paths, the engine identities that mounts, scopes and lookups use as keys.
 
 mod xray_collision_site;
 mod xray_logical_path;

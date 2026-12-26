@@ -14,26 +14,24 @@ use crate::compile::level_compile_step_output::LevelCompileStepOutput;
 use crate::compile::level_compile_step_run::LevelCompileStepRun;
 use crate::ray::ray_model::RayModel;
 
-/// A compile's AI step, xrAI `-f`'s part: `level.ai` compiled from `build.aimap` by [`AiMapCompiler`] and checked as a
-/// graph (`LevelAiGraphVerifier`) before it is written; a node linked to itself refuses the map.
+/// AI step of a compile: builds `level.ai` with [`AiMapCompiler`] and checks its graph (`LevelAiGraphVerifier`).
 pub(crate) struct AiStep;
 
 impl AiStep {
-  /// The step's one output, which a directory's compile refuses to overwrite unless forced.
+  /// File the step writes.
   pub(crate) const OUTPUT: &'static str = LevelAiFile::FILE_NAME;
 
-  /// Compiles the level's AI map and answers it, with what the compile and the graph check found.
+  /// Compiles the level's AI map and returns it with the compile's and the graph check's results.
   ///
   /// # Errors
   ///
-  /// Returns an error when an input is unreadable, the shadow materials cannot be loaded (`ShadowMaterials::load`), the
-  /// map does not compile or links a node to itself, the backend cannot trace, or the job is cancelled; no `level.ai`
-  /// is written in each case.
+  /// Returns an error when an input is unreadable, the shadow materials do not load (`ShadowMaterials::load`), the map
+  /// does not compile, a node links to itself, the backend cannot trace, or the job is cancelled.
   pub(crate) fn run(context: &LevelCompileContext<'_>, job: &JobHandle) -> XrfResult<LevelCompileStepOutput> {
     let aimap: BuildAimapFile = job.in_span("input", || {
       BuildAimapFile::read_from_bytes(context.read(BuildAimapFile::FILE_NAME)?)
     })?;
-    // The map already there is what a spawn was last built against, so its identity goes before the one asked for.
+    // An existing game spawn was built against the map in place, so its identity comes before the requested one.
     let identity: Option<LevelAiIdentity> = Self::read_replaced(context)
       .map(|replaced| replaced.get_identity())
       .or(context.settings.ai_identity);
@@ -85,8 +83,7 @@ impl AiStep {
     })
   }
 
-  /// The `level.ai` the step replaces, whose identity it keeps while the graph stands; none where the level holds none,
-  /// or where it cannot be read.
+  /// Returns the `level.ai` being replaced, or `None` when the level has none or it cannot be read.
   fn read_replaced(context: &LevelCompileContext<'_>) -> Option<AiMap> {
     let bytes: &Vec<u8> = context.files.get(Self::OUTPUT)?;
 

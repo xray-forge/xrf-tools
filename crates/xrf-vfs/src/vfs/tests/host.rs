@@ -1,6 +1,4 @@
-//! The host's snapshot rules: reads never wait on a mount, a search asked for inside another mounts beside it, a
-//! failed source stays settled except when a person opens its roots afresh, and a retained file changed on disk is
-//! applied when its roots are looked at.
+//! Snapshots of the host: mounting beside searches, failed sources, and files changed on disk.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -15,7 +13,6 @@ use crate::mount::{XrayMountMode, XrayRoots};
 use crate::search::XraySearch;
 use crate::vfs::{XrayCachePolicy, XrayVfs, XrayVfsHost};
 
-/// An installation whose `fsgame.ltx` declares archives and loose files, holding the files it is given.
 fn install(name: &str, files: &[&str]) -> PathBuf {
   let root: PathBuf = GeneratedResources::create_dir(&format!("xray_vfs_host/{name}")).expect("install root");
 
@@ -47,8 +44,6 @@ fn holds(search: &XraySearch, logical_path: &str) -> bool {
   search.find(logical_path).is_ok_and(|found| found.is_some())
 }
 
-// A search holds no lock, so a search asked for while another is held mounts beside it rather than waiting on it, and
-// what it mounts reaches the next search rather than the held one.
 #[test]
 fn mounts_a_search_asked_for_while_another_is_held() {
   let first: PathBuf = install("nested_first", &["gamedata/configs/system.ltx"]);
@@ -72,7 +67,6 @@ fn mounts_a_search_asked_for_while_another_is_held() {
   ));
 }
 
-// Reads of mounted roots go on while other roots mount, each over whichever snapshot was newest when it began.
 #[test]
 fn reads_mounted_roots_while_others_mount() {
   let mounted: PathBuf = install("concurrent_mounted", &["gamedata/configs/system.ltx"]);
@@ -121,8 +115,6 @@ fn reads_mounted_roots_while_others_mount() {
   }
 }
 
-// A volume that failed to open stays settled for every read, and is tried again, with the roots planned again, when a
-// person opens them.
 #[test]
 fn tries_the_roots_again_when_they_are_opened_afresh() {
   let root: PathBuf = install("fresh", &["db/textures.db0"]);
@@ -137,7 +129,7 @@ fn tries_the_roots_again_when_they_are_opened_afresh() {
     1
   );
 
-  // The volume goes away and the loose tree arrives, as when a mod manager finishes installing.
+  // The volume goes and the loose tree arrives, as when a mod manager finishes installing.
   xrf_fs::remove_file(root.join("db/textures.db0")).expect("volume removed");
   write(&root, "gamedata/configs/system.ltx");
 
@@ -156,8 +148,7 @@ fn tries_the_roots_again_when_they_are_opened_afresh() {
   assert!(holds(&fresh, "configs\\system.ltx"));
 }
 
-// Opening one set of roots afresh tries its own failures again and leaves another's settled: that one's volume is not
-// opened again, so it keeps the reason it first failed with even once the file behind it is gone.
+// The other roots' volume keeps its first failure reason even after its file is gone.
 #[test]
 fn leaves_other_roots_failures_settled_when_one_is_opened_afresh() {
   let opened: PathBuf = install("fresh_opened", &["db/textures.db0"]);
@@ -185,7 +176,6 @@ fn leaves_other_roots_failures_settled_when_one_is_opened_afresh() {
   );
 }
 
-/// Parses a config through `search`, counting the parses that ran.
 fn parse(search: &XraySearch, logical_path: &str, parses: &AtomicUsize) -> String {
   let asset: XrayAsset = search
     .find(logical_path)
@@ -202,8 +192,6 @@ fn parse(search: &XraySearch, logical_path: &str, parses: &AtomicUsize) -> Strin
     .to_string()
 }
 
-// A retained loose file changed on disk behind every reader is read again once its roots are looked at, one that did
-// not change keeps its retained value, and nothing changed publishes nothing.
 #[test]
 fn applies_a_retained_file_changed_on_disk_and_keeps_an_unchanged_one() {
   let root: PathBuf = install(
@@ -252,7 +240,6 @@ fn applies_a_retained_file_changed_on_disk_and_keeps_an_unchanged_one() {
   );
 }
 
-/// Writes a volume storing one uncompressed entry, the least a planned archive mount opens.
 fn write_volume(path: &Path, name: &str, payload: &[u8]) {
   let mut descriptors: Vec<u8> = Vec::new();
   let header: u16 = 16 + u16::try_from(name.len()).expect("a short name");
@@ -264,7 +251,7 @@ fn write_volume(path: &Path, name: &str, payload: &[u8]) {
   descriptors.extend_from_slice(&0u32.to_le_bytes());
   descriptors.extend_from_slice(name.as_bytes());
 
-  // The payload sits in a data chunk ahead of the table, straight after that chunk's own id and size.
+  // The payload is in a data chunk ahead of the table, after that chunk's id and size of 4 bytes each.
   descriptors.extend_from_slice(&8u32.to_le_bytes());
 
   let mut bytes: Vec<u8> = Vec::new();
@@ -280,7 +267,6 @@ fn write_volume(path: &Path, name: &str, payload: &[u8]) {
   xrf_fs::write(path, bytes).expect("volume written");
 }
 
-/// Whether a search answers a path with a loose copy.
 fn answers_loose(search: &XraySearch, logical_path: &str) -> bool {
   search
     .find(logical_path)
@@ -290,9 +276,8 @@ fn answers_loose(search: &XraySearch, logical_path: &str) -> bool {
     .is_some()
 }
 
-// An installation's loose override beats its archived copy whichever of its sources a person opened first: opening its
-// `db` directory alone mounts the volumes ahead of the installation's gamedata, and the installation then reuses that
-// mount, so its search path must search in its own order rather than in mount order.
+// Opening `db` alone mounts the volumes ahead of gamedata, and the installation reuses that mount. Its search path must
+// keep its own order, or the archived copy would win.
 #[test]
 fn searches_an_installation_in_its_own_order_after_its_archives_were_opened_alone() {
   let root: PathBuf = install("plan_order", &["gamedata/configs/system.ltx"]);
@@ -328,7 +313,6 @@ fn searches_an_installation_in_its_own_order_after_its_archives_were_opened_alon
   ));
 }
 
-// A root that is not there is no failure to open, so opening it afresh publishes no new snapshot for it.
 #[test]
 fn opening_a_missing_root_afresh_publishes_nothing() {
   let present: PathBuf = install("missing_present", &["gamedata/configs/system.ltx"]);

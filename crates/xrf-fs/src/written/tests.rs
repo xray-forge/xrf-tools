@@ -114,7 +114,7 @@ fn finds_each_named_file_in_any_case_in_the_order_named() -> XrfResult {
   Ok(())
 }
 
-// A bare file name lies in the working directory, the crate's own under `cargo test`.
+// `cargo test` runs in the crate's own directory.
 #[test]
 fn owns_a_bare_file_name_in_the_working_directory() -> XrfResult {
   let outputs: WrittenFiles = WrittenFiles::of_path(Path::new("cargo.toml"));
@@ -161,7 +161,7 @@ fn counts_a_familys_members_as_the_runs_own() -> XrfResult {
 fn removes_only_its_own_files_it_did_not_write_this_time() -> XrfResult {
   let directory: PathBuf = holding("stale", &["level", "lmap#1_1.dds", "lmap#2_1.dds", "notes.txt"])?;
   let outputs: WrittenFiles = WrittenFiles::new(&directory).with_file("level").with_family("lmap#");
-  // Written under another case than the file system holds it, as a write over an existing file on Windows keeps.
+  // A write over an existing file on Windows keeps the case the file system holds.
   let removed: Vec<PathBuf> = outputs.remove_stale(&[directory.join("LEVEL"), directory.join("lmap#1_1.dds")])?;
 
   assert_eq!(names(&removed, &directory), ["lmap#2_1.dds"]);
@@ -171,7 +171,7 @@ fn removes_only_its_own_files_it_did_not_write_this_time() -> XrfResult {
   Ok(())
 }
 
-// A written path spelled from another base cannot be told apart from a stale file.
+// A written path spelled from another base cannot be told from a stale file.
 #[test]
 fn refuses_to_remove_against_a_written_path_outside_its_directory() -> XrfResult {
   let directory: PathBuf = holding("elsewhere", &["level", "lmap#1_1.dds"])?;

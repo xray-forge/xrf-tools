@@ -1,4 +1,4 @@
-//! Whether one name belongs in the archive, answered by the configuration that carries the rules.
+//! Selection rules of a packing configuration.
 
 use std::ffi::OsStr;
 
@@ -11,8 +11,10 @@ use crate::pack::source::ArchivePackSkipReason;
 use crate::path::{is_component_prefix, is_same_name};
 
 impl ArchivePackConfig {
-  /// A recursive exclusion covers the directory and everything below it; a plain one covers only the directory itself.
-  /// A rule is matched however its author spelled the separators, so `configs/private\` names `configs\private`.
+  /// Whether an exclusion rule covers `name`: a recursive rule covers the directory and everything below it, a plain
+  /// one only the directory itself.
+  ///
+  /// Either separator matches, so `configs/private\` names `configs\private`.
   pub(crate) fn is_excluded_directory(&self, name: &str) -> bool {
     self.is_recursively_excluded_directory(name)
       || self
@@ -21,8 +23,7 @@ impl ArchivePackConfig {
         .any(|directory| !directory.is_recursive && is_same_name(name, &directory.path))
   }
 
-  /// The recursive half on its own, which is what a walk prunes on: nothing below such a directory can be
-  /// selected, so the tree beneath it never has to be read.
+  /// Whether a recursive exclusion rule covers `name`, so nothing below it has to be read.
   pub(crate) fn is_recursively_excluded_directory(&self, name: &str) -> bool {
     self
       .exclude_directories
@@ -30,9 +31,9 @@ impl ArchivePackConfig {
       .any(|directory| directory.is_recursive && is_component_prefix(name, &directory.path))
   }
 
-  /// Which rule leaves a file out of the archive, and none when it packs.
+  /// Returns the rule that leaves a file out of the archive, or `None` when the file is packed.
   pub(crate) fn get_skip_reason(&self, name: &str) -> Option<ArchivePackSkipReason> {
-    // Whatever the configuration says: no part of a file that was never finished is the game's.
+    // Applies whatever the configuration says, because an unfinished file is never part of the game.
     if StagedFile::is_sibling(OsStr::new(name.rsplit('\\').next().unwrap_or(name))) {
       return Some(ArchivePackSkipReason::UnfinishedWrite);
     }
@@ -53,13 +54,14 @@ impl ArchivePackConfig {
     Self::is_on_skip_list(&lowered, file, stem, extension).then_some(ArchivePackSkipReason::SkipList)
   }
 
-  /// The built-in list itself, over a lowered name, its last component, and that component's stem and dotted extension.
+  /// Whether the built-in skip list covers a lower-case name, given its last component and that component's stem and
+  /// dotted extension.
   fn is_on_skip_list(lowered: &str, file: &str, stem: &str, extension: &str) -> bool {
     if lowered.contains("textures\\lod\\") || lowered.contains("textures\\det\\") {
       return true;
     }
 
-    // Terrain tiles are rebuilt from their masks, so only the masks are worth carrying.
+    // Terrain tiles are rebuilt from their masks, so only the masks are packed.
     if extension != ".thm" && lowered.contains("textures\\terrain\\terrain_") && !stem.ends_with("_mask") {
       return true;
     }
@@ -84,13 +86,13 @@ impl ArchivePackConfig {
       return true;
     }
 
-    // Archive volumes, which xrCompress lists only as `.db`: every extension the engine mounts as one. It mounts a volume
-    // from the filesystem, never from inside another, so a packed `.db0` or `.xdb` is weight nothing reads.
+    // xrCompress lists only `.db`. The engine never mounts a volume from inside another, so every volume extension is
+    // skipped.
     if ArchiveDescriptor::is_volume_path(file) {
       return true;
     }
 
-    // Editor and backup leftovers, named by their second character the way xrCompress tests it.
+    // Editor and backup leftovers, recognized by the character after the dot as in xrCompress.
     matches!(extension.chars().nth(1), Some('~' | '_'))
   }
 }
@@ -104,7 +106,6 @@ mod tests {
     ArchivePackConfig::new("gamedata", "db", "configs")
   }
 
-  /// Whether any rule leaves `name` out, for the checks that do not care which one did.
   fn is_skipped(config: &ArchivePackConfig, name: &str) -> bool {
     config.get_skip_reason(name).is_some()
   }
@@ -132,13 +133,13 @@ mod tests {
       "readme.txt",
       "textures\\wall.tga",
       "database\\nested.db",
-      // Every volume spelling, which a source tree holds when an earlier build was written into it.
+      // Volumes that an earlier build wrote into the source tree.
       "db\\configs.db0",
       "db\\patch.xdb",
       "db\\patch.xdb3",
       "db\\Configs.DB1",
       "db\\patch.dbf",
-      // The engine tests the character after the dot, so a backup marker leads the extension.
+      // The backup marker is the first character after the dot.
       "configs\\system.~ltx",
       "configs\\system._ltx",
     ] {
@@ -158,7 +159,7 @@ mod tests {
       "levels\\l01_escape\\build.lights",
       "meshes\\actor.ogf",
       "configs\\system.ltx~",
-      // A directory named like a volume is not one, and the files in it pack.
+      // A directory named like a volume is not one, so its files are packed.
       "levels\\old.db0\\level.ltx",
     ] {
       assert!(!is_skipped(&config(), name), "{name} should be kept");
@@ -171,7 +172,6 @@ mod tests {
 
     config.exclude_extensions = vec![String::from("*.json")];
 
-    // Which rule answered matters here: it is what a run says beside the name it left out.
     assert_eq!(
       config.get_skip_reason("configs\\data.json"),
       Some(ArchivePackSkipReason::ExcludedExtension)
@@ -192,7 +192,7 @@ mod tests {
     assert!(config.is_excluded_directory("configs\\system.ltx"));
     assert!(config.is_excluded_directory("configs\\weapons\\w_ak74.ltx"));
 
-    // The defect this rule closes: a byte prefix reaches every sibling spelled like the excluded directory.
+    // A byte prefix would also match directories whose names only start the same.
     assert!(!config.is_excluded_directory("configs_backup"));
     assert!(!config.is_excluded_directory("configs_backup\\system.ltx"));
     assert!(!config.is_excluded_directory("configs2\\system.ltx"));

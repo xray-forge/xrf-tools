@@ -7,23 +7,23 @@ use crate::input::compiler_texture::CompilerTexture;
 use crate::light::bake::light_quality::LightQuality;
 use crate::ray::ray_tracing::RayTracing;
 
-/// What [`GeometryLevel::compile`](crate::geometry::level::geometry_level::GeometryLevel::compile) compiles a level
-/// from, each already read, and whether and how it lights it.
+/// Input of [`GeometryLevel::compile`](crate::geometry::level::geometry_level::GeometryLevel::compile), already read,
+/// with the light to bake.
 #[derive(Clone, Copy)]
 pub(crate) struct GeometryLevelRequest<'a> {
   /// The level's `build.prj`.
   pub(crate) project: &'a BuildPrjFile,
-  /// The game data's compiler shaders, `shaders_xrlc.xr`.
+  /// Compiler shaders of the game data, `shaders_xrlc.xr`.
   pub(crate) library: &'a ShaderCompilerFile,
-  /// Each `build.prj` texture as xrLC loads it.
+  /// Textures of `build.prj` as xrLC loads them.
   pub(crate) textures: &'a [CompilerTexture],
-  /// The textures the alpha images and the implicitly lit textures are read from.
+  /// Source of the images of the alpha and implicitly lit textures.
   pub(crate) texture_files: &'a dyn FileSource,
-  /// How finely the level is lit, which also decides the sky and sun `build.lights` holds.
+  /// Quality of the light, which also decides the sky and sun in `build.lights`.
   pub(crate) quality: LightQuality,
-  /// What traces the bake's shadow rays; none for the neutral light
+  /// Tracer of the bake's shadow rays, or `None` for neutral light
   /// ([`LightDraft`](crate::light::light_draft::LightDraft)).
   pub(crate) light: Option<&'a RayTracing>,
-  /// The job the compile reports progress to and stops on when it is cancelled.
+  /// Job that receives progress and can cancel the compile.
   pub(crate) job: &'a JobHandle,
 }

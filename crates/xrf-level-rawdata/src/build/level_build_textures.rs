@@ -4,11 +4,11 @@ use xrf_fs::{FileSource, HostRelativePath};
 
 use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
 
-/// The textures a build merges into its atlases: those held in memory (a decompile's own) before those in the textures
-/// (`$game_textures$`), each read as `Surface_Load` reads its `.dds`.
+/// Textures a build merges into its atlases, taken from memory first (a decompile's own), else read as `.dds` from the
+/// textures source.
 ///
-/// A held texture standing in for a library object's own gives way to the textures', as a written decompile keeps it
-/// ([`LevelSceneTextureFile::is_library`]).
+/// A held texture standing in for a library object's own ([`LevelSceneTextureFile::is_library`]) is used only when the
+/// source lacks it.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct LevelBuildTextures<'a> {
   source: Option<&'a dyn FileSource>,
@@ -20,16 +20,16 @@ impl<'a> LevelBuildTextures<'a> {
     Self { source, held }
   }
 
-  /// Whether any texture can be read: textures are named or some are held.
+  /// Whether there is any texture to read, held or named.
   pub(crate) fn is_available(&self) -> bool {
     self.source.is_some() || !self.held.is_empty()
   }
 
-  /// The top mip level of texture `name`, such as `lod\lod_tree`; `kind` names what it is for in an error.
+  /// Reads the top mip level of texture `name`, such as `lod\lod_tree`; `kind` names its use in an error.
   ///
   /// # Errors
   ///
-  /// Returns an error when the texture is neither held nor in the textures named, or does not decode.
+  /// Returns an error when the texture is neither held nor in the source, or does not decode.
   pub(crate) fn read(&self, kind: &str, name: &str) -> XrfResult<RgbaImage> {
     let path: HostRelativePath = LevelSceneTextureFile::get_relative_path(name)?;
     let decode = |bytes: &[u8], from: &str| {

@@ -1,5 +1,4 @@
-//! The `.xrfdb` half of the format seam: what its volumes hold, where they are cut, and what beside them is refused.
-//! Placement, aliases and events are shared with `.db` and tested there.
+//! Tests of `.xrfdb` volumes: their contents, their size cap, and the refusal of mixed formats.
 
 use xrf_archive::{ArchiveDescriptor, ArchiveEntryCoding, ArchiveProject, ArchiveVolumeFormat};
 use xrf_job::testing::create_test_pool;
@@ -13,7 +12,6 @@ use crate::pack::tests::fixtures::{
 };
 use crate::pack::{ArchivePackOptions, ArchivePacker};
 
-/// A payload the format compresses, which a `.db` volume would store.
 const TEXTURE: &[u8] = &[0x20; 4096];
 
 fn as_xrfdb(config: &mut ArchivePackConfig) {

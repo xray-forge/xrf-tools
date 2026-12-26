@@ -1,4 +1,4 @@
-//! A volume's `[header]` metadata and how its entry point names the volume's entries.
+//! `[header]` metadata of a volume, and the naming of its entries by their entry point.
 
 mod archive_data_root;
 mod archive_entry_naming;

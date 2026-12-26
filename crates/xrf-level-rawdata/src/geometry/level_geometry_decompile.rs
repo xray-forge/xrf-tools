@@ -10,32 +10,29 @@ use crate::level_decompile_context::LevelDecompileContext;
 use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
 
-/// A level's geometry decompiled: the objects to write, and the parts placing them and culling them.
+/// Decompiled geometry of a level: the objects to write, and the scene objects, sectors and portals for them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelGeometryDecompile {
   pub objects: Vec<LevelDecompiledObject>,
   pub scene_objects: EditableObjectPart<EditableSceneObject>,
-  /// Empty where a sector draws no static geometry, with the portals: see
-  /// [`LevelGeometryConversion::decompile`](crate::parts::LevelGeometryConversion::decompile).
+  /// Sectors by compiled index; empty, like the portals, when any sector draws nothing.
   pub sectors: EditableObjectPart<EditableSectorObject>,
   pub portals: EditableObjectPart<EditablePortalObject>,
   pub stats: LevelGeometryStats,
-  /// The library objects placed by reference, which the scene needs beside it.
+  /// Library objects placed by reference, whose files the scene needs beside it.
   pub instances: Vec<LevelInstancePlacement>,
-  /// The library trees found standing for tree models, which the scene places by reference instead.
+  /// Library trees placed instead of tree models.
   pub trees: Vec<LevelTreeMatch>,
-  /// The tree models' and library trees' impostor strips, which the Build loads for them.
+  /// Impostor strips of the tree models and library trees, which the Build loads.
   pub textures: Vec<LevelSceneTextureFile>,
-  /// Each sector left out, and each impostor that did not cut, and why.
+  /// Sectors, impostors, occluders, ladders and breakables refused, with the reasons.
   pub findings: Vec<LevelSceneFinding>,
-  /// The names of the spawn list's packets the objects stand for, which the Build writes again from them, so no spawn
-  /// point should.
+  /// Names of the spawn packets the objects stand for; the Build writes them again, so they need no spawn point.
   pub folded_entities: Vec<String>,
 }
 
 impl LevelGeometryDecompile {
-  /// Adds `object` with a scene object placing it at its transform under its reference, which `context` keeps from
-  /// every name generated after.
+  /// Adds `object` and a scene object placing it at its transform, and reserves its reference in `context`.
   pub(super) fn place(&mut self, object: LevelDecompiledObject, context: &mut LevelDecompileContext) {
     context.names.reserve(&object.reference);
     self.scene_objects.objects.push(EditableSceneObject {
@@ -46,8 +43,7 @@ impl LevelGeometryDecompile {
     self.objects.push(object);
   }
 
-  /// Adds `object` to be written beside the scene with no scene object placing it, under its reference, which
-  /// `context` keeps from every name generated after.
+  /// Adds `object` without a scene object placing it, and reserves its reference in `context`.
   pub(super) fn add_unplaced(&mut self, object: LevelDecompiledObject, context: &mut LevelDecompileContext) {
     context.names.reserve(&object.reference);
     self.objects.push(object);

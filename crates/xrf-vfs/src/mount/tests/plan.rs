@@ -8,7 +8,7 @@ use crate::search::{XraySearch, XraySearchPath, XraySearchPlan};
 use crate::source::XraySourceKind;
 use crate::vfs::XrayVfs;
 
-/// The alias order a real `fsgame.ltx` uses: archives declared before gamedata, which is what makes loose files win.
+/// Archives are declared before gamedata, as in a real `fsgame.ltx`, which makes loose files win.
 const FSGAME: &str = "\
 ;abbreviation       = recurs| notif | root        | add
 $app_data_root$     = true  | false | $fs_root$   | appdata\\
@@ -18,19 +18,18 @@ $game_data$         = true  | true  | $fs_root$   | gamedata\\
 $game_meshes$       = true  | true  | $game_data$ | meshes\\
 ";
 
-/// One archive alias, declared the way the extended tree declares `$arch_dir$`: the volumes the directory itself holds.
 const ARCH_DIR_FSGAME: &str = "\
 $arch_dir$  = false | false | $fs_root$ | db\\
 $game_data$ = true  | true  | $fs_root$ | gamedata\\
 ";
 
-/// The same alias asking the engine to descend, which is what `recurs = true` means to `Recurse`.
 const RECURSIVE_ARCH_DIR_FSGAME: &str = "\
 $arch_dir$  = true | false | $fs_root$ | db\\
 $game_data$ = true | true  | $fs_root$ | gamedata\\
 ";
 
-/// Call of Prypiat Enhanced Edition's `fsgame_cop.ltx`, trimmed: its engine declares `$fs_root$` and `$app_data_root$`.
+/// Trimmed `fsgame_cop.ltx` of Call of Prypiat Enhanced Edition, whose engine declares `$fs_root$` and
+/// `$app_data_root$`.
 const ENHANCED_EDITION_FSGAME: &str = "\
 $arch_dir$              = false| false| $fs_root$
 $arch_dir_levels$       = false| false| $arch_dir$|         levels\\
@@ -40,9 +39,6 @@ $game_textures$    \t= true|\t\ttrue|\t$game_data$|\t\ttextures\\
 $logs$      \t\t= true|\t\tfalse|\t$app_data_root$|\tlogs\\
 ";
 
-/// Builds an installation on disk, since a plan is decided by what is actually there.
-///
-/// `files` are paths relative to the installation, so a caller writes `db\\textures\\textures.db0` to place a volume.
 fn install(name: &str, files: &[&str]) -> PathBuf {
   install_with(name, FSGAME, files)
 }
@@ -51,7 +47,6 @@ fn install_with(name: &str, fsgame: &str, files: &[&str]) -> PathBuf {
   install_named(name, "fsgame.ltx", fsgame, files)
 }
 
-/// An installation declaring its layout under `file_name`, as an Enhanced Edition does under its game's own name.
 fn install_named(name: &str, file_name: &str, fsgame: &str, files: &[&str]) -> PathBuf {
   let root: PathBuf =
     GeneratedTree::fill_with(&format!("xray_mount_plan/{name}"), files, "payload").expect("install root");
@@ -61,7 +56,6 @@ fn install_named(name: &str, file_name: &str, fsgame: &str, files: &[&str]) -> P
   root
 }
 
-/// The mirror of `install`: a path written the way fsgame writes it, rebuilt with this platform's separator.
 fn declared(path: &str) -> PathBuf {
   path.split('\\').collect()
 }
@@ -72,8 +66,6 @@ fn plan(name: &str, files: &[&str]) -> XrayMountPlan {
   XrayMountPlan::from_fsgame(&root).expect("fsgame plans")
 }
 
-/// Archive mount paths relative to the installation, so an assertion names what was declared rather than a scratch
-/// path.
 fn archive_paths<'plan>(plan: &'plan XrayMountPlan, root: &Path) -> Vec<&'plan Path> {
   plan
     .get_mounts()
@@ -90,8 +82,7 @@ fn archive_paths<'plan>(plan: &'plan XrayMountPlan, root: &Path) -> Vec<&'plan P
 
 #[test]
 fn plans_gamedata_ahead_of_archives() {
-  // The gate for this whole layer: fsgame declares db before gamedata, so the plan must reverse that. Getting it
-  // backwards would make every archived file shadow the loose one that is supposed to override it.
+  // fsgame declares `db` before gamedata, so the plan must reverse the order for loose files to win.
   let plan: XrayMountPlan = plan(
     "ordering",
     &["db\\textures\\textures.db0", "gamedata\\textures\\wpn\\wpn_ak74.dds"],
@@ -115,9 +106,7 @@ fn plans_a_directory_of_volumes_as_an_archive() {
 
 #[test]
 fn a_declaration_reads_its_volumes_as_deep_as_its_recurs_column_says() {
-  // The first fsgame column decides whether `Recurse` descends, and `ProcessOne` archives any `.db*` file it reaches.
-  // The extended tree declares `$arch_dir$` non-recursively, so a subdirectory volume belongs to whichever alias
-  // declares it - but an installation asking for recursion must get the deeper volumes from the one alias.
+  // The first fsgame column decides whether the engine's `Recurse` descends into subdirectories for volumes.
   let volumes: [&str; 2] = ["db\\files.db0", "db\\textures\\textures.db0"];
 
   let shallow_root: PathBuf = install_with("recurs_false", ARCH_DIR_FSGAME, &volumes);
@@ -132,7 +121,7 @@ fn a_declaration_reads_its_volumes_as_deep_as_its_recurs_column_says() {
     "a non-recursive alias is one mount over the directory it names"
   );
 
-  // Reversed into search order, so the entry the merged name table would name is the one that answers.
+  // Search order is the reverse of merge order.
   assert_eq!(
     archive_paths(&deep, &deep_root),
     vec![declared("db\\textures\\textures.db0"), declared("db\\files.db0")]
@@ -147,8 +136,7 @@ fn a_declaration_reads_its_volumes_as_deep_as_its_recurs_column_says() {
 
 #[test]
 fn a_recursive_declaration_reaches_volumes_only_its_subdirectories_hold() {
-  // `Recurse` descends whether or not the declared directory holds a volume itself, so a `db\` whose volumes all sit a
-  // level down is mounted the same as one holding a volume at its top.
+  // `Recurse` descends even when the declared directory holds no volume itself.
   let volumes: [&str; 1] = ["db\\configs\\configs.db0"];
 
   let deep_root: PathBuf = install_with("nested_only_recurs_true", RECURSIVE_ARCH_DIR_FSGAME, &volumes);
@@ -173,9 +161,8 @@ fn a_recursive_declaration_reaches_volumes_only_its_subdirectories_hold() {
 
 #[test]
 fn a_recursive_declaration_it_cannot_walk_is_planned_for_its_open_to_report() {
-  // `$app_data_root$` is recursive and outside gamedata, so it is walked for volumes. A subtree it cannot list is the
-  // unreadable case one level down: planned as one archive, whose open fails and is recorded, rather than costing the
-  // rest of the installation.
+  // `$app_data_root$` is recursive and outside gamedata, so it is walked. A subtree that cannot be listed is planned as
+  // one archive, whose failed open is recorded.
   let root: PathBuf = install(
     "unwalkable",
     &["appdata\\locked\\save.sav", "gamedata\\configs\\system.ltx"],
@@ -197,8 +184,7 @@ fn a_recursive_declaration_it_cannot_walk_is_planned_for_its_open_to_report() {
 
 #[test]
 fn a_recursive_declaration_inside_gamedata_is_not_walked_for_volumes() {
-  // `$game_meshes$` is recursive and lies inside gamedata, whose own mount reads its loose files; walking every such
-  // subtree for volumes would cost a full gamedata walk on every mount.
+  // `$game_meshes$` is recursive but inside gamedata, so it is not walked for volumes.
   let plan: XrayMountPlan = plan("gamedata_recursive", &["gamedata\\meshes\\nested\\meshes.db0"]);
 
   assert!(
@@ -211,8 +197,6 @@ fn a_recursive_declaration_inside_gamedata_is_not_walked_for_volumes() {
 
 #[test]
 fn plans_xdb_volumes_the_engine_mounts_just_the_same() {
-  // The detection rule belongs to `xrf-archive`; a second copy here had drifted to `.db*` only, so a directory of
-  // `.xdb` volumes planned as no archive at all and its assets simply never resolved.
   let plan: XrayMountPlan = plan("xdb_volumes", &["db\\textures\\textures.xdb0"]);
 
   assert_eq!(plan.len(), 1);
@@ -221,7 +205,6 @@ fn plans_xdb_volumes_the_engine_mounts_just_the_same() {
 
 #[test]
 fn leaves_output_directories_out_of_the_plan() {
-  // appdata holds saves and screenshots. Mounting it as an asset source would put them in the same table as textures.
   let plan: XrayMountPlan = plan(
     "outputs",
     &["appdata\\savedgames\\quicksave.sav", "gamedata\\configs\\system.ltx"],
@@ -234,8 +217,7 @@ fn leaves_output_directories_out_of_the_plan() {
 
 #[test]
 fn plans_gamedata_once_rather_than_once_per_subdirectory_alias() {
-  // `$game_meshes$` resolves inside gamedata. Mounting both would register every mesh twice, as `meshes\x.ogf` and
-  // again as `x.ogf`.
+  // Mounting `$game_meshes$` beside gamedata would register every mesh twice, as `meshes\x.ogf` and `x.ogf`.
   let plan: XrayMountPlan = plan("subdirectories", &["gamedata\\meshes\\wpn.ogf"]);
 
   assert_eq!(plan.len(), 1);
@@ -244,8 +226,7 @@ fn plans_gamedata_once_rather_than_once_per_subdirectory_alias() {
 
 #[test]
 fn plans_an_empty_gamedata_because_it_is_still_where_an_override_would_go() {
-  // The extended tree ships exactly this: everything in volumes and an empty gamedata. Treating the emptiness as "not a
-  // source" left a writable scope with no mounts at all, so an override had nowhere to land.
+  // An archive-only installation still needs its empty gamedata as the place for overrides.
   let root: PathBuf = install("empty_gamedata", &["db\\textures\\textures.db0"]);
 
   xrf_fs::create_dir_all(root.join("gamedata")).expect("empty gamedata directory");
@@ -312,7 +293,7 @@ fn an_installation_holds_archives_of_one_format_across_every_directory_it_declar
     "{error}"
   );
 
-  // Roots a caller lists side by side are ranked by that list, so each is judged on its own.
+  // Each root of a list is checked for mixed formats on its own.
   let packed: PathBuf = install("packed_anew", &["db\\base.xrfdb"]);
   let original: PathBuf = install("packed_originally", &["db\\base.db0"]);
   let layered: XrfResult<XraySearchPlan> = XraySearchPlan::new()
@@ -355,8 +336,7 @@ fn plans_an_enhanced_edition_from_the_fsgame_named_for_its_game() {
 
 #[test]
 fn reads_an_installation_whose_gamedata_is_declared_by_absolute_path() {
-  // The engine's locator takes a root column naming no alias as the directory it spells, so this layout mounts the
-  // same gamedata `$fs_root$| gamedata\` would.
+  // The engine takes a root column that names no alias as the directory it spells.
   let root: PathBuf = install("absolute_gamedata", &["gamedata\\configs\\system.ltx"]);
   let gamedata: PathBuf = root.join("gamedata");
 
@@ -416,8 +396,7 @@ fn a_mounted_plan_names_each_source_by_the_alias_that_declared_it() {
     "a searched source says which declaration put it there, not only where it is"
   );
 
-  // The fixture writes a text file where a volume belongs, which is the one way a declared source is named by the plan
-  // and then cannot be opened.
+  // The fixture writes text where a volume belongs, so the source is planned and then fails to open.
   assert_eq!(
     search
       .list_skipped_sources()
@@ -431,7 +410,7 @@ fn a_mounted_plan_names_each_source_by_the_alias_that_declared_it() {
 
 #[test]
 fn a_loose_directory_is_reused_whatever_data_root_planned_it() {
-  // The data root decides what an archive answers for; a loose directory indexes the same tree under either one.
+  // The data root changes an archive's logical paths but not a loose directory's.
   let root: PathBuf = install_with(
     "loose_reuse",
     "$game_data$ = true | true | $fs_root$ | data\\\n",
@@ -480,7 +459,7 @@ fn a_source_that_failed_to_open_is_settled_rather_than_retried() {
     "a recorded failure settles the plan, so a later search is found under a read"
   );
 
-  // A second mount of the same plan must neither try the broken volume again nor record it twice.
+  // Mounting again must neither retry the broken volume nor record it twice.
   assert_eq!(plan.mount_into(&mut vfs).expect("roots mount again"), search_paths);
   assert_eq!(vfs.get_skipped_mounts().len(), 1);
   assert_eq!(
@@ -520,7 +499,6 @@ fn a_forgotten_failure_is_tried_again() {
   );
 }
 
-// Trying one set of roots again is no reason to try another's: its failures stay settled for every read of it.
 #[test]
 fn forgets_the_failures_of_the_plan_it_is_asked_about_alone() {
   let retried: PathBuf = install(
@@ -555,7 +533,6 @@ fn forgets_the_failures_of_the_plan_it_is_asked_about_alone() {
   assert_eq!(vfs.get_skipped_mounts().len(), 1);
 }
 
-// A fork is what mounts copy-on-write: the snapshot it came from keeps serving reads unchanged while it mounts more.
 #[test]
 fn a_fork_mounts_more_without_changing_the_world_it_came_from() {
   let first: PathBuf = install("fork_first", &["gamedata\\configs\\system.ltx"]);
@@ -631,7 +608,7 @@ fn a_search_lists_what_sits_directly_inside_a_directory() {
   );
   assert!(listing.files.is_empty(), "levels holds directories rather than files");
 
-  // What tells a level from a directory of lightmaps is the bundle, which is why a caller asks for it by name.
+  // The bundle's `level` file is what tells a level from a directory of lightmaps.
   assert!(search.find("levels\\zaton\\level").expect("zaton resolves").is_some());
   assert!(search.find("levels\\lmaps\\level").expect("lmaps resolves").is_none());
 }

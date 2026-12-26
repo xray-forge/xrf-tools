@@ -11,7 +11,7 @@ use crate::report::archive_measure::ArchiveMeasure;
 use crate::report::archive_origins::ArchiveOrigins;
 use crate::report::archive_source_usage::ArchiveSourceUsage;
 
-/// What one source has won and lost so far, while the walk is still running.
+/// Winning and hidden copies counted so far for one source.
 #[derive(Default)]
 struct SourceTally {
   is_loose: bool,
@@ -19,17 +19,16 @@ struct SourceTally {
   hides: ArchiveMeasure,
 }
 
-/// Where a subject's files come from, and what its own ordering hides.
+/// Counts winning and hidden copies per source.
 #[derive(Default)]
 pub(crate) struct ArchiveOriginsCollector<'a> {
   origins: ArchiveOrigins,
-  /// Each source by the name the report gives it, borrowed from whichever entry names it.
+  /// Tally of each source, keyed by its name in the report.
   tallies: HashMap<Cow<'a, str>, SourceTally>,
 }
 
 impl<'a> ArchiveOriginsCollector<'a> {
-  /// Where a mounted world's winning entries come from, and the copies each one hides, with `sources` in search
-  /// priority order.
+  /// Collects the origins of a mounted world, with `sources` in search priority order.
   pub(crate) fn collect_world<E: ArchiveWorldStatisticsEntry>(entries: &'a [E], sources: &[String]) -> ArchiveOrigins {
     let mut collector: Self = Self::default();
 
@@ -50,7 +49,7 @@ impl<'a> ArchiveOriginsCollector<'a> {
     collector.into_origins(sources)
   }
 
-  /// Where a volume set's entries come from, and what its own merge hides.
+  /// Collects the origins of a volume set, with the copies its merge hides.
   pub(crate) fn collect_volumes(project: &'a ArchiveProject) -> ArchiveOrigins {
     let mut collector: Self = Self::default();
 
@@ -62,7 +61,7 @@ impl<'a> ArchiveOriginsCollector<'a> {
       collector.add_hidden(Self::volume_of(project, descriptor), false, descriptor.get_size_real());
     }
 
-    // Reverse merge order, because a later volume wins the name table and so is the one a lookup reaches first.
+    // Reverse merge order, because a later volume wins and so has the higher priority.
     let sources: Vec<String> = project
       .list_archives()
       .iter()
@@ -73,7 +72,7 @@ impl<'a> ArchiveOriginsCollector<'a> {
     collector.into_origins(&sources)
   }
 
-  /// Counts one entry a lookup reaches against the source serving it.
+  /// Counts a winning entry for its source.
   fn add_winner(&mut self, source: Cow<'a, str>, is_loose: bool, size: u64) {
     if is_loose {
       self.origins.loose.add(size);
@@ -84,13 +83,13 @@ impl<'a> ArchiveOriginsCollector<'a> {
     self.tally(source, is_loose).wins.add(size);
   }
 
-  /// Counts one copy no lookup reaches against the source holding it.
+  /// Counts a hidden copy for its source.
   fn add_hidden(&mut self, source: Cow<'a, str>, is_loose: bool, size: u64) {
     self.origins.hidden.add(size);
     self.tally(source, is_loose).hides.add(size);
   }
 
-  /// The running tally for a source, created on first sight.
+  /// Returns the tally of a source, creating it when missing.
   fn tally(&mut self, source: Cow<'a, str>, is_loose: bool) -> &mut SourceTally {
     let tally: &mut SourceTally = self.tallies.entry(source).or_default();
 
@@ -99,7 +98,7 @@ impl<'a> ArchiveOriginsCollector<'a> {
     tally
   }
 
-  /// Turns the walk into the report, with one entry per source in the order they are searched.
+  /// Builds the report with one row per source in the order given; sources missing from `sources` follow by name.
   fn into_origins(mut self, sources: &[String]) -> ArchiveOrigins {
     let mut named: Vec<String> = sources.to_vec();
     let mut unnamed: Vec<String> = self
@@ -109,7 +108,7 @@ impl<'a> ArchiveOriginsCollector<'a> {
       .map(|source| source.to_string())
       .collect();
 
-    // Sorted, because a hash map hands them over in whatever order it pleases and a report has to be reproducible.
+    // Sorted, because hash map order would make the report differ between runs.
     unnamed.sort();
     named.append(&mut unnamed);
 
@@ -130,7 +129,7 @@ impl<'a> ArchiveOriginsCollector<'a> {
     self.origins
   }
 
-  /// The volume file one entry sits in, which is the grain a copy is attributed to.
+  /// Returns the path of the volume file holding an entry.
   fn volume_of(project: &'a ArchiveProject, descriptor: &ArchiveFileDescriptor) -> Cow<'a, str> {
     project
       .list_archives()
@@ -139,7 +138,7 @@ impl<'a> ArchiveOriginsCollector<'a> {
       .to_string_lossy()
   }
 
-  /// The source a container names, as the world's own mount list spells it.
+  /// Returns the loose root or volume path a container names.
   fn source_of(container: &'a XrayAssetContainer) -> Cow<'a, str> {
     let path: &Path = match container {
       XrayAssetContainer::Directory { root, .. } => root,

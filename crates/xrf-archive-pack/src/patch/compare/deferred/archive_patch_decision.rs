@@ -1,11 +1,11 @@
-/// What deciding one pending pair concluded, and what it cost.
+/// Result of comparing one pending pair.
 pub(crate) struct ArchivePatchDecision {
   pub(crate) is_alike: bool,
   pub(crate) is_payload_read: bool,
 }
 
 impl ArchivePatchDecision {
-  /// What a cancelled run reports for a pair it never looked at: unchanged, and nothing read.
+  /// Returns the decision for a pair a cancelled run never read: unchanged.
   pub(crate) const fn cancelled() -> Self {
     Self {
       is_alike: true,

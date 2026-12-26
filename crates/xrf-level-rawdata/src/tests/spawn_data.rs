@@ -120,7 +120,6 @@ fn reads_spawn_data_back_into_the_same_packet() -> XrfResult {
   Ok(())
 }
 
-// A field the packet does not take belongs to another layout than the class read.
 #[test]
 fn refuses_spawn_data_past_the_packet() -> XrfResult {
   let mut ini: IniFile = IniFile::read_from_str_as(&write_text(&restrictor())?, &IniFormat::XRAY_SAVE_AS)?;
@@ -195,7 +194,6 @@ fn reads_the_visual_a_packet_names() -> XrfResult {
   Ok(())
 }
 
-// The build refuses it too.
 #[test]
 fn refuses_the_visual_of_a_packet_that_does_not_read() -> XrfResult {
   let mut data: IniSection = write_entity(&breakable("dynamics\\box\\box_wood_01"))?;

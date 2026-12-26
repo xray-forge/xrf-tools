@@ -4,26 +4,24 @@ use crate::pack::events::ArchivePackEvent;
 use crate::patch::compare::ArchivePatchChange;
 use crate::patch::config::ArchivePatchConfig;
 
-/// One decision a patch run made, handed to its listener as it is made.
-///
-/// Borrowed from the run like [`ArchivePackEvent`], which it carries for the volumes a publishing run writes.
+/// One event of a patch run, borrowed from the run and sent as it happens.
 #[derive(Clone, Copy, Debug)]
 pub enum ArchivePatchEvent<'e> {
-  /// The two roots compared and the patch's own settings, once both sides are mounted.
+  /// Settings of the run and the roots of both sides, sent once they are mounted.
   Settings {
     config: &'e ArchivePatchConfig,
     base_root: &'e Path,
     target_root: &'e Path,
   },
-  /// What the comparison found: every added and modified entry in engine-name order, and the counts behind them.
+  /// Added and modified entries, and the counts of the comparison.
   Comparison {
     added: &'e [ArchivePatchChange],
     modified: &'e [ArchivePatchChange],
     carried: usize,
     unchanged: usize,
-    /// Entry pairs whose checksums had to be computed to decide.
+    /// Number of entry pairs for which a payload was read to compute a checksum.
     payloads_read: usize,
   },
-  /// What the packer decided while publishing the difference.
+  /// Event of the packer while it writes the volumes.
   Pack(ArchivePackEvent<'e>),
 }

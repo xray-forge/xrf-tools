@@ -20,27 +20,27 @@ use crate::path::is_inside_directory;
 pub struct ArchivePacker;
 
 impl ArchivePacker {
-  /// Entries encoded ahead of the writer at once, where they are too small for [`Self::WINDOW_SIZE`] to say.
+  /// Maximum entries in one window, which limits it when they are too small to reach [`Self::WINDOW_SIZE`].
   const WINDOW_ENTRIES: usize = 4096;
 
-  /// Unpacked bytes those entries may hold in memory, while as many wait to be placed. A larger entry is encoded on its
-  /// own.
+  /// Maximum unpacked bytes of one window of entries encoded together, while another window waits to be written. A
+  /// larger entry gets a window of its own.
   ///
-  /// Packing takes as long at any size from 16 to 128 MB, and the allocator keeps for reuse much of what a window frees:
-  /// a whole gamedata packed into `.db` volumes peaks at 1.5 times the memory with windows of 128 MB as with these.
+  /// Packing takes as long at any size from 16 to 128 MB, but packing a whole gamedata into `.db` volumes peaks at 1.5
+  /// times the memory with 128 MB.
   const WINDOW_SIZE: u64 = 32 * xrf_units::BYTES_PER_MEGABYTE;
 
-  /// Pack the configured source into the volumes of one set and report what was written.
+  /// Packs the configured source into the volumes of one set.
   pub fn pack(config: &ArchivePackConfig) -> XrfResult<ArchivePackResult> {
     Self::pack_opt(config, ArchivePackOptions::default())
   }
 
-  /// Volumes of this configuration's set the destination already holds.
+  /// Lists the volumes of this configuration's set that the destination already holds.
   pub fn list_published_volumes(config: &ArchivePackConfig) -> XrfResult<Vec<PathBuf>> {
     Ok(ArchivePublishedSet::read(config)?.get_volumes().to_vec())
   }
 
-  /// Pack the configured source, reporting to and stoppable through `options`.
+  /// Packs the configured source with the given run options.
   pub fn pack_opt(config: &ArchivePackConfig, options: ArchivePackOptions) -> XrfResult<ArchivePackResult> {
     config.validate_for_packing()?;
     Self::require_destination_outside_source(config)?;
@@ -50,7 +50,7 @@ impl ArchivePacker {
     Self::settle_publication(config, &published, Self::pack_into(config, &options))
   }
 
-  /// Refuse a destination that is the source or lies inside it.
+  /// Refuses a destination that is the source or lies inside it.
   ///
   /// # Errors
   ///
@@ -69,12 +69,12 @@ impl ArchivePacker {
     )))
   }
 
-  /// Refuse a destination already holding volumes of this set, unless the run was allowed to replace them.
+  /// Returns the volumes of this set in the destination, refusing them unless `is_forced`.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error naming every volume that would be replaced, one naming a volume of the other format
-  /// whether or not replacing was allowed, and any error listing the destination.
+  /// Returns an invalid error for volumes the run may not replace, or for any volume of another format even when
+  /// forced, and the error of a destination that cannot be listed.
   pub(crate) fn guard_destination(config: &ArchivePackConfig, is_forced: bool) -> XrfResult<ArchivePublishedSet> {
     let published: ArchivePublishedSet = ArchivePublishedSet::read(config)?;
 
@@ -95,14 +95,13 @@ impl ArchivePacker {
     Ok(published)
   }
 
-  /// Leave the destination as this run found it, where the run did not finish and had nothing to replace.
+  /// Removes the volumes of an unfinished run when `published` was empty, and clears them from its result.
   pub(crate) fn settle_publication(
     config: &ArchivePackConfig,
     published: &ArchivePublishedSet,
     mut outcome: XrfResult<ArchivePackResult>,
   ) -> XrfResult<ArchivePackResult> {
-    // Reached only where the destination held no volume of this set to begin with, which is what makes the volumes
-    // in it now unambiguously this run's own.
+    // The destination held no volume of this set before the run, so every one there now belongs to the run.
     if published.is_empty() && !Self::is_completed(&outcome) {
       Self::remove_written_volumes(config);
 
@@ -115,7 +114,7 @@ impl ArchivePacker {
     outcome
   }
 
-  /// The run itself, from the source walk to the named set.
+  /// Runs the pack from the source walk to the named set.
   fn pack_into(config: &ArchivePackConfig, options: &ArchivePackOptions) -> XrfResult<ArchivePackResult> {
     let started_at: Instant = Instant::now();
     let job: &JobHandle = &options.job;
@@ -142,8 +141,7 @@ impl ArchivePacker {
       skipped_files: source.omitted.get_files(),
     });
 
-    // xrCompress refuses an empty file list too. Saying so here beats leaving the caller to puzzle out
-    // a complaint from the codec about an empty descriptor table.
+    // xrCompress also refuses an empty file list.
     if source.names.get_files().is_empty() {
       return Err(XrfError::invalid(format!(
         "Nothing to pack from '{}': {} file(s) matched, {} skipped by the configured rules",
@@ -153,8 +151,7 @@ impl ArchivePacker {
       )));
     }
 
-    // Nothing has been created yet, so stopping here leaves the destination untouched. Worth the check: walking a
-    // large source tree is minutes of work on its own, and this is the last boundary where cancelling costs nothing.
+    // Walking a large tree can take minutes, and nothing has been created yet, so cancelling here leaves no trace.
     if job.is_cancelled() {
       return Ok(Self::describe_cancelled(
         ArchivePackResult::default(),
@@ -164,7 +161,6 @@ impl ArchivePacker {
       ));
     }
 
-    // A walked source reads its payloads off the host, at the path each entry was reached by.
     let mut result: ArchivePackResult = Self::write_set(
       config,
       &source.names,
@@ -187,7 +183,7 @@ impl ArchivePacker {
     Ok(result)
   }
 
-  /// Takes the entries to encode together off the front of `remaining`, or `None` once nothing is left.
+  /// Takes the next window of entries off the front of `remaining`, or returns `None` when none are left.
   fn take_window<'e>(
     payloads: &ArchivePackPayloads<'_>,
     remaining: &mut &'e [ArchivePackEntry],
@@ -197,7 +193,7 @@ impl ArchivePacker {
       .iter()
       .take(Self::WINDOW_ENTRIES)
       .take_while(|entry| {
-        // One that cannot be measured counts for nothing here and fails where it is read.
+        // An entry that cannot be measured counts as empty here and fails when it is read.
         size += payloads.read_size(entry).unwrap_or(0);
 
         size <= Self::WINDOW_SIZE
@@ -211,7 +207,7 @@ impl ArchivePacker {
     Some(window)
   }
 
-  /// Reads and encodes a window on every worker, one answer per entry in order.
+  /// Reads and encodes a window on every worker, returning one result per entry in order.
   fn encode_window<F: ArchiveSetFormat>(
     format: &F,
     payloads: &ArchivePackPayloads<'_>,
@@ -225,11 +221,11 @@ impl ArchivePacker {
       .collect()
   }
 
-  /// Write one already-decided name table into the destination's volume set.
+  /// Writes the entries of a name table into the destination's volume set.
   ///
   /// # Errors
   ///
-  /// Returns an error for a volume cap the archive cannot be written within, and for any read or write failure.
+  /// Returns an error for a volume cap the set cannot fit within, and for any read or write failure.
   pub(crate) fn write_set(
     config: &ArchivePackConfig,
     names: &ArchivePackNameTable,
@@ -241,8 +237,7 @@ impl ArchivePacker {
     let settings: &ArchiveVolumeSettings = &config.volume_settings;
     let directories: &[String] = names.get_directories();
 
-    // A format is measured before anything is created, because an unsatisfiable cap is a property of the archive rather
-    // than of the file that would first overflow, and refusing it must leave no destination behind.
+    // The format checks the cap before anything is created, so a cap that cannot be met leaves no destination behind.
     match settings.volume_extension {
       ArchiveVolumeExtension::Db | ArchiveVolumeExtension::Xdb => Self::write_set_as(
         &DbSetFormat::new(settings, directories)?,
@@ -265,7 +260,7 @@ impl ArchivePacker {
     }
   }
 
-  /// [`Self::write_set`] in the format it chose.
+  /// Writes the set of [`Self::write_set`] in one format.
   fn write_set_as<F: ArchiveSetFormat>(
     format: &F,
     config: &ArchivePackConfig,
@@ -293,7 +288,7 @@ impl ArchivePacker {
         let next: Option<&[ArchivePackEntry]> = Self::take_window(payloads, &mut remaining);
         let mut ahead: Vec<XrfResult<F::Entry>> = Vec::new();
 
-        // One window is placed, in order and on this thread, while the workers encode the next.
+        // This thread writes one window in order while the workers encode the next.
         let outcome: XrfResult<JobOutcome> = in_place_scope(|scope| {
           if let Some(next) = next {
             let ahead: &mut Vec<XrfResult<F::Entry>> = &mut ahead;
@@ -302,7 +297,7 @@ impl ArchivePacker {
           }
 
           for (entry, encoded) in placed.iter().zip(encoded) {
-            // Between entries: a half-written payload would leave the file list describing bytes that are not there.
+            // Checked only between entries, so no payload is half written.
             if job.is_cancelled() {
               return Ok(JobOutcome::Cancelled);
             }
@@ -328,23 +323,17 @@ impl ArchivePacker {
       }
     }
 
-    // Bound rather than scoped in a block, because this phase covers everything left: closing the last volume, naming
-    // the set, and measuring. It ends when the function does.
-    //
-    // The binding is what holds it open. `let _ = job.enter(..)` would drop the scope immediately and leave the run
-    // reporting the phase it had already left, so keep the name even though nothing reads it.
+    // Keeps the phase open until the function returns. `let _ =` would drop the scope at once.
     let _finalizing: JobScope = job.enter(ArchivePackOptions::PHASE_FINALIZE, None);
 
     job.set_detail(None);
 
-    // The writer reports what it saw writing; what the clock knows is added by the caller. The entry count is set
-    // here rather than there because the name table is what defines it, and a caller that forgot would report zero
-    // beside real per-outcome counts.
+    // The writer does not know the entry count, so it is set here; the caller adds the durations.
     let mut result: ArchivePackResult = writer.finish()?;
 
     result.files_total = names.get_files().len();
 
-    // Only now is the volume count known, so a set that stayed single drops its index.
+    // A set of one volume is published without an index.
     if let [only] = result.volumes.as_slice() {
       let renamed: PathBuf = config.destination.join(config.single_volume_name());
 
@@ -357,12 +346,12 @@ impl ArchivePacker {
     Ok(result)
   }
 
-  /// Whether a run reached the end of its work.
+  /// Whether a run finished its work.
   fn is_completed(outcome: &XrfResult<ArchivePackResult>) -> bool {
     matches!(outcome, Ok(result) if result.outcome == JobOutcome::Completed)
   }
 
-  /// Take back every volume of the set now in the destination.
+  /// Removes every volume of the set from the destination, logging a failure to list it.
   fn remove_written_volumes(config: &ArchivePackConfig) {
     match ArchivePublishedSet::read(config) {
       Ok(written) => written.remove_all(),
@@ -373,7 +362,7 @@ impl ArchivePacker {
     }
   }
 
-  /// Why a run that would replace an existing set stopped before doing anything.
+  /// Returns the error for a run that would replace an existing set.
   fn describe_refusal(config: &ArchivePackConfig, published: &ArchivePublishedSet) -> XrfError {
     let names: Vec<String> = published
       .get_volumes()
@@ -399,7 +388,7 @@ impl ArchivePacker {
       .into_owned()
   }
 
-  /// What a run that stopped has to say for itself.
+  /// Returns the result of a cancelled run, with its counts and durations.
   fn describe_cancelled(
     mut result: ArchivePackResult,
     source: &ArchivePackSource,

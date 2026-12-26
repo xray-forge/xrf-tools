@@ -11,7 +11,7 @@ use crate::volume::archive_constants::{DESCRIPTOR_ROW_FIELDS_SIZE, MAXIMUM_ENTRY
 use crate::volume::name_table::archive_header_cipher::ArchiveHeaderCipher;
 use crate::volume::name_table::archive_name_table_coding::ArchiveNameTableCoding;
 
-/// A volume's name table as stored, with how it is coded, read into entries once the whole volume has been walked.
+/// Name table of a volume as stored, with its coding.
 pub(crate) struct ArchiveNameTable {
   stored: Vec<u8>,
   coding: ArchiveNameTableCoding,
@@ -22,8 +22,9 @@ impl ArchiveNameTable {
     Self { stored, coding }
   }
 
-  /// The same table taken for Shadow of Chornobyl's, as `CLocatorAPI::LoadArchive` takes one in a volume with no
-  /// metadata other than an `.xdb`: only a compressed table is deciphered, so a plain one stays plain.
+  /// Marks a compressed table as enciphered; a plain one stays plain.
+  ///
+  /// `CLocatorAPI::LoadArchive` deciphers the compressed table of a volume without metadata, except in an `.xdb`.
   pub(crate) fn into_enciphered(self) -> Self {
     match self.coding {
       ArchiveNameTableCoding::Compressed => Self {
@@ -34,15 +35,12 @@ impl ArchiveNameTable {
     }
   }
 
-  /// The entries the table lists, in the order its rows stand.
-  ///
-  /// An enciphered table is read under the first key that decompresses it and reads whole, the order the engine tries
-  /// them in, and one neither key opens is refused, as the engine refuses it.
+  /// Reads the entries of the table in row order, trying the keys of an enciphered one in the engine's order.
   ///
   /// # Errors
   ///
   /// Returns an invalid error when the table does not decompress, a row is malformed, or no key opens an enciphered
-  /// table, naming the volume at `path`.
+  /// table, which names the volume at `path`.
   pub(crate) fn read_entries(&self, path: &Path) -> XrfResult<Vec<ArchiveFileDescriptor>> {
     match self.coding {
       ArchiveNameTableCoding::Plain => Self::read_rows(&self.stored),
@@ -63,8 +61,7 @@ impl ArchiveNameTable {
       }
     }
 
-    // No plain read after the keys: a table neither of them opens fails `CLocatorAPI::LoadArchive`, so the volume is
-    // not one the game reads, whatever a plain read would make of it.
+    // Not retried as a plain compressed table, because `CLocatorAPI::LoadArchive` fails on a table neither key opens.
     Err(XrfError::invalid(format!(
       "archive {} has no metadata, so its compressed name table is taken as enciphered, and neither release's key \
        opens it{}",
@@ -73,30 +70,26 @@ impl ArchiveNameTable {
     )))
   }
 
-  /// The entries of a plain table, one per row.
-  ///
-  /// Read off the slice rather than through `io::Read`: every row's fields are a handful of bytes, and a table holds
-  /// thousands of rows.
+  /// Reads the rows of a plain table.
   fn read_rows(table: &[u8]) -> XrfResult<Vec<ArchiveFileDescriptor>> {
     let mut rest: &[u8] = table;
     let mut entries: Vec<ArchiveFileDescriptor> = Vec::new();
 
-    // Rows until nothing is left, as `CLocatorAPI::LoadArchive` reads them: a byte or more short of a whole row is a row
-    // cut off, refused rather than taken for the table's end.
+    // Read until nothing is left, as `CLocatorAPI::LoadArchive` does, so trailing bytes are a cut-off row and an error.
     while !rest.is_empty() {
       let header_size: u16 = u16::from_le_bytes(Self::take(&mut rest)?);
       let size_real: u32 = u32::from_le_bytes(Self::take(&mut rest)?);
       let size_compressed: u32 = u32::from_le_bytes(Self::take(&mut rest)?);
       let crc: u32 = u32::from_le_bytes(Self::take(&mut rest)?);
 
-      // Checked: a corrupt header smaller than its own fixed prefix must be an error, not an underflow.
+      // Checked, because a corrupt row can declare less than its fixed fields.
       let name_size: u16 = header_size.checked_sub(DESCRIPTOR_ROW_FIELDS_SIZE).ok_or_else(|| {
         XrfError::invalid(format!(
           "archive entry header declares {header_size} bytes, under its fixed {DESCRIPTOR_ROW_FIELDS_SIZE}-byte prefix"
         ))
       })?;
 
-      // Strictly under the buffer: the engine reads a name into it and terminates it, so a full one has no room.
+      // A name as long as the engine's buffer leaves no room for its terminator.
       if usize::from(name_size) >= MAXIMUM_ENTRY_NAME_SIZE {
         return Err(XrfError::invalid(format!(
           "archive entry name declares {name_size} bytes, more than the engine's {MAXIMUM_ENTRY_NAME_SIZE}-byte buffer \
@@ -113,7 +106,7 @@ impl ArchiveNameTable {
       let offset: u32 = u32::from_le_bytes(Self::take(&mut rest)?);
       let name: Arc<str> = Arc::from(XrayEncoding::WINDOWS_1251.decode_field_borrowed(name_bytes)?.as_ref());
 
-      // A table is held in one chunk, whose size is a `u32`, so its row count is one too.
+      // In range: a table comes from one chunk, whose size is a `u32`.
       let row: u32 = entries.len() as u32;
 
       entries.push(
@@ -131,7 +124,7 @@ impl ArchiveNameTable {
     Ok(entries)
   }
 
-  /// The next `N` bytes of a row, moving `rest` past them.
+  /// Takes the next `N` bytes of a row off the front of `rest`.
   fn take<const N: usize>(rest: &mut &[u8]) -> XrfResult<[u8; N]> {
     let (field, tail): (&[u8; N], &[u8]) = rest.split_first_chunk::<N>().ok_or_else(Self::new_truncated_error)?;
 

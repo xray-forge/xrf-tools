@@ -14,12 +14,12 @@ use crate::xrfdb::xrfdb_constants::{BLOCK_SIZE_MAX, ENTRIES_SIZE_MAX, XRFDB_VERS
 use crate::xrfdb::xrfdb_header::XrfdbHeader;
 use crate::xrfdb::xrfdb_volume_writer::XrfdbVolumeWriter;
 
-/// Reads what an `.xrfdb` volume holds, checking every size and place it declares against the file and each other, so a
-/// payload read later trusts them.
+/// Reads the tables of an `.xrfdb` volume, checking every declared size and offset so that payload reads can trust
+/// them.
 pub(crate) struct XrfdbVolumeReader<'a> {
   path: &'a Path,
   file: &'a File,
-  /// Bytes of the file.
+  /// Length of the file in bytes.
   size: u64,
 }
 
@@ -28,13 +28,12 @@ impl<'a> XrfdbVolumeReader<'a> {
     Self { path, file, size }
   }
 
-  /// Reads the header and the file list of a volume whose magic was already checked.
+  /// Reads the header and file list of a volume whose magic was already checked.
   ///
   /// # Errors
   ///
-  /// Returns an unsupported error for a layout version these tools do not read, an invalid error when the volume was
-  /// never finished or anything in it disagrees with its length or with the rest, and an IO error when it cannot be
-  /// read.
+  /// Returns an unsupported error for another layout version, an invalid error when the volume is unfinished or
+  /// inconsistent, and an IO error when it cannot be read.
   pub(crate) fn read(&self) -> XrfResult<ArchiveListing> {
     let header: XrfdbHeader = self.read_header()?;
     let mount_prefix: String = self.read_mount_prefix(&header)?;
@@ -80,7 +79,7 @@ impl<'a> XrfdbVolumeReader<'a> {
       return Err(self.new_error(format!("declares blocks of {} bytes", header.block_size)));
     }
 
-    // The list closes the volume, so a file cut short or added to is told apart from a whole one here.
+    // The list must end the file, which detects a file cut short or appended to.
     if header.table_offset < header.get_payloads_offset()
       || header.table_offset.checked_add(header.table_size_compressed) != Some(self.size)
     {
@@ -90,7 +89,7 @@ impl<'a> XrfdbVolumeReader<'a> {
       )));
     }
 
-    // A list its writer could compress, so one whose rows a `u32` numbers.
+    // Within the LZ4 encoder's 4 GiB limit, so a `u32` numbers every row.
     if header.table_size_real > u64::from(u32::MAX)
       || header.table_size_real < header.table_size_compressed
       || header.table_size_real / ArchiveBlockTable::LZ4_EXPANSION_MAX > header.table_size_compressed
@@ -105,7 +104,7 @@ impl<'a> XrfdbVolumeReader<'a> {
   }
 
   fn read_mount_prefix(&self, header: &XrfdbHeader) -> XrfResult<String> {
-    // Within the file: the list starts past it, and the list lies in the file.
+    // Within the file: the list starts after the prefix and ends the file.
     let bytes: Vec<u8> = self.read_bytes(XrfdbHeader::SIZE as u64, u64::from(header.mount_prefix_size))?;
 
     String::from_utf8(bytes)
@@ -114,8 +113,8 @@ impl<'a> XrfdbVolumeReader<'a> {
       .ok_or_else(|| self.new_error("has a mount prefix that is not whole directories"))
   }
 
-  /// The unpacked file list, held to its checksum: it is read once a mount, and a wrong name in it would otherwise show
-  /// only as a missing file.
+  /// Reads the unpacked file list and checks its CRC32, since a corrupt name would otherwise show only as a missing
+  /// file.
   fn read_table(&self, header: &XrfdbHeader) -> XrfResult<Vec<u8>> {
     let stored: Vec<u8> = self.read_bytes(header.table_offset, header.table_size_compressed)?;
     let table: Vec<u8> = if header.table_size_real == header.table_size_compressed {
@@ -155,7 +154,7 @@ impl<'a> XrfdbVolumeReader<'a> {
     while !cursor.is_empty() {
       let location: XrfdbPayloadLocation = cursor.read_location().map_err(|error| self.new_table_error(&error))?;
       let name: Arc<str> = Arc::from(cursor.read_name().map_err(|error| self.new_table_error(&error))?);
-      // In range: the list is under 4 GiB, and a row takes more than a byte of it.
+      // In range: the list is under 4 GiB, and a row takes more than one byte.
       let entry: ArchiveFileDescriptor = ArchiveFileDescriptor::new(
         location.crc,
         name,
@@ -179,8 +178,8 @@ impl<'a> XrfdbVolumeReader<'a> {
     Ok(entries)
   }
 
-  /// Checks that an entry's bytes lie between the header and the file list, and that its sizes agree with how it is
-  /// stored. One of a coding unknown here is held to the first alone.
+  /// Checks that an entry's bytes lie between the header and the file list, and that its sizes match its coding. An
+  /// unknown coding is checked for its place only.
   fn ensure_placed(
     &self,
     header: &XrfdbHeader,
@@ -212,7 +211,7 @@ impl<'a> XrfdbVolumeReader<'a> {
     }
   }
 
-  /// Reads a range already checked against the file's length, which bounds the memory it takes.
+  /// Reads a range that was already checked against the file's length.
   fn read_bytes(&self, offset: u64, size: u64) -> XrfResult<Vec<u8>> {
     let mut bytes: Vec<u8> = Self::new_buffer(size)?;
 

@@ -6,7 +6,6 @@ use crate::asset::XrayAssetType;
 use crate::search::{XrayResolution, XraySearch, XraySearchPath, XraySearchPlan};
 use crate::vfs::XrayVfs;
 
-/// A loose X-Ray root, which is what an implied plan recognizes: a tree holding both `meshes` and `textures`.
 fn root(name: &str, files: &[&str]) -> PathBuf {
   let root: PathBuf = GeneratedTree::fill_with(&format!("xray_search_plan/{name}"), files, name).expect("search root");
 
@@ -105,7 +104,6 @@ fn planning_the_same_root_twice_mounts_it_once() {
 
   let mut vfs: XrayVfs = XrayVfs::new();
 
-  // A viewer plans per asset, so the same project root is planned again for every model opened under it.
   for _ in 0..3 {
     XraySearchPlan::new()
       .with_root("project gamedata", &project)

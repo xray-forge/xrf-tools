@@ -1,4 +1,4 @@
-//! Holds the configuration round trip: what the editor writes must read back as what it held.
+//! Tests of the LTX round trip of a packing configuration.
 
 use xrf_ltx::Ltx;
 
@@ -11,7 +11,6 @@ fn directory(path: &str, is_recursive: bool) -> ArchivePackDirectory {
   }
 }
 
-/// Render a config as the configuration file the editor would export.
 fn write_config(config: &ArchivePackConfig) -> String {
   let mut buffer: Vec<u8> = Vec::new();
 
@@ -20,7 +19,6 @@ fn write_config(config: &ArchivePackConfig) -> String {
   String::from_utf8(buffer).expect("ltx is utf8")
 }
 
-/// Send a config through LTX and back, the way export followed by import does.
 fn round_trip(config: &ArchivePackConfig) -> ArchivePackConfig {
   let written: String = write_config(config);
 
@@ -57,7 +55,7 @@ fn selection_rules_survive_a_round_trip() {
 
 #[test]
 fn the_header_survives_a_round_trip() {
-  // The engine reads the mount point out of this, so losing it in an export would break the archive.
+  // The engine reads the mount point from the header, so an export must keep it.
   assert_eq!(
     round_trip(&populated()).volume_settings.header,
     populated().volume_settings.header
@@ -70,7 +68,7 @@ fn the_packed_root_survives_as_itself() {
 
   config.include_directories = vec![directory("", false)];
 
-  // An empty path means the packed root, which the dialect spells `.\` and must not become a literal.
+  // An empty path means the source root, which the dialect spells `.\`.
   assert!(write_config(&config).contains(".\\"));
   assert_eq!(round_trip(&config).include_directories[0].path, "");
 }
@@ -90,7 +88,7 @@ fn an_empty_config_writes_nothing_to_mislead_a_reader() {
 #[test]
 fn a_fresh_config_mounts_where_gamedata_belongs() {
   let config: ArchivePackConfig = ArchivePackConfig::new("gamedata", "db", "configs");
-  // Defaulting to none would hand the engine an archive it reads as an encrypted ShoC one.
+  // Without a header the engine reads the archive as an encrypted Shadow of Chernobyl one.
   assert_eq!(config.volume_settings.header, Some(ArchivePackHeader::default()));
   assert!(write_config(&config).contains("entry_point"));
 }

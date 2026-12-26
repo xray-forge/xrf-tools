@@ -1,10 +1,10 @@
-/// What listing a declared directory said about the archive volumes it holds directly.
+/// Result of looking for archive volumes directly in a declared directory.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum VolumeScan {
-  /// The listing named at least one volume.
+  /// The directory holds at least one volume.
   Present,
-  /// The listing succeeded and named none.
+  /// The directory holds no volume.
   Absent,
-  /// The directory could not be listed, so what it holds is unknown.
+  /// The directory could not be listed, so its content is unknown.
   Unreadable,
 }

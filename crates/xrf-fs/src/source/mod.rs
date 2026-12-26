@@ -1,4 +1,4 @@
-//! Files read by their path below a root, from directories or from wherever a reader's owner keeps them.
+//! Files read by their path below a root, from directories or another source.
 
 mod directory_source;
 mod file_source;

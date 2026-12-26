@@ -7,7 +7,6 @@ use xrf_testing::GeneratedResources;
 use crate::mount::{XrayMountMode, XrayRoot, XrayRoots};
 use crate::search::{XraySearch, XraySearchPlan};
 
-/// Builds a loose root holding one asset, since a plan is decided by what is actually there.
 fn root(name: &str, logical: &str) -> PathBuf {
   let root: PathBuf = GeneratedResources::create_dir(&format!("xray_roots/{name}")).expect("root directory");
 
@@ -36,7 +35,6 @@ fn non_unicode_component() -> OsString {
   OsString::from_wide(&name)
 }
 
-/// The roots a search over `spec` reaches, in search order.
 fn searched_roots(spec: &XrayRoots) -> Vec<String> {
   open(spec).list_roots()
 }
@@ -55,7 +53,6 @@ fn plans_one_root() {
 
 #[test]
 fn keeps_roots_in_declaration_order() {
-  // Declaration order is search order, which is what layering a tree in front of an installation means.
   let front: PathBuf = root("order-front", r"configs\system.ltx");
   let back: PathBuf = root("order-back", r"configs\system.ltx");
 
@@ -80,7 +77,7 @@ fn keeps_roots_in_declaration_order() {
 
 #[test]
 fn mounts_a_root_named_twice_once() {
-  // A fallback that repeats an earlier root is a second search path over the same mount, not a second mount.
+  // A repeated root is a second search path over the same mount.
   let named: PathBuf = root("duplicate", r"configs\system.ltx");
 
   let spec: XrayRoots = XrayRoots::new([
@@ -96,7 +93,6 @@ fn mounts_a_root_named_twice_once() {
 
 #[test]
 fn a_root_that_is_not_there_is_an_empty_step_reported_as_skipped() {
-  // A missing root searches nothing rather than failing the open, and says so, so a report can name what was not read.
   let present: PathBuf = root("missing-present", r"configs\system.ltx");
   let absent: PathBuf = present.with_file_name("missing-absent");
 
@@ -151,7 +147,6 @@ fn centres_on_an_asset_only_when_none_was_named() {
     Some(std::path::Path::new("C:/game/model.ogf"))
   );
 
-  // A caller that named its own subject keeps it.
   let kept: XrayRoots = centred.centred_on(Some(std::path::Path::new("C:/other/thing.ogf")));
 
   assert_eq!(kept.asset.as_deref(), Some(std::path::Path::new("C:/game/model.ogf")));
@@ -197,7 +192,7 @@ fn opens_a_non_unicode_root_without_changing_its_address() {
     b"payload"
   );
 
-  // Not left behind: the CI cache archives `target/` with tar, which cannot read a name that is not valid Unicode.
+  // Removed because the CI cache archives `target/` with tar, which cannot read a name that is not valid Unicode.
   xrf_fs::remove_dir_all(&base).expect("non-Unicode root removal");
 }
 
@@ -221,7 +216,7 @@ fn refuses_to_serialize_a_non_unicode_root_as_text() {
 
 #[test]
 fn survives_a_round_trip_through_serde() {
-  // The spec is what a command surface and a stored setting both name, so its wire shape matters.
+  // Stored settings use this wire shape.
   let spec: XrayRoots = XrayRoots::new([
     XrayRoot::new(PathBuf::from("C:/gamedata"), XrayMountMode::Directory),
     XrayRoot::new(PathBuf::from("C:/game"), XrayMountMode::ContainingInstallation),

@@ -11,18 +11,20 @@ use crate::detail::gpu::detail_gpu_waiting::DetailGpuWaiting;
 use crate::ray::gpu::ray_gpu_batch::RayGpuBatch;
 use crate::ray::gpu::ray_gpu_tracer::RayGpuTracer;
 
-/// The detail lighter with its shadow rays traced on a started GPU: slots planned on CPU threads until enough rays
-/// wait, those rays traced in one dispatch, then those slots finished on CPU threads.
+/// Lights details with shadow rays traced on a GPU.
+///
+/// Slots are planned on CPU threads until enough rays wait, their rays traced in one dispatch, then finished on CPU
+/// threads.
 pub(crate) struct DetailGpuLighting<'a> {
-  /// The GPU holding the lighter's ray scene, started by `RayDevice`.
+  /// Tracer holding the lighter's ray scene.
   pub(crate) tracer: &'a RayGpuTracer,
 }
 
 impl DetailGpuLighting<'_> {
-  /// Slots planned together, then planned again until enough rays wait.
+  /// Slots planned at a time, until enough rays wait.
   const PLANNED: usize = 64;
 
-  /// Every slot's outcome.
+  /// Returns every slot's outcome.
   ///
   /// # Errors
   ///
@@ -48,7 +50,7 @@ impl DetailGpuLighting<'_> {
         .map(|cell| DetailLighter::plan(lighter, cell, &slots[cell]))
         .collect();
 
-      // Slot by slot, so a slot whose rays would overflow the dispatch goes in the next.
+      // Slots are added one by one, so one that would overflow the dispatch goes in the next.
       for stage in planned {
         let first: usize = match &stage {
           DetailSlotStage::Planned(plan) => {
@@ -67,7 +69,7 @@ impl DetailGpuLighting<'_> {
 
       next = end;
 
-      // Traced once not one more packet or single ray fits, or the slots run out.
+      // Trace when no more packet or single ray fits, or the slots run out.
       if waiting.batch.is_full(1, 1) || next == slots.len() {
         outcomes.extend(self.trace(&mut waiting, lighter, scope)?);
       }
@@ -76,7 +78,7 @@ impl DetailGpuLighting<'_> {
     Ok(outcomes)
   }
 
-  /// The outcomes of the waiting slots, their rays traced, leaving nothing waiting.
+  /// Traces the waiting slots' rays and returns their outcomes, leaving nothing waiting.
   fn trace(
     &self,
     waiting: &mut DetailGpuWaiting,

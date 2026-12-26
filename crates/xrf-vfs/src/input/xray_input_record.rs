@@ -5,7 +5,7 @@ use xrf_collections::HashMap;
 use crate::input::{XrayInput, XrayInputAnswer};
 use crate::vfs::XrayVfs;
 
-/// The inputs some reads resolved, each with what its snapshot answered for it then.
+/// Inputs resolved by reads, each with the answer of the snapshot at that time. Clones share one record.
 #[derive(Clone, Debug, Default)]
 pub struct XrayInputRecord {
   inputs: Arc<Mutex<HashMap<XrayInput, XrayInputAnswer>>>,
@@ -16,30 +16,30 @@ impl XrayInputRecord {
     Self::default()
   }
 
-  /// Records an input as `vfs` answers it now, unless it is recorded already.
+  /// Records an input with the current answer of `vfs`, unless it is already recorded.
   pub(crate) fn record(&self, vfs: &XrayVfs, input: XrayInput) {
     if self.lock().contains_key(&input) {
       return;
     }
 
-    // Answered outside the lock, so readers recording side by side wait on each other only to file what they found.
+    // Answered outside the lock, so concurrent readers wait only for the insert.
     let answer: XrayInputAnswer = vfs.answer_input(&input);
 
     self.lock().entry(input).or_insert(answer);
   }
 
-  /// Whether `other` is a handle to this same record, rather than one holding equal inputs.
+  /// Whether `other` is a handle to this same record, not one with equal inputs.
   pub fn ptr_eq(&self, other: &Self) -> bool {
     Arc::ptr_eq(&self.inputs, &other.inputs)
   }
 
-  /// Adds what another record holds, keeping the answers this one has already.
+  /// Adds the inputs of another record, keeping answers this one already has.
   pub fn extend_from(&self, other: &Self) {
     if self.ptr_eq(other) {
       return;
     }
 
-    // Copied out first, so the two locks are never held together whichever way round two records join.
+    // Copied first, so the two locks are never held together and cannot deadlock.
     let other: Vec<(XrayInput, XrayInputAnswer)> = other.list();
     let mut inputs: MutexGuard<'_, HashMap<XrayInput, XrayInputAnswer>> = self.lock();
 
@@ -48,13 +48,12 @@ impl XrayInputRecord {
     }
   }
 
-  /// What was recorded for an input, or `None` where nothing read it.
+  /// Returns the recorded answer for an input, or `None` when it was not read.
   pub fn get(&self, input: &XrayInput) -> Option<XrayInputAnswer> {
     self.lock().get(input).copied()
   }
 
-  /// A record of the inputs `keep` picks, with the answers this one holds for them: what one change depends on, out of
-  /// everything its author read, so a commit is refused only when that moved.
+  /// Returns a new record with the inputs `keep` accepts and their answers, so a commit depends only on those.
   pub fn to_filtered(&self, keep: impl Fn(&XrayInput) -> bool) -> Self {
     let inputs: HashMap<XrayInput, XrayInputAnswer> = self
       .lock()
@@ -68,13 +67,12 @@ impl XrayInputRecord {
     }
   }
 
-  /// A copy of every input and answer this record holds, sharing nothing with it: a clone shares the record, so what
-  /// either records later the other sees, which a snapshot keeping its own account must not.
+  /// Returns an independent copy of this record; a clone would share later inputs.
   pub fn to_detached(&self) -> Self {
     self.to_filtered(|_| true)
   }
 
-  /// Every input recorded, with its answer, in no particular order.
+  /// Returns every recorded input with its answer, in no particular order.
   pub fn list(&self) -> Vec<(XrayInput, XrayInputAnswer)> {
     self
       .lock()
@@ -83,7 +81,7 @@ impl XrayInputRecord {
       .collect()
   }
 
-  /// The inputs `vfs` answers differently for now: what moved since the reads were recorded, in no particular order.
+  /// Returns the inputs `vfs` now answers differently, in no particular order.
   pub fn list_moved_in(&self, vfs: &XrayVfs) -> Vec<XrayInput> {
     self
       .list()
@@ -93,7 +91,7 @@ impl XrayInputRecord {
       .collect()
   }
 
-  /// Whether `vfs` answers every recorded input as it was answered when read.
+  /// Whether `vfs` still gives the recorded answer to every input.
   pub fn is_current_in(&self, vfs: &XrayVfs) -> bool {
     self
       .list()
@@ -109,7 +107,7 @@ impl XrayInputRecord {
     self.len() == 0
   }
 
-  /// The inputs, whatever a panicking reader left: an input is only ever filed whole.
+  /// Locks the inputs, ignoring poisoning: an input is only ever inserted whole.
   fn lock(&self) -> MutexGuard<'_, HashMap<XrayInput, XrayInputAnswer>> {
     self.inputs.lock().unwrap_or_else(PoisonError::into_inner)
   }

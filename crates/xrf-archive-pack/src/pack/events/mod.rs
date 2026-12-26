@@ -1,4 +1,4 @@
-//! What a packing run tells whoever is watching: the events it hands out as it decides, and the printer that says them.
+//! Events of a packing run and the printer that shows them.
 
 mod archive_pack_emitter;
 mod archive_pack_event;

@@ -1,4 +1,4 @@
-//! The light of the level's vertices and of its multi-use models and placements.
+//! Light of the level's vertices and of its multi-use models and placements.
 
 pub(crate) mod light_hemisphere;
 pub(crate) mod light_line;

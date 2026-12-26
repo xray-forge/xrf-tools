@@ -4,19 +4,21 @@ use crate::geometry::mesh::geometry_face::GeometryFace;
 
 /// A level's static geometry before xrLC splits it by material: `build.prj`'s vertices, welded, and its faces.
 ///
-/// Its steps run in `CBuild::Run`'s order: [`Self::load`], [`Self::optimize`], [`Self::tessellate`], then
-/// `GeometryNormals::of`. Later steps read the face order, so it is kept as xrLC keeps it: a removed face leaves the
-/// others in order, an added one goes last.
+/// The steps run in `CBuild::Run`'s order: [`Self::load`], [`Self::optimize`], [`Self::tessellate`], then
+/// `GeometryNormals::of`. Later steps depend on the face order, which is xrLC's: removing a face keeps the order of the
+/// others, and an added one goes last.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GeometryMesh {
   pub vertices: Vec<Vector3d>,
   pub faces: Vec<GeometryFace>,
-  /// The box around every `build.prj` vertex, used or not, `scene_bb`: what the weld lays its grid over.
+  /// Box around every `build.prj` vertex, used or not, which the weld's grid covers (`scene_bb`).
   pub bounds: Aabb,
 }
 
 impl GeometryMesh {
-  /// The faces about each vertex in face order: `m_adjacents`, which xrLC sorts by face address, its creation order.
+  /// Returns the faces around each vertex in face order.
+  ///
+  /// They are `m_adjacents`, which xrLC sorts by face address, its creation order.
   pub fn get_faces_around_vertices(&self) -> Vec<Vec<u32>> {
     let mut around: Vec<Vec<u32>> = vec![Vec::new(); self.vertices.len()];
 
@@ -25,7 +27,7 @@ impl GeometryMesh {
         let faces: &mut Vec<u32> = &mut around[vertex as usize];
         let index: u32 = index as u32;
 
-        // A face holding a vertex twice is listed once, as `prep_add` lists it.
+        // A face that holds a vertex twice is listed once, as in `prep_add`.
         if faces.last() != Some(&index) {
           faces.push(index);
         }

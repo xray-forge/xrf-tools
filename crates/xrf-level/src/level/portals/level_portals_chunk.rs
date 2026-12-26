@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 
 use crate::level::portals::level_portal::LevelPortal;
 
-/// Every portal of a compiled level, the `fsL_PORTALS` chunk.
+/// Portals of a compiled level, the `fsL_PORTALS` chunk.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelPortalsChunk {
@@ -12,14 +12,14 @@ pub struct LevelPortalsChunk {
 }
 
 impl LevelPortalsChunk {
-  /// `fsL_PORTALS` (`xray-16/src/Common/LevelStructure.hpp`).
+  /// `fsL_PORTALS` (`Common/LevelStructure.hpp`).
   pub const CHUNK_ID: u32 = 4;
 
   /// Reads every portal from a reader positioned at the portals chunk.
   ///
   /// # Errors
   ///
-  /// Returns an error when the chunk does not divide into whole records, which is what the engine asserts on.
+  /// Returns an error when the chunk does not divide into whole records.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       portals: reader.read_xr_records(LevelPortal::SERIALIZED_SIZE, "level portals chunk")?,

@@ -34,16 +34,16 @@ impl AiMap {
     Ok(Self { file, nodes })
   }
 
-  /// The identity a map standing in for this one keeps while its graph is the same.
+  /// Returns the identity a replacement map keeps while its graph stays the same.
   pub fn get_identity(&self) -> LevelAiIdentity {
     LevelAiIdentity::of(&self.file.header, self.nodes.iter_nodes())
   }
 
-  /// The map's bytes, the header then the nodes.
+  /// Encodes the map as the bytes of a `level.ai`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the nodes are not the ones the header counts.
+  /// Returns an error when the node count differs from the header's.
   pub fn get_bytes(&self) -> XrfResult<Vec<u8>> {
     let mut writer: ChunkWriter = ChunkWriter::new();
 

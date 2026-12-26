@@ -1,4 +1,4 @@
-//! Whether a spawn built from a game's levels is the one the game ships.
+//! Comparison of a built game spawn with a reference one.
 
 pub(crate) mod game_spawn_difference;
 mod game_spawn_entity_comparer;

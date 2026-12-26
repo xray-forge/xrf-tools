@@ -1,5 +1,4 @@
-//! What the selection rules kept out of an archive: the directories excluded, the files skipped, and the rule that
-//! skipped each.
+//! Directories and files the selection rules left out, with the reason for each file.
 
 mod archive_pack_excluded_directory;
 mod archive_pack_omissions;

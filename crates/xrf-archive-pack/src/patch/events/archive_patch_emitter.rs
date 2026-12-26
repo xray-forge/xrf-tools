@@ -1,6 +1,6 @@
 use crate::patch::events::ArchivePatchEvent;
 
-/// Hands a patch run's events to its listener, or does nothing at all when it has none.
+/// Passes a patch run's events to its listener, if it has one.
 pub(crate) struct ArchivePatchEmitter<'l> {
   listener: Option<&'l dyn Fn(&ArchivePatchEvent<'_>)>,
 }
@@ -10,7 +10,7 @@ impl<'l> ArchivePatchEmitter<'l> {
     Self { listener }
   }
 
-  /// Whether anything hears what is emitted here.
+  /// Whether the run has a listener.
   pub(crate) const fn is_listening(&self) -> bool {
     self.listener.is_some()
   }

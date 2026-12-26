@@ -6,21 +6,21 @@ use xrf_job::JobOutcome;
 
 use crate::unpack::TreeWriteSummary;
 
-/// What extracting one archived directory produced.
+/// Result of extracting one directory.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveExtractDirectoryResult {
   pub prefix: String,
   pub destination: String,
-  /// Whether the run reached the end of what it selected or was stopped between entries.
+  /// Whether the run finished or was cancelled between entries.
   pub outcome: JobOutcome,
   pub extracted_count: usize,
   pub size: u64,
 }
 
 impl ArchiveExtractDirectoryResult {
-  /// What a written selection under `prefix` came to below `destination`.
+  /// Creates the result from the summary of the written tree.
   pub(crate) fn of_summary(prefix: String, destination: &Path, summary: &TreeWriteSummary) -> Self {
     Self {
       prefix,
@@ -31,7 +31,7 @@ impl ArchiveExtractDirectoryResult {
     }
   }
 
-  /// A requested prefix in the form selection matches it in, without the trailing separator a person may type.
+  /// Returns a requested prefix without trailing separators.
   pub(crate) fn normalize_prefix(prefix: &str) -> String {
     prefix.trim_end_matches(['\\', '/']).to_string()
   }

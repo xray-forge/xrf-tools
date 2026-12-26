@@ -1,13 +1,11 @@
-/// What one path cost across a session's reads.
+/// Reads of one path.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct XrayReadTraceEntry {
-  /// Times the bytes were read from a source.
+  /// Number of times the bytes were read from a source.
   pub reads: u64,
-  /// Bytes read in total, which is the redundant figure when `reads` is above one.
+  /// Total bytes read, repeated reads included.
   pub bytes: u64,
-  /// Bytes the most recent read returned, so unique volume is a sum rather than a division.
-  ///
-  /// Tracked separately because a write between two reads can change a path's length, and dividing `bytes` by `reads`
-  /// would then be quietly wrong rather than obviously so.
+  /// Bytes the latest read returned. Kept apart from `bytes / reads`, because a write between two reads can change the
+  /// length.
   pub size: u64,
 }

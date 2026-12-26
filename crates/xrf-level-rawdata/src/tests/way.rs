@@ -71,8 +71,7 @@ fn patrol_paths_come_back_to_the_same_file_through_the_parts_text() -> XrfResult
 
 #[test]
 fn exports_links_point_by_point_with_no_type() -> XrfResult {
-  // The editor keeps a point's links on the point, so the file lists them by the point they leave; a type a path keeps
-  // is the way's, though CoP's export writes none.
+  // The editor keeps links on points, so the file lists them by the point they leave.
   let mut typed: LevelGameWay = way("walk", 3, &[(2, 0, 1.0), (0, 1, 1.0)]);
 
   typed.kind = Some(3);
@@ -104,7 +103,6 @@ fn refuses_a_link_to_a_point_the_path_does_not_hold() {
   assert!(error.contains("Way 'walk' point 0 links to point 2 of 2"), "{error}");
 }
 
-// The editor drops a link from a point to itself, so a file holding one is not its export.
 #[test]
 fn refuses_a_link_from_a_point_to_itself() {
   let error: String =

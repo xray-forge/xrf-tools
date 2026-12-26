@@ -12,18 +12,18 @@ use crate::merge::spawn_merge_level::SpawnMergeLevel;
 use crate::merge::spawn_random::SpawnRandom;
 use crate::merge::spawn_skipped_connection::SpawnSkippedConnection;
 
-/// The levels' game graphs merged into the one a game spawn holds, `CGraphMerger`.
+/// Merges the levels' game graphs into one, `CGraphMerger`.
 ///
-/// Levels go in ascending id order, each level's vertices numbered after those of the levels before. The graph GUID is
-/// derived from the content, so the same levels give the same graph.
+/// Levels go in ascending id order, and each level's vertices are numbered after those of earlier levels. The graph's
+/// GUID derives from its content, so the same levels give the same graph.
 pub struct SpawnGameGraphMerger;
 
 impl SpawnGameGraphMerger {
-  /// `XRAI_CURRENT_VERSION`, the version of the graph and its cross tables.
+  /// Version of the graph and its cross tables, `XRAI_CURRENT_VERSION`.
   pub const VERSION: u8 = 10;
 
-  /// Merges the levels' graphs, drawing level points from `random`, the build's one stream, which the zones'
-  /// artefact points draw from next.
+  /// Merges the levels' graphs, drawing level points from `random`. The zones' artefact points must continue the same
+  /// stream.
   ///
   /// # Errors
   ///
@@ -144,8 +144,8 @@ impl SpawnGameGraphMerger {
     Ok(SpawnGameGraphMerge { graph, skipped })
   }
 
-  /// Refuses levels sharing an id or a name, a level whose graph or cross table does not match its points or map, or
-  /// more vertices in all than a game vertex id holds.
+  /// Refuses levels that share an id or a name, a level whose graph or cross table does not match its points or map,
+  /// and more vertices in total than vertex ids.
   fn ensure_mergeable(ordered: &[&SpawnMergeLevel<'_>]) -> XrfResult {
     let invalid = |message: String| Err(XrfError::invalid(message));
 
@@ -181,10 +181,10 @@ impl SpawnGameGraphMerger {
     Ok(())
   }
 
-  /// `vfGenerateDeathPoints` for every vertex of a level, in vertex order.
+  /// Draws the level points of every vertex of a level, in vertex order (`vfGenerateDeathPoints`).
   ///
-  /// Each vertex's region nodes, in node order, are shuffled; it keeps the first tenth, at most 255, or all of ten or
-  /// fewer. Drawn from the stream's start, this gives the shipped points.
+  /// The nodes of a vertex's region are shuffled from node order, and the first tenth is kept, at most 255; a region of
+  /// ten or fewer keeps all. Drawn from the start of the stream, this gives the shipped points.
   fn draw_level_points(level: &SpawnMergeLevel<'_>, random: &mut SpawnRandom) -> Vec<Vec<GraphLevelPoint>> {
     let mut regions: Vec<Vec<u32>> = vec![Vec::new(); level.points.len()];
 
@@ -217,10 +217,10 @@ impl SpawnGameGraphMerger {
       .collect()
   }
 
-  /// "Adding interconnection points": an edge from each connecting graph point to the vertex it names, weighed by
-  /// their distance in the shared world; a connection to a level outside the build is skipped.
+  /// Adds an edge from each connecting graph point to the vertex it names, weighed by their distance in the shared
+  /// world ("Adding interconnection points" in xrAI). A connection to a level outside the build is skipped.
   ///
-  /// Levels go in id order, each level's points by name.
+  /// Levels go in id order, and the points of a level by name.
   fn connect(
     levels: &[&SpawnMergeLevel<'_>],
     firsts: &[u32],
@@ -247,8 +247,8 @@ impl SpawnGameGraphMerger {
           continue;
         }
 
-        // todo: a graph point xrAI dropped within a millimetre of a kept one still connects through that one; such
-        // points are not kept here.
+        // todo: xrAI still connects through a graph point it dropped for being too close to a kept one; such points are
+        // not kept here.
         let Some((target_level, target_first)) = levels
           .iter()
           .zip(firsts)
@@ -283,8 +283,7 @@ impl SpawnGameGraphMerger {
     Ok(skipped)
   }
 
-  /// Sets the graph GUID on the graph and every cross table: the content GUID of the graph chunk written with a nil
-  /// GUID.
+  /// Sets the GUID of the graph and its cross tables, derived from the graph chunk written with a nil GUID.
   fn assign_guid(graph: &mut SpawnGraphsChunk) -> XrfResult {
     let mut writer: ChunkWriter = ChunkWriter::new();
 

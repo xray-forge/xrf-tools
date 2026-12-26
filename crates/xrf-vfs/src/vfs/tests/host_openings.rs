@@ -1,5 +1,4 @@
-//! What the host opens of a plan before its mount lock: served as opened where nothing on disk changed since, opened
-//! again where a change ran meanwhile, published or not, and never settling a commit's journal outside the lock.
+//! Sources the host opens before its mount lock.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -37,7 +36,6 @@ fn list(search: &XraySearch) -> Vec<String> {
     .collect()
 }
 
-/// A host with `root` mounted, whose `inner` directory is then opened as a root of its own.
 fn open_inner(root: &Path) -> (XrayVfsHost, XraySearchPlan, XrayHostOpening) {
   let host: XrayVfsHost = XrayVfsHost::default();
 
@@ -49,7 +47,7 @@ fn open_inner(root: &Path) -> (XrayVfsHost, XraySearchPlan, XrayHostOpening) {
   (host, inner, opening)
 }
 
-// A file nobody told the host of tells the tree as opened from one walked again.
+// A file written behind the host shows whether the tree was walked again.
 #[test]
 fn mounts_what_it_opened_where_nothing_changed_since() {
   let root: PathBuf = directory("opening_kept", &["inner/configs/system.ltx"]);
@@ -84,7 +82,7 @@ fn opens_again_where_a_commit_published_since() {
   );
 }
 
-// A commit that failed publishes no revision, yet its files stood on disk until it put them back.
+// A failed commit publishes no revision, but its files were on disk until it undid them.
 #[test]
 fn opens_again_where_a_commit_failed_since() {
   let root: PathBuf = directory("opening_failed", &["inner/configs/system.ltx"]);
@@ -94,7 +92,7 @@ fn opens_again_where_a_commit_failed_since() {
 
   xrf_fs::write(root.join("inner/configs/behind.ltx"), "behind").expect("file written");
 
-  // Refused, as the file it would create stands there already.
+  // Refused, because the file it would create already exists.
   assert!(
     host
       .commit(
@@ -111,8 +109,7 @@ fn opens_again_where_a_commit_failed_since() {
   );
 }
 
-// The journal could be a commit's still swapping files, so opening leaves it and what it names alone; the mount, which
-// no commit runs beside, settles it before indexing.
+// The journal could belong to a running commit, so only the mount, under its lock, settles it.
 #[test]
 fn leaves_a_journal_to_the_mount() {
   let root: PathBuf = directory("opening_journal", &["configs/system.ltx"]);
@@ -136,7 +133,7 @@ fn leaves_a_journal_to_the_mount() {
   let host: XrayVfsHost = XrayVfsHost::default();
   let plan: XraySearchPlan = plan(&root);
   let opening: XrayHostOpening = host.open(&plan, false);
-  // Opened beside the first, and stale once that one's mount settles the journal.
+  // Opened beside the first, and stale once the first mount settles the journal.
   let beside: XrayHostOpening = host.open(&plan, false);
 
   assert!(journal.exists() && kept.exists() && created.exists());
@@ -154,8 +151,7 @@ fn leaves_a_journal_to_the_mount() {
   );
 }
 
-// Every worker of a small pool opens roots at once, the same ones too: a walk's thread takes other opens while it waits,
-// and none of them may find its own thread holding the lock it waits for.
+// A walk's thread takes other opens while it waits, so none may wait for a lock its own thread holds.
 #[test]
 fn opens_the_same_and_other_roots_at_once_on_one_pool() {
   let trees: Vec<PathBuf> = (0..4)

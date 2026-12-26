@@ -9,15 +9,13 @@ use xrf_math::Matrix4x4;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelFogVolume {
-  /// The config the body's simulation settings come from, under `$game_config$`, which makes it an LTX reference
-  /// rather than anything the file itself holds.
+  /// LTX config with the simulation settings of the body, under `$game_config$`.
   pub profile: String,
-  /// The bytes that ended the profile, kept because the engine writes a line and not a terminated string. Every
-  /// shipped one is `\r\n`; normalising it would cost byte-identical repack.
+  /// Bytes that end the profile line, kept for a byte-for-byte rewrite; `\r\n` in every shipped file.
   pub terminator: String,
-  /// Where the body sits, as a unit cube the transform places.
+  /// Transform of the unit cube the body fills.
   pub transform: Matrix4x4,
-  /// Bodies the simulation flows around, each placed the same way.
+  /// Transforms of the bodies the simulation flows around, each a unit cube.
   pub obstacles: Vec<Matrix4x4>,
 }
 

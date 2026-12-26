@@ -12,21 +12,22 @@ use crate::geom::buffers::level_geom_vertex_element::LevelGeomVertexElement;
 use crate::geom::window::level_geom_slide_window::LevelGeomSlideWindow;
 use crate::geom::window::level_geom_slide_window_item::LevelGeomSlideWindowItem;
 
-/// The render geometry of a level, `level.geom` and its detail twin `level.geomX`.
+/// Layout of a level's render geometry, `level.geom` or its fast-path twin `level.geomx`, without the buffers'
+/// contents.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelGeomFile {
   pub vertex_buffers: Vec<LevelGeomVertexBuffer>,
   pub index_buffers: Vec<LevelGeomIndexBuffer>,
-  /// The progressive meshes, absent from `level.geomX`, which the engine reads buffers from and nothing else.
+  /// Slide windows of the progressive meshes, absent from `level.geomx`.
   pub slide_windows: Vec<LevelGeomSlideWindowItem>,
 }
 
 impl LevelGeomFile {
-  /// The file a level's render geometry is shipped as, in its directory.
+  /// File name of a level's render geometry, in its directory.
   pub const FILE_NAME: &'static str = "level.geom";
 
-  /// The file a level's fast-path geometry is shipped as, absent for a level with none.
+  /// File name of a level's fast-path geometry, absent for a level with none.
   pub const DETAIL_FILE_NAME: &'static str = "level.geomx";
 
   /// `fsL_VB` (`Common/LevelStructure.hpp`).
@@ -35,7 +36,7 @@ impl LevelGeomFile {
   /// `fsL_IB`.
   pub const INDEX_BUFFERS_CHUNK_ID: u32 = 10;
 
-  /// `fsL_SWIS`, which `CRender::LoadSWIs` looks for and tolerates the absence of.
+  /// `fsL_SWIS`, which `CRender::LoadSWIs` accepts being absent.
   pub const SLIDE_WINDOWS_CHUNK_ID: u32 = 11;
 
   /// Reads render geometry from a path.
@@ -56,7 +57,7 @@ impl LevelGeomFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how archived geometry arrives.
+  /// Reads from bytes in memory.
   ///
   /// # Errors
   ///
@@ -109,7 +110,7 @@ impl LevelGeomFile {
     })
   }
 
-  /// Reads every vertex buffer's declaration and count, stepping over its vertices.
+  /// Reads every vertex buffer's declaration and count, skipping its vertices.
   fn read_vertex_buffers<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<LevelGeomVertexBuffer>> {
     let count: u32 = reader.read_u32()?;
     let mut buffers: Vec<LevelGeomVertexBuffer> = reader.reserve_declared(
@@ -140,7 +141,7 @@ impl LevelGeomFile {
     Ok(buffers)
   }
 
-  /// Reads one declaration up to and including its terminator, keeping everything before it.
+  /// Reads one declaration through its terminator, which is not returned.
   fn read_declaration<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<LevelGeomVertexElement>> {
     let mut declaration: Vec<LevelGeomVertexElement> = Vec::new();
 
@@ -162,7 +163,7 @@ impl LevelGeomFile {
     }
   }
 
-  /// Reads every index buffer's count, stepping over its indices.
+  /// Reads every index buffer's count, skipping its indices.
   fn read_index_buffers<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<LevelGeomIndexBuffer>> {
     let count: u32 = reader.read_u32()?;
     let mut buffers: Vec<LevelGeomIndexBuffer> =
@@ -184,7 +185,7 @@ impl LevelGeomFile {
     Ok(buffers)
   }
 
-  /// Reads every progressive mesh's chain of detail levels, which are small enough to keep.
+  /// Reads every progressive mesh's slide windows.
   fn read_slide_windows<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<LevelGeomSlideWindowItem>> {
     let count: u32 = reader.read_u32()?;
     let mut items: Vec<LevelGeomSlideWindowItem> = reader.reserve_declared(
@@ -218,7 +219,7 @@ impl LevelGeomFile {
     Ok(items)
   }
 
-  /// Steps over a buffer's payload, refusing one that reaches past the chunk holding it.
+  /// Skips a buffer's payload, refusing one that reaches past its chunk.
   fn skip<D: ChunkDataSource>(reader: &mut ChunkReader<D>, size: u64, what: &str) -> XrfResult {
     if size > reader.read_bytes_remain() {
       return Err(XrfError::invalid(format!(
@@ -233,7 +234,7 @@ impl LevelGeomFile {
 }
 
 impl LevelGeomFile {
-  /// Vertices across every buffer, which is what the level costs to hold.
+  /// Returns the vertex count across every buffer.
   pub fn get_vertices_count(&self) -> u64 {
     self
       .vertex_buffers
@@ -242,7 +243,7 @@ impl LevelGeomFile {
       .sum()
   }
 
-  /// Indices across every buffer.
+  /// Returns the index count across every buffer.
   pub fn get_indices_count(&self) -> u64 {
     self
       .index_buffers
@@ -251,7 +252,7 @@ impl LevelGeomFile {
       .sum()
   }
 
-  /// Triangles the indices draw, taking them as triangle lists.
+  /// Returns the triangle count of the indices, taken as triangle lists.
   pub fn get_triangles_count(&self) -> u64 {
     self
       .index_buffers
@@ -260,7 +261,7 @@ impl LevelGeomFile {
       .sum()
   }
 
-  /// Detail levels across every progressive mesh.
+  /// Returns the number of detail levels across every progressive mesh.
   pub fn get_detail_levels_count(&self) -> usize {
     self.slide_windows.iter().map(|item| item.windows.len()).sum()
   }

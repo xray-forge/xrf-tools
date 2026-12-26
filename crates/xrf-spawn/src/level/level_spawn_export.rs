@@ -2,18 +2,18 @@ use serde::Serialize;
 
 use crate::level::level_spawn_verbatim_group::LevelSpawnVerbatimGroup;
 
-/// What unpacking a level's spawn list wrote: the objects written typed, and those written verbatim grouped by the
-/// reason the typed read refused them.
+/// Result of unpacking a level's spawn list: the count of typed objects, and the verbatim objects grouped by the reason
+/// the typed read refused them.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSpawnExport {
   pub typed_objects: usize,
-  /// In the order each reason was first met.
+  /// Verbatim objects by reason, in the order each reason was first met.
   pub verbatim_objects: Vec<LevelSpawnVerbatimGroup>,
 }
 
 impl LevelSpawnExport {
-  /// How many objects were written verbatim, whatever the reason.
+  /// Returns the total number of verbatim objects.
   pub fn sum_verbatim_objects(&self) -> usize {
     self.verbatim_objects.iter().map(|group| group.objects).sum()
   }
@@ -22,7 +22,7 @@ impl LevelSpawnExport {
     self.typed_objects += 1;
   }
 
-  /// Counts an object written verbatim for `reason`.
+  /// Counts one verbatim object under `reason`.
   pub(crate) fn count_verbatim(&mut self, reason: &str) {
     match self.verbatim_objects.iter_mut().find(|group| group.reason == reason) {
       Some(group) => group.objects += 1,

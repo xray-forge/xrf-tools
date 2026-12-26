@@ -18,30 +18,30 @@ use crate::light::lightmap::lit::lightmap_layer::LightmapLayer;
 use crate::light::point::light_color::LightColor;
 use crate::light::point::light_occluders::LightOccluders;
 
-/// What lights a texture xrLC lights implicitly, such as terrain's (`ImplicitLightingExec`,
-/// `xrLC_Light/xrLight_Implicit.cpp`): a map the texture's size laid over its own coordinates, each texel lit where its
-/// faces cover it, with [`LightChartLighter`]'s light.
+/// Lights the textures xrLC lights implicitly, such as terrain's (`ImplicitLightingExec`,
+/// `xrLC_Light/xrLight_Implicit.cpp`).
+///
+/// Each gets a map of the texture's size over its own coordinates, lit where faces cover it with
+/// [`LightChartLighter`]'s light.
 pub(crate) struct ImplicitLighter<'a> {
   pub(crate) lighter: &'a LightChartLighter<'a>,
-  /// Each mesh face's base texture coordinates, as the tangent-basis pass leaves them.
+  /// Base texture coordinates of each mesh face, as the tangent-basis pass leaves them.
   pub(crate) coordinates: &'a [[Vector2d; 3]],
-  /// The job a map's rows are counted to as each band is lit, and which stops the lighting when cancelled.
+  /// Job that counts the lit rows and can cancel the lighting.
   pub(crate) job: &'a JobHandle,
 }
 
 impl ImplicitLighter<'_> {
-  /// What a job reports a map's lighting under: its rows.
+  /// Progress label of lighting a map, counted in rows.
   pub(crate) const PROGRESS_ROWS: &'static str = "implicit map rows";
 
-  /// The texels a side of a cell of the grid the faces are found by.
+  /// Side in texels of a cell of the grid that finds faces.
   const CELL: u32 = 8;
 
-  /// About how many points a band of the map is lit with at once, as many as the GPU lights charts in at a time; a
-  /// whole terrain map's points would hold gigabytes.
+  /// Approximate points lit at once, a band of the map; a whole terrain map's points would take gigabytes.
   const BAND_POINTS: usize = 1 << 21;
 
-  /// The map of texture `name`, of the texels `base` holds, over its mesh faces `faces` in the mesh's order, lit on the
-  /// CPU a row's worth of points at a time, each light first tested against the face that last stopped it.
+  /// Lights the map of texture `name` on the CPU, over its mesh faces `faces`, with `base` as the texture's texels.
   ///
   /// # Errors
   ///
@@ -78,7 +78,7 @@ impl ImplicitLighter<'_> {
     })
   }
 
-  /// [`Self::light`] with the points lit on `gpu`.
+  /// Lights the same map as [`Self::light`] with the points lit on `gpu`.
   ///
   /// # Errors
   ///
@@ -97,12 +97,12 @@ impl ImplicitLighter<'_> {
     })
   }
 
-  /// The map of texture `name`, of the texels `base` holds, over `faces`, its points lit by `light_points` a band of
-  /// rows at a time ([`Self::BAND_POINTS`]), a few bands at once ([`CompilePipeline`]).
+  /// Lights the map with `light_points`, in bands of about [`Self::BAND_POINTS`] points, a few at once
+  /// ([`CompilePipeline`]).
   ///
   /// A texel takes half the mean light of every face under each of its jitter samples (`ImplicitExecute::Execute`),
-  /// each facing its corners' normals blended there, the face itself let through. Unlit texels are then filled ring by
-  /// ring to the map's edges. Each texel's hemisphere becomes the texture's alpha; the map holds static light and sun.
+  /// with the corners' normals blended and the face itself skipped. Unlit texels are then filled ring by ring to the
+  /// map's edges. The hemisphere goes to the texture's alpha, static light and sun to the map.
   fn light_by(
     &self,
     name: String,
@@ -165,7 +165,7 @@ impl ImplicitLighter<'_> {
 
       xrf_profiler::scope!("implicit map assemble");
 
-      // Filled on this thread alone, as no band may hold the map across parallel work.
+      // Filled on this thread alone, because a band must not hold the lock across parallel work.
       let mut layer: MutexGuard<'_, LightmapLayer> = layer
         .lock()
         .map_err(|_| XrfError::internal("A band failed while filling its map"))?;
@@ -197,17 +197,18 @@ impl ImplicitLighter<'_> {
     })
   }
 
-  /// How many rows of a map `width` by `height` a band holds at `samples` jitter samples a texel: at least one, and as
-  /// many as keep its points near [`Self::BAND_POINTS`] where each sample falls on one face, as on terrain. A texel's
-  /// samples stay in its row, so a band lights on its own.
+  /// Returns the rows of a band, at least one, that keep it near [`Self::BAND_POINTS`] when each sample falls on one
+  /// face.
+  ///
+  /// A texel's samples stay in its row, so bands are independent.
   fn get_band_rows(width: u32, height: u32, samples: usize) -> u32 {
     let row_points: usize = (width as usize * samples).max(1);
 
     (Self::BAND_POINTS / row_points).clamp(1, height.max(1) as usize) as u32
   }
 
-  /// The sample of `texel` at `weights` on `face`: its corners blended there, facing its corners' normals blended there and
-  /// normalised (`Fvector::normalize`).
+  /// Returns the sample of `texel` at `weights` on `face`, with the corners' positions and normals blended and the
+  /// normal normalised (`Fvector::normalize`).
   fn get_sample(&self, texel: u32, face: u32, weights: &[f32; 3]) -> LightTexelPoint {
     let normals: &GeometryNormals = self.lighter.scene.normals;
     let splits: [u32; 3] = normals.faces[face as usize];
@@ -224,8 +225,7 @@ impl ImplicitLighter<'_> {
     }
   }
 
-  /// Each cell of [`Self::CELL`] texels a side, row by row over a map `width` by `height`: the faces whose coordinates
-  /// may hold one of its texels' samples, in their order (`IHASH`).
+  /// Returns the faces that may cover a sample of each cell of [`Self::CELL`] texels a side, row by row (`IHASH`).
   fn get_cells(&self, faces: &[u32], width: u32, height: u32) -> Vec<Vec<u32>> {
     let (columns, rows) = (width.div_ceil(Self::CELL), height.div_ceil(Self::CELL));
     let mut cells: Vec<Vec<u32>> = vec![Vec::new(); (columns * rows) as usize];

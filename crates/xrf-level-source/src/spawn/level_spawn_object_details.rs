@@ -8,7 +8,7 @@ use xrf_spawn::{AlifeObject, AlifeObjectAbstract};
 pub struct LevelSpawnObjectDetails {
   /// ALife id in the spawn.
   pub id: u16,
-  /// Game graph vertex, which places it among levels; `None` without an abstract part.
+  /// Game graph vertex; `None` without an abstract part.
   pub game_vertex_id: Option<u16>,
   /// Level graph vertex on the AI map, if any.
   pub level_vertex_id: Option<u32>,
@@ -17,7 +17,8 @@ pub struct LevelSpawnObjectDetails {
 }
 
 impl LevelSpawnObjectDetails {
-  /// Reads `object`'s details, with vertices `None` rather than engine invalid values when it has no abstract part.
+  /// Reads `object`'s details; without an abstract part the vertices are `None` rather than the engine's invalid
+  /// values.
   pub fn of(object: &AlifeObject) -> Self {
     let base: Option<&AlifeObjectAbstract> = object.inherited.get_abstract();
 

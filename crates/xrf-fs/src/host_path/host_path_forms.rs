@@ -18,8 +18,7 @@ impl Display for HostPath<'_> {
   }
 }
 
-/// Render a host path the way it is shown to a person: platform-native separators, and the lossy
-/// substitution `Path::display` already performs for a name that is not valid Unicode.
+/// Renders a host path for display, with native separators. The output is lossy for a name that is not valid Unicode.
 #[inline]
 pub fn format_path<P: AsRef<Path> + ?Sized>(path: &P) -> impl Display + '_ {
   HostPath {
@@ -28,7 +27,7 @@ pub fn format_path<P: AsRef<Path> + ?Sized>(path: &P) -> impl Display + '_ {
   }
 }
 
-/// Render a host path that may be absent, naming the absent case explicitly.
+/// Renders a host path for display, or `fallback` when it is absent.
 #[inline]
 pub fn format_path_or<'a, P: AsRef<Path> + ?Sized>(path: Option<&'a P>, fallback: &'a str) -> impl Display + 'a {
   HostPath {
@@ -37,12 +36,12 @@ pub fn format_path_or<'a, P: AsRef<Path> + ?Sized>(path: Option<&'a P>, fallback
   }
 }
 
-/// Render a host path with forward slashes, for a wire contract or a report key.
+/// Renders a host path with forward slashes, for a wire contract or a report key.
 #[inline]
 pub fn format_portable_path<T: AsRef<Path>>(path: T) -> String {
   let text: Cow<'_, str> = path.as_ref().to_string_lossy();
 
-  // A Unix path rarely holds a backslash, and then the text is already portable.
+  // A Unix path rarely holds a backslash, so its text is usually portable already.
   if text.contains('\\') {
     text.replace('\\', "/")
   } else {
@@ -50,14 +49,14 @@ pub fn format_portable_path<T: AsRef<Path>>(path: T) -> String {
   }
 }
 
-/// Resolve a host path to an absolute one, against the current directory and without consulting the filesystem.
+/// Resolves a path against the current directory lexically, without reading the filesystem or following links.
 ///
 /// # Errors
 ///
 /// Returns an IO error when the path is relative and the current directory cannot be read.
 pub fn resolve_absolute_path<T: AsRef<Path>>(path: T) -> XrfResult<PathBuf> {
   let path: &Path = path.as_ref();
-  // The current directory is already absolute and holds no `.` or `..`, so only the relative part is folded onto it.
+  // The current directory is absolute and holds no `.` or `..`, so only the relative part needs folding.
   let mut normalized: PathBuf = if path.is_absolute() {
     PathBuf::with_capacity(path.as_os_str().len())
   } else {
@@ -67,7 +66,7 @@ pub fn resolve_absolute_path<T: AsRef<Path>>(path: T) -> XrfResult<PathBuf> {
   for component in path.components() {
     match component {
       Component::CurDir => {}
-      // A root has no parent, so `pop` leaves it alone rather than climbing past it.
+      // A root has no parent, so `pop` leaves it alone.
       Component::ParentDir => {
         normalized.pop();
       }
@@ -110,7 +109,7 @@ mod tests {
 
   #[test]
   fn keeps_a_backslash_that_is_part_of_the_name() {
-    // Only Windows reads this as a separator; on Unix it is an ordinary character and must survive.
+    // On Unix a backslash is an ordinary character and must survive.
     assert_eq!(format_path("configs\\system.ltx").to_string(), "configs\\system.ltx");
   }
 
@@ -174,8 +173,7 @@ mod tests {
     );
   }
 
-  /// A Unix filename is bytes, not text, so it can be a valid path and still not be valid Unicode.
-  /// `to_str` returns `None` for it; rendering must still answer.
+  /// A Unix file name is bytes, so a valid path may not be valid Unicode.
   #[test]
   #[cfg(unix)]
   fn renders_a_path_that_is_not_valid_unicode() {

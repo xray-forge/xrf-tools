@@ -1,4 +1,4 @@
-//! What a snapshot keeps after parsing an asset, across mounts, forks and changes.
+//! Retained assets across mounts, forks and changes.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -14,7 +14,6 @@ use crate::vfs::{XrayCachePolicy, XrayCacheStats, XrayVfs};
 
 const SYSTEM_LTX: &str = "configs\\system.ltx";
 
-/// A snapshot retaining configs over one loose tree holding `system.ltx`, with the tree's mount id.
 fn retaining(name: &str) -> (XrayVfs, XrayMountId) {
   let mut vfs: XrayVfs = XrayVfs::new().with_cache_policy(XrayCachePolicy::configs());
   let id: XrayMountId = vfs
@@ -24,7 +23,6 @@ fn retaining(name: &str) -> (XrayVfs, XrayMountId) {
   (vfs, id)
 }
 
-/// Parses `system.ltx` through `vfs`, counting the parses that actually ran.
 fn parse(vfs: &XrayVfs, parses: &AtomicUsize) -> XrfResult<Arc<String>> {
   vfs.read_parsed_in(&XrayLookupScope::all(), XrayAssetType::Ltx, SYSTEM_LTX, |bytes| {
     parses.fetch_add(1, Ordering::Relaxed);
@@ -40,7 +38,7 @@ fn a_mount_keeps_what_is_retained() {
 
   parse(&vfs, &parses).expect("parses");
 
-  // A later mount wins nothing the earlier one holds, so the retained value still names the copy a lookup reaches.
+  // The later mount wins nothing, so the retained value is still served.
   vfs
     .mount_directory("", directory("retention_mount_other", &["configs/game.ltx"]))
     .expect("the other tree mounts");
@@ -90,7 +88,7 @@ fn two_forks_mounting_other_trees_at_one_id_keep_their_values_apart() {
   let first_value: Arc<String> = parse(&first, &parses).expect("the first fork parses");
   let second_value: Arc<String> = parse(&second, &parses).expect("the second fork parses");
 
-  // The forks share one cache, and each copy is another file however equal their ids and paths.
+  // The forks share one cache, but these copies are different files with equal ids and paths.
   assert_eq!(parses.load(Ordering::Relaxed), 2);
   assert!(!Arc::ptr_eq(&first_value, &second_value));
 }

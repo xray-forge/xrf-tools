@@ -4,14 +4,10 @@ use xrf_collections::HashMap;
 
 use crate::vfs::trace::{XrayReadTraceEntry, XrayReadTraceHotPath, XrayReadTraceSummary};
 
-/// Per-path account of the reads a session actually performed.
+/// Physical reads per path, showing whether a run reads the same bytes more than once.
 ///
-/// Opt-in and absent unless a caller asks, because it puts a lock on the read path — the one place a sweep spends its
-/// time. Present, it answers what no timing can: whether a run reads the same bytes more than once. A full extended
-/// tree verification once read 77.0GB to inspect 18.6GB unique, four animation banks up to 950 times each.
-///
-/// Counts physical reads only. A read served from the VFS's asset cache performs no I/O and is not one, which is
-/// the point: with retention working, a traced sweep's reads fall towards its unique paths.
+/// Recording takes a lock on every read, so it is off by default. A read served from a retained value is not physical
+/// and is not counted.
 #[derive(Debug, Default)]
 pub struct XrayReadTrace {
   entries: Mutex<HashMap<String, XrayReadTraceEntry>>,
@@ -28,7 +24,7 @@ impl XrayReadTrace {
     entry.size = bytes;
   }
 
-  /// Paths read at least once.
+  /// Returns the number of paths read at least once.
   pub fn len(&self) -> usize {
     self.entries.lock().unwrap_or_else(PoisonError::into_inner).len()
   }
@@ -38,7 +34,7 @@ impl XrayReadTrace {
     self.len() == 0
   }
 
-  /// What one path cost, or `None` when it was never read.
+  /// Returns the reads of one path, or `None` when it was never read.
   pub fn get(&self, logical_path: &str) -> Option<XrayReadTraceEntry> {
     self
       .entries
@@ -48,17 +44,13 @@ impl XrayReadTrace {
       .copied()
   }
 
-  /// Totals for the session, with the `hottest` most-read paths named.
-  ///
-  /// The list is capped because a full sweep touches tens of thousands of paths and a report carrying all of them is
-  /// unreadable. `paths` is the untruncated count, so a reader can always tell the list is a slice.
+  /// Returns the totals, naming at most `hottest` of the most-read paths. `paths` counts all of them.
   pub fn get_summary(&self, hottest: usize) -> XrayReadTraceSummary {
     let entries = self.entries.lock().unwrap_or_else(PoisonError::into_inner);
 
     let mut ranked: Vec<(&String, &XrayReadTraceEntry)> = entries.iter().collect();
 
-    // Reads first, then bytes, then path: two banks read the same number of times order by what they cost, and the
-    // path breaks the remaining tie so one run's report can be diffed against another's.
+    // By reads, then bytes; the path breaks a tie, so reports of two runs can be compared.
     ranked.sort_by(|(first_path, first), (second_path, second)| {
       second
         .reads

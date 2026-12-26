@@ -85,7 +85,7 @@ fn tells_collision_by_its_faces_in_any_order() -> XrfResult {
   const TURNED: [u32; 3] = [1, 2, 0];
   const FLIPPED: [u32; 3] = [0, 2, 1];
 
-  // Faces of `corners`, by what is added to the face's number, the list of them turned round with the corners.
+  // Face `n` names `corners` offset by `n`; the list order is reversed when the corners are rotated.
   let form = |count: u32, corners: [u32; 3], material: u16| {
     let is_turned: bool = corners == TURNED;
     let vertices: Vec<Vector3d<f32>> = (0..count + 2)

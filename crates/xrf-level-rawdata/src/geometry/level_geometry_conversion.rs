@@ -46,32 +46,29 @@ use crate::trees::level_tree_impostors::LevelTreeImpostors;
 use crate::trees::level_tree_model_impostor::LevelTreeModelImpostor;
 use crate::trees::level_tree_visual::LevelTreeVisual;
 
-/// A compiled level's geometry turned back into the objects a scene places, with the sectors and portals that cull
-/// them: a shell per sector, the collision no render triangle draws, the occluders, and the ladders and breakables.
-/// The Build numbers sectors in scene order (`SceneBuilder::RenumerateSectors`), so each sector keeps its index.
+/// Decompiles a compiled level's geometry into the objects a scene places, with their sectors and portals.
 ///
-/// Shells, collision and occluders stand at the origin in the level's coordinates: a pivot inside a shell would round
-/// off low bits, and neighbouring sectors would no longer meet exactly. Ladders and breakable parts stand where their
-/// packets placed them.
+/// Shells, collision and occluders keep the level's coordinates and stand at the origin: a pivot inside a shell would
+/// round off low bits and open seams between sectors. Ladders and breakables stand where their packets placed them.
 pub struct LevelGeometryConversion;
 
-/// One mesh of the collision object: the sector its faces lie in, which names it, and how many faces it holds.
+/// Mesh of the collision object: the sector its faces lie in, its name, and its face count.
 struct CollisionMesh {
   sector: u16,
   name: String,
   faces: usize,
 }
 
-/// The collision object, and each of its meshes.
+/// Collision object and its meshes.
 struct CollisionObject {
   object: LevelDecompiledObject,
   meshes: Vec<CollisionMesh>,
 }
 
-/// One sector's static geometry read, and what it left out.
+/// Geometry read for one sector, with counts of what was left out.
 struct SectorGeometry {
   geometry: Vec<LevelVisualGeometry>,
-  /// The sector's tree visuals, each a subdivision of a multi-use model at a placement.
+  /// Tree visuals, each a subdivision of a multi-use model at one placement.
   trees: Vec<LevelTreeVisual>,
   tree_triangles: usize,
   impostors: usize,
@@ -79,50 +76,51 @@ struct SectorGeometry {
   decal_triangles: usize,
   /// Static triangles dropped as needles.
   needle_triangles: usize,
-  /// Static triangles a library object's placement took.
+  /// Static triangles taken by placed library objects.
   instance_triangles: usize,
 }
 
 impl LevelGeometryConversion {
-  /// A new sector's colour, white and clear (`CSector::Construct`), which the compiled level does not keep.
+  /// Colour of a new sector (`CSector::Construct`), since the compiled level keeps none.
   pub const SECTOR_COLOR: [u8; 4] = [255, 255, 255, 0];
 
-  /// How GSC dressed its collision-only props (`prop\prop_fake_kollision`), which the collision object takes; the Build
-  /// reads only the compiler shader.
+  /// Texture of the collision object, as GSC dressed its collision-only props (`prop\prop_fake_kollision`).
   pub const COLLISION_TEXTURE: &'static str = "prop\\prop_fake_kollision";
+  /// Engine shader of the collision object.
   pub const COLLISION_ENGINE_SHADER: &'static str = "def_shaders\\def_trans_v";
+  /// Compiler shader of the collision object, the only one of the three the Build reads.
   pub const COLLISION_COMPILER_SHADER: &'static str = "def_shaders\\def_kolizion_vertex";
 
-  /// What the collision object's meshes are named before their sector, `collision_<sector>`.
+  /// Name prefix of the collision object's meshes, `collision_<sector>`.
   const COLLISION_MESH_PREFIX: &'static str = "collision";
 
-  /// What names the scene's sectors and portals, as the editor names new ones.
+  /// Name prefix of new sectors, as in the editor.
   const SECTOR_PREFIX: &'static str = "sector";
+  /// Name prefix of new portals, as in the editor.
   const PORTAL_PREFIX: &'static str = "portal";
 
-  /// How far short of its longest edge a needle's two others may add up, relative to it: eight single-precision steps.
+  /// Largest excess of a needle's two shorter edges over its longest, relative to it: eight single-precision steps.
   const NEEDLE_TOLERANCE: f64 = 8.0 * f32::EPSILON as f64;
 
-  /// Decompiles a level's geometry, each object placed by a scene object:
+  /// Decompiles a level's geometry into objects and the scene objects placing them:
   ///
-  /// - each sector's static visuals, trees and impostors aside, as one shell named for the sector, with a sector per
-  ///   compiled sector and a portal per compiled portal; with `surfaces`, triangles are split and dressed by the game
-  ///   material they lie on, else surfaces take the editor's defaults;
-  /// - the trees, as multi-use objects placed once per placement, with impostor strips where the atlas is given;
-  /// - with the collision form, the faces no render triangle lies on, as `<level>_collision`;
-  /// - `level.hom` and `level.som`, as `<level>_hom` and `<level>_som` ([`LevelOccluderConversion`]);
-  /// - with the spawn list, each ladder and breakable part, as `<level>_ladder_<N>` and `<level>_breakable_<N>`
-  ///   ([`LevelLadderConversion`], [`LevelBreakableConversion`]), their packets recorded as folded; one a placed
-  ///   library object makes again folds into that placement, where a game material library tells which.
+  /// - a shell per sector from its static visuals, with a sector per compiled sector and a portal per compiled portal;
+  /// - the trees as multi-use objects, with impostor strips where the atlas is given;
+  /// - `<level>_collision` from the collision faces no render triangle lies on, where the collision form is given;
+  /// - `<level>_hom` and `<level>_som` from the occluders;
+  /// - `<level>_ladder_<N>` and `<level>_breakable_<N>` from the spawn list, their packets recorded as folded.
   ///
-  /// The editor drops a sector naming no item (`CSector::LoadStream`), renumbering every sector after it. Where a
-  /// sector draws nothing, the objects come back without sectors or portals, that sector refused, and the Build puts
-  /// every face in its default sector.
+  /// With `surfaces`, triangles are split and dressed by the game material they lie on; otherwise surfaces take the
+  /// editor's defaults. A ladder or breakable that a placed library object makes again folds into that placement, which
+  /// needs a game material library.
+  ///
+  /// The editor drops a sector naming no item (`CSector::LoadStream`) and renumbers the rest. When a sector draws
+  /// nothing, it is refused, and the scene gets no sectors or portals at all.
   ///
   /// # Errors
   ///
-  /// Returns an error when the level holds no shader table, a sector's visual cannot be read, a decompile refuses its
-  /// geometry, or a portal names a sector the level does not hold or is no polygon.
+  /// Returns an error when the level holds no shader table, a sector's visual does not read, an object does not
+  /// decompile, or a portal names a missing sector or is no polygon.
   pub fn decompile<D: ChunkDataSource>(
     mut sources: LevelGeometrySources<'_, D>,
     mut surfaces: Option<&mut LevelSurfaceInference>,
@@ -193,7 +191,7 @@ impl LevelGeometryConversion {
 
     Self::decompile_unplaced_parts(&mut decompile, name, sources.spawn, sources.breakable_parts, context);
 
-    // With a sector left out, the rest would renumber, so none is written, and no portal joining them.
+    // Leaving one sector out would renumber the rest, so none is written, nor any portal.
     if decompile.stats.empty_sectors == 0 {
       decompile.portals.objects = Self::decompile_portals(sources.level, &sector_names, context)?;
     } else {
@@ -203,8 +201,8 @@ impl LevelGeometryConversion {
     Ok(decompile)
   }
 
-  /// Each sector's shell and the sector naming it, into `decompile`; the sectors' names by compiled index, an empty
-  /// sector's too, which the portals join by.
+  /// Decompiles the sectors' shells, trees and library placements, and returns the sectors' names by compiled index,
+  /// empty sectors included.
   fn decompile_shells<D: ChunkDataSource>(
     decompile: &mut LevelGeometryDecompile,
     sources: &mut LevelGeometrySources<'_, D>,
@@ -223,7 +221,7 @@ impl LevelGeometryConversion {
       .shaders
       .as_ref()
       .ok_or_else(|| XrfError::invalid("The level holds visuals but no shader table"))?;
-    // Each tree visual's `MT_LOD` parent, which names the placement it belongs to.
+    // `MT_LOD` parent of each tree visual, which identifies its placement.
     let parents: HashMap<u32, u32> = visuals
       .visuals
       .iter()
@@ -296,7 +294,7 @@ impl LevelGeometryConversion {
         .len();
     }
 
-    // Collected before any error is taken, so the first sector refused is the one named.
+    // Collected before any error is returned, so the error is always the first sector's.
     let shells: Vec<XrfResult<(SectorGeometry, Option<ObjectDecompile>)>> = reads
       .into_par_iter()
       .map(|read| {
@@ -343,7 +341,7 @@ impl LevelGeometryConversion {
       }
     }
 
-    // Each tree's and library object's placement: its scene object, and its meshes by the sector naming them.
+    // Sector items of the trees' and library objects' placements, by sector.
     let mut placed_items: BTreeMap<u16, Vec<EditableSectorItem>> = BTreeMap::new();
     let mut placed_objects: Vec<EditableSceneObject> = Vec::with_capacity(trees.placements.len());
 
@@ -401,7 +399,7 @@ impl LevelGeometryConversion {
       stats.tree_triangles += read.tree_triangles;
       stats.impostors += read.impostors;
 
-      // A sector of trees or library objects alone names their placements and no shell.
+      // A sector of only trees or library objects has no shell.
       let Some(shell) = shell else {
         if !placed.is_empty() {
           decompile.sectors.objects.push(EditableSectorObject {
@@ -431,7 +429,7 @@ impl LevelGeometryConversion {
 
       stats.faces += faces;
       stats.two_sided_faces += two_sided;
-      // A two-sided face stands for a triangle and its mirror; what no face or fold accounts for was a repeat.
+      // A two-sided face stands for a triangle and its mirror; the triangles left over were repeats.
       stats.repeated_triangles += triangles.saturating_sub(faces + two_sided);
 
       let reference: String = format!("levels\\{name}\\{name}_sector_{index}");
@@ -460,19 +458,18 @@ impl LevelGeometryConversion {
       );
     }
 
-    // The models are written once; each placement is a scene object of its own.
+    // Each model is written once, and each placement is its own scene object.
     decompile.objects.extend(trees.models);
     decompile.scene_objects.objects.extend(placed_objects);
 
     Ok(sector_names)
   }
 
-  /// The placements of `library`'s objects in the sectors' static geometry ([`LevelInstanceRecovery`]), their triangles
-  /// taken out of `reads` and counted.
+  /// Finds the objects of `library` placed in the static geometry, and takes their triangles out of `reads`.
   ///
   /// # Errors
   ///
-  /// Returns an error when a placement's fit is no transform the editor saves.
+  /// Returns an error when a placement has no transform the editor can save.
   fn recover_instances(
     library: &LevelInstanceLibrary,
     reads: &mut [SectorGeometry],
@@ -501,7 +498,7 @@ impl LevelGeometryConversion {
     Ok(recovery.placements)
   }
 
-  /// A portal per compiled portal, joining the sectors `sector_names` names by compiled index.
+  /// Decompiles the portals, joining sectors through `sector_names`, indexed by compiled sector.
   fn decompile_portals(
     level: &LevelFile,
     sector_names: &[String],
@@ -540,8 +537,7 @@ impl LevelGeometryConversion {
       .collect()
   }
 
-  /// The geometry sector `number`'s root reaches: its static visuals and its trees with their `MT_LOD` parents; the
-  /// impostors are only counted.
+  /// Reads the static visuals and trees that sector `number` reaches from its root; impostors are only counted.
   fn read_sector<D: ChunkDataSource>(
     visuals: &LevelVisualsChunk,
     (root, number): (u32, u16),
@@ -585,7 +581,7 @@ impl LevelGeometryConversion {
       if visual.tree.is_some() {
         read.tree_triangles += geometry.indices.len() / 3;
 
-        // A trunk's collision faces come back with its tree, not as collision of their own.
+        // A trunk's collision faces come back with its tree.
         if let Some(collision) = collision.as_deref_mut() {
           for points in Self::list_triangles(&geometry, visual.get_placement()) {
             collision.find_tree(&points);
@@ -606,7 +602,7 @@ impl LevelGeometryConversion {
     Ok(read)
   }
 
-  /// Drops from each of `geometry`'s visuals the triangles that copy a wall mark, and returns how many.
+  /// Drops the triangles that copy a wall mark, and returns their count.
   fn drop_decals(geometry: &mut Vec<LevelVisualGeometry>, decals: &LevelDecalIndex) -> usize {
     let mut dropped: usize = 0;
 
@@ -628,7 +624,7 @@ impl LevelGeometryConversion {
     dropped
   }
 
-  /// Drops from each of `geometry`'s visuals its needles, and returns how many.
+  /// Drops the needles, and returns their count.
   fn drop_needles(geometry: &mut Vec<LevelVisualGeometry>) -> usize {
     let mut dropped: usize = 0;
 
@@ -647,12 +643,12 @@ impl LevelGeometryConversion {
     dropped
   }
 
-  /// Whether a triangle is a needle, its two shorter edges adding up to its longest within a few single-precision
-  /// steps, as xrLC leaves along T-junctions.
+  /// Returns whether a triangle is a needle: its two shorter edges add up to its longest within a few single-precision
+  /// steps.
   ///
-  /// The Build and xrLC measure area by Heron's formula in single precision (`CalcArea`), which gives such a face zero
-  /// or NaN, and xrLC stops on one (`Face::Verify`), so the decompile leaves them out; each is a millimetre or two
-  /// across.
+  /// xrLC leaves needles a millimetre or two across along T-junctions. Their area by Heron's formula in single
+  /// precision (`CalcArea`) is zero or NaN, and xrLC stops on such a face (`Face::Verify`), so a decompile leaves them
+  /// out.
   pub(crate) fn is_needle(points: &[Vector3d; 3]) -> bool {
     let distance = |from: &Vector3d, to: &Vector3d| {
       let (x, y, z) = (
@@ -671,7 +667,7 @@ impl LevelGeometryConversion {
     edges[0] + edges[1] - edges[2] <= edges[2] * Self::NEEDLE_TOLERANCE
   }
 
-  /// Each triangle of `visual` by its indices and its points, an index past its vertices left out.
+  /// Returns the indices and points of each triangle, skipping one with an index past the vertices.
   fn list_indexed_triangles(visual: &LevelVisualGeometry) -> impl Iterator<Item = ([u16; 3], [Vector3d; 3])> + '_ {
     visual.indices.as_chunks::<3>().0.iter().filter_map(|triangle| {
       let point = |index: u16| -> Option<Vector3d> { Some(visual.vertices.get(usize::from(index))?.position) };
@@ -683,8 +679,7 @@ impl LevelGeometryConversion {
     })
   }
 
-  /// The triangles of `geometry`, moved into the level by `placement` where given; an index past its vertices is left
-  /// out, since the decompile refuses it anyway.
+  /// Returns the points of each triangle, moved by `placement` if given, skipping one with an index past the vertices.
   fn list_triangles<'a>(
     geometry: &'a LevelVisualGeometry,
     placement: Option<&'a Matrix4x4>,
@@ -695,9 +690,10 @@ impl LevelGeometryConversion {
     })
   }
 
-  /// The collision faces no render triangle covers, as `<level>_collision` with a mesh `collision_<sector>` per sector,
-  /// which that sector names so the faces keep their sector. Dressed as GSC's collision-only props, with each face's
-  /// game material where `surfaces` names it; the stats count them.
+  /// Decompiles the uncovered collision faces into `<level>_collision`, with a mesh `collision_<sector>` that each
+  /// sector names, and counts them.
+  ///
+  /// The faces are dressed as GSC's collision-only props, with their own game material where `surfaces` names it.
   fn decompile_collision(
     decompile: &mut LevelGeometryDecompile,
     name: &str,
@@ -720,7 +716,7 @@ impl LevelGeometryConversion {
     decompile.stats.collision_only_faces = meshes.iter().map(|mesh| mesh.faces).sum();
 
     for mesh in meshes {
-      // A sector left out leaves out every sector, so no item is needed.
+      // With an empty sector no sector is written, so none needs the item.
       if decompile.stats.empty_sectors == 0
         && let Some(sector) = decompile.sectors.objects.get_mut(usize::from(mesh.sector))
       {
@@ -736,8 +732,7 @@ impl LevelGeometryConversion {
     Ok(())
   }
 
-  /// The collision object of the faces no render triangle covers, needles left out, with each mesh's sector and faces;
-  /// none where every face is covered.
+  /// Decompiles the uncovered collision faces without needles, or returns `None` when there are none.
   fn decompile_collision_object(
     name: &str,
     collision: &LevelCollisionIndex,
@@ -808,10 +803,10 @@ impl LevelGeometryConversion {
     }))
   }
 
-  /// Each ladder and breakable of `spawn` as an object where its packet placed it, the packet recorded as folded.
+  /// Decompiles each ladder and breakable of `spawn` into an object at its placement, and records its packet as folded.
   ///
-  /// One `cutouts` makes again folds with no object of its own. One whose geometry does not decompile is refused and
-  /// stays an entity, as does a breakable missing its part; a packet that does not read is left to the spawn points.
+  /// One that `cutouts` makes again is folded without an object. One that does not decompile is refused and stays an
+  /// entity, as does a breakable without its part. A packet that does not read is skipped here.
   fn decompile_entities(
     decompile: &mut LevelGeometryDecompile,
     name: &str,
@@ -874,8 +869,8 @@ impl LevelGeometryConversion {
     Ok(())
   }
 
-  /// Each part of `parts` no breakable of `spawn` names as an object the scene does not place
-  /// ([`LevelBreakableConversion::decompile_unplaced`]). One whose geometry does not decompile is refused.
+  /// Decompiles each part that no breakable of `spawn` names into an object the scene does not place, refusing one that
+  /// does not decompile.
   fn decompile_unplaced_parts(
     decompile: &mut LevelGeometryDecompile,
     name: &str,
@@ -908,7 +903,7 @@ impl LevelGeometryConversion {
     }
   }
 
-  /// The one mesh a decompiled object holds.
+  /// Returns the only mesh of a decompiled object.
   fn get_mesh(object: &EditableObjectFile) -> &EditableMesh {
     object
       .meshes
@@ -917,8 +912,8 @@ impl LevelGeometryConversion {
       .expect("a decompiled object holds one mesh")
   }
 
-  /// The faces the decompiled mesh stands for, counting a face halved for the editor once
-  /// ([`ObjectInference::HalvedFace`]), and how many are two-sided.
+  /// Counts the faces of a decompiled mesh and the two-sided ones among them, a face halved for the editor
+  /// ([`ObjectInference::HalvedFace`]) as one.
   fn count_faces(decompile: &ObjectDecompile) -> (usize, usize) {
     let object: &EditableObjectFile = &decompile.object;
     let mesh: &EditableMesh = Self::get_mesh(object);

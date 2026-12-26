@@ -5,7 +5,6 @@ use crate::som::level_som_file::LevelSomFile;
 use crate::som::level_som_polygon::LevelSomPolygon;
 use crate::tests::fixtures::{chunk, floats, triangle};
 
-/// A sound occlusion mesh: a version chunk and a packed run of triangles.
 fn mesh_bytes(version: u32, triangles: &[(u32, f32)]) -> XrfResult<Vec<u8>> {
   let mut bytes: Vec<u8> = chunk(LevelSomFile::VERSION_CHUNK_ID, &version.to_le_bytes())?;
   let mut geometry: Vec<u8> = Vec::new();

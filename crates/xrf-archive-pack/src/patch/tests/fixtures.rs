@@ -1,4 +1,4 @@
-//! Loose and archived comparison fixtures in per-test scratch directories.
+//! Loose trees and volume sets for the patch tests, in scratch directories.
 
 use std::path::{Path, PathBuf};
 
@@ -11,22 +11,22 @@ use crate::patch::compare::ArchivePatchChange;
 use crate::patch::config::ArchivePatchConfig;
 use crate::patch::{ArchivePatchResult, ArchivePatcher};
 
-/// A configuration fragment large enough that compressing it pays off.
+/// Configuration text long enough to be stored compressed.
 pub(crate) const CONFIG: &[u8] =
   b"[section]\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\n";
 
-/// The same fragment with one value changed, so a pair differs without changing length.
+/// [`CONFIG`] with one value changed and the same length, so only a checksum tells them apart.
 pub(crate) const CONFIG_EDITED: &[u8] =
   b"[section]\nvalue = 1\nvalue = 1\nvalue = 2\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\n";
 
-/// A longer fragment, so a pair differs in size and never needs a checksum.
+/// Longer text than [`CONFIG`], so the pair differs in size and needs no checksum.
 pub(crate) const CONFIG_LONGER: &[u8] =
   b"[section]\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\nvalue = 1\n";
 
-/// Bytes with no structure to exploit, standing in for a texture.
+/// Bytes that do not compress, standing in for a texture.
 pub(crate) const BINARY: &[u8] = &[0x44, 0x44, 0x53, 0x20, 0x01, 0x02, 0x03, 0xfe, 0xff, 0x00];
 
-/// Build a loose tree under this test's scratch directory and return its root.
+/// Creates a loose tree in the scratch directory of `scope` and returns its root.
 pub(crate) fn create_tree(scope: &str, name: &str, files: &[(&str, &[u8])]) -> PathBuf {
   GeneratedTree::fill(&format!("{scope}/{name}"), files).expect("tree root")
 }
@@ -61,7 +61,7 @@ pub(crate) fn create_volumes_at(
   destination
 }
 
-/// Where a run under this scope publishes.
+/// Returns the directory a run of `scope` publishes into.
 pub(crate) fn destination(scope: &str) -> PathBuf {
   let path: PathBuf = GeneratedResources::path(&format!("{scope}/published"));
 
@@ -70,37 +70,37 @@ pub(crate) fn destination(scope: &str) -> PathBuf {
   path
 }
 
-/// Compares two roots and publishes with default options.
+/// Compares two roots and publishes the difference, with default options.
 pub(crate) fn patch(base: &Path, target: &Path, into: &Path) -> ArchivePatchResult {
   ArchivePatcher::patch(&config(base, target, into)).expect("the comparison runs")
 }
 
-/// Compares two roots without publishing, using default options.
+/// Compares two roots without publishing, with default options.
 pub(crate) fn compare(base: &Path, target: &Path, into: &Path) -> ArchivePatchResult {
   ArchivePatcher::compare(&config(base, target, into)).expect("the comparison runs")
 }
 
-/// The configuration a test's two roots and destination make, read as an overlay.
+/// Returns the configuration comparing two separate roots.
 pub(crate) fn config(base: &Path, target: &Path, into: &Path) -> ArchivePatchConfig {
   ArchivePatchConfig::new(base, into, "patch").with_target(target)
 }
 
-/// One installation supplying both sides: its volumes against its own loose tree.
+/// Returns the configuration comparing an installation's volumes with its own loose tree.
 pub(crate) fn split_config(install: &Path, into: &Path) -> ArchivePatchConfig {
   ArchivePatchConfig::new(install, into, "patch")
 }
 
-/// Compares one installation against its own loose tree without publishing.
+/// Compares an installation with its own loose tree without publishing.
 pub(crate) fn compare_split(install: &Path, into: &Path) -> ArchivePatchResult {
   ArchivePatcher::compare(&split_config(install, into)).expect("the comparison runs")
 }
 
-/// Compares one installation against its own loose tree and publishes.
+/// Compares an installation with its own loose tree and publishes the difference.
 pub(crate) fn patch_split(install: &Path, into: &Path) -> ArchivePatchResult {
   ArchivePatcher::patch(&split_config(install, into)).expect("the comparison runs")
 }
 
-/// Engine names of the entries a published patch actually holds, in table order.
+/// Returns the engine names of the entries in a published patch, in table order.
 pub(crate) fn published_names(destination: &Path) -> Vec<String> {
   let project: ArchiveProject = ArchiveProject::new_shallow(destination).expect("the patch reads back");
   let mut names: Vec<String> = project
@@ -114,29 +114,28 @@ pub(crate) fn published_names(destination: &Path) -> Vec<String> {
   names
 }
 
-/// The payload one published entry reads back as.
+/// Reads the payload of one published entry.
 pub(crate) fn published_bytes(destination: &Path, name: &str) -> Vec<u8> {
   let project: ArchiveProject = ArchiveProject::new_shallow(destination).expect("the patch reads back");
 
   project.read_file_bytes(name).expect("the entry reads back")
 }
 
-/// The names one class of a comparison reported.
+/// Returns the names of the reported changes.
 pub(crate) fn names_of(changes: &[ArchivePatchChange]) -> Vec<&str> {
   changes.iter().map(|change| change.name.as_str()).collect()
 }
 
-/// The entries every suite starts from, before its own edits.
+/// Entries of the base side, which each test edits for its target.
 pub(crate) const BASE_FILES: &[(&str, &[u8])] = &[
   ("configs\\system.ltx", CONFIG),
   ("configs\\weapons\\ak74.ltx", CONFIG),
   ("textures\\wall.dds", BINARY),
 ];
 
-/// An installation: a volume set under `db\`, a loose `gamedata\`, and the `fsgame.ltx` declaring both.
+/// Creates an installation: a volume set under `db\`, a loose `gamedata\`, and the `fsgame.ltx` declaring both.
 ///
-/// Declaration order matters and is the engine's own: `$arch_dir$` before `$game_data$`, so the loose tree wins. That
-/// ordering is exactly what makes an installation unable to compare against itself, and what the split reads apart.
+/// It declares `$arch_dir$` before `$game_data$`, as the engine's own file does, so the loose tree wins.
 pub(crate) fn create_installation(
   scope: &str,
   name: &str,

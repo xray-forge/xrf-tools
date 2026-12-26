@@ -1,4 +1,4 @@
-//! Holds the format-neutral configuration boundary: two serializations, one payload, one publication rule.
+//! Tests of the LTX and JSON configuration files.
 
 use std::path::{Path, PathBuf};
 
@@ -9,7 +9,6 @@ use crate::pack::config::{
   ArchivePackConfig, ArchivePackConfigJson, ArchivePackDirectory, ArchivePackHeader, ArchivePackHeaderEntry,
 };
 
-/// An empty directory of one case's own, since several assertions here scan one.
 fn test_directory(name: &str) -> PathBuf {
   GeneratedResources::create_dir(&format!("pack/config_codec/{name}")).expect("test directory is created")
 }
@@ -32,14 +31,13 @@ fn populated() -> ArchivePackConfig {
   config.include_files = vec![String::from("gamemtl.xr"), String::from("shaders.xr")];
   config.include_directories = vec![directory("configs", true), directory("spawns", false)];
   config.exclude_directories = vec![directory("levels\\build", true)];
-  // Not the default a blank configuration already holds, so a round trip that dropped it would show.
+  // Not the default, so a round trip that dropped it would fail.
   config.volume_settings.header =
     Some(ArchivePackHeader::default().with_overrides(&[ArchivePackHeaderEntry::new("creator", "Modder")]));
 
   config
 }
 
-/// Export to `name`, then import the result over a blank configuration, as the editor does.
 fn round_trip(directory: &Path, config: &ArchivePackConfig, name: &str) -> ArchivePackConfig {
   let path: PathBuf = directory.join(name);
 
@@ -85,7 +83,7 @@ fn equivalent_ltx_and_json_produce_the_same_file_owned_fields() {
   let from_ltx: ArchivePackConfig = blank().with_config_file(&ltx_path).expect("ltx applies");
   let from_json: ArchivePackConfig = blank().with_config_file(&json_path).expect("json applies");
 
-  // The header is compared as text too, because the archive stores exactly those bytes as chunk 666.
+  // The text is compared too, because chunk 666 stores exactly those bytes.
   assert_eq!(
     from_ltx.volume_settings.header.as_ref().map(ArchivePackHeader::to_text),
     from_json
@@ -119,7 +117,7 @@ fn each_format_round_trips_on_its_own() {
 
 #[test]
 fn leaves_the_per_run_fields_out_of_the_file() {
-  // A configuration travels between machines; a source path and a volume name do not.
+  // A configuration is shared between machines, so it must not carry a source path or a volume name.
   let rendered: String = ArchivePackConfigJson::from(&populated())
     .render()
     .expect("json renders");
@@ -153,7 +151,7 @@ fn writes_readable_deterministic_json_ending_in_a_newline() {
     "indented for reading:\n{once}"
   );
 
-  // Declaration order, so a checked-in configuration only changes when its contents do.
+  // Fields come in declaration order, so a checked-in file changes only with its contents.
   let order: Vec<usize> = [
     "excludeExtensions",
     "includeFiles",
@@ -179,7 +177,6 @@ fn writes_readable_deterministic_json_ending_in_a_newline() {
 fn refuses_malformed_json_rather_than_applying_defaults() {
   let directory: PathBuf = test_directory("malformed");
 
-  // A misspelled key would otherwise pack a different archive than the file describes, and say nothing.
   let cases: [(&str, &str); 3] = [
     ("typo.json", r#"{ "includeFile": ["gamemtl.xr"] }"#),
     ("shape.json", r#"{ "includeFiles": "gamemtl.xr" }"#),
@@ -224,7 +221,7 @@ fn keeps_the_previous_configuration_when_a_write_is_refused() {
 
     xrf_fs::write(&path, b"previous").expect("previous configuration is written");
 
-    // A destination inside a directory that does not exist cannot be staged, in either format.
+    // A file in a missing directory cannot be staged.
     let unreachable: PathBuf = directory.join("missing").join(name);
 
     assert!(populated().write_config_to_path(&unreachable).is_err(), "{name}");

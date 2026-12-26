@@ -11,33 +11,35 @@ use crate::build::level_build_surfaces::LevelBuildSurfaces;
 use crate::build::level_build_tables::LevelBuildTables;
 use crate::parts::level_occluder_conversion::LevelOccluderConversion;
 
-/// The static geometry a build hands xrLC, in world space with a smoothing group per face: the static objects' as
-/// `SceneBuilder::BuildMesh` gathers it, and the wall marks' as `ESceneWallmarkTool::ExportStatic` does.
+/// Static geometry for xrLC in world space, with a smoothing group per face: the static objects
+/// (`SceneBuilder::BuildMesh`) and the wall marks (`ESceneWallmarkTool::ExportStatic`).
 #[derive(Default)]
 pub(crate) struct LevelBuildGeometry {
   pub(crate) vertices: Vec<Vector3d>,
   pub(crate) faces: Vec<BuildPrjFace>,
   pub(crate) smoothing_groups: Vec<u32>,
-  /// Faces of surfaces the build leaves out: occluders, breakables and ladders, which other exports take.
+  /// Faces of occluder, breakable and climbable surfaces, which other files take.
   pub(crate) skipped_faces: usize,
-  /// Faces of no area left out: the objects', which the Build drops, and the wall marks', which xrLC would stop on.
+  /// Faces of no area left out, wall marks' included.
   pub(crate) invalid_faces: usize,
 }
 
 impl LevelBuildGeometry {
-  /// The compiler shader of a wall mark's faces, the wall mark tool's `COMPILER_SHADER`.
+  /// Compiler shader of the wall marks' faces, the wall mark tool's `COMPILER_SHADER`.
   const WALLMARK_COMPILER_SHADER: &'static str = "def_shaders\\def_vertex_ghost_no_shadow";
 
-  /// `D3DFVF_TEXCOUNT_MASK` and its shift, which say how many texture coordinate sets a surface's corners carry.
+  /// `D3DFVF_TEXCOUNT_MASK`: the bits of a surface's FVF counting its texture coordinate sets.
   const TEXTURE_COUNT_MASK: u32 = 0xF00;
+  /// Shift of [`Self::TEXTURE_COUNT_MASK`].
   const TEXTURE_COUNT_SHIFT: u32 = 8;
 
-  /// Adds the faces of each mesh of `object`, placed by `placed`, in the sector naming the mesh.
+  /// Adds the faces of `object`, placed by `placed`, each mesh in the sector naming it.
   ///
   /// # Errors
   ///
-  /// Returns an error, as the Build stops, for a surface the object lacks, naming no texture, of a missing or dynamic
-  /// game material, or of other than one texture coordinate set; or a mesh whose faces name points or maps it lacks.
+  /// Returns an error, as the Build stops, for a surface the object lacks, that names no texture, of a missing or
+  /// dynamic game material, or without exactly one texture coordinate set, and for a face naming points or maps its
+  /// mesh lacks.
   pub(crate) fn add_object(
     &mut self,
     placed: &EditableSceneObject,
@@ -56,12 +58,12 @@ impl LevelBuildGeometry {
     )
   }
 
-  /// A multi-use model of `object` as `BuildMUObject` builds it for its first placement `placed`: its meshes in its own
-  /// space, every face in the sector of the placement's first mesh, which it returns.
+  /// Adds `object` as a multi-use model in its own space (`BuildMUObject`), every face in the sector of `placed`, its
+  /// first placement, and returns that sector.
   ///
   /// # Errors
   ///
-  /// Returns an error as [`Self::add_object`] does.
+  /// Returns an error where [`Self::add_object`] does.
   pub(crate) fn add_model(
     &mut self,
     placed: &EditableSceneObject,
@@ -77,8 +79,8 @@ impl LevelBuildGeometry {
     Ok(sector)
   }
 
-  /// The sector a placement of a multi-use model stands in: the one naming its first mesh (`PortalUtils.FindSector`
-  /// of `FirstMesh`), else the default.
+  /// Returns the sector naming the first mesh of a multi-use placement (`PortalUtils.FindSector`), else the default
+  /// one.
   pub(crate) fn get_model_sector(
     placed: &EditableSceneObject,
     object: &EditableObjectFile,
@@ -95,7 +97,7 @@ impl LevelBuildGeometry {
     sectors.find(&placed.object.name, first)
   }
 
-  /// Adds the faces of each mesh of `object` placed by `matrix`, each in the sector `sector_of` gives it.
+  /// Adds the faces of `object` placed by `matrix`, each mesh in the sector `sector_of` returns for it.
   fn add_meshes(
     &mut self,
     placed: &EditableSceneObject,
@@ -124,8 +126,8 @@ impl LevelBuildGeometry {
           continue;
         }
 
-        // Registered before the game material is looked at, as `BuildMesh` does, so a breakable or climbable surface's
-        // material is in the tables though its faces are not.
+        // As `BuildMesh` does, registered before the game material is checked, so the tables hold the material of a
+        // breakable or climbable surface too.
         let material: u16 = tables.get_material(
           &surface.shader,
           Some(&surface.compiler_shader),
@@ -177,7 +179,7 @@ impl LevelBuildGeometry {
     Ok(())
   }
 
-  /// Adds one face of `mesh`, and its back where its surface is two-sided; a face of no area is counted and left out.
+  /// Adds a face of `mesh`, and its back where `is_two_sided`; a face of no area is counted and left out.
   #[expect(
     clippy::too_many_arguments,
     reason = "the face's mesh, its place in the build and what dresses it"
@@ -238,11 +240,11 @@ impl LevelBuildGeometry {
     Ok(())
   }
 
-  /// Adds every wall mark's triangles, each mark in the sector its bounds lie in, every corner a vertex of its own and
-  /// the game material and smoothing the editor leaves unset zero.
+  /// Adds every wall mark's triangles, each mark in the sector its bounds lie in, with zero game material and
+  /// smoothing.
   ///
-  /// A triangle of no area is counted and left out, where the editor writes it: xrLC refuses it (`Face::Verify`) and
-  /// stops the build on seven. Vanilla `jupiter`'s `level.wallmarks` holds seven, which stay in the game's wall marks.
+  /// A triangle of no area is counted and left out, unlike in the editor: xrLC refuses it (`Face::Verify`) and stops
+  /// the build on seven, as many as vanilla `jupiter` holds.
   ///
   /// # Errors
   ///

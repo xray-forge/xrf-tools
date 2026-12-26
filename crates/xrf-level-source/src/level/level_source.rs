@@ -18,7 +18,7 @@ pub enum LevelSource {
 }
 
 impl LevelSource {
-  /// Directory installations keep levels under.
+  /// Directory that holds an installation's levels.
   pub const LEVELS_DIRECTORY: &'static str = "levels";
 
   /// Returns the address as given, for messages and logs.
@@ -37,7 +37,7 @@ impl LevelSource {
     }
   }
 
-  /// Returns the level's engine identity: for a directory, the path its implied root gives; otherwise `levels\<name>`.
+  /// Returns the level's engine identity: the path a directory's implied root gives it, or the asset's logical path.
   pub fn get_logical_directory(&self) -> Option<XrayLogicalPath> {
     match self {
       Self::Asset { logical_path } => XrayLogicalPath::new(logical_path).ok(),
@@ -54,8 +54,8 @@ impl LevelSource {
     }
   }
 
-  /// Returns where surface textures are read: beside the level (`$level$`), then the shared tree; only the shared tree
-  /// without an engine identity.
+  /// Returns the scope surface textures are searched in: beside the level (`$level$`), then the shared tree. A level
+  /// without an engine identity uses only the shared tree.
   pub fn get_texture_scope(&self) -> XrayTextureScope {
     self
       .get_logical_directory()
@@ -89,12 +89,12 @@ impl LevelSource {
       .ok_or_else(|| XrfError::not_found(format!("Level '{}' has no '{file}'", self.get_label())))
   }
 
-  /// Reads a large level file as [`Self::read_file`] does, decoding it on every worker of the Rayon pool the call runs
-  /// on ([`XraySearch::read_asset_parallel`]), so under the lock rule that read states.
+  /// Reads a large level file as [`Self::read_file`] does, decoding it on every worker of the current Rayon pool. The
+  /// lock rule of [`XraySearch::read_asset_parallel`] applies.
   ///
   /// # Errors
   ///
-  /// As [`Self::read_file`].
+  /// Returns an error as [`Self::read_file`] does.
   pub(crate) fn read_file_parallel(&self, search: &XraySearch, file: &str) -> XrfResult<Vec<u8>> {
     self
       .read_found_file(search, file, XraySearch::read_asset_parallel)?
@@ -128,13 +128,14 @@ impl LevelSource {
       .map_err(|error| XrfError::invalid(format!("Failed to read level file '{logical_path}': {error}")))
   }
 
-  /// Returns a level file's engine identity. A directory level uses its implied root's logical path, so its reads are
-  /// recorded like an archived level's.
+  /// Returns a level file's engine identity.
+  ///
+  /// A directory level uses its implied root's logical path, so its reads are recorded like an archived level's.
   ///
   /// # Errors
   ///
-  /// Returns an error for names that leave the level directory (a root, a drive, `.` or `..`) or a directory under no
-  /// mountable root.
+  /// Returns an error for a name that leaves the level directory (a root, a drive, `.` or `..`), or a directory under
+  /// no mountable root.
   pub fn to_file_logical_path(&self, file: &str) -> XrfResult<XrayLogicalPath> {
     let directory: XrayLogicalPath = match self {
       Self::Asset { logical_path } => XrayLogicalPath::new(logical_path)

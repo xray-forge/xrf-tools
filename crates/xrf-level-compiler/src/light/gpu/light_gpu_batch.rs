@@ -4,24 +4,24 @@ use crate::light::gpu::light_gpu_cluster::LightGpuCluster;
 use crate::light::source::light_roles::LightRoles;
 use crate::ray::gpu::ray_gpu_scene::RayGpuScene;
 
-/// Clusters lit by one dispatch, over a run of the points being lit.
+/// Clusters lit by one dispatch, covering a run of the points.
 #[derive(Default)]
 pub(crate) struct LightGpuBatch {
-  /// The batch's points among those being lit; its clusters number theirs from its start.
+  /// Range of the batch's points; its clusters count theirs from the start of the range.
   pub(crate) points: Range<usize>,
   pub(crate) clusters: Vec<LightGpuCluster>,
-  /// Each cluster's lights, by their place among every role's lights in turn.
+  /// Lights of each cluster, by index in the evaluator's buffer of all roles.
   pub(crate) cluster_lights: Vec<u32>,
-  /// The most rays its points ask: one for each point and light of a cluster.
+  /// Upper bound of the rays traced: one for each point and light of a cluster.
   ray_count: usize,
 }
 
 impl LightGpuBatch {
-  /// Rays from which a batch is dispatched: milliseconds on a GPU that traces rays well, far within the seconds a
-  /// driver gives a dispatch on one that does not.
+  /// Rays at which a batch is dispatched: milliseconds on a fast GPU, and far within a driver's timeout of seconds on a
+  /// slow one.
   const FULL_RAYS: usize = 1 << 24;
 
-  /// The batch holding nothing, its points from `first` of those being lit.
+  /// Creates an empty batch whose points start at `first`.
   pub(crate) fn starting_at(first: usize) -> Self {
     Self {
       points: first..first,
@@ -29,7 +29,7 @@ impl LightGpuBatch {
     }
   }
 
-  /// Adds the next `point_count` points as one cluster, reached by each role's lights of `reaching`.
+  /// Adds the next `point_count` points as one cluster lit by `reaching`.
   pub(crate) fn push(&mut self, point_count: usize, reaching: &LightRoles<Vec<u32>>) {
     let LightRoles { rgb, hemi, sun } = reaching;
     let first_light: usize = self.cluster_lights.len();
@@ -48,7 +48,7 @@ impl LightGpuBatch {
     self.ray_count += point_count * (self.cluster_lights.len() - first_light);
   }
 
-  /// Whether the batch is to be dispatched before it takes another cluster.
+  /// Returns whether the batch must be dispatched before it takes another cluster.
   pub(crate) fn is_full(&self) -> bool {
     self.clusters.len() >= RayGpuScene::MOST_WORKGROUPS || self.ray_count >= Self::FULL_RAYS
   }

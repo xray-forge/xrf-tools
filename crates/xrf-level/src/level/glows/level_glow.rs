@@ -3,17 +3,17 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayR
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 
-/// One glow of a compiled level: a light flare billboard the static-lighting renderer draws where a light sits.
+/// One glow of a compiled level, a light flare billboard.
 ///
-/// R1 alone reads it (`Layers/xrRenderPC_R1/GlowManager.cpp`, `CGlowManager::Load`); R2 and later
-/// keep `CGlow` as an empty stub.
+/// Only R1 reads it (`Layers/xrRenderPC_R1/GlowManager.cpp`, `CGlowManager::Load`); later renderers keep `CGlow` as an
+/// empty stub.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelGlow {
   pub position: Vector3d<f32>,
-  /// The radius it is culled and drawn at.
+  /// Radius the glow is culled and drawn at.
   pub radius: f32,
-  /// The surface it draws with, by its row in the level's shader table: an `effects\glow` entry.
+  /// Row of the glow's `effects\glow` entry in the level's shader table.
   pub shader: u16,
 }
 

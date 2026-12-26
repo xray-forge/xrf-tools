@@ -1,8 +1,8 @@
-/// One sector as the `level` file keeps it (`CSector::Save`): its root in the visual tree and the portals bounding it.
+/// Sector as the `level` file stores it (`CSector::Save`): its root in the visual tree and its portals.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GeometrySector {
-  /// Its root node, by index into [`crate::geometry::hierarchy::geometry_hierarchy::GeometryHierarchy::nodes`].
+  /// Root node, by index into [`crate::geometry::hierarchy::geometry_hierarchy::GeometryHierarchy::nodes`].
   pub root: u32,
-  /// The portals with it on either side, by index into `build.prj`'s portals, ascending.
+  /// Portals with this sector on either side, by ascending index into `build.prj`'s portals.
   pub portals: Vec<u16>,
 }

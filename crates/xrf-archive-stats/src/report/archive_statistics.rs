@@ -13,32 +13,30 @@ use crate::report::archive_overview::ArchiveOverview;
 use crate::report::archive_size_band::ArchiveSizeBand;
 use crate::report::archive_volume_summary::ArchiveVolumeSummary;
 
-/// Everything a breakdown of one open subject reports.
+/// Breakdown of a volume set or a mounted world.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveStatistics {
   pub overview: ArchiveOverview,
-  /// One entry per extension found, heaviest first.
+  /// One row per extension, largest unpacked total first.
   pub extensions: Vec<ArchiveExtensionUsage>,
-  /// One entry per top-level directory, heaviest first.
+  /// One row per top-level directory, largest unpacked total first.
   pub directories: Vec<ArchiveDirectoryUsage>,
-  /// The size distribution, in ascending band order, with empty bands omitted.
+  /// Non-empty size bands, ascending.
   pub sizes: Vec<ArchiveSizeBand>,
-  /// The largest files, largest first, equal sizes by name.
+  /// Up to twenty largest files, largest first, equal sizes by name.
   pub largest: Vec<ArchiveLargestEntry>,
-  /// What the payloads compress to, for a volume set. `None` unless every file has a stored size, as no file of a
-  /// world does.
+  /// Compression totals, or `None` unless every file has a stored size; always `None` for a world.
   pub compression: Option<ArchiveCompression>,
-  /// One entry per volume, in merge order. `None` for a world, whose sources are mounts rather than volumes.
+  /// One row per volume in merge order, or `None` for a world.
   pub volumes: Option<Vec<ArchiveVolumeSummary>>,
-  /// Where the files come from and what the search order hides. Answered by both subjects: a volume set is an ordered
-  /// stack of volumes exactly as a world is an ordered stack of mounts.
+  /// Sources the files come from, and the copies the search order hides.
   pub origins: ArchiveOrigins,
 }
 
 impl ArchiveStatistics {
-  /// Breaks down one volume set.
+  /// Breaks down a volume set.
   pub fn of_volumes(project: &ArchiveProject) -> Self {
     ArchiveStatisticsCollector::collect(project.list_files()).into_report(
       project.list_archives().len() as u64,
@@ -47,10 +45,10 @@ impl ArchiveStatistics {
     )
   }
 
-  /// Breaks down one mounted world.
+  /// Breaks down a mounted world, given one winning entry per engine path.
   ///
-  /// `mounts` counts the sources the overview reports; `sources` names them at the grain a container does, which is
-  /// finer — one merged mount answers out of each of its volumes.
+  /// `mounts` only sets the source count of the overview. `sources` lists loose roots and single volumes in search
+  /// priority order, so a mount of several volumes has several entries there.
   pub fn of_world<E: ArchiveWorldStatisticsEntry>(entries: &[E], mounts: &[String], sources: &[String]) -> Self {
     ArchiveStatisticsCollector::collect(entries.iter()).into_report(
       mounts.len() as u64,

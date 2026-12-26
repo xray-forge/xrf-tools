@@ -1,19 +1,18 @@
-/// Where a node of one `level.ai` version keeps each field, in bytes from the node's start
-/// (`NodeCompressed7` to `NodeCompressed13`, `xray-16/src/Common/LevelStructure.hpp`).
+/// Byte offsets of a node's fields in one `level.ai` version, `NodeCompressed7` to `NodeCompressed13`
+/// (`Common/LevelStructure.hpp`).
 ///
-/// A link is read as the engine reads it: a `u32` at its offset, shifted right and masked to its width.
-/// The link block leaves a few bits unused past the fourth link, which older compilers filled with a light value no
-/// loader reads.
+/// A link is a `u32` at its offset, shifted right and masked to its width. The bits past the fourth link hold a light
+/// value older compilers wrote and no loader reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct LevelAiNodeLayout {
   /// Bytes one node occupies.
   pub size: usize,
   /// Bits one link occupies.
   pub link_bits: u32,
-  /// Per link, the byte its 32-bit word starts at and the shift into that word.
+  /// Offset of each link's 32-bit word and the shift into it.
   pub links: [(usize, u32); 4],
   pub high_cover: usize,
-  /// The same offset as `high_cover` where a version keeps one cover set for both.
+  /// Equal to `high_cover` where a version keeps one cover set.
   pub low_cover: usize,
   pub plane: usize,
   pub position: usize,
@@ -86,7 +85,7 @@ impl LevelAiNodeLayout {
     is_wide_position: true,
   };
 
-  /// Bits the link block holds past its four links, the top of its last byte: the light older compilers wrote.
+  /// Returns the bits the link block holds past its four links, where older compilers wrote the light.
   pub(crate) const fn get_light_bits(&self) -> u32 {
     self.high_cover as u32 * 8 - 4 * self.link_bits
   }

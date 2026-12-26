@@ -5,7 +5,6 @@ use crate::tests::fixtures::{chunk, floats, string};
 use crate::wallmarks::level_wallmark_vertex::LevelWallmarkVertex;
 use crate::wallmarks::level_wallmarks_file::LevelWallmarksFile;
 
-/// One baked decal: a bounding sphere, a vertex count, then the lit vertices.
 fn mark_bytes(vertices: usize) -> Vec<u8> {
   let mut bytes: Vec<u8> = floats(&[1.0, 2.0, 3.0, 0.5]);
 
@@ -20,7 +19,6 @@ fn mark_bytes(vertices: usize) -> Vec<u8> {
   bytes
 }
 
-/// One slot: a decal count, then its names and decals where it holds any.
 fn slot_bytes(shader: &str, texture: &str, marks: &[usize]) -> Vec<u8> {
   let mut bytes: Vec<u8> = (marks.len() as u32).to_le_bytes().to_vec();
 
@@ -38,7 +36,6 @@ fn slot_bytes(shader: &str, texture: &str, marks: &[usize]) -> Vec<u8> {
   bytes
 }
 
-/// A whole file: one chunk holding a slot count and the slots.
 fn file_bytes(slots: &[(&str, &str, Vec<usize>)]) -> XrfResult<Vec<u8>> {
   let mut payload: Vec<u8> = (slots.len() as u32).to_le_bytes().to_vec();
 
@@ -74,8 +71,8 @@ fn a_slot_holds_every_decal_that_shares_its_material() -> XrfResult {
 
 #[test]
 fn a_slot_holding_nothing_stores_no_names_at_all() -> XrfResult {
-  // `ESceneWallmarkTool::Export` writes the names only inside the non-empty branch, so a reader that always read
-  // them would run straight into the next slot.
+  // `ESceneWallmarkTool::Export` writes the names only for a slot with decals, so reading them always would run into
+  // the next slot.
   let bytes: Vec<u8> = file_bytes(&[("", "", vec![]), ("effects\\wallmark", "wm\\wm_blood", vec![4])])?;
 
   let file: LevelWallmarksFile = LevelWallmarksFile::read_from_bytes(bytes.clone())?;

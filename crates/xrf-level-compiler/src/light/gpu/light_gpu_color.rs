@@ -2,7 +2,7 @@ use xrf_math::glam::Vec3;
 
 use crate::light::point::light_color::LightColor;
 
-/// A point's light as `light_points.wgsl` writes it (`Color`), five floats tightly packed.
+/// Light of a point as five tightly packed floats; `Color` in `light_points.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct LightGpuColor {

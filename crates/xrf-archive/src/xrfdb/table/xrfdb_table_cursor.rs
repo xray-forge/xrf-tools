@@ -5,7 +5,7 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::xrfdb::payload::XrfdbPayloadLocation;
 
-/// Reads an unpacked file list from its front, refusing to run past its end.
+/// Reads an unpacked file list in order, with an error when it ends early.
 pub(in crate::xrfdb) struct XrfdbTableCursor<'a> {
   rest: &'a [u8],
 }
@@ -19,7 +19,7 @@ impl<'a> XrfdbTableCursor<'a> {
     self.rest.is_empty()
   }
 
-  /// The stored size of every block, which the list opens with behind their count.
+  /// Reads the block count and the stored size of every block.
   pub(in crate::xrfdb) fn read_block_sizes(&mut self) -> XrfResult<Vec<u32>> {
     let count: u32 = u32::from_le_bytes(self.read_array()?);
     let mut sizes: Vec<u32> = DeclaredCount::new(u64::from(count), "archive blocks")
@@ -32,7 +32,7 @@ impl<'a> XrfdbTableCursor<'a> {
     Ok(sizes)
   }
 
-  /// The next row's payload fields, its name following them.
+  /// Reads the payload fields of the next row, which its name follows.
   pub(in crate::xrfdb) fn read_location(&mut self) -> XrfResult<XrfdbPayloadLocation> {
     Ok(XrfdbPayloadLocation {
       code: u8::from_le_bytes(self.read_array()?),

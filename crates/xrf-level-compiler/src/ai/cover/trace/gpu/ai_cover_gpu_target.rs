@@ -1,6 +1,6 @@
 use crate::ai::cover::trace::ai_cover_aim::AiCoverAim;
 
-/// A corner node's aim at one target, the rays of both its heights, as `cover_rays.wgsl` reads it (`Aim`).
+/// Aim of a corner node at one target, shared by the rays of both heights; `Aim` in `cover_rays.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct AiCoverGpuTarget {

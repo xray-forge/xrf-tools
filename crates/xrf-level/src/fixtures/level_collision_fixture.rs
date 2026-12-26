@@ -2,19 +2,19 @@ use xrf_math::Vector3d;
 
 use crate::{LevelCformFace, LevelCformGeometry};
 
-/// The collision form of a flat square floor at height zero, two upward-facing triangles a cell.
+/// Collision form of a flat square floor at height zero, two upward-facing triangles a cell.
 #[derive(Clone, Copy)]
 pub struct LevelCollisionFixture {
   /// Cells a side.
   pub cells: u32,
-  /// Metres a side of one cell.
+  /// Side of one cell, in metres.
   pub cell_size: f32,
-  /// Both coordinates of the floor's lowest corner, in metres.
+  /// Coordinate of the floor's lowest corner along both x and z, in metres.
   pub origin: f32,
 }
 
 impl LevelCollisionFixture {
-  /// The floor's vertices and faces, the faces' materials, flags and sectors varying as a shipped level's do.
+  /// Builds the floor, its faces' materials, flags and sectors varying as in a shipped level.
   ///
   /// # Panics
   ///

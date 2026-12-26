@@ -14,22 +14,20 @@ use crate::light::point::light_point::LightPoint;
 use crate::light::source::light_sources::LightSources;
 use crate::ray::gpu::ray_gpu_scene::RayGpuScene;
 
-/// Evaluates [`LightPoint::LEVEL`] on the GPU (`light_points.wgsl`): the light each point of a batch gathers from its
-/// cluster's lights through a [`RayGpuScene`].
+/// Evaluates [`LightPoint::LEVEL`] for batches of points on the GPU, through a [`RayGpuScene`] (`light_points.wgsl`).
 pub(crate) struct LightGpuEvaluator {
   pub(crate) scene: RayGpuScene,
   layout: wgpu::BindGroupLayout,
   pipeline: wgpu::ComputePipeline,
-  /// Every role's lights in turn.
+  /// Lights of every role in turn.
   lights: wgpu::Buffer,
-  /// Buffers no batch is using, each made again larger when a batch outgrows it; as many as batches were ever lit at
-  /// once.
+  /// Buffers not in use, at most as many as batches were lit at once; one is replaced when a batch outgrows it.
   idle: Mutex<Vec<LightGpuBatchBuffers>>,
 }
 
-/// A batch's buffers, each holding `capacity` of its records, and the bind group over them.
+/// GPU buffers of a batch and their bind group.
 struct LightGpuBatchBuffers {
-  /// Points, clusters and clusters' lights each holds.
+  /// Number of points, clusters and clusters' lights the buffers can hold.
   capacity: [usize; 3],
   points: wgpu::Buffer,
   clusters: wgpu::Buffer,
@@ -40,11 +38,11 @@ struct LightGpuBatchBuffers {
 }
 
 impl LightGpuEvaluator {
-  /// The evaluator of `lights` through `scene`.
+  /// Creates an evaluator of `lights` over `scene`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the GPU refuses the shader or the pipeline, cannot make the lights' buffer or is lost.
+  /// Returns an error when the GPU refuses the shader or the pipeline, cannot create the lights' buffer or is lost.
   pub(crate) fn new(scene: RayGpuScene, lights: &LightSources) -> XrfResult<Self> {
     let read: wgpu::BufferBindingType = wgpu::BufferBindingType::Storage { read_only: true };
     let layout: wgpu::BindGroupLayout = scene.create_layout(
@@ -75,7 +73,7 @@ impl LightGpuEvaluator {
       .map(LightGpuSource::from)
       .collect();
 
-    // A binding cannot be empty; no cluster names the light added.
+    // A binding cannot be empty; no cluster refers to this light.
     if sources.is_empty() {
       sources.push(bytemuck::Zeroable::zeroed());
     }
@@ -98,12 +96,13 @@ impl LightGpuEvaluator {
     })
   }
 
-  /// Adds to `colors` the light of each of `batch`'s points, `points`, in their order. Threads may each evaluate a batch
-  /// at once, the GPU taking them in turn.
+  /// Appends the light of each of `points`, those of `batch`, to `colors` in order.
+  ///
+  /// Threads may evaluate batches at once; the GPU runs them in turn.
   ///
   /// # Errors
   ///
-  /// Returns an error when the GPU refuses the dispatch, or its answers cannot be read back.
+  /// Returns an error when the GPU refuses the dispatch, or its results cannot be read back.
   pub(crate) fn evaluate(
     &self,
     batch: &LightGpuBatch,
@@ -154,7 +153,7 @@ impl LightGpuEvaluator {
     Ok(())
   }
 
-  /// The idle buffers, locked only to take or give back one.
+  /// Locks the idle buffers; hold the lock only to take or return one.
   fn lock_idle(&self) -> XrfResult<MutexGuard<'_, Vec<LightGpuBatchBuffers>>> {
     self
       .idle
@@ -162,7 +161,7 @@ impl LightGpuEvaluator {
       .map_err(|_| XrfError::internal("A light batch failed while holding the GPU's buffers"))
   }
 
-  /// Buffers holding `wanted` points, clusters and clusters' lights, with room to grow by half, and their bind group.
+  /// Creates buffers for half again as many points, clusters and clusters' lights as `wanted`, with their bind group.
   fn create_batch_buffers(&self, wanted: [usize; 3]) -> LightGpuBatchBuffers {
     let capacity: [usize; 3] = wanted.map(|count| (count + count / 2).max(1));
     let buffer = |label: &str, size: usize, usage: wgpu::BufferUsages| -> wgpu::Buffer {

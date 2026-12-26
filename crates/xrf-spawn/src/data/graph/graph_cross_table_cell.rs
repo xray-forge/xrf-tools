@@ -1,28 +1,29 @@
 use xrf_chunk::{ChunkRecord, XrayBytes};
 
-/// One AI node's place in the game graph, `CGameLevelCrossTable::CCell`: its game vertex and its distance from it, in
-/// metres along links. A node no graph point reaches keeps the level's first vertex and a distance whose bits are
-/// `u32::MAX`.
+/// Cell of one AI node, `CGameLevelCrossTable::CCell`: the nearest game vertex and the distance to it in metres along
+/// links.
 ///
-/// Packed to two as the engine packs it, so a level's millions of cells take the 6 bytes each they take on disk, not 8.
-/// A field is read by value: a reference to the distance would be misaligned, so copy it out first.
+/// A node no graph point reaches keeps the level's first vertex and a distance with the bits of `u32::MAX`.
+///
+/// Packed to two bytes like the engine's, so a cell takes 6 bytes in memory instead of 8. Copy a field out before use:
+/// a reference to the distance would be misaligned.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[repr(C, packed(2))]
 pub struct GraphCrossTableCell {
-  /// The game vertex, numbered across the whole game graph.
+  /// Game vertex id in the whole game graph.
   pub game_vertex_id: u16,
   pub distance: f32,
 }
 
 impl GraphCrossTableCell {
-  /// The bytes of one cell, packed to two (`#pragma pack(push,2)`).
+  /// Size of one cell, packed to two bytes (`#pragma pack(push,2)`).
   pub const SIZE: usize = 2 + 4;
 }
 
-// A cell in memory is the cell on disk; a field added or the packing lost would cost every level a third more.
+// Levels hold millions of cells, so a cell in memory must stay the size of one on disk.
 const _: () = assert!(size_of::<GraphCrossTableCell>() == GraphCrossTableCell::SIZE);
 
-/// The one statement of a cell's layout: its game vertex, then its distance.
+/// Layout of a cell: the game vertex, then the distance.
 impl ChunkRecord<{ Self::SIZE }> for GraphCrossTableCell {
   #[inline]
   fn decode(bytes: &[u8; Self::SIZE]) -> Self {

@@ -1,4 +1,4 @@
-//! Changing what a snapshot holds: a transaction committed to disk, or changes already there applied.
+//! Committing a transaction to disk, and applying changes already there.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -19,12 +19,10 @@ use crate::vfs::{XrayCachePolicy, XrayVfs, XrayVfsHost};
 
 const SYSTEM_LTX: &str = "configs\\system.ltx";
 
-/// A search over every mount of `vfs`.
 fn search(vfs: XrayVfs) -> XraySearch {
   XraySearch::new(vfs).with_search_path("all", XrayLookupScope::all())
 }
 
-/// Commits `transaction` against the snapshot `search` reads, answering a search over the snapshot it leaves.
 fn commit(search: &XraySearch, transaction: XrayTransaction) -> (XraySearch, XrayChangeSet) {
   let (next, changes): (XrayVfs, XrayChangeSet) =
     search.get_vfs().commit(&transaction).expect("the transaction commits");
@@ -36,7 +34,6 @@ fn text(search: &XraySearch, path: &str) -> String {
   String::from_utf8(search.read(path).expect("the path reads")).expect("the test file is text")
 }
 
-/// Every file name in a directory, staged and set-aside leftovers included.
 fn list_names(directory: &Path) -> Vec<String> {
   let mut names: Vec<String> = xrf_fs::read_dir(directory)
     .expect("the directory lists")
@@ -136,8 +133,6 @@ fn creates_a_path_only_archived_in_the_first_writable_mount_the_search_reaches()
   );
 }
 
-// A file created behind the archived copy that answers would change nothing the search reads, so the commit refuses,
-// naming both, and writes nothing.
 #[test]
 fn refuses_to_create_a_path_behind_the_archived_copy_answering_for_it() {
   let back: PathBuf = directory("commit_create_shadowed", &["configs/game.ltx"]);
@@ -159,8 +154,7 @@ fn refuses_to_create_a_path_behind_the_archived_copy_answering_for_it() {
   assert!(!back.join("configs/system.ltx").exists());
 }
 
-// A loose mount leaving a prefix out never answers for a file written under it, so the commit refuses, naming the
-// prefix, and writes nothing: for a new path, and for a file the mount left out while an archive answers for it.
+// Covers a new path, and a file the mount ignores while an archive holds the same path.
 #[test]
 fn refuses_to_write_under_a_prefix_the_loose_mount_leaves_out() {
   const DRAFT_LTX: &str = "configs\\wip\\draft.ltx";
@@ -200,7 +194,6 @@ fn refuses_to_write_under_a_prefix_the_loose_mount_leaves_out() {
   assert!(!front.join("configs/wip/new.ltx").exists());
 }
 
-// A writer that saves the file it showed refuses rather than create an override of an archived copy, or a new file.
 #[test]
 fn a_write_in_place_refuses_an_archived_or_absent_path() {
   let front: PathBuf = directory("commit_in_place", &["configs/game.ltx"]);
@@ -382,7 +375,7 @@ fn refuses_to_write_a_name_windows_would_put_elsewhere_staging_nothing() {
   }
 }
 
-// Only Unix keeps such a file to begin with, as in a mod unpacked there by another tool.
+// Only Unix can hold such a file, as in a mod another tool unpacked there.
 #[cfg(unix)]
 #[test]
 fn reads_and_deletes_a_file_whose_name_it_would_not_write() {
@@ -589,7 +582,7 @@ fn refuses_to_create_over_a_file_written_behind_the_snapshot() {
 
   let before: XraySearch = search(vfs);
 
-  // Written after the mount, so the snapshot holds no file there and the author never read one.
+  // Written after the mount, so the snapshot does not hold it.
   xrf_fs::write(root.join("configs/system.ltx"), b"authored").expect("a file written outside the VFS");
 
   let error: String = before
@@ -610,7 +603,7 @@ fn refuses_to_create_over_a_file_written_behind_the_snapshot() {
     "nothing is staged beside it"
   );
 
-  // A snapshot taken now holds the file, so the same write is an ordinary replace of what it read.
+  // A new snapshot holds the file, so the same write replaces it.
   let mut reopened: XrayVfs = XrayVfs::new();
 
   reopened.mount_directory("", &root).expect("the tree mounts again");
@@ -724,8 +717,7 @@ fn search_in(host: &XrayVfsHost) -> XraySearch {
   XraySearch::new(host.get_vfs()).with_search_path("all", XrayLookupScope::all())
 }
 
-// A write naming a file on disk lands in that file, in the mount whose root holds it, although a mount in front wins
-// its logical path; a new one is created there and indexed.
+// A mount in front wins the logical path, but the write goes to the file it names.
 #[test]
 fn writes_a_file_named_on_disk_in_the_mount_holding_it() {
   let front: PathBuf = directory("commit_file_front", &["configs/system.ltx"]);
@@ -789,7 +781,6 @@ fn refuses_a_file_no_writable_mount_holds_writing_nothing() {
   assert!(!outside.exists());
 }
 
-/// Streams two pieces beside `target` and stages them for a transaction.
 fn stream_beside(target: &Path, first: &str, second: &str) -> StagedFile {
   StagedFile::stage_with(
     target,
@@ -845,7 +836,7 @@ fn a_failed_commit_removes_a_streamed_write_and_spends_it() {
   let transaction: XrayTransaction = XrayTransaction::new(&before)
     .with_staged_file_write(stream_beside(&root.join("configs/system.ltx"), "stream", "ed"))
     .with_file_write(&outside, "outside");
-  // A clone shares the staged write, so the one commit that tries either spends it for both.
+  // A clone shares the staged write, so one commit spends it for both.
   let copy: XrayTransaction = transaction.clone();
 
   assert!(
@@ -864,7 +855,7 @@ fn a_failed_commit_removes_a_streamed_write_and_spends_it() {
   assert!(error.contains("spent"), "{error}");
 }
 
-// Staged under a plain name, a crash would leave it where the directory index reads it as an asset.
+// Under a plain name, a file left by a crash would be indexed as an asset.
 #[test]
 fn refuses_a_streamed_write_not_staged_as_a_sibling() {
   let root: PathBuf = directory("commit_staged_misplaced", &["configs/system.ltx"]);
@@ -921,8 +912,7 @@ fn refuses_a_streamed_write_whose_reads_moved_and_leaves_nothing_staged() {
   assert_eq!(list_names(&root.join("configs")), ["system.ltx"]);
 }
 
-// Two changes branched from one snapshot take revisions of their own from the lineage, so a value parsed in one is
-// never served in the other, whose bytes differ.
+// A shared revision would serve a value parsed in one branch to the other, whose bytes differ.
 #[test]
 fn changes_branched_from_one_snapshot_never_share_a_revision() {
   let root: PathBuf = directory("commit_branched", &["configs/system.ltx"]);
@@ -956,8 +946,6 @@ fn changes_branched_from_one_snapshot_never_share_a_revision() {
   assert_eq!(parse(&second), "second", "the first branch's parse is not served");
 }
 
-// A swap failing after an earlier one landed puts that file back, removes the file and directory a create made, and
-// leaves nothing beside them.
 #[test]
 fn a_swap_failing_part_way_puts_every_file_back() {
   let root: PathBuf = directory("commit_swap_undone", &["configs/system.ltx", "configs/game.ltx"]);
@@ -974,7 +962,7 @@ fn a_swap_failing_part_way_puts_every_file_back() {
     .with_write("configs\\new\\created.ltx", "created")
     .unwrap();
 
-  // The journal publishes first, then `system.ltx`; `game.ltx`, the second swap, is refused.
+  // The journal is published first, then `system.ltx`; the second swap, `game.ltx`, is refused.
   xrf_fs::StagingFaults::fail_publish_after(2);
 
   assert!(before.get_vfs().commit(&transaction).is_err());
@@ -991,8 +979,7 @@ fn a_swap_failing_part_way_puts_every_file_back() {
   assert_eq!(list_names(&root), ["configs"], "no journal is left behind");
 }
 
-// A commit cut short by a crash is settled by the next mount, before indexing: rolled back where its swap was under
-// way, a kept file restored and a created one removed; rolled forward where every swap was done, what it kept removed.
+// A pending commit is rolled back and a done one rolled forward, both before indexing.
 #[test]
 fn a_mount_settles_a_commit_cut_short_and_indexes_none_of_its_leftovers() {
   for is_done in [false, true] {
@@ -1005,7 +992,7 @@ fn a_mount_settles_a_commit_cut_short_and_indexes_none_of_its_leftovers() {
     let kept: PathBuf = configs.join(".system.ltx.xrf-replaced-1-1");
     let orphan: PathBuf = configs.join(".game.ltx.xrf-staged-1-2");
 
-    // As the crash left it: `system.ltx` swapped with its original kept beside it, `created.ltx` placed.
+    // State after the crash: `system.ltx` swapped with its original kept beside it, `created.ltx` in place.
     xrf_fs::copy(&system, &kept).unwrap();
     xrf_fs::write(&system, "swapped").unwrap();
     xrf_fs::write(&created, "created").unwrap();
@@ -1050,8 +1037,7 @@ fn a_mount_settles_a_commit_cut_short_and_indexes_none_of_its_leftovers() {
   }
 }
 
-// A writer streaming a whole tree writes it into a hidden sibling directory first; what it holds, under ordinary names,
-// is no asset while it is there or after a crash leaves it.
+// A tree is staged in a hidden sibling directory under ordinary names, which are not assets even after a crash.
 #[test]
 fn a_mount_indexes_nothing_inside_a_staging_directory() {
   let root: PathBuf = directory("commit_staging_directory", &["spawns/all.spawn"]);

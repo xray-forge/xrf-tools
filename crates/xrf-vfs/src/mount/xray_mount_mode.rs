@@ -7,27 +7,27 @@ use xrf_error::XrfResult;
 
 use crate::mount::{FsgameFile, XrayMountPlan, XrayRootKind, XrayRootProbe};
 
-/// How a caller's path is turned into mounts.
+/// Way a host path is turned into mounts.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum XrayMountMode {
-  /// Treat the path as an installation when it declares one, as one volume when it is one, as a volume set when it
-  /// holds volumes, and as a complete root otherwise.
+  /// Mount the path as an installation when it declares one, else as a volume or volume set when it is one, else as a
+  /// complete root.
   #[default]
   Auto,
-  /// Treat the path as a complete X-Ray root, ignoring any fsgame file beside it.
+  /// Mount the path as a complete X-Ray root, ignoring any fsgame file in it.
   Directory,
-  /// Treat the path as one archive volume, or as every volume beneath a directory, and mount each on its own.
+  /// Mount one archive volume, or every volume beneath a directory, each on its own.
   Volumes,
-  /// Require the path to declare an installation, and mount everything it declares.
+  /// Mount everything the path's fsgame file declares, failing without one.
   Installation,
-  /// Mount the nearest installation containing the path, searching upwards for an fsgame file.
+  /// Mount the nearest installation at or above the path, or the path as a loose root when there is none.
   ContainingInstallation,
 }
 
 impl XrayMountMode {
-  /// Every mode, in the order a help text lists them.
+  /// Every mode, in help text order.
   pub const ALL: [Self; 5] = [
     Self::Auto,
     Self::Directory,
@@ -36,7 +36,7 @@ impl XrayMountMode {
     Self::ContainingInstallation,
   ];
 
-  /// Every mode's name, as a command flag or a config value spells it, in the order of [`Self::ALL`].
+  /// Name of every mode, as [`Self::as_str`] gives it, in the order of [`Self::ALL`].
   pub const NAMES: [&'static str; 5] = [
     Self::Auto.as_str(),
     Self::Directory.as_str(),
@@ -45,7 +45,7 @@ impl XrayMountMode {
     Self::ContainingInstallation.as_str(),
   ];
 
-  /// Its name, as a command flag or a config value spells it.
+  /// Returns the mode's name, as a command flag or a config value spells it.
   pub const fn as_str(self) -> &'static str {
     match self {
       Self::Auto => "auto",
@@ -56,20 +56,19 @@ impl XrayMountMode {
     }
   }
 
-  /// Builds the plan this mode means for `path`.
+  /// Plans the mounts of `path` under this mode.
   ///
   /// # Errors
   ///
-  /// Returns an error when [`Self::Installation`] is asked for a path that declares none, or when a declared
-  /// fsgame file cannot be read, decoded, or parsed.
+  /// Returns an error when [`Self::Installation`] is asked for a path that declares none, a declared fsgame file cannot
+  /// be read, decoded, or parsed, or the volumes are of two formats.
   pub(crate) fn plan(&self, path: impl AsRef<Path>) -> XrfResult<XrayMountPlan> {
     let path: &Path = path.as_ref();
 
     match self {
-      // Classified rather than branched on here, so that what a path is has one answer: a surface describing a path
-      // and this planning it must never disagree. A directory of volumes is neither an installation nor a loose root,
-      // and mounting it as the latter answers for `textures.db0` instead of for the assets inside it - which is what
-      // the fsgame planner already avoids when it meets the same directory through a declaration.
+      // The probe classifies through the same function, so its description of a path always matches the plan. A
+      // directory of volumes must not become a loose root, which would answer for `textures.db0` and not for its
+      // assets.
       Self::Auto => XrayRootKind::of(path).plan(path),
       Self::Directory => XrayMountPlan::root(path),
       Self::Volumes => XrayMountPlan::nested_volumes(path),
@@ -87,7 +86,7 @@ impl XrayMountMode {
     }
   }
 
-  /// Whether a path itself declares an installation.
+  /// Whether a directory holds an fsgame file.
   pub fn declares_installation(path: impl AsRef<Path>) -> bool {
     FsgameFile::find(path).is_some()
   }
@@ -115,7 +114,7 @@ impl TryFrom<&str> for XrayMountMode {
   }
 }
 
-/// Delegates to [`TryFrom<&str>`], so a mode parses out of a command flag or a config value with `parse()`.
+/// Parses a mode's name through [`TryFrom<&str>`].
 impl FromStr for XrayMountMode {
   type Err = xrf_error::XrfError;
 
@@ -160,7 +159,7 @@ mod tests {
 
   #[test]
   fn auto_does_not_search_upwards() {
-    // Pointing at a subdirectory must not widen into the whole installation, or a command silently changes what it touches.
+    // Naming a subdirectory must not widen to the whole installation.
     let root: PathBuf = install("auto_subdirectory");
     let configs: PathBuf = root.join("gamedata").join("configs");
 
@@ -172,8 +171,7 @@ mod tests {
 
   #[test]
   fn auto_mounts_a_named_volume_as_itself() {
-    // Planning never reads the volume, so an empty file is enough to reach the branch - and reaching it is the point:
-    // planned through its directory instead, the mount would also carry every sibling volume the caller did not name.
+    // Planning never reads the volume, so an empty file is enough. Its sibling volumes must not be mounted.
     let root: PathBuf = volumes("auto_volume", &["gamedata.db0", "textures.db1"]);
     let volume: PathBuf = root.join("gamedata.db0");
 
@@ -197,8 +195,7 @@ mod tests {
 
   #[test]
   fn auto_leaves_a_volume_below_the_directory_unmounted() {
-    // Non-recursive on purpose: `fsgame.ltx` declares each volume directory separately, so a declared alias means the
-    // volumes directly under it. `Volumes` is the mode for a path a person named instead.
+    // `Auto` takes only the volumes directly in a directory; `Volumes` is the recursive mode.
     let root: PathBuf = volumes("auto_nested_volume", &["gamedata.db0", "textures/textures.db1"]);
 
     let plan = XrayMountMode::Auto.plan(&root).expect("plan");
@@ -209,7 +206,6 @@ mod tests {
 
   #[test]
   fn volumes_mounts_every_volume_beneath_the_directory() {
-    // What an archive project lists is what this must reach, and it lists recursively.
     let root: PathBuf = volumes(
       "volumes_nested",
       &["gamedata.db0", "textures/textures.db1", "patches/xpatch.db"],
@@ -218,8 +214,7 @@ mod tests {
     let plan = XrayMountMode::Volumes.plan(&root).expect("plan");
     let paths: Vec<PathBuf> = plan.get_mounts().iter().map(|mount| mount.path.clone()).collect();
 
-    // Reverse of the order the project merges them in, which is the name order `Recurse` registers them in: no
-    // directory is special, so the volume its name table names answers the lookup.
+    // Reverse of the merge order, which is the name order `Recurse` registers volumes in.
     assert_eq!(
       paths,
       vec![

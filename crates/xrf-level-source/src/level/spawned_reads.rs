@@ -11,21 +11,20 @@ use crate::parts::{
   LevelCollisionForm, LevelSectionsPart, LevelSpawn, LevelSpawnPart, LevelStartPart, ResolvedConfigs,
 };
 
-/// What an open reads of what stands in the level: its spawn and its collision form, then its start places over both,
-/// beside the game's configs. Each failure is its part's to keep.
+/// Reads an open makes of the level's spawn, collision form, start places and configs. Each part keeps its own failure.
 pub(crate) struct SpawnedReads {
   pub spawn: RecordedRead<XrfResult<Arc<LevelSpawn>>>,
-  /// The collision form, read once here for the start and kept for the parts derived from it.
+  /// Collision form, shared by the start and the parts derived from it.
   pub form: RecordedRead<XrfResult<Arc<LevelCollisionForm>>>,
-  /// Whether each place the level may open at is under the open sky; none without a spawn.
+  /// Whether each place the level may open at is under open sky; empty without a spawn.
   pub open: RecordedRead<Vec<bool>>,
-  /// The sections the spawn names; none without a spawn to name them.
+  /// Sections the spawn names; `None` without a spawn.
   pub sections: Option<RecordedRead<XrfResult<Arc<Ltx>>>>,
 }
 
 impl SpawnedReads {
-  /// Reads `source` through `search`. The configs are the longest read of an open, and the renderer's first texture
-  /// needs them, so they start beside the spawn rather than after it.
+  /// Reads `source` through `search`. The configs take the longest of an open, so they are read in parallel with the
+  /// spawn.
   pub(crate) fn read(source: &LevelSource, search: &XraySearch, configs: &LevelConfigs) -> Self {
     let ((spawn, form), resolved) = parallel::join(
       || {
@@ -49,7 +48,7 @@ impl SpawnedReads {
       },
     );
 
-    // The start is found over the spawn and the form, so the inputs of both invalidate it.
+    // The start depends on the spawn and the form, so the inputs of both invalidate it.
     let open: RecordedRead<Vec<bool>> = RecordedRead::over(&spawn, search, |_| {
       spawn.value.as_deref().map_or_else(
         |_| Vec::new(),
@@ -62,7 +61,7 @@ impl SpawnedReads {
     });
 
     open.inputs.extend_from(&form.inputs);
-    // The sections kept are those the spawn names.
+    // The spawn decides which sections are kept.
     resolved.inputs.extend_from(&spawn.inputs);
 
     let sections: Option<RecordedRead<XrfResult<Arc<Ltx>>>> = match spawn.value.as_deref() {

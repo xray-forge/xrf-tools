@@ -1,4 +1,4 @@
-//! The light one point gathers, `LightPoint`, and the plan its shadow rays are traced by.
+//! Light gathered at one point (`LightPoint`), and the plans of its shadow rays.
 
 pub(crate) mod light_color;
 pub(crate) mod light_occluders;

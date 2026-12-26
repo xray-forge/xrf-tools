@@ -14,16 +14,16 @@ use crate::unpack::{
   TreeWriteSummary, TreeWriter,
 };
 
-/// Writes the contents of an archive project back out to a directory.
+/// Writes the contents of an archive project to a directory.
 pub struct ArchiveUnpacker;
 
 impl ArchiveUnpacker {
-  /// Write every file in the project beneath a destination root.
+  /// Writes every file of the project below a destination root.
   pub fn unpack<P: AsRef<Path>>(project: &ArchiveProject, destination: P) -> XrfResult<ArchiveUnpackResult> {
     Self::unpack_opt(project, destination, ArchiveExtractOptions::default())
   }
 
-  /// Write every file in the project beneath a destination root, as `options` asks.
+  /// Writes every file of the project below a destination root, with the given run options.
   pub fn unpack_opt<P: AsRef<Path>>(
     project: &ArchiveProject,
     destination: P,
@@ -34,8 +34,7 @@ impl ArchiveUnpacker {
 
     destination.create_root()?;
 
-    // Opened before the write phase and shared by reference: every worker reads by position, so one handle per volume
-    // serves the whole run without a cursor to race for.
+    // One handle per volume serves every worker, because reads are by position and share no cursor.
     let volumes: ArchiveOpenVolumes<'_> = project.open_volumes()?;
 
     let entries: Vec<TreeEntry<&ArchiveFileDescriptor>> = Self::resolve_entries(project)
@@ -59,7 +58,7 @@ impl ArchiveUnpacker {
     ))
   }
 
-  /// Write every archived file under one directory to a destination root.
+  /// Writes every archived file under one directory below a destination root.
   pub fn extract_directory<P: AsRef<Path>>(
     project: &ArchiveProject,
     prefix: &str,
@@ -68,7 +67,7 @@ impl ArchiveUnpacker {
     Self::extract_directory_opt(project, prefix, destination, ArchiveExtractOptions::default())
   }
 
-  /// Write every archived file under one directory to a destination root, as `options` asks.
+  /// Writes every archived file under one directory below a destination root, with the given run options.
   pub fn extract_directory_opt<P: AsRef<Path>>(
     project: &ArchiveProject,
     prefix: &str,
@@ -80,11 +79,9 @@ impl ArchiveUnpacker {
 
     destination.create_root()?;
 
-    // One handle per volume here too: a directory extraction writes many entries of the same set.
     let volumes: ArchiveOpenVolumes<'_> = project.open_volumes()?;
 
-    // Selected before anything is written, so the run knows how much it is about to do. The alternative - filtering
-    // inside the write loop - leaves the total unknowable until the end, which is exactly when it stops being useful.
+    // Selected before anything is written, so the progress total is known.
     let selected: Vec<TreeEntry<&ArchiveFileDescriptor>> = Self::resolve_entries(project)
       .into_iter()
       .filter_map(|descriptor| relative_to_prefix(&descriptor.name, &normalized).map(|relative| (descriptor, relative)))
@@ -112,8 +109,8 @@ impl ArchiveUnpacker {
     ))
   }
 
-  /// Write one archived file to an exact path of the caller's choosing, through a link there. A file already there is
-  /// replaced once the new one is whole and passed its checksum.
+  /// Writes one archived file to an exact path, following a link there. An existing file is replaced only after the new
+  /// one is whole and its checksum matches.
   pub fn extract_file<P: AsRef<Path>>(
     project: &ArchiveProject,
     name: &str,
@@ -134,7 +131,7 @@ impl ArchiveUnpacker {
       xrf_fs::create_dir_all(parent)?;
     }
 
-    // One entry, so only its volume is opened, for the length of this call.
+    // Opens only the volume holding the entry.
     let volume: ArchiveOpenVolumes<'_> = project.open_volume_of(descriptor)?;
 
     let target: PathBuf = resolve_file_link(destination.as_ref())?;
@@ -151,8 +148,8 @@ impl ArchiveUnpacker {
     })
   }
 
-  /// Returns the entries a bulk write takes, lowest precedence first: every directory record, and the file the engine
-  /// resolves for each path.
+  /// Returns every directory record and the file the engine resolves for each path, sorted from lowest to highest
+  /// precedence.
   fn resolve_entries(project: &ArchiveProject) -> Vec<&ArchiveFileDescriptor> {
     let mut resolved: Vec<&ArchiveFileDescriptor> = Vec::with_capacity(project.count_names());
     let mut winners: HashMap<String, &ArchiveFileDescriptor> = HashMap::new();
@@ -164,8 +161,7 @@ impl ArchiveUnpacker {
         continue;
       }
 
-      // A name that is no engine path keeps its own slot, and is refused as a host path when its turn to be written
-      // comes, as it was before.
+      // A name the engine cannot address is kept as it is, and refused later as a host path.
       let identity: String =
         XrayLogicalPath::normalize(&descriptor.name).unwrap_or_else(|_| descriptor.name.to_string());
 
@@ -183,15 +179,14 @@ impl ArchiveUnpacker {
 
     resolved.extend(winners.into_values());
 
-    // Lowest precedence first: two entries can still land in one host file (a volume without metadata beside one at
-    // `$fs_root$\`, which unpack at the same root), and the writer keeps the last, so the copy the engine lets win is
-    // the one written rather than whichever the name table happened to yield last.
+    // Two entries can still land in one host file, such as those of a volume without metadata and of one at
+    // `$fs_root$\`. The writer keeps the last, so the engine's winner must come last.
     resolved.sort_by_key(|descriptor| descriptor.get_precedence());
 
     resolved
   }
 
-  /// Writes the selected entries through the shared tree writer, reading each payload out of its volume.
+  /// Writes the selected entries, reading each payload from its volume.
   fn write_entries(
     destination: &HostDestination,
     volumes: &ArchiveOpenVolumes<'_>,
@@ -228,7 +223,7 @@ impl ArchiveUnpacker {
     }
   }
 
-  /// Returns where an entry lands relative to a destination root: its authored name under its volume's unpack root.
+  /// Returns the path of an entry relative to a destination root: its authored name under its volume's unpack root.
   fn build_relative_path(unpack_root: &Path, descriptor: &ArchiveFileDescriptor) -> XrfResult<HostRelativePath> {
     Ok(parse_host_relative(&unpack_root.to_string_lossy())?.join_path(&parse_host_relative(&descriptor.authored_name)?))
   }

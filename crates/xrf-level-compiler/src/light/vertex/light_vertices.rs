@@ -13,21 +13,18 @@ use crate::light::source::light_sources::LightSources;
 use crate::light::vertex::light_mean::LightMean;
 use crate::shadow::shadow_materials::ShadowMaterials;
 
-/// Every split vertex's light as xrLC leaves it (`LightVertex`, `xrLC_Light/xrLightVertex.cpp`), as `base_color`
-/// stores it.
+/// Computes each split vertex's light as xrLC does (`LightVertex`, `xrLC_Light/xrLightVertex.cpp`), stored as
+/// `base_color` does.
 ///
 /// A vertex takes the sky term of the welded vertex it was split from
-/// ([`LightHemisphere`](super::light_hemisphere::LightHemisphere)); a vertex-lit face's vertex also takes the static
-/// light and sun from every light, halved. Among vertex-lit vertices within `EPS_L` of the first at a place, each then
-/// moves toward the brightest by its faces' mean `vert_translucency`, never darker.
-///
-/// The vertex-lit vertices are lit as `LightPoint::light_all` lights them, neighbours in order sharing each light's
-/// last blocker (`rayTrace`'s `L.tri`), which spares queries and changes no light.
+/// ([`LightHemisphere`](super::light_hemisphere::LightHemisphere)). A vertex of a vertex-lit face also takes half the
+/// static light and sun of every light. Vertex-lit vertices within `EPS_L` of the first at a place then move toward the
+/// brightest by their faces' mean `vert_translucency`, never darker.
 pub struct LightVertices;
 
 impl LightVertices {
-  /// The light of each of `normals`' split vertices of `mesh`, by index, the welded vertices' sky terms `hemispheres`,
-  /// the level's ray model in `tracer`.
+  /// Returns the light of each split vertex in `normals`, from the welded vertices' sky terms `hemispheres` and the
+  /// level's ray model in `tracer`.
   pub fn of(
     mesh: &GeometryMesh,
     normals: &GeometryNormals,
@@ -86,7 +83,7 @@ impl LightVertices {
     Self::get_translucent(normals, &colors, &is_vertex_lit, &translucency)
   }
 
-  /// `LightVertex`'s translucency pass over the vertex-lit vertices, grouped in their order.
+  /// Applies `LightVertex`'s translucency pass to the vertex-lit vertices, grouped in their order.
   fn get_translucent(
     normals: &GeometryNormals,
     colors: &[LightColor],

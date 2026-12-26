@@ -2,18 +2,16 @@ use std::path::PathBuf;
 
 use crate::pack::source::ArchivePackOrigin;
 
-/// One file selected for packing: the name it goes in under, and where its bytes are now.
-///
-/// Produced by a source and consumed by the volume writer, so it outlives both and belongs to neither.
+/// One file selected for packing: its archive name and the place its bytes are read from.
 #[derive(Clone, Debug)]
 pub(crate) struct ArchivePackEntry {
-  /// Name as authored: relative to the source root, with X-Ray separators. The engine folds its case on registration.
+  /// Authored name, relative to the source root, with `\` separators. The engine folds its case on registration.
   pub(crate) name: String,
   pub(crate) origin: ArchivePackOrigin,
 }
 
 impl ArchivePackEntry {
-  /// An entry the source walk found on the host.
+  /// Creates an entry for a file on the host.
   pub(crate) fn of_host(name: impl Into<String>, path: impl Into<PathBuf>) -> Self {
     Self {
       name: name.into(),
@@ -21,7 +19,7 @@ impl ArchivePackEntry {
     }
   }
 
-  /// An entry a mounted world answers for, named by the engine identity it answers to.
+  /// Creates an entry for a file of a mounted world, by its engine name.
   pub(crate) fn of_mounted(name: impl Into<String>) -> Self {
     Self {
       name: name.into(),
@@ -38,8 +36,7 @@ mod tests {
 
   #[test]
   fn an_origin_costs_no_more_than_the_host_path_it_replaced() {
-    // The walk builds one of these per file and a real tree holds hundreds of thousands. `Mounted` carries nothing,
-    // so the niche in `PathBuf`'s pointer holds the discriminant and the enum stays the width of the path alone.
+    // A real tree has hundreds of thousands of entries, so the enum must stay the size of its path.
     assert_eq!(size_of::<ArchivePackOrigin>(), size_of::<PathBuf>());
     assert_eq!(
       size_of::<ArchivePackEntry>(),

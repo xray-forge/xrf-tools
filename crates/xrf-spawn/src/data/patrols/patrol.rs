@@ -9,18 +9,10 @@ use xrf_ltx::{Ltx, LtxImportExport, LtxSectionWrite, LtxWrite, Section};
 use crate::data::patrols::patrol_link::PatrolLink;
 use crate::data::patrols::patrol_point::PatrolPoint;
 
-/// Patrols list is represented by list of samples containing patrol chunk.
-/// 0...N, where N is chunk.
+/// A patrol path (`CPatrolPathStorage::load`, `CPatrolPath::load_raw`), one chunk of the patrols list:
 ///
-/// `CPatrolPathStorage::load`, `CPatrolPath::load_raw` in xray codebase.
-///
-/// Patrol chunk has the following structure:
-/// 0 - metadata
-///   - name
-/// 1 - data
-///     0 - points count
-///     1 - patrol points
-///     2 - patrol points links
+/// - 0: metadata, the name.
+/// - 1: data, made of three child chunks: 0 points count, 1 points, 2 links.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -43,8 +35,7 @@ impl Patrol {
   /// Sections one imported point occupies in the points file.
   pub const MIN_POINT_SECTIONS: u64 = 1;
 
-  /// Refuse a link from or to a point the patrol does not hold: `CGraphAbstract::add_edge` looks both ends up and
-  /// dereferences what it finds.
+  /// Refuses a link to or from a missing point: `CGraphAbstract::add_edge` dereferences both ends unchecked.
   fn ensure_links_in_range(&self) -> XrfResult {
     let count: usize = self.points.len();
 
@@ -64,7 +55,7 @@ impl Patrol {
 }
 
 impl ChunkReadWriteList for Patrol {
-  /// Read chunk as list of patrol samples.
+  /// Reads every patrol from the chunk.
   fn read_list<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Vec<Self>> {
     let mut patrols: Vec<Self> = Vec::new();
 
@@ -79,7 +70,7 @@ impl ChunkReadWriteList for Patrol {
     Ok(patrols)
   }
 
-  /// Write list of patrols into chunk writer.
+  /// Writes every patrol into the chunk.
   fn write_list(writer: &mut ChunkWriter, list: &[Self]) -> XrfResult {
     for (index, patrol) in list.iter().enumerate() {
       let mut patrol_writer: ChunkWriter = ChunkWriter::new();
@@ -94,7 +85,7 @@ impl ChunkReadWriteList for Patrol {
 }
 
 impl ChunkReadWrite for Patrol {
-  /// Read chunk as patrol.
+  /// Reads one patrol from the chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let mut meta_reader: ChunkReader<D> = reader.read_child_by_index(Self::META_CHUNK_ID)?;
     let mut data_reader: ChunkReader<D> = reader.read_child_by_index(Self::DATA_CHUNK_ID)?;
@@ -121,7 +112,7 @@ impl ChunkReadWrite for Patrol {
     Ok(patrol)
   }
 
-  /// Write single patrol entity into chunk writer.
+  /// Writes one patrol into the chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     self.ensure_links_in_range()?;
 
@@ -152,7 +143,7 @@ impl ChunkReadWrite for Patrol {
 
 // todo: Generic import-export impl.
 impl Patrol {
-  /// Import patrols data from provided path.
+  /// Imports one patrol from its section, with its points and links from the `<name>.<index>` sections of their files.
   pub fn import(
     section_name: &str,
     patrols_ltx: &Ltx,
@@ -171,7 +162,7 @@ impl Patrol {
     let points_count: usize = section.read_field("points_count")?;
     let links_count: usize = section.read_field("links_count")?;
 
-    // Every point and link is imported from its own section, so neither file can hold more than it has sections.
+    // Each point and link has its own section, so a count cannot exceed the sections of its file.
     let mut points: Vec<PatrolPoint> = DeclaredCount::new(points_count as u64, "patrol points")
       .reserve(patrol_points_ltx.len() as u64, Self::MIN_POINT_SECTIONS)?;
     let mut links: Vec<PatrolLink> = DeclaredCount::new(links_count as u64, "patrol links")
@@ -190,9 +181,8 @@ impl Patrol {
     Ok(Self { name, points, links })
   }
 
-  /// Export patrol data into ltx config files.
-  /// Creates separate files for patrols, points and links: each point and link in a section keyed by its index, as no
-  /// name is safe in a section header, the point's name among its fields.
+  /// Exports the patrol, its points and its links into separate LTX files. Point sections are keyed by index, since a
+  /// point's name may not be valid in a section header.
   pub fn export(
     &self,
     section_name: &str,
@@ -283,7 +273,6 @@ mod tests {
     Ok(())
   }
 
-  // The engine looks both points of a link up to add its edge.
   #[test]
   fn refuses_to_write_a_link_to_a_point_it_does_not_hold() {
     let patrol: Patrol = Patrol {
@@ -385,8 +374,7 @@ mod tests {
     Ok(())
   }
 
-  // The extended tree ships point names with trailing whitespace, which ltx values trim: only the section name keeps
-  // it.
+  // Mods ship point names with trailing whitespace, which ltx values trim.
   #[test]
   fn test_import_export_preserves_padded_point_names() -> XrfResult {
     let original: Patrol = Patrol {
@@ -428,7 +416,8 @@ mod tests {
     Ok(())
   }
 
-  // Clear Sky's `gar_smart_terrain_3_7_unique_searcher_3_look` names a point with flags and a condition in braces.
+  // A point of Clear Sky's `gar_smart_terrain_3_7_unique_searcher_3_look` has flags and a condition in braces in its
+  // name.
   #[test]
   fn keys_each_point_by_its_index_whatever_its_name_holds() -> XrfResult {
     let names: [&str; 5] = [
@@ -611,7 +600,7 @@ mod tests {
 
     original.export(&original.name, &mut patrols_ltx, &mut points_ltx, &mut links_ltx)?;
 
-    // The links file holds no sections at all, so no count above zero can be imported from it.
+    // The links file holds no sections, so any count above zero is refused.
     patrols_ltx.with_section(&original.name).set("links_count", "1000");
 
     let error: String = Patrol::import(&original.name, &patrols_ltx, &points_ltx, &links_ltx)

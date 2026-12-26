@@ -40,45 +40,45 @@ pub struct AlifeObjectHangingLamp {
 impl AlifeObjectHangingLamp {
   /// `CSE_ALifeObjectHangingLamp::flCastShadow`.
   pub const FLAG_CAST_SHADOW: u16 = 1 << 1;
-  /// `flR1`: a lamp the engine spawns on R1.
+  /// `flR1`: the engine spawns the lamp on R1.
   pub const FLAG_R1: u16 = 1 << 2;
-  /// `flR2`: a lamp the engine spawns on R2 and later.
+  /// `flR2`: the engine spawns the lamp on R2 and later.
   pub const FLAG_R2: u16 = 1 << 3;
-  /// `flTypeSpot`: a spot rather than a point.
+  /// `flTypeSpot`: the main light is a spot, not a point.
   pub const FLAG_SPOT: u16 = 1 << 4;
   /// `flPointAmbient`: a second point light at the ambient bone.
   pub const FLAG_POINT_AMBIENT: u16 = 1 << 5;
   /// `flVolumetric`.
   pub const FLAG_VOLUMETRIC: u16 = 1 << 6;
 
-  /// Whether the engine spawns it on R2 and later, the renderers a viewer follows.
+  /// Whether the engine spawns the lamp on R2 and later.
   pub fn is_spawned_on_r2(&self) -> bool {
     self.light_flags & Self::FLAG_R2 != 0
   }
 
-  /// Whether its main light is a spot rather than a point.
+  /// Whether the main light is a spot rather than a point.
   pub fn is_spot(&self) -> bool {
     self.light_flags & Self::FLAG_SPOT != 0
   }
 
-  /// Whether its main light casts shadows, where its section does not say otherwise.
+  /// Whether the main light casts shadows, unless the lamp's section overrides it.
   pub fn casts_shadow(&self) -> bool {
     self.light_flags & Self::FLAG_CAST_SHADOW != 0
   }
 
-  /// Whether it carries a second point light at its ambient bone.
+  /// Whether the lamp has a second point light at the ambient bone.
   pub fn has_point_ambient(&self) -> bool {
     self.light_flags & Self::FLAG_POINT_AMBIENT != 0
   }
 
-  /// Whether its main light asks for shafts.
+  /// Whether the main light is volumetric.
   pub fn is_volumetric(&self) -> bool {
     self.light_flags & Self::FLAG_VOLUMETRIC != 0
   }
 }
 
 impl AlifePacketsReadWrite for AlifeObjectHangingLamp {
-  /// Read hanging lamp data from the chunk.
+  /// Reads the hanging lamp from the chunk.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -111,7 +111,7 @@ impl AlifePacketsReadWrite for AlifeObjectHangingLamp {
     })
   }
 
-  /// Write skeleton data into the writer.
+  /// Writes the hanging lamp into the chunk.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -148,7 +148,7 @@ impl AlifePacketsReadWrite for AlifeObjectHangingLamp {
     Ok(())
   }
 
-  /// Import ALife hanging lamp object data from ltx config section.
+  /// Imports the hanging lamp from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -185,7 +185,7 @@ impl AlifePacketsReadWrite for AlifeObjectHangingLamp {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
     self.skeleton.export(section_name, ltx)?;

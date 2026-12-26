@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
 
-/// Ground a level map covers in engine space: minimum and maximum `x` and `z`, as `bound_rect` sets them.
+/// Ground a level map covers in engine space, the corners of `bound_rect`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

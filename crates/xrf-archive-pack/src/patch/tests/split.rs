@@ -1,4 +1,4 @@
-//! One installation supplying both sides: its volumes against its own loose tree.
+//! Tests of comparing an installation's volumes with its own loose tree.
 
 use std::path::PathBuf;
 
@@ -10,8 +10,8 @@ use crate::patch::{ArchivePatchResult, ArchivePatcher};
 
 #[test]
 fn an_installation_compares_its_volumes_against_its_own_loose_tree() {
-  // The case no pair of paths can pose. Pointing both sides at the installation finds every loose file equal to
-  // itself, because the loose tree wins inside the merged world; naming `db\` reaches only the volumes directly in it.
+  // No pair of paths gives this comparison: the loose tree wins on both sides of a merged installation, and `db\`
+  // reaches only the volumes directly in it.
   let scope: &str = "patch_split_volumes_against_loose";
   let install: PathBuf = create_installation(
     scope,
@@ -42,7 +42,7 @@ fn an_installation_compares_its_volumes_against_its_own_loose_tree() {
 
 #[test]
 fn a_loose_file_matching_its_archived_counterpart_is_not_carried() {
-  // The pruning the workflow is worth having for: a modder copies a directory, edits one file, and ships one file.
+  // A modder copies a directory and edits one file, so the patch must carry only that file.
   let scope: &str = "patch_split_prunes_unchanged_copies";
   let install: PathBuf = create_installation(
     scope,
@@ -65,7 +65,6 @@ fn a_loose_file_matching_its_archived_counterpart_is_not_carried() {
 
 #[test]
 fn an_installation_with_nothing_loose_says_so_rather_than_blaming_the_path() {
-  // A fresh install is not a typo, and the generic empty-side message would send a modder looking for one.
   let scope: &str = "patch_split_nothing_loose";
   let install: PathBuf = create_installation(scope, "game", BASE_FILES, &[]);
   let message: String = ArchivePatcher::compare(&split_config(&install, &destination(scope)))
@@ -84,8 +83,7 @@ fn an_installation_with_nothing_loose_says_so_rather_than_blaming_the_path() {
 
 #[test]
 fn a_destination_inside_the_game_is_named_as_the_game() {
-  // `db\patches\` is where a patch is deployed, so it is the first place someone points the output at. Both halves of
-  // a split carry the same root, and calling it "the base root" would name a directory the caller never typed.
+  // Patches are deployed to `db\patches\`, so it is a likely output directory.
   let scope: &str = "patch_split_destination_inside_the_game";
   let install: PathBuf = create_installation(scope, "game", BASE_FILES, &[("configs\\system.ltx", CONFIG_EDITED)]);
   let message: String = ArchivePatcher::patch(&split_config(&install, &install.join("db").join("patches")))
@@ -100,8 +98,7 @@ fn a_destination_inside_the_game_is_named_as_the_game() {
 
 #[test]
 fn a_gamedata_tree_named_as_the_input_says_it_is_not_a_game() {
-  // The mirror mistake: pointing at the mod directory rather than at the game. Its files have nothing to override, and
-  // the generic empty-mount message would call that a missing root.
+  // The mod directory was named instead of the game.
   let scope: &str = "patch_split_input_without_volumes";
   let loose: PathBuf = create_tree(scope, "mod", BASE_FILES);
   let message: String = ArchivePatcher::compare(&split_config(&loose, &destination(scope)))

@@ -5,7 +5,7 @@ use xrf_spawn::SpawnFile;
 
 use crate::output::spawn_file_writer::SpawnFileWriter;
 
-/// Writes the spawn atomically at its path.
+/// Writes the spawn atomically to its path.
 #[derive(Debug, Default)]
 pub struct SpawnDiskWriter;
 

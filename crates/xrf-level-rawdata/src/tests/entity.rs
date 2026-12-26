@@ -31,7 +31,7 @@ fn restrictor_named(name: &str) -> SpawnPacket<AlifeObjectSpaceRestrictor> {
   packet
 }
 
-// Named as a generated shape name would be.
+// Named as a generated shape would be.
 fn graph_point() -> SpawnPacket<AlifeGraphPoint> {
   SpawnPacket {
     header: SpawnPacketHeader {
@@ -82,7 +82,7 @@ fn decompile_with_root(
   )
 }
 
-// As xrAI builds it into a game spawn: its spawn id, vertices and distance filled in.
+// Fills in what xrAI does in a game spawn: the spawn id, vertices and distance.
 fn built(packet: &SpawnPacket<AlifeObjectSpaceRestrictor>) -> XrfResult<AlifeObject> {
   let mut object: AlifeObject = listed(packet, 0)?.read_alife_object()?;
   let base = object.inherited.get_abstract_mut().expect("an abstract object");
@@ -221,7 +221,6 @@ fn refuses_an_entity_of_no_known_class_alone() -> XrfResult {
   Ok(())
 }
 
-// The build refuses it otherwise.
 #[test]
 fn refuses_to_export_an_entity_of_a_volume_without_a_shape() -> XrfResult {
   let (spawn, respawn) = lists()?;
@@ -241,7 +240,7 @@ fn refuses_to_export_an_entity_of_a_volume_without_a_shape() -> XrfResult {
   Ok(())
 }
 
-// The fields xrAI filled in are reset, so an object as built exports to the editor's packet.
+// The fields xrAI fills in are reset, so a built object exports to the editor's packet.
 #[test]
 fn takes_a_game_spawns_objects_in_place_of_the_level_spawn_list() -> XrfResult {
   let (mut spawn, respawn) = lists()?;

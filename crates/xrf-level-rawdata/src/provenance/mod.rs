@@ -1,4 +1,4 @@
-//! What a level scene's sidecar records of its decompile: the files read and written, what was inferred, and findings.
+//! Records of a level scene's sidecar: the files read and written, the inferences and the findings.
 
 pub(crate) mod level_scene_disagreement;
 pub(crate) mod level_scene_file;

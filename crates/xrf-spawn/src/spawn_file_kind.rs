@@ -5,19 +5,19 @@ use xrf_fs::{UnpackedDirectory, format_path};
 use crate::chunks::spawn_header_chunk::SpawnHeaderChunk;
 use crate::level::level_spawn_file::LevelSpawnFile;
 
-/// Which of the two formats sharing `.spawn` a file or its unpacked directory is: a game spawn such as `all.spawn`
-/// ([`SpawnFile`](crate::SpawnFile)), or a level's `level.spawn` run of spawn packets ([`LevelSpawnFile`]).
+/// Format of a `.spawn` file or its unpacked directory: a game spawn such as `all.spawn`
+/// ([`SpawnFile`](crate::SpawnFile)), or a level's spawn list ([`LevelSpawnFile`]).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SpawnFileKind {
-  /// A game spawn, which opens with its header chunk.
+  /// A game spawn, identified by its header chunk.
   Game,
-  /// A level's spawn list: anything not opening with a game spawn's header, until the list's own read confirms or
-  /// refuses it.
+  /// A level's spawn list. Also given for any file without a game spawn's header, which the list's own read then
+  /// checks.
   Level,
 }
 
 impl SpawnFileKind {
-  /// The kind a file's top-level chunks make it, reading no more than the header chunk's own bytes.
+  /// Returns the kind of a file from its top-level chunks, reading only the header chunk.
   pub fn of_chunks<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> Self {
     match Self::read_game_spawn_header::<D>(chunks) {
       Some(_) => Self::Game,
@@ -25,21 +25,21 @@ impl SpawnFileKind {
     }
   }
 
-  /// The header that makes top-level chunks a game spawn, or `None` where they carry none.
+  /// Returns the game spawn header from top-level chunks, or `None` when there is none.
   ///
-  /// A level list numbers its packets from zero, so its first chunk shares the header's id: only whether that chunk
-  /// reads whole as a header tells the two apart.
+  /// A level list numbers its packets from zero, so its first chunk has the header's id too. The chunk is a header only
+  /// if it reads as one to its end.
   pub fn read_game_spawn_header<D: ChunkDataSource>(chunks: &[ChunkReader<D>]) -> Option<SpawnHeaderChunk> {
     ChunkReader::find_optional_by_id(chunks, SpawnHeaderChunk::CHUNK_ID)?
       .read_xr::<SpawnHeaderChunk>()
       .ok()
   }
 
-  /// The kind an unpacked directory holds: a game spawn's holds its header file, a level list's its objects file.
+  /// Returns the kind of an unpacked directory from its header file or level objects file.
   ///
   /// # Errors
   ///
-  /// Returns an error when it holds both kinds' files or neither.
+  /// Returns an error when the directory holds both files or neither.
   pub fn of_directory(directory: &UnpackedDirectory) -> XrfResult<Self> {
     let is_game_spawn: bool = directory.contains(SpawnHeaderChunk::UNPACKED_FILE_NAME);
     let is_level: bool = directory.contains(LevelSpawnFile::UNPACKED_FILE_NAME);

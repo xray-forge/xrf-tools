@@ -6,17 +6,16 @@ use crate::graph::spawn_graph_point::SpawnGraphPoint;
 use crate::graph::spawn_level_game_graph::SpawnLevelGameGraph;
 use crate::map::spawn_ai_map::SpawnAiMap;
 
-/// One level as the game graph merge takes it: its `game_levels.ltx` entry, AI map, graph points, game graph and
-/// cross table.
+/// Input of the game graph merge for one level.
 #[derive(Clone)]
 pub struct SpawnMergeLevel<'a> {
-  /// The level's `[levels]` section, `level<id>` in vanilla.
+  /// Section of the level in `game_levels.ltx`, `level<id>` in vanilla.
   pub section: String,
   pub name: String,
-  /// The name a graph point names this level by in its connection, `caption`.
+  /// Name used for the level in a graph point's connection, `caption`.
   pub caption: String,
   pub id: u8,
-  /// Where the level stands in the world the levels share.
+  /// Offset of the level in the shared world.
   pub offset: Vector3d<f32>,
   pub map: &'a SpawnAiMap,
   pub points: &'a [SpawnGraphPoint],
@@ -25,7 +24,7 @@ pub struct SpawnMergeLevel<'a> {
 }
 
 impl SpawnMergeLevel<'_> {
-  /// The level's GUID, from its `level.ai`.
+  /// Returns the level's GUID from its `level.ai`.
   pub fn get_guid(&self) -> Uuid {
     self.map.get_header().guid
   }

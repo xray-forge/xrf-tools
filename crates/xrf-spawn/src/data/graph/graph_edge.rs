@@ -16,7 +16,7 @@ impl GraphEdge {
 }
 
 impl ChunkReadWrite for GraphEdge {
-  /// Read edge from the chunk reader.
+  /// Reads the edge from the chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       game_vertex_id: reader.read_u16()?,
@@ -24,7 +24,7 @@ impl ChunkReadWrite for GraphEdge {
     })
   }
 
-  /// Write graph edge data into the chunk writer.
+  /// Writes the graph edge into the chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u16(self.game_vertex_id)?;
     writer.write_f32(self.distance)?;
@@ -34,7 +34,7 @@ impl ChunkReadWrite for GraphEdge {
 }
 
 impl LtxImportExport for GraphEdge {
-  /// Import graph edge from ltx file.
+  /// Imports the graph edge from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -50,7 +50,7 @@ impl LtxImportExport for GraphEdge {
     })
   }
 
-  /// Export graph edge data into ltx.
+  /// Exports the graph edge into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

@@ -1,6 +1,6 @@
 use crate::geom::vertex::level_vertex_layout::LevelVertexLayout;
 
-/// Where one visual's vertices sit in their buffer's payload, and the declaration they were stored in.
+/// Byte range of one visual's vertices in their buffer's payload, and their layout.
 pub(crate) struct LevelVertexRange {
   pub(crate) layout: LevelVertexLayout,
   pub(crate) offset: u64,

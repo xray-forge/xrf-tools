@@ -10,7 +10,7 @@ use xrf_ltx::{LtxRecordReader, LtxRecordWriter};
 use crate::level::level_spawn_export::LevelSpawnExport;
 use crate::level::level_spawn_object::LevelSpawnObject;
 
-/// The objects a level spawns, `level.spawn`.
+/// Spawn list of a level, `level.spawn`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSpawnFile {
@@ -18,17 +18,17 @@ pub struct LevelSpawnFile {
 }
 
 impl LevelSpawnFile {
-  /// The file's name in a level's directory.
+  /// File name in a level's directory.
   pub const FILE_NAME: &'static str = "level.spawn";
 
-  /// The list's one unpacked file, holding every object in list order.
+  /// File of the unpacked list, with every object in list order.
   pub const UNPACKED_FILE_NAME: &'static str = "level_spawns.ltx";
 
   /// Reads a level spawn list from a path.
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be opened, or is not a spawn list this reads.
+  /// Returns an error when the file cannot be opened or is not a level spawn list.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(open_file(path, "Level spawn list was not read")?)
   }
@@ -37,21 +37,21 @@ impl LevelSpawnFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be read, or is not a spawn list this reads.
+  /// Returns an error when the file cannot be read or is not a level spawn list.
   pub fn read_from_file(file: File) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived list arrives.
+  /// Reads a level spawn list from bytes.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are not a spawn list this reads.
+  /// Returns an error when the bytes are not a level spawn list.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// Reads from a chunk reader over any data source.
+  /// Reads a level spawn list from a chunk reader over any data source.
   ///
   /// # Errors
   ///
@@ -60,8 +60,7 @@ impl LevelSpawnFile {
     Self::read_from_chunks::<D>(reader.read_children()?)
   }
 
-  /// Reads from top-level chunks already walked, as for a caller that first asked
-  /// [`SpawnFileKind`](crate::SpawnFileKind).
+  /// Reads a level spawn list from its top-level chunks, as given to [`SpawnFileKind`](crate::SpawnFileKind).
   ///
   /// # Errors
   ///
@@ -78,7 +77,7 @@ impl LevelSpawnFile {
     Ok(Self { objects })
   }
 
-  /// Writes the list back as the run of packets the engine walks.
+  /// Writes the list as one chunk per spawn packet.
   ///
   /// # Errors
   ///
@@ -94,8 +93,7 @@ impl LevelSpawnFile {
     Ok(())
   }
 
-  /// Writes the list to `path`, creating its directories. It is staged beside the target, so a failure leaves the
-  /// previous file.
+  /// Writes the list to `path`, creating its directories. A failure leaves the previous file in place.
   ///
   /// # Errors
   ///
@@ -108,23 +106,22 @@ impl LevelSpawnFile {
     Ok(StagedFile::write_creating_directories(path.as_ref(), &writer.buffer)?)
   }
 
-  /// Imports the list's unpacked directory on disk at `path`, as [`Self::import`] does one in memory.
+  /// Imports the unpacked directory at `path` ([`Self::import`]).
   ///
   /// # Errors
   ///
-  /// Returns an error when `path` is not a directory or a file in it cannot be read, or for what [`Self::import`]
-  /// refuses.
+  /// Returns an error when `path` is not a directory, a file in it cannot be read, or [`Self::import`] refuses it.
   pub fn import_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::import(&UnpackedDirectory::read_from_path(path.as_ref(), |name| {
       name == Self::UNPACKED_FILE_NAME
     })?)
   }
 
-  /// Exports the list into the directory on disk at `path`, creating it, and answers what [`Self::export`] does.
+  /// Exports the list into the directory at `path`, creating it, and returns the result of [`Self::export`].
   ///
   /// # Errors
   ///
-  /// Returns an error for what [`Self::export`] refuses, or when the file cannot be written.
+  /// Returns an error when [`Self::export`] fails or the file cannot be written.
   pub fn export_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult<LevelSpawnExport> {
     let mut directory: UnpackedDirectory = UnpackedDirectory::new(path.as_ref());
     let export: LevelSpawnExport = self.export(&mut directory)?;
@@ -134,12 +131,11 @@ impl LevelSpawnFile {
     Ok(export)
   }
 
-  /// Imports the list's unpacked directory: its objects in the order its file holds them
-  /// (`LevelSpawnObject::import_record`).
+  /// Imports the objects of an unpacked directory, in file order.
   ///
   /// # Errors
   ///
-  /// Returns an error when the directory does not hold the file, or a record does not import.
+  /// Returns an error when the directory lacks the file or a record does not import.
   pub fn import(directory: &UnpackedDirectory) -> XrfResult<Self> {
     let mut objects: Vec<LevelSpawnObject> = Vec::new();
 
@@ -152,8 +148,8 @@ impl LevelSpawnFile {
     Ok(Self { objects })
   }
 
-  /// Exports the list into `directory`, one record per object named by its place in the list
-  /// (`LevelSpawnObject::export_record`), and answers how many were written typed and verbatim.
+  /// Exports the list into `directory`, one record per object named by its index, and returns the counts of typed and
+  /// verbatim objects.
   ///
   /// # Errors
   ///
@@ -173,7 +169,7 @@ impl LevelSpawnFile {
 }
 
 impl LevelSpawnFile {
-  /// What the level spawns, counted by the section each object is built from.
+  /// Counts the objects of each section.
   pub fn count_sections(&self) -> BTreeMap<&str, usize> {
     let mut counted: BTreeMap<&str, usize> = BTreeMap::new();
 
@@ -220,7 +216,7 @@ mod tests {
     Ok((imported, export, text))
   }
 
-  // Typed records carry a game spawn's ALife object keys and nothing more.
+  // Typed records use only the keys of a game spawn's ALife objects.
   #[test]
   fn unpacks_typed_objects_and_packs_them_back_byte_for_byte() -> XrfResult {
     let list: LevelSpawnFile = LevelSpawnFile {
@@ -249,7 +245,6 @@ mod tests {
     Ok(())
   }
 
-  // The reason names no object, so objects refused alike share one group.
   #[test]
   fn unpacks_an_object_the_typed_read_refuses_verbatim_with_its_reason() -> XrfResult {
     let list: LevelSpawnFile = LevelSpawnFile {
@@ -308,7 +303,7 @@ mod tests {
     Ok(())
   }
 
-  // A verbatim record is the user's: it packs as written, and its reason is not checked.
+  // A verbatim record may be edited by hand: it packs as written and its reason is not checked.
   #[test]
   fn packs_a_verbatim_record_from_its_payload_though_it_reads_typed() -> XrfResult {
     let bolt: LevelSpawnObject = LevelSpawnObjects::bolt(0)?;

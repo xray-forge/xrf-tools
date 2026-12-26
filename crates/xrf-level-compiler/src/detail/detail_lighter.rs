@@ -14,24 +14,25 @@ use crate::light::source::light_sources::LightSources;
 use crate::ray::gpu::ray_gpu_tracer::RayGpuTracer;
 use crate::ray::ray_device::RayDevice;
 
-/// Lights a level's details as xrDO_Light does: each slot's bare corners cleared, then each planted slot touching the
-/// ray model lit from 225 points by every light reaching it, through what each shadow ray crosses.
+/// Lights a level's details as xrDO_Light does.
 ///
-/// Unlike xrDO_Light, every shadow ray is a full query, never first a test of the face that last blocked the light, so
-/// the result is the same whatever the order and thread count.
+/// Every slot's bare corners are cleared. Each planted slot that touches the ray model is then lit from 15 by 15 points
+/// by every light reaching it.
+///
+/// Every shadow ray is a full query, while xrDO_Light first tests the face that last blocked the light, so this result
+/// does not depend on slot order or thread count.
 pub struct DetailLighter;
 
 impl DetailLighter {
-  /// What a job reports the lighting under: the grid's slots.
+  /// Progress label of the lighting.
   pub const PROGRESS_SLOTS: &'static str = "slots";
 
-  /// The request's details lit over the installed pool, their shadow rays traced by the request's backend.
+  /// Lights the request's details on the installed thread pool and the request's ray backend.
   ///
   /// # Errors
   ///
-  /// Returns [`xrf_error::XrfError::Cancelled`] when the job is cancelled; and, for the GPU backend, an error when this
-  /// build has none, no GPU traces rays, or the GPU fails. `Auto` falls back to the CPU when the GPU does not start,
-  /// but fails with a GPU that fails once started, as the slots it lit are already counted.
+  /// Returns [`xrf_error::XrfError::Cancelled`] when the job is cancelled, or an error when the GPU backend cannot
+  /// start or the GPU fails; `Auto` falls back to the CPU only when the GPU does not start.
   pub fn light(request: &DetailLightRequest<'_>, job: &JobHandle) -> XrfResult<DetailLighting> {
     let details: &LevelDetailsFile = request.details;
     let lights: LightSources = LightSources::from_file(request.lights);
@@ -82,7 +83,7 @@ impl DetailLighter {
     })
   }
 
-  /// Every slot's outcome, its shadow rays traced on `device`.
+  /// Returns every slot's outcome, tracing on `device`.
   fn light_on(
     device: &RayDevice<RayGpuTracer>,
     lighter: &DetailSlotLighter<'_>,
@@ -97,7 +98,7 @@ impl DetailLighter {
     Self::light_on_cpu(lighter, details, job, scope)
   }
 
-  /// Every slot's outcome, each lit whole on a CPU thread: planned, its rays traced as packets, finished.
+  /// Returns every slot's outcome, each slot lit whole on one CPU thread.
   fn light_on_cpu(
     lighter: &DetailSlotLighter<'_>,
     details: &LevelDetailsFile,
@@ -123,7 +124,7 @@ impl DetailLighter {
       .collect()
   }
 
-  /// The slot of `words` in grid cell `cell`: its outcome where that needs no ray, else its plan.
+  /// Returns the outcome of the slot in grid cell `cell` when it needs no rays, or else its plan.
   pub fn plan(lighter: &DetailSlotLighter<'_>, cell: usize, words: &[u32; LevelDetailsSlot::WORDS]) -> DetailSlotStage {
     if !LevelDetailsSlot::of(words).is_planted() {
       return DetailSlotStage::Met(DetailSlotOutcome::Unplanted);

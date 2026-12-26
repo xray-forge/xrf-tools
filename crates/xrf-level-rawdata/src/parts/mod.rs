@@ -1,9 +1,6 @@
-//! The decompile's and the build's pieces, one scene part or step at a time, so a check can run a part alone against
-//! its compiled file. They change with the pipeline: a caller wanting a whole level decompiled or built uses the crate
-//! root.
+//! Pieces of the decompile and the build, so a check can run one scene part or step against its compiled file.
 //!
-//! The modules here are the scene tools' parts decompiled from and exported to a level's compiled files, one conversion
-//! each.
+//! They change with the pipeline; decompile or build a whole level through the crate root instead.
 
 pub(crate) mod level_ai_map_conversion;
 pub(crate) mod level_breakable_conversion;

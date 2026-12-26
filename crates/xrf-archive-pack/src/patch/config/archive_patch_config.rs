@@ -11,32 +11,31 @@ use crate::patch::config::ArchivePatchScope;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchivePatchConfig {
-  /// What the patch is built against. Installations use `fsgame.ltx` mount order; later declarations win.
+  /// Base of the comparison. An installation mounts in `fsgame.ltx` order, where later declarations win.
   pub input: PathBuf,
-  /// The tree the patch delivers, or the loose half of [`Self::input`] when absent.
+  /// Tree the patch delivers, or `None` to compare the archives of [`Self::input`] with its loose files.
   ///
-  /// Absent is the case nobody can spell by hand. An installation declares its volumes and its loose `gamedata\`
-  /// together and the loose half wins, so comparing an installation with itself finds every loose file equal to
-  /// itself; and naming `db\` mounts only the volumes sitting directly in it, because that is what a non-recursive
-  /// declaration means. Splitting one mount plan by source kind is the only reading that answers "what have I
-  /// actually changed in my game".
+  /// Naming the installation as both sides would find no difference, because its loose files win on both. Naming only
+  /// its `db\` directory would miss volumes in subdirectories.
   pub target: Option<PathBuf>,
   pub destination: PathBuf,
-  /// Base name of the volumes, which become `<name>.db`, or `<name>.db0`, `<name>.db1` and so on for several.
+  /// Base name of the volumes: `<name>.db` for one, `<name>.db0`, `<name>.db1` and so on for several, with the
+  /// configured extension.
   pub name: String,
-  /// Logical prefixes the comparison is restricted to, or the whole of both worlds when empty.
+  /// Logical path prefixes to compare, or everything when empty.
   pub include: Vec<String>,
-  /// Logical prefixes dropped from the comparison, applied after [`Self::include`].
+  /// Logical path prefixes left out, even when [`Self::include`] covers them.
   pub ignore: Vec<String>,
-  /// Extension patterns that keep a file out of the comparison, such as `*.txt`, matched with the dot.
+  /// Extension patterns that leave a file out, such as `*.txt`, matched with the dot.
   pub exclude_extensions: Vec<String>,
-  /// How the published volumes are written, as a pack writes them.
+  /// Settings of the written volumes.
   #[serde(flatten)]
   pub volume_settings: ArchiveVolumeSettings,
 }
 
 impl ArchivePatchConfig {
-  /// An installation compared against its own loose tree, published to `destination` under `name`.
+  /// Creates a configuration comparing an installation with its own loose files, published to `destination` under
+  /// `name`.
   pub fn new<I: AsRef<Path>, D: AsRef<Path>>(input: I, destination: D, name: &str) -> Self {
     Self {
       input: input.as_ref().into(),
@@ -50,19 +49,20 @@ impl ArchivePatchConfig {
     }
   }
 
-  /// The same run delivering a tree of its own rather than the input's loose half.
+  /// Returns the configuration comparing the input with a separate target tree.
   pub fn with_target<T: AsRef<Path>>(mut self, target: T) -> Self {
     self.target = Some(target.as_ref().into());
 
     self
   }
 
-  /// Whether both sides come from splitting one mounted input.
+  /// Whether both sides come from splitting the input.
   pub const fn is_splitting_input(&self) -> bool {
     self.target.is_none()
   }
 
-  /// Builds volume settings for publication. Payloads come from the mounted target, not a source walk.
+  /// Returns the pack configuration that publishes the patch. Payloads come from the mounted target, not from its
+  /// source path.
   pub(crate) fn to_publication(&self) -> ArchivePackConfig {
     ArchivePackConfig {
       volume_settings: self.volume_settings.clone(),
@@ -70,12 +70,12 @@ impl ArchivePatchConfig {
     }
   }
 
-  /// Where carried payloads come from, which is the input itself when it supplies both sides.
+  /// Returns the root of the target side, which is the input when it is split.
   pub(crate) fn get_target_root(&self) -> &Path {
     self.target.as_deref().unwrap_or(&self.input)
   }
 
-  /// What the comparison is allowed to look at.
+  /// Returns the scope of the comparison.
   ///
   /// # Errors
   ///
@@ -84,11 +84,11 @@ impl ArchivePatchConfig {
     ArchivePatchScope::new(&self.include, &self.ignore, &self.exclude_extensions)
   }
 
-  /// Validates comparison and volume settings before mounting.
+  /// Checks the configuration before anything is mounted.
   ///
   /// # Errors
   ///
-  /// Rejects a missing input, a named but empty target, invalid logical prefixes, and invalid packing settings.
+  /// Returns an invalid error for an empty input or target path, an invalid prefix, and invalid packing settings.
   pub(crate) fn validate_for_patching(&self) -> XrfResult<()> {
     if self.input.as_os_str().is_empty() {
       return Err(XrfError::invalid(

@@ -5,10 +5,10 @@ use xrf_ltx::{LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::generic::script_to_string::ScriptToString;
 
-/// What `se_stalker` and `se_monster` keep of an object while it is offline, written after their server class's fields
-/// as two strings, each `tostring` of a value or of `nil`: the level vertex it last stood on and the logic section it
-/// was running. Neither class closes them with a save marker. A compiled spawn holds `nil` for both, which is what a
-/// new object starts with.
+/// Offline state of a stalker or monster, saved by `se_stalker` and `se_monster` after the server class's fields.
+///
+/// Two `tostring` strings without a save marker: the last level vertex and the active logic section. Both are `nil` for
+/// a new object and in a compiled spawn.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,10 +18,10 @@ pub struct OfflineObjectState {
 }
 
 impl OfflineObjectState {
-  /// What a refused level vertex is named as.
+  /// Name of the level vertex used in errors.
   const LEVEL_VERTEX: &'static str = "Offline state level vertex";
 
-  /// Import the state kept under `prefix`.
+  /// Imports the state stored under `prefix`.
   pub fn import(section: &impl LtxSectionRead, prefix: &str) -> XrfResult<Self> {
     Ok(Self {
       level_vertex_id: ScriptToString::parse_id(
@@ -32,7 +32,7 @@ impl OfflineObjectState {
     })
   }
 
-  /// Export the state under `prefix`, each value as the string the script writes for it.
+  /// Exports the state under `prefix`, each value as the string the script writes.
   pub fn export(&self, section_name: &str, prefix: &str, ltx: &mut impl LtxWrite) {
     ltx
       .with_section(section_name)
@@ -48,7 +48,7 @@ impl OfflineObjectState {
 }
 
 impl ChunkFieldReadWrite for OfflineObjectState {
-  /// Read the two strings the script class writes.
+  /// Reads the two strings the script class writes.
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
     Ok(Self {
       level_vertex_id: ScriptToString::parse_id(&reader.read_w1251_string()?, Self::LEVEL_VERTEX)?,
@@ -56,7 +56,7 @@ impl ChunkFieldReadWrite for OfflineObjectState {
     })
   }
 
-  /// Write the two strings the script class reads.
+  /// Writes the two strings the script class reads.
   fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
     writer.write_w1251_string(&ScriptToString::format_id(self.level_vertex_id))?;
     writer.write_w1251_string(ScriptToString::format_text(self.active_section.as_deref()))?;

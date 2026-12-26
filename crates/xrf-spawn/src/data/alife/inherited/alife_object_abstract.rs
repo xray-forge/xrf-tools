@@ -4,7 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_text::UrlBase64;
 
-/// Generic ALife object abstraction data.
+/// Fields every ALife object shares (`CSE_ALifeObject`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,16 +20,16 @@ pub struct AlifeObjectAbstract {
 }
 
 impl AlifeObjectAbstract {
-  /// The story id an object without one carries (`INVALID_STORY_ID`, `xrServerEntities/alife_space.h`).
+  /// Story id of an object without one (`INVALID_STORY_ID`, `xrServerEntities/alife_space.h`).
   pub const INVALID_STORY_ID: u32 = u32::MAX;
 
-  /// The object's story id, `None` for one without.
+  /// Returns the object's story id, `None` for an object without one.
   pub fn get_story_id(&self) -> Option<u32> {
     (self.story_id != Self::INVALID_STORY_ID).then_some(self.story_id)
   }
 }
 
-/// As `CSE_ALifeObject::STATE_Write` writes it.
+/// Field order of `CSE_ALifeObject::STATE_Write`.
 impl ChunkFieldReadWrite for AlifeObjectAbstract {
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
     Ok(Self {
@@ -57,7 +57,7 @@ impl ChunkFieldReadWrite for AlifeObjectAbstract {
 }
 
 impl LtxImportExport for AlifeObjectAbstract {
-  /// Import generic ALife object base data from ltx config section.
+  /// Imports the ALife object from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -79,7 +79,7 @@ impl LtxImportExport for AlifeObjectAbstract {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

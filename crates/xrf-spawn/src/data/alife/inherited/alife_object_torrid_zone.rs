@@ -19,7 +19,7 @@ pub struct AlifeObjectTorridZone {
 }
 
 impl AlifePacketsReadWrite for AlifeObjectTorridZone {
-  /// Read zone object data from the chunk.
+  /// Reads the zone from the chunk.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -32,7 +32,7 @@ impl AlifePacketsReadWrite for AlifeObjectTorridZone {
     })
   }
 
-  /// Write zone object data into the writer.
+  /// Writes the zone into the chunk.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -46,7 +46,7 @@ impl AlifePacketsReadWrite for AlifeObjectTorridZone {
     Ok(())
   }
 
-  /// Import torrid zone object data from ltx config section.
+  /// Imports the torrid zone from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -65,7 +65,7 @@ impl AlifePacketsReadWrite for AlifeObjectTorridZone {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
     self.motion.export(section_name, ltx)?;

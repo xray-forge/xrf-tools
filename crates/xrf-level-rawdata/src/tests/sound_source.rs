@@ -32,7 +32,7 @@ fn bytes_of(file: &LevelSndStaticFile) -> XrfResult<Vec<u8>> {
 
 #[test]
 fn sounds_come_back_to_the_same_file_through_the_parts_text() -> XrfResult {
-  // A play of 511 ms saves as 0.511001 seconds: 0.511 exports as 510.
+  // 511 ms saves as 0.511001 seconds, since 0.511 exports as 510.
   let file: LevelSndStaticFile = LevelSndStaticFile {
     sounds: vec![
       sound("ambient\\air_2", (0, 0), (0, 0), (0, 0)),
@@ -89,8 +89,7 @@ fn a_part_of_no_sounds_exports_no_file() -> XrfResult {
 
 #[test]
 fn refuses_a_window_no_saved_seconds_export_to() {
-  // Near midnight an `f32` of seconds steps by 1/128, so its products by 1000 skip most milliseconds: the nearest
-  // seconds export to 86,399,992 and 86,400,000.
+  // Near midnight `f32` seconds step by 1/128, so the nearest ones export to 86,399,992 and 86,400,000.
   let error: String = LevelSoundSourceConversion::decompile(
     &LevelSndStaticFile {
       sounds: vec![sound("ambient\\air_2", (0, 86_399_999), (0, 0), (0, 0))],

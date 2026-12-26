@@ -9,12 +9,12 @@ use crate::archive_config_ltx::ArchiveConfigLtx;
 use crate::pack::config::{ArchivePackConfig, ArchivePackConfigJson};
 
 impl ArchivePackConfig {
-  /// Apply a packing configuration file, in whichever format its extension names.
+  /// Applies a packing configuration file, in the format its extension names.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a path whose extension names no supported format, and a read or parse error for a
-  /// file that cannot be read as the format it claims.
+  /// Returns an invalid error for an unsupported extension, and a read or parse error for a file that cannot be read in
+  /// its format.
   pub fn with_config_file<P: AsRef<Path>>(self, path: P) -> XrfResult<Self> {
     let path: &Path = path.as_ref();
 
@@ -33,12 +33,11 @@ impl ArchivePackConfig {
     }
   }
 
-  /// Write the file-owned fields out as a packing configuration file, in whichever format the path names.
+  /// Writes the fields a file carries as a packing configuration, in the format the path's extension names.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a path whose extension names no supported format, and an IO error when the
-  /// configuration cannot be published.
+  /// Returns an invalid error for an unsupported extension, and an IO error when the file cannot be written.
   pub fn write_config_to_path<P: AsRef<Path>>(&self, path: P) -> XrfResult {
     let path: &Path = path.as_ref();
 

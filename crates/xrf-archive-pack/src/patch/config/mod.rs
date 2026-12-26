@@ -1,4 +1,4 @@
-//! What a run was asked to compare, and what it publishes the difference as.
+//! Configuration of a patch run and the files it is read from.
 
 mod archive_patch_config;
 mod archive_patch_config_json;

@@ -21,21 +21,21 @@ pub struct AlifeLevelChanger {
   pub dest_level_name: String,
   pub dest_graph_point: String,
   pub silent_mode: u8,
-  /// The script class's own fields, `se_level_changer` in vanilla and `LevelChanger` in xrf-engine.
+  /// Script class fields, saved by `se_level_changer` (`LevelChanger` in xrf-engine).
   pub enabled: u8,
   pub hint: String,
 }
 
 impl AlifeLevelChanger {
-  /// The script class the trailing fields belong to, named in a refused save marker.
+  /// Script class name used in save marker errors.
   const SCRIPT_CLASS: &'static str = "se_level_changer";
 
-  /// The hint the script class's constructor sets, with `enabled` true.
+  /// Hint set by the script class's constructor, along with `enabled` true.
   const CONSTRUCTED_HINT: &'static str = "level_changer_invitation";
 }
 
 impl AlifePacketsReadWrite for AlifeLevelChanger {
-  /// Read ALife level changer object data from the chunk.
+  /// Reads the level changer from the chunk.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -44,7 +44,7 @@ impl AlifePacketsReadWrite for AlifeLevelChanger {
     let base: AlifeObjectSpaceRestrictor = AlifeObjectSpaceRestrictor::read(spawn, update, layout)?;
     let dest_game_vertex_id: u16 = spawn.read_u16()?;
     let dest_level_vertex_id: u32 = spawn.read_u32()?;
-    // Three floats where the angles that follow are one vector, as `STATE_Write` writes them.
+    // `STATE_Write` stores the position as three floats and the angles as one vector.
     let dest_position: Vector3d = Vector3d::new(spawn.read_f32()?, spawn.read_f32()?, spawn.read_f32()?);
     let dest_direction: Vector3d = spawn.read_xr()?;
     let dest_level_name: String = spawn.read_w1251_string()?;
@@ -71,7 +71,7 @@ impl AlifePacketsReadWrite for AlifeLevelChanger {
     })
   }
 
-  /// Write object data into the writer.
+  /// Writes the object into the chunk.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -83,8 +83,8 @@ impl AlifePacketsReadWrite for AlifeLevelChanger {
     spawn.write_u16(self.dest_game_vertex_id)?;
     spawn.write_u32(self.dest_level_vertex_id)?;
 
-    // `CSE_ALifeLevelChanger::STATE_Write` puts the position down as three floats and the angles as one vector; the
-    // bytes are the same, the fields are not.
+    // Three separate fields, as in `CSE_ALifeLevelChanger::STATE_Write`: same bytes as a vector, but not the same field
+    // form.
     for component in self.dest_position.to_array() {
       spawn.write_f32(component)?;
     }
@@ -103,7 +103,7 @@ impl AlifePacketsReadWrite for AlifeLevelChanger {
     })
   }
 
-  /// Import ALife level changer object data from ltx config section.
+  /// Imports the level changer from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -127,7 +127,7 @@ impl AlifePacketsReadWrite for AlifeLevelChanger {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 
@@ -209,7 +209,7 @@ mod tests {
 
     original.write(&mut writer, &mut ChunkWriter::new(), SpawnLayout::CALL_OF_PRIPYAT)?;
 
-    // The script's marker counts its flag and the hint with its terminator, whatever the hint says.
+    // The marker counts the flag and the hint with its terminator.
     assert_eq!(writer.buffer[171..], [6, 0]);
     assert_eq!(original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?, (173, 0, original));
 

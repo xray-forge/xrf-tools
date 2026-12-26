@@ -7,24 +7,22 @@ use xrf_ltx::{Ltx, LtxDialect};
 use crate::data::alife::script_dialect::ScriptDialect;
 use crate::data::meta::cls_id::ClsId;
 
-/// Which class each section's objects are created as: the section's `class` key in the game's configs, or its
-/// parents' (`F_entity_Create`).
+/// Class ids of config sections, from the `class` key of the section or its parents (`F_entity_Create`).
 ///
-/// Without configs, or for a section they give no class the tools read, the answer falls back to the table of Call of
-/// Pripyat's sections and Clear Sky's beside it ([`ClsId::from_dialect_section`]). That table reads every section
-/// vanilla Call of Pripyat's configs declare as their class's payload, and every one of Clear Sky's but two
-/// multiplayer weapons.
+/// A section missing from the configs, or with an unsupported class there, falls back to the built-in tables of Call of
+/// Pripyat and Clear Sky sections ([`ClsId::from_dialect_section`]). They cover every spawnable section of vanilla Call
+/// of Pripyat's configs and all of Clear Sky's but two multiplayer weapons.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SpawnSectionClasses {
-  /// Each config section with a class, lowercase as stored: its class, or the name of one the tools do not read.
+  /// Config sections with a class, by lowercase name; `Err` holds the name of an unsupported class.
   classes: HashMap<String, Result<ClsId, String>>,
 }
 
 impl SpawnSectionClasses {
-  /// The configs' root file under a game data root.
+  /// Root config file under a gamedata directory.
   pub const SYSTEM_LTX_PATH: &'static str = "configs/system.ltx";
 
-  /// The classes the configs declare, with includes and parents resolved.
+  /// Collects the classes declared in configs with includes and parents resolved.
   pub fn from_configs(ltx: &Ltx) -> Self {
     Self {
       classes: ltx
@@ -41,12 +39,12 @@ impl SpawnSectionClasses {
     }
   }
 
-  /// The classes the configs of the game data at `gamedata` declare, read under `dialect`, or the table alone where it
-  /// holds no `configs/system.ltx`.
+  /// Reads the classes declared by the configs under `gamedata` with `dialect`. Without a `configs/system.ltx`, only
+  /// the built-in tables are used.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the file when the configs are there but do not read under `dialect`.
+  /// Returns an error naming the file when the configs exist but do not read under `dialect`.
   pub fn read_from_gamedata(gamedata: &Path, dialect: &dyn LtxDialect) -> XrfResult<Self> {
     let path = gamedata.join(Self::SYSTEM_LTX_PATH);
 
@@ -59,11 +57,11 @@ impl SpawnSectionClasses {
       .map_err(|error| XrfError::invalid(format!("The configs {}: {error}", path.display())))
   }
 
-  /// The class objects of `section` are created as in a spawn of `dialect`'s game.
+  /// Returns the class id of `section` in a spawn of `dialect`'s game.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the section when neither the configs nor the table give it a class the tools read.
+  /// Returns an error naming the section when neither the configs nor the tables give it a supported class.
   pub fn get_cls_id(&self, section: &str, dialect: ScriptDialect) -> XrfResult<ClsId> {
     let unread: Option<&String> = match self.classes.get(&section.to_lowercase()) {
       Some(Ok(cls_id)) => return Ok(cls_id.clone()),
@@ -117,7 +115,7 @@ mod tests {
     Ok(())
   }
 
-  // Clear Sky declares its acid field an engine zone, where the table holds Call of Pripyat's scripted one.
+  // Clear Sky declares its acid field as an engine zone, while the table holds Call of Pripyat's scripted one.
   #[test]
   fn prefers_the_class_the_configs_declare_over_the_table() -> XrfResult {
     let classes: SpawnSectionClasses = read("[zone_field_acidic]\nclass = Z_RADIO\n")?;
@@ -134,7 +132,7 @@ mod tests {
     Ok(())
   }
 
-  // A section a mod's patch file adds reads only under the patch dialect, as the mod's game reads it.
+  // A section added by a mod's patch file reads only under the patch dialect.
   #[test]
   fn reads_the_game_datas_configs_under_the_dialect_asked_for() -> XrfResult {
     let gamedata: PathBuf = GeneratedResources::create_dir("spawn/section-classes/dltx")?;

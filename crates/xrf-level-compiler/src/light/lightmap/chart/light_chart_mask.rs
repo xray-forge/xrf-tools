@@ -1,22 +1,23 @@
 use crate::light::lightmap::chart::lightmap_orientation::LightmapOrientation;
 use crate::light::lightmap::lit::lightmap_layer::LightmapLayer;
 
-/// The texels a lit chart takes on a page, as xrLC places and blits it (`_rect_place`, `blit`): those of its layer
-/// marked at least [`LightmapLayer::TAKEN`], its lit texels and the two rings round them. Kept as each row's span from
-/// its first texel to its last, upright and crosswise, which the packer places by.
+/// Texels a lit chart takes on a page, as xrLC places and copies it (`_rect_place`, `blit`).
+///
+/// They are the texels marked at least [`LightmapLayer::TAKEN`], kept as the span from first to last texel of each row
+/// and column.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct LightChartMask {
-  /// Its rectangle's texels a side, borders included.
+  /// Width of the rectangle in texels, borders included.
   pub(crate) width: u32,
   pub(crate) height: u32,
-  /// Each row's first and last texel taken, none for a row it leaves empty.
+  /// First and last taken texel of each row, `None` for an empty row.
   pub(crate) rows: Vec<Option<(u32, u32)>>,
-  /// Each column's, the rows of the mask laid crosswise.
+  /// First and last taken texel of each column, the rows of the mask laid crosswise.
   pub(crate) columns: Vec<Option<(u32, u32)>>,
 }
 
 impl LightChartMask {
-  /// The mask of a lit chart's bordered `layer`.
+  /// Creates the mask of a bordered layer.
   pub(crate) fn of(layer: &LightmapLayer) -> Self {
     let (width, height) = (layer.width, layer.height);
     let is_taken = |x: u32, y: u32| layer.marker[layer.get_index(x, y)] >= LightmapLayer::TAKEN;
@@ -40,12 +41,12 @@ impl LightChartMask {
     }
   }
 
-  /// The texels of the rectangle it takes, `Area`.
+  /// Returns the area of the rectangle in texels, `Area`.
   pub(crate) fn get_area(&self) -> u32 {
     self.width * self.height
   }
 
-  /// Each row's span as the mask lies in `orientation`.
+  /// Returns the row spans of the mask in `orientation`.
   pub(crate) fn get_rows(&self, orientation: LightmapOrientation) -> &[Option<(u32, u32)>] {
     match orientation {
       LightmapOrientation::Upright => &self.rows,

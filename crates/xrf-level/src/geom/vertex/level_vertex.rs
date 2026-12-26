@@ -4,40 +4,40 @@ use xrf_math::{Vector2d, Vector3d};
 use crate::geom::vertex::level_vertex_color::LevelVertexColor;
 use crate::geom::vertex::level_vertex_direction::LevelVertexDirection;
 
-/// One vertex of a level's render geometry, decoded from whichever declaration stored it.
+/// One decoded vertex of a level's render geometry.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelVertex {
   pub position: Vector3d,
   pub normal: Vector3d,
-  /// The authored tangent, absent for a declaration that carries none.
+  /// Authored tangent, absent for a declaration without one.
   pub tangent: Option<Vector3d>,
-  /// The authored binormal, mirrored with the tangent.
+  /// Authored binormal, present with the tangent.
   pub binormal: Option<Vector3d>,
-  /// The base texture coordinate, reassembled from its 16-bit part and the low byte the tangent and binormal carry.
+  /// Base texture coordinate, rebuilt from its 16-bit part and the low byte in the tangent's or binormal's alpha.
   pub texture_coordinate: Vector2d,
-  /// The lightmap coordinate, for a surface xrLC lit from a lightmap.
+  /// Lightmap coordinate, for a surface lit from a lightmap.
   pub lightmap_coordinate: Option<Vector2d>,
-  /// The baked vertex colour, for a surface xrLC lit from vertex colour instead.
+  /// Baked vertex colour, for a surface lit from vertex colour.
   pub color: Option<LevelVertexColor>,
-  /// The vertex's hemisphere term, which the normal's alpha byte carries rather than padding.
+  /// Hemisphere term of the vertex, from the normal's alpha byte.
   pub hemi: u8,
 }
 
 impl LevelVertex {
-  /// Where a `D3DCOLOR` element keeps a direction's x, its red byte: the element is stored blue, green, red, alpha.
+  /// Byte of a direction's x in a `D3DCOLOR` element, its red: the element is stored blue, green, red, alpha.
   pub const DIRECTION_X: usize = 2;
 
-  /// Where it keeps y, its green byte.
+  /// Byte of a direction's y, the green.
   pub const DIRECTION_Y: usize = 1;
 
-  /// Where it keeps z, its blue byte.
+  /// Byte of a direction's z, the blue.
   pub const DIRECTION_Z: usize = 0;
 
-  /// Where it keeps the byte riding along with the direction, its alpha.
+  /// Byte of the extra value beside a direction, the alpha.
   pub const DIRECTION_EXTRA: usize = 3;
 
-  /// Decodes one `D3DCOLOR`-packed direction and the byte riding along with it.
+  /// Decodes a `D3DCOLOR`-packed direction and the extra byte in its alpha.
   pub fn decode_direction(bytes: [u8; 4]) -> LevelVertexDirection {
     LevelVertexDirection {
       direction: Vector3d {
@@ -49,7 +49,7 @@ impl LevelVertex {
     }
   }
 
-  /// The colour of a `D3DCOLOR` element, as the red, green, blue and sun term the packing puts on disk.
+  /// Decodes a `D3DCOLOR` element as red, green, blue and the sun term.
   pub const fn decode_color(bytes: [u8; 4]) -> LevelVertexColor {
     LevelVertexColor {
       r: bytes[Self::DIRECTION_X],

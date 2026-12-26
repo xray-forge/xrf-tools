@@ -43,7 +43,7 @@ use crate::scene::steps::level_geometry_libraries::LevelGeometryLibraries;
 use crate::surfaces::level_surfaces::LevelSurfaces;
 use crate::tests::fixtures::GUID;
 
-/// A name a file system takes, but not with what staging adds to it.
+/// Length of a file name that is valid until staging adds its suffix.
 const UNSTAGEABLE_NAME_LENGTH: usize = 250;
 
 fn respawn_point(game_types: u16) -> LevelGameRPoint {
@@ -303,7 +303,6 @@ fn writes_each_object_under_the_objects_root_after_its_sidecar() -> XrfResult {
   Ok(())
 }
 
-// A texture a library object's surface names, or an object a scene names, is data and may point anywhere.
 #[test]
 fn refuses_a_name_that_would_leave_its_root_and_writes_nothing() -> XrfResult {
   let output: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "escaping_names"))?;
@@ -344,7 +343,6 @@ fn refuses_a_name_that_would_leave_its_root_and_writes_nothing() -> XrfResult {
   Ok(())
 }
 
-// A link below a root is the user's layout: followed by default, refused before the first write where the run says so.
 #[test]
 fn refuses_a_link_below_a_root_where_asked_and_writes_nothing() -> XrfResult {
   let output: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "linked_root"))?;
@@ -383,7 +381,6 @@ fn refuses_a_link_below_a_root_where_asked_and_writes_nothing() -> XrfResult {
   Ok(())
 }
 
-// The earlier scene's stale parts go only once the write is sure to go ahead.
 #[test]
 fn refuses_a_link_before_removing_an_earlier_scenes_parts() -> XrfResult {
   let output: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "linked_forced"))?;
@@ -394,7 +391,7 @@ fn refuses_a_link_before_removing_an_earlier_scenes_parts() -> XrfResult {
   xrf_fs::create_dir_all(output.join("levels"))?;
   xrf_fs::write(&stale, b"earlier")?;
 
-  // The part directory is a link to an earlier scene's parts, which the scene writes through.
+  // The part directory links to an earlier scene's parts.
   if !HostFilesystem::link_directory(&elsewhere, &output.join("levels").join("test_level")) {
     return Ok(());
   }
@@ -443,7 +440,7 @@ fn a_forced_decompile_that_does_not_write_leaves_the_earlier_scenes_parts() -> X
   Ok(())
 }
 
-// The textures go after the sidecars and objects, so one that cannot be staged fails a write already part way through.
+// Textures are staged last, so one that fails does so part way through the write.
 #[test]
 fn a_write_that_fails_part_way_leaves_no_file() -> XrfResult {
   let mut decompiled: LevelSceneDecompile = decompile(&level_directory("part_way", 10.0)?)?;
@@ -638,9 +635,8 @@ fn writes_a_scene_for_a_front_end_and_nothing_once_cancelled() -> XrfResult {
   Ok(())
 }
 
-// The level's own objects are those under `levels\<name>\` named `<name>_`; the SDK names its own there alike, so a
-// forced run removes only those a decompile's sidecar marks.
-// The part directory may hold the user's own files beside the parts, which the editor never reads.
+// The SDK names its own objects under `levels\<name>\` the same way, so only those marked by a decompile's sidecar go.
+// The part directory may also hold the user's own files.
 #[test]
 fn removes_forced_only_the_stale_files_the_editor_reads_as_parts() -> XrfResult {
   let output: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "stale_parts_out"))?;

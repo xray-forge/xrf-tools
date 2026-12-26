@@ -7,19 +7,19 @@ use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpa
 use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-/// A multiplayer team's base, `CSE_ALifeTeamBaseZone` (`zone_team_base`, class `Z_TEAMBS`): a space restrictor and the
-/// team it belongs to, which the team modes respawn and score at.
+/// A multiplayer team's base, `CSE_ALifeTeamBaseZone` (`zone_team_base`, class `Z_TEAMBS`): a space restrictor with the
+/// team that respawns and scores there.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeTeamBaseZone {
   pub base: AlifeObjectSpaceRestrictor,
-  /// `m_team`, which the Level Editor offers from 0 to 16.
+  /// Team, `m_team`; the Level Editor offers 0 to 16.
   pub team: u8,
 }
 
 impl AlifePacketsReadWrite for AlifeTeamBaseZone {
-  /// Read the zone as `CSE_ALifeTeamBaseZone::STATE_Read` does: the restrictor, then the team.
+  /// Reads the restrictor, then the team (`CSE_ALifeTeamBaseZone::STATE_Read`).
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -31,7 +31,7 @@ impl AlifePacketsReadWrite for AlifeTeamBaseZone {
     })
   }
 
-  /// Write the zone as `CSE_ALifeTeamBaseZone::STATE_Write` does.
+  /// Writes the restrictor, then the team (`CSE_ALifeTeamBaseZone::STATE_Write`).
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -44,7 +44,7 @@ impl AlifePacketsReadWrite for AlifeTeamBaseZone {
     Ok(())
   }
 
-  /// Import the zone from an ltx config section.
+  /// Imports the zone from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -60,7 +60,7 @@ impl AlifePacketsReadWrite for AlifeTeamBaseZone {
     })
   }
 
-  /// Export the zone into an ltx file.
+  /// Exports the zone into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 

@@ -2,18 +2,19 @@ use xrf_collections::HashMap;
 
 use crate::build::level_build_part_face::LevelBuildPartFace;
 
-/// The parts of a build's flagged faces, `CGeomPartExtractor`'s grouping, with the faces around each welded point they
-/// were grouped by, kept so each part's neighbours are found without walking the whole build again.
+/// Parts the gathered faces group into (`CGeomPartExtractor`), with the faces around each welded point.
 pub(crate) struct LevelBuildPartGroups {
-  /// Each part's faces, in the order `recurse_tri` reaches them.
+  /// Faces of each part, in the order `recurse_tri` reaches them.
   pub(crate) parts: Vec<Vec<usize>>,
-  /// Each welded point's faces, in the order they were added.
+  /// Faces around each welded point, in the order they were added.
   around: Vec<Vec<usize>>,
 }
 
 impl LevelBuildPartGroups {
-  /// The parts of `faces`, whose points number `point_count`: each depth first from the first face no part holds yet,
-  /// through the faces around each point in the order they were added.
+  /// Groups `faces`, which share `point_count` points, into parts.
+  ///
+  /// Each part grows depth first from the first face not yet taken, through the faces around each point in the order
+  /// they were added.
   pub(crate) fn of(faces: &[LevelBuildPartFace], point_count: usize) -> Self {
     let mut around: Vec<Vec<usize>> = vec![Vec::new(); point_count];
 
@@ -32,7 +33,7 @@ impl LevelBuildPartGroups {
       }
 
       let mut part: Vec<usize> = Vec::new();
-      // Each frame a face whose corners are walked, and how far.
+      // Each frame holds a face, the corner being walked, and the position among that point's faces.
       let mut stack: Vec<(usize, usize, usize)> = vec![(start, 0, 0)];
 
       is_taken[start] = true;
@@ -67,8 +68,8 @@ impl LevelBuildPartGroups {
     Self { parts, around }
   }
 
-  /// Each face of `part`'s neighbours across an edge, as places in `part`, once each, in the order `SBPart::prepare`
-  /// lists them. A face sharing an edge shares its points, so it is always of the same part.
+  /// Returns the neighbours across an edge of each face of `part`, as positions in `part`, in the order
+  /// `SBPart::prepare` lists them.
   pub(crate) fn get_edge_neighbours(&self, faces: &[LevelBuildPartFace], part: &[usize]) -> Vec<Vec<usize>> {
     let places: HashMap<usize, usize> = part.iter().enumerate().map(|(place, face)| (*face, place)).collect();
     let mut neighbours: Vec<Vec<usize>> = vec![Vec::new(); part.len()];

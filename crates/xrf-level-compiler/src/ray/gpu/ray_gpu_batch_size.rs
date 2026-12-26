@@ -1,4 +1,4 @@
-/// How many packets and single rays a batch holds, and the rules its rays follow (`Batch`).
+/// Number of packets and single rays in a batch, and the bits of its rules; `Batch` in the shader.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct RayGpuBatchSize {

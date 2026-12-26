@@ -5,12 +5,13 @@ use xrf_ini::IniSection;
 use xrf_math::Vector3d;
 use xrf_spawn::AlifeObject;
 
-/// An entity's spawn packet as the Level Editor saves it in `[object_N_spawndata]`: one field per value, numbered from
-/// `000001` (`SIniFileStream::gen_name`) and printed as `CInifile` prints its kind. It is the source a
-/// [`xrf_chunk::ChunkFieldReplay`] reads the packet from.
+/// Spawn packet of an entity as the Level Editor saves it in `[object_N_spawndata]`.
+///
+/// Fields are numbered from `000001` (`SIniFileStream::gen_name`) and printed as `CInifile` prints their kind. A
+/// [`xrf_chunk::ChunkFieldReplay`] reads the packet back from it.
 pub struct LevelSpawnDataFields<'a> {
   section: &'a IniSection,
-  /// The number of the field read last.
+  /// Number of the last field read.
   read: usize,
 }
 
@@ -19,14 +20,16 @@ impl<'a> LevelSpawnDataFields<'a> {
     Self { section, read: 0 }
   }
 
-  /// The key the `number`th field is saved under, `%06d`.
+  /// Returns the key of field `number`, printed as `%06d`.
   pub fn format_key(number: usize) -> String {
     format!("{number:06}")
   }
 
-  /// A field's value as the editor prints it: integers `%d`, so a `u32` past `i32::MAX` negative, floats `%f`,
-  /// vectors `x, y, z`, strings quoted. A `u64` prints in decimal, as `CInifile::w_u64` does outside the editor build;
-  /// no GSC scene holds one to show the editor build's print.
+  /// Prints a field's value as the editor does: integers as `%d`, floats as `%f`, vectors as `x, y, z`, and strings
+  /// quoted.
+  ///
+  /// A `u32` past `i32::MAX` prints negative. A `u64` prints in decimal, as `CInifile::w_u64` does outside the editor
+  /// build; no GSC scene holds one to compare with.
   pub fn format_value(field: &ChunkField) -> String {
     match field {
       ChunkField::U8(value) => value.to_string(),
@@ -43,8 +46,7 @@ impl<'a> LevelSpawnDataFields<'a> {
   ///
   /// # Errors
   ///
-  /// Returns an error for a string holding a double quote: `SIniFileStream::w_stringZ` quotes it without escaping, so
-  /// it would not read back.
+  /// Returns an error for a string holding a double quote, which `SIniFileStream::w_stringZ` would write unescaped.
   pub fn write_section(fields: &[ChunkField], section: &mut IniSection) -> XrfResult {
     for (index, field) in fields.iter().enumerate() {
       if let ChunkField::String(value) = field
@@ -61,12 +63,11 @@ impl<'a> LevelSpawnDataFields<'a> {
     Ok(())
   }
 
-  /// The entity whose packet a spawn point's `[object_N_spawndata]` holds, read whole as the build reads it.
+  /// Reads the entity whose spawn packet `data` holds.
   ///
   /// # Errors
   ///
-  /// Returns an error where the packet is not of a known class, its state does not read whole, or it holds a field
-  /// past the packet's last.
+  /// Returns an error when the packet is not of a known class, does not read whole, or is followed by further fields.
   pub fn read_entity(data: &IniSection) -> XrfResult<AlifeObject> {
     let mut fields: LevelSpawnDataFields<'_> = LevelSpawnDataFields::new(data);
     let entity: AlifeObject = AlifeObject::read_spawn_packet(&mut ChunkFieldReplay::new(&mut fields))?;
@@ -76,18 +77,18 @@ impl<'a> LevelSpawnDataFields<'a> {
     Ok(entity)
   }
 
-  /// The visual the Level Editor draws the spawn point as: its packet's `cse_visual::visual_name`, whatever its
-  /// section's config says; none for a class drawn as nothing or a packet naming no visual.
+  /// Reads the visual the Level Editor draws the spawn point with, its packet's `cse_visual::visual_name`.
+  ///
+  /// `None` means the class has no visual or the packet names none; the section's config is not consulted.
   ///
   /// # Errors
   ///
-  /// Returns an error where the packet does not read ([`Self::read_entity`]).
+  /// Returns an error where [`Self::read_entity`] does.
   pub fn read_visual(data: &IniSection) -> XrfResult<Option<String>> {
     Ok(Self::read_entity(data)?.inherited.get_visual().map(str::to_owned))
   }
 
-  /// Refuses a numbered field past the last one read: the editor would ignore it, so it belongs to another layout
-  /// than the class read.
+  /// Refuses fields past the last one read, which the editor would ignore: they belong to another class's layout.
   ///
   /// # Errors
   ///
@@ -107,7 +108,7 @@ impl<'a> LevelSpawnDataFields<'a> {
 }
 
 impl ChunkFieldSource for LevelSpawnDataFields<'_> {
-  /// The next numbered field, parsed as the editor's `SIniFileStream::r_*` of `kind` reads it.
+  /// Reads the next field as the editor's `SIniFileStream::r_*` of `kind` does.
   fn read_field(&mut self, kind: ChunkFieldKind) -> XrfResult<ChunkField> {
     let section: &IniSection = self.section;
     let key: String = Self::format_key(self.read + 1);

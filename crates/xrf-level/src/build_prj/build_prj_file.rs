@@ -21,17 +21,17 @@ use crate::build_prj::surfaces::build_prj_shader::BuildPrjShader;
 use crate::build_prj::surfaces::build_prj_texture::BuildPrjTexture;
 use crate::level::dynamic_lights::level_dynamic_light::LevelDynamicLight;
 
-/// The scene the level editor hands xrLC, `build.prj` (`SceneBuilder::SaveBuild`).
+/// Scene the level editor writes for xrLC, `build.prj` (`SceneBuilder::SaveBuild`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildPrjFile {
   /// `XRCL_CURRENT_VERSION`: 17 for Shadow of Chernobyl's editor, 18 from Clear Sky's on.
   pub version: u32,
   pub params: BuildPrjParams,
-  /// The static geometry's vertices, in world space.
+  /// Vertices of the static geometry, in world space.
   pub vertices: Vec<Vector3d<f32>>,
   pub faces: Vec<BuildPrjFace>,
-  /// A smoothing group per face, which version 18 added.
+  /// Smoothing group of each face, present from version 18 on.
   pub smoothing_groups: Option<Vec<u32>>,
   pub materials: Vec<BuildPrjMaterial>,
   pub render_shaders: Vec<BuildPrjShader>,
@@ -40,9 +40,9 @@ pub struct BuildPrjFile {
   pub glows: Vec<BuildPrjGlow>,
   pub portals: Vec<BuildPrjPortal>,
   pub light_controls: Vec<BuildPrjLightControl>,
-  /// The lights baked into the lightmaps, each naming its layer by index into the light controls.
+  /// Lights baked into the lightmaps, each naming its layer by index into the light controls.
   pub static_lights: Vec<LevelDynamicLight>,
-  /// The lights the multi-use models are lit by.
+  /// Lights for the multi-use models.
   pub dynamic_lights: Vec<BuildPrjDynamicLight>,
   pub lods: Vec<BuildPrjLod>,
   pub mu_models: Vec<BuildPrjMuModel>,
@@ -50,13 +50,13 @@ pub struct BuildPrjFile {
 }
 
 impl BuildPrjFile {
-  /// The file the level editor leaves its scene as, in a level's directory.
+  /// File name of the editor's scene in a level's directory.
   pub const FILE_NAME: &'static str = "build.prj";
 
-  /// The version Shadow of Chernobyl's editor writes, without smoothing groups.
+  /// Version Shadow of Chernobyl's editor writes, without smoothing groups.
   pub const SOC_VERSION: u32 = 17;
 
-  /// The version every later editor writes, and the only one the detail light compiler accepts.
+  /// Version every later editor writes, and the only one the detail light compiler accepts.
   pub const CURRENT_VERSION: u32 = 18;
 
   pub const VERSION_CHUNK_ID: u32 = 0;
@@ -95,7 +95,7 @@ impl BuildPrjFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand.
+  /// Reads a build project from bytes in memory.
   ///
   /// # Errors
   ///
@@ -108,8 +108,8 @@ impl BuildPrjFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when a chunk is unknown, repeated, absent (smoothing groups aside) or not wholly read, or the
-  /// version is one no compiler reads.
+  /// Returns an error when a chunk is unknown, repeated, absent (except smoothing groups) or not wholly read, or no
+  /// compiler reads the version.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let chunks: Vec<ChunkReader<D>> = reader.read_children()?;
     let mut ids: HashSet<u32> = HashSet::new();
@@ -229,12 +229,12 @@ impl BuildPrjFile {
     })
   }
 
-  /// Writes the project back in the order `SceneBuilder::SaveBuild` writes it in, smoothing groups after the faces.
+  /// Writes the project in the order of `SceneBuilder::SaveBuild`, smoothing groups after the faces.
   ///
   /// # Errors
   ///
   /// Returns an error when a multi-use model's smoothing groups disagree with the version, a record does not fit its
-  /// fields, or the writer refuses the bytes.
+  /// fields, or the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     if let Some(model) = self
       .mu_models
@@ -302,12 +302,12 @@ impl BuildPrjFile {
     Ok(())
   }
 
-  /// Whether a project of `version` stores smoothing groups, which xrLC asserts for every multi-use model.
+  /// Returns whether a project of `version` stores smoothing groups, which xrLC asserts for every multi-use model.
   pub const fn has_smoothing_groups(version: u32) -> bool {
     version >= Self::CURRENT_VERSION
   }
 
-  /// Reads the packed run of records chunk `id` holds.
+  /// Reads the packed records of chunk `id`.
   fn read_record_chunk<D: ChunkDataSource, R: ChunkReadWrite>(
     chunks: &[ChunkReader<D>],
     id: u32,
@@ -318,7 +318,7 @@ impl BuildPrjFile {
       .read_xr_records::<R>(record_size, &format!("build project {what} chunk"))
   }
 
-  /// Reads the smoothing groups chunk, a packed run of words no record type wraps.
+  /// Reads the smoothing groups chunk, a packed run of words.
   fn read_smoothing_groups<D: ChunkDataSource>(chunk: &mut ChunkReader<D>) -> XrfResult<Vec<u32>> {
     let size: u64 = chunk.read_bytes_remain();
 

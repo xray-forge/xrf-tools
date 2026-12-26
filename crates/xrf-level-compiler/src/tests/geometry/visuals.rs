@@ -88,7 +88,7 @@ pub(crate) fn shaders_rendering_material_zero() -> CompilerShaders {
 fn groups_rendered_faces_by_material_in_the_order_faces_first_name_it() {
   let mut mesh: GeometryMesh = row(3, 2.0, 2);
 
-  // Material 1 does not render; material 0 is named after material 2.
+  // Material 1 does not render, and faces name material 0 after material 2.
   mesh.faces[1].material = 1;
   mesh.faces[4].material = 0;
 
@@ -99,15 +99,14 @@ fn groups_rendered_faces_by_material_in_the_order_faces_first_name_it() {
 
 #[test]
 fn cuts_a_split_wider_than_the_limit_at_its_middle_and_keeps_halves_too_wide_to_join() {
-  // 160 faces over 80 m, cut once at 40 m into halves too few faces to cut again; joined they would span 80 m, past
-  // four thirds of the limit.
+  // 160 faces over 80 m are cut once at 40 m, into halves with too few faces to cut again. Joined they would span 80 m,
+  // over four thirds of the limit.
   let wide: GeometrySplits = GeometrySplits::of(&row(80, 1.0, 0), &shaders_rendering_material_zero());
 
   assert_eq!(wide.splits.len(), 2);
   assert!(wide.splits.iter().all(|split| split.len() == 80));
   assert_eq!(wide.splits[0][0], 0, "the lower half holds the first square");
 
-  // Splits of different materials never join.
   let mut mesh: GeometryMesh = row(2, 2.0, 0);
 
   mesh.faces[2].material = 2;
@@ -159,9 +158,9 @@ fn welds_a_visuals_corners_drops_closed_and_repeated_faces_and_keeps_an_opaque_f
   let mut opaque: GeometryVisualBuilder = builder(GeometryFastPath::Joined);
 
   opaque.add_face([a, c, b])?;
-  // Shares `a` and `c`, one within a basis step and a coordinate texel of the first `a`.
+  // Shares `a` and `c`: its first corner is within a basis step and a texel of `a`.
   opaque.add_face([corner([0.0005, 0.0, 0.0], [0.003, 0.0], 254), d, c])?;
-  // A repeat in another order is left out; a face closing on itself takes no vertex.
+  // A repeat in another order is left out, and a degenerate face adds no vertex.
   opaque.add_face([b, a, c])?;
   opaque.add_face([a, corner([3.0, 0.0, 0.0], [5.0, 5.0], 0), a])?;
 
@@ -171,7 +170,7 @@ fn welds_a_visuals_corners_drops_closed_and_repeated_faces_and_keeps_an_opaque_f
   assert_eq!(opaque.faces, vec![[0, 1, 2], [0, 3, 1]]);
   assert_eq!((opaque.fast_vertices.len(), opaque.fast_faces.len()), (4, 2));
 
-  // A corner a basis step and a half off, or a texel off, is a vertex of its own; a face with alpha has no fast path.
+  // A corner over a basis step or a texel off is a separate vertex; a face with alpha has no fast path.
   let mut alpha: GeometryVisualBuilder = builder(GeometryFastPath::Left);
 
   alpha.add_face([a, c, b])?;
@@ -190,7 +189,7 @@ fn welds_a_visuals_corners_drops_closed_and_repeated_faces_and_keeps_an_opaque_f
 fn shifts_each_joined_groups_coordinates_by_the_whole_tiles_at_its_middle() -> XrfResult {
   let mut builder: GeometryVisualBuilder = builder(GeometryFastPath::Joined);
 
-  // One face mapped from 3 to 4 tiles along u, another apart from it from -2 to -1.
+  // One face spans tiles 3 to 4 along u, a separate one -2 to -1.
   builder.add_face([
     corner([0.0, 0.0, 0.0], [3.0, 0.0], 255),
     corner([1.0, 0.0, 1.0], [4.0, 1.0], 255),
@@ -206,8 +205,8 @@ fn shifts_each_joined_groups_coordinates_by_the_whole_tiles_at_its_middle() -> X
 
   visual.shift_texture_coordinates();
 
-  // The first group's middle is 3.5 along u, and it moves 3 tiles. The second's span reaches up from the smallest
-  // positive float, not from its own -1, so its middle is -1 and it moves 1 tile.
+  // The first group's middle is 3.5 along u, so it moves 3 tiles. The second's span ends at the smallest positive
+  // float, not at its own -1, so its middle is -1 and it moves 1 tile.
   assert_eq!(visual.vertices[0].texture_coordinate, Vector2d::new(0.0, 0.0));
   assert_eq!(visual.vertices[3].texture_coordinate, Vector2d::new(-1.0, 0.0));
   assert_eq!(visual.vertices[4].texture_coordinate, Vector2d::new(0.0, 1.0));
@@ -223,7 +222,7 @@ fn shifts_groups_a_later_face_joins_as_one() -> XrfResult {
     corner([5.0, 0.0, 0.0], [5.0, 0.0], 255),
   );
 
-  // A face mapped from 0 to 1 tiles along u, one from 5 to 6, then one between them.
+  // Faces that span tiles 0 to 1 and 5 to 6 along u, then one that connects them.
   builder.add_face([
     corner([0.0, 0.0, 0.0], [0.0, 0.0], 255),
     left,
@@ -257,7 +256,7 @@ fn shifts_groups_a_later_face_joins_as_one() -> XrfResult {
 fn refuses_a_vertex_past_what_the_visuals_16_bit_indices_reach() -> XrfResult {
   let mut builder: GeometryVisualBuilder = builder(GeometryFastPath::Joined);
 
-  // The most vertices a visual holds, 65,535, taken by faces far from the last one and from each other.
+  // Fills the visual with 65,535 vertices, its most, from faces far from each other and from the last one.
   for face in 0..u16::MAX / 3 {
     let z: f32 = f32::from(face);
 

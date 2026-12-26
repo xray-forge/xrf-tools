@@ -7,21 +7,22 @@ use crate::geometry::visual::geometry_fast_path::GeometryFastPath;
 use crate::geometry::visual::geometry_visual::GeometryVisual;
 use crate::geometry::visual::geometry_visual_vertex::GeometryVisualVertex;
 
-/// A visual taking its faces one by one, its vertices and faces hashed so that each corner is welded, and each repeated
-/// face found, without scanning those before it. It welds as xrLC's scan does: to the first vertex similar.
+/// Builds a visual face by face, finding similar vertices and repeated faces through hashes.
+///
+/// A corner welds to the first similar vertex, as in xrLC's scan.
 pub(crate) struct GeometryVisualBuilder {
   visual: GeometryVisual,
-  /// One texel of each coordinate channel's texture, a coordinate weld's reach.
+  /// One texel of each coordinate channel's texture, within which coordinates weld.
   texel: Vec<Vector2d>,
   fast_path: GeometryFastPath,
   vertices: SpatialHash,
   fast_vertices: SpatialHash,
-  /// Each face's vertices sorted, which every winding of it shares.
+  /// Vertices of each face, sorted so every winding compares equal.
   faces: HashSet<[u16; 3]>,
 }
 
 impl GeometryVisualBuilder {
-  /// A builder of `visual`, which holds no geometry yet.
+  /// Creates a builder of `visual`, which must hold no geometry.
   pub(crate) fn new(visual: GeometryVisual, texel: Vec<Vector2d>, fast_path: GeometryFastPath) -> Self {
     Self {
       visual,
@@ -33,18 +34,20 @@ impl GeometryVisualBuilder {
     }
   }
 
-  /// The visual of the faces added.
+  /// Returns the visual of the added faces.
   pub(crate) fn build(self) -> GeometryVisual {
     self.visual
   }
 
-  /// `OGF::_BuildFace`: each corner welded to the first similar vertex ([`Self::is_similar`]) or added. A degenerate
-  /// face drops the vertices it added; a repeated one is left out, its vertices kept.
+  /// Adds a face, welding each corner to the first similar vertex ([`Self::is_similar`]) or adding it
+  /// (`OGF::_BuildFace`).
+  ///
+  /// A degenerate face drops the vertices it added. A repeated one is left out, but its vertices stay.
   ///
   /// # Errors
   ///
-  /// Returns an error for a 65,536th vertex, past the 16-bit indices, where xrLC wraps onto another vertex; a visual of
-  /// at most [`GeometryVisual::FACE_LIMIT`] faces never reaches it.
+  /// Returns an error for a 65,536th vertex, where xrLC wraps onto another one; it cannot happen within
+  /// [`GeometryVisual::FACE_LIMIT`] faces.
   pub(crate) fn add_face(&mut self, corners: [GeometryVisualVertex; 3]) -> XrfResult {
     let held: usize = self.visual.vertices.len();
     let [first, second, third] = corners;
@@ -61,7 +64,7 @@ impl GeometryVisualBuilder {
 
     sorted.sort_unstable();
 
-    // `OGF_Face::Equal`: the same three vertices in any order.
+    // `OGF_Face::Equal` compares the vertices in any order.
     if !self.faces.insert(sorted) {
       return Ok(());
     }
@@ -75,7 +78,8 @@ impl GeometryVisualBuilder {
     Ok(())
   }
 
-  /// `OGF::x_BuildFace`: the corners welded within `EPS_L`, a degenerate face dropping the vertices it added.
+  /// Adds a face to the fast path, corners welded within `EPS_L` (`OGF::x_BuildFace`); a degenerate face drops the
+  /// vertices it added.
   fn add_fast_face(&mut self, [first, second, third]: [Vector3d; 3]) -> XrfResult {
     let held: usize = self.visual.fast_vertices.len();
     let face: [u16; 3] = [self.weld_fast(first)?, self.weld_fast(second)?, self.weld_fast(third)?];
@@ -90,7 +94,7 @@ impl GeometryVisualBuilder {
     Ok(())
   }
 
-  /// `OGF::_BuildVertex`.
+  /// Returns the first vertex similar to `corner`, or adds `corner` (`OGF::_BuildVertex`).
   fn weld(&mut self, corner: GeometryVisualVertex) -> XrfResult<u16> {
     let similar: Option<u32> = self.vertices.find_first(&corner.position, |vertex| {
       Self::is_similar(&self.visual.vertices[vertex as usize], &corner, &self.texel)
@@ -109,7 +113,7 @@ impl GeometryVisualBuilder {
     }
   }
 
-  /// `OGF::x_BuildVertex`: the fast path's vertex within `EPS_L` of `corner`, or `corner` added.
+  /// Returns the first fast path vertex within `EPS_L` of `corner`, or adds `corner` (`OGF::x_BuildVertex`).
   fn weld_fast(&mut self, corner: Vector3d) -> XrfResult<u16> {
     let similar: Option<u32> = self.fast_vertices.find_first(&corner, |vertex| {
       self.visual.fast_vertices[vertex as usize].similar(&corner, EPS_L)
@@ -128,7 +132,7 @@ impl GeometryVisualBuilder {
     }
   }
 
-  /// A vertex's place as the visual's 16-bit indices hold it: at most 65,535 vertices, the count a 16-bit field holds.
+  /// Returns a vertex index as 16 bits, or an error past 65,535 vertices, the most a 16-bit count holds.
   fn get_index(&self, index: usize) -> XrfResult<u16> {
     u16::try_from(index)
       .ok()
@@ -141,8 +145,10 @@ impl GeometryVisualBuilder {
       })
   }
 
-  /// `OGF_Vertex::similar`: position and normal within `EPS_L`, the basis within a step, each coordinate within a
-  /// texel, all strictly.
+  /// Returns whether two vertices weld (`OGF_Vertex::similar`).
+  ///
+  /// Position and normal must be strictly within `EPS_L`, the basis within a step, and each coordinate strictly within
+  /// a texel. The light is not compared.
   fn is_similar(first: &GeometryVisualVertex, second: &GeometryVisualVertex, texel: &[Vector2d]) -> bool {
     let near = |one: &Vector2d, other: &Vector2d, texel: &Vector2d| {
       (one.x - other.x).abs() < texel.x && (one.y - other.y).abs() < texel.y
@@ -158,7 +164,7 @@ impl GeometryVisualBuilder {
       }
   }
 
-  /// `OGF_Face::Degenerate`.
+  /// Returns whether two corners are the same vertex (`OGF_Face::Degenerate`).
   fn is_degenerate([first, second, third]: &[u16; 3]) -> bool {
     first == second || first == third || second == third
   }

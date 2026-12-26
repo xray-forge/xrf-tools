@@ -5,17 +5,16 @@ use xrf_chunk::{ChunkRecord, XrayBytes};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelCformFace {
-  /// Its corners, by index into the form's vertices, in the engine's winding.
+  /// Corners, by index into the form's vertices, in the engine's winding.
   pub vertices: [u32; 3],
-  /// The game material it is made of, by the material's id in `gamemtl.xr`: the level editor writes the id, and the
-  /// engine translates it to an index on load (`xrGame/Level_load.cpp`), which is the index `GetMaterialByIdx` then
-  /// takes in `DetailManager_Decompress.cpp`.
+  /// Game material, by its id in `gamemtl.xr`, which the engine translates to a library index on load
+  /// (`xrGame/Level_load.cpp`).
   pub material: u16,
-  /// Whether it casts no shadow.
+  /// Whether the face casts no shadow.
   pub is_shadow_suppressed: bool,
-  /// Whether it takes no wall marks.
+  /// Whether the face takes no wall marks.
   pub is_wallmark_suppressed: bool,
-  /// The render sector it lies in.
+  /// Render sector the face lies in.
   pub sector: u16,
 }
 
@@ -23,13 +22,13 @@ impl LevelCformFace {
   /// Bytes one face occupies: three vertex indices and a packed word.
   pub const SERIALIZED_SIZE: usize = 16;
 
-  /// Where the packed word sits in a face, after its three vertex indices.
+  /// Offset of the packed word in a face, after its three vertex indices.
   const PACKED_OFFSET: usize = 12;
 
-  /// The bits of the packed word holding the game material: fourteen, so an id is below `1 << 14`.
+  /// Bits of the packed word holding the game material: fourteen, so an id is below `1 << 14`.
   pub const MATERIAL_MASK: u32 = 0x3FFF;
 
-  /// The game material of a face's bytes, read where they lie, for a reader wanting nothing else of the face.
+  /// Reads only the game material of a stored face.
   pub fn read_material(face: &[u8; Self::SERIALIZED_SIZE]) -> u16 {
     Self::material_of(XrayBytes::read_u32(&face[Self::PACKED_OFFSET..]))
   }

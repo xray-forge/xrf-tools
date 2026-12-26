@@ -3,13 +3,14 @@ use xrf_level::BuildPrjPortal;
 use xrf_math::Vector3d;
 use xrf_math::glam::{DVec2, DVec3, Vec3};
 
-/// A portal's polygon simplified as the Build simplifies every portal it updates, `CPortal::Simplify`.
+/// Simplifies a portal's polygon as the Build does (`CPortal::Simplify`).
 ///
-/// The corners' convex hull on their fitted plane loses the edge whose collapse adds least area until six corners
-/// are left, wound as the portal's own. Done in double precision, as the editor's geometry library does most of it.
+/// The corners are projected on their fitted plane and reduced to their convex hull. The edge whose collapse adds least
+/// area goes until six corners are left, wound as the portal was. It works in double precision, so the result is not
+/// the editor's to the bit.
 pub(crate) struct LevelBuildPortal;
 
-/// The plane a portal is seen on: a point of it, and its right and up axes.
+/// Plane fitted to a portal: a point of it, and its right and up axes.
 struct PortalPlane {
   origin: DVec3,
   right: DVec3,
@@ -17,13 +18,13 @@ struct PortalPlane {
 }
 
 impl LevelBuildPortal {
-  /// How far a simplified corner may lie from its own and still be taken as it: a portal already as the Build leaves
-  /// one, such as a decompiled one, keeps its corners to the bit rather than taking them back through the plane fit.
+  /// Largest distance, in metres, at which a simplified corner counts as unmoved.
   const KEPT_DISTANCE: f32 = xrf_math::EPS_L;
 
-  /// The polygon `vertices` export as: simplified, or `vertices` themselves where simplifying gives them back, each
-  /// corner within [`Self::KEPT_DISTANCE`] in the same order; none where the corners hold no plane or fewer than three
-  /// remain.
+  /// Returns the polygon the Build exports of `vertices`, or `None` where they span no plane or fewer than three
+  /// corners remain.
+  ///
+  /// A polygon that simplifies to itself, within [`Self::KEPT_DISTANCE`], keeps its exact corners.
   pub(crate) fn export(vertices: &[Vector3d]) -> Option<Vec<Vector3d>> {
     let simplified: Vec<Vector3d> = Self::simplify(vertices)?;
 
@@ -34,7 +35,7 @@ impl LevelBuildPortal {
     })
   }
 
-  /// The simplified polygon of `vertices`; none where the corners hold no plane or fewer than three remain.
+  /// Simplifies `vertices`, or returns `None` where they span no plane or fewer than three corners remain.
   pub(crate) fn simplify(vertices: &[Vector3d]) -> Option<Vec<Vector3d>> {
     let points: Vec<DVec3> = vertices.iter().map(|vertex| Vec3::from(vertex).as_dvec3()).collect();
     let plane: PortalPlane = Self::fit_plane(&points)?;
@@ -70,8 +71,8 @@ impl LevelBuildPortal {
     Some(simplified)
   }
 
-  /// `Mgc::OrthogonalPlaneFit`: the plane through the points' mean, normal to the direction they spread least along,
-  /// with the axes `CPortal::Simplify`'s `build_camera` gives it.
+  /// Fits the plane through the points' mean, normal to the direction they spread least along
+  /// (`Mgc::OrthogonalPlaneFit`).
   fn fit_plane(points: &[DVec3]) -> Option<PortalPlane> {
     #[expect(clippy::cast_precision_loss, reason = "a portal holds a few dozen corners")]
     let count: f64 = points.len() as f64;
@@ -100,7 +101,7 @@ impl LevelBuildPortal {
     Some(PortalPlane { origin, right, up })
   }
 
-  /// Whether `other` holds `vertices`' corners in their order, from whichever corner it starts, each within
+  /// Returns whether both polygons have the same corners in the same order, from any start, within
   /// [`Self::KEPT_DISTANCE`].
   fn is_same_polygon(vertices: &[Vector3d], other: &[Vector3d]) -> bool {
     let count: usize = vertices.len();
@@ -114,15 +115,16 @@ impl LevelBuildPortal {
       })
   }
 
-  /// `vector` normalized; none for a vector of no length.
+  /// Normalizes `vector`, or returns `None` when it has no length.
   fn normalize(vector: DVec3) -> Option<DVec3> {
     let length: f64 = vector.length();
 
     (length > f64::EPSILON).then(|| vector / length)
   }
 
-  /// `SimplifyVertices`: collapses the edge whose neighbouring edges meet at the point adding least area into that
-  /// point. False where no neighbouring edges meet.
+  /// Collapses the edge whose neighbouring edges meet at the point adding least area (`SimplifyVertices`).
+  ///
+  /// Returns false when no neighbouring edges meet.
   fn collapse_smallest_edge(vertices: &mut Vec<DVec2>) -> bool {
     let count: usize = vertices.len();
     let mut smallest: Option<(usize, f64, DVec2)> = None;
@@ -151,8 +153,8 @@ impl LevelBuildPortal {
     true
   }
 
-  /// `Isect2DLvs2DL`: where the line through `a` and `b` meets the one through `c` and `d`; none for lines nearly
-  /// parallel.
+  /// Returns the point where line `a` `b` meets line `c` `d`, or `None` when they are nearly parallel
+  /// (`Isect2DLvs2DL`).
   fn intersect(a: DVec2, b: DVec2, c: DVec2, d: DVec2) -> Option<DVec2> {
     let (a1, b1, c1) = (b.y - a.y, a.x - b.x, b.x * a.y - a.x * b.y);
     let (a2, b2, c2) = (d.y - c.y, c.x - d.x, d.x * c.y - c.x * d.y);
@@ -168,7 +170,7 @@ impl LevelBuildPortal {
     ))
   }
 
-  /// `tri_area`: Heron's formula.
+  /// Returns a triangle's area by Heron's formula (`tri_area`).
   fn get_area(a: DVec2, b: DVec2, c: DVec2) -> f64 {
     let distance = |p: DVec2, q: DVec2| (p.x - q.x).hypot(p.y - q.y);
     let (first, second, third) = (distance(a, b), distance(b, c), distance(c, a));
@@ -177,8 +179,9 @@ impl LevelBuildPortal {
     (half * (half - first) * (half - second) * (half - third)).sqrt()
   }
 
-  /// The way a polygon winds, as `CPortal::Update` takes it: each consecutive pair's turn about the middle summed,
-  /// the last corner not joined back to the first.
+  /// Sums the turns of consecutive corners about the middle, which gives the winding (`CPortal::Update`).
+  ///
+  /// As in the editor, the last corner is not joined to the first.
   fn get_normal(vertices: &[Vector3d]) -> DVec3 {
     let points: Vec<DVec3> = vertices.iter().map(|vertex| Vec3::from(vertex).as_dvec3()).collect();
     #[expect(clippy::cast_precision_loss, reason = "a portal holds a few dozen corners")]

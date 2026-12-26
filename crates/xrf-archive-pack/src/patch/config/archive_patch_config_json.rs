@@ -10,36 +10,28 @@ use crate::archive_config_ltx::ArchiveConfigLtx;
 use crate::pack::config::ArchivePackHeader;
 use crate::patch::config::ArchivePatchConfig;
 
-/// A patching configuration as a file carries it: the file-owned fields, and nothing else.
+/// Patching configuration as a file carries it: the comparison scope and the header, without the settings of one run.
 ///
-/// [`ArchivePatchConfig`] is the whole run, and most of it — what is compared, where it is published, under what name,
-/// which shape it is read in — belongs to the invocation or the open form rather than to a file shared between
-/// machines. What is left is the comparison scope and the header, the same split `ArchivePackConfigJson` makes.
-///
-/// Every field is optional, and an absent one means "leave what the caller already holds", so importing is a layering
-/// step rather than a replacement and an explicit option keeps winning over it.
+/// An absent field keeps the value the caller already has.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ArchivePatchConfigJson {
-  /// Logical prefixes the comparison is restricted to.
+  /// Logical path prefixes to compare.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub include: Option<Vec<String>>,
-  /// Logical prefixes dropped from the comparison.
+  /// Logical path prefixes left out of the comparison.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub ignore: Option<Vec<String>>,
-  /// Extension patterns that keep a file out of the comparison, matched with the dot.
+  /// Extension patterns that leave a file out of the comparison, matched with the dot.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub exclude_extensions: Option<Vec<String>>,
-  /// `[header]` entries written into the published volumes.
+  /// `[header]` entries of the published volumes.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub header: Option<ArchivePackHeader>,
 }
 
 impl ArchivePatchConfigJson {
-  /// Read one out of its JSON text.
-  ///
-  /// Strict on purpose: an unknown key is refused rather than ignored, because a file whose `ignore` was typed
-  /// `ignored` would otherwise compare something other than what it describes, and say nothing.
+  /// Parses the configuration from JSON text, refusing unknown keys so that a misspelled `ignore` is not lost silently.
   ///
   /// # Errors
   ///
@@ -48,14 +40,11 @@ impl ArchivePatchConfigJson {
     serde_json::from_slice(source).map_serialization_err()
   }
 
-  /// Render it as JSON text.
-  ///
-  /// Deterministic: declaration order, absent fields omitted rather than written as null, and a trailing newline, so
-  /// a checked-in configuration only changes when its contents do.
+  /// Renders the configuration as JSON text in declaration order, without absent fields and with a trailing newline.
   ///
   /// # Errors
   ///
-  /// Returns a serialization error, which the shapes above cannot actually produce.
+  /// Returns a serialization error, which these types never produce.
   pub fn render(&self) -> XrfResult<String> {
     let mut rendered: String = serde_json::to_string_pretty(self).map_serialization_err()?;
 
@@ -70,10 +59,9 @@ impl ArchivePatchConfigJson {
 }
 
 impl From<&ArchivePatchConfig> for ArchivePatchConfigJson {
-  /// Take the file-owned fields of a configuration, leaving the per-run ones behind.
+  /// Copies the fields a file carries, leaving out the settings of one run.
   ///
-  /// An empty collection is written as absent rather than as an empty list, so a round trip leaves a caller's own
-  /// values alone rather than clearing them.
+  /// An empty list is written as absent, so reading the file back keeps the caller's own values.
   fn from(config: &ArchivePatchConfig) -> Self {
     Self {
       include: Self::some_if_populated(&config.include),
@@ -85,7 +73,7 @@ impl From<&ArchivePatchConfig> for ArchivePatchConfigJson {
 }
 
 impl ArchivePatchConfig {
-  /// Apply the file-owned fields of a parsed configuration over the one the caller holds.
+  /// Applies the fields of a parsed JSON configuration, keeping the current value of each absent field.
   #[must_use]
   pub fn with_json(mut self, json: &ArchivePatchConfigJson) -> Self {
     if let Some(prefixes) = &json.include {
@@ -107,12 +95,12 @@ impl ArchivePatchConfig {
     self
   }
 
-  /// Apply a patching configuration file over this configuration, in whichever format its extension names.
+  /// Applies a patching configuration file, in the format its extension names.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a path whose extension names no supported format, and a read or parse error for a
-  /// file that cannot be read as the format it claims.
+  /// Returns an invalid error for an unsupported extension, and a read or parse error for a file that cannot be read in
+  /// its format.
   pub fn with_config_file<P: AsRef<Path>>(self, path: P) -> XrfResult<Self> {
     let path: &Path = path.as_ref();
 
@@ -131,11 +119,11 @@ impl ArchivePatchConfig {
     }
   }
 
-  /// Write the file-owned fields out as a patching configuration file, in whichever format the path names.
+  /// Writes the fields a file carries as a patching configuration, in the format the path's extension names.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for an unsupported extension, and an IO error when the file cannot be published.
+  /// Returns an invalid error for an unsupported extension, and an IO error when the file cannot be written.
   pub fn write_config_to_path<P: AsRef<Path>>(&self, path: P) -> XrfResult {
     let path: &Path = path.as_ref();
 

@@ -3,40 +3,40 @@ use xrf_error::XrfResult;
 
 use crate::xrfdb::payload::XrfdbPayloadLocation;
 
-/// The file list of a volume being written, as it grows.
+/// Builds the file list of a volume being written.
 #[derive(Default)]
 pub(in crate::xrfdb) struct XrfdbTableBuilder {
   block_count: usize,
-  /// The stored block sizes, as the list holds them.
+  /// Stored block sizes, already encoded.
   blocks: Vec<u8>,
   rows: Vec<u8>,
 }
 
 impl XrfdbTableBuilder {
-  /// Bytes of the block count the list opens with.
+  /// Bytes of the block count at the start of the list.
   const BLOCK_COUNT_SIZE: u64 = size_of::<u32>() as u64;
 
   /// Bytes of one block's stored size.
   const BLOCK_SIZE: u64 = size_of::<u32>() as u64;
 
-  /// Bytes a row takes beside its name: the payload's fields and the name's length.
+  /// Bytes of a row without its name: the payload fields and the name's length.
   const ROW_FIELDS_SIZE: u64 = 35;
 
-  /// Bytes a row named `name` with `blocks` blocks of its own adds to the list.
+  /// Returns the bytes a row `name` with `blocks` new blocks adds to the list.
   pub(in crate::xrfdb) fn measure_row(name: &str, blocks: usize) -> u64 {
     Self::ROW_FIELDS_SIZE + name.len() as u64 + blocks as u64 * Self::BLOCK_SIZE
   }
 
-  /// Bytes the list takes as it stands, unpacked.
+  /// Returns the current unpacked size of the list in bytes.
   pub(in crate::xrfdb) fn get_size(&self) -> u64 {
     Self::BLOCK_COUNT_SIZE + self.blocks.len() as u64 + self.rows.len() as u64
   }
 
-  /// Adds a payload's blocks and returns the position of the first.
+  /// Adds the blocks of a payload and returns the position of the first.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when a volume holds more blocks than a row can point at.
+  /// Returns an invalid error when the volume holds more blocks than a row can address.
   pub(in crate::xrfdb) fn push_blocks(&mut self, sizes: &[usize]) -> XrfResult<u32> {
     let first: u32 = u32::narrow(self.block_count, "archive block count")?;
 
@@ -53,7 +53,7 @@ impl XrfdbTableBuilder {
     Ok(first)
   }
 
-  /// Adds the row of an entry `name` whose payload lies at `location`.
+  /// Adds the row of an entry whose payload lies at `location`.
   ///
   /// # Errors
   ///
@@ -73,7 +73,7 @@ impl XrfdbTableBuilder {
     Ok(())
   }
 
-  /// The whole list, unpacked.
+  /// Returns the unpacked bytes of the list.
   pub(in crate::xrfdb) fn into_bytes(self) -> XrfResult<Vec<u8>> {
     let count: u32 = u32::narrow(self.block_count, "archive block count")?;
 

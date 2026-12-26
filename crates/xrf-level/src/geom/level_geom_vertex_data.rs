@@ -3,16 +3,16 @@ use xrf_error::{XrfError, XrfResult};
 use crate::geom::buffers::level_geom_vertex_buffer::LevelGeomVertexBuffer;
 use crate::geom::buffers::level_geom_vertex_element::LevelGeomVertexElement;
 
-/// One vertex buffer of a level's render geometry with its vertices' bytes, a stride of its declaration each.
+/// One vertex buffer of a level's render geometry with its vertices' bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LevelGeomVertexData {
-  /// The elements a vertex is made of, without the terminator that ends them in the file.
+  /// Elements of a vertex, without the terminator that ends them in the file.
   pub declaration: Vec<LevelGeomVertexElement>,
   pub bytes: Vec<u8>,
 }
 
 impl LevelGeomVertexData {
-  /// Bytes one vertex of the declaration takes.
+  /// Returns the bytes one vertex occupies.
   ///
   /// # Errors
   ///
@@ -22,7 +22,7 @@ impl LevelGeomVertexData {
       .ok_or_else(|| XrfError::invalid("A level vertex declaration names a type D3DDECLTYPE does not"))
   }
 
-  /// Vertices the buffer holds.
+  /// Returns the vertex count of the buffer.
   ///
   /// # Errors
   ///

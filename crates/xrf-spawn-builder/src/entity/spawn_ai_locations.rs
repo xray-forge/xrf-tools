@@ -1,15 +1,15 @@
 use xrf_spawn::{AlifeObject, AlifeObjectInherited};
 
-/// Whether an object stands on the AI map, `CSE_ALifeObject::used_ai_locations` and its overrides.
+/// Whether an object uses the AI map, `CSE_ALifeObject::used_ai_locations` and its overrides.
 pub(crate) struct SpawnAiLocations;
 
 impl SpawnAiLocations {
-  /// `flUsedAI_Locations`, read by the classes without an override.
+  /// `flUsedAI_Locations`, read by classes without an override.
   const FLAG: u32 = 1 << 7;
 
   pub(crate) fn is_used(object: &AlifeObject) -> bool {
     match &object.inherited {
-      // Every class on `CSE_ALifeSpaceRestrictor`, and the classes whose override says no.
+      // Classes built on `CSE_ALifeSpaceRestrictor` and others whose override returns false.
       AlifeObjectInherited::CseAlifeSpaceRestrictor(_)
       | AlifeObjectInherited::SeLevelChanger(_)
       | AlifeObjectInherited::CseAlifeTeamBaseZone(_)
@@ -28,7 +28,7 @@ impl SpawnAiLocations {
       | AlifeObjectInherited::CseAlifeCreaturePhantom(_)
       | AlifeObjectInherited::CseAlifePhSkeletonObject(_)
       | AlifeObjectInherited::CseAlifeGraphPoint(_) => false,
-      // Smart zones, smart covers and creatures, whose overrides say yes.
+      // Smart zones, smart covers and creatures, whose overrides return true.
       AlifeObjectInherited::SeSmartTerrain(_)
       | AlifeObjectInherited::ClearSkySeSmartTerrain(_)
       | AlifeObjectInherited::ClearSkySeSimFaction(_)

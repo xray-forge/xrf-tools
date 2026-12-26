@@ -5,21 +5,20 @@ use xrf_fs::format_path;
 use crate::change::XrayDiskJournal;
 use crate::source::directory::WalkedTree;
 
-/// The files below one physical root, each by its root-relative path.
+/// Files below one physical root, by root-relative path.
 #[derive(Clone, Debug)]
 pub(crate) struct DirectoryAssetIndex {
   root: PathBuf,
-  /// Root-relative paths, in relative-path order as walked, then any created since in the order they were added.
+  /// Root-relative paths in path order as walked, then files created since in the order they were added.
   assets: Vec<PathBuf>,
 }
 
 impl DirectoryAssetIndex {
-  /// Indexes files below `root` recursively in relative-path order, after cleaning up interrupted commits, one
-  /// directory at a time on this thread. Directory links, `.git` and hidden staging siblings (`.<name>.xrf-…`) are
-  /// skipped; unreadable entries are warned about and skipped.
+  /// Indexes files below `root` recursively in path order, on this thread. Directory links, `.git` and hidden staging
+  /// siblings (`.<name>.xrf-…`) are skipped, and unreadable entries are skipped with a warning.
   ///
-  /// A journal found may be settled only where no commit of this process can be under way, as under a host's mount
-  /// lock.
+  /// Interrupted commits found below `root` are settled first, so call it only when no commit of this process can be
+  /// running, as under a host's mount lock.
   pub(crate) fn read(root: impl AsRef<Path>) -> Self {
     let root: &Path = root.as_ref();
     let (index, journals): (Self, Vec<PathBuf>) = Self::walk(root, WalkedTree::read);
@@ -32,15 +31,14 @@ impl DirectoryAssetIndex {
       XrayDiskJournal::recover(&root.join(journal));
     }
 
-    // Once more, since settling a commit moves files back or removes them.
+    // Walked again, because settling a commit moves files back or removes them.
     Self::walk(root, WalkedTree::read).0
   }
 
-  /// Indexes files below `root` as [`Self::read`] does, its directories read in parallel on the caller's pool and
-  /// nothing on disk touched; `None` where a commit's journal stands below it, since a commit under way cannot be told
-  /// from one cut short.
+  /// Indexes files as [`Self::read`] does, but in parallel on the caller's pool and without touching the disk. Returns
+  /// `None` when a commit journal is found, because a running commit cannot be told from an interrupted one.
   ///
-  /// The caller holds no lock: its thread may take any other job of the pool meanwhile.
+  /// Call it under no lock: the calling thread may run other jobs of the pool meanwhile.
   pub(crate) fn read_unsettled(root: impl AsRef<Path>) -> Option<Self> {
     let root: &Path = root.as_ref();
     let (index, journals): (Self, Vec<PathBuf>) = Self::walk(root, WalkedTree::read_parallel);
@@ -48,8 +46,8 @@ impl DirectoryAssetIndex {
     journals.is_empty().then_some(index)
   }
 
-  /// An index of `assets` as a walk of `root` would have found them, for a test about files a host filesystem cannot
-  /// hold side by side, such as two names differing only by case on Windows.
+  /// Creates an index of `assets` as a walk of `root` would, including names a host filesystem cannot hold together,
+  /// such as two differing only by case.
   #[cfg(test)]
   pub(crate) fn of(root: impl Into<PathBuf>, assets: &[&str]) -> Self {
     Self {
@@ -58,7 +56,7 @@ impl DirectoryAssetIndex {
     }
   }
 
-  /// Indexes the files `read` finds from `root` down, answering the commit journals found beside them too.
+  /// Indexes the files `read` finds below `root`, and returns the commit journals found with them.
   fn walk(root: &Path, read: fn(&Path, &Path) -> WalkedTree) -> (Self, Vec<PathBuf>) {
     xrf_profiler::scope!("vfs walk loose tree");
     log::debug!("reading directory assets from {}", format_path(root));
@@ -81,17 +79,17 @@ impl DirectoryAssetIndex {
     &self.root
   }
 
-  /// Iterates over all indexed files' root-relative paths in index order.
+  /// Iterates over the root-relative paths of all files in index order.
   pub(crate) fn assets(&self) -> impl Iterator<Item = &Path> {
     self.assets.iter().map(PathBuf::as_path)
   }
 
-  /// The root-relative path of the file at `index`.
+  /// Returns the root-relative path of the file at `index`.
   pub(crate) fn asset(&self, index: usize) -> &Path {
     &self.assets[index]
   }
 
-  /// The index of a file below the root, added where the index does not hold it yet.
+  /// Returns the index of a file, adding it when it is not indexed yet.
   pub(crate) fn find_or_push(&mut self, relative_path: &Path) -> usize {
     match self.assets.iter().position(|asset| asset == relative_path) {
       Some(index) => index,
@@ -99,7 +97,7 @@ impl DirectoryAssetIndex {
     }
   }
 
-  /// Adds a file created below the root since it was walked, answering its index.
+  /// Adds a file created since the walk and returns its index.
   pub(crate) fn push(&mut self, relative_path: PathBuf) -> usize {
     self.assets.push(relative_path);
 
@@ -115,8 +113,7 @@ mod tests {
 
   use crate::source::directory::DirectoryAssetIndex;
 
-  // Names around a separator's order, files beside directories and a deep branch: both walks answer one sorted list,
-  // with nothing a repository keeps for itself.
+  // Names that sort around a separator, files beside directories, and a deep branch.
   #[test]
   fn both_reads_answer_the_same_files_in_path_order() {
     let root: PathBuf = GeneratedTree::fill_with(

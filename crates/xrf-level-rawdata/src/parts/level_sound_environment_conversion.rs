@@ -9,21 +9,21 @@ use xrf_math::{Aabb, Affine3d, EPS, Matrix4x4, Vector3d};
 
 use crate::level_decompile_context::LevelDecompileContext;
 
-/// A level's reverb volumes, between the scene's `sound_env.part` and the compiled `level.snd_env`.
+/// Converts a level's reverb volumes between the scene's `sound_env.part` and `level.snd_env`.
 ///
-/// The CoP SDK's Build, like later editors, writes no `level.snd_env`: its exporter,
-/// `CLevelSoundManager::MakeEnvGeometry`, is commented out. This ports it, and every shipped file is laid out as it
-/// writes: per exported volume, its box's 8 corners and 12 faces, the outer environment in front and the inner behind.
+/// The CoP SDK's Build writes no `level.snd_env`, since its exporter, `CLevelSoundManager::MakeEnvGeometry`, is
+/// commented out; this ports it. Each exported volume is its box's 8 corners and 12 faces, with the outer environment
+/// in front and the inner behind, as every shipped file is laid out.
 pub struct LevelSoundEnvironmentConversion;
 
 impl LevelSoundEnvironmentConversion {
-  /// `CFORM_CURRENT_VERSION`, the mesh header's version.
+  /// Version of the mesh header (`CFORM_CURRENT_VERSION`).
   pub const MESH_VERSION: u32 = 4;
 
-  /// The editor's prefix for a new volume's name, the tool's class name.
+  /// Name prefix of a new volume, the tool's class name.
   pub const NAME_PREFIX: &'static str = "sound_env";
 
-  /// `du_box_faces`, the box's 12 triangles by corner of [`EditableShape::UNIT_BOX_CORNERS`].
+  /// The box's 12 triangles (`du_box_faces`), by corner of [`EditableShape::UNIT_BOX_CORNERS`].
   const BOX_FACES: [[usize; 3]; 12] = [
     [0, 1, 2],
     [2, 3, 0],
@@ -39,16 +39,16 @@ impl LevelSoundEnvironmentConversion {
     [1, 6, 2],
   ];
 
-  /// The sound environment part a `level.snd_env` was exported from, a volume per box.
+  /// Decompiles `level.snd_env` into the sound environment part, a volume per box.
   ///
   /// A box comes back as a unit box placed by the object's transform where that transform, saved as text, gives the
-  /// same corners. Otherwise, as for a box sheared by a scaled turn, the object stands at the origin and the box's own
-  /// matrix, chosen to save exactly, holds it. The header's bounds are dropped, as the export recomputes them.
+  /// same corners. Otherwise, as for a box sheared by a scaled turn, the object stands at the origin and holds the
+  /// box's own matrix. The header's bounds are dropped, since the export computes them again.
   ///
   /// # Errors
   ///
-  /// Returns an error when the mesh is not whole boxes in the exporter's layout, a box's faces name different
-  /// environments, or an environment the file does not hold.
+  /// Returns an error when the mesh is not whole boxes in the exporter's layout, or a box's faces name different
+  /// environments or one the file lacks.
   pub fn decompile(
     file: &LevelSndEnvFile,
     context: &mut LevelDecompileContext,
@@ -112,14 +112,15 @@ impl LevelSoundEnvironmentConversion {
     Ok(EditableObjectPart::new(context.guid, objects))
   }
 
-  /// The `level.snd_env` `MakeEnvGeometry` writes from the part: environments in the order volumes first name them,
-  /// inner before outer, corners merged within `EPS` (`CDB::Collector::VPack`), and bounds over every volume,
-  /// exported or not. None when no volume is exported, as it then writes no file.
+  /// Exports the part as `level.snd_env` (`MakeEnvGeometry`), or returns `None` when no volume is exported.
+  ///
+  /// Environments go in the order volumes first name them, inner before outer. Corners are merged within `EPS`
+  /// (`CDB::Collector::VPack`), and the bounds cover every volume, exported or not.
   ///
   /// # Errors
   ///
-  /// Returns an error, where the editor asserts, naming a volume of no shape, or an exported one whose shape does not
-  /// start with a box.
+  /// Returns an error, where the editor asserts, naming a volume without a shape, or an exported one whose shape does
+  /// not start with a box.
   pub fn export(part: &EditableObjectPart<EditableSoundEnvironmentObject>) -> XrfResult<Option<LevelSndEnvFile>> {
     let mut environments: Vec<String> = Vec::new();
     let mut vertices: Vec<Vector3d> = Vec::new();
@@ -178,7 +179,7 @@ impl LevelSoundEnvironmentConversion {
     )
   }
 
-  /// Each box corner's slot among a box's 8 vertices, numbered as `VPack` first meets them over the faces.
+  /// Returns the vertex index of each box corner, numbered as `VPack` first meets them over the faces.
   fn get_corner_slots() -> [usize; 8] {
     let mut slots: [usize; 8] = [usize::MAX; 8];
     let mut next: usize = 0;
@@ -193,7 +194,7 @@ impl LevelSoundEnvironmentConversion {
     slots
   }
 
-  /// The transform and shape that place a box's corners exactly once saved, the editor's own form first.
+  /// Returns a transform and shape that give the box's corners exactly once saved, the editor's own form if it does.
   fn get_placement(corners: &[Vector3d; 8]) -> (EditableObjectTransform, EditableShape) {
     let affine: Affine3d = Affine3d {
       x_axis: &corners[3] - &corners[0],
@@ -213,7 +214,7 @@ impl LevelSoundEnvironmentConversion {
     let rows: [Vector3d; 4] = [affine.x_axis, affine.y_axis, affine.z_axis, affine.translation];
     let mut saved: [[f32; 3]; 4] = rows.map(|row| EditableLevelValue::round_vector3_as_saved(&row).to_array());
 
-    // Each world axis of a corner sums only that axis of the four rows, so each is searched on its own.
+    // A world axis of a corner depends only on that axis of the four rows, so each is searched on its own.
     for axis in 0..3 {
       if let Some(found) = Self::find_axis(&rows, corners, axis) {
         for (row, value) in saved.iter_mut().zip(found) {
@@ -238,8 +239,7 @@ impl LevelSoundEnvironmentConversion {
     )
   }
 
-  /// Saved values of the four rows' `axis` components that give every corner's `axis` exactly under
-  /// `Fmatrix::transform_tiny`.
+  /// Finds saved values of the four rows on `axis` that give every corner exactly under `Fmatrix::transform_tiny`.
   fn find_axis(rows: &[Vector3d; 4], corners: &[Vector3d; 8], axis: usize) -> Option<[f32; 4]> {
     let candidates: [[f32; 5]; 4] = rows.map(|row| EditableLevelValue::get_saved_neighbours(row.to_array()[axis]));
     let fits = |[i, j, k, c]: [f32; 4]| {
@@ -265,7 +265,7 @@ impl LevelSoundEnvironmentConversion {
       .all(|(ours, placed)| ours.to_array().map(f32::to_bits) == placed.to_array().map(f32::to_bits))
   }
 
-  /// `VPack`: the index of an earlier vertex within `EPS` on every axis, else of the vertex appended.
+  /// Returns the index of an earlier vertex within `EPS` on every axis, else appends `vertex` (`VPack`).
   fn pack_vertex(vertices: &mut Vec<Vector3d>, vertex: &Vector3d) -> XrfResult<u32> {
     let index: usize = vertices
       .iter()
@@ -278,7 +278,7 @@ impl LevelSoundEnvironmentConversion {
     u32::narrow(index, "A sound environment vertex index")
   }
 
-  /// An environment's index among those named so far, appended when new.
+  /// Returns the index of an environment, appending it when new.
   fn get_environment_index(environments: &mut Vec<String>, environment: &str) -> XrfResult<u16> {
     let index: usize = environments.iter().position(|it| it == environment).unwrap_or_else(|| {
       environments.push(environment.to_owned());

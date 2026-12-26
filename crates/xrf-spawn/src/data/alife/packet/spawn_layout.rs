@@ -6,10 +6,9 @@ use xrf_error::{XrfError, XrfResult};
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::alife::script_dialect::ScriptDialect;
 
-/// Which fields an object's packets carry, from the spawn version and script version its spawn packet header stores.
+/// Fields an object's packets carry, selected by the spawn version and script version of the spawn packet header.
 ///
-/// The engine gates a class's fields on the spawn version (`m_wVersion`), a script class's own fields on the script
-/// version; a field the layout lacks is read as the engine leaves it and written as nothing.
+/// The engine gates class fields on the spawn version (`m_wVersion`); scripts gate their own on the script version.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct SpawnLayout {
   pub(crate) version: u16,
@@ -17,55 +16,50 @@ pub(crate) struct SpawnLayout {
 }
 
 impl SpawnLayout {
-  /// Shadow of Chernobyl's spawn version (`xrServer_Objects.h` of its engine), whose layout is not read.
+  /// Spawn version of Shadow of Chernobyl (`xrServer_Objects.h` of its engine), which is not supported.
   pub(crate) const SHADOW_OF_CHERNOBYL_VERSION: u16 = 118;
 
-  /// Clear Sky's spawn versions its levels hold, 122 to its release's 124 (`xrServer_Objects.h` of its engine). Below
-  /// 122 an item's update packet and a smart cover's spawn fields take another layout
-  /// (`CSE_ALifeInventoryItem::UPDATE_Read`, `CSE_SmartCover::STATE_Read`) that no shipped object carries.
+  /// Spawn versions found in Clear Sky's levels; its release writes 124 (`xrServer_Objects.h` of its engine).
+  ///
+  /// Below 122 an item's update packet and a smart cover's spawn fields have another layout
+  /// (`CSE_ALifeInventoryItem::UPDATE_Read`, `CSE_SmartCover::STATE_Read`), which no shipped object uses.
   pub(crate) const CLEAR_SKY_VERSIONS: RangeInclusive<u16> = 122..=124;
 
-  /// Call of Pripyat's spawn version (`xrServer_Objects.h`), which the forks built on it keep.
+  /// Spawn version of Call of Pripyat and its mods (`xrServer_Objects.h`).
   pub(crate) const CALL_OF_PRIPYAT_VERSION: u16 = 128;
 
-  /// The first spawn version whose smart cover stores whether it can fire (`CSE_SmartCover::STATE_Read`).
+  /// First spawn version with a smart cover's `can_fire` (`CSE_SmartCover::STATE_Read`).
   pub(crate) const SMART_COVER_FIRE_FLAG_VERSION: u16 = 128;
 
-  /// The first script version whose `se_smart_cover` stores its last description and loopholes
-  /// (`se_smart_cover.script`'s `STATE_Read`).
+  /// First script version with a smart cover's last description and loopholes (`STATE_Read` of
+  /// `se_smart_cover.script`).
   pub(crate) const SMART_COVER_LOOPHOLES_SCRIPT_VERSION: u16 = 9;
 
-  /// The first spawn version whose inventory box stores whether it can be taken from, whether it is closed, and its
-  /// tip; the engine reads them above 124 (`CSE_ALifeInventoryBox::STATE_Read`).
+  /// First spawn version with an inventory box's access fields and tip (`CSE_ALifeInventoryBox::STATE_Read`).
   pub(crate) const INVENTORY_BOX_ACCESS_VERSION: u16 = 125;
 
-  /// The first spawn version whose climbable object stores its game material; the engine reads it above 126
-  /// (`CSE_ALifeObjectClimable::STATE_Read`).
+  /// First spawn version with a climbable object's game material (`CSE_ALifeObjectClimable::STATE_Read`).
   pub(crate) const CLIMABLE_MATERIAL_VERSION: u16 = 127;
 
-  /// The first spawn version whose inventory item stores its installed upgrades; the engine reads them above 123
-  /// (`CSE_ALifeInventoryItem::STATE_Read`).
+  /// First spawn version with an inventory item's installed upgrades (`CSE_ALifeInventoryItem::STATE_Read`).
   pub(crate) const ITEM_UPGRADES_VERSION: u16 = 124;
 
-  /// The first spawn version whose weapon stores its grenade launcher's loaded grenades; the engine reads them above
-  /// 122 (`CSE_ALifeItemWeapon::STATE_Read`).
+  /// First spawn version with a weapon's loaded launcher grenades (`CSE_ALifeItemWeapon::STATE_Read`).
   pub(crate) const WEAPON_GRENADES_VERSION: u16 = 123;
 
-  /// The first spawn version whose trader stores whether its corpse can be taken from and whether it is closed; the
-  /// engine reads them above 124 (`CSE_ALifeTraderAbstract::STATE_Read`).
+  /// First spawn version with a trader's corpse access fields (`CSE_ALifeTraderAbstract::STATE_Read`).
   pub(crate) const TRADER_CORPSE_ACCESS_VERSION: u16 = 125;
 
-  /// The script version Clear Sky's script classes write (`current_server_entity_version` in its `system.ltx`), which
-  /// every Clear Sky object of the reference levels carries. Its scripts read fewer fields below it, a layout no
-  /// shipped object holds and which is not read.
+  /// Script version Clear Sky's script classes write (`current_server_entity_version` in its `system.ltx`). The scripts
+  /// read fewer fields below it, but no shipped object does that, so other versions are refused.
   pub(crate) const CLEAR_SKY_SCRIPT_VERSION: u16 = 8;
 
-  /// Whether objects of spawn `version` are read and written, Clear Sky's or Call of Pripyat's.
+  /// Whether objects of spawn `version` can be read and written: Clear Sky's and Call of Pripyat's versions.
   pub(crate) fn is_supported_version(version: u16) -> bool {
     Self::CLEAR_SKY_VERSIONS.contains(&version) || version == Self::CALL_OF_PRIPYAT_VERSION
   }
 
-  /// Which game's script classes the object follows, by its spawn version.
+  /// Returns the game whose script classes the object follows, by its spawn version.
   pub(crate) fn script_dialect(self) -> ScriptDialect {
     if Self::CLEAR_SKY_VERSIONS.contains(&self.version) {
       ScriptDialect::ClearSky
@@ -74,11 +68,11 @@ impl SpawnLayout {
     }
   }
 
-  /// Refuses a Clear Sky script class's fields at another script version than the one its scripts write.
+  /// Refuses Clear Sky script fields at any script version but [`Self::CLEAR_SKY_SCRIPT_VERSION`].
   ///
   /// # Errors
   ///
-  /// Returns an error naming `owner` when the script version is not [`Self::CLEAR_SKY_SCRIPT_VERSION`].
+  /// Returns an error naming `owner` when the script version differs.
   pub(crate) fn ensure_clear_sky_script_version(self, owner: &str) -> XrfResult {
     if self.script_version == Self::CLEAR_SKY_SCRIPT_VERSION {
       return Ok(());
@@ -91,7 +85,7 @@ impl SpawnLayout {
     )))
   }
 
-  /// Whether a smart cover stores whether it can fire.
+  /// Whether a smart cover stores its `can_fire` flag.
   pub(crate) fn has_smart_cover_fire_flag(self) -> bool {
     self.version >= Self::SMART_COVER_FIRE_FLAG_VERSION
   }
@@ -126,8 +120,7 @@ impl SpawnLayout {
     self.version >= Self::TRADER_CORPSE_ACCESS_VERSION
   }
 
-  /// Refuses a value of a field the layout lacks unless it is `default`, the engine's value in its place, so a write
-  /// never drops what the packet cannot carry.
+  /// Checks that a field the layout lacks holds `default`, the engine's value for it, so that a write never drops data.
   ///
   /// # Errors
   ///
@@ -147,13 +140,13 @@ impl SpawnLayout {
 
 #[cfg(test)]
 impl SpawnLayout {
-  /// The layout of the packets Call of Pripyat writes, at its spawn version and script version 12.
+  /// Layout of Call of Pripyat's packets, at its spawn version and script version 12.
   pub(crate) const CALL_OF_PRIPYAT: Self = Self {
     version: Self::CALL_OF_PRIPYAT_VERSION,
     script_version: 12,
   };
 
-  /// The layout of Clear Sky's release packets, at its spawn version and script version.
+  /// Layout of Clear Sky's release packets, at its spawn version and script version.
   pub(crate) const CLEAR_SKY: Self = Self {
     version: 124,
     script_version: Self::CLEAR_SKY_SCRIPT_VERSION,

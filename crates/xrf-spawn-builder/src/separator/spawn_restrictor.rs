@@ -5,8 +5,8 @@ use xrf_spawn::{AlifeObject, AlifeObjectInherited, AlifeObjectSpaceRestrictor, S
 use crate::map::spawn_ai_map::SpawnAiMap;
 use crate::separator::spawn_restrictor_shape::SpawnRestrictorShape;
 
-/// A space restrictor xrAI checks for cutting the AI map apart, `CLevelSpawnConstructor::add_space_restrictor`, its
-/// shapes placed by the object's position and angles.
+/// A space restrictor covered by xrAI's separator check (`CLevelSpawnConstructor::add_space_restrictor`), with its
+/// shapes placed on the level.
 pub(crate) struct SpawnRestrictor {
   pub(crate) name: String,
   shapes: Vec<SpawnRestrictorShape>,
@@ -15,12 +15,12 @@ pub(crate) struct SpawnRestrictor {
 impl SpawnRestrictor {
   /// `flCheckForSeparator`.
   const CHECK_FOR_SEPARATOR: u32 = 1 << 12;
-  /// `eRestrictorTypeNone`, a restrictor restricting nothing.
+  /// `eRestrictorTypeNone`, the type of a restrictor that restricts nothing.
   const TYPE_NONE: u8 = 3;
-  /// The points of a node the shapes are tested at: its centre and its four corners.
+  /// Number of points tested per node: the centre and the four corners.
   pub(crate) const NODE_POINTS: u8 = 5;
 
-  /// The restrictor of `object` if xrAI checks it: one of some type, flagged for the check.
+  /// Returns the restrictor of `object` when it restricts something and is flagged for the check.
   pub(crate) fn from_object(object: &AlifeObject) -> Option<Self> {
     let restrictor: &AlifeObjectSpaceRestrictor = Self::get_restrictor(object)?;
 
@@ -43,7 +43,7 @@ impl SpawnRestrictor {
     })
   }
 
-  /// The box every shape lies within; `None` for a restrictor of no shape.
+  /// Returns the box around every shape; `None` for a restrictor without shapes.
   pub(crate) fn get_bounds(&self) -> Option<Aabb> {
     let mut shapes = self.shapes.iter().map(SpawnRestrictorShape::get_bounds);
     let mut bounds: Aabb = shapes.next()?;
@@ -53,8 +53,8 @@ impl SpawnRestrictor {
     Some(bounds)
   }
 
-  /// `inside(level_vertex_id, partially_inside)`: how many of the node's points the shapes hold, its corners pulled
-  /// `EPS_L` in and raised to its plane; [`Self::NODE_POINTS`] for a node held whole.
+  /// Counts the node's points inside the shapes (`inside(level_vertex_id, partially_inside)`), with corners pulled in
+  /// by `EPS_L` and raised to the node's plane. [`Self::NODE_POINTS`] means the node is fully inside.
   pub(crate) fn count_held_points(&self, map: &SpawnAiMap, node: u32) -> u8 {
     let centre: Vec3 = Vec3::from(map.get_node_position(node));
     let offset: f32 = map.get_header().size * 0.5 - SpawnRestrictorShape::EPS_L;
@@ -77,7 +77,7 @@ impl SpawnRestrictor {
       .count() as u8
   }
 
-  /// The restrictor part of every class built on `CSE_ALifeSpaceRestrictor`.
+  /// Returns the space restrictor part of a class built on `CSE_ALifeSpaceRestrictor`.
   fn get_restrictor(object: &AlifeObject) -> Option<&AlifeObjectSpaceRestrictor> {
     match &object.inherited {
       AlifeObjectInherited::CseAlifeSpaceRestrictor(object) => Some(object),

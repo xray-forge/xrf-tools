@@ -7,30 +7,22 @@ use xrf_fs::{DirEntry, ReadDir, format_path};
 
 use crate::pack::config::ArchivePackConfig;
 
-/// The volumes of one named set already sitting in a destination.
+/// Volumes of one named set found in a destination, `<name>.<ext>` and `<name>.<ext><N>`.
 ///
-/// Packing publishes `<name>.<ext>` and `<name>.<ext><N>`, so those names decide both questions this answers: whether
-/// a run would replace an archive the caller already had, and — once a run that would not has failed — which files in
-/// the destination are its own to take back.
-///
-/// Scoped to the configured extension. A `gamedata.xdb0` beside a `gamedata.db0` is a merged mount the engine will
-/// read oddly, but it is not something packing would overwrite, so refusing it here would refuse a set this run never
-/// touches. A volume of the other format is different: nothing reads a directory holding both, so one is kept aside for
-/// the run to refuse.
+/// Volumes with another extension of the same format do not count, since packing would not replace them. A volume of
+/// the other format is kept separately, because nothing reads a directory holding both formats.
 #[derive(Default)]
 pub(crate) struct ArchivePublishedSet {
   volumes: Vec<PathBuf>,
-  /// The first volume by name that is not of the configured format, of whatever set.
+  /// First volume by name of another format, from any set.
   other_format: Option<PathBuf>,
 }
 
 impl ArchivePublishedSet {
-  /// Read what the destination already holds under this configuration's set name.
-  ///
-  /// A destination that is not there yet holds nothing; any other listing failure is reported, because a destination
-  /// that cannot be listed cannot be packed into either and saying so here names the real problem.
+  /// Reads the volumes of this configuration's set from its destination. A missing destination holds none; any other
+  /// listing failure is an error.
   pub(crate) fn read(config: &ArchivePackConfig) -> XrfResult<Self> {
-    // Every volume of the set opens with the name a single-volume set is published under.
+    // The name of every volume in the set starts with the name of a single-volume set.
     let prefix: String = config.single_volume_name();
     let entries: ReadDir = match xrf_fs::read_dir(&config.destination) {
       Ok(entries) => entries,
@@ -45,8 +37,7 @@ impl ArchivePublishedSet {
     for entry in entries {
       let entry: DirEntry = entry?;
 
-      // Only files: a directory that happens to be named like a volume is not one, and removing it on a failed run
-      // would take whatever it holds with it.
+      // A directory named like a volume is not one and must not be removed.
       if !entry.file_type()?.is_file() {
         continue;
       }
@@ -56,7 +47,7 @@ impl ArchivePublishedSet {
       } else if ArchiveVolumeFormat::of_path(entry.path()).is_some_and(|found| found != format) {
         let path: PathBuf = entry.path();
 
-        // The first by name, since a listing comes in whatever order the host keeps.
+        // The first by name, because the host lists files in any order.
         other_format = Some(other_format.map_or_else(|| path.clone(), |found| found.min(path.clone())));
       }
     }
@@ -74,16 +65,14 @@ impl ArchivePublishedSet {
     &self.volumes
   }
 
-  /// A volume of another format than the configured one, where the destination holds any.
+  /// Returns a volume of another format than the configured one, if the destination holds any.
   pub(crate) fn get_other_format(&self) -> Option<&Path> {
     self.other_format.as_deref()
   }
 
-  /// Delete every volume of the set, reporting nothing.
+  /// Deletes every volume of the set after a failed run that created them all.
   ///
-  /// For a failed run whose destination held no set of this name when it began: every one of these files is then its
-  /// own, and removing them puts the destination back. Best effort by design — it runs while an error is already on
-  /// its way to the caller, and a cleanup that could fail the run would replace a real diagnosis with its own.
+  /// A volume that cannot be deleted is only logged, so the cleanup does not replace the error of the run.
   pub(crate) fn remove_all(&self) {
     for volume in &self.volumes {
       if let Err(error) = xrf_fs::remove_file(volume) {
@@ -95,10 +84,10 @@ impl ArchivePublishedSet {
     }
   }
 
-  /// Whether a file name is `<prefix>` itself or `<prefix>` followed only by a volume index.
+  /// Whether a file name is `prefix`, optionally followed by a volume index.
   ///
-  /// Compared without ASCII case, matching how the destination lease and the engine's own mount treat these names, and
-  /// compared as bytes so a name that is not ASCII is neither mangled nor split on a character boundary.
+  /// Compares without ASCII case, as the engine does, and by bytes, so a name that is not ASCII is never split inside a
+  /// character.
   fn is_volume_named(file_name: &str, prefix: &str) -> bool {
     let name: &[u8] = file_name.as_bytes();
     let prefix: &[u8] = prefix.as_bytes();

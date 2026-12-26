@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use crate::build::level_exported_previous::LevelExportedPrevious;
 
-/// One level file an export wrote.
+/// Level file written by an export.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

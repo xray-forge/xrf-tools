@@ -11,17 +11,16 @@ use xrf_math::Aabb;
 use crate::cform::level_cform_geometry::LevelCformGeometry;
 use crate::cform::level_cform_materials::LevelCformMaterials;
 
-/// `hdrCFORM` in c++ codebase, stored raw at the very start of the `level.cform` file.
+/// Header of a `level.cform`, `hdrCFORM`.
 ///
-/// Like `level.ai` the collision form file is not chunked - `CObjectSpace` reads the header
-/// directly, so it occupies the first 36 bytes.
+/// The file is not chunked: `CObjectSpace` reads this structure from its first 36 bytes.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelCformHeader {
   pub version: u32,
   pub vertex_count: u32,
   pub face_count: u32,
-  /// The box every vertex lies in, `aabb`.
+  /// Box every vertex lies in, `aabb`.
   pub bounds: Aabb,
 }
 
@@ -29,10 +28,11 @@ impl LevelCformHeader {
   /// Byte size of the header as laid out by the engine.
   pub const SIZE: u64 = 36;
 
-  /// `CFORM_CURRENT_VERSION`, the one version the engine reads.
+  /// `CFORM_CURRENT_VERSION`, the only version the engine reads.
   pub const CURRENT_VERSION: u32 = 4;
 
-  /// The header of `geometry` as xrLC writes it (`xrBuildCForm.cpp`): the current version, the counts and the box.
+  /// Creates the header of `geometry` as xrLC writes it (`xrBuildCForm.cpp`): the current version, the counts and the
+  /// box.
   ///
   /// # Errors
   ///
@@ -54,7 +54,7 @@ impl LevelCformHeader {
 }
 
 impl ChunkReadWrite for LevelCformHeader {
-  /// Read level collision form header from the chunk reader.
+  /// Reads the header.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       version: reader.read_u32()?,
@@ -64,7 +64,7 @@ impl ChunkReadWrite for LevelCformHeader {
     })
   }
 
-  /// Write level collision form header into the chunk writer.
+  /// Writes the header.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_u32(self.version)?;
     writer.write_u32(self.vertex_count)?;
@@ -75,7 +75,7 @@ impl ChunkReadWrite for LevelCformHeader {
   }
 }
 
-/// Descriptor of the `level.cform` file used by xray game engine.
+/// Collision form of a level, `level.cform`, read down to its header.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelCformFile {
@@ -83,30 +83,27 @@ pub struct LevelCformFile {
 }
 
 impl LevelCformFile {
-  /// The file a level's collision form is shipped as, in its directory.
+  /// File name of a level's collision form, in its directory.
   pub const FILE_NAME: &'static str = "level.cform";
 
-  /// Read level collision form file from provided path.
+  /// Reads the header from a path.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(open_file(path, "Level collision form file was not read")?)
   }
 
-  /// Read level collision form file from file.
+  /// Reads the header from an open file.
   pub fn read_from_file(file: File) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
   /// Reads the header from a chunk reader over any data source.
-  ///
-  /// The route an archived level file takes: a volume holds no file to slice, only bytes.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       header: reader.read_xr()?,
     })
   }
 
-  /// Reads the header and the game materials its faces are made of, which is what checking the form against the
-  /// material library wants.
+  /// Reads the header and the game materials its faces use.
   ///
   /// # Errors
   ///
@@ -120,7 +117,7 @@ impl LevelCformFile {
     Ok((file, materials))
   }
 
-  /// Reads the header and the vertices and faces it counts, which only a consumer walking the collision form wants.
+  /// Reads the header and the vertices and faces it counts.
   pub fn read_with_geometry_from_bytes(bytes: Vec<u8>) -> XrfResult<(Self, LevelCformGeometry)> {
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_vec(bytes)?;
     let file: Self = Self::read_from_chunk(&mut reader)?;
@@ -129,13 +126,12 @@ impl LevelCformFile {
     Ok((file, geometry))
   }
 
-  /// Reads the vertices and faces alone, the header read only for the counts it holds.
+  /// Reads the vertices and faces, without returning the header.
   pub fn read_geometry_from_bytes(bytes: Vec<u8>) -> XrfResult<LevelCformGeometry> {
     Self::read_with_geometry_from_bytes(bytes).map(|(_, geometry)| geometry)
   }
 
-  /// Writes the header as held, then `geometry` as [`Self::read_with_geometry_from_bytes`] reads it; a file read and
-  /// written again comes back byte for byte.
+  /// Writes the header as held, then `geometry`. A file read and written again is identical byte for byte.
   ///
   /// # Errors
   ///

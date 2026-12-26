@@ -6,25 +6,24 @@ use xrf_shaders::ShaderCompilerFile;
 
 use crate::compile::level_compile_settings::LevelCompileSettings;
 
-/// What a compile's step reads: the level's files, with what earlier steps wrote, the libraries read once for every
-/// step, and the textures.
+/// Input of a compile step, including the files earlier steps wrote.
 #[derive(Clone, Copy)]
 pub(crate) struct LevelCompileContext<'a> {
   pub(crate) files: &'a BTreeMap<String, Vec<u8>>,
-  /// `build.prj`, read where a step reads it.
+  /// `build.prj`, present when a step reads it.
   pub(crate) project: Option<&'a BuildPrjFile>,
-  /// `shaders_xrlc.xr`, read where a step reads it.
+  /// `shaders_xrlc.xr`, present when a step reads it.
   pub(crate) library: Option<&'a ShaderCompilerFile>,
   pub(crate) textures: &'a dyn FileSource,
   pub(crate) settings: &'a LevelCompileSettings<'a>,
 }
 
 impl<'a> LevelCompileContext<'a> {
-  /// The level's file `name`, a copy for a reader taking its bytes whole.
+  /// Returns a copy of the level's file `name`.
   ///
   /// # Errors
   ///
-  /// Returns a not found error when the level holds no such file, which the compile's checks refuse first.
+  /// Returns a not found error when the level has no such file.
   pub(crate) fn read(&self, name: &str) -> XrfResult<Vec<u8>> {
     self
       .files
@@ -33,22 +32,22 @@ impl<'a> LevelCompileContext<'a> {
       .ok_or_else(|| XrfError::not_found(format!("The level holds no {name}")))
   }
 
-  /// `build.prj`.
+  /// Returns `build.prj`.
   ///
   /// # Errors
   ///
-  /// Returns an internal error where the compile read none, which only a step not reading it may.
+  /// Returns an internal error when the compile did not read it.
   pub(crate) fn get_project(&self) -> XrfResult<&'a BuildPrjFile> {
     self
       .project
       .ok_or_else(|| XrfError::internal("A step reading build.prj ran without it"))
   }
 
-  /// `shaders_xrlc.xr`.
+  /// Returns `shaders_xrlc.xr`.
   ///
   /// # Errors
   ///
-  /// Returns an internal error where the compile read none, which only a step not reading it may.
+  /// Returns an internal error when the compile did not read it.
   pub(crate) fn get_library(&self) -> XrfResult<&'a ShaderCompilerFile> {
     self
       .library

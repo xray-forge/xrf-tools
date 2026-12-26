@@ -47,29 +47,29 @@ use crate::provenance::level_scene_finding::LevelSceneFinding;
 use crate::scene::level_scene_object_file::LevelSceneObjectFile;
 use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
 
-/// Exports a scene as the Level Editor's Build does, `SceneBuilder::CompileStatic` and `SaveBuild`: the `build.prj`
-/// it hands xrLC, and the occluders, `level.ltx`, breakables, ladders, details and AI map it writes beside it.
+/// Exports a scene as the Level Editor's Build does (`SceneBuilder::CompileStatic`, `SaveBuild`): the `build.prj` for
+/// xrLC and the files beside it.
 ///
-/// The project takes the generated sky and sun first, then each tool in the editor's order: glows, static objects,
-/// lights, portals and wall marks.
+/// The project takes the generated sky and sun first, then glows, static objects, lights, portals and wall marks, in
+/// the editor's order.
 pub struct LevelBuildExporter;
 
 impl LevelBuildExporter {
-  /// `ebqDraft`, the quality whose shaders the Build swaps for plain ones, which this does not do.
+  /// `ebqDraft`; the Build swaps shaders at this quality, which this exporter does not do.
   const DRAFT_QUALITY: u16 = 0;
 
-  /// Corners a portal needs to be a polygon, as the simplified one must keep.
+  /// Fewest corners of a portal, before and after it is simplified.
   const MINIMUM_PORTAL_VERTICES: usize = 3;
 
-  /// What a job reports a build under: its stages, each named as its detail.
+  /// Name of the job scope a build reports its stages under.
   pub const PROGRESS_STAGES: &'static str = "stages";
 
-  /// The build project of `scene` and the files beside it, reading what the scene names from `sources`.
+  /// Exports the build project of `scene` and the files beside it.
   ///
   /// # Errors
   ///
   /// Returns an error, as the Build stops, when the scene is of draft quality, a part does not read, a placed object,
-  /// light or portal does not build, or the details or impostors need a textures root `sources` lacks or do not export.
+  /// light or portal does not build, or the details or impostors do not export or lack a textures root in `sources`.
   pub fn export(scene: &EditableLevelScene, sources: &LevelBuildSources<'_>) -> XrfResult<LevelBuildExport> {
     let game_materials: &GameMtlFile = sources.game_materials;
     let guid: EditableLevelGuid = scene.level.get_guid()?;
@@ -155,7 +155,7 @@ impl LevelBuildExporter {
 
       occluders.add_object(object, file, game_materials)?;
 
-      // `CSceneObject::GetBox`: the object's box, the union of its meshes', placed.
+      // `CSceneObject::GetBox`: the union of the meshes' boxes, placed.
       if let Some(bounds) = file
         .meshes
         .iter()
@@ -189,7 +189,7 @@ impl LevelBuildExporter {
       }
     }
 
-    // `ExportGame` exports the breakables before the ladders, so they open the spawn list.
+    // `ExportGame` writes breakables before ladders, so they open the spawn list.
     let breakables: LevelBuildBreakableExport = breakables.into_export(sources.shaders)?;
     let climbables: LevelBuildClimbableExport = climbables.into_export();
 
@@ -238,7 +238,7 @@ impl LevelBuildExporter {
     };
     let impostors: LevelBuildImpostorExport = models.impostors.into_export(sources.impostor_limit)?;
     let records: LevelBuildTableRecords = tables.into_records()?;
-    // `BuildLTX` takes the first level-bound shape's box over the placed objects'.
+    // `BuildLTX` prefers the first level-bound shape's box to the placed objects'.
     let map_bounds: Aabb = LevelSceneExporter::get_part::<EditableShapeObject>(scene, guid)?
       .objects
       .iter()
@@ -312,13 +312,12 @@ impl LevelBuildExporter {
     })
   }
 
-  /// A portal between the sectors it names, its polygon simplified ([`LevelBuildPortal`]) only where it has more
-  /// corners than a compiled portal holds.
+  /// Returns the portal between its two sectors, its polygon simplified by [`LevelBuildPortal`].
   ///
   /// # Errors
   ///
-  /// Returns an error when the portal joins a sector the scene lacks, has fewer than three corners, or simplifies to
-  /// no polygon.
+  /// Returns an error when the scene lacks one of the sectors, or the portal has fewer than three corners before or
+  /// after it is simplified.
   pub(crate) fn get_portal(portal: &EditablePortalObject, sectors: &LevelBuildSectors) -> XrfResult<BuildPrjPortal> {
     let sector = |name: &str| {
       sectors.get_number(name).ok_or_else(|| {
@@ -358,13 +357,13 @@ impl LevelBuildExporter {
     })
   }
 
-  /// Builds `scene` in memory: the level compiler's files ([`Self::export`]), then the game files
-  /// ([`LevelSceneExporter::export`]), read from `sources` and written nowhere. A scene with breakables and no
-  /// `shaders.xr` given is built with a finding saying so.
+  /// Builds `scene` in memory: the level compiler's files, then the game files.
+  ///
+  /// A scene with breakables and no `shaders` in `sources` gets a finding saying their engine shaders were not checked.
   ///
   /// # Errors
   ///
-  /// Returns an error where [`Self::export`] does, or a file does not encode.
+  /// Returns an error where [`Self::export`] does, or when a file does not encode.
   pub fn build(scene: &EditableLevelScene, sources: &LevelBuildSources<'_>) -> XrfResult<LevelBuild> {
     let mut export: LevelBuildExport = Self::export(scene, sources)?;
 
@@ -378,12 +377,11 @@ impl LevelBuildExporter {
     Self::assemble(scene, Some(export))
   }
 
-  /// Builds `request.source` into the level directory `request.destination`: [`Self::build_request`], then
-  /// [`Self::write`].
+  /// Builds a scene into a level directory: [`Self::build_request`], then [`Self::write`].
   ///
   /// # Errors
   ///
-  /// Returns an error where either does.
+  /// Returns an error where either does, or when the job is cancelled.
   pub fn build_to_directory(request: &LevelBuildRequest, job: &JobHandle) -> XrfResult<LevelBuildReport> {
     let built: LevelBuild = Self::build_request(request, job)?;
 
@@ -392,18 +390,16 @@ impl LevelBuildExporter {
     Self::write(request, &built)
   }
 
-  /// Builds `request.source` in memory as [`Self::write`] would write it: the level compiler's files where the request
-  /// names game materials ([`Self::export`]), then the game files ([`LevelSceneExporter::export`]).
+  /// Builds the scene of `request` in memory, without writing it.
   ///
-  /// The compiler's files go first because the entities they cut out open the spawn list. The breakables' engine
-  /// shaders are checked against `shaders.xr` ([`LevelBuildRequest::get_shaders_path`]) where it exists, and the
-  /// findings say where it does not.
+  /// The level compiler's files are made only where the request names game materials. The breakables' engine shaders
+  /// are checked against [`LevelBuildRequest::get_shaders_path`]; where that file is missing, a finding says so.
   ///
   /// # Errors
   ///
-  /// Returns an error when an unforced build finds a file it owns in its destination (before reading the scene), the
-  /// scene, game materials or an existing `shaders.xr` do not read, the scene places objects but no game materials are
-  /// named, no objects root is found, the export fails, or the job is cancelled.
+  /// Returns an error when an unforced build would replace a file it owns (checked before reading the scene), an input
+  /// does not read, the scene places objects but the request names no game materials, no objects root is found, the
+  /// export fails, or the job is cancelled.
   pub fn build_request(request: &LevelBuildRequest, job: &JobHandle) -> XrfResult<LevelBuild> {
     request.get_outputs().ensure_free(request.is_forced)?;
 
@@ -466,7 +462,7 @@ impl LevelBuildExporter {
       None => None,
     };
 
-    // Packing the build project and geometry takes long on a large scene; a cancel need not wait for it.
+    // Packing a large scene takes long, so a cancelled job stops before it.
     job.check_cancelled()?;
 
     let built: LevelBuild = Self::assemble(&scene, export)?;
@@ -476,12 +472,12 @@ impl LevelBuildExporter {
     Ok(built)
   }
 
-  /// Writes `built`, a build of `request`'s, into the level directory `request.destination`. A forced build removes the
-  /// files of its own ([`LevelBuildRequest::get_outputs`]) it did not write this time.
+  /// Writes `built` into the directory of `request`, removing the files of [`LevelBuildRequest::get_outputs`] that this
+  /// build did not make.
   ///
   /// # Errors
   ///
-  /// Returns an error when a file does not write or remove.
+  /// Returns an error when a file cannot be written or removed.
   pub fn write(request: &LevelBuildRequest, built: &LevelBuild) -> XrfResult<LevelBuildReport> {
     let destination: &Path = &request.destination;
     let written: Vec<LevelExportedFile> = LevelSceneExporter::write_to_directory(&built.files, destination)?;
@@ -506,8 +502,7 @@ impl LevelBuildExporter {
     })
   }
 
-  /// The finding of `export`, made with no `shaders.xr`, where it has breakables whose surfaces' engine shaders the
-  /// library at `place` would have checked.
+  /// Returns the finding for an export with breakables made without the engine shader library at `place`.
   fn find_unchecked_shaders(export: &LevelBuildExport, place: &str) -> Option<LevelSceneFinding> {
     (!export.breakable_parts.is_empty()).then(|| LevelSceneFinding {
       file: String::from(LevelBuildRequest::SHADERS_FILE_NAME),
@@ -519,8 +514,8 @@ impl LevelBuildExporter {
     })
   }
 
-  /// Every file of the level's directory: `export`'s, where the level compiler's files were made, then the game files
-  /// with the entities they cut out opening the spawn list.
+  /// Gathers the compiler's files, where `export` holds them, and the game files, whose spawn list the exported
+  /// entities open.
   fn assemble(scene: &EditableLevelScene, export: Option<LevelBuildExport>) -> XrfResult<LevelBuild> {
     let Some(mut export) = export else {
       return Ok(LevelBuild {
@@ -543,7 +538,7 @@ impl LevelBuildExporter {
     })
   }
 
-  /// The game files of `scene`, `entities` opening its spawn list.
+  /// Exports the game files of `scene`, with `entities` opening its spawn list.
   fn list_game_files(scene: &EditableLevelScene, entities: &[AlifeObject]) -> XrfResult<BTreeMap<String, Vec<u8>>> {
     Ok(
       LevelSceneExporter::export(scene, entities)?
@@ -553,8 +548,8 @@ impl LevelBuildExporter {
     )
   }
 
-  /// Refuses a scene placing objects when no game materials are named: without them the spawn list would miss the
-  /// ladders and breakables cut out of those objects.
+  /// Refuses a scene that places objects, for a request without game materials: its spawn list would miss the ladders
+  /// and breakables cut out of them.
   fn ensure_no_objects(scene: &EditableLevelScene) -> XrfResult {
     let placed: EditableObjectPart<EditableSceneObject> = LevelSceneExporter::get_part(scene, scene.level.get_guid()?)?;
 

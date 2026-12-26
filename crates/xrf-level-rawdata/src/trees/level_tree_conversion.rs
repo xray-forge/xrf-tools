@@ -21,20 +21,18 @@ use crate::trees::level_tree_model_impostor::LevelTreeModelImpostor;
 use crate::trees::level_tree_placement::LevelTreePlacement;
 use crate::trees::level_tree_visual::LevelTreeVisual;
 
-/// A level's trees folded back into the multi-use objects the Build placed them from (`SceneBuilder::BuildMUObject`).
+/// Converts a level's trees back into the multi-use objects the Build placed them from (`SceneBuilder::BuildMUObject`).
 ///
-/// xrLC drew each placement as a tree visual per model subdivision, in the model's space with the placement's matrix,
-/// under one `MT_LOD` where the model had an impostor. So a placement is the visuals one `MT_LOD` parents, or that
-/// share a matrix where none does, and a model is the subdivisions its placements name; no subdivision belongs to two
-/// models in vanilla.
+/// xrLC draws a placement as one tree visual per model subdivision, in the model's space with the placement's matrix,
+/// under one `MT_LOD` where the model has an impostor. So the visuals under one `MT_LOD`, or else those sharing a
+/// matrix, are a placement, and the subdivisions of a placement identify its model.
 ///
-/// Each model comes back flagged `eoMultipleUsage`, dressed as its first placement lies on the collision form, and
-/// each placement as a scene object in its sector. Where the `MT_LOD` names the model's strip in the impostor atlas,
-/// the strips are cut back out (`lod\lod_<model>`) and the model is flagged `eoUsingLOD`.
+/// Each model is flagged `eoMultipleUsage` and dressed as its first placement lies on the collision form. Where the
+/// impostor atlas holds its strips, they are cut out (`lod\lod_<model>`) and the model is flagged `eoUsingLOD`.
 pub(crate) struct LevelTreeConversion;
 
 impl LevelTreeConversion {
-  /// `visual` as a tree visual of `sector` under the `MT_LOD` `parent`, if any; `None` for a visual that is no tree.
+  /// Reads `visual` as a tree of `sector` under the `MT_LOD` `parent`, or returns `None` when it is not a tree.
   pub(crate) fn read(
     visual: &LevelVisual,
     sector: u16,
@@ -57,12 +55,14 @@ impl LevelTreeConversion {
     })
   }
 
-  /// The models and placements of `visuals`, each model named `levels\<name>\<name>_tree_<N>` in order of its first
-  /// placement, which dresses it and gives its impostor.
+  /// Decompiles the models and placements of `visuals`.
+  ///
+  /// Models are named `levels\<name>\<name>_tree_<N>` in order of their first placement, which dresses them and gives
+  /// their impostor.
   ///
   /// # Errors
   ///
-  /// Returns an error when a model's geometry does not decompile or a placement's matrix is not a transform.
+  /// Returns an error when a model's geometry does not decompile, or a placement's matrix is not a transform.
   pub(crate) fn decompile(
     name: &str,
     visuals: Vec<LevelTreeVisual>,
@@ -71,7 +71,7 @@ impl LevelTreeConversion {
     impostors: Option<&LevelTreeImpostors<'_>>,
     context: &mut LevelDecompileContext,
   ) -> XrfResult<LevelTreeDecompile> {
-    // Each placement in order of its first visual, with its visuals' subdivisions sorted.
+    // Placements in order of their first visual, with sorted subdivisions.
     let mut placements: Vec<(u16, Matrix4x4, Vec<LevelTreeVisual>)> = Vec::new();
     let mut by_key: BTreeMap<PlacementKey, usize> = BTreeMap::new();
 
@@ -95,7 +95,7 @@ impl LevelTreeConversion {
       frames: Vec::new(),
       findings: Vec::new(),
     };
-    // Each model's reference and mesh, by its subdivisions.
+    // Reference and mesh of each model, by its subdivisions.
     let mut models: BTreeMap<Vec<[u32; 4]>, (String, String)> = BTreeMap::new();
 
     for (sector, placement, mut visuals) in placements {
@@ -180,11 +180,10 @@ impl LevelTreeConversion {
     Ok(decompile)
   }
 
-  /// Fits the box of each model `trees` still holds to its impostor ([`Self::fit_impostor_box`]), refusing a fit that
-  /// does not hold the model.
+  /// Fits the box of each model to its impostor ([`Self::fit_impostor_box`]), recording a finding where it does not
+  /// fit.
   ///
-  /// A model a library tree replaced takes no fit: the Build stands that impostor in the library object's own box,
-  /// which placements need not reveal, as with one GSC scaled to nothing (`mp_agroprom`).
+  /// Models replaced by a library tree are skipped, since the Build puts that impostor in the library object's own box.
   pub(crate) fn fit_impostor_boxes(trees: &mut LevelTreeDecompile, lods: &HashMap<u32, &OgfLodDefinitionChunk>) {
     for frame in std::mem::take(&mut trees.frames) {
       let (Some(model), Some(lod)) = (
@@ -207,21 +206,20 @@ impl LevelTreeConversion {
     }
   }
 
-  /// Widens `object`'s first mesh's stored box to the box its impostor `lod` was stood in by `placement`, so the
-  /// rebuilt quads stand where the shipped ones did.
+  /// Widens the first mesh's box of `object` to the box behind its impostor, so rebuilt quads match the shipped ones.
   ///
-  /// The Build stands impostors in the union of the meshes' saved boxes (`CEditableObject::GetLODFrame`), and the
-  /// source box held geometry the level does not draw, such as a buried collision trunk. Only the widest half side
-  /// across is known, so it goes on the model's widest axis.
+  /// The Build puts impostors in the union of the meshes' saved boxes (`CEditableObject::GetLODFrame`), and the source
+  /// box could hold geometry the level does not draw, such as a buried collision trunk. The impostor gives only the
+  /// widest half side, which goes on the model's wider axis.
   ///
-  /// Returns `false`, leaving the box as it was, where `placement` does not invert or the recovered box does not hold
-  /// the model's.
+  /// Returns `false`, changing nothing, when `placement` does not invert or the recovered box does not contain the
+  /// model's.
   pub(crate) fn fit_impostor_box(
     object: &mut EditableObjectFile,
     lod: &OgfLodDefinitionChunk,
     placement: &Matrix4x4,
   ) -> bool {
-    /// How far the model's box may stand past the recovered one, past rounding.
+    /// Distance the model's box may exceed the recovered one by, for rounding.
     const TOLERANCE: f32 = 1e-3;
 
     let Some(inverse) = placement.invert_affine() else {
@@ -284,8 +282,8 @@ impl LevelTreeConversion {
     true
   }
 
-  /// `geometry` in its model's space dressed as it lies placed by `placement`: split by the game material its placed
-  /// triangles lie on, each part keeping the model's own vertices; as read where there is no inference.
+  /// Dresses `geometry` as it lies in the level under `placement`, keeping the model's own vertices; without an
+  /// inference it stays as read.
   fn dress(
     geometry: LevelVisualGeometry,
     placement: &Matrix4x4,
@@ -316,7 +314,7 @@ impl LevelTreeConversion {
   }
 }
 
-/// What groups a placement's visuals: its `MT_LOD` parent, or its sector and matrix where it has none.
+/// Key that groups a placement's visuals: the `MT_LOD` parent, or without one the sector and matrix.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum PlacementKey {
   Parent(u32),

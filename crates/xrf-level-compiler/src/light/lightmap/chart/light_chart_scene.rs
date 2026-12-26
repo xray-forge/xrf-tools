@@ -7,33 +7,32 @@ use crate::geometry::surface::geometry_normals::GeometryNormals;
 use crate::input::compiler_shaders::CompilerShaders;
 use crate::input::compiler_texture::CompilerTexture;
 
-/// What a level's lightmap charts are cut, sized and masked by: each face's corners over the split vertices, normal
-/// and area, each material's light density and whether it is lightmapped, and the bake's density and jitter.
+/// Geometry, material and bake settings that lightmap charts are cut, sized and sampled by.
 pub struct LightChartScene<'a> {
   pub mesh: &'a GeometryMesh,
   pub normals: &'a GeometryNormals,
-  /// Each face's normal, `Face::N` (`Face::CalcNormal`).
+  /// Normal of each face, `Face::N` (`Face::CalcNormal`).
   pub face_normals: Vec<Vector3d>,
-  /// Each face's area, `Face::CalcArea`.
+  /// Area of each face, `Face::CalcArea`.
   pub areas: Vec<f32>,
-  /// Each material's compiler shader's lightmap density, `lm_density`; 0 for one with no compiler shader.
+  /// Lightmap density of each material's compiler shader, `lm_density`; 0 for one with no compiler shader.
   pub densities: Vec<f32>,
   /// Whether each material's faces are rendered.
   pub is_rendered: Vec<bool>,
   /// Whether each material's faces are lightmapped: rendered, not vertex-lit, and not of a texture lit implicitly.
   pub is_lightmapped: Vec<bool>,
-  /// Each material's sector, which orders the charts as they are packed.
+  /// Sector of each material, which orders the charts in packing.
   pub sectors: Vec<u16>,
-  /// The lightmaps' texels a metre.
+  /// Lightmap texels a metre.
   pub pixels_per_meter: f32,
-  /// The texel samples a lightmap texel takes (`Jitter_Select`: 1, 9, else 4), which cover its mask.
+  /// Samples a lightmap texel: 1 and 9 are kept, any other value means 4 (`Jitter_Select`).
   pub jitter_samples: u32,
-  /// The angle, in degrees, beyond which faces no longer share a smoothed normal.
+  /// Angle in degrees beyond which faces do not share a smoothed normal.
   pub smooth_angle: f32,
 }
 
 impl<'a> LightChartScene<'a> {
-  /// `Jitter_Select`'s offsets, in half texels, for 1, 4 and 9 samples a texel.
+  /// Sample offsets of `Jitter_Select` in half texels, for 1, 4 and 9 samples a texel.
   const JITTER_1: [[f32; 2]; 1] = [[0.0, 0.0]];
   const JITTER_4: [[f32; 2]; 4] = [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]];
   const JITTER_9: [[f32; 2]; 9] = [
@@ -48,8 +47,8 @@ impl<'a> LightChartScene<'a> {
     [1.0, 1.0],
   ];
 
-  /// The scene of `mesh`, its split vertices `normals`, `project`'s materials and parameters as `shaders` and
-  /// `textures` resolve them, lit at `pixels_per_meter` with `jitter_samples` a texel.
+  /// Creates the scene of `mesh` with its split vertices `normals`, for a bake at `pixels_per_meter` with
+  /// `jitter_samples` a texel.
   pub(crate) fn of(
     mesh: &'a GeometryMesh,
     normals: &'a GeometryNormals,
@@ -104,12 +103,12 @@ impl<'a> LightChartScene<'a> {
     }
   }
 
-  /// Whether `material`'s faces take charts.
+  /// Returns whether faces of `material` are cut into charts.
   pub(crate) fn is_charted(&self, material: u16) -> bool {
     self.is_lightmapped.get(usize::from(material)).copied().unwrap_or(false)
   }
 
-  /// The offsets of a texel's samples, in half texels, by [`Self::jitter_samples`] (`Jitter_Select`).
+  /// Returns the offsets of a texel's samples in half texels (`Jitter_Select`).
   pub(crate) fn get_jitter(&self) -> &'static [[f32; 2]] {
     match self.jitter_samples {
       1 => &Self::JITTER_1,

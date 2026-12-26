@@ -12,23 +12,23 @@ use crate::details::detail_vertex::DetailVertex;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DetailModel {
-  /// The blender the object draws through, which names a definition in `shaders.xr` rather than a file.
+  /// Blender the object draws through, a definition in `shaders.xr` rather than a file.
   pub shader: String,
-  /// The texture the object draws with, which does name a file.
+  /// Texture file the object draws with.
   pub texture: String,
   pub flags: u32,
   pub min_scale: f32,
   pub max_scale: f32,
   pub vertices: Vec<DetailVertex>,
-  /// Triangle list into [`Self::vertices`], three at a time.
+  /// Triangle list into [`Self::vertices`].
   pub indices: Vec<u16>,
 }
 
 impl DetailModel {
-  /// The bit that turns the vertex shader's wind sway off, `DO_NO_WAVING` (`Layers/xrRender/DetailFormat.h`).
+  /// Flag that turns the vertex shader's wind sway off, `DO_NO_WAVING` (`Layers/xrRender/DetailFormat.h`).
   pub const NO_WAVING: u32 = 0x0001;
 
-  /// Reads a standalone detail model from a path, which is what a `.dm` is.
+  /// Reads a standalone detail model, a `.dm`, from a path.
   ///
   /// # Errors
   ///
@@ -46,7 +46,7 @@ impl DetailModel {
     Self::read_whole(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads a standalone detail model from bytes already in hand, which is how an archived one arrives.
+  /// Reads a standalone detail model from bytes in memory.
   ///
   /// # Errors
   ///
@@ -55,7 +55,7 @@ impl DetailModel {
     Self::read_whole(&mut ChunkReader::from_vec(bytes)?)
   }
 
-  /// Reads a model that is a whole file rather than one entry of a library, so nothing may follow it.
+  /// Reads a model that is a whole file, so nothing may follow it.
   ///
   /// # Errors
   ///
@@ -70,19 +70,19 @@ impl DetailModel {
 }
 
 impl DetailModel {
-  /// Whether the renderer sways this object in the wind, which is the flag being clear rather than set.
+  /// Returns whether the object sways in the wind, which means [`Self::NO_WAVING`] is clear.
   pub const fn is_waving(&self) -> bool {
     self.flags & Self::NO_WAVING == 0
   }
 
-  /// Triangles the mesh draws.
+  /// Returns the triangle count of the mesh.
   pub const fn get_triangles_count(&self) -> usize {
     self.indices.len() / 3
   }
 
-  /// The box the mesh occupies, or `None` for a model carrying no vertices.
+  /// Returns the box of the mesh, or `None` for a model without vertices.
   ///
-  /// In engine units before the slot's own scale applies, so this is the object as authored rather than as planted.
+  /// It is in engine units, before the slot's own scale applies.
   pub fn get_bounds(&self) -> Option<Aabb> {
     Aabb::from_points(self.vertices.iter().map(|vertex: &DetailVertex| &vertex.position))
   }
@@ -93,8 +93,8 @@ impl ChunkReadWrite for DetailModel {
   ///
   /// # Errors
   ///
-  /// Returns an error when the payload ends inside the mesh, or the index count is not whole triangles - which the
-  /// engine asserts on rather than tolerating.
+  /// Returns an error when the payload ends inside the mesh, or the indices are not whole triangles, which the engine
+  /// asserts on.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     let shader: String = reader.read_w1251_string()?;
     let texture: String = reader.read_w1251_string()?;
@@ -130,12 +130,11 @@ impl ChunkReadWrite for DetailModel {
     })
   }
 
-  /// Writes a detail model back.
+  /// Writes the detail model.
   ///
   /// # Errors
   ///
-  /// Returns an error when either count exceeds what the format's `u32` holds, or the indices are not whole
-  /// triangles.
+  /// Returns an error when either count exceeds a `u32`, or the indices are not whole triangles.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     if !self.indices.len().is_multiple_of(3) {
       return Err(XrfError::invalid(format!(

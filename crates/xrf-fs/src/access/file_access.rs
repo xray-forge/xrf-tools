@@ -7,15 +7,14 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::host_path::format_path;
 
-/// Opens the file at `path` for reading. `failure` starts the error and says which kind of file was not read, such as
-/// "OGF file was not read"; the path and the system's reason follow it.
+/// Opens the file at `path` for reading. `failure` starts the error message and names the kind of file, such as "OGF
+/// file was not read"; the path and the system's reason follow it.
 ///
 /// A directory opens on Unix and fails at its first read; Windows refuses to open one.
 ///
 /// # Errors
 ///
-/// Returns [`XrfError::Io`] with the kind the open failed with, so a missing file (`NotFound`) stays apart from one that
-/// cannot be opened.
+/// Returns [`XrfError::Io`] with the kind the open failed with, such as `NotFound` for a missing file.
 pub fn open_file<P: AsRef<Path> + ?Sized>(path: &P, failure: &str) -> XrfResult<File> {
   File::open(path).map_err(|error| name_failure(path.as_ref(), failure, &error))
 }

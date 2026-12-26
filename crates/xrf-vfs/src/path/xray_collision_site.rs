@@ -7,22 +7,22 @@ use xrf_fs::{format_path, format_portable_path};
 /// Separator between a volume and the entry inside it.
 const ENTRY_SEPARATOR: &str = "::";
 
-/// Where one side of a collision physically sits.
+/// Location of one side of a collision.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum XrayCollisionSite {
   /// A file on the host filesystem.
   Loose(PathBuf),
-  /// An entry of an archive volume's name table, named as authored.
+  /// Entry in an archive volume's name table.
   Archived {
-    /// The volume file holding the entry.
+    /// Volume file holding the entry.
     volume: PathBuf,
-    /// Entry name as the volume's header records it, case included.
+    /// Entry name as authored, case included.
     name: String,
   },
 }
 
 impl XrayCollisionSite {
-  /// Portable rendering for a report field, matching what [`xrf_fs::format_portable_path`] answers for a path.
+  /// Renders the site for a report field, with `/` separators as [`xrf_fs::format_portable_path`] gives.
   pub fn to_portable_string(&self) -> String {
     match self {
       Self::Loose(path) => format_portable_path(path),
@@ -37,14 +37,14 @@ impl XrayCollisionSite {
   }
 }
 
-/// Serializes as the portable string, so one rendering reaches every consumer.
+/// Serializes as the portable string.
 impl Serialize for XrayCollisionSite {
   fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
     serializer.serialize_str(&self.to_portable_string())
   }
 }
 
-/// Renders for a person, so the host half goes through the one formatting boundary rather than `Path::display`.
+/// Renders the site for display, with native separators.
 impl Display for XrayCollisionSite {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> FormatResult {
     match self {
@@ -64,7 +64,6 @@ mod tests {
 
   use super::XrayCollisionSite;
 
-  /// A separator is the one thing a report cannot inherit from the host, or the same run reads differently per platform.
   #[test]
   fn portable_strings_do_not_carry_the_host_separator() {
     let site: XrayCollisionSite = XrayCollisionSite::Loose(PathBuf::from("gamedata").join("textures").join("a.dds"));

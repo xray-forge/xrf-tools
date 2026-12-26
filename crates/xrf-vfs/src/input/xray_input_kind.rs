@@ -1,10 +1,10 @@
 use crate::path::XrayLogicalPath;
 
-/// What of a search an input reads.
+/// Kind of data an input reads.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub enum XrayInputKind {
-  /// A logical path: which source answers for it, or that none does, and its bytes there.
+  /// Content of a logical path in the source that holds it, or its absence.
   File(XrayLogicalPath),
-  /// What sits anywhere under a directory, the logical root where `None`.
+  /// Paths anywhere under a directory; `None` is the logical root.
   Listing(Option<XrayLogicalPath>),
 }

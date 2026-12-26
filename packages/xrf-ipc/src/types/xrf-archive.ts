@@ -3,11 +3,9 @@
 import { XrayExtension } from "#/types/xrf-extension";
 
 /**
- * The policy the archive viewers read under, on both sides of IPC: the backend gates its reads by it, and the
- * frontend's bindings carry it as the preview rules.
+ * Policy of the archive viewers, checked by the backend and exported to the frontend's bindings as the preview rules.
  *
- * `dds` is the texture the engine loads, which the backend transcodes for display; images are pictures a webview draws
- * as they stand.
+ * The backend converts `dds` textures for display, while images are drawn by the webview as they are.
  */
 export const ARCHIVE_READ_POLICY: ArchiveReadPolicy = {
   audioExtensions: ["ogg", "wav"],
@@ -45,122 +43,122 @@ export const ARCHIVE_READ_POLICY: ArchiveReadPolicy = {
   textureExtensions: ["dds"],
 };
 
-/** One volume of a set: where it is, where it mounts, and what it holds, counted at read time. */
+/** One volume of a set: its file, mount prefix and totals. */
 export type ArchiveDescriptor = {
   /** Volume file creation time in Unix milliseconds, when the filesystem reports one. */
   createdAt: number | null;
   /** Volume file modification time in Unix milliseconds, when the filesystem reports one. */
   modifiedAt: number | null;
-  /** Entries this volume's name table holds, before any merge shadows one of them. */
+  /** Rows in the volume's own name table, before merging. */
   entries: number;
-  /** How the volume file is laid out, which its extension says. */
+  /** Layout of the volume file, taken from its extension. */
   format: ArchiveVolumeFormat;
   /**
-   * Root the volume unpacks under: a `.db` volume's `[header] entry_point` with its alias stripped, an `.xrfdb`
-   * volume's mount prefix.
+   * Directory the volume unpacks under: the `[header] entry_point` of a `.db` volume without its alias, or the mount
+   * prefix of an `.xrfdb` one.
    */
   outputRootPath: string;
-  /** The volume file this descriptor was read from. */
+  /** Path of the volume file. */
   path: string;
-  /** Bytes this volume's entries occupy as stored, summed while its name table was read. */
+  /** Stored bytes of the volume's entries, before merging. */
   sizeCompressed: number;
-  /** Bytes this volume's entries occupy once unpacked, summed while its name table was read. */
+  /** Unpacked bytes of the volume's entries, before merging. */
   sizeReal: number;
 };
 
-/** How an entry's payload is stored in its volume. */
+/** Storage of an entry's payload in its volume. */
 export enum EArchiveEntryCoding {
-  /** As the file is. */
+  /** Uncompressed bytes. */
   RAW = "raw",
-  /** LZO1X, compressed whole: a `.db` entry that shrank. */
+  /** LZO1X of the whole payload, in a `.db` volume. */
   LZO = "lzo",
-  /** LZ4 blocks, each decompressed alone: an `.xrfdb` entry that shrank. */
+  /** LZ4 blocks, each decompressed on its own, in an `.xrfdb` volume. */
   LZ4 = "lz4",
-  /** A coding these tools do not know, by its number in the volume. The entry is listed and refused once it is read. */
+  /** Unknown coding, by its number in the volume. The entry is listed, and reading it fails. */
   UNKNOWN = "unknown",
 }
 
 /** Every `EArchiveEntryCoding` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type ArchiveEntryCoding = `${EArchiveEntryCoding}`;
 
-/** One entry of a volume's name table: where its payload sits and how to verify it. */
+/** Entry of a volume's name table, a file or a directory. */
 export type ArchiveFileDescriptor = {
-  /** How the payload is stored. */
+  /** Storage of the payload. */
   coding: ArchiveEntryCoding;
-  /** CRC32 of the unpacked payload, recorded by the packer. */
+  /** CRC32 of the unpacked payload. */
   crc: number;
-  /** Whether the entry names a directory rather than a file with bytes. */
+  /** Whether the entry names a directory rather than a file. */
   isDirectory: boolean;
   /**
-   * Entry name within its project ([`crate::ArchiveDescriptor::join_entry_name`]): its path below gamedata, or behind
-   * `$fs_root$\` when outside it.
+   * Name in the project ([`crate::ArchiveDescriptor::join_entry_name`]): the path below gamedata, or the registered
+   * path behind `$fs_root$\` outside it.
    */
   name: string;
-  /** Byte offset of the payload inside its volume. */
+  /** Offset of the payload in its volume, in bytes. */
   offset: number;
-  /** Payload bytes as stored in the volume. */
+  /** Stored size in bytes. */
   sizeCompressed: number;
-  /** Payload bytes once unpacked. */
+  /** Unpacked size in bytes. */
   sizeReal: number;
-  /** Which volume holds the payload, as a position in [`crate::ArchiveProject::list_archives`]. */
+  /** Position of the volume in [`crate::ArchiveProject::list_archives`]. */
   volume: number;
 };
 
-/** What a viewer may read out of a mounted tree, by extension and size, passed to each read it gates. */
+/** Extensions and size limits, in bytes, for what a viewer may read from a mounted tree. */
 export type ArchiveReadPolicy = {
-  /** Extensions read as text and decoded from Windows-1251 for display. */
+  /** Extensions shown as text, decoded from Windows-1251. */
   textExtensions: Array<XrayExtension>;
-  /** Ceiling on a text read, which holds the whole entry and its decoded copy in memory. */
+  /** Largest text file; the entry and its decoded copy are both held in memory. */
   maximumTextSize: number;
-  /** Extensions decoded into a picture. Compression does not apply: it is undone before decoding. */
+  /** Extensions decoded into a picture before display. */
   textureExtensions: Array<XrayExtension>;
-  /** Ceiling on a texture entry, which is held whole in memory to decode. */
+  /** Largest texture entry, held whole in memory to decode. */
   maximumTextureSize: number;
-  /** Extensions the webview renders itself, so the backend hands the bytes over rather than decoding them. */
+  /** Extensions the webview renders itself from the raw bytes. */
   imageExtensions: Array<XrayExtension>;
-  /** Ceiling on a picture handed over whole, the same bound a decoded one answers to. */
+  /** Largest image entry. */
   maximumImageSize: number;
-  /** Extensions played by the webview itself, so the backend only has to hand over the bytes. */
+  /** Extensions the webview plays itself from the raw bytes. */
   audioExtensions: Array<XrayExtension>;
-  /** Ceiling on an audio entry, which is held whole in memory on the way to the webview. */
+  /** Largest audio entry, held whole in memory. */
   maximumAudioSize: number;
-  /** Ceiling on an entry read whole to describe its format. */
+  /** Largest entry read whole to describe its format. */
   maximumDescribeSize: number;
-  /** Ceiling on an entry read whole only to walk the container it is, which buys far less and so admits far less. */
+  /** Largest entry read whole only to list its chunk tree. */
   maximumChunkTreeSize: number;
 };
 
-/** One text file read for display: its name, decoded content, and unpacked size. */
+/** Text file read for display. */
 export type ArchiveReadResult = {
-  /** Name the content was read under. */
+  /** Name the file was read by. */
   name: string;
-  /** Text decoded from Windows-1251, like every engine text format. */
+  /** Text decoded from Windows-1251. */
   content: string;
-  /** Bytes once unpacked, before decoding. */
+  /** Unpacked size in bytes, before decoding. */
   size: number;
 };
 
-/** Stored bytes that several file entries of one volume set locate at once. */
+/** Payload shared by several file entries of one volume set. */
 export type ArchiveSharedPayload = {
-  /** Which volume holds the bytes, as a position in [`crate::ArchiveProject::list_archives`]. */
+  /** Position of the volume in [`crate::ArchiveProject::list_archives`]. */
   volume: number;
-  /** Byte offset of the payload inside its volume. */
+  /** Offset of the payload in its volume, in bytes. */
   offset: number;
-  /** Payload bytes as stored in the volume. */
+  /** Stored size in bytes. */
   sizeCompressed: number;
-  /** Payload bytes once unpacked. */
+  /** Unpacked size in bytes. */
   sizeReal: number;
   /** CRC32 of the unpacked payload. */
   crc: number;
-  /** Authored names of every file entry located here, in name order; always two or more. */
+  /** Project names of the file entries sharing the payload, sorted; always two or more. */
   names: Array<string>;
 };
 
-/** How a volume file is laid out, which its extension says. */
+/** Layout of a volume file, taken from its extension. */
 export enum EArchiveVolumeFormat {
-  /** The engine's own chunked volume, `.db*` and `.xdb*`. */
+  /** Chunked volume of the engine, `.db*` and `.xdb*`. */
   DB = "db",
-  /** The volume only these tools and the native game read, `.xrfdb*`: LZ4 blocks that decompress alone. */
+  /** Volume of LZ4 blocks, `.xrfdb*`, read only by these tools and the native game. */
   XRFDB = "xrfdb",
 }
 

@@ -125,12 +125,12 @@ fn the_sun_gives_its_energy_and_a_light_behind_gives_nothing() {
 
 #[test]
 fn xrlc_shadows_from_either_side_of_a_face_and_xrdo_light_from_its_front() {
-  // The roof's front faces down, toward the point: both compilers' rays meet it.
+  // The roof's front faces down, toward the point, so both compilers' rays meet it.
   for light_point in [LightPoint::DETAILS, LightPoint::LEVEL] {
     assert_eq!(gather(&light_point, &roof(false), suns(sun())).sun, 0.0);
   }
 
-  // Its front faces up, away from the point: xrDO_Light's ray passes its back, xrLC's does not.
+  // The front faces up, away from the point: xrDO_Light's ray passes its back, xrLC's does not.
   assert_eq!(gather(&LightPoint::DETAILS, &roof(true), suns(sun())).sun, 0.75);
   assert_eq!(gather(&LightPoint::LEVEL, &roof(true), suns(sun())).sun, 0.0);
 }

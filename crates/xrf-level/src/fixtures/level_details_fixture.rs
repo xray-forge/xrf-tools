@@ -11,13 +11,13 @@ pub struct LevelDetailsFixture {
 }
 
 impl LevelDetailsFixture {
-  /// Objects the library holds, as a level's grass and debris do.
+  /// Objects in the library.
   const OBJECTS: u8 = 12;
 
-  /// The packed base height of -1 m (`(-1 + 200) / 0.2`) and height of 2 m (`2 / 0.1`).
+  /// Packed base height of -1 m (`(-1 + 200) / 0.2`) and height of 2 m (`2 / 0.1`).
   const HEIGHTS: u32 = 995 | (20 << 12);
 
-  /// The grid, no slot repeating its neighbour.
+  /// Builds the grid, no slot repeating its neighbour.
   pub fn render(&self) -> LevelDetailsFile {
     LevelDetailsFile {
       header: LevelDetailsHeader {
@@ -33,7 +33,7 @@ impl LevelDetailsFixture {
     }
   }
 
-  /// One object of the library: an upright blade of four vertices.
+  /// Builds one library object, an upright blade of four vertices.
   fn render_object(index: u8) -> DetailModel {
     let corner = |x: f32, y: f32| DetailVertex {
       position: Vector3d::new(x, y, 0.0),
@@ -52,8 +52,8 @@ impl LevelDetailsFixture {
     }
   }
 
-  /// The slot at `cell`: a metre below the floor and two metres tall, as the detail compiler fits it to the ground,
-  /// each corner planting one of the objects or nothing, under hashed densities and light.
+  /// Builds the slot at `cell`, from a metre below the floor and two metres tall, with hashed objects, densities and
+  /// light.
   fn render_slot(cell: u32) -> [u32; LevelDetailsSlot::WORDS] {
     let hash = |salt: u32| SyntheticNoise::hash(cell ^ salt, cell);
     let words: [u32; LevelDetailsSlot::WORDS] = [(hash(1) & !0xF_FFFF) | Self::HEIGHTS, hash(2), hash(3), hash(4)];

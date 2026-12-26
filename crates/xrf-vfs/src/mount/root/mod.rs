@@ -1,4 +1,4 @@
-//! The places a caller names to read from, and what a named path turns out to be.
+//! Places a caller names to read from, and the detection of a path's kind.
 
 mod xray_root;
 mod xray_root_kind;

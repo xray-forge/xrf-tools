@@ -1,8 +1,8 @@
 # xrf-level-compiler
 
-Compiles a level from the files `level build` writes (`xrf-level-rawdata`'s `LevelBuildExporter`) into what the game
-loads: the geometry with its lightmaps and collision, the details' light and the AI map. Each step ports an SDK compiler
-and runs in process. `xrf-cli level compile` and the editor's level compiler call it.
+Compiles a level from the files `level build` writes (`xrf-level-rawdata`'s `LevelBuildExporter`) into the files the
+game loads: geometry with lightmaps and collision, lit details and the AI map. Each step ports an SDK compiler and runs
+in process. `xrf-cli level compile` and the editor's level compiler use it.
 
 | Step       | Ports           | Reads from the level's directory                                   | Writes                                                                                                                 |
 | ---------- | --------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
@@ -11,217 +11,143 @@ and runs in process. `xrf-cli level compile` and the editor's level compiler cal
 | `details`  | xrDO_Light      | `build.prj`, `build.details`, `build.cform`, `build.lights`        | `level.details`                                                                                                        |
 | `ai`       | xrAI `-f`       | `build.aimap`; with full covers also `build.prj` and `build.cform` | `level.ai`                                                                                                             |
 
-Every step but an AI map with no covers also reads the game data's `shaders_xrlc.xr` and the textures `build.prj` names.
-The game spawn (xrAI `-s`) works on every level of a game at once, so it is not a step: `xrf-spawn-builder` builds it.
+Every step except an AI map without covers also reads the game data's `shaders_xrlc.xr` and the textures `build.prj`
+names. The game spawn (xrAI `-s`) covers every level of a game at once, so `xrf-spawn-builder` builds it.
 
 ## Compile a level
 
-A level compiles from its files in memory or from its directory:
+- `LevelCompiler::compile` takes a `LevelCompileRequest` and an `xrf-job` `JobHandle`. It reads a level's directory and
+  writes each step's files there as the step ends, so a later failure keeps them. Writes are staged, so a failed one
+  leaves the old file.
+- `LevelCompiler::compile_sources` takes `LevelCompileSources` (the level's files by name, `shaders_xrlc.xr`'s bytes and
+  the textures as an `xrf-fs` `FileSource`) and `LevelCompileSettings`, and returns the files as a `LevelCompilation`.
+  Every texture is read through the source, so a caller can record what the level was compiled from. `build.cform` is
+  handed over as soon as it is made, so an AI map can compile beside the rest.
 
-- `LevelCompiler::compile_sources` takes `LevelCompileSources` (the level's files by name, `shaders_xrlc.xr`'s bytes
-  and the textures as an `xrf-fs` `FileSource`) and `LevelCompileSettings`, and answers the files its steps write
-  (`LevelCompilation`) without touching a directory. Every texture a step reads goes through the source, so a caller
-  implementing it over its own tree knows what the level was compiled from. It hands over `build.cform` as soon as the
-  geometry step has made it, so a compile of the AI map alone can run beside the rest.
-- `LevelCompiler::compile` reads a level's directory, runs the same steps, and writes each step's files beside its
-  inputs as the step ends, so a later step's failure keeps what an earlier one wrote.
-
-`LevelCompiler::compile` takes a `LevelCompileRequest` and an `xrf-job` `JobHandle`; `get_settings` gives the
-request's `LevelCompileSettings`:
+The request holds:
 
 - `level`: the level's directory;
 - `steps`: the steps to run, always in the table's order; every step when empty;
-- `gamedata` and `textures`: the game data holding `gamemtl.xr` and `shaders_xrlc.xr`, and the textures roots searched
-  before the game data's own `textures`;
+- `gamedata` and `textures`: the game data with `shaders_xrlc.xr`, and the textures roots searched before the game
+  data's own `textures`;
 - `is_forced`: whether existing outputs may be replaced;
-- `backend`, `dxc` and `gpu`: what traces the rays (`RayBackend`, DXC's library, `xrf-renderer-core`'s `RenderGpu`);
+- `backend`, `dxc` and `gpu`: the ray backend (`RayBackend`), DXC's library and `xrf-renderer-core`'s `RenderGpu`;
 - `ai_covers` (`AiMapCovers`) and `light_quality` (`LightQuality`).
 
-Before any step runs, it refuses:
+Before any step runs, a compile refuses:
 
 - the light step without the geometry step;
-- a missing input of any step, except one the geometry step writes in the same compile;
-- a missing `shaders_xrlc.xr` where a step reads it;
-- a texture `build.prj` names with no `.thm` in the textures, where a step reads textures;
-- for a directory, an output already there, unless forced.
+- a missing input, except one the geometry step writes in the same compile;
+- a missing `shaders_xrlc.xr` when a step reads it;
+- a texture `build.prj` names with no `.thm` in the textures, when a step reads textures;
+- for a directory, an existing output, unless forced.
 
-A job that builds the level first hands the build's files over in memory: `LevelCompiler::prepare` runs every check on
-the directory as it would stand with them written, then `PreparedLevelCompile::run` compiles and `LevelCompiler::write`
-writes what it made, so a refusal writes nothing. `LevelCompiler::check_before_building` runs the quick checks (steps,
-`shaders_xrlc.xr`, outputs already there) before the scene is read.
+A job that builds the level first keeps the build's files in memory. `LevelCompiler::check_before_building` runs the
+quick checks (steps, `shaders_xrlc.xr`, existing outputs) before the scene is read. `LevelCompiler::prepare` then checks
+the directory as if the built files were written, `PreparedLevelCompile::run` compiles, and `LevelCompiler::write`
+writes the result, so a refusal writes nothing.
 
-In a directory, each step's outputs are written staged, so a failed write leaves the old file. A cancelled job stops the
-compile with `XrfError::Cancelled`.
+A cancelled job stops the compile with `XrfError::Cancelled`. The `LevelCompileReport` has a `LevelCompileStepReport`
+for each step: its time, its statistics, the device that traced its rays, and spans of its work. Spans may run in
+parallel, so together they can exceed the step's time.
 
-The `LevelCompileReport` holds one `LevelCompileStepReport` per step: its time, what ran it (`LevelCompileStepRun`),
-that compiler's stats and the GPU that traced, if any. Its `phases` are spans of the step's work (`xrf_job::JobSpan`,
-recorded through the job's `in_span`), such as the mesh and visuals of the geometry step, the hemispheres and chart
-light of the light step, and the corner and other covers of the AI step. Each span is a profiler zone while it runs.
+## Geometry
 
-Independent spans run in parallel: collision, tangents and ray model; hemispheres and charts; atlas and implicit maps;
-visuals and models. Overlapping spans can add up to more than the step's time.
+The geometry step runs xrLC's geometry phases: it welds the mesh and cuts long edges, computes normals and tangents,
+builds the collision form and the ray model, splits the mesh into static visuals (progressive above draft quality),
+places the multi-use models' trees and LODs, and builds the visual tree and sectors. It also writes `build.lights` from
+`build.prj`'s light layers.
 
-## Geometry and light
+Against the SDK's output:
 
-The geometry step (`geometry/`) runs xrLC's geometry phases on `build.prj` (`GeometryLevel`): the mesh welded and its
-long edges cut, normals and tangents, the collision form and the compilers' ray model, the splits, the static visuals
-(progressive above draft quality), the multi-use models' trees and LODs, and the visual tree and sectors.
+- on `jupiter` the ray models differ in 115 and 83 of 3.09 million faces, and `level.cform` in 1,693 and 1,771 of 2.1
+  million;
+- on `mp_darkvalley` the ray model is the same.
 
-The collision forms place each multi-use face's corners as the SDK 0.7 xrLC binary does, summing `transform_tiny`'s
-terms in its order (`GeometryPlacement`'s `RAY_MODEL_SUMS` and `COLLISION_SUMS`). On `jupiter` the ray model holds the
-SDK's faces but for 115 and 83 of 3.09 million, and `level.cform` all but 1,693 and 1,771 of 2.1 million; on
-`mp_darkvalley` the ray model is the SDK's.
+## Light
 
-The light step has no pass of its own: the lightmap pages decide which splits join into a visual, so the geometry pass
-bakes the light where the step runs (`LightBaker::bake`, `light/`) and reports the bake as the light step. Without it
-every lightmapped visual takes neutral light (`LightDraft`). Either way the geometry step writes `build.lights` from
-`build.prj`'s light layers (`LightLayers`).
+The lightmap pages decide which splits join into a visual, so the geometry step bakes the light in its own pass and the
+light step only reports it. Without the light step, every lightmapped visual gets neutral light: no static light, a
+middle hemisphere and full sun.
 
-`LightQuality::Scene` keeps `build.prj`'s lights and sample counts. `Draft` keeps the `$hemi` layer's sky, replaces
-the `$sun` layer's directional lights with the sun the Level Editor builds at quality 1 (`xrf_geometry::Sky`), keeps
-the lamps, and lights lightmaps at 3 texels a metre with one sample, and multi-use models with one sample. The sky
-stays at the scene's quality because it costs little beside the lightmaps, and quality 1's 26 directions darken the
-grass and low bushes.
+- **Vertices** get a sky term smoothed over their neighbours, and vertex-lit ones also static light and sun.
+- **Multi-use models** are lit by the sky in their own space. Each placement gets a tree scale and bias by a
+  least-squares fit.
+- **Lightmaps** are charts of 1 to 510 texels a side on pages of 1024, written as BC3. `lmap#N_1` holds the static light
+  with the sun in alpha, `lmap#N_2` the sun with the hemisphere in alpha.
+- **Implicit maps** are for textures whose `.thm` marks them implicitly lit, such as terrain's. `<texture>.dds` holds
+  the hemisphere in alpha, `<texture>_lm.dds` the static light and sun. As in xrLC, none are lit at draft build quality.
+  An unlit one gets neutral maps, so a new level's terrain is lit by the renderer alone. Both need the texture's `.dds`.
 
-### Vertex light
+`LightQuality::Scene` keeps `build.prj`'s lights and sample counts. `LightQuality::Draft` keeps the sky and the lamps,
+regenerates the sun at the Level Editor's quality 1, and lights lightmaps at 3 texels a metre with one sample, and
+multi-use models with one sample. The sky stays at the scene's quality because it costs little beside the lightmaps, and
+quality 1's 26 directions darken the grass and low bushes.
 
-`light/vertex/` lights as xrLC does, each term stored as `base_color`'s `fixed16<16>` (`LightColor`):
+The light matches xrLC's in distribution, not byte for byte:
 
-- `LightHemisphere`: each welded vertex's sky term through the welded mesh's ray model, smoothed over its neighbours;
-- `LightVertices`: each split vertex's sky term, and a vertex-lit one's static light and sun;
-- `LightModels`: each multi-use model's sky light in its own space, and each placement's tree scale and bias by a
-  least-squares fit; samples are jittered from a seeded source where xrLC uses its random one.
+- xrLC's tree loses rays that graze a face edge and leaks light there; `xrf-geometry`'s `BvhTracer` stops them;
+- charts are packed onto pages in xrLC's order but with different placement;
+- multi-use samples are jittered from a fixed seed, where xrLC uses its random source.
 
-These trace through the `xrf-geometry` `BvhTracer`, which finds every face a ray crosses. xrLC's own tree loses rays
-that graze a face edge and leaks light there; this tracer stops them. The light therefore matches xrLC's in
-distribution, not byte for byte.
+On the SDK's runs, 99.56 to 100% of the triangles are in the same charts and the page count is the same. The light is
+within the difference between two SDK bakes of a level, and `jupiter`'s terrain map is within p99 6 steps of xrLC's.
 
-Placement samples trace the level's ray model on the light step's backend. The rest trace on the CPU in runs of
-neighbouring points that keep each light's last blocker (`LightPoint::light_all`, `rayTrace`'s `L.tri`).
+## Details
 
-### Lightmaps
+`DetailLighter::light` lights `build.details` as xrDO_Light does and returns the `level.details` to write, with counts
+of the slots (`DetailSlotCounts`).
 
-`light/lightmap/` cuts, sizes and lights charts as xrLC does and packs them its own way:
+- A slot's corners whose densities are all zero are cleared. A slot that plants nothing, or touches no face of the ray
+  model, stays unlit.
+- Any other slot is lit at 15 by 15 points, each dropped onto the highest face under it, by every light that reaches the
+  slot. The mean is halved and stored as four bits a term.
 
-| Type                  | xrLC counterpart                                                 |
-| --------------------- | ---------------------------------------------------------------- |
-| `LightChart::cut`     | `xrPhase_UVmap`                                                  |
-| `LightChart::of`      | `OA_Export`, 1 to 510 texels a side                              |
-| `LightChartLighter`   | `CDeflector::Light`, with `ApplyBorders`                         |
-| `LightmapResampler`   | `imf_Process`, which decides whether a chart may shrink          |
-| `LightmapAtlas::pack` | `xrPhase_MergeLM`'s chart order and selection; its own placement |
+xrDO_Light first retests the face that last blocked each light, so its result depends on slot order and can be darker.
+This one queries every ray in full and gives the same result on any thread count.
 
-Pages are 1024 texels a side, written as BC3: `_1` holds the static light with the sun in alpha, `_2` the sun with the
-hemisphere in alpha. On the CPU each light remembers the face that last stopped it on a chart (`LightOccluders`), as
-`rayTrace` does, which lights `labx8` ten times faster with the same result.
+On `mp_darkvalley` and `jupiter` the CPU differs from the SDK in one slot of 20,000 to 90,000, by one step. The GPU
+matches the CPU on every `mp_darkvalley` slot and on all but 9 of `jupiter`'s 345,801, each one step off. It takes about
+20 KB a slot.
 
-On the SDK's runs the charts hold the same triangles as xrLC's for 99.56 to 100% of them, the page count matches, the
-light lies within the threshold two SDK bakes of a level differ by, and `jupiter`'s terrain map is within p99 6 steps of
-xrLC's.
+## AI map
 
-### Implicit maps
+`AiMapCompiler::compile` turns `build.aimap` into `level.ai` as SDK 0.7's `xrAI -f` does. A node linked to itself is
+refused before writing.
 
-`ImplicitLighter` (`light/implicit/`) is `ImplicitLightingExec`, for a texture whose `.thm` marks it lit implicitly,
-such as terrain's. It writes `<texture>.dds`, the hemisphere in alpha, and `<texture>_lm.dds`, the static light and sun,
-in the level's directory. Like xrLC it lights none at draft quality.
+- **Covers.** `AiMapCovers::None` stores 0, as xrAI's `-draft` does. `AiMapCovers::Full` computes them as `xrCover`
+  does. Corner nodes trace rays toward linked nodes within 30 m, from 1.5 and 0.6 m up, into eight sectors and four
+  covers. Every other node mixes the corner nodes within 30 m that a straight walk reaches, weighted by one over
+  distance.
+- **Identity.** The replaced map's identity is kept while the graph is the same (node count, cell size, cells and
+  links), so the existing game spawn still loads the level. Otherwise it is a `ContentGuid` of the graph alone, where
+  xrAI draws a random one. `AiMapGuid` says which was used.
 
-Without the light step, or at draft quality, the geometry step writes neutral maps (`LightDraft::get_implicit_map`): a
-middle hemisphere, no static light and full sun, so a new level draws its terrain lit by the renderer alone. Both need
-the texture's `.dds` in the textures.
+Apart from the identity and each node's unused light, a compile without covers equals the SDK's `-draft` file byte for
+byte on `labx8` and `jupiter`. With full covers `labx8` is equal too; on `jupiter` every cover is within one step and
+99.97% are exact, on either backend.
 
-### On the GPU
+## Ray tracing
 
-`LightBackend` lights charts, implicit maps and placement vertex samples on the request's backend, from the chart
-lighter's ray scene. On the GPU (`LightGpu`, `light/gpu/`):
+The light, detail and AI steps trace through one ray layer.
 
-1. The CPU finds the lights reaching each cluster of 256 neighbouring points.
-2. The light shader (`light_points.wgsl`) evaluates `LightPoint::LEVEL` at each point. It traces a ray toward every
-   light that contributes, under `RayRules::LEVEL`, and sums what passes.
-3. One colour per point is read back, not one answer per ray.
+| `RayBackend`        | Traces                                                                    |
+| ------------------- | ------------------------------------------------------------------------- |
+| `Auto`, the default | on the GPU, or on the CPU when no GPU starts or the GPU refuses the scene |
+| `Gpu`               | with hardware ray queries; an error when the machine has none             |
+| `Cpu`               | on the installed rayon pool; the reference for comparisons with the SDK   |
 
-GPU arithmetic can differ from the CPU's in the last bit, and compression can carry that difference. On the proof
-levels the pages lie within p90 3 and p99 12 steps of the CPU's, and as close to xrLC's as the CPU's are.
-`CompilePipeline` lights a few groups of charts or bands of a map at once, so the GPU traces one while the CPU prepares
-and settles others.
+The GPU backend uses D3D12 when given DXC's library, otherwise Vulkan, on the requested GPU or the high-performance one.
+`RayTracing` starts it at the first traced ray and shares it between steps and levels. Each step's report names its
+device and, after a fallback, the reason; the log reports the fallback as a warning.
 
-## Detail lighter
-
-`DetailLighter::light` (`detail/`) lights `build.details` as xrDO_Light does, from a `DetailLightRequest`, and gives a
-`DetailLighting`: the `level.details` to write, the slots it met each way (`DetailSlotCounts`) and the GPU that traced.
-
-- A slot's corners whose densities are all zero are cleared. A slot planting nothing, or touching no face of the ray
-  model, is left unlit.
-- A planted slot is lit from 15 by 15 points, each dropped onto the highest face under it, by every light of
-  `build.lights` reaching the slot, each scaled by the transmittance its shadow ray crosses.
-- The sums are averaged, halved and stored as four bits each (`xrf-level`'s `LevelDetailsLight::quantize`).
-
-Every shadow ray is a full query: the SDK's lighter first retests the face that last blocked each light, so its result
-depends on slot order and can come out darker. This one is the same on any thread count.
-
-On the kept SDK runs of `mp_darkvalley` and `jupiter` the CPU matches the SDK slot for slot but for one in 20,000 to
-90,000, each one step off. The GPU (`detail/gpu/`) makes a packet's rays from its slot's origins, about 20 KB a slot,
-and matches the CPU on every `mp_darkvalley` slot and all but 9 of `jupiter`'s 345,801, each one step off.
-
-## AI map compiler
-
-`AiMapCompiler::compile` (`ai/`) compiles `build.aimap` into `level.ai` as SDK 0.7's `xrAI -f` does, from an
-`AiMapRequest`, and gives an `AiMapCompilation`: the `AiMap`, where its identity came from (`AiMapGuid`) and the GPU
-that traced. The AI step checks the map as a graph (`xrf-level`'s `LevelAiGraphVerifier`) and refuses a node linked to
-itself before writing it.
-
-- Nodes load as xrAI loads them, each cell packed and unpacked through `xrf-level`'s `LevelAiGrid`.
-- `AiMapCovers::None` stores every cover as 0, as xrAI's `-draft` does. `Full` computes the covers as `xrCover` does
-  (`ai/cover/`), in single precision and the engine's order: corner nodes trace rays toward linked nodes within 30 m,
-  from 1.5 and 0.6 m up, into eight sectors and four covers; every other node mixes the corner nodes within 30 m that
-  its straight walk reaches, weighted by one over distance.
-- Every ray is a full query, so the covers are the same on any thread count. On the GPU (`ai/cover/trace/gpu/`) the
-  CPU finds the nodes each corner node reaches. The cover shader (`cover_rays.wgsl`) traces the rays from both heights
-  to each node from one record, under `RayRules::COVERS`. The sums stay on the CPU, in its own pass order.
-- The other nodes are mixed on the CPU (`ai/cover/mix/`), summed in the order of the engine's quadtree query.
-- The identity is the replaced map's while its graph stands: the same node count and cell size, and each node at the
-  same cell with the same links. The existing game spawn then still loads the level. Otherwise the identity is the
-  `ContentGuid` of the graph alone, so a compile that changes only heights or covers gets the same identity whether or
-  not it replaces a map. xrAI draws a random one.
-
-On the kept SDK runs a draft compile is the SDK's `-draft` file byte for byte on `labx8` and `jupiter`, the identity and
-each node's unused light aside. A full compile is the SDK's byte for byte on `labx8`; on `jupiter` every cover is within
-one step and 99.97% exact on either backend.
-
-## Ray layer
-
-`ray/` is the one layer the light baker, the detail lighter and the AI map's covers trace through.
-
-- `RayScene` is a ray model in a `BvhTracer` with its `ShadowMaterials`. The details and AI steps read it from
-  `build.cform` (`RayModel`); the light baker builds its own from the ray model the geometry pass just made.
-- `RayRules` states how a ray meets faces, one source for the CPU and the GPU: `DETAILS` and `COVERS` stop at front
-  faces and let `1 - alpha` through an alpha texel; `LEVEL` stops at either side, lets `1 - alpha²` through and passes
-  the sample's own face.
-- The detail lighter plans its rays (`LightPlan`) as groups (`RayGroup`): a directional light's rays as a packet, a
-  positioned light's as rays made on the CPU, which both backends then trace alike.
-- `RayGpuScene` is the ray scene on the GPU. Every shader that traces it compiles against `ray/gpu/ray_scene.wgsl`.
-  `RayGpuTracer` answers ray batches for the detail lighter; the light step and the covers have their own shaders.
-- `RayTracing` traces a whole compile's rays. It starts the GPU at the first traced ray, and every later step and level
-  shares it. `RayDevice` puts a compiler's scene and shader on it. Under `Auto` it falls back to the CPU when no GPU
-  starts or the GPU refuses them.
-- Each step's report names what traced its rays (`RayTraceDevice`) and, after a fallback, why the GPU did not. The log
-  names the device when the step starts and reports a fallback as a warning.
-
-| Backend (`RayBackend`) | Traces                                                                     |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `Auto`, the default    | the GPU where the machine can, the CPU otherwise                           |
-| `Gpu`                  | with hardware ray queries; refused where the machine cannot                |
-| `Cpu`                  | on the installed rayon pool; the reference the SDK's runs are matched with |
-
-The GPU backend starts an `xrf-renderer-core` `RayQueryDevice`: D3D12 where DXC's library is given, else Vulkan,
-on the requested GPU or the high-performance one. The ray model is uploaded once as two geometries: opaque faces, which
-end a ray, and alpha faces, which the shader dims the light through (`ray/gpu/ray_scene.wgsl`). Faces passing light
-are left out.
+GPU arithmetic can differ from the CPU's in the last bit, and settling a chart can carry that further. On the test
+levels lightmap pages are within p90 3 and p99 12 steps of the CPU's, and as close to xrLC's as the CPU's are. Static
+vertices and the models' own light are always traced on the CPU.
 
 ### Shadow materials
 
-`ShadowMaterials::load` (`shadow/`) classes each face of `build.cform` as the SDK's light compilers do, from a
-`ShadowMaterialsRequest`: `build.prj`, the faces, `shaders_xrlc.xr` and the textures, a `FileSource` (a directory's
-compile searches `LevelCompileRequest::get_textures_roots`).
+`ShadowMaterials::load` classes each face of the ray model as the SDK's light compilers do:
 
 | Class    | When                                                                                             |
 | -------- | ------------------------------------------------------------------------------------------------ |
@@ -229,23 +155,17 @@ compile searches `LevelCompileRequest::get_textures_roots`).
 | `Alpha`  | the texture's `.thm` gives an alpha channel, and it is neither a `lod\` texture nor `level_lods` |
 | `Opaque` | anything else                                                                                    |
 
-`get_opacity` answers what a hit (`xrf-geometry`'s `TraceHit`) stops: 0 for a passing face, 1 for an opaque one, and
-for an alpha face the alpha at the nearest wrapped texel, decoded with `xrf-dds`' `decode_sdk_alpha`.
+It fails where the SDK's compilers stop: a texture with no `.thm`, a compiler shader the library lacks, a face whose
+material has no compiler shader, or a missing alpha image. An image of another size than its `.thm` says keeps its own,
+as in xrLC. Faces that pass light are left out of the GPU's scene.
 
-Loading fails where the SDK's compilers stop: a texture with no `.thm`, a compiler shader the library lacks, a face of a
-material with no compiler shader, or an alpha image that is missing. An image keeps its own size where its `.thm`
-gives another, as `xrLC` takes it.
+The compilers differ in how a ray meets a face (`RayRules`) and in how a static point light fades:
 
-### Light at a point
-
-`LightPoint::evaluate` (`light/point/`) gathers the light a point with a normal receives from `build.lights`: static
-lights' colour by the cosine, the sun and the sky as amounts, positioned lights fading with distance, each scaled by
-what its shadow ray lets through. Its variants (`LightPointVariant`) are the two SDK compilers' copies:
-
-| Variant   | Static point light                                | Faces that shadow | An alpha texel lets through |
-| --------- | ------------------------------------------------- | ----------------- | --------------------------- |
-| `Details` | over its attenuation (xrDO_Light)                 | front only        | `1 - alpha`                 |
-| `Level`   | its attenuation's inverse less its falloff (xrLC) | either side       | `1 - alpha²`                |
+| Rules     | Faces that stop a ray                     | An alpha texel lets through | Static point light                                |
+| --------- | ----------------------------------------- | --------------------------- | ------------------------------------------------- |
+| `LEVEL`   | either side, except the sample's own face | `1 - alpha²`                | times (1 / attenuation - falloff at the distance) |
+| `DETAILS` | front only                                | `1 - alpha`                 | divided by its attenuation                        |
+| `COVERS`  | front only                                | `1 - alpha`                 | none                                              |
 
 ## Checks
 
@@ -253,6 +173,6 @@ what its shadow ray lets through. Its variants (`LightPointVariant`) are the two
 cargo test -p xrf-level-compiler
 ```
 
-The tests run no SDK compiler; comparisons with SDK runs read the output those runs left. The GPU tests compare each
-GPU path with the CPU's on Vulkan, and on D3D12 with the checkout's `.sdks/dxc`; a backend no host GPU traces rays on is
-skipped.
+The tests run no SDK compiler; comparisons with the SDK read the output of earlier runs. The GPU tests compare each GPU
+path with the CPU on Vulkan, and on D3D12 with the checkout's `.sdks/dxc`. They skip a backend on which the machine has
+no GPU that traces rays.

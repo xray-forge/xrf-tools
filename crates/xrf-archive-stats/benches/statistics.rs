@@ -1,4 +1,4 @@
-//! What a breakdown costs over as many files as an installation lists, for each of its two subjects.
+//! Cost of a breakdown of an installation's files, for a volume set and for a world.
 
 use std::hint::black_box;
 use std::path::PathBuf;
@@ -12,13 +12,13 @@ use xrf_archive_stats::{ArchiveStatistics, ArchiveStatisticsEntry, ArchiveWorldS
 use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_vfs::XrayAssetContainer;
 
-/// Files a lookup reaches, about what the extended tree lists.
+/// Winning files, about as many as the extended tree lists.
 const FILES: usize = 100_000;
 
 /// Volumes those files are spread over.
 const VOLUMES: usize = 40;
 
-/// One file in this many also has a copy the order hides.
+/// One file in this many also has a hidden copy.
 const OVERRIDDEN: usize = 10;
 
 const DIRECTORIES: [&str; 8] = [
@@ -27,7 +27,7 @@ const DIRECTORIES: [&str; 8] = [
 
 const EXTENSIONS: [&str; 10] = ["dds", "ogg", "ogf", "ltx", "xml", "script", "thm", "omf", "ogm", "geom"];
 
-/// A world's file as a consumer retains it.
+/// File of a world, as a consumer retains it.
 struct WorldFile {
   name: String,
   size_real: u64,
@@ -64,7 +64,7 @@ fn name_of(index: usize) -> String {
   )
 }
 
-/// Sizes spread over every band, in no order a sort could profit from.
+/// Returns a size spread over every band, in no sorted order.
 fn size_of(index: usize) -> u32 {
   (index as u32).wrapping_mul(2_654_435_761) >> (index % 32)
 }
@@ -73,7 +73,7 @@ fn volume_path(volume: usize) -> PathBuf {
   PathBuf::from(format!("C:/Games/Stalker/db/volume_{volume}.db0"))
 }
 
-/// One volume's share of the files, with a copy of every overridden file of the volume after it.
+/// Returns one volume with its part of the files, plus a copy of every overridden file of the volume after it.
 fn volume(volume: usize) -> ArchiveVolumeContents {
   let entries: Vec<ArchiveFileDescriptor> = (0..FILES)
     .filter(|index| index % VOLUMES == volume || (index % OVERRIDDEN == 0 && (index + 1) % VOLUMES == volume))
@@ -101,7 +101,7 @@ fn volume(volume: usize) -> ArchiveVolumeContents {
   }
 }
 
-/// A file in the loose tree or in a volume, every [`OVERRIDDEN`]th one hiding a volume's copy.
+/// Returns a loose or archived file, every [`OVERRIDDEN`]th one hiding an archived copy.
 fn world_file(index: usize) -> WorldFile {
   let archived: XrayAssetContainer = XrayAssetContainer::Archive {
     path: volume_path(index % VOLUMES),

@@ -33,7 +33,7 @@ fn level(name: &str, files: &[&str]) -> XrfResult<PathBuf> {
   Ok(level)
 }
 
-// An empty compiler shader library: the checks only need to find it.
+// The compiler shader library is empty, because the checks only need to find it.
 fn gamedata(name: &str) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), name))?;
 
@@ -42,7 +42,6 @@ fn gamedata(name: &str) -> XrfResult<PathBuf> {
   Ok(root)
 }
 
-// The `.thm` of the test project's one texture, 4 by 4, under the level's texture root.
 fn write_ground_thm(level: &Path, flags: ThmTextureFlags) -> XrfResult {
   let textures: PathBuf = level.join("textures");
   let mut thumbnail: ThmFile = ThmFile::new_texture();
@@ -57,7 +56,6 @@ fn write_ground_thm(level: &Path, flags: ThmTextureFlags) -> XrfResult {
   thumbnail.write_to_path(&textures.join("ground.thm"))
 }
 
-// The files a build hands a compile in memory: `project` as its `build.prj`.
 fn built(project: &BuildPrjFile) -> XrfResult<BTreeMap<String, Vec<u8>>> {
   let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -114,7 +112,7 @@ fn refuses_the_light_step_without_the_geometry_step_before_running_anything() ->
   .unwrap_err()
   .to_string();
 
-  // The light is baked in the geometry's pass, so it has nothing to light alone.
+  // The light is baked in the geometry's pass, so it cannot run alone.
   assert!(error.contains("light step runs only with the geometry step"), "{error}");
 
   Ok(())
@@ -134,7 +132,7 @@ fn refuses_a_step_whose_input_is_missing_before_running_anything() -> XrfResult 
 
 #[test]
 fn takes_what_the_geometry_writes_as_given_when_it_runs_first() -> XrfResult {
-  // Chained, the checks pass the library and fail reading the empty build.prj rather than on a missing input.
+  // Chained steps pass the checks and fail on the empty build.prj, not on a missing input.
   let level: PathBuf = level("chained", &["build.prj", "build.aimap"])?;
   let gamedata: PathBuf = gamedata("chained_gamedata")?;
   let compile = |steps: &[LevelCompileStep]| {
@@ -220,7 +218,7 @@ fn counts_every_file_a_step_writes_and_every_earlier_page_as_the_compiles() -> X
   xrf_fs::create_dir_all(level.join("terrain"))?;
   xrf_fs::write(level.join("terrain").join("terrain_Lm.dds"), b"")?;
 
-  // The geometry writes over its own files and every page an earlier compile left, in any case; an input is not one.
+  // The geometry replaces its own files and every page of an earlier compile, in any case, but no input.
   assert_eq!(
     found(&[LevelCompileStep::Geometry], &[])?,
     ["Level.Geom", "LMAP#3_2.dds"]
@@ -239,8 +237,8 @@ fn counts_every_file_a_step_writes_and_every_earlier_page_as_the_compiles() -> X
   Ok(())
 }
 
-// The geometry step gives an implicitly lit texture neutral maps without the light step, so an earlier compile's are
-// replaced either way.
+// The geometry step writes neutral maps for an implicitly lit texture without the light step, so it replaces an earlier
+// compile's either way.
 #[test]
 fn counts_an_implicitly_lit_textures_maps_among_the_geometry_steps_outputs() -> XrfResult {
   let level: PathBuf = level("implicit_outputs", &[])?;
@@ -299,7 +297,7 @@ fn checks_a_build_by_what_it_writes_before_it_writes() -> XrfResult {
     LevelCompiler::prepare(&request, &built, &["build.details", "build.prj"]).map(|_| ())
   };
 
-  // An earlier build's details are gone once a build of none is written.
+  // A build without details removes an earlier build's.
   xrf_fs::write(level.join("build.details"), b"")?;
 
   let details: String = check(&[LevelCompileStep::Details]).unwrap_err().to_string();
@@ -335,7 +333,7 @@ fn needs_no_ray_model_for_an_ai_map_with_no_covers() -> XrfResult {
   };
 
   assert!(refuse(AiMapCovers::Full).contains("ai step needs build.prj"));
-  // With no covers the checks pass, no library needed, and the empty build.aimap fails to read.
+  // Without covers no library is needed, so only the empty build.aimap fails.
   assert!(!refuse(AiMapCovers::None).contains("needs"));
 
   Ok(())

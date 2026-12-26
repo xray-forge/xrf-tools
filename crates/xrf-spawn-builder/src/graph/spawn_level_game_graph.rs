@@ -9,15 +9,14 @@ use crate::graph::spawn_graph_point::SpawnGraphPoint;
 use crate::graph::spawn_path_distance::SpawnPathDistance;
 use crate::map::spawn_ai_map::SpawnAiMap;
 
-/// A level's game graph built from its graph points and cross table, `CGameGraphBuilder::build_graph`: one vertex per
-/// graph point.
+/// Game graph of one level, `CGameGraphBuilder::build_graph`, with one vertex per graph point.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SpawnLevelGameGraph {
-  /// The edges leaving each vertex, in the order xrAI adds them.
+  /// Edges leaving each vertex, in xrAI's order.
   pub edges: Vec<Vec<SpawnGameEdge>>,
 }
 
-/// A pair of vertices joined by an edge either way, at the lighter of its two weights (`create_tripples`).
+/// A pair of joined vertices with the lower weight of its two edges (`create_tripples`).
 struct SpawnEdgePair {
   weight: f32,
   from: u16,
@@ -25,14 +24,13 @@ struct SpawnEdgePair {
 }
 
 impl SpawnLevelGameGraph {
-  /// Builds the graph: an edge from each vertex to every vertex whose cross table region borders its own
-  /// (`fill_neighbours`), weighed by [`SpawnPathDistance`], then the longest edge of each triangle dropped
-  /// (`optimize_graph`).
+  /// Builds the graph: joins vertices whose cross table regions touch (`fill_neighbours`), weighs each edge with
+  /// `SpawnPathDistance`, then drops the longest edge of each triangle (`optimize_graph`).
   ///
   /// # Errors
   ///
   /// Returns an error when no path joins two neighbouring vertices, a vertex would have more than 255 edges, or the
-  /// level holds more graph points than a game graph numbers.
+  /// level has more graph points than vertex ids.
   pub fn build(map: &SpawnAiMap, points: &[SpawnGraphPoint], cells: &[GraphCrossTableCell]) -> XrfResult<Self> {
     let mut distance: SpawnPathDistance<'_> = SpawnPathDistance::new(map);
     let mut marks: Vec<u32> = vec![u32::MAX; map.get_node_count()];
@@ -70,7 +68,7 @@ impl SpawnLevelGameGraph {
     Ok(graph)
   }
 
-  /// The vertices whose regions border `vertex`'s, in the order a depth first walk of its region from `start` meets
+  /// Finds the vertices whose regions touch the region of `vertex`, in the order a depth-first walk from `start` meets
   /// them.
   fn find_neighbours(
     map: &SpawnAiMap,
@@ -116,12 +114,12 @@ impl SpawnLevelGameGraph {
     self.edges[from as usize].retain(|edge| edge.target != to);
   }
 
-  /// `optimize_graph`: longest first, each joined pair loses its edges both ways where a third vertex closes a
-  /// triangle with it.
+  /// Drops both edges of a pair that forms a triangle with a third vertex, taking pairs longest first
+  /// (`optimize_graph`).
   fn drop_triangles(&mut self) {
     let mut pairs: Vec<SpawnEdgePair> = Vec::new();
 
-    // `build` refuses more vertices than 16 bits number, so this numbering loses none.
+    // `build` checked that vertex ids fit in 16 bits.
     for (from, edges) in (0..=u16::MAX).zip(&self.edges) {
       for edge in edges {
         let back: Option<&SpawnGameEdge> = self.find_edge(edge.target, from);
@@ -138,8 +136,8 @@ impl SpawnLevelGameGraph {
       }
     }
 
-    // todo: xrAI sorts with MSVC's unstable `std::sort`; pairs of equal weight keep their order here, which matches it
-    // only while no two weigh the same.
+    // todo: xrAI sorts with MSVC's unstable `std::sort`; pairs of equal weight keep their order here, so results match
+    // only when no two weights are equal.
     pairs.sort_by(|a, b| b.weight.partial_cmp(&a.weight).unwrap_or(Ordering::Equal));
 
     for pair in pairs {

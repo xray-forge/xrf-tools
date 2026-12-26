@@ -1,4 +1,4 @@
-//! What a VFS snapshot actually read, when a caller asked to be told.
+//! Optional trace of the reads a VFS snapshot performed.
 
 #[cfg(test)]
 mod tests;

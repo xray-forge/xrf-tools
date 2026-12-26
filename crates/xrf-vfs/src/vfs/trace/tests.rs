@@ -28,8 +28,7 @@ fn counts_every_read_of_one_path() {
   );
 }
 
-/// Unique volume is a sum of per-read sizes rather than `bytes / reads`, so a path whose length changed
-/// between reads still reports what one pass would cost.
+/// The path's length changes between reads, so `bytes / reads` would give a wrong unique size.
 #[test]
 fn tracks_the_latest_size_separately_from_the_total() {
   let trace: XrayReadTrace = XrayReadTrace::default();
@@ -73,13 +72,12 @@ fn names_the_most_read_paths_first() {
   let summary: XrayReadTraceSummary = trace.get_summary(10);
   let ranked: Vec<&str> = summary.hottest.iter().map(|entry| entry.path.as_str()).collect();
 
-  // Equal read counts order by bytes, so the more expensive bank of the two comes first.
+  // Equal read counts are ordered by bytes.
   assert_eq!(ranked, vec!["anims\\hot.omf", "anims\\warm.omf", "meshes\\a.ogf"]);
   assert_eq!(summary.hottest[0].reads, 2);
   assert_eq!(summary.hottest[0].bytes, 2000);
 }
 
-/// A sweep touches tens of thousands of paths, so the named list is a slice and `paths` says so.
 #[test]
 fn caps_the_named_list_without_hiding_the_total() {
   let trace: XrayReadTrace = XrayReadTrace::default();

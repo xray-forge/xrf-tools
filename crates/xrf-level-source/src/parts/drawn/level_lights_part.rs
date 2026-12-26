@@ -15,7 +15,7 @@ use crate::report::LevelReport;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_LIGHTS_PART: &str = "lights";
 
-/// Inputs of a level's own and spawned lights: colour animations and projector textures; the renderer holds the lights.
+/// Inputs of a level's own and spawned lights: colour animations and projector textures. The renderer keeps the lights.
 pub struct LevelLightsPart;
 
 impl SessionPart for LevelLightsPart {
@@ -32,8 +32,10 @@ impl SessionPart for LevelLightsPart {
 }
 
 impl LevelLightsPart {
-  /// Collects the open level's lights, recording their inputs. Without a readable spawn only the level's own lights
-  /// remain; without configs zones are unlit and lamps keep their spawn flags.
+  /// Packs the open level's lights, recording their inputs.
+  ///
+  /// Without a readable spawn only the level's own lights remain. Without configs zones are unlit and lamps keep their
+  /// spawn flags.
   pub fn pack(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
@@ -44,7 +46,7 @@ impl LevelLightsPart {
       .record_read::<Self, _>(search, |search| Self::pack_recorded(current, search, sections))
   }
 
-  /// Packs the lights, reading everything through `search`.
+  /// Packs the lights from what `search` reads.
   fn pack_recorded(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,

@@ -10,30 +10,24 @@ use crate::pack::volume::{
 };
 use crate::pack::{ArchivePackEntryOutcome, ArchivePackResult};
 
-/// Writes the volumes of one archive set, one at a time, in whatever format `F` lays them out.
-///
-/// Entries arrive one by one and the writer decides where each lands, so nothing here knows the source tree or how
-/// long the run took: [`Self::finish`] reports only what was observed writing, and the caller composes the rest.
-///
-/// Every placement is counted and said once, from the one outcome that decided it, so the summary and the transcript
-/// cannot describe the same entry two different ways.
+/// Writes the volumes of one archive set in the format `F`, one at a time, and decides which volume each entry goes to.
 pub(crate) struct ArchiveVolumeWriter<'a, F: ArchiveSetFormat> {
   config: &'a ArchivePackConfig,
   emitter: &'a ArchivePackEmitter<'a>,
-  /// Where this run's entries are read from, which is one answer for the whole set rather than one per entry.
+  /// Source of the entries' bytes, read again to confirm an alias.
   payloads: &'a ArchivePackPayloads<'a>,
   format: &'a F,
   volume: Option<F::Volume>,
   path: PathBuf,
-  /// Files written to the open volume, as opposed to the directories every volume repeats.
+  /// Files written to the open volume, without the directory rows.
   entries: usize,
-  /// Borrows the entries written so far; the source table they belong to outlives the writer.
+  /// Payloads of the open volume that identical entries can share.
   aliases: ArchiveAliasTable<'a, <F::Volume as ArchiveSetVolume>::Location>,
   result: ArchivePackResult,
 }
 
 impl<'a, F: ArchiveSetFormat> ArchiveVolumeWriter<'a, F> {
-  /// Open the first volume of the set.
+  /// Creates the writer and opens the first volume of the set.
   pub(crate) fn open(
     config: &'a ArchivePackConfig,
     emitter: &'a ArchivePackEmitter<'a>,
@@ -57,14 +51,13 @@ impl<'a, F: ArchiveSetFormat> ArchiveVolumeWriter<'a, F> {
     Ok(writer)
   }
 
-  /// Place one encoded entry in a volume, the one holding its twin first, and write it there.
+  /// Writes one encoded entry, as an alias when the open volume holds an identical payload.
   pub(crate) fn write_entry(&mut self, entry: &'a ArchivePackEntry, encoded: &F::Entry) -> XrfResult {
     let size_real: u64 = encoded.get_contents().len() as u64;
 
     self.result.size_source += size_real;
 
-    // An alias costs a row and no payload, but only in the volume holding the payload it points at: moving the entry
-    // on turns it back into a copy, so this volume is offered it first.
+    // An alias works only in the volume holding the payload. In the next volume the entry is written in full.
     if let Some(ArchiveAliasCandidate { source, alias }) =
       self
         .aliases
@@ -105,26 +98,21 @@ impl<'a, F: ArchiveSetFormat> ArchiveVolumeWriter<'a, F> {
     Ok(())
   }
 
-  /// Close the volume still open and report what the set came to.
+  /// Closes the open volume and returns the result of the set.
   pub(crate) fn finish(mut self) -> XrfResult<ArchivePackResult> {
     self.close_volume()?;
 
     Ok(self.result)
   }
 
-  /// What was written so far, abandoning the volume in progress.
+  /// Returns the result of a run stopped between entries, leaving the open volume unclosed.
   ///
-  /// For a run that stopped between entries. The open volume is intentionally not closed: closing it would produce a
-  /// structurally valid archive that is missing entries, which is a worse thing to leave behind than an obviously
-  /// unfinished file.
+  /// Closing it would produce a valid archive with missing entries, which is worse than a visibly unfinished file.
   pub(crate) fn abandon(self) -> ArchivePackResult {
     self.result
   }
 
-  /// Book one entry as placed: count it and say it, from the one outcome that decided both.
-  ///
-  /// Called once per entry, after its bytes are wherever they are going to be, so a run that fails writing them has
-  /// neither counted nor claimed the entry.
+  /// Counts and reports one entry after its bytes are written, so a failed write does neither.
   fn place(
     &mut self,
     entry: &ArchivePackEntry,
@@ -142,11 +130,11 @@ impl<'a, F: ArchiveSetFormat> ArchiveVolumeWriter<'a, F> {
     });
   }
 
-  /// Make room in a volume for an entry, closing the current one when that is what it takes.
+  /// Opens the next volume when the entry does not fit in the current one.
   ///
-  /// Closing is the ordinary answer to a full volume. It is not an answer to an entry no empty volume could hold: the
-  /// next volume would open with the same repeated parts and reject it too, so the pack stops instead of publishing a
-  /// volume past the cap it advertised.
+  /// # Errors
+  ///
+  /// Returns an invalid error for an entry that does not fit even in an empty volume.
   fn make_room_for(&mut self, name: &str, encoded: &F::Entry) -> XrfResult {
     if self.entries > 0 && !self.fits(self.get_volume()?.measure_with(name, Some(encoded))?) {
       self.start_next_volume()?;
@@ -180,8 +168,7 @@ impl<'a, F: ArchiveSetFormat> ArchiveVolumeWriter<'a, F> {
     self.aliases.reset();
     self.entries = 0;
 
-    // Recorded and said before the file is created rather than after it is closed: from here on the path exists and
-    // has replaced whatever stood there, so a run that stops has still touched it.
+    // Recorded before the file is created, because creating it replaces whatever stood at the path.
     self.result.volumes_opened.push(self.path.clone());
     self.emitter.emit(ArchivePackEvent::VolumeOpened { path: &self.path });
     self.volume = Some(self.format.create_volume(&self.path)?);
@@ -207,7 +194,7 @@ impl<'a, F: ArchiveSetFormat> ArchiveVolumeWriter<'a, F> {
     Ok(())
   }
 
-  /// Close the volume being written and open the next one of the set.
+  /// Closes the open volume and opens the next one of the set.
   fn start_next_volume(&mut self) -> XrfResult {
     self.close_volume()?;
 

@@ -8,31 +8,31 @@ use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
-/// A helmet, `CSE_ALifeItemHelmet`, whose update packet repeats its condition after the item's.
+/// A helmet, `CSE_ALifeItemHelmet`. The update packet repeats the condition after the item's fields.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObjectItemHelmet {
   pub base: AlifeObjectItem,
-  /// The condition as the update packet quantises it, which the engine reads over the spawn packet's.
+  /// Quantised condition of the update packet, which the engine reads over the spawn packet's.
   pub update_condition: u8,
 }
 
 impl AlifeObjectItemHelmet {
-  /// The condition the engine reads from the update packet.
+  /// Returns the condition the engine reads from the update packet.
   pub fn get_update_condition(&self) -> f32 {
     AlifeObjectItem::dequantize_condition(self.update_condition)
   }
 }
 
 impl AlifePacketsReadWrite for AlifeObjectItemHelmet {
-  /// The item's, then the spawn packet's condition quantised.
+  /// Sets the item's fields and the quantised condition of the spawn packet.
   fn set_spawned_update(&mut self, header: &SpawnPacketHeader) {
     self.base.set_spawned_update(header);
     self.update_condition = AlifeObjectItem::quantize_condition(self.base.condition);
   }
 
-  /// Read a helmet from both packets.
+  /// Reads a helmet from both packets.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -44,7 +44,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemHelmet {
     })
   }
 
-  /// Write a helmet into both packets.
+  /// Writes a helmet into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -57,7 +57,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemHelmet {
     Ok(())
   }
 
-  /// Import a helmet from ltx config section.
+  /// Imports a helmet from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -73,7 +73,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemHelmet {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 
@@ -103,7 +103,7 @@ mod tests {
     }
   }
 
-  // The quantised condition follows the item's physics state, one byte past it.
+  // The quantised condition is one byte after the item's physics state.
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeObjectItemHelmet = new_object();
@@ -113,7 +113,7 @@ mod tests {
     Ok(())
   }
 
-  // With no physics state: the item's zero byte, then the condition.
+  // Without a physics state: the item's zero byte, then the condition.
   #[test]
   fn reads_the_condition_after_an_absent_physics_state() -> XrfResult {
     let mut original: AlifeObjectItemHelmet = new_object();

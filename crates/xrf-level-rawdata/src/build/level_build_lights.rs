@@ -7,11 +7,11 @@ use xrf_math::{Color, Matrix4x4, Vector2d, Vector3d};
 
 use crate::build::level_build_sectors::LevelBuildSectors;
 
-/// The lights of a build and the control layers they sit in (`SceneBuilder::BuildLightControl`): static ones baked
-/// into the lightmaps, and dynamic ones for the multi-use models.
+/// Lights of a build and their control layers (`SceneBuilder::BuildLightControl`): static ones baked into the
+/// lightmaps, and dynamic ones for the multi-use models.
 ///
-/// The sky and the sun are generated from the level options (`BuildHemiLights`, `BuildSun`); every other light is the
-/// scene's (`BuildLight`).
+/// The sky and the sun are generated from the level options (`BuildHemiLights`, `BuildSun`); the others are the scene's
+/// (`BuildLight`).
 #[derive(Default)]
 pub(crate) struct LevelBuildLights {
   controls: Vec<String>,
@@ -20,11 +20,12 @@ pub(crate) struct LevelBuildLights {
 }
 
 impl LevelBuildLights {
-  /// The layers xrLC looks lights up by (`LCONTROL_HEMI`, `LCONTROL_SUN`).
+  /// Control layer of the sky, by which xrLC finds its lights (`LCONTROL_HEMI`).
   pub(crate) const HEMI_CONTROL: &'static str = "$hemi";
+  /// Control layer of the sun (`LCONTROL_SUN`).
   pub(crate) const SUN_CONTROL: &'static str = "$sun";
 
-  /// The sky of `quality` under `$hemi`, [`Sky::get_hemisphere`].
+  /// Adds the sky of `quality` under `$hemi`.
   pub(crate) fn add_hemisphere(&mut self, quality: u8) {
     let controller: u32 = self.get_control(Self::HEMI_CONTROL);
 
@@ -33,12 +34,12 @@ impl LevelBuildLights {
     }
   }
 
-  /// The sun of `quality` along `direction` (pitch, then heading) under `$sun`: its static lights ([`Sky::get_sun`])
-  /// and one dynamic light.
+  /// Adds the sun of `quality` along `direction` (pitch, then heading) under `$sun`: its static lights and one dynamic
+  /// light.
   ///
   /// # Errors
   ///
-  /// Returns an error for a quality above 3, which the Build throws on.
+  /// Returns an error for a quality above 3, on which the Build throws.
   pub(crate) fn add_sun(&mut self, quality: u8, direction: &Vector2d) -> XrfResult {
     let angles: HeadingPitch = HeadingPitch {
       heading: direction.y,
@@ -60,13 +61,15 @@ impl LevelBuildLights {
     Ok(())
   }
 
-  /// A scene light under its control layer: static where it lights static geometry, spread over its fuzzy points if
-  /// it has them, and dynamic, in the sectors its range reaches, where it lights dynamic models.
+  /// Adds a scene light under its control layer.
+  ///
+  /// A light affecting static geometry is spread over its fuzzy points, if it has any. One affecting dynamic models
+  /// names the sectors in its range.
   ///
   /// # Errors
   ///
-  /// Returns an error, as the Build stops, for a light lighting nothing, of a control `controls` lacks, of a kind
-  /// other than point, or dynamic and reaching no sector.
+  /// Returns an error, as the Build stops, for a light that affects nothing, names a control `controls` lacks, is not a
+  /// point light, or is dynamic and reaches no sector.
   pub(crate) fn add_light(
     &mut self,
     light: &EditableLightObject,
@@ -171,7 +174,7 @@ impl LevelBuildLights {
     Ok(())
   }
 
-  /// The layers as `build.prj` stores them, with no frames.
+  /// Returns the layers as `build.prj` stores them, without frames.
   ///
   /// # Errors
   ///
@@ -189,7 +192,7 @@ impl LevelBuildLights {
       .collect()
   }
 
-  /// The index of the layer `name`, appended when new.
+  /// Returns the index of the layer `name`, adding it when new.
   fn get_control(&mut self, name: &str) -> u32 {
     let index: usize = self.controls.iter().position(|held| held == name).unwrap_or_else(|| {
       self.controls.push(name.to_owned());
@@ -199,7 +202,7 @@ impl LevelBuildLights {
     u32::try_from(index).unwrap_or(u32::MAX)
   }
 
-  /// A generated sky or sun light, white at its energy.
+  /// Returns a generated sky or sun light, white at its energy.
   fn get_sky_light(controller: u32, light: &SkyLight) -> LevelDynamicLight {
     LevelDynamicLight::new_directional(
       controller,

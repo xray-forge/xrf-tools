@@ -9,20 +9,19 @@ use xrf_math::{Aabb, Affine3d, Sphere, Vector3d};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Shape {
   Sphere(Sphere),
-  /// The unit cube centred on the origin, placed by the transform: its axes are the box's sides and its
-  /// translation the box's centre.
+  /// Transform of the unit cube centred on the origin: the axes are the box's sides and the translation is its centre.
   Box(Affine3d),
 }
 
 impl Shape {
-  /// `cfSphere`, the type byte ahead of a sphere.
+  /// `cfSphere`, the type byte of a sphere.
   pub const SPHERE_TYPE: u8 = 0;
 
-  /// `cfBox`, the type byte ahead of a box.
+  /// `cfBox`, the type byte of a box.
   pub const BOX_TYPE: u8 = 1;
 }
 
-/// As `CSE_Shape::cform_write` writes one shape: its type, then the sphere or the box's matrix.
+/// One shape of `CSE_Shape::cform_write`: a type byte, then the sphere or the box's matrix.
 impl ChunkFieldReadWrite for Shape {
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
     match reader.read_u8()? {
@@ -46,7 +45,7 @@ impl ChunkFieldReadWrite for Shape {
   }
 }
 
-/// As `CSE_Shape::cform_write` writes an object's shapes: their `u8` count, then each.
+/// Shape list of `CSE_Shape::cform_write`: a `u8` count, then each shape.
 impl ChunkFieldReadWriteList for Shape {
   fn read_field_list<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Vec<Self>> {
     let count: u8 = reader.read_u8()?;
@@ -66,8 +65,8 @@ impl ChunkFieldReadWriteList for Shape {
 }
 
 impl Shape {
-  /// `CCF_Shape::ComputeBounds`: the sphere an object's shapes are measured by, in its own space; its one sphere as it
-  /// is, else the sphere about the box holding every shape, none for no shapes.
+  /// Returns the bounding sphere of an object's shapes in its own space (`CCF_Shape::ComputeBounds`): a single sphere
+  /// as is, otherwise the sphere around the box that holds every shape. `None` when there are no shapes.
   pub fn get_bounding_sphere(shapes: &[Self]) -> Option<Sphere> {
     if let [Self::Sphere(sphere)] = shapes {
       return Some(*sphere);
@@ -76,8 +75,8 @@ impl Shape {
     Aabb::from_points(shapes.iter().flat_map(Self::get_extreme_points)).map(|bounds: Aabb| bounds.get_bounding_sphere())
   }
 
-  /// The points the shape's box bounds: a sphere's lowest and highest corners, or the unit cube's eight corners as the
-  /// box's transform places them (`transform_tiny`).
+  /// Returns the points that bound the shape: the low and high corners of a sphere's box, or the eight corners of a
+  /// transformed unit cube (`transform_tiny`).
   fn get_extreme_points(&self) -> Vec<Vector3d> {
     match self {
       Self::Sphere(sphere) => {
@@ -95,7 +94,7 @@ impl Shape {
     }
   }
 
-  /// Import shape objects from ltx config file.
+  /// Imports the shapes from their LTX section.
   pub fn import_list(section: &impl LtxSectionRead) -> XrfResult<Vec<Self>> {
     let mut shapes: Vec<Self> = Vec::new();
     let count: usize = section.read_field("shapes_count")?;
@@ -130,7 +129,7 @@ impl Shape {
     Ok(shapes)
   }
 
-  /// Export shapes object to target ltx file section.
+  /// Exports the shapes into their LTX section.
   pub fn export_list(shapes: &[Self], section_name: &str, ltx: &mut impl LtxWrite) {
     ltx.with_section(section_name).set("shapes_count", shapes.len());
 
@@ -202,7 +201,7 @@ mod tests {
       );
     }
 
-    // No count at all: the list starts where the object's data already ended.
+    // No count: the list starts where the data ends.
     let mut exhausted = ChunkReader::from_bytes(&[7])?;
 
     exhausted.read_u8()?;
@@ -223,7 +222,7 @@ mod tests {
     );
     assert_eq!(Shape::get_bounding_sphere(&[]), None);
 
-    // A box two wide, four tall and six deep at the origin: the sphere through its corners.
+    // A 2 by 4 by 6 box at the origin gives the sphere through its corners.
     let block: Vec<Shape> = vec![Shape::Box(Affine3d {
       x_axis: Vector3d::new(2.0, 0.0, 0.0),
       y_axis: Vector3d::new(0.0, 4.0, 0.0),
@@ -235,7 +234,7 @@ mod tests {
     assert_eq!(center, Vector3d::ZERO);
     assert!((radius - 14.0_f32.sqrt()).abs() < 1e-5);
 
-    // Two spheres: the box about both, not either sphere.
+    // Two spheres give the sphere around the box of both.
     let pair: Vec<Shape> = vec![sphere(-2.0, 0.0, 0.0, 1.0), sphere(2.0, 0.0, 0.0, 1.0)];
     let Sphere { center, radius } = Shape::get_bounding_sphere(&pair).unwrap();
 

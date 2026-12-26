@@ -18,7 +18,7 @@ use crate::light::bake::light_quality::LightQuality;
 use crate::tests::geometry::geometry_mesh::{library, project};
 use crate::tests::light::light_quality::lit;
 
-// A floor square, and a model of a floor face and a wall face placed once beside it with its LOD.
+// A floor square, and beside it one placement, with its LOD, of a model with a floor face and a wall face.
 pub(crate) fn level_project() -> XrfResult<BuildPrjFile> {
   let face = |vertices: [u32; 3], material: u16| BuildPrjFace {
     vertices,
@@ -105,7 +105,7 @@ fn assembles_a_level_of_visuals_trees_under_their_lod_and_one_rooted_sector() ->
   assert_eq!((level.stats.visuals, level.stats.trees, level.stats.sectors), (1, 2, 1));
   assert_eq!(of_type(OgfModelType::Normal).len(), 1, "the floor");
 
-  // The LOD stands over its model's two trees, which lie side by side in the visuals.
+  // The LOD covers its model's two trees, which are adjacent in the visuals.
   let lods: Vec<usize> = of_type(OgfModelType::Lod);
 
   assert_eq!(lods.len(), 1);
@@ -123,7 +123,7 @@ fn assembles_a_level_of_visuals_trees_under_their_lod_and_one_rooted_sector() ->
   );
   assert!(lod.lod.is_some() && lod.geometry.is_none());
 
-  // A visual's geometry counts whole faces; the shader table opens with the empty entry the glows and visuals follow.
+  // A visual's indices make whole faces; the shader table starts with an empty entry.
   for record in records.iter().filter(|record| record.geometry.is_some()) {
     assert_eq!(
       record.geometry.as_ref().map(|geometry| geometry.index_count % 3),
@@ -139,7 +139,6 @@ fn assembles_a_level_of_visuals_trees_under_their_lod_and_one_rooted_sector() ->
       .all(|record| usize::from(record.header.shader_id) < shaders)
   );
 
-  // The one sector is rooted at a visual that exists.
   let sectors: &[LevelSector] = level.record.sectors.as_deref().unwrap_or_default();
 
   assert_eq!(sectors.len(), 1);
@@ -185,7 +184,7 @@ fn squares(xs: &[f32]) -> GeometryMesh {
 fn joins_small_splits_of_one_material_and_page_putting_the_taken_faces_first() {
   let mesh: GeometryMesh = squares(&[0.0, 2.0, 4.0]);
   let merged = |pages: Option<&[Option<u32>]>| {
-    // An empty split, which a chart cut can leave, goes rather than being joined by a kind it does not have.
+    // An empty split, which cutting charts can leave, is dropped.
     let mut splits: GeometrySplits = GeometrySplits {
       splits: vec![vec![0, 1], Vec::new(), vec![2, 3], vec![4, 5]],
     };
@@ -194,9 +193,9 @@ fn joins_small_splits_of_one_material_and_page_putting_the_taken_faces_first() {
     splits.splits
   };
 
-  // The first takes the nearer, then the farther, each before its own faces.
+  // The first split takes the nearer, then the farther, each placed before its own faces.
   assert_eq!(merged(None), vec![vec![4, 5, 2, 3, 0, 1]]);
-  // On a page of its own the middle square stays apart.
+  // On its own page the middle square stays apart.
   assert_eq!(
     merged(Some(&[Some(0), Some(0), Some(1), Some(1), Some(0), Some(0)])),
     vec![vec![4, 5, 0, 1], vec![2, 3]]

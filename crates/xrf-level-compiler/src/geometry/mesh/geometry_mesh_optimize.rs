@@ -10,23 +10,23 @@ impl GeometryMesh {
   /// Cells of the weld's grid along each axis, past the first (`HDIM_X`, `HDIM_Y`, `HDIM_Z`).
   const WELD_CELLS: [usize; 3] = [56, 24, 56];
 
-  /// The least perimeter a face's base coordinates may span, half a texel of a 4096 texture (`Face::Verify`).
+  /// Least perimeter of a face's base coordinates, half a texel of a 4096 texture (`Face::Verify`).
   const TEXTURE_SPAN: f32 = 0.5 / 4096.0;
 
-  /// How many refused faces an error lists by place.
+  /// Most refused faces an error lists by place.
   const LISTED_REFUSALS: usize = 7;
 
-  /// `CBuild::PreOptimize`: welds the vertices, drops the faces left degenerate, refuses any face `Face::Verify` fails,
-  /// and drops unused vertices.
+  /// Welds the vertices, drops degenerate faces and unused vertices, and refuses faces that fail `Face::Verify`
+  /// (`CBuild::PreOptimize`).
   ///
   /// A vertex welds to an earlier kept one strictly within `weld_distance` on every axis, found through a [`PackGrid`]
-  /// over the scene's box. So across a cell's border a weld reaches no further than `EPS_L`, whatever the distance;
-  /// and a distance of 0 welds nothing, not even coincident vertices.
+  /// over the scene's box. Across a cell's border a weld reaches at most `EPS_L`, whatever the distance. A distance of
+  /// 0 welds nothing, not even coincident vertices.
   ///
   /// # Errors
   ///
-  /// Returns an error listing the faces xrLC would refuse: an area under `EPS` or none at all, base coordinates
-  /// spanning under `Self::TEXTURE_SPAN`, or no normal to be had.
+  /// Returns an error listing the faces xrLC would refuse: an area under `EPS` or not a number, base coordinates that
+  /// span less than `Self::TEXTURE_SPAN`, or no computable normal.
   pub fn optimize(&mut self, weld_distance: f32) -> XrfResult<GeometryOptimization> {
     let welded: Vec<u32> = self.weld(weld_distance);
     let mut optimization: GeometryOptimization = GeometryOptimization {
@@ -77,7 +77,7 @@ impl GeometryMesh {
     Ok(optimization)
   }
 
-  /// The kept vertex each vertex welds to, itself where none.
+  /// Returns the kept vertex each vertex welds to, which is itself when it is kept.
   fn weld(&self, weld_distance: f32) -> Vec<u32> {
     let mut grid: PackGrid = PackGrid::new(Self::WELD_CELLS);
     let size: Vector3d = &self.bounds.max - &self.bounds.min;
@@ -106,7 +106,7 @@ impl GeometryMesh {
     welded
   }
 
-  /// The weld grid's cell `position` falls in: `(p - min) * (cells / size)` floored, clamped into the grid.
+  /// Returns the weld grid's cell of `position`, `(p - min) * (cells / size)` floored and clamped into the grid.
   fn get_weld_cell(&self, position: &Vector3d) -> [usize; 3] {
     let size: Vector3d = &self.bounds.max - &self.bounds.min;
     let minimum: &Vector3d = &self.bounds.min;
@@ -122,7 +122,7 @@ impl GeometryMesh {
     ]
   }
 
-  /// Why `Face::Verify` refuses a face, if it does.
+  /// Returns why `Face::Verify` refuses a face, or `None` when it passes.
   fn get_refusal(face: &GeometryFace, vertices: &[Vector3d]) -> Option<&'static str> {
     let corners: [Vector3d; 3] = face.get_corners(vertices);
 
@@ -147,12 +147,12 @@ impl GeometryMesh {
       along[0] * across[1] - along[1] * across[0],
     ];
 
-    // `CalcNormal2`'s last resort, `Failure` where even double precision finds no normal.
+    // `CalcNormal2`'s last resort, a `Failure` when even double precision gives no normal.
     ((cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2]).sqrt() < f64::MIN_POSITIVE)
       .then_some("with no normal")
   }
 
-  /// Drops the vertices no face uses, keeping the others in order, and renumbers the faces.
+  /// Drops the vertices no face uses, renumbers the faces and returns the number dropped.
   fn drop_isolated_vertices(&mut self) -> usize {
     let mut is_used: Vec<bool> = vec![false; self.vertices.len()];
 
@@ -183,7 +183,7 @@ impl GeometryMesh {
     isolated
   }
 
-  /// `Fvector2::distance_to`.
+  /// Returns the distance between two coordinates (`Fvector2::distance_to`).
   fn get_distance(first: &Vector2d, second: &Vector2d) -> f32 {
     ((first.x - second.x) * (first.x - second.x) + (first.y - second.y) * (first.y - second.y)).sqrt()
   }

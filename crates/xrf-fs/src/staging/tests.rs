@@ -9,12 +9,10 @@ use xrf_testing::GeneratedResources;
 use crate::host_path::{HostDestination, HostLinkPolicy, HostRelativePath};
 use crate::staging::{StagedBatch, StagedFile, StagedTree};
 
-/// An empty directory of this case's own, since every assertion here is about what a destination holds.
 fn get_test_directory(name: &str) -> IoResult<PathBuf> {
   GeneratedResources::create_dir(&format!("staging/{name}"))
 }
 
-/// The names a directory holds, for asserting nothing staged was left beside a target.
 fn list_names(directory: &Path) -> IoResult<Vec<String>> {
   let mut names: Vec<String> = fs::read_dir(directory)?
     .filter_map(Result::ok)
@@ -66,8 +64,7 @@ fn replaces_a_destination_that_is_open_for_reading() -> IoResult<()> {
 
   fs::write(&path, b"original")?;
 
-  // Windows refuses a plain rename onto a file another handle has open for writing; a shared read handle is what a
-  // watcher or an editor holds, and publication must not depend on nobody looking.
+  // Windows refuses a plain rename onto a file open for writing; a watcher or an editor holds a shared read handle.
   let reader: File = File::open(&path)?;
 
   StagedFile::write(&path, b"replacement")?;
@@ -86,7 +83,6 @@ fn keeps_the_previous_file_when_staging_is_refused() -> IoResult<()> {
 
   fs::write(&path, b"{\"previous\":true}")?;
 
-  // A destination inside a directory that does not exist cannot be staged, and must not be created either.
   let unreachable: PathBuf = directory.join("missing").join("config.json");
 
   assert!(StagedFile::write(&unreachable, b"{}").is_err());
@@ -264,7 +260,7 @@ fn stages_nothing_of_a_file_whose_writer_fails() -> XrfResult {
   Ok(())
 }
 
-/// A rename refused for a directory would come once the files staged before it are already replaced.
+/// The rename would refuse a directory too late, after the files staged before it were replaced.
 #[test]
 fn refuses_a_directory_in_place_of_a_file_as_it_is_staged() -> IoResult<()> {
   let directory: PathBuf = get_test_directory("batch-over-directory")?;
@@ -319,7 +315,6 @@ fn write_in(tree: &StagedTree, name: &str, contents: &[u8]) -> XrfResult {
   })
 }
 
-/// One hidden directory holds it all, whatever a killed run left, so publishing costs a rename a top-level entry.
 #[test]
 fn a_tree_staged_for_an_empty_directory_appears_whole() -> XrfResult {
   let root: PathBuf = get_test_directory("tree-empty")?;
@@ -369,7 +364,6 @@ fn a_tree_dropped_unpublished_leaves_nothing() -> XrfResult {
   Ok(())
 }
 
-/// What the root held when the run began is replaced by a forced run; what appeared since is nobody's to replace.
 #[test]
 fn a_tree_does_not_replace_what_appeared_while_it_was_written() -> XrfResult {
   let root: PathBuf = get_test_directory("tree-appeared")?;
@@ -387,7 +381,6 @@ fn a_tree_does_not_replace_what_appeared_while_it_was_written() -> XrfResult {
   Ok(())
 }
 
-/// The staged place is gone by the time anyone reads the error, so it names the one the file was meant for.
 #[test]
 fn a_file_a_tree_cannot_write_is_named_by_its_own_place() -> XrfResult {
   let root: PathBuf = get_test_directory("tree-named")?;
@@ -419,7 +412,7 @@ fn of_two_files_a_tree_writes_to_one_place_the_later_stands() -> XrfResult {
   Ok(())
 }
 
-/// Process ids come round again, in a container every time, so what a killed run left can hold the next name.
+/// Process ids are reused, always so in a container, so a killed run's sibling can hold the next name.
 #[test]
 fn a_sibling_is_not_given_a_name_already_taken() -> IoResult<()> {
   let directory: PathBuf = get_test_directory("sibling-taken")?;
@@ -428,7 +421,7 @@ fn a_sibling_is_not_given_a_name_already_taken() -> IoResult<()> {
   let (stem, sequence): (&str, &str) = name.rsplit_once('-').expect("a numbered name");
   let sequence: u64 = sequence.parse().expect("a number");
 
-  // Other tests draw from the same numbers, so more are taken than they could use up meanwhile.
+  // Other tests draw from the same sequence, so more names are taken than they can use up.
   for taken in sequence..sequence + 500 {
     fs::write(format!("{stem}-{taken}"), b"left")?;
   }

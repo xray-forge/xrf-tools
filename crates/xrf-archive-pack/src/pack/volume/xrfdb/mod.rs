@@ -1,5 +1,5 @@
-//! The `.xrfdb` volume, laid out by [`xrf_archive::XrfdbVolumeWriter`]: every size and offset in 64 bits, so a set is
-//! one volume unless a cap is asked for.
+//! The `.xrfdb` volume format, written by [`xrf_archive::XrfdbVolumeWriter`]. Its sizes and offsets are 64-bit, so a
+//! set is one volume unless a cap is set.
 
 mod xrfdb_entry;
 mod xrfdb_set_format;

@@ -17,26 +17,26 @@ use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::generic::script_absent_state::ScriptAbsentState;
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
 
-/// The actor as Clear Sky's `se_actor` saves it (`se_actor.script`): the server class's fields, then, under a save
-/// marker, the random task manager, the squads' id generator and the minigames manager, each under its own marker. It
-/// adds nothing to the update packet.
+/// The actor as Clear Sky's script class `se_actor` saves it (`se_actor.script`).
 ///
-/// The task manager (`CRandomTask:save`, `task_manager.script`) keeps the tasks given, the rewards and the upgrade
-/// tasks, which a running game fills. A spawn holds none, so their counts are read as empty and any other refused; only
-/// its task id generator is kept.
+/// After the server class's fields, the spawn packet adds the random task manager, the squads' id generator and the
+/// minigames manager, each under its own save marker and all under the actor's. The update packet adds nothing.
+///
+/// The task manager (`CRandomTask:save`, `task_manager.script`) also saves tasks, rewards and upgrade tasks. A spawn
+/// holds none, so a non-zero count is refused.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeClearSkyActor {
   pub base: AlifeObjectActor,
-  /// The task manager's id generator.
+  /// Id generator of the task manager.
   pub task_ids: ClearSkyObjectCollection,
-  /// The simulation board's id generator, which numbers squads.
+  /// Id generator of the simulation board, used for squads.
   pub squad_ids: ClearSkyObjectCollection,
   pub minigames: Vec<ClearSkyMinigame>,
 }
 
-/// The script fields of [`AlifeClearSkyActor`], read and written together inside its save marker.
+/// Script fields of [`AlifeClearSkyActor`] inside its save marker.
 struct ClearSkyActorScriptState {
   task_ids: ClearSkyObjectCollection,
   squad_ids: ClearSkyObjectCollection,
@@ -44,8 +44,8 @@ struct ClearSkyActorScriptState {
 }
 
 impl ClearSkyActorScriptState {
-  /// What the managers' constructors hold, which the Level Editor's form takes in place of saved fields: generators
-  /// that gave no id and `CMinigames`' two games, in the order a Clear Sky level's actor saves them.
+  /// Creates the state the managers' constructors leave: unused generators and the two games of `CMinigames`, in the
+  /// order a Clear Sky level saves them.
   fn new_constructed() -> Self {
     Self {
       task_ids: ClearSkyObjectCollection::default(),
@@ -67,7 +67,7 @@ impl ClearSkyActorScriptState {
 }
 
 impl AlifeClearSkyActor {
-  /// The script class the trailing fields belong to, named in a refusal.
+  /// Script class name used in errors.
   const SCRIPT_CLASS: &'static str = "se_actor";
   const TASK_MANAGER: &'static str = "CRandomTask";
   const MINIGAMES_MANAGER: &'static str = "CMinigames";
@@ -99,7 +99,7 @@ impl AlifeClearSkyActor {
 
   fn write_script_state<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
     ScriptSaveMarker::write(writer, Self::TASK_MANAGER, |writer| {
-      // No tasks given.
+      // No tasks.
       writer.write_u16(0)?;
       writer.write_xr(&self.task_ids)?;
       // No rewards and no upgrade tasks.
@@ -121,7 +121,7 @@ impl AlifeClearSkyActor {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeClearSkyActor {
-  /// An actor at `position` as a Clear Sky level places one, its managers as their constructors leave them.
+  /// Creates an actor at `position` as in a Clear Sky level, with newly constructed managers.
   pub fn new_mock(position: Vector3d) -> Self {
     let state: ClearSkyActorScriptState = ClearSkyActorScriptState::new_constructed();
 
@@ -139,8 +139,8 @@ impl AlifePacketsReadWrite for AlifeClearSkyActor {
     self.base.set_spawned_update(header);
   }
 
-  /// Read the actor from both packets. Its `STATE_Read` returns before its own fields under the Level Editor, so the
-  /// editor's form ending at the server class's fields takes the managers' constructor state.
+  /// Reads the actor from both packets. The script's `STATE_Read` skips its own fields in the Level Editor, so a field
+  /// form that ends after the server class's fields takes the managers' constructor state.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -164,7 +164,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyActor {
     })
   }
 
-  /// Write the actor into both packets.
+  /// Writes the actor into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -178,7 +178,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyActor {
     ScriptSaveMarker::write(spawn, Self::SCRIPT_CLASS, |writer| self.write_script_state(writer))
   }
 
-  /// Import actor data from ltx file section.
+  /// Imports the actor from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
@@ -201,7 +201,7 @@ impl AlifePacketsReadWrite for AlifeClearSkyActor {
     })
   }
 
-  /// Export object data into ltx file, each minigame under its index.
+  /// Exports the object into its LTX section, each minigame under its index.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
     self.task_ids.export(section_name, "actor.task_ids", ltx);
@@ -230,7 +230,7 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-  // The managers' markers nest inside the actor's, which counts every byte after the server class's fields.
+  // The managers' markers nest inside the actor's, which counts all bytes after the server class's fields.
   #[test]
   fn writes_the_managers_closed_by_the_actors_marker() -> XrfResult {
     let original: AlifeClearSkyActor = AlifeClearSkyActor::new_mock(Vector3d::new(256.24, 19.81, 550.82));

@@ -7,17 +7,17 @@ use xrf_object_rawdata::ProvenanceSidecar;
 
 use crate::provenance::level_scene_source::LevelSceneSource;
 
-/// A file a level's decompile reads from outside the level's directory: the game spawn, or one of the game's libraries.
+/// File a decompile reads from outside the level's directory: the game spawn or a library.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LevelSourceFile {
-  /// The name the sidecar records it by, without a path.
+  /// File name for the sidecar, without a path.
   pub name: String,
-  /// Its bytes, shared by the decompiles of a game's every level.
+  /// Bytes, shared between the decompiles of a game's levels.
   pub bytes: Arc<Vec<u8>>,
 }
 
 impl LevelSourceFile {
-  /// The file `name` holding `bytes`.
+  /// Creates the file `name` from `bytes`.
   pub fn new(name: impl Into<String>, bytes: Vec<u8>) -> Self {
     Self {
       name: name.into(),
@@ -25,7 +25,7 @@ impl LevelSourceFile {
     }
   }
 
-  /// The file at `path`, under its own name.
+  /// Reads the file at `path`.
   ///
   /// # Errors
   ///
@@ -37,7 +37,7 @@ impl LevelSourceFile {
     Ok(Self::new(ProvenanceSidecar::format_source_name(path), bytes))
   }
 
-  /// What the sidecar records of it.
+  /// Returns the sidecar's record of the file.
   pub(crate) fn get_record(&self) -> LevelSceneSource {
     LevelSceneSource {
       file: self.name.clone(),

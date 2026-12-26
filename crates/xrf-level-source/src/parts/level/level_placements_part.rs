@@ -14,8 +14,8 @@ use crate::report::LevelReport;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_PLACEMENTS_PART: &str = "placements";
 
-/// Level placements beside the spawn, one per companion file; `None` when missing or unreadable (reported). Covers
-/// particles, static sounds, sound environments, fog volumes, environment modifiers and respawn points.
+/// Particles, static sounds, sound environments, fog volumes, environment modifiers and respawn points of a level, one
+/// per companion file. A missing or unreadable file is `None`, and an unreadable one is logged.
 #[derive(Debug, Default)]
 pub struct LevelPlacements {
   pub particles: Option<LevelPsStaticFile>,
@@ -26,7 +26,7 @@ pub struct LevelPlacements {
   pub game: Option<LevelGameFile>,
 }
 
-/// Level placements, read when the level objects are described and kept.
+/// Placements of a level's companion files, read on first request and kept.
 pub struct LevelPlacementsPart;
 
 impl SessionPart for LevelPlacementsPart {
@@ -64,7 +64,7 @@ impl LevelPlacementsPart {
     })
   }
 
-  /// Reads one companion file; `None` when missing or unreadable, which is reported.
+  /// Reads one companion file; `None` when missing or unreadable, the latter logged.
   fn read<T>(
     source: &LevelSource,
     search: &XraySearch,

@@ -1,19 +1,15 @@
-//! What a written `[header]` has to carry, what a named key does to the default, and which entries the engine would
-//! read back as something else.
+//! Tests of the `[header]` text, its overrides, and the entries it refuses.
 
 use crate::pack::config::{ArchivePackConfig, ArchivePackHeader, ArchivePackHeaderEntry};
 
-/// One `key=value` pair, as a command line supplies it.
 fn entry(key: &str, value: &str) -> ArchivePackHeaderEntry {
   ArchivePackHeaderEntry::new(key, value)
 }
 
-/// A loadable header with `extra` written after its required keys.
 fn loadable_with(extra: ArchivePackHeaderEntry) -> ArchivePackHeader {
   ArchivePackHeader::default().with_overrides(&[extra])
 }
 
-/// A configuration that packs, holding `header`.
 fn config_with(header: Option<ArchivePackHeader>) -> ArchivePackConfig {
   let mut config: ArchivePackConfig = ArchivePackConfig::new("C:\\source", "C:\\out", "patch");
 
@@ -22,7 +18,6 @@ fn config_with(header: Option<ArchivePackHeader>) -> ArchivePackConfig {
   config
 }
 
-/// The refusal a configuration produced, or a panic when it was accepted.
 fn refusal(header: ArchivePackHeader) -> String {
   config_with(Some(header))
     .validate_for_packing()
@@ -38,8 +33,7 @@ fn accepts(header: ArchivePackHeader) {
 
 #[test]
 fn naming_one_key_adds_it_to_the_default_rather_than_replacing_it() {
-  // The defect this exists for: `--header creator=me` used to write a header holding only `creator`, and a volume
-  // without `auto_load` stops the engine on load rather than mounting oddly.
+  // A volume without `auto_load` stops the engine on load, so an override must keep the default entries.
   let merged: ArchivePackHeader = ArchivePackHeader::default().with_overrides(&[entry("creator", "\"Modder\"")]);
   let keys: Vec<&str> = merged.entries().iter().map(|entry| entry.key.as_str()).collect();
 
@@ -53,7 +47,7 @@ fn naming_one_key_adds_it_to_the_default_rather_than_replacing_it() {
 
 #[test]
 fn naming_a_default_key_overrides_that_one_and_leaves_the_rest() {
-  // GSC's own `build_map.ltx` ships `auto_load = false` for multiplayer maps, so the value is the author's to set.
+  // GSC's own `build_map.ltx` sets `auto_load = false` for multiplayer maps.
   let merged: ArchivePackHeader = ArchivePackHeader::default().with_overrides(&[entry("Auto_Load", "false")]);
 
   assert_eq!(
@@ -68,7 +62,7 @@ fn naming_a_default_key_overrides_that_one_and_leaves_the_rest() {
 
 #[test]
 fn the_text_is_one_line_per_entry_under_the_section() {
-  // The bytes every volume repeats, as xrCompress wrote them.
+  // The exact bytes xrCompress writes.
   assert_eq!(
     ArchivePackHeader::default().to_text(),
     "[header]\r\nauto_load = true\r\nentry_point = $fs_root$\\gamedata\\\r\n"
@@ -84,8 +78,8 @@ fn the_default_header_is_loadable_as_written() {
 
 #[test]
 fn a_header_missing_a_key_the_engine_reads_unconditionally_is_refused() {
-  // `ProcessArchive` asks for `auto_load` and `LoadArchive` for `entry_point`, both through `r_string`, which ends in
-  // `xrDebug::Fatal` when the key is absent.
+  // `ProcessArchive` reads `auto_load` and `LoadArchive` reads `entry_point` through `r_string`, which calls
+  // `xrDebug::Fatal` when the key is missing.
   let without_auto_load: String = refusal(ArchivePackHeader::new(vec![entry(
     "entry_point",
     "$fs_root$\\gamedata\\",
@@ -120,8 +114,8 @@ fn a_required_key_is_found_only_as_spelled() {
 
 #[test]
 fn an_entry_point_the_loader_asserts_on_is_refused() {
-  // `LoadArchive` special-cases the bare `gamedata` literal and otherwise asserts the value opens with an alias, then
-  // reads the path after the alias's first `\`, past the end of a value that has none.
+  // `LoadArchive` accepts a bare `gamedata`. Otherwise it asserts a leading alias and reads the path after the alias's
+  // first `\`, running past the end of a value that has none.
   for entry_point in ["mydata\\", "$game_data$", "$fs_root$\\gamedata", "$fs_root$\\levels"] {
     let message: String = refusal(loadable_with(entry("entry_point", entry_point)));
 
@@ -142,13 +136,13 @@ fn the_bare_gamedata_literal_and_an_alias_are_both_accepted() {
 #[test]
 fn an_entry_the_engine_reads_back_differently_is_refused_with_what_it_would_read() {
   for (extra, reading) in [
-    // `_parse` drops whitespace outside quotes wherever it stands.
+    // `_parse` drops all whitespace outside quotes.
     (entry("creator", "My Mod"), "'creator = MyMod'"),
     (entry("creator", " padded"), "'creator = padded'"),
-    // A comment opens at the first `;`, or at a `//`, outside quotes.
+    // A comment starts at the first `;` or `//` outside quotes.
     (entry("creator", "me ; and you"), "'creator = me'"),
     (entry("link", "http://moddb.com"), "'link = http:'"),
-    // A line break ends the line, so the rest is a line of its own.
+    // The text after a line break is a line of its own.
     (
       entry("creator", "me\r\nentry_point = gamedata"),
       "'creator = me' and 'entry_point = gamedata'",
@@ -169,7 +163,7 @@ fn an_entry_the_engine_reads_back_differently_is_refused_with_what_it_would_read
 
 #[test]
 fn quoted_text_reaches_the_engine_as_written() {
-  // Quotes are how a value keeps its spaces and comment characters, and the engine keeps the quotes themselves.
+  // Quotes keep spaces and comment characters, and the engine keeps the quotes themselves.
   for value in ["\"My Mod\"", "\"GSC; Game World\"", "\"www.moddb.com/mods/my-mod\"", ""] {
     accepts(loadable_with(entry("creator", value)));
   }
@@ -177,7 +171,7 @@ fn quoted_text_reaches_the_engine_as_written() {
 
 #[test]
 fn a_value_opening_a_quote_it_never_closes_is_refused() {
-  // `CInifile` reads on into the following lines to find the closing quote, swallowing the entries written there.
+  // `CInifile` reads on into the following lines to find the closing quote.
   let message: String = refusal(loadable_with(entry("creator", "\"My Mod")));
 
   assert!(message.contains("opens a quote it never closes"), "'{message}'");
@@ -205,7 +199,7 @@ fn a_key_named_twice_is_refused_whatever_its_case() {
 
 #[test]
 fn a_run_asking_for_no_header_at_all_is_still_allowed() {
-  // The documented escape hatch, and the one case where nothing is written for the engine to fail to read.
+  // No header is allowed.
   config_with(None)
     .validate_for_packing()
     .expect("a headerless volume is a choice, not a malformed header");
@@ -213,7 +207,7 @@ fn a_run_asking_for_no_header_at_all_is_still_allowed() {
 
 #[test]
 fn the_header_crosses_the_wire_as_a_plain_list_of_entries() {
-  // The JSON configuration files already carry this shape, so they read as they did when the header was text.
+  // Existing JSON configuration files carry this shape.
   let json: String = serde_json::to_string(&ArchivePackHeader::default()).expect("a header serializes");
 
   assert_eq!(

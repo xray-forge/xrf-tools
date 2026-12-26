@@ -1,4 +1,4 @@
-//! Shader table resolution, which decides foliage cutout versus cards and ground detail.
+//! Shader table resolution, which decides foliage cutout and ground detail.
 
 use xrf_level::LevelFile;
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
@@ -36,14 +36,13 @@ fn a_level_takes_its_cut_out_and_its_opaque_surfaces_from_the_library() {
     ]),
   );
 
-  // The two classes a marsh is mostly made of, and the reason its reeds were drawn as solid cards.
+  // The two classes a marsh is mostly made of; drawn opaque, its reeds would be solid cards.
   assert_eq!(surfaces[0].draw, CUT_OUT);
   assert_eq!(surfaces[1].draw, CUT_OUT);
   assert_eq!(surfaces[2].draw, XraySurfaceDraw::Opaque);
 }
 
-// A shader id indexes the answers, so a row the renderer resolves nothing for still occupies its own place rather
-// than shifting every row after it onto the wrong surface.
+// A shader id indexes the answers, so an unresolved row keeps its place.
 #[test]
 fn every_row_of_the_table_is_answered_for_in_place() {
   let tree: FixtureTree =
@@ -68,8 +67,7 @@ fn every_row_of_the_table_is_answered_for_in_place() {
 
 #[test]
 fn a_shader_the_library_does_not_define_is_named_as_undefined_rather_than_omitted() {
-  // Omitting it would draw the surface opaque with nothing to say why, which is the state this whole pass exists to
-  // tell apart from a blender that really is opaque.
+  // An undefined shader is told apart from one that is really opaque.
   let tree: FixtureTree = FixtureTree::new("level_surfaces_undefined")
     .with_shader_library(&[ShaderBlenderFixture::level_aref("levels\\aref")]);
 
@@ -103,8 +101,7 @@ fn a_level_carrying_no_shader_table_names_no_surfaces() {
   assert!(new_resolved(&tree, &bare).is_empty());
 }
 
-// The ground of an outdoor level: a base texture covering the whole terrain, and the tiled texture the engine
-// multiplies over it, which is what makes it read as ground rather than as an aerial photograph.
+// Outdoor ground has a base texture over the whole terrain and a tiled detail texture multiplied over it.
 #[test]
 fn a_detailed_class_takes_the_texture_its_blender_names_and_the_tiling_its_base_texture_sets() {
   let tree: FixtureTree = FixtureTree::new("level_surfaces_detail_declared")
@@ -125,9 +122,9 @@ fn a_detailed_class_takes_the_texture_its_blender_names_and_the_tiling_its_base_
   assert_eq!(
     surfaces[0].detail,
     Some(XraySurfaceDetail {
-      // The blender's own name wins over the one the descriptor associates, which is what `CBlender_BmmD` binds.
+      // The blender's own name wins over the descriptor's, as `CBlender_BmmD` binds it.
       reference: String::from("detail\\detail_grnd_earth"),
-      // The tiling never comes from anywhere but the descriptor, whichever texture is bound.
+      // The tiling comes only from the descriptor, whichever texture is bound.
       scale: 150.0,
       bump: None,
     })
@@ -159,7 +156,7 @@ fn a_class_with_no_detail_of_its_own_takes_the_one_its_base_texture_associates()
   );
 }
 
-// `uber_deffer`'s `_db`: a bumped surface whose detail usage bumps adds the pair the detail's own descriptor names.
+// `uber_deffer`'s `_db`: a bumped surface with a bumping detail also binds the bump pair of the detail's descriptor.
 #[test]
 fn a_bumping_detail_of_a_bumped_surface_brings_the_pair_its_own_descriptor_names() {
   let tree: FixtureTree = FixtureTree::new("level_surfaces_detail_bump")
@@ -226,8 +223,6 @@ fn a_diffuse_detail_or_an_unbumped_surface_binds_no_detail_pair() {
   assert_eq!(surfaces[1].detail.as_ref().and_then(|it| it.bump.as_ref()), None);
 }
 
-// Two rows over one shader, detailed apart by the textures they dress with, which is the whole reason an answer is
-// kept per row rather than per name.
 #[test]
 fn two_rows_naming_one_shader_are_detailed_by_their_own_base_textures() {
   let tree: FixtureTree = FixtureTree::new("level_surfaces_detail_per_row")
@@ -261,8 +256,7 @@ fn two_rows_naming_one_shader_are_detailed_by_their_own_base_textures() {
 
 #[test]
 fn a_detail_association_with_neither_flag_set_details_nothing() {
-  // The engine reads the flags before it binds anything, so authoring a name without one is dead authoring rather
-  // than a detail texture the viewer should invent.
+  // The engine reads the flags first, so a detail name without a flag binds nothing.
   let tree: FixtureTree = FixtureTree::new("level_surfaces_detail_unflagged")
     .with_shader_library(&[ShaderBlenderFixture::of(
       xrf_shaders::ShaderBlenderClass::DEFAULT,
@@ -280,8 +274,7 @@ fn a_detail_association_with_neither_flag_set_details_nothing() {
 
 #[test]
 fn a_class_the_engine_never_details_takes_no_detail_from_its_base_texture() {
-  // `B_MODEL_EbB` answers `canBeDetailed` with the base class's `FALSE`, so an association on its texture is not one
-  // the renderer ever binds.
+  // `B_MODEL_EbB` answers `canBeDetailed` with the base class's `FALSE`, so its texture's detail is never bound.
   let tree: FixtureTree = FixtureTree::new("level_surfaces_detail_undetailable")
     .with_shader_library(&[ShaderBlenderFixture::model_environment("models\\weapons")])
     .with_descriptor(

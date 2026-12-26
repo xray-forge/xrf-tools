@@ -10,20 +10,20 @@ use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
-/// A mutant, `CSE_ALifeMonsterBase`: a monster with a physics skeleton, which every monster class Call of Pripyat
-/// registers is, the psy dog's phantom included. Its update packet is the monster's; the skeleton adds none.
+/// A mutant, `CSE_ALifeMonsterBase`: a monster with a physics skeleton, the base of every monster class in Call of
+/// Pripyat, the psy dog's phantom included. The update packet is the monster's.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObjectMonsterBase {
   pub base: AlifeObjectMonsterAbstract,
   pub skeleton: AlifeObjectSkeleton,
-  /// The object the monster is bound to, `m_spec_object_id`: the psy dog a phantom belongs to; `u16::MAX` for none.
+  /// Object the monster is bound to, `m_spec_object_id`, such as a phantom's psy dog; `u16::MAX` for none.
   pub spec_object_id: u16,
 }
 
 impl AlifeObjectMonsterBase {
-  /// Place the monster at `position`, facing `direction`.
+  /// Moves the monster to `position`, facing `direction`.
   pub fn move_to(&mut self, position: &Vector3d, direction: &Vector3d) {
     self.base.move_to(position, direction);
   }
@@ -34,7 +34,7 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterBase {
     self.base.set_spawned_update(header);
   }
 
-  /// Read the monster from both packets.
+  /// Reads the monster from both packets.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -47,7 +47,7 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterBase {
     })
   }
 
-  /// Write the monster into both packets.
+  /// Writes the monster into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -62,7 +62,7 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterBase {
     Ok(())
   }
 
-  /// Import monster data from ltx config section.
+  /// Imports the monster from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -79,7 +79,7 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterBase {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
     self.skeleton.export(section_name, ltx)?;
@@ -94,7 +94,7 @@ impl AlifePacketsReadWrite for AlifeObjectMonsterBase {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeObjectMonsterBase {
-  /// A monster at `position` as the SDK compiles one, with no skeleton state and bound to nothing.
+  /// Creates a monster at `position` as the SDK compiles one, with no skeleton state and no bound object.
   pub fn new_mock(position: Vector3d) -> Self {
     let mut base: AlifeObjectMonsterAbstract = AlifeObjectMonsterAbstract::new_mock(position);
 
@@ -131,7 +131,7 @@ mod tests {
     object
   }
 
-  // The skeleton's animation, flags and source, then the bound object, close the spawn packet; the update packet is
+  // The spawn packet ends with the skeleton's animation, flags and source, then the bound object; the update packet is
   // the monster's 52 bytes.
   #[test]
   fn test_read_write() -> XrfResult {

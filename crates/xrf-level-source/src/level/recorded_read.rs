@@ -1,6 +1,6 @@
 use xrf_vfs::{XrayInputRecord, XraySearch};
 
-/// What one read of a level gave, with the inputs it read it from.
+/// Result of one read of a level, with its inputs.
 pub(crate) struct RecordedRead<T> {
   pub value: T,
   pub inputs: XrayInputRecord,
@@ -12,7 +12,7 @@ impl<T> RecordedRead<T> {
     Self::record(XrayInputRecord::new(), search, read)
   }
 
-  /// Reads over what `earlier` gave, whose inputs invalidate this read too.
+  /// Runs a read based on `earlier`, whose inputs invalidate this one too.
   pub(crate) fn over<E>(earlier: &RecordedRead<E>, search: &XraySearch, read: impl FnOnce(&XraySearch) -> T) -> Self {
     let inputs: XrayInputRecord = XrayInputRecord::new();
 

@@ -181,7 +181,6 @@ fn a_face_naming_a_vertex_past_the_count_is_an_error() -> XrfResult {
   Ok(())
 }
 
-/// A collision form of the given corners and faces, each face of material nought.
 fn new_form(vertices: &[[f32; 3]], faces: &[[u32; 3]]) -> XrfResult<Vec<u8>> {
   let mut writer: ChunkWriter = ChunkWriter::new();
 
@@ -244,8 +243,8 @@ fn tells_which_points_have_nothing_straight_above_them() -> XrfResult {
   Ok(())
 }
 
-// A form is looked through in blocks of faces, so a roof covers whichever block it falls in. Two roofs, over x + z < 5
-// and the same twenty metres along x, stand at either end of faces that cover nothing.
+// Faces are scanned in blocks. Two roofs, over x + z < 5 and the same twenty metres along x, stand at either end of
+// faces that cover nothing.
 #[test]
 fn finds_a_roof_wherever_it_falls_among_a_large_forms_faces() -> XrfResult {
   let mut faces: Vec<[u32; 3]> = vec![[0, 0, 0]; 40_000];
@@ -314,7 +313,7 @@ fn reads_each_material_the_faces_name_once() -> XrfResult {
   Ok(())
 }
 
-// A file's window seeks past the vertices rather than lending them, so both sources are read.
+// A file source seeks past the vertices instead of borrowing them, so both sources are read.
 #[test]
 fn reads_the_edge_material_ids_from_memory_and_from_a_file() -> XrfResult {
   let vertices: Vec<[f32; 3]> = vec![[0.0, 0.0, 0.0]; 5];
@@ -379,7 +378,7 @@ fn truncated_header_is_an_error_and_not_a_panic() -> XrfResult {
   Ok(())
 }
 
-// A form is keyed by what was read: equal values key alike, and a moved vertex or any field of a face keys afresh.
+// Equal values give equal keys; a moved vertex or any changed face field gives another.
 #[test]
 fn keys_a_form_by_each_value_it_read() -> XrfResult {
   let face: LevelCformFace = LevelCformFace {

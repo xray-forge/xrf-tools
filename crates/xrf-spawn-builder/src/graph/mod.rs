@@ -1,4 +1,4 @@
-//! A level's game graph, built from its graph points before the merge.
+//! Game graph of one level, built from its graph points before the merge.
 
 pub(crate) mod spawn_game_edge;
 pub(crate) mod spawn_graph_point;

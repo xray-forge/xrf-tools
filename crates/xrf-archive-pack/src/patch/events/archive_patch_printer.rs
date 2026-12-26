@@ -8,16 +8,15 @@ use crate::patch::compare::ArchivePatchChange;
 use crate::patch::events::{ArchivePatchEvent, ArchivePatchListener};
 use crate::patch::world::ArchivePatchRole;
 
-/// What a person reads of a patch run: the roots and settings, then each added and modified entry and the totals, at
-/// verbose level. The volumes a publishing run writes are said by [`ArchivePackPrinter`].
+/// Prints a patch run as verbose lines: roots, settings, added and modified entries, and totals. [`ArchivePackPrinter`]
+/// prints the volumes it writes.
 pub struct ArchivePatchPrinter;
 
 impl ArchivePatchPrinter {
-  /// Console entries listed per change class; the report keeps every entry.
+  /// Maximum entries printed for each kind of change. The result keeps all of them.
   const ENTRY_CAP: usize = 40;
 
-  /// A listener printing every event to `output`, or none when verbose lines would not be shown, so a run nobody is
-  /// reading skips the work of producing its events.
+  /// Returns a listener printing every event to `output`, or `None` when verbose lines are not shown.
   pub fn new_listener(output: &OutputOptions) -> Option<ArchivePatchListener> {
     if !output.is_visible(OutputKind::Verbose) {
       return None;
@@ -30,7 +29,7 @@ impl ArchivePatchPrinter {
     }))
   }
 
-  /// Says one event at verbose level.
+  /// Prints one event at verbose level.
   pub fn print_event(event: &ArchivePatchEvent<'_>, output: &OutputOptions) {
     match event {
       ArchivePatchEvent::Settings {
@@ -74,7 +73,7 @@ impl ArchivePatchPrinter {
     }
   }
 
-  /// One class's entries in engine-name order, capped at [`Self::ENTRY_CAP`].
+  /// Prints the changes of one kind, at most [`Self::ENTRY_CAP`] of them.
   fn print_class(output: &OutputOptions, label: &str, changes: &[ArchivePatchChange]) {
     for change in changes.iter().take(Self::ENTRY_CAP) {
       xrf_output::verbose!(output, "  {label}: {}", change.name);

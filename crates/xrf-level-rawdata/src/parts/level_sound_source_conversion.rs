@@ -7,18 +7,18 @@ use xrf_math::Vector2d;
 
 use crate::level_decompile_context::LevelDecompileContext;
 
-/// A level's planted sounds, between the scene's `sound_src.part` and `level.snd_static`, which the build writes with
-/// no compiler.
+/// Converts planted sounds between the scene's `sound_src.part` and `level.snd_static`.
 pub struct LevelSoundSourceConversion;
 
 impl LevelSoundSourceConversion {
-  /// The sound source part a `level.snd_static` was exported from: each sound a looped object named after its file,
-  /// with a new one's distances, since the file keeps none. Each window becomes saved seconds that export to the same
-  /// milliseconds.
+  /// Decompiles `level.snd_static` into the sound source part, each sound a looped object named after its file.
+  ///
+  /// Distances are a new object's, since the file keeps none, and each window becomes saved seconds that export to the
+  /// same milliseconds.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the sound whose window no saved seconds export to.
+  /// Returns an error naming a sound whose window no saved seconds export to.
   pub fn decompile(
     file: &LevelSndStaticFile,
     context: &mut LevelDecompileContext,
@@ -60,8 +60,8 @@ impl LevelSoundSourceConversion {
     Ok(EditableObjectPart::new(context.guid, objects))
   }
 
-  /// The `level.snd_static` the build writes from the part, `ESoundSource::ExportGame`, in the part's order; none for
-  /// a part of no objects, as the build then writes no file.
+  /// Exports the part as `level.snd_static` (`ESoundSource::ExportGame`), or returns `None` for an empty part, for
+  /// which the Build writes no file.
   pub fn export(part: &EditableObjectPart<EditableSoundSourceObject>) -> Option<LevelSndStaticFile> {
     (!part.objects.is_empty()).then(|| LevelSndStaticFile {
       sounds: part
@@ -80,7 +80,7 @@ impl LevelSoundSourceConversion {
     })
   }
 
-  /// A window in milliseconds as `ExportGame` converts seconds, `u32(seconds * 1000)` in `f32`.
+  /// Converts a window from seconds to milliseconds as `ExportGame` does, `u32(seconds * 1000)` in `f32`.
   fn get_window(seconds: &Vector2d) -> LevelSndStaticWindow {
     LevelSndStaticWindow {
       from: Self::get_milliseconds(seconds.x),
@@ -92,7 +92,7 @@ impl LevelSoundSourceConversion {
     (seconds * 1000.0) as u32
   }
 
-  /// Seconds, as the part's `%f` text saves them, that export to a window's milliseconds; none when none near do.
+  /// Returns seconds that export to a window's milliseconds after the part's `%f` text, or `None` when none nearby do.
   fn get_seconds(window: &LevelSndStaticWindow) -> Option<Vector2d> {
     Some(Vector2d::new(
       Self::get_saved_seconds(window.from)?,
@@ -100,8 +100,10 @@ impl LevelSoundSourceConversion {
     ))
   }
 
-  /// The quotient at six decimals can fall under the millisecond the export truncates to (`0.511` exports as 510), so
-  /// its saved neighbours are tried too.
+  /// Returns saved seconds that export to `milliseconds`.
+  ///
+  /// The export truncates, so the plain quotient can fall a millisecond short (`0.511` exports as 510); its saved
+  /// neighbours are tried too.
   fn get_saved_seconds(milliseconds: u32) -> Option<f32> {
     EditableLevelValue::get_saved_neighbours((f64::from(milliseconds) / 1000.0) as f32)
       .into_iter()

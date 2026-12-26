@@ -9,7 +9,7 @@ use crate::scene::level_scene_draft::LevelSceneDraft;
 use crate::scene::level_scene_sources::LevelSceneSources;
 use crate::scene::steps::level_scene_step::LevelSceneStep;
 
-/// The level's AI map ([`LevelAiMapConversion`]): the AI map tool, where the directory holds a `level.ai`.
+/// Decompiles `level.ai` into the AI map tool ([`LevelAiMapConversion`]).
 pub(crate) struct LevelAiMapStep;
 
 impl LevelSceneStep for LevelAiMapStep {

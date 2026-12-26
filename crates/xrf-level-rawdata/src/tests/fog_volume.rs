@@ -56,7 +56,7 @@ fn bytes_of(file: &LevelFogVolFile) -> XrfResult<Vec<u8>> {
 
 #[test]
 fn fog_comes_back_to_the_same_file_through_the_parts_text() -> XrfResult {
-  // Groups export by ascending number, the ungrouped last, and each emitter before its occlusion volumes.
+  // Ungrouped volumes export last.
   let file: LevelFogVolFile = LevelFogVolumeConversion::export(&part(vec![
     occlusion(7, [1.0, 2.0, 3.0]),
     emitter("environment\\fog\\swamp.ltx", 7, [0.0, 0.0, 0.0]),

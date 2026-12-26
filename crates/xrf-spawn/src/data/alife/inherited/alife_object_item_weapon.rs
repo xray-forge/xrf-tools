@@ -10,10 +10,11 @@ use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
-/// A weapon, `CSE_ALifeItemWeapon`. Its update packet repeats the spawn packet's rounds loaded, state, addons and ammo
-/// type, and the engine reads them over the spawn packet's, so those are what the game starts with. Up to spawn
-/// version 122 the spawn packet stores no loaded grenades, which hold the constructor's none of the first type, the
-/// byte `pack_to_byte` makes zero.
+/// A weapon, `CSE_ALifeItemWeapon`.
+///
+/// The update packet repeats the loaded rounds, state, addons and ammo type; the engine reads them over the spawn
+/// packet's, so the game starts with the update values. Spawn packets up to version 122 store no loaded grenades, which
+/// then default to zero.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -25,7 +26,7 @@ pub struct AlifeObjectItemWeapon {
   pub addon_flags: u8,
   pub ammo_type: u8,
   pub elapsed_grenades: u8,
-  /// The condition as the update packet quantises it, which the engine reads over the spawn packet's.
+  /// Quantised condition of the update packet, which the engine reads over the spawn packet's.
   pub update_condition: u8,
   pub update_weapon_flags: u8,
   pub update_ammo_elapsed: u16,
@@ -37,15 +38,15 @@ pub struct AlifeObjectItemWeapon {
 }
 
 impl AlifeObjectItemWeapon {
-  /// `elapsed_grenades` where the packet does not store it: no grenades of the first type.
+  /// `elapsed_grenades` of a weapon whose packet does not store it: none, of the first type (`pack_to_byte`).
   pub(crate) const DEFAULT_ELAPSED_GRENADES: u8 = 0;
 
-  /// The condition the engine reads from the update packet.
+  /// Returns the condition the engine reads from the update packet.
   pub fn get_update_condition(&self) -> f32 {
     AlifeObjectItem::dequantize_condition(self.update_condition)
   }
 
-  /// Refuse loaded grenades the layout has no place for unless they are the constructor's none.
+  /// Refuses loaded grenades the layout cannot store, unless there are none.
   fn ensure_grenades_fit(&self, layout: SpawnLayout) -> XrfResult {
     if layout.has_weapon_grenades() {
       return Ok(());
@@ -60,8 +61,8 @@ impl AlifeObjectItemWeapon {
 }
 
 impl AlifePacketsReadWrite for AlifeObjectItemWeapon {
-  /// The item's, then what `CSE_ALifeItemWeapon::STATE_Read` reads: the quantised condition, rounds loaded, state,
-  /// addons and ammo type; no weapon flags, as the constructor leaves them. Whether it aims is uninitialised.
+  /// Sets the item's fields and those `CSE_ALifeItemWeapon::STATE_Read` reads: the quantised condition, loaded rounds,
+  /// state, addons and ammo type. The weapon flags stay zero and the zoom is uninitialised.
   fn set_spawned_update(&mut self, header: &SpawnPacketHeader) {
     self.base.set_spawned_update(header);
     self.update_condition = AlifeObjectItem::quantize_condition(self.base.condition);
@@ -72,7 +73,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeapon {
     self.update_weapon_state = self.weapon_state;
   }
 
-  /// Read a weapon from both packets.
+  /// Reads a weapon from both packets.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -100,7 +101,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeapon {
     })
   }
 
-  /// Write a weapon into both packets.
+  /// Writes a weapon into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -131,7 +132,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeapon {
     Ok(())
   }
 
-  /// Import ALife weapon item object data from ltx config section.
+  /// Imports the weapon item from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -163,7 +164,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeapon {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.ensure_grenades_fit(layout)?;
     self.base.export(section_name, ltx, layout)?;
@@ -198,7 +199,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemWeapon {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeObjectItemWeapon {
-  /// A loaded weapon placed at `position`, its update packet agreeing with its spawn packet.
+  /// Creates a loaded weapon at `position` with matching spawn and update packets.
   pub fn new_mock(position: Vector3d) -> Self {
     Self {
       base: AlifeObjectItem::new_mock(position),
@@ -237,7 +238,8 @@ mod tests {
     }
   }
 
-  // The grenade byte is the weapon's one spawn field the layout gates; at 123 the item stores no upgrade count.
+  // The grenade byte is the only weapon spawn field that depends on the layout; at 123 the item stores no upgrade
+  // count.
   #[test]
   fn writes_grenades_above_version_122_only() -> XrfResult {
     let original: AlifeObjectItemWeapon = AlifeObjectItemWeapon::new_mock(Vector3d::new(1.0, 2.0, 3.0));

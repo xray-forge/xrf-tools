@@ -1,8 +1,4 @@
-//! What a run says about itself, which is a contract of its own: a transcript is what someone reads when a pack goes
-//! wrong, and it is worth nothing if it disagrees with the archive beside it.
-//!
-//! Asserted against the same results the other checks read, so a line claiming a file was compressed and a summary
-//! counting it as stored cannot both pass. What a run says is also all it says: a quiet run says nothing at all.
+//! Tests of the lines a run prints, checked against its result.
 
 use std::sync::Arc;
 
@@ -13,7 +9,6 @@ use crate::pack::events::ArchivePackPrinter;
 use crate::pack::tests::fixtures::{BINARY, CONFIG, create_config};
 use crate::pack::{ArchivePackOptions, ArchivePackResult, ArchivePacker};
 
-/// Pack a freshly built tree at `verbosity`, answering the run and every line it rendered.
 fn pack_saying(
   scope: &str,
   verbosity: OutputVerbosity,
@@ -39,7 +34,6 @@ fn pack_saying(
   (result, lines)
 }
 
-/// The one line beginning with `prefix`, so a failure names what was said instead of only that something was not.
 fn line_of<'l>(lines: &'l [String], prefix: &str) -> &'l str {
   let mut matching = lines.iter().filter(|line| line.starts_with(prefix));
   let line: &String = matching
@@ -56,7 +50,6 @@ fn line_of<'l>(lines: &'l [String], prefix: &str) -> &'l str {
 
 #[test]
 fn a_run_nobody_is_reading_says_nothing() {
-  // The default options, which is what every caller that does not ask for output gets.
   let (result, lines) = pack_saying(
     "a_run_nobody_is_reading_says_nothing",
     OutputVerbosity::Normal,
@@ -77,7 +70,6 @@ fn a_verbose_run_names_its_settings_before_it_does_anything() {
     |config| config.volume_settings.mode = ArchivePackMode::Store,
   );
 
-  // First, because every later line is read against it: why a file was stored, where a volume was cut.
   assert!(
     lines[0].starts_with("Pack mode: store, volume cap "),
     "the settings open the transcript: {lines:#?}"
@@ -94,7 +86,7 @@ fn every_placement_is_said_the_way_the_counts_record_it() {
   let (result, lines) = pack_saying(
     "every_placement_is_said_the_way_the_counts_record_it",
     OutputVerbosity::Verbose,
-    // Named so the engine-name order the writer places them in reads as the story the lines tell.
+    // The names sort in the order the outcomes are asserted.
     &[
       ("configs\\a_system.ltx", CONFIG),
       ("configs\\b_copy.ltx", CONFIG),
@@ -105,7 +97,6 @@ fn every_placement_is_said_the_way_the_counts_record_it() {
     |_| {},
   );
 
-  // One line per entry, each naming the outcome the summary counted it under.
   assert!(line_of(&lines, "Compressed: configs\\a_system.ltx,").contains(" -> "));
   assert_eq!(
     line_of(&lines, "Aliased: configs\\b_copy.ltx"),
@@ -119,7 +110,7 @@ fn every_placement_is_said_the_way_the_counts_record_it() {
   );
   assert!(line_of(&lines, "Stored: textures\\wall.dds,").ends_with("B"));
 
-  // The three the transcript tells apart are one heading in the summary, which is what the volume holds.
+  // The result counts stored, reverted and empty entries together.
   assert_eq!(result.files_compressed, 1);
   assert_eq!(result.files_aliased, 1);
   assert_eq!(result.files_stored, 3, "reverted, empty, and stored");
@@ -135,7 +126,7 @@ fn a_rule_that_left_something_out_says_which_rule_it_was() {
       ("readme.txt", b"notes"),
       ("textures\\wall.thm", BINARY),
       ("scripts\\dropped\\old.script", CONFIG),
-      // Its own payload, so it is placed rather than aliased onto the configuration above it.
+      // Its own payload, so it is not aliased onto the configuration above.
       ("shaders\\r1\\clouds.vs", b"float4 main() : COLOR { return 0; }"),
     ],
     |config| {
@@ -173,12 +164,11 @@ fn a_rule_that_left_something_out_says_which_rule_it_was() {
   );
 
   assert_eq!(result.files_skipped, 2, "only the skip rules count as skipped");
-  // The shallow rule kept the file below it, which is what makes it worth telling from the recursive one.
+  // A plain exclusion keeps the files below the directory.
   assert!(line_of(&lines, "Stored: shaders\\r1\\clouds.vs,").ends_with("B"));
 }
 
-/// The settled transcript order, which the CLI snapshots in `xrf-tools-e2e` pin line for line: the settings, then the
-/// whole selection as one block, then the volumes and what went into them.
+/// The CLI snapshots in `xrf-tools-e2e` pin this order line for line.
 #[test]
 fn the_selection_is_one_block_between_the_settings_and_the_first_volume() {
   let (_, lines) = pack_saying(
@@ -239,7 +229,7 @@ fn a_volume_is_named_before_it_is_written_and_measured_once_it_is_closed() {
     "the closed volume reports the files it took: {lines:#?}"
   );
 
-  // Said under the name it was written as; the set is renamed afterwards, and the transcript does not rewrite itself.
+  // The volume was printed under the name it was created with, before the set was renamed.
   assert_eq!(result.volumes[0].file_name().expect("volume name"), "packed.db");
 }
 
@@ -253,7 +243,7 @@ fn the_directory_rows_are_said_as_the_archive_will_carry_them() {
   );
   let directories: Vec<&String> = lines.iter().filter(|line| line.starts_with("Directory: ")).collect();
 
-  // Registration's rows, folded and ordered, rather than whatever spellings the walk happened to reach.
+  // The registered rows, folded and sorted, not the spellings the walk found.
   assert_eq!(
     directories,
     [
@@ -266,8 +256,7 @@ fn the_directory_rows_are_said_as_the_archive_will_carry_them() {
 
 #[test]
 fn two_runs_over_one_tree_say_the_same_things_in_the_same_order() {
-  // The walk is ordered for this: a transcript nobody can diff against yesterday's is worth much less than one
-  // anybody can, and only the walk could have said its lines in a host-dependent order.
+  // The walk finds files in the host's order, so the omissions must be sorted.
   let files: [(&str, &[u8]); 4] = [
     ("configs\\system.ltx", CONFIG),
     ("configs\\weapons\\w_ak74.ltx", CONFIG),

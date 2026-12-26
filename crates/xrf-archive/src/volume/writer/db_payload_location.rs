@@ -1,16 +1,16 @@
-/// Where a payload lies in its volume and what it unpacks to: a descriptor row without its name. Another entry of the
-/// same contents takes the same one ([`crate::DbVolumeWriter::write_alias`]). It means nothing in another volume.
+/// Location and sizes of a payload written to a volume, valid only for that volume. Pass it to
+/// [`crate::DbVolumeWriter::write_alias`] for another entry with the same contents.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DbPayloadLocation {
   pub(super) size_real: u32,
   pub(super) size_compressed: u32,
   pub(super) crc: u32,
-  /// Absolute position in the volume.
+  /// Offset from the start of the volume, in bytes.
   pub(super) offset: u32,
 }
 
 impl DbPayloadLocation {
-  /// A directory's row: no payload, at offset zero.
+  /// Location of a directory row: no payload, at offset zero.
   pub(super) const DIRECTORY: Self = Self {
     size_real: 0,
     size_compressed: 0,

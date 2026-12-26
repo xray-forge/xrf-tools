@@ -8,7 +8,7 @@ use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 
-/// A grenade, `CSE_ALifeItemGrenade`, which adds nothing to either packet of the item it is.
+/// A grenade, `CSE_ALifeItemGrenade`: an item with no fields of its own.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -21,7 +21,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemGrenade {
     self.base.set_spawned_update(header);
   }
 
-  /// Read a grenade from both packets.
+  /// Reads a grenade from both packets.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -32,7 +32,7 @@ impl AlifePacketsReadWrite for AlifeObjectItemGrenade {
     })
   }
 
-  /// Write a grenade into both packets.
+  /// Writes a grenade into both packets.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -42,14 +42,14 @@ impl AlifePacketsReadWrite for AlifeObjectItemGrenade {
     self.base.write(spawn, update, layout)
   }
 
-  /// Import a grenade from ltx config section.
+  /// Imports a grenade from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     Ok(Self {
       base: AlifeObjectItem::import(section_name, ltx, layout)?,
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)
   }

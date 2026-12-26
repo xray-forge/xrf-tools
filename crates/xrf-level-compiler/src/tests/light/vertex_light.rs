@@ -50,7 +50,7 @@ fn square() -> GeometryMesh {
 
 #[test]
 fn stores_a_term_as_base_color_and_packs_it_by_flooring() {
-  // A 32767th of 16, floored: 0.5 is kept a little under itself.
+  // Floored to a 32767th of 16, so 0.5 becomes slightly less.
   assert_eq!(LightColor::get_fixed(0.5), 1023.0 / 32767.0 * 16.0);
   assert!(LightColor::get_fixed(0.3) <= 0.3 && 0.3 - LightColor::get_fixed(0.3) < 16.0 / 32767.0);
   assert_eq!(LightColor::get_byte(0.5), 127, "u8_clr floors");
@@ -109,7 +109,7 @@ fn a_trees_fit_is_the_least_squares_line_then_its_bias_moves_toward_the_mean() {
     }
   );
 
-  // On the model's sun, all 0: the scale stays, the bias steps a seventh toward the mean while the error falls.
+  // The model's sun is all 0, so the scale stays and the bias moves a seventh toward the mean while the error falls.
   let LightLine { scale, bias } = LightModels::optimize(
     &[0.0; 4],
     &placement,

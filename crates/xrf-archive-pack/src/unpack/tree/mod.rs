@@ -1,4 +1,4 @@
-//! A selection of entries laid out below a destination root, every directory first and then every payload.
+//! Writing of selected entries below a destination root.
 
 mod tree_entry;
 mod tree_write_summary;

@@ -1,8 +1,4 @@
-//! The volume-size cap, end to end: that a produced file never exceeds it, that what an entry costs decides where it
-//! lands, and that a cap the packer cannot keep is refused rather than quietly broken.
-//!
-//! The arithmetic is unit tested beside the types that own it, `xrf_archive::DbVolumeWriter` and `DbSetFormat`. These
-//! measure the files those decisions actually produce, which is the only place the two can be caught disagreeing.
+//! Tests of the volume size cap on the written files.
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
 use xrf_error::XrfError;
@@ -38,11 +34,10 @@ fn splits_volumes_at_the_configured_size() {
   assert!(result.volumes.len() > 1, "the set spans several volumes");
   assert_eq!(project.list_archives().len(), result.volumes.len());
 
-  // A real set keeps its indices, starting at zero.
   assert_eq!(result.volumes[0].file_name().expect("name"), "packed.db0");
   assert_eq!(result.volumes[1].file_name().expect("name"), "packed.db1");
 
-  // Each volume lists the whole tree's directories, so any one of them opens alone.
+  // Each volume lists the directories of the whole tree.
   assert!(
     open(&result.volumes[1])
       .find_file("textures\\")
@@ -50,8 +45,7 @@ fn splits_volumes_at_the_configured_size() {
       .is_directory
   );
 
-  // The cap is a maximum on the file, not on the position reached before the next entry: two 4096-byte payloads
-  // sit inside 8192 bytes only until the chunk headers and the descriptor table land on top of them.
+  // Two 4096-byte payloads fit in 8192 bytes only without the chunk headers and the descriptor table.
   assert_volumes_within(&result, MAX_VOLUME_SIZE);
 
   for (name, contents) in &files {
@@ -63,7 +57,7 @@ fn splits_volumes_at_the_configured_size() {
 fn places_an_entry_by_the_size_it_is_stored_at() {
   const MAX_VOLUME_SIZE: u64 = 4 * 1024;
 
-  // Repetitive text, so the same tree needs several volumes stored and fits in one compressed.
+  // Repetitive text needs several volumes when stored and one when compressed.
   let files: Vec<(String, Vec<u8>)> = (0..8u8)
     .map(|index| {
       (
@@ -105,7 +99,7 @@ fn places_an_entry_by_the_size_it_is_stored_at() {
 fn keeps_a_cap_its_descriptors_and_header_nearly_fill() {
   const MAX_VOLUME_SIZE: u64 = 512;
 
-  // Long names and tiny payloads, so the descriptor table rather than the data decides where a volume ends.
+  // Long names and tiny payloads, so the descriptor table fills the volume.
   let files: Vec<(String, Vec<u8>)> = (0..12u8)
     .map(|index| {
       (
@@ -144,7 +138,7 @@ fn rejects_an_oversized_volume_before_writing() {
 
 #[test]
 fn refuses_a_cap_no_volume_could_open_within() {
-  // Smaller than the header chunk and the two chunk headers every volume repeats, so no split can help.
+  // Smaller than the chunks every volume repeats.
   assert_pack_rejects_invalid_volume_size("refuses_a_cap_no_volume_could_open_within", 64);
 }
 
@@ -155,8 +149,7 @@ fn refuses_an_entry_no_volume_of_that_size_could_hold() {
     &[("textures\\wall.dds", &[0x44; 4096])],
   );
 
-  // Room for the chunks every volume carries, and none for this entry. Isolating it would publish a volume eight
-  // times the advertised cap, so the pack is refused instead.
+  // Room for the chunks every volume repeats, but not for this entry.
   config.volume_settings.max_volume_size = Some(512);
 
   assert!(matches!(ArchivePacker::pack(&config), Err(XrfError::Invalid { .. })));
@@ -167,7 +160,7 @@ fn an_alias_stays_inside_the_volume_holding_its_payload() {
   const MAX_VOLUME_SIZE: u64 = 12 * 1024;
   const SHARED: &[u8] = &[b'x'; 4096];
 
-  // Two payloads of this size fit one volume and three do not. Named so the walk writes them in this order.
+  // Two payloads of this size fit in one volume and three do not. The names set the order they are written in.
   let files: [(&str, &[u8]); 5] = [
     ("textures\\a.dds", SHARED),
     ("textures\\b.dds", SHARED),
@@ -185,12 +178,11 @@ fn an_alias_stays_inside_the_volume_holding_its_payload() {
   assert_eq!(result.volumes.len(), 2);
   assert_volumes_within(&result, MAX_VOLUME_SIZE);
 
-  // Inside one volume an identical file is a row pointing at the earlier payload.
   let shared: &ArchiveFileDescriptor = assert_one_payload(&project, &["textures\\a.dds", "textures\\b.dds"]);
 
   assert_eq!(shared.volume, 0);
 
-  // Across volumes it is a payload again: an offset addresses one file, so the table forgets the earlier copy.
+  // An alias cannot point into another volume, so the payload is written again.
   let again: &ArchiveFileDescriptor = descriptor(&project, "textures\\e.dds");
 
   assert_eq!(again.volume, 1, "the third copy lands in the volume the split opened");
@@ -209,9 +201,8 @@ fn an_alias_stays_inside_the_volume_holding_its_payload() {
 fn an_alias_whose_row_does_not_fit_is_written_again_in_the_next_volume() {
   const MAX_VOLUME_SIZE: u64 = 512;
 
-  // Identical tiny payloads under long names: bytes are written once per volume and every later copy costs a row, so
-  // it is the descriptor table that fills the cap. A row that no longer fits cannot point at a payload in a volume it
-  // is not in, so that copy is written again as the first payload of the volume the split opens.
+  // Identical tiny payloads under long names, so alias rows fill the volume. An alias that no longer fits becomes the
+  // first payload of the next volume.
   let files: Vec<(String, Vec<u8>)> = (0..12u8)
     .map(|index| {
       (
@@ -230,7 +221,7 @@ fn an_alias_whose_row_does_not_fit_is_written_again_in_the_next_volume() {
   assert!(result.volumes.len() > 1, "the rows alone span several volumes");
   assert_volumes_within(&result, MAX_VOLUME_SIZE);
 
-  // Exactly one payload per volume: the first entry the volume takes, which every other entry in it aliases.
+  // One payload per volume, shared by every other entry in it.
   assert_eq!(result.files_stored, result.volumes.len());
   assert_eq!(result.files_aliased, files.len() - result.volumes.len());
 

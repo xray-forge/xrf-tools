@@ -8,64 +8,64 @@ use crate::light::lightmap::atlas::lightmap_images::LightmapImages;
 use crate::light::point::light_color::LightColor;
 use crate::light::vertex::light_tree_color::LightTreeColor;
 
-/// The light a level compiled without the light step carries, neutral constants: an open sky for the sun, which the
-/// renderers shadow in real time, a middle hemisphere, and no static light, which they light in real time too. Every
-/// lightmapped visual samples the middle of one small pair of it, and every implicitly lit texture has maps of it.
+/// Neutral light of a level compiled without the light step: no static light, a middle hemisphere and full sun.
+///
+/// Renderers light and shadow such a level in real time. Every lightmapped visual samples the middle of one small
+/// lightmap pair, and every implicitly lit texture gets neutral maps.
 pub(crate) struct LightDraft;
 
 impl LightDraft {
-  /// A static vertex's light.
+  /// Light of a static vertex.
   pub(crate) const VERTEX: LightColor = LightColor {
     rgb: Vec3::ZERO,
     hemi: Self::HEMISPHERE,
     sun: Self::SUN,
   };
 
-  /// A tree vertex's light.
+  /// Light of a tree vertex.
   pub(crate) const TREE_VERTEX: LightColor = LightColor {
     rgb: Vec3::ZERO,
     hemi: Self::TREE_HEMISPHERE,
     sun: Self::TREE_SUN,
   };
 
-  /// The sun term, of a vertex colour's fourth byte and a lightmap's.
+  /// Sun term of vertex colours and lightmaps.
   pub(crate) const SUN: f32 = 1.0;
 
-  /// The hemisphere term, of a normal's fourth byte and a lightmap's.
+  /// Hemisphere term of vertex normals and lightmaps.
   pub(crate) const HEMISPHERE: f32 = 0.5;
 
-  /// The page of the one lightmap pair a lightmapped visual is dressed with where no charts are cut, the first
-  /// ([`crate::light::lightmap::atlas::lightmap_faces::LightmapFaces::get_textures`] names it).
+  /// Page of the one lightmap pair, for visuals whose faces were not cut into charts.
   pub(crate) const LIGHTMAP_PAGE: u32 = 0;
 
-  /// The lightmap's side in texels: one uniform colour needs no more.
+  /// Side of the lightmap in texels; its colour is uniform.
   pub(crate) const LIGHTMAP_SIDE: u32 = 4;
 
-  /// Where every lightmapped vertex samples it, its middle.
+  /// Coordinate every lightmapped vertex samples, the middle of the lightmap.
   pub(crate) const LIGHTMAP_COORDINATE: Vector2d = Vector2d::new(0.5, 0.5);
 
-  /// A tree's hemisphere term, as shipped trees carry it in effect.
+  /// Hemisphere term of a tree, the effective value of shipped trees.
   pub(crate) const TREE_HEMISPHERE: f32 = 0.67;
 
-  /// A tree's sun term, likewise.
+  /// Sun term of a tree, the effective value of shipped trees.
   pub(crate) const TREE_SUN: f32 = 0.38;
 
-  /// A tree placement's scale, `c_scale`: none of a vertex's own light kept.
+  /// Scale of a tree placement, `c_scale`, which ignores the vertices' own light.
   pub(crate) const TREE_SCALE: LightTreeColor = LightTreeColor {
     rgb: Vec3::ZERO,
     hemi: 0.0,
     sun: 0.0,
   };
 
-  /// A tree placement's bias, `c_bias`: no static light, and the tree's hemisphere and sun.
+  /// Bias of a tree placement, `c_bias`: no static light, and the tree's hemisphere and sun.
   pub(crate) const TREE_BIAS: LightTreeColor = LightTreeColor {
     rgb: Vec3::ZERO,
     hemi: Self::TREE_HEMISPHERE,
     sun: Self::TREE_SUN,
   };
 
-  /// The one neutral lightmap pair, [`Self::LIGHTMAP_SIDE`] texels a side: `_1` no static light and the sun in alpha,
-  /// `_2` the sun in every colour and the hemisphere in alpha.
+  /// Returns the neutral lightmap pair: `_1` holds no static light with the sun in alpha, `_2` the sun in every colour
+  /// with the hemisphere in alpha.
   pub(crate) fn get_lightmaps() -> LightmapImages {
     let sun: u8 = LightColor::get_byte(Self::SUN);
     let texels: usize = (Self::LIGHTMAP_SIDE * Self::LIGHTMAP_SIDE) as usize;
@@ -79,8 +79,7 @@ impl LightDraft {
     }
   }
 
-  /// The neutral maps of an implicitly lit texture named `name` whose image is `image`: the image with the middle
-  /// hemisphere in alpha, and a map of no static light and the open sun, the size of the image.
+  /// Returns the neutral maps of the implicitly lit texture `name`, at the size of `image`.
   pub(crate) fn get_implicit_map(name: String, image: &RgbaImage) -> ImplicitMap {
     let (width, height) = image.dimensions();
     let hemisphere: u8 = LightColor::get_byte(Self::HEMISPHERE);

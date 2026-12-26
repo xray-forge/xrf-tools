@@ -3,18 +3,18 @@ use std::path::PathBuf;
 use serde::Serialize;
 use xrf_archive::ArchiveDescriptor;
 
-/// One volume of a set, as its own name table recorded it.
+/// One volume of a set, before merging.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveVolumeSummary {
-  /// The volume file this summary describes.
+  /// Path of the volume file.
   pub path: PathBuf,
-  /// Entries this volume's name table holds, directories included.
+  /// Entries in the volume's name table, directories included.
   pub entries: u64,
-  /// Bytes its entries occupy as stored.
+  /// Stored bytes of the entries.
   pub size_compressed: u64,
-  /// Bytes they occupy once unpacked.
+  /// Unpacked bytes of the entries.
   pub size_real: u64,
   /// Volume file modification time in Unix milliseconds, when the filesystem reports one.
   pub modified_at: Option<u64>,

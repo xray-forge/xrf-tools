@@ -18,7 +18,7 @@ fn names_a_texture_by_what_precedes_its_first_dot_lowered() -> XrfResult {
   Ok(())
 }
 
-// A drive would discard the root on Windows, and an empty name would name the root itself.
+// A drive would replace the root on Windows, and an empty name would be the root itself.
 #[test]
 fn refuses_a_name_that_names_no_file_below_the_root() {
   for name in [

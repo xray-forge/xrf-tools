@@ -17,7 +17,7 @@ pub struct AlifeObjectSpaceRestrictor {
   pub restrictor_type: u8,
 }
 
-/// As `CSE_ALifeSpaceRestrictor::STATE_Write` writes it: the object, its shapes, then its type.
+/// Field order of `CSE_ALifeSpaceRestrictor::STATE_Write`: the object, its shapes, then its type.
 impl AlifePacketsReadWrite for AlifeObjectSpaceRestrictor {
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(spawn: &mut S, _: &mut U, _: SpawnLayout) -> XrfResult<Self> {
     Ok(Self {
@@ -33,7 +33,7 @@ impl AlifePacketsReadWrite for AlifeObjectSpaceRestrictor {
     spawn.write_u8(self.restrictor_type)
   }
 
-  /// Import generic space restrictor data from the chunk.
+  /// Imports the space restrictor from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, _: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -50,7 +50,7 @@ impl AlifePacketsReadWrite for AlifeObjectSpaceRestrictor {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, _: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx)?;
 

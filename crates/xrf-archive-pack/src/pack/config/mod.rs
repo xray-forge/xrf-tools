@@ -1,11 +1,9 @@
-//! What a packing run was asked to pack: the configuration, its selection rules, and the files it is authored in.
+//! Configuration of a packing run and the files it is read from. Run options are in
+//! [`crate::pack::ArchivePackOptions`].
 //!
-//! The configuration is a document a surface edits, imports and exports; how a run behaves while packing it is
-//! [`crate::pack::ArchivePackOptions`] instead.
-//!
-//! - [`codec`] — the LTX and JSON files a configuration is read from and written back to.
-//! - [`header`] — the `[header]` every volume carries, and what makes one loadable.
-//! - [`volume`] — how the volumes are written, shared with a patch's publication.
+//! - [`codec`] reads and writes the LTX and JSON files.
+//! - [`header`] holds the `[header]` of every volume.
+//! - [`volume`] holds the volume settings, shared with patches.
 
 mod archive_pack_config;
 mod archive_pack_config_rules;

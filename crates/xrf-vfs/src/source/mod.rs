@@ -1,4 +1,4 @@
-//! Mountable asset sources: the surface a mount reads, and the two sources the engine itself has.
+//! Mountable asset sources: the trait a mount reads through, and its loose directory and archive implementations.
 
 mod archive;
 mod directory;

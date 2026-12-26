@@ -22,17 +22,15 @@ use crate::geometry::level::geometry_step::GeometryStep;
 use crate::input::compiler_texture::CompilerTexture;
 use crate::ray::ray_tracing::RayTracing;
 
-/// A compile of a level's directory: its files read, the compile run on them ([`LevelCompiler::compile_sources`]'s
-/// steps) and the files written beside them. A job building the level first hands its files over in memory
-/// ([`LevelCompiler::prepare`]), so nothing is written before every check has passed.
+/// Compiles a level's directory in place, or together with the files of a build that is not written yet.
 impl LevelCompiler {
-  /// Runs the request's steps on its level's directory, each step's files written as it ends, so a later step's
-  /// failure keeps what an earlier one wrote.
+  /// Runs the request's steps on its level's directory.
+  ///
+  /// Each step's files are written as it ends, so a later failure keeps them.
   ///
   /// # Errors
   ///
-  /// Returns an error where [`Self::prepare`] refuses; later, when a file does not write, a step fails or the job is
-  /// cancelled.
+  /// Returns an error when [`Self::prepare`] refuses, a file cannot be written, a step fails or the job is cancelled.
   pub fn compile(request: &LevelCompileRequest, job: &JobHandle) -> XrfResult<LevelCompileReport> {
     let compiled: LevelCompilation = Self::prepare(request, &BTreeMap::new(), &[])?.run_with(job, |step, files| {
       Self::write_files(&request.level, files, step == LevelCompileStep::Geometry)
@@ -41,16 +39,16 @@ impl LevelCompiler {
     Ok(compiled.report)
   }
 
-  /// Checks and reads the compile of the request's level directory as it would stand once a build wrote `built` into
-  /// it, removing the rest of `owned`, the files it may write; nothing is written. A job building the level hands its
-  /// files over in memory, and writes them with [`Self::write`]'s once the compile has run.
+  /// Checks and reads a compile of the level's directory as if a build had already written `built` into it.
+  ///
+  /// Files of `owned` that `built` lacks count as removed. Nothing is written: [`Self::write`] stores the result of the
+  /// run.
   ///
   /// # Errors
   ///
-  /// Returns an error when the light step is asked for without the geometry step, the level's directory has no name, a
-  /// step's input is neither in `built` nor the directory (or is one of `owned` the build does not write),
-  /// `shaders_xrlc.xr` is missing, a texture lacks its `.thm` where a step reads textures, an unforced request would
-  /// overwrite a file, or a file does not read.
+  /// Returns an error when the light step lacks the geometry step, the level's directory has no name, a step's input,
+  /// `shaders_xrlc.xr` or a texture's `.thm` is missing, an unforced request would overwrite a file, or a file cannot
+  /// be read.
   pub fn prepare<'a>(
     request: &'a LevelCompileRequest,
     built: &BTreeMap<String, Vec<u8>>,
@@ -97,12 +95,12 @@ impl LevelCompiler {
     })
   }
 
-  /// Writes `compiled`, a run of [`Self::prepare`]'s, into the request's level directory, removing the lightmap pages
-  /// an earlier compile baked beyond this one's, which the game would load.
+  /// Writes `compiled` into the request's level directory, removing surplus lightmap pages of an earlier compile, which
+  /// the game would load.
   ///
   /// # Errors
   ///
-  /// Returns an error when a file does not write or a stale page is not removed.
+  /// Returns an error when a file cannot be written or a stale page cannot be removed.
   pub fn write(request: &LevelCompileRequest, compiled: &LevelCompilation) -> XrfResult {
     let geometry: bool = compiled
       .report
@@ -113,13 +111,12 @@ impl LevelCompiler {
     Self::write_files(&request.level, &compiled.files, geometry)
   }
 
-  /// The quick checks of [`Self::prepare`] for a job that builds the level first, before the scene is read: the steps
-  /// run together, the directory is named, `shaders_xrlc.xr` is there where a step reads it, and, unforced, no file a
-  /// step writes is there yet. The rest wait for the build.
+  /// Runs the checks of [`Self::prepare`] that need no build: the steps, the directory's name, `shaders_xrlc.xr` and
+  /// outputs already there, except implicit maps.
   ///
   /// # Errors
   ///
-  /// Returns an error where [`Self::prepare`] would refuse on these grounds.
+  /// Returns an error when [`Self::prepare`] would refuse on these grounds.
   pub fn check_before_building(request: &LevelCompileRequest) -> XrfResult {
     let steps: Vec<LevelCompileStep> = Self::get_steps(&request.steps);
 
@@ -133,9 +130,10 @@ impl LevelCompiler {
     Self::get_outputs(request, &steps, &[]).ensure_free(request.is_forced)
   }
 
-  /// Whether `steps` can run together, the level's directory is named, every input is there (those `built` or written
-  /// by an earlier step taken as there, the rest of `owned` as gone), and the game data holds `shaders_xrlc.xr` where
-  /// a step reads it.
+  /// Checks the steps, the level's directory name, `shaders_xrlc.xr` and every input.
+  ///
+  /// An input counts as present when it is in `built` or an earlier step writes it, and as missing when only `owned`
+  /// lists it.
   fn check_files(
     request: &LevelCompileRequest,
     steps: &[LevelCompileStep],
@@ -176,7 +174,7 @@ impl LevelCompiler {
     }
   }
 
-  /// Whether `level` ends in a directory name, which the level is known by.
+  /// Checks that `level` ends in a directory name.
   fn check_level_name(level: &Path) -> XrfResult {
     level
       .file_name()
@@ -186,7 +184,7 @@ impl LevelCompiler {
       .ok_or_else(|| XrfError::invalid(format!("{} names no level directory", format_path(level))))
   }
 
-  /// Whether the game data holds `shaders_xrlc.xr`, `step` being the one the error names.
+  /// Checks that the game data has `shaders_xrlc.xr`, naming `step` in the error.
   fn check_library(request: &LevelCompileRequest, step: LevelCompileStep) -> XrfResult {
     let library: PathBuf = request.gamedata.join(ShaderCompilerFile::FILE_NAME);
 
@@ -201,8 +199,8 @@ impl LevelCompiler {
     )))
   }
 
-  /// The textures of `project` a compile of `steps` lights by maps of its own, which the geometry step writes: baked
-  /// with the light step, neutral without it.
+  /// Returns the textures of `project` lit implicitly, or none when `steps` lack the geometry step that writes their
+  /// maps.
   fn find_implicit(
     project: &BuildPrjFile,
     steps: &[LevelCompileStep],
@@ -221,7 +219,7 @@ impl LevelCompiler {
     )
   }
 
-  /// The files `steps` write in the level's directory, the `implicit` textures' maps among them.
+  /// Returns the files `steps` write in the level's directory, including the maps of the `implicit` textures.
   pub(crate) fn get_outputs(
     request: &LevelCompileRequest,
     steps: &[LevelCompileStep],
@@ -253,8 +251,9 @@ impl LevelCompiler {
     outputs
   }
 
-  /// The files of the level's directory `steps` read, no earlier step writes and `built` lacks, and a `level.ai` whose
-  /// identity the AI step keeps, where there.
+  /// Reads the files `steps` need from the level's directory, except those in `built` or written by an earlier step.
+  ///
+  /// For the AI step it also reads an existing `level.ai`, whose identity the step keeps.
   fn read_level_files(
     request: &LevelCompileRequest,
     steps: &[LevelCompileStep],
@@ -291,7 +290,7 @@ impl LevelCompiler {
     Ok(files)
   }
 
-  /// The game data's `shaders_xrlc.xr`, where a step of `steps` reads it.
+  /// Reads the game data's `shaders_xrlc.xr` when a step needs it.
   fn read_library(request: &LevelCompileRequest, steps: &[LevelCompileStep]) -> XrfResult<Option<Vec<u8>>> {
     if !steps.iter().any(|step| step.is_reading_library(request.ai_covers)) {
       return Ok(None);
@@ -304,8 +303,8 @@ impl LevelCompiler {
       .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(&path)), error.kind()))
   }
 
-  /// Writes `files` into the level's directory `level`; where they hold the `geometry` step's, removes the lightmap
-  /// pages an earlier compile baked beyond this one's, which the game would load.
+  /// Writes `files` into the directory `level`; when `geometry` is set, also removes surplus lightmap pages of an
+  /// earlier compile, which the game would load.
   fn write_files(level: &Path, files: &BTreeMap<String, Vec<u8>>, geometry: bool) -> XrfResult {
     let mut paths: Vec<PathBuf> = Vec::with_capacity(files.len());
 

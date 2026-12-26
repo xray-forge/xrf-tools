@@ -10,19 +10,19 @@ use crate::data::alife::inherited::alife_object_dynamic::AlifeObjectDynamic;
 use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-/// A squad's server object, `CSE_ALifeOnlineOfflineGroup`: the alife object, then a `u32` count of its members' object
-/// ids. Its update packet is empty.
+/// A squad's server object, `CSE_ALifeOnlineOfflineGroup`: the alife object, then a `u32` count of members and their
+/// object ids. The update packet is empty.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlifeObjectOnlineOfflineGroup {
   pub base: AlifeObjectDynamic,
-  /// The members' object ids, `m_members`, which the game assigns when it creates them.
+  /// Object ids of the members, `m_members`, assigned by the game on creation.
   pub members: Vec<u16>,
 }
 
 impl AlifePacketsReadWrite for AlifeObjectOnlineOfflineGroup {
-  /// Read the group from the chunk.
+  /// Reads the group from the chunk.
   fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
     spawn: &mut S,
     update: &mut U,
@@ -34,7 +34,7 @@ impl AlifePacketsReadWrite for AlifeObjectOnlineOfflineGroup {
     })
   }
 
-  /// Write the group into the chunk.
+  /// Writes the group into the chunk.
   fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
     &self,
     spawn: &mut S,
@@ -47,7 +47,7 @@ impl AlifePacketsReadWrite for AlifeObjectOnlineOfflineGroup {
     Ok(())
   }
 
-  /// Import the group from ltx config section.
+  /// Imports the group from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -63,7 +63,7 @@ impl AlifePacketsReadWrite for AlifeObjectOnlineOfflineGroup {
     })
   }
 
-  /// Export object data into ltx file.
+  /// Exports the object into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
 
@@ -77,7 +77,7 @@ impl AlifePacketsReadWrite for AlifeObjectOnlineOfflineGroup {
 
 #[cfg(any(test, feature = "mocks"))]
 impl AlifeObjectOnlineOfflineGroup {
-  /// A group of `members` at no particular vertex.
+  /// Creates a group of `members` at a fixed vertex.
   pub fn new_mock(members: Vec<u16>) -> Self {
     Self {
       base: AlifeObjectDynamic {
@@ -106,7 +106,7 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-  // The alife object's 27 bytes, then the count and two bytes a member.
+  // The alife object's 27 bytes, the count, then two bytes per member.
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeObjectOnlineOfflineGroup = AlifeObjectOnlineOfflineGroup::new_mock(vec![6511, 6523]);

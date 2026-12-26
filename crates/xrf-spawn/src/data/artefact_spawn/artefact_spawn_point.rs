@@ -14,12 +14,12 @@ pub struct ArtefactSpawnPoint {
 }
 
 impl ArtefactSpawnPoint {
-  /// One `CLevelPoint`: a position, the level vertex id, and the distance.
+  /// Size of one `CLevelPoint`: the position, the level vertex id and the distance.
   pub const MIN_SERIALIZED_SIZE: u64 = 12 + 4 + 4;
 }
 
 impl ChunkReadWrite for ArtefactSpawnPoint {
-  /// Read artefact spawn point from the chunk reader.
+  /// Reads the artefact spawn point from the chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       position: reader.read_xr()?,
@@ -28,7 +28,7 @@ impl ChunkReadWrite for ArtefactSpawnPoint {
     })
   }
 
-  /// Write artefact spawn point data into the chunk writer.
+  /// Writes the artefact spawn point into the chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_xr(&self.position)?;
     writer.write_u32(self.level_vertex_id)?;
@@ -39,7 +39,7 @@ impl ChunkReadWrite for ArtefactSpawnPoint {
 }
 
 impl LtxImportExport for ArtefactSpawnPoint {
-  /// Import artefact spawn point data from ltx section.
+  /// Imports the artefact spawn point from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -56,7 +56,7 @@ impl LtxImportExport for ArtefactSpawnPoint {
     })
   }
 
-  /// Export artefact spawn point data into ltx.
+  /// Exports the artefact spawn point into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

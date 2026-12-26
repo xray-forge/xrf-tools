@@ -18,7 +18,6 @@ use crate::verify::level_file_source::LevelFileSource;
 use crate::verify::level_geometry_verifier::LevelGeometryVerifier;
 use crate::verify::level_geometry_verify_result::LevelGeometryVerifyResult;
 
-/// A level's files held in memory, by name.
 #[derive(Default)]
 struct FakeLevel {
   files: HashMap<&'static str, Vec<u8>>,
@@ -38,7 +37,6 @@ fn verify(level: &FakeLevel) -> LevelGeometryVerifyResult {
   LevelGeometryVerifier::new(level).run()
 }
 
-/// A path naming no level must not pass every check by having nothing to check.
 #[test]
 fn a_level_without_its_bundle_fails_on_one_read_finding() {
   let result: LevelGeometryVerifyResult = verify(&FakeLevel::default());
@@ -51,7 +49,6 @@ fn a_level_without_its_bundle_fails_on_one_read_finding() {
   assert!(read.findings()[0].message().contains("not found"));
 }
 
-/// A bundle that is no level is one defect, reported once rather than once per reading of it.
 #[test]
 fn an_unreadable_bundle_is_one_read_finding() {
   let level: FakeLevel = FakeLevel {
@@ -64,10 +61,10 @@ fn an_unreadable_bundle_is_one_read_finding() {
   assert_eq!(result.report.count_findings(), 1);
 }
 
-// No link: the widest value a `CsCop` link holds.
+// Widest value a `CsCop` link holds, which means no link.
 const NONE: u32 = (1 << 23) - 1;
 
-// One node a cell along x each.
+// Nodes in a row along x, one per cell.
 fn ai_map(links: &[[u32; 4]]) -> XrfResult<Vec<u8>> {
   let nodes: Vec<LevelAiNode> = (0u32..)
     .zip(links)

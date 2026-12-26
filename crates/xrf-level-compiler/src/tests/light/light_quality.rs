@@ -11,13 +11,12 @@ use crate::light::source::light_layers::LightLayers;
 use crate::light::vertex::light_models::LightModels;
 use crate::tests::geometry::geometry_mesh::project;
 
-// Pitch and heading.
 const SUN: HeadingPitch = HeadingPitch {
   heading: 2.4,
   pitch: -0.8,
 };
 
-// As the editor writes it at `sky` quality; the second lamp, under `$hemi`, is one the level's author placed.
+// As the editor writes it at `sky` quality; the second lamp, under `$hemi`, was placed by the level's author.
 pub(crate) fn lit(sky: u8) -> XrfResult<BuildPrjFile> {
   let light = |controller: u32, light: &SkyLight| {
     LevelDynamicLight::new_directional(
@@ -79,11 +78,11 @@ fn keeps_build_prjs_sky_and_sun_at_scene_quality() -> XrfResult {
 fn keeps_the_sky_and_regenerates_the_sun_at_quality_one_for_a_draft_along_the_same_sun() -> XrfResult {
   let scene: LevelLightsFile = LightLayers::build(&lit(3)?, LightQuality::Scene)?;
   let draft: LevelLightsFile = LightLayers::build(&lit(3)?, LightQuality::Draft)?;
-  // A project lit at quality 1 already keeps its own sun, which the editor generated as the draft regenerates it.
+  // A project lit at quality 1 keeps its own sun, which the editor generated the same way as the draft.
   let editor: LevelLightsFile = LightLayers::build(&lit(1)?, LightQuality::Draft)?;
 
   assert_eq!(draft.get_role_lights(LevelLightRole::Rgb).count(), 1);
-  // `build.prj`'s 196 sky directions and the scene's lamp under `$hemi`, as at scene quality.
+  // `build.prj`'s 196 sky directions and the scene's lamp under `$hemi`, the same as at scene quality.
   assert_eq!(
     directions(&draft, LevelLightRole::Hemi),
     directions(&scene, LevelLightRole::Hemi)

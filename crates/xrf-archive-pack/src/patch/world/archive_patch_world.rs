@@ -10,7 +10,7 @@ use crate::patch::config::ArchivePatchScope;
 use crate::patch::world::{ArchivePatchChecksum, ArchivePatchEntryPoint, ArchivePatchRole};
 use crate::path::is_inside_directory;
 
-/// One comparison root mounted through the VFS, with archive and loose-file reads.
+/// One mounted side of a comparison, reading archives and loose files.
 pub(crate) struct ArchivePatchWorld {
   search: XraySearch,
   root: PathBuf,
@@ -18,18 +18,19 @@ pub(crate) struct ArchivePatchWorld {
 }
 
 impl ArchivePatchWorld {
-  /// Mounts an installation, archive directory, or loose tree with [`XrayMountMode::Auto`].
+  /// Mounts an installation, an archive directory, or a loose tree with [`XrayMountMode::Auto`].
   ///
-  /// Installations use `fsgame.ltx` mount order; later declarations win.
+  /// An installation mounts in `fsgame.ltx` order, where later declarations win.
   ///
   /// # Errors
   ///
-  /// Rejects unplannable or empty mounts and archive entry points outside gamedata. Propagates mount errors.
+  /// Returns an error for a root that cannot be planned or mounted, one that mounts nothing, and a volume registered
+  /// outside gamedata.
   pub(crate) fn mount(root: &Path, role: ArchivePatchRole) -> XrfResult<Self> {
     Self::of_plan(&Self::plan(root, role)?, root, role)
   }
 
-  /// The search plan for a root, so a caller that needs both halves of one input can split it before opening anything.
+  /// Returns the search plan of a root, which a caller can split before mounting anything.
   ///
   /// # Errors
   ///
@@ -40,11 +41,12 @@ impl ArchivePatchWorld {
       .map_err(|error| XrfError::invalid(format!("Cannot read the {role} root '{}': {error}", format_path(root))))
   }
 
-  /// Mounts an already-planned set of sources, named after `root` in anything it has to say.
+  /// Mounts a search plan, with `root` as its name in errors.
   ///
   /// # Errors
   ///
-  /// Rejects an empty mount set and archive entry points outside gamedata. Propagates mount errors.
+  /// Returns an error for a plan that cannot be mounted or mounts nothing, and for a volume registered outside
+  /// gamedata.
   pub(crate) fn of_plan(plan: &XraySearchPlan, root: &Path, role: ArchivePatchRole) -> XrfResult<Self> {
     let world: Self = Self {
       search: plan.open()?,
@@ -65,7 +67,7 @@ impl ArchivePatchWorld {
     Ok(world)
   }
 
-  /// Returns entries in scope, sorted by engine identity.
+  /// Returns the entries in scope, sorted by engine name.
   pub(crate) fn list_scoped(&self, scope: &ArchivePatchScope) -> Vec<XrayAsset> {
     let mut entries: Vec<XrayAsset> = self.search.list_files();
 
@@ -74,10 +76,7 @@ impl ArchivePatchWorld {
     entries
   }
 
-  /// What this side reports about one entry it holds.
-  ///
-  /// Takes the interner rather than owning one, so both worlds number their origins against the same table and an
-  /// index means the same thing whichever side produced it.
+  /// Returns the origin and size of an entry, adding the origin to `origins`, which both sides share.
   pub(crate) fn to_side(&self, asset: &XrayAsset, origins: &mut ArchivePatchOrigins) -> ArchivePatchSide {
     ArchivePatchSide {
       origin: origins.intern(asset.get_container()),
@@ -88,11 +87,11 @@ impl ArchivePatchWorld {
     }
   }
 
-  /// Returns the recorded archive CRC or hashes the loose payload.
+  /// Returns the CRC32 an archive recorded for the entry, or computes it from the payload when none is recorded.
   ///
   /// # Errors
   ///
-  /// Propagates payload read errors.
+  /// Returns the read error of the payload.
   pub(crate) fn read_checksum(&self, name: &str) -> XrfResult<ArchivePatchChecksum> {
     match self.search.read_recorded_crc(name) {
       Some(crc) => Ok(ArchivePatchChecksum::Recorded(crc)),
@@ -102,21 +101,21 @@ impl ArchivePatchWorld {
     }
   }
 
-  /// The payload itself.
+  /// Reads the payload of an entry.
   ///
   /// # Errors
   ///
-  /// Returns the error of the mounted entry.
+  /// Returns the read error of the mounted entry.
   pub(crate) fn read_bytes(&self, name: &str) -> XrfResult<Vec<u8>> {
     self.search.read(name)
   }
 
-  /// The search over this side, for the packer reading payloads out of it.
+  /// Returns the search over this side.
   pub(crate) fn get_search(&self) -> &XraySearch {
     &self.search
   }
 
-  /// Whether this side's root holds `path`.
+  /// Whether `path` is the root of this side or lies inside it.
   pub(crate) fn contains(&self, path: &Path) -> bool {
     is_inside_directory(path, &self.root)
   }

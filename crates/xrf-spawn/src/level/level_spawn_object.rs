@@ -7,29 +7,29 @@ use crate::constants::NET_ACTION_SPAWN;
 use crate::data::alife::alife_object::AlifeObject;
 use crate::data::meta::spawn_section_classes::SpawnSectionClasses;
 
-/// One object a level spawns, as `CSE_Abstract::Spawn_Write` frames it.
+/// An object of a level's spawn list: the common fields of its spawn packet (`CSE_Abstract::Spawn_Write`) and the rest
+/// as raw bytes.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSpawnObject {
-  /// The chunk the object was found under. Shipped files number them from zero and the engine walks them in order, so
-  /// the value is carried, not relied on.
+  /// Chunk id of the object. Shipped files number chunks from zero and the engine reads them in order, ignoring the id.
   pub id: u32,
-  /// `M_SPAWN`, which the engine asserts on before reading anything else.
+  /// Net action, always `M_SPAWN`; the engine asserts it.
   pub net_action: u16,
-  /// The config section the object is built from.
+  /// Config section of the object.
   pub section: String,
-  /// The name the level gives this one, `s_name_replace`.
+  /// Name of the object on its level, `s_name_replace`.
   pub name: String,
   pub script_game_id: u8,
   pub script_rp: u8,
   pub position: Vector3d,
   pub direction: Vector3d,
-  /// The rest of the packet, version- and class-dependent and not read here.
+  /// Rest of the packet, unparsed; its layout depends on the version and class.
   pub payload: Vec<u8>,
 }
 
 impl LevelSpawnObject {
-  /// Reads one object out of the chunk holding it.
+  /// Reads one object from its chunk.
   ///
   /// # Errors
   ///
@@ -56,7 +56,7 @@ impl LevelSpawnObject {
     })
   }
 
-  /// Writes the object back as the packet it was read from.
+  /// Writes the object's spawn packet.
   ///
   /// # Errors
   ///
@@ -74,7 +74,7 @@ impl LevelSpawnObject {
     Ok(())
   }
 
-  /// The packet the object is listed as, as [`Self::write`] writes it.
+  /// Returns the bytes [`Self::write`] writes.
   ///
   /// # Errors
   ///
@@ -87,7 +87,7 @@ impl LevelSpawnObject {
     Ok(writer.buffer)
   }
 
-  /// The object typed as the default table gives its section ([`Self::read_alife_object_by`]).
+  /// Returns the typed object, with the class from the built-in tables ([`Self::read_alife_object_by`]).
   ///
   /// # Errors
   ///
@@ -96,8 +96,7 @@ impl LevelSpawnObject {
     self.read_alife_object_by(&SpawnSectionClasses::default())
   }
 
-  /// The object typed as the class `classes` gives its section, read from its spawn packet alone
-  /// ([`AlifeObject::read_spawn_packet_by`]).
+  /// Returns the typed object, with the class `classes` gives its section ([`AlifeObject::read_spawn_packet_by`]).
   ///
   /// # Errors
   ///
@@ -118,7 +117,7 @@ impl LevelSpawnObject {
     Ok(object)
   }
 
-  /// The object a level spawns under chunk `id` from a typed object's spawn packet.
+  /// Creates the object of chunk `id` from a typed object's spawn packet.
   ///
   /// # Errors
   ///
@@ -187,7 +186,6 @@ mod tests {
     Ok(())
   }
 
-  // A rewrite would drop bytes past what the class reads.
   #[test]
   fn refuses_bytes_past_what_the_class_reads() -> XrfResult {
     let mut listed: LevelSpawnObject = LevelSpawnObject::from_alife_object(0, &graph_point())?;

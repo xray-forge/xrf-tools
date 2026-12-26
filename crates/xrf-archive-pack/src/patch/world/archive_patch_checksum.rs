@@ -1,25 +1,21 @@
-/// One side's checksum for an entry, and what learning it cost.
-///
-/// A value rather than a `(u32, bool)` pair, because the bool answers a question a caller cannot guess from the
-/// number: whether the comparison had to decompress or read a payload to obtain it. That is the whole difference
-/// between the cheap and the expensive shape of the same run, and it is what the result reports.
+/// Checksum of an entry on one side, and whether its payload was read to get it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ArchivePatchChecksum {
-  /// Read from an archive's name table, where the packer wrote it and the engine verifies it. Free.
+  /// Checksum recorded in an archive's name table.
   Recorded(u32),
-  /// Computed here, because the source holds no checksum of its own. Cost one full read of the payload.
+  /// Checksum computed from the whole payload, because the source records none.
   Hashed(u32),
 }
 
 impl ArchivePatchChecksum {
-  /// The checksum itself, however it was obtained.
+  /// Returns the checksum, however it was obtained.
   pub(crate) const fn get_value(self) -> u32 {
     match self {
       Self::Recorded(crc) | Self::Hashed(crc) => crc,
     }
   }
 
-  /// Whether obtaining it cost a payload read.
+  /// Whether the payload was read to compute the checksum.
   pub(crate) const fn is_hashed(self) -> bool {
     matches!(self, Self::Hashed(_))
   }

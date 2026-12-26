@@ -9,7 +9,6 @@ use crate::search::{XrayLookupScope, XrayResolution, XraySearch, XraySearchedSou
 use crate::vfs::XrayVfs;
 use crate::vfs::tests::fixtures::{FakeArchiveSource, directory};
 
-/// Two directory mounts, returned with the ids a scope selects them by.
 fn two_roots(case: &str, first: &[&str], second: &[&str]) -> (XrayVfs, XrayMountId, XrayMountId, PathBuf, PathBuf) {
   let near: PathBuf = directory(&format!("search_{case}_near"), first);
   let far: PathBuf = directory(&format!("search_{case}_far"), second);
@@ -69,8 +68,7 @@ fn a_step_selecting_no_mount_does_not_end_the_search() {
     &["textures/wpn/wpn_abakan.dds"],
   );
 
-  // An unconfigured root is the ordinary case for a search assembled from optional sources, and it must not shadow the
-  // configured search path behind it.
+  // A root that selects no mount must not end the search ahead of the ones behind it.
   let resolution: XrayResolution = XraySearch::new(vfs)
     .with_search_path("unconfigured", XrayLookupScope::only([]))
     .with_search_path("far", XrayLookupScope::only([far_id]))
@@ -252,8 +250,8 @@ fn finds_an_exact_logical_path_in_step_order() {
   );
 }
 
-// A level's breakables are compiled beside it, `levels\l01_escape\meshes\brkbl#48.ogf`, which the engine's `$level$`
-// answers before the shared meshes do.
+// Breakables are compiled beside their level, as `levels\l01_escape\meshes\brkbl#48.ogf`, and the engine's `$level$`
+// finds them before the shared meshes.
 #[test]
 fn finds_a_reference_of_a_kind_beside_a_directory() {
   let (vfs, near_id, _, _, _) = two_roots(
@@ -322,8 +320,7 @@ fn lists_the_sources_it_searches_in_search_order_and_once_each() {
     &["textures/wpn/wpn_ak74.dds", "textures/wpn/wpn_abakan.dds"],
   );
 
-  // The far root is selected by two search paths, which is what a roots spec produces when one root sits inside
-  // another.
+  // Two search paths select the far root, as when one root sits inside another.
   let search: XraySearch = XraySearch::new(vfs)
     .with_search_path("near", XrayLookupScope::only([near_id]))
     .with_search_path("far", XrayLookupScope::only([far_id]))

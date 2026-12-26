@@ -1,4 +1,4 @@
-//! Each chart lit, compressed and bordered as xrLC lights it.
+//! Lighting, compression and bordering of charts as xrLC does them.
 
 pub(crate) mod light_chart_lighter;
 pub(crate) mod lightmap_layer;

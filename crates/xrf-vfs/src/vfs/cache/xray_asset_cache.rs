@@ -10,14 +10,12 @@ use crate::vfs::cache::entries::XrayCacheEntries;
 use crate::vfs::cache::flight::{XrayCacheFlightClaim, XrayCacheFlights};
 use crate::vfs::cache::{XrayCacheKey, XrayCachePolicy, XrayCacheStats, XrayStampedCopy};
 
-/// Parsed assets a VFS snapshot and its forks keep, so a second read of the same copy costs a hash lookup.
+/// Parsed assets shared by a VFS snapshot and its forks, so reading the same copy again costs a hash lookup.
 ///
 /// # Statistics
 ///
-/// [`Self::get_or_load`] is the only operation that moves `hits` and `misses`, and it moves them by one rule: **a miss
-/// is a read that ran the load, and a hit is a read that did not have to.** Their sum is therefore the number of parse
-/// requests a run made, which is a property of its inputs. Plain lookups do not count, so inspecting the store cannot
-/// change what a run reports about itself.
+/// Only [`Self::get_or_load`] counts: a miss is a read that ran the load, and a hit is one that did not. Their sum is
+/// the number of parse requests, which depends on the inputs alone.
 #[derive(Debug, Default)]
 pub(crate) struct XrayAssetCache {
   policy: XrayCachePolicy,
@@ -26,10 +24,10 @@ pub(crate) struct XrayAssetCache {
   hits: AtomicU64,
   misses: AtomicU64,
   refused: AtomicU64,
-  /// Whether the budget has made the store drop or refuse a value, warned of once where the policy asks.
+  /// Whether the budget has made the store drop or refuse a value; the policy may ask for one warning then.
   has_been_full: AtomicBool,
-  /// The last project revision a change of this lineage took, so two changes branched from one snapshot never share a
-  /// revision, and so never a retained value's key.
+  /// Last project revision issued in this lineage, so two changes branched from one snapshot never share a revision,
+  /// and so never a key.
   issued: AtomicU64,
 }
 
@@ -45,7 +43,7 @@ impl XrayAssetCache {
     &self.policy
   }
 
-  /// The revision a change of a snapshot at `current` takes: past `current` and past every revision this lineage issued.
+  /// Issues the revision of a change to a snapshot at `current`, above it and above every revision issued before.
   pub(crate) fn issue_revision(&self, current: XrayRevision) -> XrayRevision {
     let next = |last: u64| last.max(current.get()) + 1;
     let last: u64 = self
@@ -56,34 +54,27 @@ impl XrayAssetCache {
     XrayRevision::from_count(next(last))
   }
 
-  /// Returns a retained value, if the store is holding one under that identity.
-  ///
-  /// A plain lookup, outside the accounting: it reports what the store holds without changing what the run reports
-  /// about itself. [`Self::get_or_load`] is the read that counts.
+  /// Returns a retained value without counting it in the statistics.
   #[cfg(test)]
   pub(crate) fn get<T: Send + Sync + 'static>(&self, key: &XrayCacheKey) -> Option<Arc<T>> {
     self.peek(key)
   }
 
-  /// Serves a retained value, or loads it once on behalf of every thread asking for it at the same moment.
+  /// Returns a retained value, or loads it once for every thread asking for it at the same time.
   ///
-  /// `load` answers with the parsed value, the source length it was parsed from and, for a loose copy, how its file
-  /// looked when read, and runs only when nothing is retained. Two threads missing the same retained key produce one
-  /// load and the counters of the sequential pair that would have run instead — one miss and one hit — so a report
-  /// describes the inputs rather than the schedule.
+  /// `load` returns the parsed value, its source length and, for a loose copy, its file's stamp. Two threads missing
+  /// one retained key run one load and count one miss and one hit, as two sequential reads would.
   ///
   /// # Errors
   ///
-  /// Returns whatever `load` answers with. Failures are not retained and are never shared: a waiter whose owner failed
-  /// loads again and reports its own error, which is both what a sequential pair would have done and what keeps one
-  /// reader's failure from being served to every reader behind it.
+  /// Returns the error of `load`. Failures are neither retained nor shared: a waiter whose owner failed loads again and
+  /// reports its own error.
   pub(crate) fn get_or_load<T, F>(&self, key: XrayCacheKey, kind: XrayAssetType, load: F) -> XrfResult<Arc<T>>
   where
     T: Send + Sync + 'static,
     F: FnOnce() -> XrfResult<(T, u64, Option<XrayFileStamp>)>,
   {
-    // Coordinating a kind the store will not retain could only turn a second reader's miss into a hit, because nothing
-    // would be published for that reader to find.
+    // Nothing of this kind is retained, so a waiter would find nothing to be served.
     if !self.policy.is_allowed(kind) {
       return self.load_uncoordinated(load);
     }
@@ -93,10 +84,10 @@ impl XrayAssetCache {
     }
 
     match self.flights.claim(&key) {
-      // `_guard` is held, not ignored: dropping it at the end of this arm is what releases the waiters. Replacing the
-      // binding with `_` would drop it immediately and let every waiter through before anything is published.
+      // `_guard` must stay bound: dropping it at the end of this arm releases the waiters, while `_` would release them
+      // before the value is retained.
       XrayCacheFlightClaim::Owned(_guard) => {
-        // Published while this reader was claiming the load, which in sequence would have been a hit, so it is one.
+        // Retained while this reader was claiming the load, so it is a hit.
         if let Some(retained) = self.serve_retained::<T>(&key) {
           return Ok(retained);
         }
@@ -112,7 +103,7 @@ impl XrayAssetCache {
 
         match self.serve_retained::<T>(&key) {
           Some(retained) => Ok(retained),
-          // Nothing was published, so the owner failed and this is the second failing read a sequential pair makes.
+          // Nothing was retained, so the owner failed.
           None => self.load_uncoordinated(load),
         }
       }
@@ -120,7 +111,7 @@ impl XrayAssetCache {
     }
   }
 
-  /// Retains a parsed value if the policy allows its kind and the budget has room.
+  /// Retains a parsed value when the policy allows its kind and it fits the budget.
   #[cfg(test)]
   pub(crate) fn insert<T: Send + Sync + 'static>(
     &self,
@@ -132,14 +123,14 @@ impl XrayAssetCache {
     self.retain(key, kind, bytes, None, value);
   }
 
-  /// Drops everything retained for one copy, whatever type or revision held it.
-  // todo: Index the keys by copy, so a change of many files stops scanning every retained value once per file.
+  /// Drops every value retained for one copy, of any type and revision, and returns their number.
   pub(crate) fn forget_copy(&self, opening: u64, path: &str) -> usize {
+    // todo: Index the keys by copy, so a change of many files stops scanning every retained value once per file.
     self.write_entries().retain(|key, _| !key.is_copy(opening, path))
   }
 
-  /// Every retained value's loose copy among the sources `is_listed` picks by opening, as its read saw the file: one
-  /// per value, so a copy two types were parsed from is listed twice.
+  /// Lists the loose copies behind the retained values of the openings `is_listed` accepts, with their stamps. A copy
+  /// parsed as two types is listed twice.
   pub(crate) fn list_stamped(&self, is_listed: impl Fn(u64) -> bool) -> Vec<XrayStampedCopy> {
     self
       .read_entries()
@@ -157,7 +148,7 @@ impl XrayAssetCache {
       .collect()
   }
 
-  /// Drops everything no caller is holding, and answers how many entries went.
+  /// Drops every value no caller holds and returns their number.
   #[cfg(test)]
   pub(crate) fn clean_unreferenced(&self) -> usize {
     self
@@ -177,7 +168,7 @@ impl XrayAssetCache {
     }
   }
 
-  /// Answers with a retained value and counts the hit it is.
+  /// Returns a retained value and counts a hit.
   fn serve_retained<T: Send + Sync + 'static>(&self, key: &XrayCacheKey) -> Option<Arc<T>> {
     let retained: Arc<T> = self.peek(key)?;
 
@@ -186,11 +177,11 @@ impl XrayAssetCache {
     Some(retained)
   }
 
-  /// Runs the load and counts the miss it is.
+  /// Runs the load and counts a miss, even when it fails.
   ///
   /// # Errors
   ///
-  /// Returns whatever `load` answers with. The miss stands: the read happened, whatever it found.
+  /// Returns the error of `load`.
   fn load_and_count<T, F>(&self, load: F) -> XrfResult<(Arc<T>, u64, Option<XrayFileStamp>)>
   where
     T: Send + Sync + 'static,
@@ -203,11 +194,11 @@ impl XrayAssetCache {
     Ok((Arc::new(value), bytes, stamp))
   }
 
-  /// Loads for this reader alone, retaining nothing and sharing nothing.
+  /// Loads for this reader alone, without retaining or sharing the value.
   ///
   /// # Errors
   ///
-  /// Returns whatever `load` answers with.
+  /// Returns the error of `load`.
   fn load_uncoordinated<T, F>(&self, load: F) -> XrfResult<Arc<T>>
   where
     T: Send + Sync + 'static,
@@ -216,7 +207,7 @@ impl XrayAssetCache {
     Ok(self.load_and_count(load)?.0)
   }
 
-  /// Looks without counting, for the callers that decide what the look meant only afterwards.
+  /// Returns a retained value without counting it.
   fn peek<T: Send + Sync + 'static>(&self, key: &XrayCacheKey) -> Option<Arc<T>> {
     self
       .read_entries()
@@ -225,7 +216,7 @@ impl XrayAssetCache {
       .and_then(|entry| Arc::clone(&entry.value).downcast::<T>().ok())
   }
 
-  /// Holds a value, subject to the policy and the budget.
+  /// Retains a value, subject to the policy and the budget.
   fn retain<T: Send + Sync + 'static>(
     &self,
     key: XrayCacheKey,
@@ -246,8 +237,8 @@ impl XrayAssetCache {
         entries.evict_for(bytes, budget);
       }
 
-      // Still over after dropping what nobody holds: stop retaining rather than exceed a ceiling that exists to keep a
-      // session out of swap. The caller already has the value, so this costs a re-parse later and nothing else.
+      // Still over budget with only held values left, so this one is not retained. The caller already has it, and a
+      // later read parses it again.
       if entries.bytes + bytes > budget {
         self.refused.fetch_add(1, Ordering::Relaxed);
 
@@ -258,7 +249,7 @@ impl XrayAssetCache {
     entries.insert(key, value, bytes, stamp);
   }
 
-  /// Notes that a value of `bytes` does not fit beside the `held` bytes under `budget`, warning the first time where
+  /// Records that a value of `bytes` does not fit beside the `held` bytes under `budget`, and warns the first time when
   /// the policy asks.
   fn report_full(&self, (held, bytes): (u64, u64), budget: u64) {
     const MEBIBYTE: u64 = 1024 * 1024;

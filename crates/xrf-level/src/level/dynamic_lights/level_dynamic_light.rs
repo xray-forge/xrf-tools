@@ -3,16 +3,16 @@ use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayR
 use xrf_error::XrfResult;
 use xrf_math::{Color, Vector3d};
 
-/// One static light of a compiled level, as `fsL_LIGHT_DYNAMIC` stores it.
+/// One static light of a compiled level, a `fsL_LIGHT_DYNAMIC` record.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelDynamicLight {
-  /// The light animation controlling this light, which the renderer reads past without using.
+  /// Light animation controller, which the renderer skips.
   pub controller: u32,
   /// `Flight::Type`: point, spot or directional.
   pub kind: u32,
   pub diffuse: Color,
-  /// Written by the compiler and overwritten on load, which takes it from the diffuse at a fifth of the brightness.
+  /// Specular colour the compiler wrote, which the loader replaces with a fifth of the diffuse.
   pub specular: Color,
   pub ambient: Color,
   pub position: Vector3d,
@@ -22,9 +22,9 @@ pub struct LevelDynamicLight {
   pub attenuation_0: f32,
   pub attenuation_1: f32,
   pub attenuation_2: f32,
-  /// The inner angle of a spotlight cone.
+  /// Inner angle of a spotlight cone.
   pub theta: f32,
-  /// The outer angle of a spotlight cone.
+  /// Outer angle of a spotlight cone.
   pub phi: f32,
 }
 
@@ -41,8 +41,7 @@ impl LevelDynamicLight {
   /// Bytes one record occupies: the controller, then `Flight`.
   pub const SERIALIZED_SIZE: u64 = 4 + 4 + (3 * Color::SERIALIZED_SIZE) + (2 * 12) + (7 * 4);
 
-  /// A directional light under `controller` of `diffuse` along `direction`, the rest of it zero, as the editor writes
-  /// its generated sky and sun.
+  /// Creates a directional light with every other field zero, as the editor writes its generated sky and sun.
   pub fn new_directional(controller: u32, diffuse: Color, direction: Vector3d) -> Self {
     Self {
       controller,
@@ -62,7 +61,7 @@ impl LevelDynamicLight {
     }
   }
 
-  /// The engine's name for the kind, or a labelled unknown for a value `Flight::Type` does not name.
+  /// Returns the engine's name of the kind, or a labelled unknown for a value `Flight::Type` does not name.
   pub fn get_kind_label(&self) -> String {
     match self.kind {
       Self::KIND_POINT => String::from("point"),
@@ -72,7 +71,7 @@ impl LevelDynamicLight {
     }
   }
 
-  /// Whether this light is the one the loader keeps as the level's sun.
+  /// Returns whether the loader keeps this light as the level's sun.
   pub const fn is_sun(&self) -> bool {
     self.kind == Self::KIND_DIRECTIONAL
   }

@@ -5,7 +5,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_math::Vector3d;
 
-/// `GameGraph::SLevel::load` in xray codebase.
+/// A level of the game graph (`GameGraph::SLevel::load`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,12 +18,12 @@ pub struct GraphLevel {
 }
 
 impl GraphLevel {
-  /// The terminators of an empty name and section, the offset, the id, and the guid.
+  /// Size of the smallest level: the terminators of an empty name and section, the offset, the id and the guid.
   pub const MIN_SERIALIZED_SIZE: u64 = 1 + 12 + 1 + 1 + 16;
 }
 
 impl ChunkReadWrite for GraphLevel {
-  /// Read graph level data from the chunk reader.
+  /// Reads the graph level from the chunk.
   fn read<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       name: reader.read_w1251_string()?,
@@ -34,7 +34,7 @@ impl ChunkReadWrite for GraphLevel {
     })
   }
 
-  /// Write graph level data into the chunk writer.
+  /// Writes the graph level into the chunk.
   fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     writer.write_w1251_string(&self.name)?;
 
@@ -48,7 +48,7 @@ impl ChunkReadWrite for GraphLevel {
 }
 
 impl LtxImportExport for GraphLevel {
-  /// Import patrols data from provided path.
+  /// Imports the graph level from its LTX section.
   fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
@@ -67,7 +67,7 @@ impl LtxImportExport for GraphLevel {
     })
   }
 
-  /// Export graph level data into ltx.
+  /// Exports the graph level into its LTX section.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
     ltx
       .with_section(section_name)

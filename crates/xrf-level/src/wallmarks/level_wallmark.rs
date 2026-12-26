@@ -9,10 +9,10 @@ use crate::wallmarks::level_wallmark_vertex::LevelWallmarkVertex;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelWallmark {
-  /// Where the decal sits and how far it reaches, which is what the renderer culls it by.
+  /// Centre of the sphere the renderer culls the decal by.
   pub center: Vector3d<f32>,
   pub radius: f32,
-  /// The triangle fan the decal draws, already lit.
+  /// Vertices of the decal's triangle fan, already lit.
   pub vertices: Vec<LevelWallmarkVertex>,
 }
 
@@ -20,7 +20,7 @@ impl LevelWallmark {
   /// Bytes a decal occupies before its vertices: a bounding sphere and their count.
   pub const FIXED_SIZE: u64 = 12 + 4 + 4;
 
-  /// Triangles the decal draws, which a fan makes two fewer than its vertices.
+  /// Returns the triangle count of the fan, two fewer than its vertices.
   pub const fn get_triangles_count(&self) -> usize {
     self.vertices.len().saturating_sub(2)
   }

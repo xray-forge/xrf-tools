@@ -1,7 +1,7 @@
 use xrf_math::Vector3d;
 use xrf_spawn::{ArtefactSpawnPoint, GraphLevelPoint};
 
-/// A point on an AI map's node, as a game graph's level points and the artefact points both are.
+/// A point on an AI map node: a level point of a game graph or an artefact point.
 pub(crate) struct SpawnNodePoint<'a> {
   pub(crate) node: u32,
   pub(crate) position: &'a Vector3d,

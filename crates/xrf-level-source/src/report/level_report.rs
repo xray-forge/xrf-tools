@@ -17,7 +17,7 @@ use crate::report::named_surface::NamedSurface;
 pub struct LevelReport;
 
 impl LevelReport {
-  /// Names listed in a log line before switching to a count.
+  /// Most names a log line lists before counting the rest.
   const LISTED_NAMES: usize = 6;
 
   /// Logs how many levels the roots hold and how many draw.
@@ -35,7 +35,7 @@ impl LevelReport {
     log::info!("Opening level: {}", source.get_label());
   }
 
-  /// Logs that a bundle was read and the engine its configs are read as.
+  /// Logs that a bundle was read, and the engine its configs are read as.
   pub fn reading(source: &LevelSource, engine: &XrayEngineResolution) {
     log::info!("Reading level {} as {}", source.get_label(), engine.describe());
   }
@@ -125,7 +125,7 @@ impl LevelReport {
     );
   }
 
-  /// Logs how many surfaces read alpha, are detailed, or are unknown to both library and scripts.
+  /// Logs how many surfaces read alpha, are detailed, or are known to neither the library nor scripts.
   fn surfaces(source: &LevelSource, surfaces: &[NamedSurface<'_>]) {
     let alpha: usize = surfaces
       .iter()
@@ -219,7 +219,7 @@ impl LevelReport {
     );
   }
 
-  /// Logs named sections missing from the configs, whose objects light and play nothing.
+  /// Logs named sections missing from the configs, whose objects have no light or sound.
   pub(crate) fn missing_sections_named(source: &LevelSource, missing: &[&str]) {
     if missing.is_empty() {
       return;
@@ -299,7 +299,7 @@ impl LevelReport {
     );
   }
 
-  /// Logs that the collision form is built, as the level's cache keeps no tracer of it.
+  /// Logs that the cache holds no tracer of the collision form, so it is built.
   pub(crate) fn collision_cache_miss(source: &LevelSource) {
     log::info!(
       "The collision form of {} is built, as the level's cache keeps no tracer of its form",
@@ -307,7 +307,7 @@ impl LevelReport {
     );
   }
 
-  /// Logs that the collision form's kept tracer is refused, so it is built again and replaced.
+  /// Logs that the cached tracer of the collision form is rejected, so it is built again and replaced.
   pub(crate) fn collision_cache_rejected(source: &LevelSource, error: &impl Display) {
     log::warn!(
       "The collision form of {} is built again, as its kept tracer is refused: {error}",
@@ -340,7 +340,7 @@ impl LevelReport {
     log::warn!("Level {} weather modifiers were not read: {error}", source.get_label());
   }
 
-  /// Logs that the level's `weathers` names no cycle the game has, so it starts in the game's own `start`.
+  /// Logs that the level's `weathers` names no cycle the game has, so it starts in `start`.
   pub(crate) fn unfollowed_weathers(source: &LevelSource, key: &str, start: &str) {
     log::warn!(
       "Level {} weathers '{key}' names no cycle the game has, so it starts in '{start}'",

@@ -1,6 +1,5 @@
-//! Changing what a VFS snapshot holds, through two doors into one path: a transaction committed to disk
-//! ([`XrayVfs::commit`](crate::XrayVfs::commit)), or changes already on disk applied
-//! ([`XrayVfs::apply`](crate::XrayVfs::apply)). Both answer the next snapshot and what changed.
+//! Changes to a VFS snapshot: a transaction committed to disk ([`XrayVfs::commit`](crate::XrayVfs::commit)), or changes
+//! already on disk applied ([`XrayVfs::apply`](crate::XrayVfs::apply)). Both return the next snapshot and what changed.
 
 mod disk;
 mod transaction;

@@ -27,29 +27,26 @@ use crate::merge::spawn_random::SpawnRandom;
 use crate::separator::spawn_separator_check::SpawnSeparatorCheck;
 use crate::separator::spawn_separator_cut::SpawnSeparatorCut;
 
-/// The game spawn builder, `CGameSpawnConstructor`: merges the levels' game graphs, places each level's entities and
-/// patrols in id order, then links level changers, lays out artefact points and places the actor.
+/// Builds a game spawn from its levels, `CGameSpawnConstructor`.
 ///
-/// One random stream runs from the merge's level points to the last zone's artefact points. The output is
-/// deterministic where xrAI's is not: patrols sorted by name, unplaced patrol points given a vertex of their level,
-/// and GUIDs derived from content.
+/// Merges the levels' game graphs, places entities and patrols level by level in id order, then links level changers,
+/// lays out artefact points and places the actor. One random stream runs through all levels.
 ///
-/// What xrAI asserts is refused, naming the level and entity. What it lets through is reported: connections to levels
-/// outside the build, and restrictors cutting an AI map apart, refused only with
-/// [`GameSpawnOptions::is_separator_strict`].
+/// The output is deterministic, unlike xrAI's: patrols are sorted by name, patrol points over no node take a vertex of
+/// their level, and GUIDs derive from content. Cases xrAI asserts on are errors, and cases it tolerates are reported.
 pub struct GameSpawnBuilder;
 
 impl GameSpawnBuilder {
-  /// `XRAI_CURRENT_VERSION`, the spawn's version.
+  /// Version of the spawn, `XRAI_CURRENT_VERSION`.
   pub const VERSION: u32 = 10;
 
-  /// Builds the game spawn of `levels` as `options` asks.
+  /// Builds the game spawn of `levels` with `options`.
   ///
   /// # Errors
   ///
   /// Returns an error when the levels do not merge ([`SpawnGameGraphMerger::merge`]), a level has no graph point or
-  /// entity, two entities share a story id, a level changer cannot be linked, two patrols share a name, the levels hold
-  /// no actor or several, the start level is not built, or, when strict, a restrictor cuts an AI map apart.
+  /// entity, a story id or patrol name repeats, a level changer cannot be linked, the levels hold no actor or several,
+  /// the start level is not built, or a restrictor cuts an AI map with [`GameSpawnOptions::is_separator_strict`] set.
   pub fn build(levels: &[GameSpawnLevel<'_>], options: &GameSpawnOptions) -> XrfResult<GameSpawnBuild> {
     let mut ordered: Vec<&GameSpawnLevel<'_>> = levels.iter().collect();
 
@@ -66,7 +63,7 @@ impl GameSpawnBuilder {
     let mut first: u16 = 0;
 
     for (level, merge_level) in ordered.iter().zip(&merges) {
-      // Every level keeps a graph point, so the merged graph holds a vertex at each level's first.
+      // Every level keeps a graph point, so `first` is always a vertex of the merged graph.
       let vertices: SpawnLevelVertices = SpawnLevelVertices {
         first,
         first_node: merge.graph.vertices[usize::from(first)].level_vertex_id,
@@ -119,8 +116,8 @@ impl GameSpawnBuilder {
     })
   }
 
-  /// Refuses a level left with no graph point for its entities to stand on, naming why each point went, before the
-  /// merge fails on its empty cross table.
+  /// Refuses a level left without graph points, naming why each was removed. Runs before the merge, which would fail on
+  /// the empty cross table.
   fn ensure_graph_points(levels: &[&GameSpawnLevel<'_>]) -> XrfResult {
     let Some(level) = levels.iter().find(|level| level.merge.points.is_empty()) else {
       return Ok(());
@@ -146,7 +143,7 @@ impl GameSpawnBuilder {
     }))
   }
 
-  /// `add_story_object`: a story id names one entity of the whole build.
+  /// Refuses a story id used by two entities of the build (`add_story_object`).
   fn ensure_story_ids(levels: &[SpawnMergeLevel<'_>], entities: &[SpawnLevelEntities]) -> XrfResult {
     let mut owners: BTreeMap<u32, String> = BTreeMap::new();
 
@@ -169,7 +166,7 @@ impl GameSpawnBuilder {
     Ok(())
   }
 
-  /// Refuses a build whose restrictors cut an AI map apart, where the options ask for it.
+  /// Refuses separator cuts when the options ask for it.
   fn ensure_separators(cuts: &[SpawnSeparatorCut], options: &GameSpawnOptions) -> XrfResult {
     match cuts.first().filter(|_| options.is_separator_strict) {
       Some(cut) => Err(XrfError::invalid(format!(
@@ -182,8 +179,8 @@ impl GameSpawnBuilder {
     }
   }
 
-  /// Lays out the levels' objects in order, numbered by place (`add_object`), and their zones' artefact points, each
-  /// zone given its offset (`update_artefact_spawn_positions`).
+  /// Lays out the levels' objects in order, each numbered by its index (`add_object`), and the zones' artefact points,
+  /// with each zone's offset (`update_artefact_spawn_positions`).
   fn lay_out(entities: Vec<SpawnLevelEntities>, spawn: &mut SpawnFile) -> XrfResult {
     let objects: &mut Vec<AlifeObject> = &mut spawn.alife_spawn.objects;
     let artefacts: &mut Vec<ArtefactSpawnPoint> = &mut spawn.artefact_spawn.nodes;
@@ -210,7 +207,7 @@ impl GameSpawnBuilder {
     Ok(())
   }
 
-  /// `process_actor`: checks the build holds one actor and, where `start` names another level, moves it there through
+  /// Checks that the build holds one actor and moves it when `start` names another level (`process_actor`), through
   /// [`SpawnActorStart::find_vertex`].
   fn place_actor(spawn: &mut SpawnFile, start: Option<&str>) -> XrfResult {
     let graph: &SpawnGraphsChunk = &spawn.graphs;
@@ -262,8 +259,7 @@ impl GameSpawnBuilder {
 
   /// Sorts patrols by name, refusing a repeated name.
   ///
-  /// xrAI writes them in name allocation order, but the engine keys them by string address on load, so the order is
-  /// free.
+  /// xrAI writes them in name allocation order. The engine keys them by string address on load, so any order works.
   fn sort_patrols(patrols: &mut [Patrol]) -> XrfResult {
     patrols.sort_by(|a, b| a.name.as_bytes().cmp(b.name.as_bytes()));
 
@@ -273,7 +269,7 @@ impl GameSpawnBuilder {
     }
   }
 
-  /// The spawn's GUID: the content GUID of the file written with a nil GUID, so the same levels give the same spawn.
+  /// Derives the spawn's GUID from its content, written with a nil GUID.
   fn derive_guid(spawn: &SpawnFile) -> XrfResult<Uuid> {
     let mut guid: ContentGuid = ContentGuid::new();
 

@@ -11,23 +11,26 @@ use crate::geometry::surface::geometry_base_coordinates::GeometryBaseCoordinates
 use crate::geometry::surface::geometry_normals::GeometryNormals;
 use crate::input::compiler_shaders::CompilerShaders;
 
-/// The ray model the light, detail and AI compilers query, `build.cform`, as `CBuild::BuildRapid` builds it.
+/// Ray model the light, detail and AI compilers query, `build.cform`, as `CBuild::BuildRapid` builds it.
 ///
-/// The shadow-casting static faces in mesh order, then each multi-use reference's shadow-casting model faces placed by
-/// its transform (`export_cform_rcast`), corners packed over the scene's box, which is also the form's. A face
-/// repeating the corners of one taken before it, as the smoothing split leaves them, is left out, so a double-sided
-/// face's back stays apart from its front. A face's record holds its material, game material and base coordinates (a
-/// static face's from `GeometryBaseCoordinates`); its handle, xrLC's face address that no reader uses, is its index.
+/// It holds the shadow-casting static faces in mesh order, then each multi-use reference's shadow-casting model faces,
+/// placed by its transform (`export_cform_rcast`). Corners are packed over the scene's box, which is also the form's.
+///
+/// A face with the same corners as an earlier one is left out. Corners are compared after the smoothing split, so a
+/// double-sided face keeps its back.
+///
+/// A face's record holds its material, game material and base coordinates, a static face's from
+/// `GeometryBaseCoordinates`. Its handle, a face address in xrLC that no reader uses, is its index.
 pub struct GeometryRayModel;
 
 impl GeometryRayModel {
-  /// The ray model of `mesh`, split as `normals` with `coordinates`, and `project`'s multi-use references.
+  /// Creates the ray model of `mesh`, split as `normals` with `coordinates`, and `project`'s multi-use references.
   ///
   /// # Errors
   ///
-  /// Returns an error when `normals` or `coordinates` is not of `mesh`'s faces, and where xrLC would read past a table:
-  /// a reference naming a missing model, a placed model with no vertex or without a smoothing flag a face, or a model
-  /// face naming a missing vertex or a material of no compiler shader.
+  /// Returns an error when `normals` or `coordinates` do not match `mesh`'s faces, a reference names a missing model, a
+  /// placed model has no vertices or lacks a smoothing flag for each face, or a model face names a missing vertex or a
+  /// material with no compiler shader.
   pub fn build(
     mesh: &GeometryMesh,
     normals: &GeometryNormals,
@@ -49,13 +52,14 @@ impl GeometryRayModel {
     })
   }
 
-  /// The ray model `xrPhase_AdaptiveHT` builds for its sky term before the smoothing split (`BuildRapid(FALSE)`): as
-  /// [`Self::build`], but repeats are judged by the welded or loaded corners, so a double-sided face's back is left
-  /// out, and each face keeps its base coordinates as loaded.
+  /// Creates the ray model `xrPhase_AdaptiveHT` uses for its sky term before the smoothing split (`BuildRapid(FALSE)`).
+  ///
+  /// It differs from [`Self::build`] in comparing repeats by the welded or loaded corners, which leaves out a
+  /// double-sided face's back, and in keeping base coordinates as loaded.
   ///
   /// # Errors
   ///
-  /// As [`Self::build`], for the references.
+  /// Returns the errors of [`Self::build`] for the references.
   pub fn build_welded(
     mesh: &GeometryMesh,
     project: &BuildPrjFile,
@@ -69,7 +73,7 @@ impl GeometryRayModel {
     })
   }
 
-  /// Each of `mesh`'s faces' index in [`Self::build`]'s form, none for one left out.
+  /// Returns the index of each of `mesh`'s faces in [`Self::build`]'s form, `None` for one left out.
   pub fn get_static_faces(
     mesh: &GeometryMesh,
     normals: &GeometryNormals,
@@ -78,7 +82,7 @@ impl GeometryRayModel {
     Self::get_taken(mesh, &normals.faces, shaders)
   }
 
-  /// Each static face's index in the form of `mesh`'s faces named by `corners`, none for one left out.
+  /// Returns the index of each static face in the form, with repeats compared by `corners`; `None` for one left out.
   fn get_taken(mesh: &GeometryMesh, corners: &[[u32; 3]], shaders: &CompilerShaders) -> Vec<Option<u32>> {
     let mut count: u32 = 0;
 
@@ -98,8 +102,10 @@ impl GeometryRayModel {
     .collect()
   }
 
-  /// Whether each face of `model`, its corners named by `corners`, is taken (`xrMU_Model::export_cform_rcast`). Every
-  /// placement of a model takes the same faces, as xrLC clears its marks for each.
+  /// Returns whether each face of `model` is in the form, with repeats compared by `corners`
+  /// (`xrMU_Model::export_cform_rcast`).
+  ///
+  /// Every placement of a model uses the same faces, as xrLC clears its marks for each.
   fn get_model_taken(model: &BuildPrjMuModel, corners: &[[u32; 3]], shaders: &CompilerShaders) -> XrfResult<Vec<bool>> {
     let casts_shadow: Vec<bool> = model
       .faces
@@ -111,8 +117,7 @@ impl GeometryRayModel {
     Ok(Self::get_unrepeated(corners.iter().zip(casts_shadow)))
   }
 
-  /// Whether each face is taken: one casting a shadow whose corners, in any order, no earlier taken face holds
-  /// (`FaceEqual`).
+  /// Returns whether each face casts a shadow and has corners no earlier taken face has, in any order (`FaceEqual`).
   fn get_unrepeated<'a>(faces: impl Iterator<Item = (&'a [u32; 3], bool)>) -> Vec<bool> {
     let mut taken: HashSet<[u32; 3]> = HashSet::new();
 
@@ -121,8 +126,8 @@ impl GeometryRayModel {
       .collect()
   }
 
-  /// The form of `mesh`'s faces, then the references', `corners` and `model_corners` naming the corners the repeat
-  /// test compares.
+  /// Creates the form of `mesh`'s faces and then the references', with repeats compared by `corners` and
+  /// `model_corners`.
   fn collect(
     mesh: &GeometryMesh,
     corners: &[[u32; 3]],
@@ -185,7 +190,7 @@ impl GeometryRayModel {
     })
   }
 
-  /// A face's corners in any order, as `FaceEqual` takes all six.
+  /// Returns a face's corners sorted, because `FaceEqual` accepts all six orders.
   fn get_key(corners: &[u32; 3]) -> [u32; 3] {
     let mut key: [u32; 3] = *corners;
 
@@ -193,7 +198,7 @@ impl GeometryRayModel {
     key
   }
 
-  /// A face's record, `b_rc_face`, its padding clear.
+  /// Returns a face's record, `b_rc_face`, with its padding clear.
   fn get_record(material: u16, game_material: u32, texture_coordinates: [Vector2d; 3]) -> BuildCformRaycastFace {
     BuildCformRaycastFace {
       material,

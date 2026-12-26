@@ -1,6 +1,6 @@
 use crate::change::transaction::{XrayTransactionTarget, XrayWriteContent};
 
-/// One path a transaction changes: new content, or `None` to delete.
+/// Path a transaction changes, with its new content or `None` to delete it.
 #[derive(Clone, Debug)]
 pub(crate) struct XrayTransactionWrite {
   pub(crate) target: XrayTransactionTarget,

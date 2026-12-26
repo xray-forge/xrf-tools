@@ -11,27 +11,29 @@ use crate::build::level_build_atlas_place::LevelBuildAtlasPlace;
 use crate::build::level_build_library::LevelBuildLibrary;
 use crate::build::level_build_textures::LevelBuildTextures;
 
-/// What the Build makes of the detail object tool, `EDetailManager::Export`: `build.details`, which the detail lighter
-/// turns into `level.details`, and the atlas of the planted objects' textures, `build_details.dds`.
+/// Detail object tool exported as `EDetailManager::Export` does: `build.details`, which the detail lighter turns into
+/// `level.details`, and the texture atlas `build_details.dds`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelBuildDetails {
-  /// The planted objects, their coordinates moved into the atlas, and the slots renumbered with their light zeroed.
+  /// Planted objects with coordinates into the atlas, and the slots renumbered to them with zero light.
   pub file: LevelDetailsFile,
   /// `build_details.dds`, DXT1 with one bit of alpha and mipmaps.
   pub atlas: Vec<u8>,
-  /// The atlas's size, and how many textures it merges.
+  /// Atlas width and height in pixels.
   pub atlas_size: (u32, u32),
+  /// Number of textures the atlas merges.
   pub textures: usize,
 }
 
 impl LevelBuildDetails {
   pub const FILE_NAME: &'static str = "build.details";
 
-  /// The atlas's file, and the texture name each object draws with.
+  /// File name of the atlas.
   pub const ATLAS_FILE_NAME: &'static str = "build_details.dds";
+  /// Texture name every exported object draws with.
   pub const ATLAS_TEXTURE: &'static str = "build_details";
 
-  /// The details of `tool`, its objects read from `library` and their textures from `textures` (`$game_textures$`).
+  /// Exports `tool`, reading its objects from `library` and their textures from `textures`.
   ///
   /// # Errors
   ///
@@ -84,7 +86,7 @@ impl LevelBuildDetails {
       ))
     })?;
     let image: &RgbaImage = &atlas.layers[0];
-    // Each model's texture is among the sorted names, which the atlas places in their order.
+    // Every model's texture is in the sorted `names`, whose order the atlas's places keep.
     let objects: Vec<DetailModel> = models
       .into_iter()
       .map(|model| {
@@ -132,8 +134,7 @@ impl LevelBuildDetails {
     })
   }
 
-  /// `image` encoded as the editor saves the atlas, `tfADXT1`: DXT1 with mips whose cut-out pixels stay transparent,
-  /// or each card would draw black around its leaves.
+  /// Encodes `image` as the editor saves the atlas (`tfADXT1`): DXT1 with mips whose cut-out pixels stay transparent.
   ///
   /// # Errors
   ///
@@ -148,7 +149,7 @@ impl LevelBuildDetails {
       .write_to_bytes()
   }
 
-  /// Each tool object's number in the export: the planted ones counted in the tool's order, the rest none.
+  /// Numbers the planted objects in the tool's order; an object no slot plants gets `None`.
   fn renumber(tool: &EditableDetailObjectTool) -> XrfResult<Vec<Option<u8>>> {
     let mut is_planted: Vec<bool> = vec![false; tool.objects.len()];
 
@@ -180,7 +181,7 @@ impl LevelBuildDetails {
     )
   }
 
-  /// The model `EDetail` exports of `object`'s library object, at the object's scale range and flags.
+  /// Compiles the library object of `object` as `EDetail` exports it, at the object's scale range and flags.
   fn compile(object: &EditableDetailObject, library: &LevelBuildLibrary<'_>) -> XrfResult<DetailModel> {
     let file: &EditableObjectFile = library
       .get(&object.reference)
@@ -195,7 +196,7 @@ impl LevelBuildDetails {
       .map_err(|error| XrfError::invalid(format!("Detail object '{}': {error}", object.reference)))
   }
 
-  /// `model` drawing from its texture's `place` in the atlas, named [`Self::ATLAS_TEXTURE`].
+  /// Moves the coordinates of `model` to `place` in the atlas and renames its texture to [`Self::ATLAS_TEXTURE`].
   fn remap(model: DetailModel, place: &LevelBuildAtlasPlace) -> DetailModel {
     DetailModel {
       texture: String::from(Self::ATLAS_TEXTURE),

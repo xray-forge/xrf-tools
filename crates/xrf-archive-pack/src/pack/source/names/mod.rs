@@ -1,4 +1,4 @@
-//! The engine names one packing run registers, each once, and the folded pairs it refuses before any volume exists.
+//! Registration of the engine names of a run, and the collisions it refuses.
 
 mod archive_pack_name_collision;
 mod archive_pack_name_table;

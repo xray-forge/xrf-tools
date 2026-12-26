@@ -1,5 +1,4 @@
-/// How a chart lies on a lightmap page: upright, or crosswise with its rows running down the page, its rectangle
-/// transposed (`blit_r`).
+/// Orientation of a chart on a lightmap page; crosswise transposes its rectangle (`blit_r`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum LightmapOrientation {
   Upright,

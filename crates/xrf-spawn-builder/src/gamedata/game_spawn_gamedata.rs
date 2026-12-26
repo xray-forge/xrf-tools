@@ -24,36 +24,35 @@ use crate::gamedata::spawn_listed_level::SpawnListedLevel;
 use crate::output::spawn_disk_writer::SpawnDiskWriter;
 use crate::output::spawn_file_writer::SpawnFileWriter;
 
-/// The game spawn build over a gamedata root, as `xrAI -s` reads `$game_levels$` and writes `$game_spawn$`.
+/// Builds a game spawn from a gamedata root, like `xrAI -s` from `$game_levels$` into `$game_spawn$`.
 ///
-/// Objects read as the class their section has in the game's configs ([`SpawnSectionClasses`]). Level graphs are
-/// built in parallel with the same result.
+/// Objects are typed by the classes of the game's configs ([`SpawnSectionClasses`]). Level graphs are built in
+/// parallel; the result does not depend on it.
 pub struct GameSpawnGamedata;
 
 impl GameSpawnGamedata {
-  /// The job progress key of a build's three stages: levels read, spawn built, spawn written.
+  /// Job progress key of the three build stages: levels read, spawn built, spawn written.
   pub const PROGRESS_STAGES: &'static str = "stages";
 
-  /// Builds the spawn `request` asks for and writes it at its path, as [`Self::build_into`] does with
-  /// [`SpawnDiskWriter`].
+  /// Builds the spawn of `request` and writes it to disk ([`Self::build_into`] with [`SpawnDiskWriter`]).
   ///
   /// # Errors
   ///
-  /// As [`Self::build_into`].
+  /// Returns an error as [`Self::build_into`] does.
   pub fn build(request: &GameSpawnRequest, dialect: &dyn LtxDialect, job: &JobHandle) -> XrfResult<GameSpawnOutcome> {
     Self::build_into(request, dialect, job, &mut SpawnDiskWriter)
   }
 
-  /// Builds the spawn `request` asks for and hands it to `writer` for its path, stopping between stages where `job` is
-  /// cancelled. The game's configs are read under `dialect`; where they do not read, as with includes not on disk,
-  /// each section's class comes from the table alone and the report says why.
+  /// Builds the spawn of `request` and passes it to `writer`, checking for cancellation of `job` between stages.
+  ///
+  /// The game's configs are read under `dialect`. When they cannot be read, for example because included files are
+  /// missing, the built-in table alone gives the classes and the report says why.
   ///
   /// # Errors
   ///
-  /// Returns an error when the name is no plain file name, the request asks for no level or one twice, the level list
-  /// does not read or lacks a level to build, a level's files do not read, an object's section has no class,
-  /// `GameSpawnBuilder::build` refuses, an unforced request finds the spawn present in any case of its name, the job is
-  /// cancelled, or `writer` refuses the spawn.
+  /// Returns an error when the spawn's name is not a plain file name, an unforced build finds the spawn present
+  /// (ignoring case), the requested levels are empty, repeated or not listed, the level list or a level's files cannot
+  /// be read, an object's section has no class, `GameSpawnBuilder::build` or `writer` fails, or the job is cancelled.
   pub fn build_into(
     request: &GameSpawnRequest,
     dialect: &dyn LtxDialect,
@@ -127,13 +126,12 @@ impl GameSpawnGamedata {
     })
   }
 
-  /// The levels `gamedata`'s `configs/game_levels.ltx` lists, in its order, without the entries a build passes over.
-  ///
-  /// Each is marked by whether its directory under `levels_root` holds what a build reads.
+  /// Lists the levels of `configs/game_levels.ltx` in order, without the entries a build skips. Each is marked by
+  /// whether its directory under `levels_root` is complete.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the file when the level list does not read.
+  /// Returns an error naming the file when the level list cannot be read.
   pub fn list_levels(gamedata: &Path, levels_root: &Path) -> XrfResult<Vec<SpawnListedLevel>> {
     let listed: SpawnGameLevels = SpawnGameLevels::read_from_path(&gamedata.join(SpawnGameLevels::PATH))?;
 
@@ -151,7 +149,8 @@ impl GameSpawnGamedata {
     )
   }
 
-  /// The levels asked for, refusing a repeat, or every listed level whose directory under `levels_root` is complete.
+  /// Returns the requested levels, refusing a repeat, or every listed level with a complete directory under
+  /// `levels_root`.
   fn select<'a>(
     listed: &'a SpawnGameLevels,
     request: &GameSpawnRequest,

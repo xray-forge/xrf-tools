@@ -3,7 +3,7 @@ use xrf_error::{MapXrfErr, XrfResult};
 
 use crate::pack::config::{ArchivePackConfig, ArchivePackDirectory, ArchivePackHeader};
 
-/// A packing configuration as JSON carries it: the file-owned fields, and nothing else.
+/// Packing configuration as a JSON file carries it, without the settings of one run.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ArchivePackConfigJson {
@@ -21,7 +21,7 @@ pub struct ArchivePackConfigJson {
 }
 
 impl ArchivePackConfigJson {
-  /// Read one out of its JSON text.
+  /// Parses the configuration from JSON text.
   ///
   /// # Errors
   ///
@@ -30,11 +30,11 @@ impl ArchivePackConfigJson {
     serde_json::from_slice(source).map_serialization_err()
   }
 
-  /// Render it as JSON text.
+  /// Renders the configuration as JSON text.
   ///
   /// # Errors
   ///
-  /// Returns a serialization error, which the shapes above cannot actually produce.
+  /// Returns a serialization error, which these types never produce.
   pub fn render(&self) -> XrfResult<String> {
     let mut rendered: String = serde_json::to_string_pretty(self).map_serialization_err()?;
 
@@ -49,7 +49,7 @@ impl ArchivePackConfigJson {
 }
 
 impl From<&ArchivePackConfig> for ArchivePackConfigJson {
-  /// Take the file-owned fields of a configuration, leaving the per-run ones behind.
+  /// Copies the fields a file carries, leaving out the settings of one run.
   fn from(config: &ArchivePackConfig) -> Self {
     Self {
       exclude_extensions: Self::some_if_populated(&config.exclude_extensions),
@@ -62,10 +62,7 @@ impl From<&ArchivePackConfig> for ArchivePackConfigJson {
 }
 
 impl ArchivePackConfig {
-  /// Apply the file-owned fields of a parsed JSON configuration over the one the caller holds.
-  ///
-  /// The counterpart of [`ArchivePackConfig::with_ltx`], and layered the same way: a field the JSON does not carry
-  /// leaves what is already there.
+  /// Applies the fields of a parsed JSON configuration, keeping the current value of each absent field.
   pub fn with_json(mut self, json: &ArchivePackConfigJson) -> Self {
     if let Some(extensions) = &json.exclude_extensions {
       self.exclude_extensions = extensions.clone();

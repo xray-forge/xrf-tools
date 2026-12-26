@@ -13,11 +13,11 @@ use crate::map::spawn_ai_map::SpawnAiMap;
 use crate::map::spawn_cross_table::SpawnCrossTable;
 use crate::merge::spawn_merge_level::SpawnMergeLevel;
 
-/// A level's files read from its directory, with what `CGameGraphBuilder` builds from the level alone before the
-/// merge: its graph points, cross table and game graph.
+/// Files of a level, with the parts `CGameGraphBuilder` builds from one level alone: graph points, cross table and game
+/// graph.
 pub struct SpawnLevelFiles {
   map: SpawnAiMap,
-  /// The objects of `level.spawn`, typed once for the graph points and the entities both.
+  /// Typed objects of `level.spawn`.
   objects: Vec<AlifeObject>,
   game: Option<LevelGameFile>,
   points: SpawnGraphPoints,
@@ -37,21 +37,21 @@ impl SpawnLevelFiles {
     .all(|file| directory.join(file).is_file())
   }
 
-  /// Reads the level `name` from its directory and builds its graph; a level without `level.game` has no patrols.
+  /// Reads the level `name` from its directory and builds its graph. A level without `level.game` has no patrols.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the level when a file does not read or its graph cannot be built, as when no AI map path
-  /// reaches a graph point from its neighbours.
+  /// Returns an error naming the level when a file does not read or its graph cannot be built, for example when no AI
+  /// map path joins neighbouring graph points.
   pub fn read(directory: &Path, name: &str, classes: &SpawnSectionClasses) -> XrfResult<Self> {
     Self::read_unnamed(directory, classes).map_err(|error| Self::name_error(name, &error))
   }
 
-  /// As [`Self::read`], from the level's files in hand.
+  /// Reads the level from files in memory, as [`Self::read`] does from a directory.
   ///
   /// # Errors
   ///
-  /// As [`Self::read`].
+  /// Returns an error as [`Self::read`] does.
   pub fn read_from_source(source: SpawnLevelSource, classes: &SpawnSectionClasses) -> XrfResult<Self> {
     let name: String = source.name;
 
@@ -68,7 +68,7 @@ impl SpawnLevelFiles {
       .map_err(|error| Self::name_error(&name, &error))
   }
 
-  /// The objects of a spawn list in order, each typed as the class `classes` gives its section.
+  /// Returns the objects of a spawn list in order, typed by the classes `classes` gives their sections.
   ///
   /// # Errors
   ///
@@ -81,7 +81,7 @@ impl SpawnLevelFiles {
       .collect()
   }
 
-  /// The build's input for this level under its entry in the game's level list.
+  /// Returns the build input of this level with its entry in the game's level list.
   pub fn get_input(&self, level: &SpawnGameLevel) -> GameSpawnLevel<'_> {
     GameSpawnLevel {
       merge: SpawnMergeLevel {
@@ -113,12 +113,12 @@ impl SpawnLevelFiles {
     Self::of_level(&file, &nodes, &spawn, game, classes)
   }
 
-  /// `error` with the level it is about.
+  /// Adds the level's name to `error`.
   fn name_error(name: &str, error: &XrfError) -> XrfError {
     XrfError::invalid(format!("Level {name}: {error}"))
   }
 
-  /// Builds the graph of a level read.
+  /// Builds the graph points, cross table and game graph of a level.
   fn of_level(
     file: &LevelAiFile,
     nodes: &LevelAiNodes,

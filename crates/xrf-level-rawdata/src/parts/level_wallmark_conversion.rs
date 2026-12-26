@@ -3,18 +3,18 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_level::{LevelWallmark, LevelWallmarkSlot, LevelWallmarkVertex, LevelWallmarksFile};
 use xrf_math::{Aabb, Sphere};
 
-/// A level's baked decals, between the scene's `wallmark.part` and `level.wallmarks`, which the build writes through
-/// `ESceneWallmarkTool::Export`.
+/// Converts baked decals between the scene's `wallmark.part` and `level.wallmarks` (`ESceneWallmarkTool::Export`).
 pub struct LevelWallmarkConversion;
 
 impl LevelWallmarkConversion {
-  /// The wall mark tool a `level.wallmarks` was exported from: each decal with the file's sphere, the box
-  /// `AddWallmark` gives its fan and no selection, as every decal GSC saved. The brush's size and turn are a new
-  /// tool's, since the file keeps neither.
+  /// Decompiles `level.wallmarks` into the wall mark tool.
+  ///
+  /// Each decal keeps the file's sphere, takes the box `AddWallmark` gives its fan, and is not selected. The brush's
+  /// size and turn are a new tool's, since the file keeps neither.
   ///
   /// # Errors
   ///
-  /// Returns an error naming a decal of no vertex, which has no box.
+  /// Returns an error naming a decal without vertices, which has no box.
   pub fn decompile(file: &LevelWallmarksFile) -> XrfResult<EditableWallmarkTool> {
     let tool: EditableWallmarkTool = EditableWallmarkTool::new(Vec::new());
     let slots: Vec<EditableWallmarkSlot> = file
@@ -67,8 +67,8 @@ impl LevelWallmarkConversion {
     Ok(EditableWallmarkTool { slots, ..tool })
   }
 
-  /// The `level.wallmarks` the build writes from the tool as the editor loaded it: decals of more than
-  /// [`EditableWallmark::MAX_VERTICES`] dropped (`LoadStream`), then empty slots (`RefiningSlots`).
+  /// Exports the tool as `level.wallmarks`, as the editor has it once loaded: without decals of more than
+  /// [`EditableWallmark::MAX_VERTICES`] (`LoadStream`), and then without empty slots (`RefiningSlots`).
   pub fn export(tool: &EditableWallmarkTool) -> LevelWallmarksFile {
     LevelWallmarksFile {
       slots: tool

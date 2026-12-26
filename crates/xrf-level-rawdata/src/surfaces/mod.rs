@@ -1,4 +1,4 @@
-//! The surfaces a decompiled level's faces take, inferred from the compiled shaders.
+//! Game materials and compiler shaders of a decompiled level's surfaces, inferred from its collision form.
 
 pub(crate) mod level_compiler_shader_choice;
 pub(crate) mod level_compiler_shader_reason;

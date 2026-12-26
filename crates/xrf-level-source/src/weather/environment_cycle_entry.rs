@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_environment::{EnvironmentCatalog, WeatherCycle, WeatherCycleKind};
 
-/// Catalog cycle or effect as a list shows it.
+/// Entry of a catalog cycle or effect in a list.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

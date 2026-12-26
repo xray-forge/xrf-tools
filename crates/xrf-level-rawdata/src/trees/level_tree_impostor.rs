@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 use crate::scene::level_scene_texture_file::LevelSceneTextureFile;
 use crate::trees::level_lod_strip::LevelLodStrip;
 
-/// One object's impostor strips, as the Build loads them (`lod\lod_<object>` and its `_nm`).
+/// Impostor strips of one object, as the Build loads them (`lod\lod_<object>` and its `_nm`).
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct LevelTreeImpostor {
   pub(crate) color: RgbaImage,
@@ -12,9 +12,9 @@ pub(crate) struct LevelTreeImpostor {
 }
 
 impl LevelTreeImpostor {
-  /// The strips as the textures the Build loads for the model of `reference`, encoded as their atlas
-  /// ([`LevelLodStrip::encode`]). They are marked the model's own; a caller naming them for a library tree marks them
-  /// [`LevelSceneTextureFile::is_library`].
+  /// Encodes the strips as the textures of the model `reference` ([`LevelLodStrip::encode`]).
+  ///
+  /// They are marked as the model's own; mark them [`LevelSceneTextureFile::is_library`] for a library tree.
   ///
   /// # Errors
   ///

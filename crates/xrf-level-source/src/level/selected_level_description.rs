@@ -5,7 +5,7 @@ use xrf_visual::{SectorOutline, VisualBounds};
 
 use crate::level::{LevelSource, LevelSunDescription};
 
-/// Open level root shown by the viewer. Data read from other files has its own queries (`describe_start`,
+/// Open level as a viewer shows it. Data read from other files has its own queries (`describe_start`,
 /// `describe_level_map`, `describe_surfaces`, `describe_textures`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Debug, Serialize)]
@@ -14,9 +14,9 @@ pub struct SelectedLevelDescription {
   pub source: LevelSource,
   /// Roots the level and its textures resolved in, centred on the level.
   pub roots: XrayRoots,
-  /// Engine for engine-dependent behaviour, and what decided it.
+  /// Engine for engine-dependent behaviour, and the reason for it.
   pub engine: XrayEngineResolution,
-  /// Compiler version from the header, which decides the chunk layout.
+  /// Compiler version from the header.
   pub xrlc_version: u16,
   /// Compiler quality from the header.
   pub xrlc_quality: u16,

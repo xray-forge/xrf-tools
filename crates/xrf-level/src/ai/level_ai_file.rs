@@ -8,10 +8,9 @@ use xrf_fs::{File, open_file};
 use crate::ai::level_ai_header::LevelAiHeader;
 use crate::ai::level_ai_nodes::LevelAiNodes;
 
-/// Descriptor of the `level.ai` file used by xray game engine: the AI map, a header and the nodes it counts.
+/// AI map of a level, `level.ai`: a header and the nodes it counts.
 ///
-/// The plain reads stop at the header, which is what a check of the graph identity wants and what makes reading 56
-/// bytes off a 34 MB file cheap. The `with_nodes` reads take the node run too, as [`LevelAiNodes`].
+/// The plain reads stop at the 56-byte header; the `with_nodes` reads also return the nodes as [`LevelAiNodes`].
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelAiFile {
@@ -19,27 +18,25 @@ pub struct LevelAiFile {
 }
 
 impl LevelAiFile {
-  /// The file a compiled level's AI map is shipped as, in its directory, `LEVEL_GRAPH_NAME`.
+  /// File name of the AI map in a level's directory, `LEVEL_GRAPH_NAME`.
   pub const FILE_NAME: &'static str = "level.ai";
 
-  /// Read level AI-map file from provided path.
+  /// Reads the header from a path.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
     Self::read_from_file(Self::open(path.as_ref())?)
   }
 
-  /// Read level AI-map file from file.
+  /// Reads the header from an open file.
   pub fn read_from_file(file: File) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads the header from bytes already in hand, which is how an archived map arrives.
+  /// Reads the header from bytes in memory.
   pub fn read_from_bytes(bytes: Vec<u8>) -> XrfResult<Self> {
     Self::read_from_chunk(&mut ChunkReader::from_vec(bytes)?)
   }
 
   /// Reads the header from a chunk reader over any data source.
-  ///
-  /// The route an archived level file takes: a volume holds no file to slice, only bytes.
   pub fn read_from_chunk<D: ChunkDataSource>(reader: &mut ChunkReader<D>) -> XrfResult<Self> {
     Ok(Self {
       header: reader.read_xr()?,
@@ -50,13 +47,13 @@ impl LevelAiFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be opened, its version is one the engine refuses, or the nodes are not
-  /// exactly the rest of it.
+  /// Returns an error when the file cannot be opened, the engine refuses its version, or the nodes are not exactly the
+  /// rest of it.
   pub fn read_with_nodes_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<(Self, LevelAiNodes)> {
     Self::read_with_nodes_from_chunk(&mut ChunkReader::from_file(Self::open(path.as_ref())?)?)
   }
 
-  /// Reads the header and every node it counts from bytes already in hand, which is how an archived map arrives.
+  /// Reads the header and every node it counts from bytes in memory.
   ///
   /// # Errors
   ///
@@ -79,12 +76,11 @@ impl LevelAiFile {
     Ok((file, nodes))
   }
 
-  /// Writes the map back: the header, then the nodes.
+  /// Writes the header, then the nodes.
   ///
   /// # Errors
   ///
-  /// Returns an error when the nodes are not the count and version the header names, which would write a map the
-  /// engine misreads.
+  /// Returns an error when the nodes do not match the count and version the header names.
   pub fn write(&self, nodes: &LevelAiNodes, writer: &mut ChunkWriter) -> XrfResult {
     if nodes.get_count() != self.header.count as usize || nodes.get_version() as u32 != self.header.version {
       return Err(XrfError::invalid(format!(

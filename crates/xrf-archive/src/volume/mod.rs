@@ -1,5 +1,4 @@
-//! Archive volumes: what describes one and its entries in either format, and how a `.db` volume is laid out, read and
-//! written.
+//! Archive volumes: the descriptors shared by both formats, and the layout, reader and writer of `.db` volumes.
 
 mod archive_block_table;
 mod archive_constants;

@@ -4,20 +4,19 @@ use xrf_lz4::Lz4Decoder;
 
 use crate::volume::{ArchiveBlockTable, ArchiveFileDescriptor};
 
-/// The part of one LZ4 entry's block that a read wants, and where it goes. It needs nothing of the pieces beside it, so
-/// any worker reads any of them.
+/// Part of one LZ4 block to read, with its target. Pieces are independent, so several workers can read them at once.
 pub(super) struct ArchiveBlockPiece<'t> {
-  /// Where the block lies in the volume.
+  /// Offset of the block in the volume.
   offset: u64,
   size_compressed: usize,
   size_real: usize,
-  /// Unpacked bytes of the block before the wanted ones.
+  /// Unpacked bytes of the block to skip before the wanted ones.
   skipped: usize,
   target: &'t mut [u8],
 }
 
 impl<'t> ArchiveBlockPiece<'t> {
-  /// Cuts a read of `entry` from `start` into `target` at its blocks, in their order. The range must lie in the entry.
+  /// Splits a read of `entry` from `start` into one piece per block, in order. The range must lie in the entry.
   ///
   /// # Errors
   ///
@@ -31,7 +30,7 @@ impl<'t> ArchiveBlockPiece<'t> {
     let block_size: u64 = u64::from(blocks.get_block_size());
     let mut pieces: Vec<Self> = Vec::new();
     let mut rest: &'t mut [u8] = target;
-    // Where the block at hand starts, in the volume and in the entry.
+    // Start of the current block, in the volume and in the entry.
     let mut offset: u64 = entry.offset;
     let mut block_start: u64 = 0;
 
@@ -44,7 +43,7 @@ impl<'t> ArchiveBlockPiece<'t> {
       let block_end: u64 = block_start + size_real;
 
       if start < block_end {
-        // In a `usize`: both are at most a block, whose size is a `u32`.
+        // Fits a `usize`: the skipped part is at most a block, whose size is a `u32`.
         let skipped: usize = start.saturating_sub(block_start) as usize;
         let wanted: usize = rest.len().min(size_real as usize - skipped);
         let (piece, after): (&'t mut [u8], &'t mut [u8]) = rest.split_at_mut(wanted);
@@ -66,14 +65,13 @@ impl<'t> ArchiveBlockPiece<'t> {
     Ok(pieces)
   }
 
-  /// Reads the block and leaves the wanted part of it in the target. `scratch` is for the caller to keep between
-  /// pieces.
+  /// Reads the wanted part of the block into the target. `scratch` is a buffer to reuse between pieces.
   ///
   /// # Errors
   ///
   /// Returns an invalid error when the block does not decompress to its size, and an IO error when it cannot be read.
   pub(super) fn read(self, file: &File, scratch: &mut Vec<u8>) -> XrfResult {
-    // Stored at its own size, a block is raw.
+    // A block stored at its unpacked size is raw.
     if self.size_compressed == self.size_real {
       read_exact_at(file, self.target, self.offset + self.skipped as u64)?;
 
@@ -81,7 +79,7 @@ impl<'t> ArchiveBlockPiece<'t> {
     }
 
     let is_whole: bool = self.target.len() == self.size_real;
-    // The stored block, then room for the unpacked one where only a part of it is wanted.
+    // Holds the stored block, and the unpacked one when only a part of it is wanted.
     let needed: usize = self.size_compressed + if is_whole { 0 } else { self.size_real };
 
     if scratch.len() < needed {
@@ -104,7 +102,7 @@ impl<'t> ArchiveBlockPiece<'t> {
     }
   }
 
-  /// Decompresses a block that must fill `target`.
+  /// Decompresses a block, which must fill `target` exactly.
   fn decompress(stored: &[u8], target: &mut [u8]) -> XrfResult {
     let written: usize = Lz4Decoder::decompress_into(stored, target)?;
 

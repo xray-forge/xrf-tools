@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// The storage kind backing a mount.
+/// Kind of storage behind a mount.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -12,7 +12,7 @@ pub enum XraySourceKind {
 }
 
 impl XraySourceKind {
-  /// The kind as it is serialized, for a line that names it the same way a report does.
+  /// Returns the kind's name, as it is serialized.
   pub const fn as_str(self) -> &'static str {
     match self {
       Self::Directory => "directory",

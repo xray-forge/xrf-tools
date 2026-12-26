@@ -2,23 +2,23 @@ use crate::ai::level_ai_file::LevelAiFile;
 use crate::ai::level_ai_node::LevelAiNode;
 use crate::ai::level_ai_nodes::LevelAiNodes;
 
-/// Compares two AI maps by the graph the game walks and the cover it hides behind.
+/// Compares two AI maps by their nodes, links and cover.
 pub struct LevelAiComparer;
 
 impl LevelAiComparer {
-  /// The share of nodes whose cover may be another: SDK 0.7's own `xrAI` leaves 13% of jupiter's otherwise than the map
-  /// the game ships, as their rays graze the same faces' edges.
+  /// Share of nodes whose cover may differ. SDK 0.7's own `xrAI` differs from the shipped map on 13% of Jupiter's
+  /// nodes, where rays graze the edges of faces.
   const COVER_SHARE: f64 = 0.15;
 
-  /// How many of its 65535 steps a node's height may be off, which rounding alone moves it by.
+  /// Steps, of 65535, a node's height may differ by from rounding.
   const HEIGHT_STEPS: u16 = 1;
 
-  /// The least cosine between two slopes that are one. A slope is kept in 126ths, rounded down, so one read and written
-  /// again may come a step lower on two axes, which turns it by two degrees at most.
+  /// Lowest cosine between two slopes taken as equal. A slope is stored in 126ths, rounded down, so rewriting one can
+  /// turn it by up to two degrees.
   const SLOPE_COSINE: f32 = 0.9994;
 
-  /// How the map `nodes` of `file` differs from `reference`, in words; none where the game takes one for the other.
-  /// Their GUIDs are no difference.
+  /// Describes how the map `nodes` of `file` differs from `reference`, with nothing for differences the game does not
+  /// notice. GUIDs are not compared.
   pub fn list_differences(
     (file, nodes): &(LevelAiFile, LevelAiNodes),
     (reference_file, reference): &(LevelAiFile, LevelAiNodes),

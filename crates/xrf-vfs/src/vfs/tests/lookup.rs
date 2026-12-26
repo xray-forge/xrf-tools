@@ -24,7 +24,6 @@ fn resolves_a_texture_reference_against_a_mounted_root() {
 
 #[test]
 fn the_first_mount_holding_a_name_wins_and_the_shadowed_copy_stays_visible() {
-  // Callers reverse engine declaration order so the first mount is the last-registered winner.
   let overlay: PathBuf = directory("overlay", &["textures/wpn/wpn_ak74.dds"]);
   let base: PathBuf = directory("base", &["textures/wpn/wpn_ak74.dds"]);
 
@@ -52,7 +51,7 @@ fn the_first_mount_holding_a_name_wins_and_the_shadowed_copy_stays_visible() {
 
 #[test]
 fn a_subtree_mount_carries_engine_identity_through_its_base() {
-  // A logical base lets a standalone subtree resolve against full engine paths.
+  // A base lets a standalone subtree resolve by full engine paths.
   let mut vfs: XrayVfs = XrayVfs::new();
 
   vfs
@@ -98,7 +97,6 @@ fn an_archived_entry_resolves_and_reads_but_offers_no_physical_path() {
 
 #[test]
 fn a_loose_file_overrides_an_archived_one() {
-  // Reversing fsgame registration order puts loose gamedata ahead of archives.
   let loose: PathBuf = directory("loose_wins", &["textures/wpn/wpn_ak74.dds"]);
 
   let mut vfs: XrayVfs = XrayVfs::new();
@@ -119,7 +117,6 @@ fn a_loose_file_overrides_an_archived_one() {
   );
 }
 
-// Two search paths over one mount, as a root named twice is, list its files once and hidden by nothing.
 #[test]
 fn a_mount_searched_by_two_steps_hides_none_of_its_own_files() {
   let loose: PathBuf = directory("repeated_step", &["configs/system.ltx"]);
@@ -136,7 +133,6 @@ fn a_mount_searched_by_two_steps_hides_none_of_its_own_files() {
   assert!(entries[0].shadowed.is_empty(), "a copy cannot hide itself");
 }
 
-// Handed the copy a loose file hides, a raw read and a parse both read that copy, never the winner.
 #[test]
 fn a_raw_read_and_a_parse_of_a_shadowed_copy_read_that_copy() {
   let loose: PathBuf = directory("shadowed_parse", &["configs/system.ltx"]);
@@ -173,7 +169,6 @@ fn a_raw_read_and_a_parse_of_a_shadowed_copy_read_that_copy() {
 
 #[test]
 fn a_writable_scope_skips_an_archive_entirely() {
-  // A writable scope lets the same operation skip archives.
   let loose: PathBuf = directory("writable_scope", &["configs/system.ltx"]);
 
   let mut vfs: XrayVfs = XrayVfs::new();
@@ -231,8 +226,7 @@ fn mounting_the_same_directory_twice_reuses_the_mount() {
 
 #[test]
 fn mounting_one_directory_at_another_base_is_another_mount() {
-  // Reusing the first mount would answer the second base's paths from the first base, so `weapons\ak74.ltx` would be
-  // found nowhere the caller mounted it.
+  // Reusing the first mount would look up the second base's paths under the first base.
   let root: PathBuf = directory("rebased", &["ak74.ltx"]);
 
   let mut vfs: XrayVfs = XrayVfs::new();
@@ -273,8 +267,7 @@ fn enumeration_dedupes_across_mounts_and_reports_shadowed_copies_separately() {
 
 #[test]
 fn suffix_enumeration_matches_on_component_boundaries() {
-  // `particles.xr` names that file anywhere in the tree; a neighbour that merely ends with the same characters is a
-  // different asset and must not be counted as a second library.
+  // A name that merely ends with the same characters, such as `myparticles.xr`, is a different asset.
   let mut vfs: XrayVfs = XrayVfs::new();
 
   vfs

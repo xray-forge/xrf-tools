@@ -7,7 +7,7 @@ use xrf_fs::{File, open_file};
 
 use crate::snd_static::level_snd_static_sound::LevelSndStaticSound;
 
-/// The sounds a level plants, `level.snd_static`.
+/// Sounds placed in a level, `level.snd_static`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelSndStaticFile {
@@ -15,7 +15,7 @@ pub struct LevelSndStaticFile {
 }
 
 impl LevelSndStaticFile {
-  /// The file a level's planted sounds are shipped as, in its directory.
+  /// File name of a level's placed sounds, in its directory.
   pub const FILE_NAME: &'static str = "level.snd_static";
 
   /// Reads the sounds from a path.
@@ -36,7 +36,7 @@ impl LevelSndStaticFile {
     Self::read_from_chunk(&mut ChunkReader::from_file(file)?)
   }
 
-  /// Reads from bytes already in hand, which is how an archived list arrives.
+  /// Reads from bytes in memory.
   ///
   /// # Errors
   ///
@@ -65,11 +65,11 @@ impl LevelSndStaticFile {
     Ok(Self { sounds })
   }
 
-  /// Writes the sounds back in the layout the engine reads.
+  /// Writes the sounds in the layout the engine reads.
   ///
   /// # Errors
   ///
-  /// Returns an error when the writer refuses the bytes.
+  /// Returns an error when the writer fails.
   pub fn write(&self, writer: &mut ChunkWriter) -> XrfResult {
     for (index, sound) in self.sounds.iter().enumerate() {
       let mut data: ChunkWriter = ChunkWriter::new();
@@ -87,7 +87,7 @@ impl LevelSndStaticFile {
 }
 
 impl LevelSndStaticFile {
-  /// Sounds that only play inside a window of the day, which four of the 670 shipped ones do.
+  /// Returns the number of sounds limited to a window of the day.
   pub fn get_scheduled_count(&self) -> usize {
     self.sounds.iter().filter(|sound| sound.active.is_bounded()).count()
   }
