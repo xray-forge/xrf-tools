@@ -36,6 +36,13 @@ radiation_v = 0
 radiation_health_v = 0
 satiety_critical = 0.5
 invulnerable_time = 1500
+ph_box0_center = 0, 0.2, 0
+ph_box0_size = 0.6, 0.4, 0.5
+ph_mass = 250
+ph_skel_fatal_impulse_factor = 12
+SoundThreshold = 0.06
+max_hear_dist = 60
+DynamicHitCount = 8
 
 [boar_normal]:boar_template
 protections_sect = boar_protections
@@ -48,6 +55,9 @@ class = S_ACTOR
 immunities_sect = boar_immunities
 condition_sect = actor_condition
 damage = lost_damage
+ph_box0_center = 0, 0.9, 0
+ph_box0_size = 0.35, 0.9, 0.35
+ph_mass = 0
 
 [actor_condition]
 health_hit_part = 1
@@ -65,6 +75,15 @@ limping_health_end = 0.2
 class = SM_BOARW
 immunities_sect = boar_immunities
 condition_sect = lost_condition
+
+[stalker]
+class = AI_STL_S
+sound_threshold = 0.08
+sound_perceive_section = stalker_sounds
+
+[stalker_sounds]
+weapon = 2
+npc = 0.5
 
 [box]
 class = O_INVBOX
@@ -94,18 +113,31 @@ fn writes_what_creatures_share_once_and_names_it_for_most_of_them() {
 [creature.boar_template]
 health = boar_template
 immunities = boar_immunities
+body = boar
+perception = boar
 
 [creature.boar_normal]
 health = boar
 immunities = boar_immunities
+body = boar
+perception = boar
 
 [creature.boar_strong]
 health = boar
 immunities = missing
+body = boar
+perception = boar
 
 [creature.actor]
 health = lost
 immunities = boar_immunities
+body = lost
+
+[creature.lost]
+perception = lost
+
+[creature.stalker]
+perception = stalker
 "
   );
   assert_eq!(
@@ -162,10 +194,47 @@ limp.end = 0.2
 "
   );
   assert_eq!(
+    read("creatures/bodies.ltx"),
+    "\
+[creature_body.boar]
+height = 1
+radius = 0.5
+center_height = 0.2
+mass = 250
+killing_impulse_factor = 12
+
+[creature_body.lost]
+height = 1.8
+radius = 0.35
+mass = 94
+"
+  );
+  assert_eq!(
+    read("creatures/perception.ltx"),
+    "\
+[creature_perception.boar.memory]
+hits = 8
+
+[creature_perception.boar.hearing]
+threshold = 0.06
+max_distance = 60
+is_shot_whole = true
+
+[creature_perception.lost.hearing]
+factors.weapon = 10
+
+[creature_perception.stalker.hearing]
+threshold = 0.08
+factors.weapon = 2
+factors.creature = 0.5
+"
+  );
+  assert_eq!(
     import.notes.iter().map(ToString::to_string).collect::<Vec<String>>(),
     [
       "[actor_condition] power_hit_part: is missing, so it is written as 0.5",
       "[actor] damage: names [lost_damage], which is missing, so it is left out",
+      "[actor] ph_mass: is no mass, so it is written as 94",
       "[lost] condition_sect: names [lost_condition], which is missing, so nothing harms it",
       "[boar_immunities] explosion_immunity: is missing, so it is written as 1",
       "[missing]: is missing, so creatures naming it take every hit whole",

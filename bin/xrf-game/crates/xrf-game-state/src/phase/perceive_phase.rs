@@ -38,7 +38,7 @@ impl GameState {
     Perception::step(
       time,
       PerceptionContext {
-        configs: &self.static_data.perception,
+        definitions: &self.static_data.perception,
         objects: &self.world.objects,
         player: self.world.player,
         hits,

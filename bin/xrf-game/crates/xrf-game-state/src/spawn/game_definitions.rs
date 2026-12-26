@@ -1,16 +1,15 @@
 use std::sync::Arc;
 
-use xrf_collections::BTreeMap;
 use xrf_game_attributes::AttributeRegistry;
-use xrf_game_config::{ConfigFile, ConfigIssue, SectionDefinitionCheck, SectionNames};
+use xrf_game_config::{ConfigFile, SectionNames};
 use xrf_game_definition::{DefinitionKindSchema, DefinitionLoader};
 use xrf_game_effects::EffectDefinitions;
-use xrf_game_health::{ArmorDefinition, ArmorDefinitions, CreatureHealthDefinitions, DefinedCreatures};
+use xrf_game_health::{ArmorDefinition, ArmorDefinitions};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_weapons::{WeaponDefinition, WeaponDefinitions, WeaponKind};
-use xrf_spawn::{AlifeClass, ClsId};
+use xrf_spawn::ClsId;
 
-use crate::spawn::creature_definition::CreatureDefinition;
+use crate::spawn::game_creatures::GameCreatures;
 
 /// Everything a tree's definition files say, each kind by the type its system declares.
 #[derive(Clone, Debug, Default)]
@@ -20,7 +19,7 @@ pub struct GameDefinitions {
   pub items: Arc<ItemDefinitions>,
   pub weapons: Arc<WeaponDefinitions>,
   pub armors: Arc<ArmorDefinitions>,
-  pub creatures: Arc<DefinedCreatures>,
+  pub creatures: GameCreatures,
 }
 
 impl GameDefinitions {
@@ -46,46 +45,8 @@ impl GameDefinitions {
       items: Arc::new(items),
       weapons: Arc::new(weapons),
       armors: Arc::new(armors),
-      creatures: Arc::new(Self::read_creatures(loader, &sections)),
+      creatures: GameCreatures::read(loader, &sections),
     }
-  }
-
-  /// Reads every creature of `loader` with the definitions it names, put under the sections `sections` says they are
-  /// for.
-  fn read_creatures(loader: &mut DefinitionLoader, sections: &SectionNames) -> DefinedCreatures {
-    let healths: CreatureHealthDefinitions = CreatureHealthDefinitions::read(loader);
-    let creatures: BTreeMap<String, CreatureDefinition> = sections.key_by_section(loader.read());
-
-    // A name nothing declares is a failure of the loader's own, so the creature is left out here.
-    DefinedCreatures::new(creatures.into_iter().filter_map(|(section, creature)| {
-      let immunities: Option<&str> = creature.immunities.as_ref().map(|immunities| immunities.get_name());
-
-      Some((section, healths.find(creature.health.get_name(), immunities)?))
-    }))
-  }
-
-  /// Returns the warning that `system` holds creature sections nothing defines; `None` where every one is defined.
-  /// Crows and phantoms need none, as their sections say nothing a creature is made of.
-  pub(crate) fn check_creature_sections(&self, system: &ConfigFile) -> Option<ConfigIssue> {
-    SectionDefinitionCheck {
-      kind: "creature",
-      effect: "nothing harms them",
-    }
-    .run(
-      system,
-      |class| {
-        ClsId::from_class_name(class)
-          .map(|class| AlifeClass::from_cls_id(&class))
-          .is_some_and(|class| {
-            class.is_creature()
-              && !matches!(
-                class,
-                AlifeClass::CseAlifeCreatureCrow | AlifeClass::CseAlifeCreaturePhantom
-              )
-          })
-      },
-      |section| self.creatures.get(section).is_some(),
-    )
   }
 
   /// Lists every kind [`read`](Self::read) reads, by name, with what its definitions hold.

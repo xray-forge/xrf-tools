@@ -56,19 +56,25 @@ of another class with ammo, such as a grenade launcher, which the game does not 
 
 ## Creatures
 
-Every section that names an `immunities_sect` and whose condition section (`condition_sect`, else the section itself)
-holds `health_hit_part` is a living creature:
+Every section whose class makes a creature gives a `[creature.<section>]` in `creatures/creatures.ltx`, naming what it
+is made of:
 
-- `[creature.<section>]` in `creatures/creatures.ltx` names its health and its immunities.
-- `[creature_health.<name>]` in `creatures/health.ltx`: its condition, the bones of its `damage` section as a zone for
-  each pair of scales they share, and a monster's hide. Creatures alike in all of it share one, named after their
-  `damage` section (`m_boar_damage` gives `boar`). Where several would take that name, the one most creatures have gets
-  it, and the others are named after their first creature.
+- `[creature_health.<name>]` in `creatures/health.ltx`, for one that names an `immunities_sect` and whose condition
+  section (`condition_sect`, else the section itself) holds `health_hit_part`: its condition, the bones of its `damage`
+  section as a zone for each pair of scales they share, and a monster's hide. Hunger and the limp are the actor's alone.
 - `[hit_immunities.<section>]` in `creatures/immunities.ltx`: each `immunities_sect` a creature names. Those that only
   visuals name stay in the configs, where the game still reads them.
+- `[creature_body.<name>]` in `creatures/bodies.ltx`: the capsule of its first box (`ph_box0_center`, `ph_box0_size`),
+  as wide as the box is narrow, and its mass.
+- `[creature_perception.<name>]` in `creatures/perception.ltx`, for all but the actor: how it hears, as a monster where
+  it holds `SoundThreshold` and as a stalker otherwise, and how much it remembers.
 
-What stands at the game's default is left out, hunger and the limp are written for the actor alone, and milliseconds
-become seconds. Noted: a key X-Ray requires and the section lacks, and a section named but missing.
+Creatures alike in all of a health, a body or a perception share one. It is named after the `damage` section most of
+them have (`m_boar_damage` gives `boar`). Where several would take that name, the one most creatures have gets it, and
+the others are named after their first creature.
+
+What stands at the game's default is left out, and milliseconds become seconds. Noted: a key X-Ray requires and the
+section lacks, a section named but missing, and a box of no size.
 
 ## Food and medicine
 

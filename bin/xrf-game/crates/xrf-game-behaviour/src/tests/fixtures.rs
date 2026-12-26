@@ -3,7 +3,6 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_config::ConfigFile;
 use xrf_game_contract::{Hit, HitKind, SoundCue, SoundKind};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
@@ -14,15 +13,19 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::perception::creature_memory::CreatureMemory;
+use crate::perception::creature_perception_definition::CreaturePerceptionDefinition;
+use crate::perception::hearing::creature_hearing::CreatureHearing;
+use crate::perception::hearing::sound_factors::SoundFactors;
+use crate::perception::memory_capacity::MemoryCapacity;
 use crate::perception::perception::Perception;
-use crate::perception::perception_configs::PerceptionConfigs;
 use crate::perception::perception_context::PerceptionContext;
+use crate::perception::perception_definitions::PerceptionDefinitions;
 
 /// Creatures of a section remembering two strikers and three sounds, the first the player, each standing as
 /// many metres along `+x` as its place; every one lives and is online. Sound [`Scene::SOUND`] carries 4 m to them,
 /// [`Scene::FAINT`] a tenth of one.
 pub(crate) struct Scene {
-  pub(crate) configs: PerceptionConfigs,
+  pub(crate) definitions: PerceptionDefinitions,
   pub(crate) objects: ObjectRegistry,
   pub(crate) memories: Store<CreatureMemory, Online>,
   pub(crate) sound_ranges: SoundRangeCache,
@@ -47,14 +50,41 @@ impl Scene {
     }
 
     Self {
-      configs: PerceptionConfigs::read(
-        &ConfigFile::parse(
-          "system.ltx",
-          "[stalker]\nDynamicHitCount = 2\nDynamicSoundsCount = 3\n\
-           [numb]\nDynamicHitCount = 0\nDynamicSoundsCount = 0\n\
-           [boar]\nSoundThreshold = 0.5\nmax_hear_dist = 2\n",
-        )
-        .expect("the configs"),
+      definitions: PerceptionDefinitions::new(
+        [
+          (
+            "stalker",
+            MemoryCapacity { hits: 2, sounds: 3 },
+            CreatureHearing {
+              factors: SoundFactors {
+                weapon: 10.0,
+                ..SoundFactors::default()
+              },
+              ..CreatureHearing::default()
+            },
+          ),
+          (
+            "numb",
+            MemoryCapacity { hits: 0, sounds: 0 },
+            CreatureHearing::default(),
+          ),
+          (
+            "boar",
+            MemoryCapacity::default(),
+            CreatureHearing {
+              threshold: 0.5,
+              max_distance: Some(2.0),
+              is_shot_whole: true,
+              ..CreatureHearing::default()
+            },
+          ),
+        ]
+        .map(|(section, memory, hearing)| {
+          (
+            String::from(section),
+            Arc::new(CreaturePerceptionDefinition { memory, hearing }),
+          )
+        }),
       ),
       objects,
       memories: Store::default(),
@@ -143,7 +173,7 @@ impl Scene {
         step: Duration::from_millis(10),
       },
       PerceptionContext {
-        configs: &self.configs,
+        definitions: &self.definitions,
         objects: &self.objects,
         player: ObjectId::of_index(Self::PLAYER),
         hits: &hits,

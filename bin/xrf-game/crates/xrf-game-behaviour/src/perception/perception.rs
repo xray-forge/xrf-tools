@@ -34,7 +34,7 @@ impl Perception {
   /// itself, as a fall, or by no creature is not remembered (`CHitMemoryManager::add`); one by a striker dead since is.
   fn remember_hits(tick: u64, context: &mut PerceptionContext<'_>) {
     let PerceptionContext {
-      configs,
+      definitions,
       objects,
       player,
       hits,
@@ -59,6 +59,9 @@ impl Perception {
       ) else {
         continue;
       };
+      let Some(perception) = definitions.get(&target.section) else {
+        continue;
+      };
       let stimulus: Stimulus = Stimulus {
         subject: hit.owner,
         sense: Sense::Hit,
@@ -67,7 +70,7 @@ impl Perception {
         strength: hit.power,
       };
 
-      Self::remember(hit.target, stimulus, configs.get(&target.section).hits, memories);
+      Self::remember(hit.target, stimulus, perception.memory.hits, memories);
     }
   }
 
@@ -75,13 +78,13 @@ impl Perception {
   pub(crate) fn remember(
     creature: ObjectId,
     stimulus: Stimulus,
-    cap: usize,
+    cap: u16,
     memories: &mut Store<CreatureMemory, Online>,
   ) {
     if cap > 0 {
       memories
         .get_mut_or_default(creature, stimulus.tick)
-        .remember(stimulus, cap);
+        .remember(stimulus, usize::from(cap));
     }
   }
 }

@@ -3,7 +3,6 @@
 use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
 
-use xrf_game_config::ConfigFile;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectItem, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectVisual,
 };
@@ -11,6 +10,8 @@ use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 use xrf_spawn::ClsId;
 
+use crate::creature::creature_body_definition::CreatureBodyDefinition;
+use crate::creature::creature_shape::CreatureShape;
 use crate::creature::creature_shapes::CreatureShapes;
 use crate::fixtures::fixture_shells::FixtureShells;
 use crate::obstacle::obstacle_form::ObstacleForm;
@@ -36,19 +37,24 @@ impl Scene {
     objects.set_creature(player, ObjectCreature { health: 1.0 });
     objects.bring_online(player, 0);
 
+    let man: Arc<CreatureShape> = Arc::new(
+      CreatureShape::of_body(&CreatureBodyDefinition {
+        height: 1.8,
+        radius: 0.35,
+        center_height: None,
+        mass: 80.0,
+        knockdown_speed: CreatureShape::KNOCKDOWN_SPEED,
+        killing_impulse_factor: CreatureShape::FATAL_FACTOR,
+      })
+      .expect("a man's form"),
+    );
+
     Self {
       objects,
       player,
       obstacles: Obstacles::default(),
       shells: ShellCache::new(Arc::new(FixtureShells::of_fixture())),
-      creatures: CreatureShapes::read(
-        &ConfigFile::parse(
-          "system.ltx",
-          "[stalker]\nph_box0_center = 0.0, 0.9, 0.0\nph_box0_size = 0.35, 0.9, 0.35\n\
-           [actor]\nph_box0_center = 0.0, 0.9, 0.0\nph_box0_size = 0.35, 0.9, 0.35\n",
-        )
-        .expect("the configs"),
-      ),
+      creatures: CreatureShapes::new(["stalker", "actor"].map(|section| (String::from(section), Arc::clone(&man)))),
       physics: PhysicsWorld::new().expect("a world"),
     }
   }

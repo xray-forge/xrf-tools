@@ -82,28 +82,43 @@ behind it. It does remember a striker that has died since.
 
 Sounds come from the tick's sound cues. The maker must be a creature. Every living online creature except the player
 and the maker hears a cue within its range times its volume, with volume capped at 1. The strength is
-`(1 - distance / range) * volume`, then weighed by the listener's section:
+`(1 - distance / range) * volume`, then weighed by the listener's `CreatureHearing`:
 
-- A stalker multiplies it by the factor of each family the sound belongs to: `weapon`, `item`, `npc` or `world`. The
-  factors come from the section that `sound_perceive_section` names. A draw or holster counts as both `weapon` and
-  `item`. The stalker keeps the sound at `sound_threshold` or above.
-- A monster is a section that names `SoundThreshold`. It ignores sounds beyond `max_hear_dist`, hears a shot at full
-  strength, and keeps the sound at `SoundThreshold` or above.
+- Nothing past its `max_distance` is heard.
+- The strength is multiplied by the factor of what made the sound: `weapon`, `item`, `creature` or `world`. A draw or
+  holster takes both `weapon` and `item`. Where `is_shot_whole` is set, a shot comes at full strength instead.
+- A sound at the `threshold` or above is remembered.
 
 Walls do not muffle sound, and friends are not excluded.
 
-### Configs
+### Definitions
 
-`PerceptionConfigs` reads each section's hearing and memory caps once from the system config:
+A `creature_perception` definition ([xrf-game-definition](../xrf-game-definition/README.md)) says what the creatures
+naming it notice and remember. A creature that names none notices nothing.
 
-- `DynamicHitCount` caps the hits remembered.
-- `DynamicSoundsCount` caps all sounds remembered together.
-- A section that names neither, as monsters do, remembers 32 of each.
+```ltx
+[creature.dog_normal]
+perception = dog
 
-At a cap, the oldest stimulus counted toward it is dropped.
+[creature_perception.dog.hearing]
+threshold = 0.04
+max_distance = 100
+is_shot_whole = true
+
+[creature_perception.dog.memory]
+hits = 32
+sounds = 32
+```
+
+- `memory` caps the creatures whose hits it remembers, and all the sounds it remembers together. At a cap, the oldest
+  stimulus counted toward it is dropped.
+- X-Ray hears in two ways, both written with these fields. A stalker weighs each family of sounds; a monster hears to a
+  distance, and any shot whole.
+
+`PerceptionDefinitions` holds them by the creature's section.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game-behaviour` from the repository root for the memory, strike and config tests. The
+Run `cargo test --locked -p xrf-game-behaviour` from the repository root for the memory, hearing and strike tests. The
 attack controller and a creature remembering the player's shot are tested through the full state step with real weapons
 and bullets. Run `cargo test --locked -p xrf-game-state` for those.

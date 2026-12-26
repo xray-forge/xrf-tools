@@ -41,8 +41,8 @@ fire_wound = 0.5
 - `skin` (`SkinArmor`) is a hide that every bullet meets. Writing any field of it gives the creature one.
 - `hit_immunities` (`HitImmunities`) multiplies a hit's power by its kind. A kind left out is taken whole.
 
-`CreatureHealthDefinitions` reads both kinds, and `DefinedCreatures` holds what each section's creature names. A creature
-section with no definition is warned of: nothing harms its creatures.
+`CreatureHealthDefinitions` reads both kinds, and `DefinedCreatures` holds what each section's creature names. Nothing
+harms a creature that names no health, such as a crow.
 
 ## Configs
 

@@ -4,6 +4,7 @@
 pub(crate) mod config;
 pub(crate) mod creature_definition;
 pub(crate) mod creature_kind;
+pub(crate) mod game_creatures;
 pub(crate) mod game_custom_data;
 pub(crate) mod game_definitions;
 pub(crate) mod game_ladders;

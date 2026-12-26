@@ -9,7 +9,7 @@ use xrf_game_animation::AnimationConfig;
 use xrf_game_archive::StateKeys;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BlastConfigs, BulletMaterials};
-use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionConfigs, StaggerConfigs};
+use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionDefinitions, StaggerConfigs};
 use xrf_game_collision::{CreatureShape, CreatureShapes};
 use xrf_game_config::ConfigSource;
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
@@ -43,8 +43,8 @@ pub struct GameStaticData {
   pub(crate) inventory: InventoryConfig,
   /// Every item section as the inventory reads it, shared with scripts' objects.
   pub items: Arc<ItemDefinitions>,
-  /// The form each creature section stands in for the player to collide with.
-  pub creature_shapes: CreatureShapes,
+  /// The form each creature stands in for others to collide with.
+  pub creature_shapes: Arc<CreatureShapes>,
   /// The run's configs, which a visual's user data resolves against and a spawn reads its section from; `None` for a
   /// game opened over none, whose visuals then change no hit and which spawns nothing.
   #[serde(skip)]
@@ -63,8 +63,8 @@ pub struct GameStaticData {
   pub staggers: StaggerConfigs,
   /// What each creature section gives its hits and condition.
   pub health: HealthConfigs,
-  /// What each creature section remembers and hears.
-  pub(crate) perception: PerceptionConfigs,
+  /// What each creature notices and remembers.
+  pub(crate) perception: Arc<PerceptionDefinitions>,
   /// Every attribute creatures have, the built-in ones alone until scripts declare more.
   #[serde(skip)]
   pub attributes: AttributeRegistry,

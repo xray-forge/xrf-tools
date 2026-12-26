@@ -1,4 +1,6 @@
 use xrf_definition_import::DefinitionImport;
+use xrf_game_behaviour::{CreatureHearing, CreaturePerceptionDefinition, MemoryCapacity, SoundFactors};
+use xrf_game_collision::CreatureShape;
 use xrf_game_config::{ConfigFile, ConfigIssue};
 use xrf_game_definition::{
   DefinitionDocument, DefinitionDocumentation, DefinitionIssue, DefinitionLayer, DefinitionLoader, DefinitionSource,
@@ -456,8 +458,12 @@ fn reads_every_field_of_creatures_an_import_writes() {
     "{CREATURE_PARTS}\n[actor]\nclass = S_ACTOR\n{CREATURE_KEYS}\n[boar.strong]\nclass = SM_BOARW\nprotections_sect = \
      hide\n{CREATURE_KEYS}"
   ));
-  let actor: &DefinedCreature = definitions.creatures.get("actor").expect("read");
-  let boar: &DefinedCreature = definitions.creatures.get("boar.strong").expect("read by its section");
+  let actor: &DefinedCreature = definitions.creatures.healths.get("actor").expect("read");
+  let boar: &DefinedCreature = definitions
+    .creatures
+    .healths
+    .get("boar.strong")
+    .expect("read by its section");
   let condition: CreatureCondition = CreatureCondition {
     health_share: 0.1,
     stamina_share: 0.2,
@@ -511,30 +517,98 @@ fn reads_every_field_of_creatures_an_import_writes() {
 }
 
 #[test]
-fn warns_of_a_creature_section_nothing_defines_but_for_a_crow_or_a_phantom() {
+fn reads_every_field_of_bodies_and_perception_an_import_writes() {
+  let (import, definitions, issues) = import(
+    "[boar]\nclass = SM_BOARW\nph_box0_center = 0, 0.2, 0\nph_box0_size = 0.5, 0.6, 0.55\nph_mass = 250\n\
+     knockdown_speed = 2\nph_skel_fatal_impulse_factor = 12\nSoundThreshold = 0.06\nmax_hear_dist = 60\n\
+     DynamicHitCount = 8\nDynamicSoundsCount = 16\n\
+     [stalker]\nclass = AI_STL_S\nsound_threshold = 0.08\nweapon = 2\nitem = 3\nnpc = 4\nworld = 5\n",
+  );
+  let body: &CreatureShape = definitions.creatures.shapes.find("boar").expect("a body");
+  let perceive = |section: &str| -> CreaturePerceptionDefinition {
+    definitions
+      .creatures
+      .perceptions
+      .get(section)
+      .cloned()
+      .expect("a perception")
+  };
+
+  assert!(
+    import.notes.is_empty() && issues.is_empty(),
+    "{:?} {issues:?}",
+    import.notes
+  );
+  assert_eq!(
+    [
+      body.height,
+      body.radius,
+      body.mass,
+      body.knockdown_speed,
+      body.fatal_factor
+    ],
+    [1.2, 0.5, 250.0, 2.0, 12.0]
+  );
+  assert!(definitions.creatures.shapes.find("stalker").is_none());
+  assert_eq!(
+    perceive("boar"),
+    CreaturePerceptionDefinition {
+      memory: MemoryCapacity { hits: 8, sounds: 16 },
+      hearing: CreatureHearing {
+        threshold: 0.06,
+        max_distance: Some(60.0),
+        is_shot_whole: true,
+        factors: SoundFactors::default(),
+      },
+    }
+  );
+  assert_eq!(
+    perceive("stalker"),
+    CreaturePerceptionDefinition {
+      memory: MemoryCapacity::default(),
+      hearing: CreatureHearing {
+        threshold: 0.08,
+        factors: SoundFactors {
+          weapon: 2.0,
+          item: 3.0,
+          creature: 4.0,
+          world: 5.0,
+        },
+        ..CreatureHearing::default()
+      },
+    }
+  );
+}
+
+#[test]
+fn warns_of_a_creature_section_nothing_defines_and_of_immunities_with_no_health() {
   let system: ConfigFile = ConfigFile::parse(
     "system.ltx",
-    "[boar]\nclass = SM_BOARW\n[crow]\nclass = AI_CROW\n[dog]\nclass = SM_DOG_S\n[medkit]\nclass = II_MEDKI\n\
-     [phantom]\nclass = AI_PHANT\n",
+    "[boar]\nclass = SM_BOARW\n[crow]\nclass = AI_CROW\n[dog]\nclass = SM_DOG_S\n[medkit]\nclass = II_MEDKI\n",
   )
   .expect("the configs");
-  let warn = |text: &str| -> Option<ConfigIssue> {
-    read(
+  let define = |text: &str| -> (Option<ConfigIssue>, Vec<String>) {
+    let (definitions, issues) = read(
       vec![DefinitionSource {
         path: String::from("creatures.ltx"),
-        bytes: format!("[creature_health.beast]\n{text}").into_bytes(),
+        bytes: text.as_bytes().to_vec(),
       }],
       Some(&system),
-    )
-    .0
-    .check_creature_sections(&system)
+    );
+
+    (definitions.creatures.check_sections(&system), issues)
   };
-  let boar: &str = "[creature.boar]\nhealth = beast\n";
-  let warning: ConfigIssue = warn(boar).expect("a warning");
+  let some: &str = "[hit_immunities.thick]\n[creature.boar]\nimmunities = thick\n[creature.crow]\n";
+  let (warning, issues) = define(some);
+  let warning: ConfigIssue = warning.expect("a warning");
 
   assert_eq!(warning.section.as_deref(), Some("dog"));
-  assert!(warning.message.contains("1 of the 2 creature sections"), "{warning}");
-  assert_eq!(warn(&format!("{boar}[creature.dog]\nhealth = beast\n")), None);
+  assert!(warning.message.contains("1 of the 3 creature sections"), "{warning}");
+  assert_eq!(
+    issues,
+    ["creatures.ltx:2: warning: [creature.boar]: names immunities and no health, so nothing harms it"]
+  );
+  assert_eq!(define(&format!("{some}[creature.dog]\n")).0, None);
 }
 
 #[test]
@@ -547,7 +621,7 @@ fn fails_a_creature_naming_a_health_nothing_declares() {
     None,
   );
 
-  assert!(definitions.creatures.is_empty());
+  assert!(definitions.creatures.healths.is_empty());
   assert_eq!(issues.len(), 1, "{issues:?}");
   assert!(issues[0].starts_with("creatures.ltx:2: "), "{issues:?}");
 }
@@ -590,7 +664,7 @@ fn reads_every_field_the_template_of_each_kind_writes() {
     .filter(|document| document.path.starts_with("templates/"))
     .collect();
 
-  assert_eq!(templates.len(), 9);
+  assert_eq!(templates.len(), 11);
 
   for DefinitionDocument { path, text } in templates {
     let required: Vec<&str> = text

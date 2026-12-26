@@ -18,6 +18,10 @@ impl DefinitionText {
     section.replace('.', "_")
   }
 
+  pub(crate) fn is_empty(&self) -> bool {
+    self.text.is_empty()
+  }
+
   /// Starts the definition `path` heads, such as `effect.bread`.
   pub(crate) fn push_header(&mut self, path: &str) {
     self.definitions += 1;

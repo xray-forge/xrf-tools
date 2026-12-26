@@ -18,6 +18,10 @@ impl ConfigVector {
     <[f32; 3]>::try_from(numbers).ok().map(Self)
   }
 
+  pub(crate) fn get(self) -> [f32; 3] {
+    self.0
+  }
+
   pub(crate) fn is_zero(self) -> bool {
     self == Self::default()
   }

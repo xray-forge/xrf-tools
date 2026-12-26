@@ -33,7 +33,11 @@ fn weighs_a_creatures_hits_by_the_outfit_it_wears_and_never_by_one_it_carries() 
   let definitions: GameDefinitions = read_definitions(&format!("{STALKER_DEFINITIONS}{DEFINITIONS}"));
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
-  configs.health = HealthConfigs::new(definitions.creatures, RankImmunity::default(), definitions.armors);
+  configs.health = HealthConfigs::new(
+    definitions.creatures.healths,
+    RankImmunity::default(),
+    definitions.armors,
+  );
   configs.items = definitions.items;
 
   let (mut inventory, objects): (InventoryMut<'_>, &mut ObjectRegistry) = edit_inventory(&mut game);

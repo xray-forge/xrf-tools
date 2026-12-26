@@ -20,7 +20,7 @@ impl CreatureHealthDefinitions {
   ///
   /// A zone over no bone is a failure, as is a bone in two zones.
   pub fn read(loader: &mut DefinitionLoader) -> Self {
-    let healths: BTreeMap<String, CreatureHealthDefinition> = loader.read::<CreatureHealthDefinition>();
+    let healths: BTreeMap<String, Arc<CreatureHealthDefinition>> = loader.read_shared();
 
     for (name, health) in &healths {
       BoneGroupCheck {
@@ -31,8 +31,8 @@ impl CreatureHealthDefinitions {
     }
 
     Self {
-      healths: Self::share(healths),
-      immunities: Self::share(loader.read::<HitImmunities>()),
+      healths,
+      immunities: loader.read_shared(),
     }
   }
 
@@ -46,12 +46,5 @@ impl CreatureHealthDefinitions {
         None => Arc::default(),
       },
     })
-  }
-
-  fn share<T>(definitions: BTreeMap<String, T>) -> BTreeMap<String, Arc<T>> {
-    definitions
-      .into_iter()
-      .map(|(name, definition)| (name, Arc::new(definition)))
-      .collect()
   }
 }

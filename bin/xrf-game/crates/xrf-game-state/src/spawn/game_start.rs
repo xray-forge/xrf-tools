@@ -8,7 +8,7 @@ use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BlastConfigs};
-use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionConfigs, StaggerConfigs};
+use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionDefinitions, StaggerConfigs};
 use xrf_game_collision::CreatureShapes;
 use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
@@ -69,9 +69,9 @@ pub struct GameStart {
   /// What every creature section gives its hits.
   pub(crate) health: HealthConfigs,
   /// What each creature section remembers and hears.
-  pub(crate) perception: PerceptionConfigs,
+  pub(crate) perception: Arc<PerceptionDefinitions>,
   /// The form each creature section stands in for the player to collide with.
-  pub(crate) creature_shapes: CreatureShapes,
+  pub(crate) creature_shapes: Arc<CreatureShapes>,
   /// The attributes creatures have.
   pub(crate) attributes: AttributeRegistry,
   /// Every effect the tree defines.
@@ -142,12 +142,10 @@ impl GameStart {
     let monster_attacks: MonsterAttackConfigs = MonsterAttackConfigs::read(configs.get_system());
     let staggers: StaggerConfigs = StaggerConfigs::read(configs.get_system());
     let health: HealthConfigs = HealthConfigs::new(
-      Arc::clone(&definitions.creatures),
+      Arc::clone(&definitions.creatures.healths),
       GameStartConfigs::read_ranks(configs, &mut issues),
       Arc::clone(&definitions.armors),
     );
-    let perception: PerceptionConfigs = PerceptionConfigs::read(configs.get_system());
-    let creature_shapes: CreatureShapes = CreatureShapes::read(configs.get_system());
     let attributes: AttributeRegistry = AttributeRegistry::default();
     let effects: EffectDefinitions = definitions.effects.clone();
     let locomotion: LocomotionConfig = LocomotionConfig::read(configs.get_system(), &mut issues);
@@ -161,11 +159,11 @@ impl GameStart {
       log::warn!("Items: {issue}");
     }
 
-    if let Some(issue) = definitions.check_creature_sections(configs.get_system()) {
+    if let Some(issue) = definitions.creatures.check_sections(configs.get_system()) {
       log::warn!("Creatures: {issue}");
     }
 
-    log::info!("Health: {} creature sections", definitions.creatures.len());
+    definitions.creatures.log();
     log::info!("Locomotion: {} creature sections walk", locomotion.len());
     log::info!(
       "Death loot: {} items kept, {} sections of drops or multipliers, counts for {} difficulties",
@@ -330,8 +328,8 @@ impl GameStart {
       monster_attacks,
       staggers,
       health,
-      perception,
-      creature_shapes,
+      perception: Arc::clone(&definitions.creatures.perceptions),
+      creature_shapes: Arc::clone(&definitions.creatures.shapes),
       attributes,
       effects,
       locomotion,

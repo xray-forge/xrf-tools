@@ -53,7 +53,7 @@ impl Perception {
           continue;
         }
 
-        if let Some(strength) = listener.config.hearing.weigh(cue.kind, distance, strength) {
+        if let Some(strength) = listener.perception.hearing.weigh(cue.kind, distance, strength) {
           heard.push(HeardSound {
             listener: *listener,
             stimulus: Stimulus {
@@ -71,18 +71,18 @@ impl Perception {
     heard
   }
 
-  /// Has each listener of `heard` remember what it heard, up to the count of sounds its section names.
+  /// Has each listener of `heard` remember what it heard, up to the count of sounds it keeps.
   pub(crate) fn remember_heard(heard: &[HeardSound<'_>], memories: &mut Store<CreatureMemory, Online>) {
     for HeardSound { listener, stimulus } in heard {
-      Self::remember(listener.id, *stimulus, listener.config.sounds, memories);
+      Self::remember(listener.id, *stimulus, listener.perception.memory.sounds, memories);
     }
   }
 
-  /// Returns every living online creature but the player, in id order. Most online objects are no creatures, so they
-  /// are walked once for all the tick's sounds.
+  /// Returns every living online creature but the player that notices anything, in id order. Most online objects are no
+  /// creatures, so they are walked once for all the tick's sounds.
   fn gather_listeners<'a>(context: &PerceptionContext<'a>) -> Vec<Listener<'a>> {
     let PerceptionContext {
-      configs,
+      definitions,
       objects,
       player,
       ..
@@ -98,7 +98,7 @@ impl Perception {
         Some(Listener {
           id,
           position: record.position,
-          config: configs.get(&record.section),
+          perception: definitions.get(&record.section)?,
         })
       })
       .collect()

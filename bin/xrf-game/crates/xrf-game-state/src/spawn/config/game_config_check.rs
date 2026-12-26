@@ -35,7 +35,7 @@ impl GameConfigCheck {
         }
       }),
       Self::run("creatures", |issues| {
-        if let Some(issue) = definitions.check_creature_sections(configs.get_system()) {
+        if let Some(issue) = definitions.creatures.check_sections(configs.get_system()) {
           issues.push(issue);
         }
       }),

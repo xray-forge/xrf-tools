@@ -1,9 +1,11 @@
+use std::sync::Arc;
+
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::CreatureShapes;
-use xrf_game_config::ConfigFile;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
 use xrf_math::glam::Vec3;
 
+use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{
   patrol_state, player_id, stand_player, static_data_mut, walker_id, walking_state,
 };
@@ -24,14 +26,12 @@ pub const WALKER: Vec3 = Vec3::new(0.0, 0.0, 38.0);
 /// # Panics
 ///
 /// Panics when the forms do not read.
-pub fn creature_shapes() -> CreatureShapes {
-  let configs: ConfigFile = ConfigFile::parse(
-    "system.ltx",
-    "[stalker]\nph_box0_center = 0, 0.9, 0\nph_box0_size = 0.35, 0.9, 0.35\nph_mass = 80\n",
+pub fn creature_shapes() -> Arc<CreatureShapes> {
+  read_definitions(
+    "[creature.stalker]\nbody = stalker\n[creature_body.stalker]\nheight = 1.8\nradius = 0.35\nmass = 80\n",
   )
-  .expect("the configs");
-
-  CreatureShapes::read(&configs)
+  .creatures
+  .shapes
 }
 
 /// Creates the patrol state on a floor, its walker and its player wearing bodies that fall.

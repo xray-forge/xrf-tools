@@ -150,7 +150,7 @@ fn arm_game(mut game: GameState) -> GameState {
     &mut ConfigIssues::default(),
   ));
   configs.health = HealthConfigs::new(
-    read_definitions(STALKER_DEFINITIONS).creatures,
+    read_definitions(STALKER_DEFINITIONS).creatures.healths,
     RankImmunity::default(),
     Arc::default(),
   );

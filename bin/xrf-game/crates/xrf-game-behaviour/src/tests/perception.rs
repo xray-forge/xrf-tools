@@ -31,17 +31,24 @@ fn remembers_who_struck_when_where_and_how_hard() {
 }
 
 #[test]
-fn gives_no_row_to_the_player_the_dead_the_offline_or_a_section_remembering_none() {
+fn gives_no_row_to_the_player_the_dead_the_offline_or_one_remembering_or_noticing_nothing() {
   let mut scene: Scene = Scene::new();
 
   scene.kill(2);
   scene.objects.take_offline(ObjectId::of_index(3));
 
   let numb: u32 = scene.add("numb", 1);
+  let blind: u32 = scene.add("crow", 1);
 
   scene.step(
     1,
-    &[(4, Scene::PLAYER, 1.0), (4, 2, 1.0), (4, 3, 1.0), (4, numb, 1.0)],
+    &[
+      (4, Scene::PLAYER, 1.0),
+      (4, 2, 1.0),
+      (4, 3, 1.0),
+      (4, numb, 1.0),
+      (4, blind, 1.0),
+    ],
     &[],
   );
 

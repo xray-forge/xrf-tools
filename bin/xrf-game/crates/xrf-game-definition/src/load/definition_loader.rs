@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_collections::BTreeMap;
 use xrf_text::EditDistance;
 
@@ -74,6 +76,15 @@ impl DefinitionLoader {
     }
 
     definitions
+  }
+
+  /// Reads every definition of `T`'s kind as [`read`](Self::read) does, for many others to share.
+  pub fn read_shared<T: DefinitionType>(&mut self) -> BTreeMap<String, Arc<T>> {
+    self
+      .read()
+      .into_iter()
+      .map(|(name, definition)| (name, Arc::new(definition)))
+      .collect()
   }
 
   /// Returns every kind read so far, by name.

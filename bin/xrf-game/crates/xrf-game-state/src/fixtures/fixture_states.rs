@@ -15,11 +15,11 @@ use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
 use xrf_game_archive::StateReadNote;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BlastConfigs, BulletMaterials};
-use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionConfigs, StaggerConfigs};
+use xrf_game_behaviour::{MonsterAttackConfigs, StaggerConfigs};
 use xrf_game_body::BodyModelCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
-use xrf_game_collision::{CreatureShapes, Obstacles, ShellCache};
+use xrf_game_collision::{Obstacles, ShellCache};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState, ViewState};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
@@ -47,6 +47,7 @@ use xrf_spawn::{
   SpawnPatrolsChunk, U32Bytes,
 };
 
+use crate::fixtures::definition_fixtures::read_definitions;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::phase::game_channels::GameChannels;
 use crate::script::resolved_hooks::ResolvedHooks;
@@ -70,6 +71,15 @@ use crate::state::level::game_level_state::GameLevelState;
 use crate::state::level::game_level_visuals::GameLevelVisuals;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
+
+/// A stalker who hears a weapon ten times as strong as it comes.
+const LISTENER_DEFINITIONS: &str = "\
+[creature.stalker]
+perception = stalker
+
+[creature_perception.stalker]
+hearing.factors.weapon = 10
+";
 
 /// Counter of commands taken per tick, as a recording writes them, so a test checks that it sent the loop nothing to
 /// record.
@@ -286,7 +296,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       metabolism: MetabolismConfig::default(),
       inventory: InventoryConfig::default(),
       items: Arc::default(),
-      creature_shapes: CreatureShapes::default(),
+      creature_shapes: Arc::default(),
       configs: None,
       weapons: Arc::default(),
       ballistics: BallisticsConfig::default(),
@@ -295,7 +305,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       blasts: BlastConfigs::default(),
       monster_attacks: MonsterAttackConfigs::default(),
       staggers: StaggerConfigs::default(),
-      perception: PerceptionConfigs::default(),
+      perception: read_definitions(LISTENER_DEFINITIONS).creatures.perceptions,
       attributes: AttributeRegistry::default(),
       effects: EffectDefinitions::default(),
       animation: AnimationConfig::default(),

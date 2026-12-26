@@ -55,7 +55,11 @@ fn holding_a_medkit() -> (GameState, ObjectId) {
 
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
-  configs.health = HealthConfigs::new(definitions.creatures, RankImmunity::default(), definitions.armors);
+  configs.health = HealthConfigs::new(
+    definitions.creatures.healths,
+    RankImmunity::default(),
+    definitions.armors,
+  );
   configs.items = definitions.items;
   configs.effects = definitions.effects;
   game

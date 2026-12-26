@@ -27,10 +27,30 @@ helicopters, mounted guns and search lights. Inventory boxes also stand as obsta
   saved.
 - **`ShellParts`** builds a physics object's shell as X-Ray does: a boned visual's bone shapes in its bind pose
   (skipping bones without a shape or marked `sfNoPhysics`), else the box its header declares, never thinner than 1 cm.
-- **`CreatureShapes`** reads each section's first box (`ph_box0_center`, `ph_box0_size`) and turns it into a capsule:
-  the radius is half the narrower width, the height is the box's. It reads the mass (`ph_mass`) too. A stalker is 0.7 m
-  across and 1.8 m tall. It also reads what a blast must do to knock the creature down. A launched creature falls as a
-  character of the same `CreatureShape`, which passes through its own obstacle.
+- **`CreatureBodies`** makes a capsule of each `creature_body` definition, and **`CreatureShapes`** holds the one each
+  creature's section names. A launched creature falls as a character of the same `CreatureShape`, which passes through
+  its own obstacle.
+
+## Creature bodies
+
+A `creature_body` definition ([xrf-game-definition](../xrf-game-definition/README.md)) is the body the creatures naming
+it stand in. Others walk through a creature that names none.
+
+```ltx
+[creature.dog_normal]
+body = dog
+
+[creature_body.dog]
+height = 0.8
+radius = 0.35
+center_height = 0.2
+mass = 40
+```
+
+- A body lower than it is wide is a failure.
+- `center_height` is left out for a body that stands on its feet. X-Ray sinks some monsters into the ground.
+- `knockdown_speed` is the least speed a blast must give it to knock it down, and `killing_impulse_factor` how much
+  harder the hit that kills it moves it.
 
 ## Limits
 
@@ -38,7 +58,8 @@ Obstacles are solid and still: nothing pushes them, and the player slides along 
 ones cost the physics step nothing. Bullets and sight tests pass through them, since level rays only meet level faces.
 A boned prop stands in its bind pose.
 
-The crate depends on the object registry, the physics world, configs and the visual readers, never on another system.
+The crate depends on the object registry, the physics world, the definition loader and the visual readers, never on
+another system.
 
 ## Checks
 

@@ -1,7 +1,13 @@
-//! Creatures: how each section takes hits, bleeds and heals, what alike sections share written once.
+//! Creatures: how each section takes hits, stands and notices others, what alike sections share written once.
 
 pub(crate) mod bone_scale;
-pub(crate) mod creature_health_group;
-pub(crate) mod creature_health_text;
+pub(crate) mod creature_body_import;
+pub(crate) mod creature_health_import;
 pub(crate) mod creature_import;
+pub(crate) mod creature_perception_import;
+pub(crate) mod creature_sections;
+pub(crate) mod hit_immunities_import;
 pub(crate) mod imported_creature;
+pub(crate) mod shared_definition;
+pub(crate) mod shared_definitions;
+pub(crate) mod shared_group;
