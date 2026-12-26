@@ -1,11 +1,12 @@
-use xrf_collections::BTreeSet;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_health::ArmorDefinition;
 use xrf_ltx::{Ltx, Section};
-use xrf_spawn::{AlifeClass, ClsId};
+use xrf_spawn::AlifeClass;
 
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
+use crate::import::object_section::ObjectSection;
+use crate::import::object_sections::ObjectSections;
 
 /// One outfit or helmet section being read, as `CCustomOutfit::Load` and `CHelmet::Load` read it.
 pub(crate) struct ArmorImport<'a> {
@@ -33,35 +34,37 @@ impl ArmorImport<'_> {
     "explosion",
   ];
 
-  /// Reads every outfit and helmet section of `system` in its order; none where there is none.
-  pub(crate) fn read_all(system: &Ltx, notes: &mut Vec<DefinitionImportNote>) -> DefinitionText {
+  /// Reads every outfit and helmet of `items`.
+  pub(crate) fn read_all(
+    system: &Ltx,
+    items: &ObjectSections<'_>,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) -> DefinitionText {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
-    let mut names: BTreeSet<String> = BTreeSet::new();
 
-    for (name, section) in system {
-      let is_helmet: bool = match section
-        .get("class")
-        .and_then(ClsId::from_class_name)
-        .map(|class| AlifeClass::from_cls_id(&class))
-      {
-        Some(AlifeClass::CseAlifeItemCustomOutfit) => false,
-        Some(AlifeClass::CseAlifeItemHelmet) => true,
+    for ObjectSection {
+      name,
+      definition_name,
+      section,
+      alife_class,
+      ..
+    } in items.iter()
+    {
+      let is_helmet: bool = match alife_class {
+        AlifeClass::CseAlifeItemCustomOutfit => false,
+        AlifeClass::CseAlifeItemHelmet => true,
         _ => continue,
       };
-
-      // A name written before is told of with its item.
-      if names.insert(DefinitionText::get_name(name)) {
-        let armor: WrittenDefinition = ArmorImport {
-          name,
-          section,
-          is_helmet,
-          armor: DefinitionWriter::new::<ArmorDefinition>(),
-          notes,
-        }
-        .read(system);
-
-        text.push(&DefinitionText::get_name(name), &armor);
+      let armor: WrittenDefinition = ArmorImport {
+        name,
+        section,
+        is_helmet,
+        armor: DefinitionWriter::new::<ArmorDefinition>(),
+        notes,
       }
+      .read(system);
+
+      text.push(definition_name, &armor);
     }
 
     text

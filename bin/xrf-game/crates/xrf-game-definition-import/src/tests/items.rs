@@ -227,7 +227,7 @@ cost = 10
       .map(ToString::to_string)
       .collect::<Vec<String>>(),
     [
-      "[ammo_5_45x39_ap]: is written as an item before it is, so it is defined as that one",
+      "[ammo_5_45x39_ap]: takes the same name as [ammo_5.45x39_ap], so it is defined as that one",
       "[ammo_base] box_size: gives a box no rounds, so it is written with one",
       "[af_medusa] slot: -2 is no slot, so it is written with none",
     ]

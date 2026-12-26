@@ -1,13 +1,16 @@
 use xrf_collections::BTreeSet;
+use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
-use xrf_game_weapons::WeaponDefinition;
+use xrf_game_weapons::{WeaponDefinition, WeaponKind};
 use xrf_ltx::{Ltx, Section};
-use xrf_spawn::{AlifeClass, ClsId};
+use xrf_spawn::AlifeClass;
 use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponAddons};
 
 use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
+use crate::import::object_section::ObjectSection;
+use crate::import::object_sections::ObjectSections;
 use crate::weapon::weapon_sound_import::WeaponSoundImport;
 
 /// One firearm section being read, as `CWeapon::Load`, `CShootingObject::Load` and the firearm classes' loads read it.
@@ -15,8 +18,7 @@ pub(crate) struct WeaponImport<'a> {
   /// The section's name.
   name: &'a str,
   section: &'a Section,
-  /// How it loads, by the word the game knows it by.
-  kind: &'static str,
+  kind: WeaponKind,
   weapon: DefinitionWriter,
   notes: &'a mut Vec<DefinitionImportNote>,
 }
@@ -24,8 +26,6 @@ pub(crate) struct WeaponImport<'a> {
 impl WeaponImport<'_> {
   /// The file firearms are written to, under a tree's `definitions`.
   const PATH: &'static str = "weapons/firearms.ltx";
-
-  const MAGAZINED: &'static str = "magazined";
 
   /// Rounds a minute standing in for a rate that is missing or not above nothing.
   const FALLBACK_RATE: f32 = 600.0;
@@ -36,23 +36,25 @@ impl WeaponImport<'_> {
   /// Degrees of vertical view a first-person lens of share one sees.
   const LENS_DEGREES: f32 = 83.0;
 
-  /// Reads every firearm section of `system` in its order, those taking ammo of `ammo`, the names defined, answering
-  /// the hud sections they name and their file; none where there is none.
+  /// Reads every firearm of `items`, returning the hud sections they name and their file.
   pub(crate) fn read_all(
     system: &Ltx,
-    ammo: &BTreeSet<String>,
+    items: &ObjectSections<'_>,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> (BTreeSet<String>, DefinitionText) {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
-    let mut names: BTreeSet<String> = BTreeSet::new();
     let mut huds: BTreeSet<String> = BTreeSet::new();
 
-    for (name, section) in system {
-      let Some(class) = section.get("class").and_then(ClsId::from_class_name) else {
-        continue;
-      };
-      let Some(kind) = Self::get_kind(&class) else {
-        if AlifeClass::from_cls_id(&class).is_weapon() && section.get("ammo_class").is_some() {
+    for ObjectSection {
+      name,
+      definition_name,
+      section,
+      class,
+      alife_class,
+    } in items.iter()
+    {
+      let Some(kind) = WeaponKind::from_cls_id(class) else {
+        if alife_class.is_weapon() && section.get("ammo_class").is_some() {
           notes.push(DefinitionImportNote::of_section(
             name,
             "is no firearm the game fires yet, so it is written as an item alone",
@@ -62,45 +64,34 @@ impl WeaponImport<'_> {
         continue;
       };
 
-      // A name written before is told of with its item.
-      if names.insert(DefinitionText::get_name(name)) {
-        let weapon: WrittenDefinition = WeaponImport {
-          name,
-          section,
-          kind,
-          weapon: DefinitionWriter::new::<WeaponDefinition>(),
-          notes,
-        }
-        .read(system, ammo, &mut huds);
-
-        text.push(&DefinitionText::get_name(name), &weapon);
+      let weapon: WrittenDefinition = WeaponImport {
+        name,
+        section,
+        kind,
+        weapon: DefinitionWriter::new::<WeaponDefinition>(),
+        notes,
       }
+      .read(system, items, &mut huds);
+
+      text.push(definition_name, &weapon);
     }
 
     (huds, text)
   }
 
-  /// Returns the word for how a firearm of `class` loads; `None` for one the game does not fire.
-  const fn get_kind(class: &ClsId) -> Option<&'static str> {
-    match class {
-      ClsId::WpAk74
-      | ClsId::WpLR300
-      | ClsId::WpPM
-      | ClsId::WpHPSA
-      | ClsId::WpSVD
-      | ClsId::WpSVU
-      | ClsId::WpVAL
-      | ClsId::WpGroza => Some(Self::MAGAZINED),
-      ClsId::WpAshTG => Some("shotgun"),
-      ClsId::WpBM16 => Some("double_barrel"),
-      _ => None,
+  /// Returns the word a definition writes `kind` by.
+  const fn get_kind_name(kind: WeaponKind) -> &'static str {
+    match kind {
+      WeaponKind::Magazined => "magazined",
+      WeaponKind::Shotgun => "shotgun",
+      WeaponKind::DoubleBarrel => "double_barrel",
     }
   }
 
   /// Reads the firearm, putting the hud section it names in `huds`.
-  fn read(mut self, system: &Ltx, ammo: &BTreeSet<String>, huds: &mut BTreeSet<String>) -> WrittenDefinition {
-    self.weapon.write("kind", self.kind);
-    self.write_ammo(ammo);
+  fn read(mut self, system: &Ltx, items: &ObjectSections<'_>, huds: &mut BTreeSet<String>) -> WrittenDefinition {
+    self.weapon.write("kind", Self::get_kind_name(self.kind));
+    self.write_ammo(items);
     self.write_magazine_size();
     self.write_hud(system, huds);
     self.weapon.start_part("fire");
@@ -140,7 +131,7 @@ impl WeaponImport<'_> {
       self.weapon.write("next_shot", next_shot);
     }
 
-    self.write_addons(system);
+    self.write_addons(system, items);
     self.write_aim();
     self.write_muzzle();
 
@@ -160,7 +151,7 @@ impl WeaponImport<'_> {
 
     if system.section(hud).is_some() {
       huds.insert(String::from(hud));
-      self.weapon.write("hud", DefinitionText::get_name(hud));
+      self.weapon.write("hud", SectionNames::get_name(hud));
     } else {
       self.note(
         "hud",
@@ -214,7 +205,7 @@ impl WeaponImport<'_> {
   }
 
   /// Writes the addons it takes, as `xrf-weapon` reads them for every viewer; nothing where it takes none.
-  fn write_addons(&mut self, system: &Ltx) {
+  fn write_addons(&mut self, system: &Ltx, items: &ObjectSections<'_>) {
     let name: &str = self.name;
     let notes: &mut Vec<DefinitionImportNote> = self.notes;
     let addons: WeaponAddons = WeaponAddons::read(system, name, &mut |key, problem| {
@@ -233,10 +224,10 @@ impl WeaponImport<'_> {
         WeaponAddonKind::Silencer => "silencer",
         WeaponAddonKind::GrenadeLauncher => "grenade_launcher",
       };
-      let items: Vec<WeaponAddon> = slot
+      let fits: Vec<WeaponAddon> = slot
         .addons
         .into_iter()
-        .filter(|addon| self.is_addon_item(system, &addon.section))
+        .filter(|addon| self.is_addon_item(items, &addon.section))
         .collect();
 
       self.weapon.write(
@@ -244,12 +235,12 @@ impl WeaponImport<'_> {
         slot.status == WeaponAddonStatus::Permanent,
       );
 
-      for (index, WeaponAddon { section, offset }) in items.into_iter().enumerate() {
+      for (index, WeaponAddon { section, offset }) in fits.into_iter().enumerate() {
         let fit: String = format!("{field}.fits.{}", index + 1);
 
         self
           .weapon
-          .write(&format!("{fit}.item"), DefinitionText::get_name(&section));
+          .write(&format!("{fit}.item"), SectionNames::get_name(&section));
         self.weapon.write(&format!("{fit}.picture_x"), offset.x);
         self.weapon.write(&format!("{fit}.picture_y"), offset.y);
       }
@@ -262,12 +253,8 @@ impl WeaponImport<'_> {
   }
 
   /// Returns whether `section` makes an item, noting one that makes none, as the game would refuse it.
-  fn is_addon_item(&mut self, system: &Ltx, section: &str) -> bool {
-    let is_item: bool = system
-      .section(section)
-      .and_then(|section| section.get("class"))
-      .and_then(ClsId::from_class_name)
-      .is_some_and(|class| AlifeClass::from_cls_id(&class).is_inventory_item());
+  fn is_addon_item(&mut self, items: &ObjectSections<'_>, section: &str) -> bool {
+    let is_item: bool = items.find(section).is_some();
 
     if !is_item {
       self.notes.push(DefinitionImportNote::of_section(
@@ -280,8 +267,8 @@ impl WeaponImport<'_> {
   }
 
   /// Writes the ammo it takes, but for that nothing defines.
-  fn write_ammo(&mut self, ammo: &BTreeSet<String>) {
-    let mut taken: Vec<String> = Vec::new();
+  fn write_ammo(&mut self, items: &ObjectSections<'_>) {
+    let mut taken: Vec<&str> = Vec::new();
     let sections = self
       .section
       .get("ammo_class")
@@ -290,15 +277,12 @@ impl WeaponImport<'_> {
       .map(str::trim);
 
     for section in sections.filter(|section| !section.is_empty()) {
-      let name: String = DefinitionText::get_name(section);
-
-      if ammo.contains(&name) {
-        taken.push(name);
-      } else {
-        self.note(
+      match items.find(section) {
+        Some(item) if item.alife_class == AlifeClass::CseAlifeItemAmmo => taken.push(&item.definition_name),
+        _ => self.note(
           "ammo_class",
           format!("'{section}' is no ammo section, so it is left out"),
-        );
+        ),
       }
     }
 
@@ -360,7 +344,7 @@ impl WeaponImport<'_> {
 
   /// Writes how it loads.
   fn write_reload(&mut self) {
-    let is_shotgun: bool = self.kind != Self::MAGAZINED;
+    let is_shotgun: bool = self.kind != WeaponKind::Magazined;
 
     self.weapon.start_part("reload");
 

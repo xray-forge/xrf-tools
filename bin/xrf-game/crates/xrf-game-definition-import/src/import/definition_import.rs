@@ -3,12 +3,14 @@ use std::path::Path;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, WrittenFiles};
 use xrf_ltx::Ltx;
+use xrf_spawn::AlifeClass;
 
 use crate::armor::armor_import::ArmorImport;
 use crate::creature::creature_import::CreatureImport;
 use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
+use crate::import::object_sections::ObjectSections;
 use crate::item::item_import::ItemImport;
 use crate::weapon::ammo_import::AmmoImport;
 use crate::weapon::weapon_hud_import::WeaponHudImport;
@@ -30,10 +32,11 @@ impl DefinitionImport {
   /// from its file as it is.
   pub fn read(system: &Ltx) -> XrfResult<Self> {
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
-    let mut texts: Vec<DefinitionText> = ItemImport::read_all(system, &mut notes);
-    let armor: DefinitionText = ArmorImport::read_all(system, &mut notes);
-    let (ammo_names, ammo) = AmmoImport::read_all(system);
-    let (hud_names, firearms) = WeaponImport::read_all(system, &ammo_names, &mut notes);
+    let items: ObjectSections<'_> = ObjectSections::read(system, AlifeClass::is_inventory_item, &mut notes);
+    let mut texts: Vec<DefinitionText> = ItemImport::read_all(&items, &mut notes);
+    let armor: DefinitionText = ArmorImport::read_all(system, &items, &mut notes);
+    let ammo: DefinitionText = AmmoImport::read_all(&items);
+    let (hud_names, firearms) = WeaponImport::read_all(system, &items, &mut notes);
     let huds: DefinitionText = WeaponHudImport::read_all(system, &hud_names, &mut notes);
 
     texts.extend([armor, ammo, firearms, huds]);

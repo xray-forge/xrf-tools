@@ -25,11 +25,6 @@ impl DefinitionText {
     }
   }
 
-  /// Returns the name `section`'s definition takes: a dot would part it in two, so it is written as an underscore.
-  pub(crate) fn get_name(section: &str) -> String {
-    section.replace('.', "_")
-  }
-
   pub(crate) fn is_empty(&self) -> bool {
     self.definitions == 0
   }

@@ -6,3 +6,5 @@ pub(crate) mod definition_import;
 pub(crate) mod definition_import_file;
 pub(crate) mod definition_import_note;
 pub(crate) mod definition_text;
+pub(crate) mod object_section;
+pub(crate) mod object_sections;

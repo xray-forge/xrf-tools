@@ -1,10 +1,10 @@
-use xrf_collections::BTreeSet;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_weapons::AmmoDefinition;
-use xrf_ltx::{Ltx, Section};
-use xrf_spawn::{AlifeClass, ClsId};
+use xrf_ltx::Section;
+use xrf_spawn::AlifeClass;
 
 use crate::import::definition_text::DefinitionText;
+use crate::import::object_sections::ObjectSections;
 
 /// The rounds of a tree's ammo sections, as `CCartridge::Load` reads them.
 pub(crate) struct AmmoImport;
@@ -24,24 +24,18 @@ impl AmmoImport {
     ("wear_factor", "impair"),
   ];
 
-  /// Reads every ammo section of `system` in its order, returning the names written and their file.
-  pub(crate) fn read_all(system: &Ltx) -> (BTreeSet<String>, DefinitionText) {
+  /// Reads every ammo section of `items`.
+  pub(crate) fn read_all(items: &ObjectSections<'_>) -> DefinitionText {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
-    let mut names: BTreeSet<String> = BTreeSet::new();
 
-    for (name, section) in system {
-      let is_ammo: bool = section
-        .get("class")
-        .and_then(ClsId::from_class_name)
-        .is_some_and(|class| AlifeClass::from_cls_id(&class) == AlifeClass::CseAlifeItemAmmo);
-
-      // A name written before is told of with its item.
-      if is_ammo && names.insert(DefinitionText::get_name(name)) {
-        text.push(&DefinitionText::get_name(name), &Self::read(section));
-      }
+    for item in items
+      .iter()
+      .filter(|item| item.alife_class == AlifeClass::CseAlifeItemAmmo)
+    {
+      text.push(&item.definition_name, &Self::read(item.section));
     }
 
-    (names, text)
+    text
   }
 
   fn read(section: &Section) -> WrittenDefinition {

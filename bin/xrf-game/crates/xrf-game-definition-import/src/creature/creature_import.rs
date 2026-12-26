@@ -1,8 +1,9 @@
 use xrf_collections::BTreeSet;
+use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_state::CreatureDefinition;
-use xrf_ltx::Ltx;
-use xrf_spawn::{AlifeClass, ClsId};
+use xrf_ltx::{Ltx, Section};
+use xrf_spawn::AlifeClass;
 
 use crate::creature::creature_attack_import::CreatureAttackImport;
 use crate::creature::creature_body_import::CreatureBodyImport;
@@ -17,6 +18,8 @@ use crate::creature::imported_creature::ImportedCreature;
 use crate::creature::shared_definitions::SharedDefinitions;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
+use crate::import::object_section::ObjectSection;
+use crate::import::object_sections::ObjectSections;
 
 /// Every creature section being read, with the definitions they share.
 pub(crate) struct CreatureImport<'a> {
@@ -30,25 +33,15 @@ impl<'a> CreatureImport<'a> {
 
   /// Reads every section of `system` whose class makes a creature. Sections alike in a part share its definition.
   pub(crate) fn read_all(system: &'a Ltx, notes: &'a mut Vec<DefinitionImportNote>) -> Vec<DefinitionText> {
+    let objects: ObjectSections<'a> = ObjectSections::read(system, AlifeClass::is_creature, notes);
     let mut sections: CreatureSections<'a> = CreatureSections::new(system, notes);
-    let mut names: BTreeSet<String> = BTreeSet::new();
     let mut import: Self = Self {
       creatures: Vec::new(),
       parts: Self::list_parts(),
     };
 
-    for (section_name, _) in system {
-      let class: Option<AlifeClass> = sections
-        .get(section_name)
-        .and_then(|section| ClsId::from_class_name(section.get("class")?.trim()))
-        .map(|class| AlifeClass::from_cls_id(&class))
-        .filter(AlifeClass::is_creature);
-
-      if let Some(class) = class
-        && names.insert(DefinitionText::get_name(section_name))
-      {
-        import.read(&mut sections, section_name, &class);
-      }
+    for object in objects.iter() {
+      import.read(&mut sections, object);
     }
 
     import.write(&mut sections)
@@ -90,20 +83,21 @@ impl<'a> CreatureImport<'a> {
     ]
   }
 
-  /// Reads creature section `section_name` of `class`. What it shares takes the name of its health, or its own.
-  fn read(&mut self, sections: &mut CreatureSections<'a>, section_name: &str, class: &AlifeClass) {
-    let Some(section) = sections.get(section_name) else {
-      return;
-    };
-    let name: String = DefinitionText::get_name(section_name);
+  /// Reads one creature. What it shares takes the name of its health, or its own.
+  fn read(&mut self, sections: &mut CreatureSections<'a>, object: &ObjectSection<'a>) {
+    let section: &'a Section = object.section;
     let shared_name: Option<String> = CreatureHealthImport::get_name(section);
     let parts: Vec<Option<usize>> = self
       .parts
       .iter_mut()
       .map(|part| {
-        let definition: WrittenDefinition = (part.read)(sections, section_name, section, class)?;
+        let definition: WrittenDefinition = (part.read)(sections, object.name, section, &object.alife_class)?;
 
-        Some(part.definitions.add(&name, definition, shared_name.as_deref()))
+        Some(
+          part
+            .definitions
+            .add(&object.definition_name, definition, shared_name.as_deref()),
+        )
       })
       .collect();
     let has_health: bool = self
@@ -113,7 +107,7 @@ impl<'a> CreatureImport<'a> {
       .any(|(part, index)| part.field == Self::HEALTH && index.is_some());
 
     self.creatures.push(ImportedCreature {
-      name,
+      name: object.definition_name.clone(),
       immunities: section.get("immunities_sect").filter(|_| has_health).map(str::trim),
       parts,
     });
@@ -144,7 +138,7 @@ impl<'a> CreatureImport<'a> {
       }
 
       if let Some(section) = creature.immunities {
-        let name: String = DefinitionText::get_name(section);
+        let name: String = SectionNames::get_name(section).into_owned();
 
         writer.write("immunities", &name);
 

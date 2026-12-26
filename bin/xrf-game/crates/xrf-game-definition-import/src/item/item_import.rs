@@ -1,8 +1,8 @@
-use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_collections::BTreeMap;
 use xrf_game_definition::DefinitionWriter;
 use xrf_game_inventory::ItemDefinition;
 use xrf_item::{ItemCategory, ItemCells, ItemIcon, ItemIconRender, ItemIconSheet};
-use xrf_ltx::{Ltx, Section};
+use xrf_ltx::Section;
 use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::consumable::consumable_effect::ConsumableEffect;
@@ -10,6 +10,8 @@ use crate::consumable::consumable_import::ConsumableImport;
 use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
+use crate::import::object_section::ObjectSection;
+use crate::import::object_sections::ObjectSections;
 use crate::item::item_file::ItemFile;
 
 /// One item section being read, as `CInventoryItem::Load`, the equipment classes' loads and the inventory's screens
@@ -31,45 +33,29 @@ impl<'a> ItemImport<'a> {
   /// The least share of stamina worn gear leaves, `EPS` in `CCustomOutfit::Load`.
   const LEAST_POWER_LOSS: f32 = 0.0001;
 
-  /// Reads every section of `system` whose class makes an inventory item, in its order, a file for each sort of class
-  /// it has any of.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when a value would not read back from a file as it is.
-  pub(crate) fn read_all(system: &'a Ltx, notes: &mut Vec<DefinitionImportNote>) -> Vec<DefinitionText> {
+  /// Reads every one of `items`, a file for each sort of class.
+  pub(crate) fn read_all(items: &ObjectSections<'a>, notes: &mut Vec<DefinitionImportNote>) -> Vec<DefinitionText> {
     let mut texts: BTreeMap<ItemFile, DefinitionText> = BTreeMap::new();
-    let mut names: BTreeSet<String> = BTreeSet::new();
 
-    for (name, section) in system {
-      let Some(class) = section
-        .get("class")
-        .and_then(ClsId::from_class_name)
-        .filter(|class| AlifeClass::from_cls_id(class).is_inventory_item())
-      else {
-        continue;
-      };
-
-      if !names.insert(DefinitionText::get_name(name)) {
-        notes.push(DefinitionImportNote::of_section(
-          name,
-          "is written as an item before it is, so it is defined as that one",
-        ));
-
-        continue;
-      }
-
-      let file: ItemFile = ItemFile::of_class(&class);
+    for ObjectSection {
+      name,
+      definition_name,
+      section,
+      class,
+      ..
+    } in items.iter()
+    {
+      let file: ItemFile = ItemFile::of_class(class);
       let text: &mut DefinitionText = texts
         .entry(file)
         .or_insert_with(|| DefinitionText::new(file.get_path()));
-      let is_eatable: bool = class == ClsId::SFood;
+      let is_eatable: bool = *class == ClsId::SFood;
       let mut item: DefinitionWriter = DefinitionWriter::new::<ItemDefinition>();
 
       Self {
         name,
         section,
-        class,
+        class: class.clone(),
         category: ItemCategory::of_section(section),
         slot: Self::read_slot(name, section, notes),
       }
@@ -81,7 +67,7 @@ impl<'a> ItemImport<'a> {
         Vec::new()
       };
 
-      text.push(&DefinitionText::get_name(name), &item.finish());
+      text.push(definition_name, &item.finish());
 
       for effect in effects {
         text.push(effect.get_name(), &effect.write());

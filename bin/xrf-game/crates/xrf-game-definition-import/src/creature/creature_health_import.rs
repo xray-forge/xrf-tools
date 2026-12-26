@@ -1,3 +1,4 @@
+use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_health::CreatureHealthDefinition;
 use xrf_ltx::Section;
@@ -5,7 +6,6 @@ use xrf_spawn::AlifeClass;
 
 use crate::creature::bone_scale::BoneScale;
 use crate::creature::creature_sections::CreatureSections;
-use crate::import::definition_text::DefinitionText;
 
 /// How a creature section takes hits, bleeds and heals, as `CEntityAlive::Load` and `CEntityCondition::LoadCondition`
 /// read it.
@@ -59,7 +59,7 @@ impl CreatureHealthImport {
   pub(crate) fn get_name(section: &Section) -> Option<String> {
     let name: &str = section.get("damage")?.trim().strip_suffix("_damage")?;
 
-    Some(DefinitionText::get_name(name.strip_prefix("m_").unwrap_or(name)))
+    Some(SectionNames::get_name(name.strip_prefix("m_").unwrap_or(name)).into_owned())
   }
 
   /// Reads what hits, wounds and time do to it from `condition`, named `name`.

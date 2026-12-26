@@ -1,0 +1,13 @@
+use xrf_ltx::Section;
+use xrf_spawn::{AlifeClass, ClsId};
+
+/// Config section that objects are made by.
+#[derive(Clone, Debug)]
+pub(crate) struct ObjectSection<'a> {
+  pub(crate) name: &'a str,
+  /// Name its definitions take, which holds no dot.
+  pub(crate) definition_name: String,
+  pub(crate) section: &'a Section,
+  pub(crate) class: ClsId,
+  pub(crate) alife_class: AlifeClass,
+}

@@ -1,0 +1,78 @@
+use xrf_collections::BTreeMap;
+use xrf_game_config::SectionNames;
+use xrf_ltx::Ltx;
+use xrf_spawn::{AlifeClass, ClsId};
+
+use crate::import::definition_import_note::DefinitionImportNote;
+use crate::import::object_section::ObjectSection;
+
+/// Sections of `system.ltx` that make one sort of object, in the order of the config.
+#[derive(Clone, Debug)]
+pub(crate) struct ObjectSections<'a> {
+  sections: Vec<ObjectSection<'a>>,
+  /// Index of each section by its definition name.
+  indexes: BTreeMap<String, usize>,
+}
+
+impl<'a> ObjectSections<'a> {
+  /// Reads the sections whose class `is_kind` takes. Of two with one definition name the first is kept, and the other
+  /// noted.
+  pub(crate) fn read(
+    system: &'a Ltx,
+    is_kind: impl Fn(&AlifeClass) -> bool,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) -> Self {
+    let mut sections: Vec<ObjectSection<'a>> = Vec::new();
+    let mut indexes: BTreeMap<String, usize> = BTreeMap::new();
+
+    for (name, section) in system {
+      let Some(class) = section
+        .get("class")
+        .and_then(|class| ClsId::from_class_name(class.trim()))
+      else {
+        continue;
+      };
+      let alife_class: AlifeClass = AlifeClass::from_cls_id(&class);
+
+      if !is_kind(&alife_class) {
+        continue;
+      }
+
+      let definition_name: String = SectionNames::get_name(name).into_owned();
+
+      if let Some(first) = indexes.get(&definition_name) {
+        let first: &str = sections[*first].name;
+
+        notes.push(DefinitionImportNote::of_section(
+          name,
+          &format!("takes the same name as [{first}], so it is defined as that one"),
+        ));
+
+        continue;
+      }
+
+      indexes.insert(definition_name.clone(), sections.len());
+      sections.push(ObjectSection {
+        name,
+        definition_name,
+        section,
+        class,
+        alife_class,
+      });
+    }
+
+    Self { sections, indexes }
+  }
+
+  pub(crate) fn iter(&self) -> impl Iterator<Item = &ObjectSection<'a>> {
+    self.sections.iter()
+  }
+
+  /// Returns the section that defines objects of section `name`.
+  pub(crate) fn find(&self, name: &str) -> Option<&ObjectSection<'a>> {
+    self
+      .indexes
+      .get(&*SectionNames::get_name(name))
+      .map(|index| &self.sections[*index])
+  }
+}

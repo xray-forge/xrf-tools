@@ -1,4 +1,5 @@
 use xrf_collections::BTreeSet;
+use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_weapons::WeaponHudDefinition;
 use xrf_ltx::{Ltx, Section};
@@ -82,7 +83,9 @@ impl WeaponHudImport<'_> {
         continue;
       }
 
-      if names.insert(DefinitionText::get_name(name)) {
+      let definition_name: String = SectionNames::get_name(name).into_owned();
+
+      if names.insert(definition_name.clone()) {
         let hud: WrittenDefinition = WeaponHudImport {
           name,
           section,
@@ -91,7 +94,7 @@ impl WeaponHudImport<'_> {
         }
         .read();
 
-        text.push(&DefinitionText::get_name(name), &hud);
+        text.push(&definition_name, &hud);
       } else {
         notes.push(DefinitionImportNote::of_section(
           name,
