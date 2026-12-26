@@ -1,4 +1,5 @@
-use xrf_math::glam::{Vec3, Vec4};
+use xrf_math::Aabb;
+use xrf_math::glam::Vec3;
 
 /// Nearest and farthest extent of a level's sectors along a normalized direction from the origin, in metres.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -14,13 +15,15 @@ impl StaticDepthRange {
     farthest: f32::NEG_INFINITY,
   };
 
-  /// Returns the extent of a bounding `sphere` along the normalized `direction`.
-  pub(crate) fn from_sphere(sphere: Vec4, direction: Vec3) -> Self {
-    let along: f32 = sphere.truncate().dot(direction);
+  /// Returns the extent of the box `bounds` along the normalized `direction`.
+  pub(crate) fn from_box(bounds: &Aabb, direction: Vec3) -> Self {
+    let (min, max): (Vec3, Vec3) = (Vec3::from(bounds.min), Vec3::from(bounds.max));
+    let along: f32 = ((min + max) * 0.5).dot(direction);
+    let reach: f32 = ((max - min) * 0.5).dot(direction.abs());
 
     Self {
-      nearest: along - sphere.w,
-      farthest: along + sphere.w,
+      nearest: along - reach,
+      farthest: along + reach,
     }
   }
 

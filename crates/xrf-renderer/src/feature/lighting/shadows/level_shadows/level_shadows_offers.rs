@@ -40,7 +40,7 @@ impl LevelShadows {
     let mut rays: SunViewRays = SunViewRays::new(frame.camera);
     let level: SunLevelExtent = SunLevelExtent {
       along: scene.get_depth_range(frame.sun_direction.normalize_or_zero()),
-      up: scene.get_heights(),
+      up: scene.get_depth_range(Vec3::Y),
     };
 
     while self.cascades.len() < count.min(RENDER_MAX_SHADOW_CASCADES) {

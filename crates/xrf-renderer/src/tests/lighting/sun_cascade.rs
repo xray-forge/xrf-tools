@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
-use xrf_math::glam;
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_math::{Aabb, Vector3d, glam};
 use xrf_renderer_contract::{CameraView, EngineSpace, RenderMapCapture};
 
 use crate::capture::map::map_tile::MapTile;
@@ -36,11 +36,19 @@ const fn create_extent(nearest: f32, farthest: f32) -> SunLevelExtent {
   }
 }
 
-// The same measure as `StaticScene::get_depth_range`.
+// The same measure as `StaticScene::get_depth_range`, each of `sectors` in the box around its sphere.
 fn get_depth_range(sectors: &[Vec4], light: Vec3) -> StaticDepthRange {
   sectors
     .iter()
-    .map(|sphere| StaticDepthRange::from_sphere(*sphere, light))
+    .map(|sphere| {
+      StaticDepthRange::from_box(
+        &Aabb {
+          min: Vector3d::from(sphere.truncate() - sphere.w),
+          max: Vector3d::from(sphere.truncate() + sphere.w),
+        },
+        light,
+      )
+    })
     .fold(StaticDepthRange::EMPTY, StaticDepthRange::union)
 }
 
@@ -339,7 +347,8 @@ fn the_nearest_sun_cascade_is_held_through_a_clocks_turn_and_a_step() {
   assert!(!walk(Vec3::new(0.0, 0.0, 2.0)).is_held_by(&drawn));
 }
 
-// A two-metre caster whose sunward side is `past` metres beyond the level's nearest along `light`.
+// A two-metre caster whose sunward side is `past` metres beyond the level's nearest along `light`. The box around it
+// reaches under half a metre farther.
 fn create_level_with_caster(light: Vec3, past: f32) -> (Vec<Vec4>, Vec3) {
   let nearest: f32 = get_depth_range(&LEVEL, light).nearest;
   let ground: Vec3 = Vec3::new(0.0, 0.0, 40.0);

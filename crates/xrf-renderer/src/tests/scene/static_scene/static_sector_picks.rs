@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderAssetSource, RenderSector, RenderSelectionTarget, StaticSector};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
@@ -61,14 +62,21 @@ fn picks_each_sector_through_where_it_was_put() {
 
   queue.submit([encoder.finish().0]);
 
-  // From the ground to the triangle five metres over it, though the sector's sphere is over ten metres across.
-  assert_eq!(
-    scene.get_heights(),
-    StaticDepthRange {
-      nearest: 0.0,
-      farthest: 5.0
-    }
-  );
+  // By what the sectors draw, though the sphere about it is over ten metres across: from the ground to the triangle five
+  // metres over it, across to the triangle's far edge, and from corner to corner aslant.
+  for (direction, nearest, farthest) in [
+    (Vec3::Y, 0.0, 5.0),
+    (Vec3::X, -1.0, 11.0),
+    (Vec3::NEG_X, -11.0, 1.0),
+    (Vec3::new(0.6, 0.8, 0.0), -0.6, 10.6),
+  ] {
+    let range: StaticDepthRange = scene.get_depth_range(direction);
+
+    assert!(
+      (range.nearest - nearest).abs() < 1e-5 && (range.farthest - farthest).abs() < 1e-5,
+      "{range:?} along {direction}"
+    );
+  }
 
   let (first, second): (Vec<u32>, Vec<u32>) = (select(&scene, 7), select(&scene, 9));
 

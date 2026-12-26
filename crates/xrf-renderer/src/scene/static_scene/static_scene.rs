@@ -260,18 +260,8 @@ impl StaticScene {
       .sectors
       .as_slice()
       .iter()
-      .map(|sector| StaticDepthRange::from_sphere(sector.sphere, direction))
-      .fold(StaticDepthRange::EMPTY, StaticDepthRange::union)
-  }
-
-  /// Returns the lowest and highest height the level's sectors draw, empty without sectors. Tighter than
-  /// `get_depth_range` upwards, whose spheres are as high as a sector is wide.
-  pub(crate) fn get_heights(&self) -> StaticDepthRange {
-    self
-      .sectors
-      .as_slice()
-      .iter()
-      .map(|sector| sector.heights)
+      .filter_map(|sector| sector.bounds.as_ref())
+      .map(|bounds| StaticDepthRange::from_box(bounds, direction))
       .fold(StaticDepthRange::EMPTY, StaticDepthRange::union)
   }
 

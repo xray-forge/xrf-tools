@@ -1,20 +1,18 @@
-use xrf_math::glam::Vec4;
+use xrf_math::Aabb;
 
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
 use crate::scene::static_scene::draw::static_sight_sphere::StaticSightSphere;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
 use crate::scene::static_scene::item::static_sorted_run::StaticSortedRun;
-use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 
 /// Sector in the scene: the ranges it holds, and the CPU data that resolves its picks.
 #[derive(Debug)]
 pub(crate) struct StaticSectorProxy {
-  /// World sphere around all it draws.
-  pub sphere: Vec4,
-  /// Lowest and highest height of all it draws, tighter than the sphere, which is as high as the sector is wide.
-  pub heights: StaticDepthRange,
+  /// World box around all it draws, `None` where it draws nothing. Tighter than a sphere, which is as high as the sector
+  /// is wide.
+  pub bounds: Option<Aabb>,
   /// Index in the level.
   pub sector: u32,
   pub spans: StaticSpans,

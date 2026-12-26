@@ -1,6 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_math::{Aabb, Vector3d};
 use xrf_renderer_contract::{RenderSector, StaticLayout, StaticMeshCluster};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::{SectorPackage, SectorSection, SectorSurface, VisualDrawRange};
@@ -22,7 +23,6 @@ use crate::scene::static_scene::item::static_sector_proxy::StaticSectorProxy;
 use crate::scene::static_scene::item::static_sorted_run::StaticSortedRun;
 use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
-use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::static_scene::static_band_slots::StaticBandSlots;
 use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;
@@ -88,7 +88,7 @@ impl StaticScene {
       .chain(writer.impostors.iter().map(|impostor| impostor.sphere))
       .filter(|it| it.w >= 0.0)
       .collect();
-    let heights: StaticDepthRange = Self::measure_heights(&description.sections, &standing);
+    let bounds: Option<Aabb> = Self::bound_sector(&description.sections, &standing);
     let sphere: Vec4 = Self::bound_spheres(
       &sections
         .into_iter()
@@ -105,8 +105,7 @@ impl StaticScene {
     self.sectors.insert(
       handle,
       StaticSectorProxy {
-        sphere,
-        heights,
+        bounds,
         sector: description.sector,
         spans,
         slot_infos: writer.slot_infos,
@@ -122,18 +121,18 @@ impl StaticScene {
     Ok(())
   }
 
-  /// Returns the height range of a sector's baked `sections` and of the spheres in `standing`. A section uses its own
-  /// extent, since a sphere around wide ground is as high as the ground is wide.
-  fn measure_heights(sections: &[SectorSection], standing: &[Vec4]) -> StaticDepthRange {
+  /// Returns a box around a sector's baked `sections`, each by its own extent, and the spheres in `standing`, `None` for
+  /// neither.
+  fn bound_sector(sections: &[SectorSection], standing: &[Vec4]) -> Option<Aabb> {
     sections
       .iter()
       .filter_map(|section| section.bounds.as_ref())
-      .map(|bounds| StaticDepthRange {
-        nearest: bounds.bounding_box.min.y,
-        farthest: bounds.bounding_box.max.y,
-      })
-      .chain(standing.iter().map(|it| StaticDepthRange::from_sphere(*it, Vec3::Y)))
-      .fold(StaticDepthRange::EMPTY, StaticDepthRange::union)
+      .map(|bounds| bounds.bounding_box)
+      .chain(standing.iter().map(|sphere| Aabb {
+        min: Vector3d::from(sphere.truncate() - sphere.w),
+        max: Vector3d::from(sphere.truncate() + sphere.w),
+      }))
+      .reduce(|held, other| held.merge(&other))
   }
 
   pub(super) fn find_sector(&self, sector: u32) -> Option<&StaticSectorProxy> {
