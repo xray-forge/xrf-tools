@@ -57,7 +57,7 @@ impl GameState {
       MaterialSoundTable::of_materials(materials, MaterialSoundTable::ACTOR_MATERIAL);
     let ladders: Arc<[MovementLadder]> = start.ladders.get(start.graph_level);
     let navigation: NavigationConfig = NavigationConfig {
-      locomotion: Arc::new(start.locomotion),
+      locomotion: start.creatures.locomotions,
     };
     let mut weapon_issues: ConfigIssues = ConfigIssues::default();
     let weapons: Arc<WeaponConfigs> = Arc::new(GameWeaponConfigs::read(
@@ -110,16 +110,16 @@ impl GameState {
         metabolism: start.player_config.metabolism,
         inventory: start.inventory,
         items: start.items,
-        creature_shapes: start.creature_shapes,
+        creature_shapes: start.creatures.shapes,
         configs: Some(configs),
         weapons,
         ballistics: start.ballistics,
         bullet_materials: BulletMaterials::of_materials(materials),
         blasts: start.blasts,
-        monster_attacks: start.monster_attacks,
-        staggers: start.staggers,
+        monster_attacks: start.creatures.attacks,
+        staggers: start.creatures.staggers,
         health: start.health,
-        perception: start.perception,
+        perception: start.creatures.perceptions,
         attributes: start.attributes,
         effects: start.effects,
         animation: AnimationConfig {

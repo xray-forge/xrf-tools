@@ -54,7 +54,7 @@ impl GameState {
       .objects
       .get_records()
       .get(id)
-      .and_then(|record| self.static_data.staggers.find_threshold(&record.section))
+      .and_then(|record| self.static_data.staggers.get(&record.section))
       .ok_or(GameLaunchError::NeverStaggers { creature })?;
 
     self.ask(id, |requests| requests.stagger = true);

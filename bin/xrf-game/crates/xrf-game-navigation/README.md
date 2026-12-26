@@ -106,15 +106,14 @@ past the last slot stand still.
 
 ## Steering
 
-- **Speeds:** `LocomotionConfig::read` reads every creature section once. A stalker's `movement_speeds` section gives
-  its walking and running speeds (`free_stand_walk_forward`, `free_stand_run_forward`), and it turns half a turn a
-  second. A monster's `Velocity_WalkFwdNormal` and `Velocity_RunFwdNormal` give linear and turning speed. A section with
-  no walking speed has no settings: following is refused for it, and it neither walks nor turns.
-- **Acceleration** is a monster's `Accel_Calm`, or 4 m/s² without one, as for every stalker. The body's radius is the
-  narrower half width of `ph_box0_size`.
+- **Speeds:** a `creature_locomotion` definition ([xrf-game-definition](../xrf-game-definition/README.md)) says how fast
+  the creatures naming it walk, run, speed up and turn. A creature that names none has no settings: following is refused
+  for it, and it neither walks nor turns. Its radius is its body's, which the game gives `LocomotionSettings::new`.
+- X-Ray gives a stalker no turning speed and no acceleration. The import writes half a turn a second for the first and
+  leaves the second at 4 m/s².
 - **Velocity** leads along the path in the level's plane, speeding up to the goal's speed and slowing in time to stand
   at the goal, or to walk through a bend of more than 67.5 degrees.
-- **Heading** turns the short way at the section's rate toward the focus, a point the creature is to face, or toward its
+- **Heading** turns the short way at its turn rate toward the focus, a point the creature is to face, or toward its
   way without one. Facing is apart from travel: a creature may walk one way and look another.
 - **Others** are the 12 nearest within 6 m, whose velocities the final one is picked against (Bodies meeting).
 - All maths is done in software or with basic float operations, so recordings replay the same on every platform.
@@ -138,8 +137,9 @@ past the last slot stand still.
   heights links lead over. A creature farther off is off the map, and its walk fails. `find_below` lists the floors
   round a creature that it may jump down to.
 
-The stores are saved; the configs are read once at game start and shared. The crate depends on the loop, the object
-registry, the world's stores, the contract, the game graph, configs and `xrf-level`'s AI map, never on another system.
+The stores are saved; the definitions are read once at game start and shared. The crate depends on the loop, the object
+registry, the world's stores, the contract, the game graph, the definition loader and `xrf-level`'s AI map, never on
+another system.
 
 ## Checks
 

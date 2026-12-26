@@ -1,5 +1,8 @@
 use xrf_definition_import::DefinitionImport;
-use xrf_game_behaviour::{CreatureHearing, CreaturePerceptionDefinition, MemoryCapacity, SoundFactors};
+use xrf_game_behaviour::{
+  AttackReach, CreatureAttackDefinition, CreatureHearing, CreaturePerceptionDefinition, CreatureStaggerDefinition,
+  MemoryCapacity, MonsterJump, MonsterStrike, SoundFactors, StaggerPart, StrikeHit,
+};
 use xrf_game_collision::CreatureShape;
 use xrf_game_config::{ConfigFile, ConfigIssue};
 use xrf_game_definition::{
@@ -9,10 +12,13 @@ use xrf_game_health::{
   ArmorDefinition, BoneHitScale, CreatureCondition, CreatureHunger, CreatureLimp, DefinedCreature, SkinArmor,
 };
 use xrf_game_inventory::ItemUses;
+use xrf_game_navigation::LocomotionSettings;
 use xrf_game_weapons::WeaponDefinition;
+use xrf_math::glam::Vec3;
 use xrf_weapon::WeaponAddons;
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
+use crate::spawn::game_creatures::GameCreatures;
 use crate::spawn::game_definitions::GameDefinitions;
 
 /// A drug doing everything a consumable's section can say, and an item sharing a booster with it.
@@ -530,7 +536,7 @@ fn reads_every_field_of_bodies_and_perception_an_import_writes() {
       .creatures
       .perceptions
       .get(section)
-      .cloned()
+      .map(|perception| CreaturePerceptionDefinition::clone(perception))
       .expect("a perception")
   };
 
@@ -581,6 +587,83 @@ fn reads_every_field_of_bodies_and_perception_an_import_writes() {
 }
 
 #[test]
+fn reads_every_field_of_staggers_attacks_and_locomotion_an_import_writes() {
+  let (import, definitions, issues) = import(
+    "[dog]\nclass = SM_DOG_S\nph_box0_center = 0, 0.2, 0\nph_box0_size = 0.3, 0.4, 0.5\n\
+     critical_wound_threshold = 0.3\ncritical_wound_decrease_quant = 0.1\ncritical_wound_bones_head = head\n\
+     critical_wound_anim_head = critical_hit_head_0\nattack_params = attacks\njump_delay = 3000\njump_factor = 1.7\n\
+     jump_min_distance = 4\njump_max_distance = 7\njump_max_angle = 0.5\njump_max_height = 2.5\n\
+     jump_hit_trace_range = 2\nAccel_Calm = 2.5\nVelocity_WalkFwdNormal = 1.45, 3.5, 2.5\n\
+     Velocity_RunFwdNormal = 6.5, 4\n\
+     [head]\nbip01_head\n\
+     [attacks]\nstand_attack_run_0 = 0.5, 0.2, 100, 1, 2, 3, -0.7, 0.6, -0.5, 0.4, 1.5\n\
+     jump_ataka_02 = 0, 0.4, 150, 0, 1, 4, -1, 1, -1, 1, 2\n",
+  );
+  let creatures: &GameCreatures = &definitions.creatures;
+
+  assert!(
+    import.notes.is_empty() && issues.is_empty(),
+    "{:?} {issues:?}",
+    import.notes
+  );
+  assert_eq!(
+    *creatures.staggers["dog"],
+    CreatureStaggerDefinition {
+      threshold: 0.3,
+      recovery: 0.1,
+      parts: vec![StaggerPart {
+        bones: vec![String::from("bip01_head")],
+        motion: String::from("critical_hit_head_0"),
+      }],
+    }
+  );
+  assert_eq!(
+    *creatures.attacks["dog"],
+    CreatureAttackDefinition {
+      strikes: vec![MonsterStrike {
+        is_running: true,
+        hit: StrikeHit {
+          power: 0.2,
+          impulse: 100.0,
+          direction: Vec3::new(1.0, 2.0, 3.0),
+        },
+        reach: AttackReach {
+          distance: 1.5,
+          min_yaw: Some(-0.7),
+          max_yaw: Some(0.6),
+          min_pitch: Some(-0.5),
+          max_pitch: Some(0.4),
+        },
+      }],
+      jump: Some(MonsterJump {
+        delay: 3.0,
+        speed_factor: 1.7,
+        min_distance: 4.0,
+        max_distance: 7.0,
+        max_angle: 0.5,
+        max_height: Some(2.5),
+        strike_distance: 2.0,
+        hit: StrikeHit {
+          power: 0.4,
+          impulse: 150.0,
+          direction: Vec3::new(0.0, 1.0, 4.0),
+        },
+      }),
+    }
+  );
+  assert_eq!(
+    creatures.locomotions["dog"],
+    LocomotionSettings {
+      max_walk_speed: 1.45,
+      max_run_speed: 6.5,
+      acceleration: 2.5,
+      rotation_rate: 3.5,
+      radius: 0.3,
+    }
+  );
+}
+
+#[test]
 fn warns_of_a_creature_section_nothing_defines_and_of_immunities_with_no_health() {
   let system: ConfigFile = ConfigFile::parse(
     "system.ltx",
@@ -626,7 +709,8 @@ fn fails_a_creature_naming_a_health_nothing_declares() {
   assert!(issues[0].starts_with("creatures.ltx:2: "), "{issues:?}");
 }
 
-/// Reads `text` alone and holds that nothing is wrong with it but the fields left empty, returning their lines.
+/// Reads `text` alone and holds that nothing is wrong with it but the fields left empty, returning their lines. A
+/// definition may be told to do nothing yet, which its own header is warned of.
 fn read_left_empty(path: &str, text: &str) -> Vec<String> {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
     files: vec![DefinitionSource {
@@ -640,6 +724,13 @@ fn read_left_empty(path: &str, text: &str) -> Vec<String> {
   loader
     .finish()
     .iter()
+    .filter(|issue| {
+      !text.lines().enumerate().any(|(index, line)| {
+        line.starts_with('[')
+          && line.matches('.').count() == 1
+          && issue.to_string().starts_with(&format!("{path}:{}: warning", index + 1))
+      })
+    })
     .map(|issue: &DefinitionIssue| {
       let line: Option<&str> = text
         .lines()
@@ -664,7 +755,7 @@ fn reads_every_field_the_template_of_each_kind_writes() {
     .filter(|document| document.path.starts_with("templates/"))
     .collect();
 
-  assert_eq!(templates.len(), 11);
+  assert_eq!(templates.len(), 14);
 
   for DefinitionDocument { path, text } in templates {
     let required: Vec<&str> = text

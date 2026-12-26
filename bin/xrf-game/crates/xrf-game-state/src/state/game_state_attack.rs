@@ -38,7 +38,7 @@ impl GameState {
     let is_monster: bool = objects
       .get_records()
       .get(attacker)
-      .is_some_and(|record| self.static_data.monster_attacks.contains(&record.section));
+      .is_some_and(|record| self.static_data.monster_attacks.contains_key(&record.section));
     let stores: &mut GameStores = &mut self.world.stores;
 
     if !is_monster && !stores.weapons.holders.contains(attacker) {

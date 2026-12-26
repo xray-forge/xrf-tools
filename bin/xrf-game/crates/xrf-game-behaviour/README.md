@@ -27,12 +27,32 @@ and perceive phases pass to it. It may read other systems' rows, such as an `Inv
 
 ### Monsters
 
-`MonsterAttackConfigs` reads every section that names `attack_params`, the section listing its strikes: power, impulse
-and its direction, the angles and the distance each reaches.
+A `creature_attack` definition ([xrf-game-definition](../xrf-game-definition/README.md)) says how the creatures naming
+it attack with their bodies. A creature that names none attacks with a firearm.
+
+```ltx
+[creature.dog_normal]
+attack = dog
+
+[creature_attack.dog.strikes]
+1.hit.power = 0.2
+1.hit.impulse = 100
+1.hit.direction = 0, 1, 4
+1.reach.distance = 2
+
+[creature_attack.dog.jump]
+delay = 3
+max_distance = 7
+max_angle = 0.5
+strike_distance = 2
+hit.power = 0.2
+hit.impulse = 100
+hit.direction = 0, 1, 4
+```
 
 - **Strikes.** Once a `PERIOD` a monster lands the first of its strikes that reaches its target, each having its turn. A
-  strike whose motion names a run, such as a boar's charge, lands only from a monster on the run (`AttackGait`).
-- **Leaps.** A section with a `jump_delay` leaps (`CControlJump`) when no strike reaches: at a target within its
+  strike with `is_running`, such as a boar's charge, lands only from a monster on the run (`AttackGait`).
+- **Leaps.** One with a `jump` leaps (`CControlJump`) when no strike reaches: at a target within its
   distances, height and angle, with a free way there, once the delay has passed. In the air it strikes once, as it
   passes its target.
 
@@ -49,11 +69,30 @@ row, so a save in the middle of one goes on with it.
 
 `Staggers::step` wears creatures down by the hits they take and has them stagger, as X-Ray's
 `CCustomMonster::update_critical_wounded` does. Each hit adds its power to the creature's `Stagger` row, and
-`critical_wound_decrease_quant` takes some off a second. At `critical_wound_threshold` the creature stops for a motion
+`recovery` takes some off a second. At `threshold` the creature stops for a motion
 chosen by the bone struck, one of those its visual has. A hit on no bone, as a blast's or a bite's, counts as one on
 the torso, where X-Ray counts its power but never has it stagger. Meanwhile the creature neither walks, strikes nor
-fires, and is worn no further. `StaggerConfigs` reads a stalker's motions by its `body_parts_section_id` and a monster's by its
-`critical_wound_*` keys; a section with a threshold below zero never staggers.
+fires, and is worn no further.
+
+A `creature_stagger` definition says how hits wear down the creatures naming it. A creature that names none never
+staggers.
+
+```ltx
+[creature.dog_normal]
+stagger = dog
+
+[creature_stagger.dog]
+threshold = 0.3
+
+[creature_stagger.dog.parts]
+1.bones = bip01_head, bip01_neck
+1.motion = critical_hit_head_0
+2.bones = bip01_spine, bip01_pelvis
+2.motion = critical_hit_torso_0
+```
+
+A part's `motion` is a motion's name or the start of several: `norm_critical_hit_head_` finds
+`norm_critical_hit_head_0` to `norm_critical_hit_head_3`. A bone in two parts is a failure.
 
 A creature off its feet or staggering is `AttackGait::Helpless` to the attack controller.
 
@@ -115,10 +154,8 @@ sounds = 32
 - X-Ray hears in two ways, both written with these fields. A stalker weighs each family of sounds; a monster hears to a
   distance, and any shot whole.
 
-`PerceptionDefinitions` holds them by the creature's section.
-
 ## Checks
 
-Run `cargo test --locked -p xrf-game-behaviour` from the repository root for the memory, hearing and strike tests. The
-attack controller and a creature remembering the player's shot are tested through the full state step with real weapons
-and bullets. Run `cargo test --locked -p xrf-game-state` for those.
+Run `cargo test --locked -p xrf-game-behaviour` from the repository root for the memory, hearing, strike and stagger
+tests. The attack controller and a creature remembering the player's shot are tested through the full state step with
+real weapons and bullets. Run `cargo test --locked -p xrf-game-state` for those.

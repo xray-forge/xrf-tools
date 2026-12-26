@@ -7,7 +7,7 @@ use crate::crowd::crowd_context::CrowdContext;
 use crate::crowd::crowd_member::CrowdMember;
 use crate::crowd::crowd_stance::CrowdStance;
 use crate::goal::move_status::MoveStatus;
-use crate::locomotion::locomotion_config::LocomotionConfig;
+use crate::locomotion::locomotion_settings::LocomotionSettings;
 
 /// Every living online creature where it stood as the tick began, by the cell of the level's plane it stood in (Detour
 /// `dtProximityGrid`): who is near a point is found by looking at the cells round it, not at everyone. Gathered anew
@@ -122,7 +122,7 @@ impl Crowd {
         .config
         .locomotion
         .get(&record.section)
-        .map_or(LocomotionConfig::DEFAULT_RADIUS, |settings| settings.radius),
+        .map_or(LocomotionSettings::DEFAULT_RADIUS, |settings| settings.radius),
       stance: match rank {
         _ if is_player => CrowdStance::Player,
         Some(_) => CrowdStance::GivingWay,

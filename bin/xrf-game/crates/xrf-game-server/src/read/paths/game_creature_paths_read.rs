@@ -1,7 +1,7 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{LoopStepper, LoopTime};
 use xrf_game_movement::Mover;
-use xrf_game_navigation::{CrowdBody, LocomotionConfig, MoveRequest, MoveStatus, NavigationStores, PathFollower};
+use xrf_game_navigation::{CrowdBody, LocomotionSettings, MoveRequest, MoveStatus, NavigationStores, PathFollower};
 use xrf_game_objects::{ObjectId, ObjectRecord};
 use xrf_game_state::GameState;
 use xrf_math::glam::Vec3;
@@ -114,7 +114,7 @@ impl GameCreaturePathsRead {
         .level
         .crowd
         .get(id)
-        .map_or(LocomotionConfig::DEFAULT_RADIUS, |body| body.radius),
+        .map_or(LocomotionSettings::DEFAULT_RADIUS, |body| body.radius),
       way,
     })
   }

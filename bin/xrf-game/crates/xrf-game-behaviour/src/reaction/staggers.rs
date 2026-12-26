@@ -5,12 +5,12 @@ use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_random::RandomAddress;
 
+use crate::reaction::creature_stagger_definition::CreatureStaggerDefinition;
 use crate::reaction::stagger::Stagger;
-use crate::reaction::stagger_config::StaggerConfig;
 use crate::reaction::stagger_context::StaggerContext;
 
 /// Has creatures stagger once hits wore them down, as `CCustomMonster::update_critical_wounded` counts them: each hit
-/// adds its power, time takes some off, and past the section's threshold the creature stops for a motion told by the
+/// adds its power, time takes some off, and past its threshold the creature stops for a motion told by the
 /// bone struck. One that staggers already, or is off its feet, is not worn further.
 #[derive(Clone, Copy, Debug)]
 pub struct Staggers;
@@ -42,11 +42,11 @@ impl Staggers {
 
   /// Adds a hit of `power` on `bone` to what wore creature `id` down.
   fn wear(time: &LoopTime, context: &mut StaggerContext<'_>, id: ObjectId, bone: &str, power: f32) {
-    let Some(config) = context
+    let Some(definition) = context
       .objects
       .get_records()
       .get(id)
-      .and_then(|record| context.configs.get(&record.section))
+      .and_then(|record| context.definitions.get(&record.section))
     else {
       return;
     };
@@ -64,18 +64,18 @@ impl Staggers {
     let worn: f32 = context
       .staggers
       .get(id)
-      .map_or(0.0, |stagger| stagger.find_worn(time, config.recovery));
-    let worn: f32 = (worn + power).min(config.threshold);
+      .map_or(0.0, |stagger| stagger.find_worn(time, definition.recovery));
+    let worn: f32 = (worn + power).min(definition.threshold);
     let mut stagger: Stagger = Stagger {
       worn,
       worn_at: time.tick,
       ..Stagger::default()
     };
 
-    if worn >= config.threshold {
+    if worn >= definition.threshold {
       stagger.worn = 0.0;
 
-      if let Some((motion, seconds)) = Self::choose_motion(time, context, id, config, bone) {
+      if let Some((motion, seconds)) = Self::choose_motion(time, context, id, definition, bone) {
         stagger.motion = Some(motion);
         stagger.until = time.tick + (seconds / time.step.as_secs_f32()).ceil() as u64;
       }
@@ -90,12 +90,12 @@ impl Staggers {
     time: &LoopTime,
     context: &mut StaggerContext<'_>,
     id: ObjectId,
-    config: &StaggerConfig,
+    definition: &CreatureStaggerDefinition,
     bone: &str,
   ) -> Option<(Arc<str>, f32)> {
-    let name: &String = config.motions.get(&bone.to_ascii_lowercase())?;
+    let name: &str = definition.find_motion(bone)?;
     let numbered = (0..Self::MOST_MOTIONS).map(|number| format!("{name}{number}"));
-    let mut found: Vec<(String, f32)> = [name.clone()]
+    let mut found: Vec<(String, f32)> = [String::from(name)]
       .into_iter()
       .chain(numbered)
       .filter_map(|motion| {

@@ -3,17 +3,27 @@ use std::ops::RangeInclusive;
 
 use serde::Serialize;
 use xrf_game_contract::MovementHeading;
+use xrf_game_definition::Definition;
 use xrf_math::glam::{EulerRot, Quat, Vec3};
 
-/// Where an attack finds its target (`SAAParam::foh`): how far, and at which angles off where the attacker faces.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-pub(crate) struct AttackReach {
-  /// Metres between the two's feet.
-  pub(crate) distance: f32,
-  /// Radians to the side, left positive as X-Ray counts them.
-  pub(crate) yaw: RangeInclusive<f32>,
-  /// Radians up.
-  pub(crate) pitch: RangeInclusive<f32>,
+/// Where a strike finds its target: how far, and at which angles off where the monster faces. xray16: `SAAParam::foh`.
+#[derive(Clone, Debug, Definition, PartialEq, Serialize)]
+pub struct AttackReach {
+  /// The farthest it reaches, from its feet to its target's.
+  #[field(min = 0, unit = "metres")]
+  pub distance: f32,
+  /// The least angle to its left, below zero to its right; without it, a quarter turn to its right.
+  #[field(unit = "radians")]
+  pub min_yaw: Option<f32>,
+  /// The most angle to its left; without it, a quarter turn.
+  #[field(unit = "radians")]
+  pub max_yaw: Option<f32>,
+  /// The least angle up, below zero down; without it, straight down.
+  #[field(unit = "radians")]
+  pub min_pitch: Option<f32>,
+  /// The most angle up; without it, straight up.
+  #[field(unit = "radians")]
+  pub max_pitch: Option<f32>,
 }
 
 impl AttackReach {
@@ -22,14 +32,21 @@ impl AttackReach {
   pub(crate) fn of_jump(distance: f32) -> Self {
     Self {
       distance,
-      yaw: -FRAC_PI_6..=FRAC_PI_6,
-      pitch: -FRAC_PI_6..=FRAC_PI_6,
+      min_yaw: Some(-FRAC_PI_6),
+      max_yaw: Some(FRAC_PI_6),
+      min_pitch: Some(-FRAC_PI_6),
+      max_pitch: Some(FRAC_PI_6),
     }
   }
 
-  /// Creates the range of angles from `from` to `to`, neither past a quarter turn.
-  pub(crate) fn create_angles(from: f32, to: f32) -> RangeInclusive<f32> {
-    from.clamp(-FRAC_PI_2, FRAC_PI_2)..=to.clamp(-FRAC_PI_2, FRAC_PI_2)
+  /// Returns the angles to the side it reaches, left positive.
+  pub(crate) fn get_yaw(&self) -> RangeInclusive<f32> {
+    self.min_yaw.unwrap_or(-FRAC_PI_2)..=self.max_yaw.unwrap_or(FRAC_PI_2)
+  }
+
+  /// Returns the angles up it reaches.
+  pub(crate) fn get_pitch(&self) -> RangeInclusive<f32> {
+    self.min_pitch.unwrap_or(-FRAC_PI_2)..=self.max_pitch.unwrap_or(FRAC_PI_2)
   }
 
   /// Whether an attacker facing `heading` reaches a target `offset` metres from it.
@@ -37,6 +54,8 @@ impl AttackReach {
     let local: Vec3 = Quat::from_euler(EulerRot::YXZ, -heading.yaw, 0.0, 0.0) * offset;
     let angles: MovementHeading = MovementHeading::of(local);
 
-    offset.length() <= self.distance && self.yaw.contains(&-angles.yaw) && self.pitch.contains(&-angles.pitch)
+    offset.length() <= self.distance
+      && self.get_yaw().contains(&-angles.yaw)
+      && self.get_pitch().contains(&-angles.pitch)
   }
 }

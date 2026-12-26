@@ -16,6 +16,7 @@ pub use crate::combat::hit_kind::HitKind;
 pub use crate::combat::shot::Shot;
 pub use crate::combat::shot_aim::ShotAim;
 pub use crate::combat::view_state::ViewState;
+pub use crate::definition::bone_group_check::BoneGroupCheck;
 pub use crate::definition::effect_kind::EffectKind;
 pub use crate::definition::item_kind::ItemKind;
 pub use crate::intent::creature_intent::CreatureIntent;

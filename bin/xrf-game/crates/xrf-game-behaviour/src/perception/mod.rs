@@ -5,6 +5,5 @@ pub(crate) mod hearing;
 pub(crate) mod memory_capacity;
 pub(crate) mod perception;
 pub(crate) mod perception_context;
-pub(crate) mod perception_definitions;
 pub(crate) mod sense;
 pub(crate) mod stimulus;

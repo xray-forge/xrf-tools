@@ -68,10 +68,16 @@ is made of:
   as wide as the box is narrow, and its mass.
 - `[creature_perception.<name>]` in `creatures/perception.ltx`, for all but the actor: how it hears, as a monster where
   it holds `SoundThreshold` and as a stalker otherwise, and how much it remembers.
+- `[creature_stagger.<name>]` in `creatures/staggers.ltx`, for one whose `critical_wound_threshold` is not below zero:
+  the bones and motions of its `body_parts_section_id`, or a monster's of its `critical_wound_*` keys.
+- `[creature_attack.<name>]` in `creatures/attacks.ltx`: the `stand_*` rows of its `attack_params` section, in the order
+  of their names, and its leap where it has a `jump_delay`. When in its motion a strike lands is not carried over.
+- `[creature_locomotion.<name>]` in `creatures/locomotion.ltx`: a stalker's `movement_speeds` section, or a monster's
+  `Velocity_WalkFwdNormal`, `Velocity_RunFwdNormal` and `Accel_Calm`.
 
-Creatures alike in all of a health, a body or a perception share one. It is named after the `damage` section most of
-them have (`m_boar_damage` gives `boar`). Where several would take that name, the one most creatures have gets it, and
-the others are named after their first creature.
+Creatures alike in all of a part share its definition. It is named after the `damage` section most of them have
+(`m_boar_damage` gives `boar`). Where several would take that name, the one most creatures have gets it, and the others
+are named after their first creature.
 
 What stands at the game's default is left out, and milliseconds become seconds. Noted: a key X-Ray requires and the
 section lacks, a section named but missing, and a box of no size.

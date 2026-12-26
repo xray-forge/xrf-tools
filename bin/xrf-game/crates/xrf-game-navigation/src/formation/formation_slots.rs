@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use xrf_collections::BTreeMap;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_world::{Online, Store};
@@ -8,7 +9,6 @@ use crate::formation::formation_context::FormationContext;
 use crate::formation::formation_slot::FormationSlot;
 use crate::formation::formation_type::FormationType;
 use crate::goal::move_goal::MoveGoal;
-use crate::locomotion::locomotion_config::LocomotionConfig;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
 use crate::navigation::navigation_grid::NavigationGrid;
 use crate::navigation::navigation_location::NavigationLocation;
@@ -167,23 +167,23 @@ impl FormationSlots {
     }
   }
 
-  /// Returns whether `id` may take a slot: a living, online, unheld creature whose section has settings in `config`.
-  fn can_follow(config: &LocomotionConfig, objects: &ObjectRegistry, id: ObjectId) -> bool {
+  /// Returns whether `id` may take a slot: a living, online, unheld creature whose section `locomotion` walks.
+  fn can_follow(locomotion: &BTreeMap<String, LocomotionSettings>, objects: &ObjectRegistry, id: ObjectId) -> bool {
     objects.is_alive(id)
       && objects.is_online(id)
       && objects.get_parent(id).is_none()
-      && Self::find_settings(config, objects, id).is_some()
+      && Self::find_settings(locomotion, objects, id).is_some()
   }
 
-  /// Returns the settings in `config` of `id`'s section; `None` without them.
+  /// Returns the settings `locomotion` has of `id`'s section; `None` without them.
   fn find_settings<'a>(
-    config: &'a LocomotionConfig,
+    locomotion: &'a BTreeMap<String, LocomotionSettings>,
     objects: &ObjectRegistry,
     id: ObjectId,
   ) -> Option<&'a LocomotionSettings> {
     objects
       .get_records()
       .get(id)
-      .and_then(|record: &ObjectRecord| config.get(&record.section))
+      .and_then(|record: &ObjectRecord| locomotion.get(&record.section))
   }
 }

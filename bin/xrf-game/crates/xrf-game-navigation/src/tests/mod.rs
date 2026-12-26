@@ -2,7 +2,7 @@ mod crowd;
 mod fixtures;
 mod formation_slots;
 mod give_way;
-mod locomotion_config;
+mod locomotion_settings;
 mod navigation_grid;
 mod navigation_raycast;
 mod path_follower;

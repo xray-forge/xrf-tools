@@ -2,21 +2,20 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_character::Characters;
+use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
 use xrf_error::XrfResult;
 use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BlastConfigs};
-use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionDefinitions, StaggerConfigs};
-use xrf_game_collision::CreatureShapes;
 use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions};
-use xrf_game_navigation::LocomotionConfig;
+use xrf_game_navigation::LocomotionSettings;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_simulation::{SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn};
 use xrf_game_sound::MaterialSoundsConfig;
@@ -27,6 +26,7 @@ use crate::script::script_module::ScriptModule;
 use crate::spawn::config::game_alife_config::GameAlifeConfig;
 use crate::spawn::config::game_player_config::GamePlayerConfig;
 use crate::spawn::config::game_start_configs::GameStartConfigs;
+use crate::spawn::game_creatures::GameCreatures;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_ladders::GameLadders;
 use crate::spawn::game_spawn::GameSpawn;
@@ -63,22 +63,15 @@ pub struct GameStart {
   pub(crate) ballistics: BallisticsConfig,
   /// How each exploding section blasts.
   pub(crate) blasts: BlastConfigs,
-  /// How each monster section strikes and leaps.
-  pub(crate) monster_attacks: MonsterAttackConfigs,
-  pub(crate) staggers: StaggerConfigs,
+  /// Every creature the tree defines.
+  pub(crate) creatures: GameCreatures,
   /// What every creature section gives its hits.
   pub(crate) health: HealthConfigs,
-  /// What each creature section remembers and hears.
-  pub(crate) perception: Arc<PerceptionDefinitions>,
-  /// The form each creature section stands in for the player to collide with.
-  pub(crate) creature_shapes: Arc<CreatureShapes>,
   /// The attributes creatures have.
   pub(crate) attributes: AttributeRegistry,
   /// Every effect the tree defines.
   pub(crate) effects: EffectDefinitions,
-  /// Creatures' speeds and turning rates by section.
-  pub(crate) locomotion: LocomotionConfig,
-  /// The speeds each walking creature section's cycles are chosen by, from `locomotion`.
+  /// The speeds each walking creature section's cycles are chosen by, from its locomotion.
   pub(crate) gaits: CreatureGaits,
   /// The death motions each walking creature section draws from.
   pub(crate) death_motions: CreatureDeathMotions,
@@ -139,8 +132,6 @@ impl GameStart {
     let material_sounds: MaterialSoundsConfig = GameStartConfigs::read_material_sounds(configs, &mut issues);
     let ballistics: BallisticsConfig = GameStartConfigs::read_ballistics(configs, &mut issues);
     let blasts: BlastConfigs = BlastConfigs::read(configs.get_system());
-    let monster_attacks: MonsterAttackConfigs = MonsterAttackConfigs::read(configs.get_system());
-    let staggers: StaggerConfigs = StaggerConfigs::read(configs.get_system());
     let health: HealthConfigs = HealthConfigs::new(
       Arc::clone(&definitions.creatures.healths),
       GameStartConfigs::read_ranks(configs, &mut issues),
@@ -148,7 +139,7 @@ impl GameStart {
     );
     let attributes: AttributeRegistry = AttributeRegistry::default();
     let effects: EffectDefinitions = definitions.effects.clone();
-    let locomotion: LocomotionConfig = LocomotionConfig::read(configs.get_system(), &mut issues);
+    let creatures: GameCreatures = definitions.creatures.clone();
     let inventory: InventoryConfig = InventoryConfig::read(configs.get_system(), &mut issues);
     let items: Arc<ItemDefinitions> = Arc::clone(&definitions.items);
     let mut inventory_stores: InventoryStores = InventoryStores::default();
@@ -164,7 +155,6 @@ impl GameStart {
     }
 
     definitions.creatures.log();
-    log::info!("Locomotion: {} creature sections walk", locomotion.len());
     log::info!(
       "Death loot: {} items kept, {} sections of drops or multipliers, counts for {} difficulties",
       death_loot.count_kept(),
@@ -307,8 +297,8 @@ impl GameStart {
     }
     .warn(report.issues.iter());
 
-    let gaits: CreatureGaits = Self::read_gaits(&locomotion);
-    let death_motions: CreatureDeathMotions = Self::read_death_motions(configs.get_system(), &locomotion);
+    let gaits: CreatureGaits = Self::read_gaits(&creatures.locomotions);
+    let death_motions: CreatureDeathMotions = Self::read_death_motions(configs.get_system(), &creatures.locomotions);
 
     Ok(Self {
       objects,
@@ -325,14 +315,10 @@ impl GameStart {
       material_sounds,
       ballistics,
       blasts,
-      monster_attacks,
-      staggers,
+      creatures,
       health,
-      perception: Arc::clone(&definitions.creatures.perceptions),
-      creature_shapes: Arc::clone(&definitions.creatures.shapes),
       attributes,
       effects,
-      locomotion,
       gaits,
       death_motions,
       inventory,
@@ -391,13 +377,13 @@ impl GameStart {
   }
 
   /// Returns the gait of every creature section `locomotion` walks: its walking and running speeds.
-  fn read_gaits(locomotion: &LocomotionConfig) -> CreatureGaits {
+  fn read_gaits(locomotion: &BTreeMap<String, LocomotionSettings>) -> CreatureGaits {
     CreatureGaits::new(
       locomotion
         .iter()
         .map(|(section, settings)| {
           (
-            String::from(section),
+            section.clone(),
             CreatureGait {
               walk_speed: settings.max_walk_speed,
               run_speed: settings.max_run_speed,
@@ -409,12 +395,15 @@ impl GameStart {
   }
 
   /// Returns the death motions each creature section `locomotion` walks names, from its `random_death_animations`.
-  fn read_death_motions(system: &ConfigFile, locomotion: &LocomotionConfig) -> CreatureDeathMotions {
+  fn read_death_motions(
+    system: &ConfigFile,
+    locomotion: &BTreeMap<String, LocomotionSettings>,
+  ) -> CreatureDeathMotions {
     let mut issues: ConfigIssues = ConfigIssues::default();
     let death_motions: CreatureDeathMotions = CreatureDeathMotions::new(
       locomotion
-        .iter()
-        .filter_map(|(section, _)| {
+        .keys()
+        .filter_map(|section| {
           let motions: Vec<Arc<str>> = system
             .read_section(section, &mut issues)?
             .read_names(CreatureDeathMotions::RANDOM_KEY)
@@ -422,7 +411,7 @@ impl GameStart {
             .map(Arc::from)
             .collect();
 
-          (!motions.is_empty()).then(|| (String::from(section), motions))
+          (!motions.is_empty()).then(|| (section.clone(), motions))
         })
         .collect(),
     );

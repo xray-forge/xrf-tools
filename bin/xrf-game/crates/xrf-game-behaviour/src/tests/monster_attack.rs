@@ -1,8 +1,9 @@
-use std::f32::consts::FRAC_PI_2;
+use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_config::ConfigFile;
+use xrf_collections::BTreeMap;
 use xrf_game_contract::{Hit, HitKind, MovementHeading};
+use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
@@ -10,41 +11,62 @@ use xrf_math::glam::Vec3;
 use crate::attack::attack_order::AttackOrder;
 use crate::monster::attack_gait::AttackGait;
 use crate::monster::attack_reach::AttackReach;
+use crate::monster::creature_attack_definition::CreatureAttackDefinition;
 use crate::monster::monster_attack::MonsterAttack;
-use crate::monster::monster_attack_config::MonsterAttackConfig;
-use crate::monster::monster_attack_configs::MonsterAttackConfigs;
 use crate::monster::monster_jump::MonsterJump;
+use crate::monster::monster_strike::MonsterStrike;
+use crate::monster::strike_hit::StrikeHit;
 
-fn configs() -> MonsterAttackConfigs {
-  MonsterAttackConfigs::read(
-    &ConfigFile::parse(
-      "system.ltx",
-      "[dog]\nattack_params = dog_attacks\njump_delay = 2000\njump_factor = 1.8\njump_min_distance = 3\n\
-       jump_max_distance = 6\njump_max_angle = 0.6\njump_max_height = 2\njump_hit_trace_range = 1.7\n\
-       [dog_attacks]\n$scheme = attacks\nstand_attack_0 = 0.5, 0.2, 100, 0, 0, 2, -0.7, 0.7, -5, 5, 1.5\n\
-       stand_attack_1 = 0.5, 0.3\njump_ataka_02 = 0, 0.4, 150, 1, 0, 0, -1, 1, -1, 1, 2\n\
-       [boar]\nattack_params = boar_attacks\n[boar_attacks]\nstand_attack_0 = 0, 1, 1800, 0, 1, 2, -1, 1, -1, 1, 3\n\
-       [stalker]\ncost = 5\n",
-    )
-    .expect("the configs"),
-  )
+/// A strike to every side ahead of `impulse` along `direction`, made on the run or not.
+fn strike(is_running: bool, impulse: f32, direction: Vec3) -> MonsterStrike {
+  MonsterStrike {
+    is_running,
+    hit: StrikeHit {
+      power: 1.0,
+      impulse,
+      direction,
+    },
+    reach: AttackReach {
+      distance: 3.0,
+      min_yaw: Some(-1.0),
+      max_yaw: Some(1.0),
+      min_pitch: None,
+      max_pitch: None,
+    },
+  }
 }
 
 #[test]
-fn reads_the_strikes_and_the_leap_of_each_monster_section() {
-  let configs: MonsterAttackConfigs = configs();
-  let dog: &MonsterAttackConfig = configs.get("dog").expect("the dog");
-  let boar: &MonsterAttackConfig = configs.get("boar").expect("the boar");
-  let jump: &MonsterJump = dog.jump.as_ref().expect("a dog leaps");
+fn fails_an_attack_whose_bounds_leave_nothing_between_them_and_warns_of_one_that_strikes_nothing() {
+  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
+    files: vec![DefinitionSource {
+      path: String::from("attacks.ltx"),
+      bytes: b"[creature_attack.dog.strikes]\n1.hit.power = 0.2\n1.hit.impulse = 100\n1.hit.direction = 0, 0, 2\n\
+        1.reach.distance = 1.5\n1.reach.min_yaw = 0.7\n1.reach.max_yaw = 0.5\n\
+        [creature_attack.dog.jump]\nmin_distance = 7\nmax_distance = 6\nmax_angle = 0.6\nstrike_distance = 1.7\n\
+        hit.power = 0.4\nhit.impulse = 150\nhit.direction = 1, 0, 0\n[creature_attack.sheep]\n"
+        .to_vec(),
+    }],
+  }]);
+  let attacks: BTreeMap<String, Arc<CreatureAttackDefinition>> = CreatureAttackDefinition::read_all(&mut loader);
+  let issues: Vec<String> = loader.finish().iter().map(ToString::to_string).collect();
 
-  assert_eq!(dog.strikes.len(), 1, "a broken row is passed over, as is the leap's");
-  assert_eq!((dog.strikes[0].power, dog.strikes[0].impulse), (0.2, 100.0));
-  assert_eq!(dog.strikes[0].direction, Vec3::Z);
-  assert_eq!(dog.strikes[0].reach.pitch, -FRAC_PI_2..=FRAC_PI_2);
-  assert_eq!((jump.delay, jump.haste), (Duration::from_secs(2), 1.8));
-  assert_eq!((jump.strike.power, jump.reach.distance), (0.4, 1.7));
-  assert!(boar.jump.is_none());
-  assert!(!configs.contains("stalker"));
+  assert_eq!(attacks.len(), 2);
+  assert_eq!(issues.len(), 3, "{issues:?}");
+  assert!(
+    issues
+      .iter()
+      .any(|issue| issue.contains("warning: [creature_attack.sheep]")),
+    "{issues:?}"
+  );
+  assert!(
+    issues.iter().any(|issue| issue.contains("strikes.1.reach.max_yaw")),
+    "{issues:?}"
+  );
+  assert!(
+    issues.iter().any(|issue| issue.contains("jump.max_distance")),
+    "{issues:?}"
+  );
 }
 
 #[test]
@@ -52,8 +74,10 @@ fn reaches_no_farther_and_no_wider_than_its_angles_on_the_side_x_ray_counts_them
   // Half a radian to the left alone, for one facing +x, whose left is +z.
   let reach: AttackReach = AttackReach {
     distance: 2.0,
-    yaw: 0.0..=0.5,
-    pitch: -0.2..=0.5,
+    min_yaw: Some(0.0),
+    max_yaw: Some(0.5),
+    min_pitch: Some(-0.2),
+    max_pitch: Some(0.5),
   };
   let heading: MovementHeading = MovementHeading::of(Vec3::X);
 
@@ -71,8 +95,16 @@ fn reaches_no_farther_and_no_wider_than_its_angles_on_the_side_x_ray_counts_them
 
 #[test]
 fn leaps_from_between_its_distances_at_what_stands_ahead_and_about_as_high() {
-  let configs: MonsterAttackConfigs = configs();
-  let jump: &MonsterJump = configs.get("dog").and_then(|dog| dog.jump.as_ref()).expect("a leap");
+  let jump: MonsterJump = MonsterJump {
+    delay: 2.0,
+    speed_factor: 1.8,
+    min_distance: 3.0,
+    max_distance: 6.0,
+    max_angle: 0.6,
+    max_height: Some(2.0),
+    strike_distance: 1.7,
+    hit: strike(false, 150.0, Vec3::X).hit,
+  };
 
   for (offset, can_reach) in [
     (Vec3::new(0.0, 0.0, 4.0), true),
@@ -93,8 +125,7 @@ fn leaps_from_between_its_distances_at_what_stands_ahead_and_about_as_high() {
 
 #[test]
 fn pushes_its_target_the_way_the_strike_names_turned_as_the_monster_faces() {
-  let configs: MonsterAttackConfigs = configs();
-  let hit: Hit = configs.get("boar").expect("the boar").strikes[0].create_hit(
+  let hit: Hit = strike(false, 1800.0, Vec3::new(0.0, 1.0, 2.0)).hit.create(
     ObjectId::of_index(3),
     MovementHeading::of(Vec3::X),
     ObjectId::of_index(4),
@@ -107,15 +138,14 @@ fn pushes_its_target_the_way_the_strike_names_turned_as_the_monster_faces() {
 
 #[test]
 fn strikes_once_a_period_each_strike_of_its_gait_in_turn() {
-  let configs: MonsterAttackConfigs = MonsterAttackConfigs::read(
-    &ConfigFile::parse(
-      "system.ltx",
-      "[boar]\nattack_params = strikes\n[strikes]\nstand_attack_0 = 0, 1, 10, 0, 0, 1, -1, 1, -1, 1, 3\n\
-       stand_attack_1 = 0, 1, 20, 0, 0, 1, -1, 1, -1, 1, 3\n\
-       stand_attack_run_0 = 0, 1, 1800, 0, 0, 1, -1, 1, -1, 1, 3\n",
-    )
-    .expect("the configs"),
-  );
+  let definition: CreatureAttackDefinition = CreatureAttackDefinition {
+    strikes: vec![
+      strike(false, 10.0, Vec3::Z),
+      strike(false, 20.0, Vec3::Z),
+      strike(true, 1800.0, Vec3::Z),
+    ],
+    jump: None,
+  };
   let target: ObjectId = ObjectId::of_index(4);
   let place: ObjectPlace = ObjectPlace {
     position: Vec3::ZERO,
@@ -124,13 +154,7 @@ fn strikes_once_a_period_each_strike_of_its_gait_in_turn() {
     game_vertex: None,
     level_vertex: None,
   };
-  let attack: MonsterAttack<'_> = MonsterAttack::new(
-    configs.get("boar").expect("the boar"),
-    ObjectId::of_index(3),
-    place,
-    target,
-    Vec3::Z * 2.0,
-  );
+  let attack: MonsterAttack<'_> = MonsterAttack::new(&definition, ObjectId::of_index(3), place, target, Vec3::Z * 2.0);
   let order: AttackOrder = AttackOrder::new(target, 100);
   let find = |tick: u64, gait: AttackGait| {
     attack

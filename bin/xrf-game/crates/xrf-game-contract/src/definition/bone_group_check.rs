@@ -3,20 +3,16 @@ use xrf_game_definition::{DefinitionLoader, DefinitionType};
 
 /// The check that the numbered groups of bones of a definition, such as the plates of armour, each cover bones no
 /// other does.
-pub(crate) struct BoneGroupCheck<'a> {
+pub struct BoneGroupCheck<'a> {
   /// The definition's name.
-  pub(crate) name: &'a str,
+  pub name: &'a str,
   /// The list of groups, such as `bullets.plates`.
-  pub(crate) path: &'a str,
+  pub path: &'a str,
 }
 
 impl BoneGroupCheck<'_> {
   /// Fails each of `groups` that covers no bone, and each bone a group before covers.
-  pub(crate) fn run<'b, T: DefinitionType>(
-    &self,
-    loader: &mut DefinitionLoader,
-    groups: impl Iterator<Item = &'b [String]>,
-  ) {
+  pub fn run<'b, T: DefinitionType>(&self, loader: &mut DefinitionLoader, groups: impl Iterator<Item = &'b [String]>) {
     let mut covered: BTreeSet<String> = BTreeSet::new();
 
     for (index, bones) in groups.enumerate() {

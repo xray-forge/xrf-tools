@@ -9538,7 +9538,6 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
- "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-definition",
  "xrf-game-inventory",
@@ -9637,6 +9636,7 @@ name = "xrf-game-contract"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "xrf-collections",
  "xrf-game-archive",
  "xrf-game-command",
  "xrf-game-definition",
@@ -9745,10 +9745,8 @@ dependencies = [
 name = "xrf-game-health"
 version = "0.1.0"
 dependencies = [
- "log",
  "serde",
  "xrf-collections",
- "xrf-error",
  "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-config",
@@ -9850,14 +9848,13 @@ name = "xrf-game-navigation"
 version = "0.1.0"
 dependencies = [
  "libm",
- "log",
  "serde",
  "uuid",
  "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
- "xrf-game-config",
  "xrf-game-contract",
+ "xrf-game-definition",
  "xrf-game-graph",
  "xrf-game-loop",
  "xrf-game-objects",

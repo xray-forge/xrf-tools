@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_collections::BTreeMap;
 use xrf_game_contract::{Hit, HitKind, SoundCue, SoundKind};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
@@ -19,13 +20,12 @@ use crate::perception::hearing::sound_factors::SoundFactors;
 use crate::perception::memory_capacity::MemoryCapacity;
 use crate::perception::perception::Perception;
 use crate::perception::perception_context::PerceptionContext;
-use crate::perception::perception_definitions::PerceptionDefinitions;
 
 /// Creatures of a section remembering two strikers and three sounds, the first the player, each standing as
 /// many metres along `+x` as its place; every one lives and is online. Sound [`Scene::SOUND`] carries 4 m to them,
 /// [`Scene::FAINT`] a tenth of one.
 pub(crate) struct Scene {
-  pub(crate) definitions: PerceptionDefinitions,
+  pub(crate) definitions: BTreeMap<String, Arc<CreaturePerceptionDefinition>>,
   pub(crate) objects: ObjectRegistry,
   pub(crate) memories: Store<CreatureMemory, Online>,
   pub(crate) sound_ranges: SoundRangeCache,
@@ -50,7 +50,7 @@ impl Scene {
     }
 
     Self {
-      definitions: PerceptionDefinitions::new(
+      definitions: BTreeMap::from(
         [
           (
             "stalker",

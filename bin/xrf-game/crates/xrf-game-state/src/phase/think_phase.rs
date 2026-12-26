@@ -97,7 +97,7 @@ impl GameState {
         AttackController::think(
           time,
           AttackContext {
-            monsters: &self.static_data.monster_attacks,
+            definitions: &self.static_data.monster_attacks,
             orders: attacks,
             objects: &self.world.objects,
             inventory: Inventory {

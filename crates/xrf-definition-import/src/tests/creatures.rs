@@ -43,6 +43,34 @@ ph_skel_fatal_impulse_factor = 12
 SoundThreshold = 0.06
 max_hear_dist = 60
 DynamicHitCount = 8
+critical_wound_threshold = 0.4
+critical_wound_bones_head = head_bones
+critical_wound_anim_head = critical_hit_head_0
+critical_wound_bones_torso = torso_bones
+critical_wound_anim_torso = critical_hit_torso_0
+attack_params = boar_attacks
+jump_delay = 2000
+jump_factor = 1.8
+jump_min_distance = 3
+jump_max_distance = 6
+jump_max_angle = 0.6
+jump_hit_trace_range = 1.7
+Accel_Calm = 2.5
+Velocity_WalkFwdNormal = 1.75, 3.0, 3.0, 0.5, 1.0
+Velocity_RunFwdNormal = 5.5, 2.0, 2.0, 0.5, 1.0
+
+[head_bones]
+Bip01_Head
+
+[torso_bones]
+bip01_spine
+bip01_head
+
+[boar_attacks]
+stand_attack_0 = 0.5, 0.2, 100, 0, 0, 2, -0.7, 0.7, -5, 5, 1.5
+stand_attack_1 = 0.5, 0.3
+stand_attack_run_0 = 0, 1, 1800, 0, 1, 2, -1, 1, -1, 1, 3
+jump_ataka_02 = 0, 0.4, 150, 1, 0, 0, -1, 1, -1, 1, 2
 
 [boar_normal]:boar_template
 protections_sect = boar_protections
@@ -80,6 +108,17 @@ condition_sect = lost_condition
 class = AI_STL_S
 sound_threshold = 0.08
 sound_perceive_section = stalker_sounds
+critical_wound_threshold = 1
+critical_wound_decrease_quant = 0.5
+body_parts_section_id = stalker_parts
+movement_speeds = stalker_speeds
+
+[stalker_parts]
+head = head_bones
+
+[stalker_speeds]
+free_stand_walk_forward = 1.1
+free_stand_run_forward = 3.0
 
 [stalker_sounds]
 weapon = 2
@@ -112,32 +151,43 @@ fn writes_what_creatures_share_once_and_names_it_for_most_of_them() {
     "\
 [creature.boar_template]
 health = boar_template
-immunities = boar_immunities
 body = boar
 perception = boar
+stagger = boar
+attack = boar
+locomotion = boar
+immunities = boar_immunities
 
 [creature.boar_normal]
 health = boar
-immunities = boar_immunities
 body = boar
 perception = boar
+stagger = boar
+attack = boar
+locomotion = boar
+immunities = boar_immunities
 
 [creature.boar_strong]
 health = boar
-immunities = missing
 body = boar
 perception = boar
+stagger = boar
+attack = boar
+locomotion = boar
+immunities = missing
 
 [creature.actor]
 health = lost
-immunities = boar_immunities
 body = lost
+immunities = boar_immunities
 
 [creature.lost]
 perception = lost
 
 [creature.stalker]
 perception = stalker
+stagger = stalker
+locomotion = stalker
 "
   );
   assert_eq!(
@@ -230,8 +280,77 @@ factors.creature = 0.5
 "
   );
   assert_eq!(
+    read("creatures/staggers.ltx"),
+    "\
+[creature_stagger.boar]
+threshold = 0.4
+
+[creature_stagger.boar.parts]
+1.bones = bip01_head
+1.motion = critical_hit_head_0
+2.bones = bip01_spine
+2.motion = critical_hit_torso_0
+
+[creature_stagger.stalker]
+threshold = 1
+recovery = 0.5
+
+[creature_stagger.stalker.parts]
+1.bones = bip01_head
+1.motion = norm_critical_hit_head_
+"
+  );
+  assert_eq!(
+    read("creatures/attacks.ltx"),
+    "\
+[creature_attack.boar.strikes]
+1.hit.power = 0.2
+1.hit.impulse = 100
+1.hit.direction = 0, 0, 2
+1.reach.distance = 1.5
+1.reach.min_yaw = -0.7
+1.reach.max_yaw = 0.7
+2.is_running = true
+2.hit.power = 1
+2.hit.impulse = 1800
+2.hit.direction = 0, 1, 2
+2.reach.distance = 3
+2.reach.min_yaw = -1
+2.reach.max_yaw = 1
+2.reach.min_pitch = -1
+2.reach.max_pitch = 1
+
+[creature_attack.boar.jump]
+delay = 2
+speed_factor = 1.8
+min_distance = 3
+max_distance = 6
+max_angle = 0.6
+strike_distance = 1.7
+hit.power = 0.4
+hit.impulse = 150
+hit.direction = 1, 0, 0
+"
+  );
+  assert_eq!(
+    read("creatures/locomotion.ltx"),
+    "\
+[creature_locomotion.boar]
+walk_speed = 1.75
+run_speed = 5.5
+acceleration = 2.5
+turn_rate = 3
+
+[creature_locomotion.stalker]
+walk_speed = 1.1
+run_speed = 3
+turn_rate = 3.1415927
+"
+  );
+  assert_eq!(
     import.notes.iter().map(ToString::to_string).collect::<Vec<String>>(),
     [
+      "[boar_attacks] stand_attack_1: is not eleven numbers, so it is left out",
       "[actor_condition] power_hit_part: is missing, so it is written as 0.5",
       "[actor] damage: names [lost_damage], which is missing, so it is left out",
       "[actor] ph_mass: is no mass, so it is written as 94",

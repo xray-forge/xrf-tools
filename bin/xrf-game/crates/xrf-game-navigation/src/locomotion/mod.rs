@@ -1,4 +1,5 @@
-//! How fast creature sections move and turn.
+//! How fast creatures move and turn.
 
-pub(crate) mod locomotion_config;
+pub(crate) mod creature_locomotion_definition;
+pub(crate) mod creature_locomotion_kind;
 pub(crate) mod locomotion_settings;

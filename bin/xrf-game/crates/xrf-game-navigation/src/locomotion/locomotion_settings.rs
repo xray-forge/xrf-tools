@@ -1,7 +1,9 @@
 use serde::Serialize;
 use xrf_math::glam::Vec3;
 
-/// How a creature section moves and how wide it is, read from its config (Unreal `MaxWalkSpeed`, `MaxAcceleration`,
+use crate::locomotion::creature_locomotion_definition::CreatureLocomotionDefinition;
+
+/// How a creature moves and how wide it is (Unreal `MaxWalkSpeed`, `MaxAcceleration`,
 /// `RotationRate`, `AgentRadius`).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct LocomotionSettings {
@@ -18,8 +20,23 @@ pub struct LocomotionSettings {
 }
 
 impl LocomotionSettings {
+  /// Radius in metres of a creature of no body.
+  pub const DEFAULT_RADIUS: f32 = 0.35;
+
   /// Cosine of the bend a creature only walks through, 67.5 degrees. xray16: `BAD_PATH_ANGLE`.
   const SHARP_BEND_COS: f32 = 0.382_683_43;
+
+  /// The settings of a creature that moves as `definition` says in a body of `radius`; [`Self::DEFAULT_RADIUS`]
+  /// without a body.
+  pub fn new(definition: &CreatureLocomotionDefinition, radius: Option<f32>) -> Self {
+    Self {
+      max_walk_speed: definition.walk_speed,
+      max_run_speed: definition.run_speed.unwrap_or(definition.walk_speed),
+      acceleration: definition.acceleration,
+      rotation_rate: definition.turn_rate,
+      radius: radius.unwrap_or(Self::DEFAULT_RADIUS),
+    }
+  }
 
   /// Whether one going at `speed` metres a second runs: nearer its run than its walk.
   pub fn is_running(&self, speed: f32) -> bool {

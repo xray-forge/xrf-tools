@@ -149,8 +149,9 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
   ([xrf-game-inventory](crates/xrf-game-inventory/README.md));
 - `creature`: what a creature is made of, naming its `creature_health` and `hit_immunities`
   ([xrf-game-health](crates/xrf-game-health/README.md)), its `creature_body`
-  ([xrf-game-collision](crates/xrf-game-collision/README.md)) and its `creature_perception`
-  ([xrf-game-behaviour](crates/xrf-game-behaviour/README.md));
+  ([xrf-game-collision](crates/xrf-game-collision/README.md)), its `creature_perception`, `creature_stagger` and
+  `creature_attack` ([xrf-game-behaviour](crates/xrf-game-behaviour/README.md)) and its `creature_locomotion`
+  ([xrf-game-navigation](crates/xrf-game-navigation/README.md));
 - `armor`: what an outfit or helmet protects its wearer from ([xrf-game-health](crates/xrf-game-health/README.md));
 - `weapon`, `weapon_hud` and `ammo`: everything of a firearm, how it is drawn in the player's hands, and what a round
   does to its shot ([xrf-game-weapons](crates/xrf-game-weapons/README.md)).
@@ -166,8 +167,8 @@ It writes over files of the same names. Keep `<dir>` out of a tree's `definition
 templates.
 
 `xrf-cli gamedata import-definitions <gamedata> --dest <gamedata>/definitions` writes them from a tree's X-Ray configs.
-A tree without them has no items, armour or firing weapons, and nothing harms its creatures, stands in their way or is
-noticed by them. The log warns of it at the start.
+A tree without them has no items, armour or firing weapons, and its creatures neither move, attack nor take harm. The
+log warns of it at the start.
 
 ## Controls
 

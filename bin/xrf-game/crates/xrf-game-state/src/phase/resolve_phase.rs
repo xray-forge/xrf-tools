@@ -219,7 +219,7 @@ impl GameState {
     Staggers::step(
       time,
       StaggerContext {
-        configs: &self.static_data.staggers,
+        definitions: &self.static_data.staggers,
         hits: self.channels.hits.get(),
         asked: &asked,
         staggers,

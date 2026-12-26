@@ -23,7 +23,7 @@ impl Stagger {
   }
 
   /// Returns the power of the hits that wear it down at `time`, less the `recovery` it gets over a second.
-  pub(crate) fn find_worn(&self, time: &LoopTime, recovery: f32) -> f32 {
+  pub fn find_worn(&self, time: &LoopTime, recovery: f32) -> f32 {
     let seconds: f32 = time.tick.saturating_sub(self.worn_at) as f32 * time.step.as_secs_f32();
 
     (self.worn - recovery * seconds).max(0.0)

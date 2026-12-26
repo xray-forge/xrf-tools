@@ -1,13 +1,17 @@
+use std::sync::Arc;
+
+use xrf_collections::BTreeMap;
 use xrf_game_contract::Hit;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, RandomStreams, Store};
 
+use crate::reaction::creature_stagger_definition::CreatureStaggerDefinition;
 use crate::reaction::stagger::Stagger;
-use crate::reaction::stagger_configs::StaggerConfigs;
 
 /// What a step of staggers reads and the rows it writes.
 pub struct StaggerContext<'a> {
-  pub configs: &'a StaggerConfigs,
+  /// How hits wear creatures down, by section; one of none never staggers.
+  pub definitions: &'a BTreeMap<String, Arc<CreatureStaggerDefinition>>,
   /// The tick's hits, which took their health before.
   pub hits: &'a [Hit],
   /// The creatures asked to stagger, whatever wore them down.

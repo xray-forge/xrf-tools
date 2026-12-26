@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
+use xrf_game_contract::BoneGroupCheck;
 use xrf_game_definition::DefinitionLoader;
 
-use crate::definition::bone_group_check::BoneGroupCheck;
 use crate::definition::creature_health_definition::CreatureHealthDefinition;
 use crate::definition::defined_creature::DefinedCreature;
 use crate::definition::hit_immunities::HitImmunities;

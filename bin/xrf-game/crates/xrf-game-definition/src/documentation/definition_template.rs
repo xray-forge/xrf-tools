@@ -85,17 +85,35 @@ impl DefinitionTemplate {
       .find(|(written, _)| ptr::eq(*written, schema))
       .map(|(_, path)| path.clone());
 
-    // Fields the definition needs are written out wherever they stand.
+    // Fields the definition needs are written out wherever they stand. Those a part it may do without needs are listed.
     if let Some(written) = written
       && (optional.is_some() || !schema.is_required())
     {
       self.push_comment(&format!("Its fields are those of {written}, written {path}.<field>."));
+      self.write_needed(schema, path);
 
       return;
     }
 
     self.written.push((schema, String::from(path)));
     self.write_fields(schema, path, optional);
+  }
+
+  /// Writes the fields the part `schema` at `path` cannot do without, their help standing where the part is written.
+  fn write_needed(&mut self, schema: &DefinitionSchema, path: &str) {
+    for field in &schema.fields {
+      if field.presence != DefinitionPresence::Required {
+        continue;
+      }
+
+      let path: String = format!("{path}.{}", field.name);
+
+      match field.shape {
+        DefinitionShape::Value(_) | DefinitionShape::List(_) => self.push_line(format_args!("; {path} =")),
+        DefinitionShape::Part(part) => self.write_needed(part(), &path),
+        DefinitionShape::Records(_) => {}
+      }
+    }
   }
 
   fn write_value(

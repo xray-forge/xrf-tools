@@ -1,3 +1,6 @@
+use std::sync::Arc;
+
+use xrf_collections::BTreeMap;
 use xrf_game_contract::{CreatureRequests, Hit};
 use xrf_game_inventory::Inventory;
 use xrf_game_objects::ObjectRegistry;
@@ -5,12 +8,12 @@ use xrf_game_world::{Online, Store};
 
 use crate::attack::attack_order::AttackOrder;
 use crate::monster::attack_bodies::AttackBodies;
-use crate::monster::monster_attack_configs::MonsterAttackConfigs;
+use crate::monster::creature_attack_definition::CreatureAttackDefinition;
 
 /// Per-step attack context.
 pub struct AttackContext<'a> {
-  /// How monsters strike and leap.
-  pub monsters: &'a MonsterAttackConfigs,
+  /// How creatures attack with their bodies, by section.
+  pub definitions: &'a BTreeMap<String, Arc<CreatureAttackDefinition>>,
   /// The orders the attackers follow, which the controller ends.
   pub orders: &'a mut Store<AttackOrder, Online>,
   /// Read for who lives, where they stand and the rounds in their firearms.

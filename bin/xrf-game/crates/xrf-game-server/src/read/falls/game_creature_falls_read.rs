@@ -66,10 +66,9 @@ impl GameCreatureFallsRead {
   fn find_worn(state: &GameState, id: ObjectId, time: &LoopTime) -> Option<f32> {
     let section: &str = &state.world.objects.get_records().get(id)?.section;
 
-    state
-      .static_data
-      .staggers
-      .find_worn(section, state.world.stores.staggers.get(id)?, time)
+    let recovery: f32 = state.static_data.staggers.get(section)?.recovery;
+
+    Some(state.world.stores.staggers.get(id)?.find_worn(time, recovery))
   }
 
   /// Seconds from tick `since` to `time`.
@@ -100,7 +99,11 @@ impl GameCreatureFallsRead {
         .and_then(|stagger| stagger.find_motion(time.tick))
         .map(|motion| motion.to_string()),
       worn: Self::find_worn(state, id, time),
-      stagger_threshold: state.static_data.staggers.find_threshold(&record.section),
+      stagger_threshold: state
+        .static_data
+        .staggers
+        .get(&record.section)
+        .map(|definition| definition.threshold),
       knockdown_speed_m_per_s: shape.map(|shape| shape.knockdown_speed),
       position_m: record.position.to_array(),
       joints: Self::list_joints(state, id, down),

@@ -3,13 +3,14 @@ use std::sync::Arc;
 
 use serde::Serialize;
 use xrf_character::Characters;
+use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
 use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::AnimationConfig;
 use xrf_game_archive::StateKeys;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BlastConfigs, BulletMaterials};
-use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionDefinitions, StaggerConfigs};
+use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::{CreatureShape, CreatureShapes};
 use xrf_game_config::ConfigSource;
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
@@ -57,14 +58,14 @@ pub struct GameStaticData {
   pub(crate) bullet_materials: BulletMaterials,
   /// How each exploding section blasts.
   pub(crate) blasts: BlastConfigs,
-  /// How each monster section strikes and leaps.
-  pub(crate) monster_attacks: MonsterAttackConfigs,
-  /// How hits wear each creature section down until it staggers.
-  pub staggers: StaggerConfigs,
+  /// How creatures attack with their bodies, by section.
+  pub(crate) monster_attacks: Arc<BTreeMap<String, Arc<CreatureAttackDefinition>>>,
+  /// How hits wear creatures down until they stagger, by section.
+  pub staggers: Arc<BTreeMap<String, Arc<CreatureStaggerDefinition>>>,
   /// What each creature section gives its hits and condition.
   pub health: HealthConfigs,
   /// What each creature notices and remembers.
-  pub(crate) perception: Arc<PerceptionDefinitions>,
+  pub(crate) perception: Arc<BTreeMap<String, Arc<CreaturePerceptionDefinition>>>,
   /// Every attribute creatures have, the built-in ones alone until scripts declare more.
   #[serde(skip)]
   pub attributes: AttributeRegistry,

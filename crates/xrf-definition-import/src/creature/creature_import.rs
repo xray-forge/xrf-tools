@@ -3,10 +3,14 @@ use xrf_error::XrfResult;
 use xrf_ltx::Ltx;
 use xrf_spawn::{AlifeClass, ClsId};
 
+use crate::creature::creature_attack_import::CreatureAttackImport;
 use crate::creature::creature_body_import::CreatureBodyImport;
 use crate::creature::creature_health_import::CreatureHealthImport;
+use crate::creature::creature_locomotion_import::CreatureLocomotionImport;
+use crate::creature::creature_part::{CreaturePart, CreaturePartReader};
 use crate::creature::creature_perception_import::CreaturePerceptionImport;
 use crate::creature::creature_sections::CreatureSections;
+use crate::creature::creature_stagger_import::CreatureStaggerImport;
 use crate::creature::hit_immunities_import::HitImmunitiesImport;
 use crate::creature::imported_creature::ImportedCreature;
 use crate::creature::shared_definition::SharedDefinition;
@@ -16,12 +20,10 @@ use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 
 /// Every creature section being read, with the definitions they share.
-#[derive(Default)]
 pub(crate) struct CreatureImport<'a> {
   creatures: Vec<ImportedCreature<'a>>,
-  healths: SharedDefinitions,
-  bodies: SharedDefinitions,
-  perceptions: SharedDefinitions,
+  /// What creatures are made of, in the order it is written.
+  parts: Vec<CreaturePart>,
 }
 
 impl<'a> CreatureImport<'a> {
@@ -37,7 +39,10 @@ impl<'a> CreatureImport<'a> {
   ) -> XrfResult<Vec<DefinitionImportFile>> {
     let mut sections: CreatureSections<'a> = CreatureSections::new(system, notes);
     let mut names: BTreeSet<String> = BTreeSet::new();
-    let mut import: Self = Self::default();
+    let mut import: Self = Self {
+      creatures: Vec::new(),
+      parts: Self::list_parts(),
+    };
 
     for (section_name, _) in system {
       let class: Option<AlifeClass> = sections
@@ -60,6 +65,59 @@ impl<'a> CreatureImport<'a> {
     }
   }
 
+  /// Lists what creatures are made of, with how each part is read.
+  fn list_parts() -> Vec<CreaturePart> {
+    let create = |field: &'static str, kind: &'static str, path: &'static str, read: CreaturePartReader| CreaturePart {
+      field,
+      kind,
+      path,
+      read,
+      definitions: SharedDefinitions::default(),
+    };
+
+    vec![
+      create(
+        "health",
+        CreatureHealthImport::KIND,
+        "creatures/health.ltx",
+        CreatureHealthImport::read,
+      ),
+      create(
+        "body",
+        CreatureBodyImport::KIND,
+        "creatures/bodies.ltx",
+        |sections, name, section, _| CreatureBodyImport::read(sections, name, section),
+      ),
+      create(
+        "perception",
+        CreaturePerceptionImport::KIND,
+        "creatures/perception.ltx",
+        // The player notices for itself.
+        |sections, name, section, class| {
+          (*class != AlifeClass::SeActor).then(|| CreaturePerceptionImport::read(sections, name, section))
+        },
+      ),
+      create(
+        "stagger",
+        CreatureStaggerImport::KIND,
+        "creatures/staggers.ltx",
+        |sections, name, section, _| CreatureStaggerImport::read(sections, name, section),
+      ),
+      create(
+        "attack",
+        CreatureAttackImport::KIND,
+        "creatures/attacks.ltx",
+        |sections, name, section, _| CreatureAttackImport::read(sections, name, section),
+      ),
+      create(
+        "locomotion",
+        CreatureLocomotionImport::KIND,
+        "creatures/locomotion.ltx",
+        |sections, name, section, _| CreatureLocomotionImport::read(sections, name, section),
+      ),
+    ]
+  }
+
   /// Reads creature section `section_name` of `class`. What it shares takes the name of its health, or its own.
   fn read(&mut self, sections: &mut CreatureSections<'a>, section_name: &str, class: &AlifeClass) {
     let Some(section) = sections.get(section_name) else {
@@ -67,43 +125,50 @@ impl<'a> CreatureImport<'a> {
     };
     let name: String = DefinitionText::get_name(section_name);
     let shared_name: Option<String> = CreatureHealthImport::get_name(section);
-    let shared_name: Option<&str> = shared_name.as_deref();
-    let health: Option<usize> = CreatureHealthImport::read(sections, section_name, section, class)
-      .map(|health| self.healths.add(&name, health, shared_name));
-    let body: Option<usize> =
-      CreatureBodyImport::read(sections, section_name, section).map(|body| self.bodies.add(&name, body, shared_name));
-    let perception: Option<usize> = (*class != AlifeClass::SeActor).then(|| {
-      let perception: SharedDefinition = CreaturePerceptionImport::read(sections, section_name, section);
+    let parts: Vec<Option<usize>> = self
+      .parts
+      .iter_mut()
+      .map(|part| {
+        let definition: SharedDefinition = (part.read)(sections, section_name, section, class)?;
 
-      self.perceptions.add(&name, perception, shared_name)
-    });
+        Some(part.definitions.add(&name, definition, shared_name.as_deref()))
+      })
+      .collect();
+    let has_health: bool = self
+      .parts
+      .iter()
+      .zip(&parts)
+      .any(|(part, index)| part.kind == CreatureHealthImport::KIND && index.is_some());
 
     self.creatures.push(ImportedCreature {
       name,
-      health,
-      immunities: health.and(section.get("immunities_sect")).map(str::trim),
-      body,
-      perception,
+      immunities: section.get("immunities_sect").filter(|_| has_health).map(str::trim),
+      parts,
     });
   }
 
   /// Writes the creatures and what they name, each kind in a file of its own.
   fn write(self, sections: &mut CreatureSections<'_>) -> XrfResult<Vec<DefinitionImportFile>> {
     let mut creatures: DefinitionText = DefinitionText::default();
-    let mut healths: DefinitionText = DefinitionText::default();
     let mut immunities: DefinitionText = DefinitionText::default();
-    let mut bodies: DefinitionText = DefinitionText::default();
-    let mut perceptions: DefinitionText = DefinitionText::default();
-    let health_names: Vec<String> = self.healths.write(CreatureHealthImport::KIND, &mut healths);
-    let body_names: Vec<String> = self.bodies.write(CreatureBodyImport::KIND, &mut bodies);
-    let perception_names: Vec<String> = self.perceptions.write(CreaturePerceptionImport::KIND, &mut perceptions);
     let mut written: BTreeSet<&str> = BTreeSet::new();
+    let mut texts: Vec<(DefinitionText, &str)> = Vec::new();
+    let mut names: Vec<Vec<String>> = Vec::new();
+
+    for part in &self.parts {
+      let mut text: DefinitionText = DefinitionText::default();
+
+      names.push(part.definitions.write(part.kind, &mut text));
+      texts.push((text, part.path));
+    }
 
     for creature in &self.creatures {
       creatures.push_header(&format!("creature.{}", creature.name));
 
-      if let Some(health) = creature.health {
-        creatures.push_field("health", &health_names[health]);
+      for ((part, names), index) in self.parts.iter().zip(&names).zip(&creature.parts) {
+        if let Some(index) = index {
+          creatures.push_field(part.field, &names[*index]);
+        }
       }
 
       if let Some(name) = creature.immunities {
@@ -116,24 +181,14 @@ impl<'a> CreatureImport<'a> {
           );
         }
       }
-
-      if let Some(body) = creature.body {
-        creatures.push_field("body", &body_names[body]);
-      }
-
-      if let Some(perception) = creature.perception {
-        creatures.push_field("perception", &perception_names[perception]);
-      }
     }
 
     [
       (creatures, "creatures/creatures.ltx"),
-      (healths, "creatures/health.ltx"),
       (immunities, "creatures/immunities.ltx"),
-      (bodies, "creatures/bodies.ltx"),
-      (perceptions, "creatures/perception.ltx"),
     ]
     .into_iter()
+    .chain(texts)
     .filter(|(text, _)| !text.is_empty())
     .map(|(text, path)| text.into_file(path))
     .collect()

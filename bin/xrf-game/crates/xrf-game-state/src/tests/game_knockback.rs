@@ -1,7 +1,7 @@
 //! Monsters shove and leap at the player, and blasts throw all they reach, through the whole game.
 
 use xrf_game_ballistics::BlastConfigs;
-use xrf_game_behaviour::{AttackJump, AttackOrder, MonsterAttackConfigs};
+use xrf_game_behaviour::{AttackJump, AttackOrder};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::ConfigFile;
 use xrf_game_movement::{
@@ -14,6 +14,7 @@ use xrf_spawn::ClsId;
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{patrol_state, player_id, record, static_data_mut, walker_id, walking_state};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
+use crate::spawn::game_creatures::GameCreatures;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_blast_command::GameBlastCommand;
 use crate::state::game_blast_error::GameBlastError;
@@ -26,22 +27,19 @@ use crate::state::game_world_command::GameWorldCommand;
 /// Where the player stands, within the AI map.
 const PLAYER: Vec3 = Vec3::new(0.0, 0.0, 30.0);
 
-/// The bodies of a man, a boar and a dog.
-const BODIES: &str = "\
+/// The bodies of a man, a boar and a dog, and how the two attack.
+const CREATURES: &str = "\
 [creature.stalker]\nbody = stalker\n[creature_body.stalker]\nheight = 1.8\nradius = 0.35\nmass = 80\n\
-[creature.boar]\nbody = boar\n[creature_body.boar]\nheight = 1\nradius = 0.4\nmass = 250\n\
-[creature.dog]\nbody = dog\n[creature_body.dog]\nheight = 0.8\nradius = 0.3\nmass = 40\n";
+[creature.boar]\nbody = boar\nattack = boar\n[creature_body.boar]\nheight = 1\nradius = 0.4\nmass = 250\n\
+[creature_attack.boar.strikes]\n1.hit.power = 0.1\n1.hit.impulse = 1800\n1.hit.direction = 0, 1, 2\n\
+1.reach.distance = 3\n1.reach.min_yaw = -1\n1.reach.max_yaw = 1\n1.reach.min_pitch = -1\n1.reach.max_pitch = 1\n\
+[creature.dog]\nbody = dog\nattack = dog\n[creature_body.dog]\nheight = 0.8\nradius = 0.3\nmass = 40\n\
+[creature_attack.dog.jump]\ndelay = 5\nspeed_factor = 1.5\nmin_distance = 2\nmax_distance = 7\nmax_angle = 0.6\n\
+max_height = 2\nstrike_distance = 1.7\nhit.power = 0.1\nhit.impulse = 100\nhit.direction = 0, 0, 1\n";
 
-/// How the boar and the dog attack, and what gas blasts by.
-const CONFIGS: &str = "\
-[stalker]\nclass = AI_STL_S\n\
-[boar]\nattack_params = boar_attacks\n\
-[boar_attacks]\nstand_attack_0 = 0, 0.1, 1800, 0, 1, 2, -1, 1, -1, 1, 3\n\
-[dog]\nattack_params = dog_attacks\n\
-jump_delay = 5000\njump_factor = 1.5\njump_min_distance = 2\njump_max_distance = 7\njump_max_angle = 0.6\n\
-jump_max_height = 2\njump_hit_trace_range = 1.7\n\
-[dog_attacks]\njump_ataka_02 = 0, 0.1, 100, 0, 0, 1, -1, 1, -1, 1, 2\n\
-[gas]\nblast = 1\nblast_r = 6\nblast_impulse = 1500\nup_throw_factor = 1\nhit_type_blast = explosion\n";
+/// What gas blasts by.
+const CONFIGS: &str =
+  "[gas]\nblast = 1\nblast_r = 6\nblast_impulse = 1500\nup_throw_factor = 1\nhit_type_blast = explosion\n";
 
 /// Creates the patrol state with its player on foot at [`PLAYER`], living as its section `stalker` does, and a monster
 /// of `section` online `distance` in front of it, facing it. Returns the monster too.
@@ -57,10 +55,11 @@ fn monster_state(section: &str, distance: f32) -> (GameState, ObjectId) {
     MovementMode::Walk,
   );
 
+  let creatures: GameCreatures = read_definitions(CREATURES).creatures;
   let data = static_data_mut(&mut state);
 
-  data.creature_shapes = read_definitions(BODIES).creatures.shapes;
-  data.monster_attacks = MonsterAttackConfigs::read(&configs);
+  data.creature_shapes = creatures.shapes;
+  data.monster_attacks = creatures.attacks;
   data.blasts = BlastConfigs::read(&configs);
 
   let level: Option<u8> = state.world.objects.get_level(walker_id());

@@ -1,7 +1,8 @@
-use xrf_game_behaviour::CreaturePerceptionKind;
+use xrf_game_behaviour::{CreatureAttackKind, CreaturePerceptionKind, CreatureStaggerKind};
 use xrf_game_collision::CreatureBodyKind;
 use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_health::{CreatureHealthKind, HitImmunitiesKind};
+use xrf_game_navigation::CreatureLocomotionKind;
 
 use crate::spawn::creature_kind::CreatureKind;
 
@@ -17,4 +18,10 @@ pub(crate) struct CreatureDefinition {
   pub(crate) body: Option<DefinitionReference<CreatureBodyKind>>,
   /// What it notices and remembers; without it, it notices nothing. The player's is not used.
   pub(crate) perception: Option<DefinitionReference<CreaturePerceptionKind>>,
+  /// How hits wear it down until it staggers; without it, it never does.
+  pub(crate) stagger: Option<DefinitionReference<CreatureStaggerKind>>,
+  /// How it attacks with its body; without it, it attacks with a firearm.
+  pub(crate) attack: Option<DefinitionReference<CreatureAttackKind>>,
+  /// How fast it moves and turns; without it, it stays where it is. The player's is not used.
+  pub(crate) locomotion: Option<DefinitionReference<CreatureLocomotionKind>>,
 }

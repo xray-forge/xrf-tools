@@ -1,9 +1,9 @@
+use std::f32::consts::PI;
 use std::sync::Arc;
 use std::time::Duration;
 
 use uuid::Uuid;
-use xrf_collections::HashMap;
-use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_collections::{BTreeMap, HashMap};
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
@@ -28,7 +28,7 @@ use crate::give_way::give_way_planner::GiveWayPlanner;
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_request::MoveRequest;
 use crate::goal::move_source::MoveSource;
-use crate::locomotion::locomotion_config::LocomotionConfig;
+use crate::locomotion::locomotion_settings::LocomotionSettings;
 use crate::navigation::navigation_grid::NavigationGrid;
 use crate::navigation::navigation_location::NavigationLocation;
 use crate::navigation::navigation_raycast::NavigationRaycast;
@@ -54,46 +54,6 @@ pub(crate) const OTHER_LEVEL: u8 = 118;
 
 /// Level graph node of every test game vertex.
 pub(crate) const POINT_VERTEX: u32 = 40;
-
-/// Test `system.ltx`: a stalker walking by its speeds section, a dog and the wider giant by their velocities, a
-/// stalker naming a speeds section that does not exist and a monster whose velocity is no list of numbers.
-pub(crate) const SYSTEM_LTX: &str = "\
-[stalker]
-movement_speeds = stalker_speeds
-
-[stalker_speeds]
-free_stand_walk_forward = 1.1
-free_stand_run_forward = 3.0
-
-[dog]
-ph_box0_size = 0.45, 0.4, 0.3
-Accel_Calm = 2.5
-Velocity_WalkFwdNormal = 1.45, 2.5, 2.5, 0.5, 1.0
-Velocity_RunFwdNormal = 6.5, 4.0, 4.0, 0.5, 1.0
-
-[giant]
-ph_box0_size = 0.6, 0.9, 0.6
-Velocity_WalkFwdNormal = 1.3, 2.5, 2.5, 0.5, 1.0
-Velocity_RunFwdNormal = 4.0, 2.5, 2.5, 0.5, 1.0
-
-[ghost]
-movement_speeds = missing_speeds
-
-[snork]
-Velocity_WalkFwdNormal = fast
-
-[wpn_knife]
-visual = knife
-";
-
-/// Reads the settings of [`SYSTEM_LTX`], with the issues found.
-pub(crate) fn read_config() -> (LocomotionConfig, ConfigIssues) {
-  let file: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM_LTX).expect("the test system.ltx reads");
-  let mut issues: ConfigIssues = ConfigIssues::default();
-  let config: LocomotionConfig = LocomotionConfig::read(&file, &mut issues);
-
-  (config, issues)
-}
 
 /// Creates a graph of one vertex on [`LEVEL`] and one on [`OTHER_LEVEL`].
 pub(crate) fn graph() -> GameGraph {
@@ -352,12 +312,22 @@ pub(crate) fn create_grid(nodes: &[LevelAiNode], origin: Vec3, columns: u16, row
   NavigationGrid::new(header, packed).expect("the test grid reads")
 }
 
-/// Creates the navigation configs over the test settings.
+/// Creates the navigation configs of a stalker, a dog and the wider giant.
 pub(crate) fn config() -> NavigationConfig {
-  let (locomotion, _): (LocomotionConfig, ConfigIssues) = read_config();
+  let create = |walk: f32, run: f32, acceleration: f32, rotation_rate: f32, radius: f32| LocomotionSettings {
+    max_walk_speed: walk,
+    max_run_speed: run,
+    acceleration,
+    rotation_rate,
+    radius,
+  };
 
   NavigationConfig {
-    locomotion: Arc::new(locomotion),
+    locomotion: Arc::new(BTreeMap::from([
+      (String::from("stalker"), create(1.1, 3.0, 4.0, PI, 0.35)),
+      (String::from("dog"), create(1.45, 6.5, 2.5, 2.5, 0.3)),
+      (String::from("giant"), create(1.3, 4.0, 4.0, 2.5, 0.6)),
+    ])),
   }
 }
 

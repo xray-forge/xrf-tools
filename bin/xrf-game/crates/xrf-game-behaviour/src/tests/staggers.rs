@@ -1,16 +1,18 @@
 //! Has hits wear creatures down until they stagger, tick by tick.
 
+use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_config::ConfigFile;
+use xrf_collections::BTreeMap;
 use xrf_game_contract::{Hit, HitKind};
+use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_math::glam::Vec3;
 
+use crate::reaction::creature_stagger_definition::CreatureStaggerDefinition;
 use crate::reaction::stagger::Stagger;
-use crate::reaction::stagger_configs::StaggerConfigs;
 use crate::reaction::stagger_context::StaggerContext;
 use crate::reaction::staggers::Staggers;
 use crate::tests::fixtures::Scene;
@@ -18,20 +20,31 @@ use crate::tests::fixtures::Scene;
 /// Every tick is a tenth of a second.
 const STEP: Duration = Duration::from_millis(100);
 
-const CONFIGS: &str = "\
-[stalker]\ncritical_wound_threshold = 1\ncritical_wound_decrease_quant = 0.5\nbody_parts_section_id = parts\n\
-[parts]\nhead = head_bones\ntorso = torso_bones\n\
-[head_bones]\nbip01_head\n\
-[torso_bones]\nbip01_spine\nbip01_head\n\
-[boar]\ncritical_wound_threshold = 0.4\ncritical_wound_bones_head = head_bones\n\
-critical_wound_anim_head = critical_hit_head_0\n\
-[rat]\ncritical_wound_threshold = -1\ncritical_wound_bones_head = head_bones\n\
-critical_wound_anim_head = critical_hit_head_0\n";
+/// How a stalker and a boar stagger; nothing says a rat does.
+const DEFINITIONS: &str = "\
+[creature_stagger.stalker]\nthreshold = 1\nrecovery = 0.5\n\
+[creature_stagger.stalker.parts]\n1.bones = bip01_head\n1.motion = norm_critical_hit_head_\n\
+2.bones = bip01_spine\n2.motion = norm_critical_hit_torso_\n\
+[creature_stagger.boar]\nthreshold = 0.4\n\
+[creature_stagger.boar.parts]\n1.bones = bip01_head\n1.motion = critical_hit_head_0\n";
+
+/// Reads every stagger of `text`, with the issues.
+fn read(text: &str) -> (BTreeMap<String, Arc<CreatureStaggerDefinition>>, Vec<String>) {
+  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
+    files: vec![DefinitionSource {
+      path: String::from("staggers.ltx"),
+      bytes: text.as_bytes().to_vec(),
+    }],
+  }]);
+  let staggers: BTreeMap<String, Arc<CreatureStaggerDefinition>> = CreatureStaggerDefinition::read_all(&mut loader);
+
+  (staggers, loader.finish().iter().map(ToString::to_string).collect())
+}
 
 /// Creatures of the perception scene with staggers of their own.
 struct Room {
   scene: Scene,
-  configs: StaggerConfigs,
+  definitions: BTreeMap<String, Arc<CreatureStaggerDefinition>>,
   staggers: Store<Stagger, Online>,
   random: RandomStreams,
 }
@@ -40,7 +53,7 @@ impl Room {
   fn new() -> Self {
     Self {
       scene: Scene::new(),
-      configs: StaggerConfigs::read(&ConfigFile::parse("system.ltx", CONFIGS).expect("the configs")),
+      definitions: read(DEFINITIONS).0,
       staggers: Store::default(),
       random: RandomStreams::new(7),
     }
@@ -68,7 +81,7 @@ impl Room {
     Staggers::step(
       &LoopTime { tick, step: STEP },
       StaggerContext {
-        configs: &self.configs,
+        definitions: &self.definitions,
         hits: &hits,
         asked: &asked,
         staggers: &mut self.staggers,
@@ -144,7 +157,7 @@ fn gets_over_hits_far_apart() {
 }
 
 #[test]
-fn staggers_one_asked_and_neither_the_dead_the_fallen_nor_one_without_a_threshold() {
+fn staggers_one_asked_and_neither_the_dead_the_fallen_nor_one_of_no_stagger() {
   let mut room: Room = Room::new();
   let rat: u32 = room.scene.add("rat", 7);
   let boar: u32 = room.scene.add("boar", 8);
@@ -164,4 +177,25 @@ fn staggers_one_asked_and_neither_the_dead_the_fallen_nor_one_without_a_threshol
   );
   assert_eq!(room.find_motion(boar, 0), Some("critical_hit_head_0"));
   assert_eq!([2, 3, rat].map(|id| room.get_worn(id)), [None; 3]);
+}
+
+#[test]
+fn fails_a_bone_of_two_parts_and_a_part_of_none_and_warns_of_a_stagger_of_no_parts() {
+  let (_, issues): (_, Vec<String>) = read(
+    "[creature_stagger.dog]\nthreshold = 1\n[creature_stagger.dog.parts]\n1.bones = head\n1.motion = a\n\
+     2.bones = Head\n2.motion = b\n3.motion = c\n\
+     [creature_stagger.rat]\nthreshold = 1\n",
+  );
+
+  assert_eq!(issues.len(), 3, "{issues:?}");
+  assert!(
+    [
+      "parts.2.bones: covers",
+      "parts.3.bones: is missing",
+      "warning: [creature_stagger.rat]"
+    ]
+    .iter()
+    .all(|expected| issues.iter().any(|issue| issue.contains(expected))),
+    "{issues:?}"
+  );
 }

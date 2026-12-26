@@ -15,12 +15,10 @@ use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
 use xrf_game_archive::StateReadNote;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BlastConfigs, BulletMaterials};
-use xrf_game_behaviour::{MonsterAttackConfigs, StaggerConfigs};
 use xrf_game_body::BodyModelCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_collision::{Obstacles, ShellCache};
-use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState, ViewState};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
@@ -29,7 +27,7 @@ use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, WalkMode, WalkStance};
-use xrf_game_navigation::{Crowd, LocomotionConfig, NavigationConfig, NavigationGrid, PatrolCommand, PatrolRouteType};
+use xrf_game_navigation::{Crowd, NavigationConfig, NavigationGrid, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports};
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_game_sound::{MaterialSoundsConfig, SoundRangeCache};
@@ -71,6 +69,17 @@ use crate::state::level::game_level_state::GameLevelState;
 use crate::state::level::game_level_visuals::GameLevelVisuals;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
+
+/// A stalker who walks and runs as fast as the game's own.
+const WALKER_DEFINITIONS: &str = "\
+[creature.stalker]
+locomotion = stalker
+
+[creature_locomotion.stalker]
+walk_speed = 1.1
+run_speed = 3
+turn_rate = 3.1415927
+";
 
 /// A stalker who hears a weapon ten times as strong as it comes.
 const LISTENER_DEFINITIONS: &str = "\
@@ -303,8 +312,8 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       bullet_materials: BulletMaterials::default(),
       health: HealthConfigs::default(),
       blasts: BlastConfigs::default(),
-      monster_attacks: MonsterAttackConfigs::default(),
-      staggers: StaggerConfigs::default(),
+      monster_attacks: Arc::default(),
+      staggers: Arc::default(),
       perception: read_definitions(LISTENER_DEFINITIONS).creatures.perceptions,
       attributes: AttributeRegistry::default(),
       effects: EffectDefinitions::default(),
@@ -414,15 +423,6 @@ pub fn patrol_state() -> GameState {
       ],
     }],
   });
-  let mut issues: ConfigIssues = ConfigIssues::default();
-  let config: Arc<LocomotionConfig> = Arc::new(LocomotionConfig::read(
-    &ConfigFile::parse(
-      "system.ltx",
-      "[stalker]\nmovement_speeds = speeds\n[speeds]\nfree_stand_walk_forward = 1.1\nfree_stand_run_forward = 3.0\n",
-    )
-    .expect("the test system.ltx reads"),
-    &mut issues,
-  ));
   let objects: &mut ObjectRegistry = &mut state.world.objects;
 
   for index in 0..u32::from(STALKERS) {
@@ -436,7 +436,9 @@ pub fn patrol_state() -> GameState {
 
   configs.graph = Arc::new(graph());
   configs.patrols = patrols;
-  configs.navigation = NavigationConfig { locomotion: config };
+  configs.navigation = NavigationConfig {
+    locomotion: read_definitions(WALKER_DEFINITIONS).creatures.locomotions,
+  };
   configs.animation = AnimationConfig {
     gaits: Arc::new(CreatureGaits::new(BTreeMap::from([(
       String::from("stalker"),

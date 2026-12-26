@@ -1,3 +1,6 @@
+use std::sync::Arc;
+
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_game_contract::{CreatureRequests, ShotAim, WeaponCommand};
 use xrf_game_inventory::Inventory;
@@ -10,8 +13,8 @@ use crate::attack::attack_context::AttackContext;
 use crate::attack::attack_order::AttackOrder;
 use crate::monster::attack_gait::AttackGait;
 use crate::monster::attack_jump::AttackJump;
+use crate::monster::creature_attack_definition::CreatureAttackDefinition;
 use crate::monster::monster_attack::MonsterAttack;
-use crate::monster::monster_attack_configs::MonsterAttackConfigs;
 
 /// A fixed controller for creatures told to attack, standing in for their decision layer. One with a firearm aims from
 /// its eye at its living target's chest and pulls its trigger once a period from the tick it was told, releasing it the
@@ -36,7 +39,7 @@ impl AttackController {
   pub fn think(
     time: &LoopTime,
     AttackContext {
-      monsters,
+      definitions,
       orders,
       objects,
       inventory,
@@ -57,7 +60,7 @@ impl AttackController {
 
       let gait: AttackGait = bodies.get_gait(attacker);
 
-      let Some(attack) = Self::find_monster_attack(monsters, objects, attacker, &order) else {
+      let Some(attack) = Self::find_monster_attack(definitions, objects, attacker, &order) else {
         // Its hands let go as it falls, whatever it was at.
         let command: Option<WeaponCommand> = if gait == AttackGait::Helpless {
           Some(WeaponCommand::Fire { is_down: false })
@@ -115,13 +118,13 @@ impl AttackController {
 
   /// Returns `attacker`'s attack under `order` with its body; `None` for one that is no monster.
   fn find_monster_attack<'a>(
-    monsters: &'a MonsterAttackConfigs,
+    definitions: &'a BTreeMap<String, Arc<CreatureAttackDefinition>>,
     objects: &ObjectRegistry,
     attacker: ObjectId,
     order: &AttackOrder,
   ) -> Option<MonsterAttack<'a>> {
     Some(MonsterAttack::new(
-      monsters.get(&objects.get_records().get(attacker)?.section)?,
+      definitions.get(&objects.get_records().get(attacker)?.section)?,
       attacker,
       objects.get_place(attacker)?,
       order.target,
