@@ -1,4 +1,4 @@
-/// Whether the lights' contact shadows were marched this frame, for their visibility and draw to read.
+/// Whether the lights' contact shadows were marched this frame, for their visibility to read.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum LightContact {
   Marched,

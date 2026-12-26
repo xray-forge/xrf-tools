@@ -20,9 +20,6 @@ enable wgpu_binding_array;
 @group(2) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(2) @binding(1) var texture_sampler: sampler;
 
-// Whether contact shadows are marched towards the lights, which changes how slots are assigned.
-override CONTACT_MARCHED: bool = true;
-
 // Returns the visible share of the light in a visibility slot.
 fn slot_visibility(texel: vec2<i32>, slot: u32) -> f32 {
   return textureLoad(light_visibility, texel, slot / VISIBILITY_LAYER_SLOTS, 0)[slot % VISIBILITY_LAYER_SLOTS];
@@ -67,9 +64,7 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
     discard;
   }
 
-  let threshold: f32 = textureLoad(light_threshold, threshold_texel(texel, textureDimensions(light_threshold)), 0).r;
-  let pixel: LitPixel = lit_pixel_by(in.clip.xy, texel, depth, select(0u, contact.lights, CONTACT_MARCHED),
-    threshold);
+  let pixel: LitPixel = lit_pixel_by(in.clip.xy, texel, depth, 0u, 0.0);
 
   // The lights per cluster debug view writes the cluster's count; the sun leaves the target at zero.
   if (view == LIGHT_VIEW_LIGHTS_PER_CLUSTER) {
@@ -81,7 +76,6 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
   let is_flora: bool = has_gbuffer_flag(material_texel.a, GBUFFER_FLAG_FLORA);
   let to_eye: vec3<f32> = -camera_view_ray(pixel.position);
   var slot: u32 = 0u;
-  var contacted: u32 = 0u;
   var total: vec4<f32> = vec4<f32>(0.0);
   var specular: vec3<f32> = vec3<f32>(0.0);
   // Surface of the shared BRDF, with the water film of the wet surface and the wet reach.
@@ -128,7 +122,7 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
       projected = vec4<f32>(authored_colour(sampled.rgb), sampled.a);
     }
 
-    if (takes_slot(light, take_contact(pixel, light, &contacted))) {
+    if (light.is_shadowed) {
       if (slot < VISIBILITY_SLOTS) {
         visible = slot_visibility(texel, slot);
       }

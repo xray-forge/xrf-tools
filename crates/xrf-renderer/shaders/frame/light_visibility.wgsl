@@ -112,22 +112,13 @@ fn cs_visibility(
     let record: LightRecord = records[item];
     let light: ReachingLight = reaching_light(pixel, record);
 
-    if (!is_reaching(record, light)) {
+    if (!light.is_shadowed || !is_reaching(record, light)) {
       continue;
     }
 
     let is_contacted: bool = take_contact(pixel, light, &contacted);
-
-    if (!takes_slot(light, is_contacted)) {
-      continue;
-    }
-
-    var visible: f32 = 1.0;
-
-    if (light.is_shadowed) {
-      visible = translucent_light_shadow(shadow_atlas, shadow_translucents, shadow_sampler, record, light.to_point,
-        pixel.normal, record.axis.w > -1.0, lights.shadow_filter == 1u);
-    }
+    var visible: f32 = translucent_light_shadow(shadow_atlas, shadow_translucents, shadow_sampler, record,
+      light.to_point, pixel.normal, record.axis.w > -1.0, lights.shadow_filter == 1u);
 
     // Take the lesser of the shadow and the contact shadow, as for the sun, so a soft edge both draw is not darkened
     // twice.

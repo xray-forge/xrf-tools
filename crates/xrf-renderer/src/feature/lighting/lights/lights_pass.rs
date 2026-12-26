@@ -26,8 +26,9 @@ use crate::pass::view::view_binding::ViewBinding;
 /// Lights the frame with the local lights in view.
 ///
 /// It bins them into clusters of the view and lists the tiles of the frame they may reach. Over those tiles it marches
-/// contact shadows towards the strongest at half the frame's size, finds how much of each shadowed light every pixel
-/// sees, from the shadow atlas or traced, then adds every light to the frame's light after the sun.
+/// contact shadows towards the strongest shadowed lights at half the frame's size, then finds how much of each shadowed
+/// light every pixel sees, from the shadow atlas or traced. Last it adds every light to the frame's light after the
+/// sun.
 pub(crate) struct LightsPass {
   layouts: LightsLayouts,
   pipelines: PipelineSet<LightsPipelines>,
@@ -69,35 +70,36 @@ impl LightsLayouts {
   }
 }
 
-/// Pipelines of the lights; those that read the contact shadows are made both without and with them.
+/// Pipelines of the lights.
 struct LightsPipelines {
   binning: wgpu::ComputePipeline,
   tile_list: wgpu::ComputePipeline,
   contact: wgpu::ComputePipeline,
-  visibility: ContactPipelines<wgpu::ComputePipeline>,
+  /// Visibility from the shadow atlas, without the contact shadows and with them.
+  visibility: ContactPipelines,
   /// Traced visibility, on a device with ray queries.
   traced: Option<wgpu::ComputePipeline>,
   /// Draws by the engine's light, and split into the anchored levels' diffuse and coloured specular.
-  draw: ContactPipelines<wgpu::RenderPipeline>,
-  split_draw: ContactPipelines<wgpu::RenderPipeline>,
+  draw: wgpu::RenderPipeline,
+  split_draw: wgpu::RenderPipeline,
 }
 
 /// Pipelines made without the contact shadows and with them.
-struct ContactPipelines<P> {
-  unmarched: P,
-  marched: P,
+struct ContactPipelines {
+  unmarched: wgpu::ComputePipeline,
+  marched: wgpu::ComputePipeline,
 }
 
-impl<P> ContactPipelines<P> {
+impl ContactPipelines {
   /// Creates both pipelines by `create`, each from its permutation.
-  fn new(create: impl Fn(&ContactMarchPermutation) -> XrfResult<P>) -> XrfResult<Self> {
+  fn new(create: impl Fn(&ContactMarchPermutation) -> XrfResult<wgpu::ComputePipeline>) -> XrfResult<Self> {
     Ok(Self {
       unmarched: create(&ContactMarchPermutation { contact_marched: false })?,
       marched: create(&ContactMarchPermutation { contact_marched: true })?,
     })
   }
 
-  fn get(&self, contact: LightContact) -> &P {
+  fn get(&self, contact: LightContact) -> &wgpu::ComputePipeline {
     match contact {
       LightContact::Unmarched => &self.unmarched,
       LightContact::Marched => &self.marched,
@@ -207,7 +209,7 @@ impl LightsPass {
     &self.tile_reset
   }
 
-  /// Marches contact shadows towards each texel's strongest lights over the frame's `tiles`, at half its size.
+  /// Marches contact shadows towards each texel's strongest shadowed lights over the frame's `tiles`, at half its size.
   pub(crate) fn record_contact(
     &self,
     context: &mut ComputeContext<'_>,
@@ -296,13 +298,11 @@ impl LightsPass {
     let args: &wgpu::Buffer = context.get_buffer(draw.tiles.args);
     let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
 
-    let pipelines: &ContactPipelines<wgpu::RenderPipeline> = if draw.is_split {
+    pass.set_pipeline(if draw.is_split {
       &self.pipelines.split_draw
     } else {
       &self.pipelines.draw
-    };
-
-    pass.set_pipeline(pipelines.get(draw.contact));
+    });
     pass.set_bind_group(0, &view.bind_group, &[]);
     pass.set_bind_group(2, textures, &[]);
     pass.draw_indirect(args, LightTileList::DRAW_OFFSET);
@@ -323,23 +323,20 @@ impl LightsPass {
       write_mask: wgpu::ColorWrites::ALL,
     };
     // Draws `fragment` into `targets` targets, adding to each.
-    let create_draws = |fragment: &'static str, targets: usize| {
-      ContactPipelines::new(|permutation| {
-        source.get_render_pipeline(
-          &RenderPipelineDescription::new("lights", ContactMarchPermutation::LIGHTS_MODULE, "vs_light_tiles")
-            .with_fragment(fragment)
-            .with_permutation(permutation)
-            .with_bind_group_layouts(&[
-              Some(&layouts.view),
-              Some(&layouts.lights),
-              Some(&layouts.texture),
-              Some(&layouts.visibility),
-              None,
-              Some(&layouts.tiles),
-            ])
-            .with_targets(vec![Some(added.clone()); targets]),
-        )
-      })
+    let create_draw = |fragment: &'static str, targets: usize| {
+      source.get_render_pipeline(
+        &RenderPipelineDescription::new("lights", "frame/lights", "vs_light_tiles")
+          .with_fragment(fragment)
+          .with_bind_group_layouts(&[
+            Some(&layouts.view),
+            Some(&layouts.lights),
+            Some(&layouts.texture),
+            Some(&layouts.visibility),
+            None,
+            Some(&layouts.tiles),
+          ])
+          .with_targets(vec![Some(added.clone()); targets]),
+      )
     };
 
     Ok(LightsPipelines {
@@ -364,20 +361,16 @@ impl LightsPass {
       )?,
       visibility: ContactPipelines::new(|permutation| {
         source.get_compute_pipeline(
-          &ComputePipelineDescription::new(
-            "light visibility",
-            ContactMarchPermutation::VISIBILITY_MODULE,
-            "cs_visibility",
-          )
-          .with_permutation(permutation)
-          .with_bind_group_layouts(&[
-            Some(&layouts.view),
-            Some(&layouts.lights),
-            None,
-            Some(&layouts.shadowing),
-            None,
-            Some(&layouts.tiles),
-          ]),
+          &ComputePipelineDescription::new("light visibility", ContactMarchPermutation::MODULE, "cs_visibility")
+            .with_permutation(permutation)
+            .with_bind_group_layouts(&[
+              Some(&layouts.view),
+              Some(&layouts.lights),
+              None,
+              Some(&layouts.shadowing),
+              None,
+              Some(&layouts.tiles),
+            ]),
         )
       })?,
       traced: layouts
@@ -397,9 +390,9 @@ impl LightsPass {
           )
         })
         .transpose()?,
-      draw: create_draws("fs_lights", 1)?,
+      draw: create_draw("fs_lights", 1)?,
       // The light, then the specular split from it, both added.
-      split_draw: create_draws("fs_lights_split", 2)?,
+      split_draw: create_draw("fs_lights_split", 2)?,
     })
   }
 }

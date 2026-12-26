@@ -1,4 +1,4 @@
-use xrf_math::glam::Vec4;
+use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{
   RENDER_MAX_CONTACT_SHADOW_LIGHTS, RenderContactShadowMode, RenderContactShadowSettings, RenderGrassSettings,
   RenderShadowSettings,
@@ -7,6 +7,7 @@ use xrf_renderer_contract::{
 use crate::feature::lighting::contact_shadows::contact_grass::ContactGrass;
 use crate::feature::lighting::contact_shadows::contact_shadow_feature::ContactShadowFeature;
 use crate::feature::lighting::contact_shadows::contact_shadow_uniform::ContactShadowUniform;
+use crate::tests::shader::gpu_probe::run_gpu_probe;
 
 // The noise turns with the frame and repeats; a ray spans at most an eighth of the drawn height.
 #[test]
@@ -90,6 +91,28 @@ fn marches_towards_the_lights_with_or_without_the_sun_shadows() {
     4
   );
   assert_eq!(ContactShadowUniform::default().lights, 0);
+}
+
+// A lamp that casts no shadow shines through the floor above a room, so a march towards it would shade the room's beams
+// in patches.
+#[test]
+fn marches_only_towards_lights_that_cast_a_shadow() {
+  let Some(answers) = run_gpu_probe(
+    "frame/light_selection",
+    "var record: LightRecord;
+  record.position = vec4<f32>(0.0, 3.0, 0.0, 0.01);
+  record.color = vec4<f32>(1.0);
+  record.axis.w = -1.0;
+  record.shadow.z = first.x;
+  answer = vec3<f32>(contact_weight(record, vec3<f32>(0.0), vec3<f32>(0.0, 1.0, 0.0)));",
+    &[(Vec4::ZERO, Vec4::ZERO), (Vec4::X * 6.0, Vec4::ZERO)],
+  ) else {
+    return;
+  };
+  let weights: Vec<f32> = answers.iter().map(|answer: &Vec3| answer.x).collect();
+
+  assert_eq!(weights[0], 0.0, "no faces, no shadow");
+  assert!(weights[1] > 0.0, "a point light's six faces");
 }
 
 // Grass blocks a ray by its shadow strength, fades towards its shadow radius, and blocks nothing where it is not drawn,

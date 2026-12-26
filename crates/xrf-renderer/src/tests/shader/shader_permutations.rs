@@ -11,10 +11,9 @@ use crate::shader::shader_library::ShaderLibrary;
 #[test]
 fn every_permutation_matches_its_modules_overrides() {
   let library: ShaderLibrary = ShaderLibrary::default();
-  let permutations: [(&str, String); 5] = [
+  let permutations: [(&str, String); 4] = [
     of::<SunFilterPermutation>(SunFilterPermutation::MODULE),
-    of::<ContactMarchPermutation>(ContactMarchPermutation::LIGHTS_MODULE),
-    of::<ContactMarchPermutation>(ContactMarchPermutation::VISIBILITY_MODULE),
+    of::<ContactMarchPermutation>(ContactMarchPermutation::MODULE),
     of::<GlassCopyPermutation>(GlassCopyPermutation::MODULE),
     of::<StaticDrawPermutation>(StaticDrawPermutation::MODULE),
   ];

@@ -99,7 +99,8 @@ export const RENDER_CONTACT_SHADOW_SETTINGS: TRenderSettings<TRenderContactShado
   },
   lights: {
     control: ERenderSettingControl.SLIDER,
-    description: "Lights each pixel marches towards too, the strongest there; none marches towards the sun alone.",
+    description:
+      "Shadowed lights each pixel marches towards too, the strongest there; none marches towards the sun alone.",
     format: formatContactShadowLights,
     isInert: isEngineContactShadow,
     label: "Lights",

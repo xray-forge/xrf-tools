@@ -6,9 +6,11 @@
 #import "common/luminance"
 
 // Selects a pixel's shadowed lights, identically in the visibility pass that shadows them and the lights pass that
-// reads the result. The lights of the pixel's cluster are walked in order. Each one that reaches the pixel and either
-// casts a shadow or is marched by the contact shadows (`take_contact`) takes the next visibility slot, four slots per
-// layer of the visibility target.
+// reads the result. The lights of the pixel's cluster are walked in order. Each one that reaches the pixel and casts a
+// shadow takes the next visibility slot, four slots per layer of the visibility target.
+//
+// The contact shadows march only towards lights that cast a shadow (`contact_weight`). A light that casts none shines
+// through walls and floors, so a march would darken it in patches, wherever the wall in between is on the screen.
 
 // Most lights a pixel marches contact shadows towards, `RENDER_MAX_CONTACT_SHADOW_LIGHTS`.
 const MAX_CONTACT_LIGHTS: u32 = 8u;
@@ -93,16 +95,12 @@ fn is_reaching(record: LightRecord, light: ReachingLight) -> bool {
   return light.falloff > 0.0 && !is_outside_cone(record, light.to_point);
 }
 
-// Returns whether a light takes a visibility slot: it casts a shadow, or `take_contact` accepted it.
-fn takes_slot(light: ReachingLight, is_contacted: bool) -> bool {
-  return light.is_shadowed || is_contacted;
-}
-
 // Returns whether the contact shadows march towards a light, and counts it in `contacted`. A light is accepted when it
 // has the least weight and the pixel's limit is not yet reached.
 //
 // The count is needed because a pixel whose normal differs from its neighbours' can have more lights above the shared
-// threshold than the limit. Every pass must ask for each reaching light in the cluster's order, or the slots differ.
+// threshold than the limit. The march and the visibility pass must both ask for every shadowed light that reaches, in
+// the cluster's order, or their picks differ.
 fn take_contact(pixel: LitPixel, light: ReachingLight, contacted: ptr<function, u32>) -> bool {
   let is_taken: bool = *contacted < pixel.contact_count && is_contact_marched(pixel, light);
 
@@ -117,7 +115,7 @@ fn is_contact_marched(pixel: LitPixel, light: ReachingLight) -> bool {
 }
 
 // Returns the weight that ranks lights for the contact shadows: falloff times luminance times the cosine to the normal,
-// zero outside a spot's cone or on a surface facing away.
+// zero for a light that casts no shadow, outside a spot's cone or on a surface facing away.
 fn contact_weight(record: LightRecord, position: vec3<f32>, normal: vec3<f32>) -> f32 {
   let to_point: vec3<f32> = position - record.position.xyz;
   let reach: f32 = length(to_point);
@@ -127,7 +125,7 @@ fn contact_weight(record: LightRecord, position: vec3<f32>, normal: vec3<f32>) -
   let is_lit: bool = record.axis.w <= -1.0 || (along > 0.0 && along >= record.axis.w * reach);
   let brightness: f32 = max(luminance(record.color.rgb), 0.0);
 
-  return select(0.0, falloff * brightness * facing, is_lit);
+  return select(0.0, falloff * brightness * facing, is_lit && record.shadow.z > 0.0);
 }
 
 // Returns the weight of the `count`th strongest light of the cluster at a point, or zero when the cluster holds no more

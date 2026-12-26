@@ -111,11 +111,10 @@ impl LightsFeature {
 
   /// Adds every light in view to the light target, over the sun; adds nothing while none is in view.
   ///
-  /// Unless the lights are traced, contact shadows are first marched towards each texel's `contact_lights` strongest at
-  /// half the frame's size. The share of each light every pixel sees is then traced through `traced`, or read from the
-  /// shadow `atlas` and the contact shadows; this is skipped when no light in view is shadowed and none was marched. At
-  /// the anchored levels the lights also light the water film of wet surfaces. Each pass runs over the listed tiles
-  /// alone.
+  /// While a light in view is shadowed, the share of each shadowed light every pixel sees is found first: traced
+  /// through `traced`, or read from the shadow `atlas` and from contact shadows marched towards each texel's
+  /// `contact_lights` strongest shadowed lights at half the frame's size. At the anchored levels the lights also light
+  /// the water film of wet surfaces. Each pass runs over the listed tiles alone.
   pub(crate) fn add_draw_passes<'a>(
     &self,
     GraphDeclaration {
@@ -147,8 +146,13 @@ impl LightsFeature {
       noise_frame,
       ..
     } = inputs;
+    let is_any_shadowed: bool = self.is_any_shadowed();
     // Traced rays find what the contact shadows would, so none are marched.
-    let contact_lights: u32 = if traced.is_some() { 0 } else { inputs.contact_lights };
+    let contact_lights: u32 = if traced.is_some() || !is_any_shadowed {
+      0
+    } else {
+      inputs.contact_lights
+    };
     let parameters: LightsParameters<'a> = LightsParameters {
       albedo_target: targets.albedo,
       normal_target: targets.normal,
@@ -167,11 +171,8 @@ impl LightsFeature {
     };
     let marched: Option<LightContactParameters> = (contact_lights > 0)
       .then(|| Self::add_contact_pass(&mut *graph, record, parameters, buffers.tiles, contact_lights));
-    let light_threshold: GraphTexture = marched.map_or(targets.nothing, |marched| marched.light_threshold_out);
     let light_visibility: GraphTexture = match traced {
-      _ if marched.is_none() && !self.is_any_shadowed() => {
-        bindings.import_view(&mut *graph, "light visibility none", &passes.stand_ins.layers)
-      }
+      _ if !is_any_shadowed => bindings.import_view(&mut *graph, "light visibility none", &passes.stand_ins.layers),
       Some(traced) => {
         let light_trace: UniformBinding<LightTraceUniform> = runtime.push_uniform(&LightTraceUniform::new(noise_frame));
 
@@ -187,7 +188,7 @@ impl LightsFeature {
           shadow_translucents: bindings.import_view(&mut *graph, "light shadow translucent atlas", atlas.translucents),
           shadow_sampler: atlas.sampler,
           light_contact,
-          light_threshold,
+          light_threshold: marched.map_or(targets.nothing, |marched| marched.light_threshold_out),
           light_visibility_out: Self::create_visibility(&mut *graph, targets.size),
         };
 
@@ -201,10 +202,7 @@ impl LightsFeature {
         )
       }
     };
-    let visibility: LightVisibilityParameters = LightVisibilityParameters {
-      light_visibility,
-      light_threshold,
-    };
+    let visibility: LightVisibilityParameters = LightVisibilityParameters { light_visibility };
 
     let is_split: bool = targets.specular.is_some();
     let mut pass = graph
@@ -228,15 +226,14 @@ impl LightsFeature {
         textures,
         LightsDraw {
           tiles: buffers.tiles,
-          contact: LightContact::of(marched.is_some()),
           is_split,
         },
       );
     });
   }
 
-  /// Adds the march of contact shadows towards each texel's `contact_lights` strongest lights, at half the frame's
-  /// size, and returns its outputs.
+  /// Adds the march of contact shadows towards each texel's `contact_lights` strongest shadowed lights, at half the
+  /// frame's size, and returns its outputs.
   fn add_contact_pass<'a>(
     graph: &mut FrameGraph<'a>,
     ViewRecord {

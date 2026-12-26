@@ -5,12 +5,12 @@
 #import "frame/light_tiles"
 
 // Contact shadows towards the lights at half the frame's size. From the first pixel of each 2x2, a ray is marched over
-// the frame's depth (`common/contact_march`) towards each of the strongest lights that reach it, stopping short of the
-// light.
+// the frame's depth (`common/contact_march`) towards each of the strongest shadowed lights that reach it, stopping
+// short of the light.
 //
 // Each march takes the next slot: the light's record in the high half, the share of its light kept in the low half. The
 // visibility pass upsamples them by depth, light by light. A second target keeps the least weight of a marched light,
-// so the full-size passes find the same lights without sorting again.
+// so that pass finds the same lights without sorting again.
 
 // Metres a contact ray stops short of its light, so the lamp's glass and housing cast nothing.
 const CONTACT_CLEARANCE: f32 = 0.2;

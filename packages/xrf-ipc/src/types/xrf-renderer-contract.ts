@@ -2488,8 +2488,8 @@ export type RenderContactShadowMode = `${ERenderContactShadowMode}`;
 /**
  * Contact shadows, found in the frame's depth.
  *
- * They add the small shadows that the sun's cascades and the lights' maps are too coarse for, and shadows of lights
- * without a map.
+ * They add the small shadows that the sun's cascades and the lights' maps are too coarse for. A light that casts no
+ * shadow gets none.
  */
 export type RenderContactShadowSettings = {
   mode: RenderContactShadowMode;
@@ -2508,7 +2508,7 @@ export type RenderContactShadowSettings = {
    * always marched at full size.
    */
   isFullResolution: boolean;
-  /** Most local lights each pixel marches towards, strongest first; 0 leaves the sun's contact shadows only. */
+  /** Most shadowed local lights each pixel marches towards, strongest first; 0 leaves the sun's contact shadows only. */
   lights: number;
 };
 
