@@ -42,27 +42,25 @@ impl ReflexPacer {
       return;
     }
 
-    if self.reflex.is_none() {
-      match Reflex::start(device) {
-        Ok(reflex) => {
-          log::info!("NVIDIA Reflex paces the frames");
-          self.reflex = Some(reflex);
-        }
-        Err(reason) => {
-          self.refuse(reason);
-
-          return;
-        }
-      }
-    }
-
-    let set: Result<(), String> = self
+    // A device of another vendor's GPU starts wherever NVIDIA's driver is installed too, and refuses its first mode.
+    let is_starting: bool = self.reflex.is_none();
+    let set: Result<Reflex, String> = self
       .reflex
-      .as_ref()
-      .map_or(Ok(()), |reflex| reflex.set_sleep_mode(mode));
+      .take()
+      .map_or_else(|| Reflex::start(device), Ok)
+      .and_then(|reflex| reflex.set_sleep_mode(mode).map(|()| reflex));
 
-    self.mode = Some(mode);
-    self.check(set);
+    match set {
+      Ok(reflex) => {
+        if is_starting {
+          log::info!("NVIDIA Reflex paces the frames");
+        }
+
+        self.reflex = Some(reflex);
+        self.mode = Some(mode);
+      }
+      Err(reason) => self.refuse(reason),
+    }
   }
 
   /// Sleeps where the driver times frame `frame` to start, and marks its start; nothing while Reflex does not pace.
