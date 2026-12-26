@@ -1,21 +1,19 @@
 use serde::Serialize;
 
-/// Why one config would not parse.
+/// Syntax error that kept a config from parsing.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LtxStructureParseError {
   /// One-based line of the statement that does not parse.
   pub line: u32,
-  /// One-based column of it.
+  /// One-based column of that statement.
   pub column: u32,
   pub message: String,
 }
 
 impl LtxStructureParseError {
-  /// The record for the place `XrfError::Syntax` reports.
-  ///
-  /// Positions saturate rather than wrap, so an absurd position never names a wrong line.
+  /// Creates the record from an `XrfError::Syntax` position, saturating at `u32::MAX`.
   pub(crate) fn new(line: usize, column: usize, message: String) -> Self {
     Self {
       column: u32::try_from(column).unwrap_or(u32::MAX),

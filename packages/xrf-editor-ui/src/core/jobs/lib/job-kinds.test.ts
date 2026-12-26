@@ -14,15 +14,10 @@ import { EToolId } from "@/core/routing/tool";
 
 import { findJobKind, JOB_KINDS } from "./job-kinds";
 
-/**
- * Where the generated type modules are, one per crate, each app crate declaring its own domain's job kinds: found
- * through one of them, as the package exports it.
- */
 const TYPES_DIRECTORY: string = dirname(require.resolve("@xrf/ipc/types/xrf-editor-core"));
 
 /**
- * Every job kind the backend declares, as the generated `<DOMAIN>_JOB_<OPERATION>` constants of the editor crates'
- * modules carry them: read from every such module there is, so a plugin added later is held to its descriptors too.
+ * Every `<DOMAIN>_JOB_<OPERATION>` constant of the generated editor modules, so a new crate's kinds are covered too.
  */
 const DECLARED_KINDS: Array<string> = readdirSync(TYPES_DIRECTORY)
   .filter((file) => file.startsWith("xrf-editor-") && file.endsWith(".ts"))

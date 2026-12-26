@@ -1,4 +1,4 @@
-//! What judges one section, and how the section measures against it.
+//! Reports of resolved sections against their schemes.
 
 pub(crate) mod ltx_scheme_field_declaration;
 pub(crate) mod ltx_scheme_field_report;

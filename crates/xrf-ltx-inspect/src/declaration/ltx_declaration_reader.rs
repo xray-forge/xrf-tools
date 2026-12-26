@@ -10,26 +10,26 @@ use crate::declaration::{
 use crate::inventory::{LtxInventory, LtxInventoryFile, LtxInventoryRole};
 use crate::structure::LtxStructureParseError;
 
-/// Searches every config an inventory holds for the statements that write a section or a field.
+/// Searches every config of an inventory, archived ones included, for statements that write a section or a field.
 ///
-/// Reads documents, never resolutions: resolving would answer which value survives, at a resolution per entry point.
-/// It searches exactly the configs `ltx list` and `ltx verify` see, archived ones included.
+/// It reads documents without resolving them, so it does not say which value survives.
 pub struct LtxDeclarationReader<'a> {
   inventory: &'a LtxInventory,
   source: &'a dyn LtxDocumentSource,
 }
 
 impl<'a> LtxDeclarationReader<'a> {
-  /// A reader over one project's inventory and the world its configs came from.
+  /// Creates a reader over a project's inventory and document source.
   pub fn new(inventory: &'a LtxInventory, source: &'a dyn LtxDocumentSource) -> Self {
     Self { inventory, source }
   }
 
-  /// Every statement answering `query`, in config order and then in document order.
+  /// Returns every statement matching `query`, in config order and then in document order.
   ///
   /// # Errors
   ///
-  /// Returns an error when a listed config is no longer in scope, or fails to read for a reason other than its syntax.
+  /// Returns an error when a listed config is out of scope or cannot be read; one that does not parse is recorded
+  /// instead.
   pub fn search(&self, query: &LtxDeclarationQuery) -> XrfResult<LtxDeclarationSearch> {
     let mut declarations: Vec<LtxDeclaration> = Vec::new();
     let mut unreadable: Vec<LtxUnreadableConfig> = Vec::new();
@@ -58,20 +58,18 @@ impl<'a> LtxDeclarationReader<'a> {
     })
   }
 
-  /// Entry points whose resolution can hold the section `query` names, sorted, or `None` when nothing bounds them.
+  /// Returns the sorted entry points whose resolution can hold the section `query` names, or `None` when nothing
+  /// narrows them.
   ///
-  /// A superset read from headers without resolving, so a caller resolves those few rather than every root. A header
-  /// counts by naming the section (compared as `query` compares names) or naming it as a parent (compared exactly; the
-  /// engine creates an undeclared parent empty), through the entry points above its config. A config that will not
-  /// parse counts for none, since neither it nor anything including it resolves.
+  /// The list is a superset read from headers without resolving. A header counts when it names the section, or lists it
+  /// case-sensitively as a parent, since the engine creates an undeclared parent empty.
   ///
-  /// `None` when an attachment's plain or `@` header names the section, or any of its headers names it as a parent,
-  /// since the attachment plan does not record which root it patches; its `!` or `!!` header only edits an existing
-  /// section. A query naming no section is `None` too.
+  /// `None` means the query names no section, or an attachment could create it: the root an attachment patches is not
+  /// recorded.
   ///
   /// # Errors
   ///
-  /// Returns an error when a listed config is no longer in scope, or fails to read for a reason other than its syntax.
+  /// Returns an error when a listed config is out of scope or cannot be read; one that does not parse is skipped.
   pub fn list_holding_entry_points(&self, query: &LtxDeclarationQuery) -> XrfResult<Option<Vec<String>>> {
     let Some(section) = query.section.as_deref() else {
       return Ok(None);
@@ -121,10 +119,7 @@ impl<'a> LtxDeclarationReader<'a> {
     Ok(Some(holding.into_iter().collect()))
   }
 
-  /// One listed config's document.
-  ///
-  /// A parse error passes through for the caller to judge. A listed config the source lacks is an error, since both
-  /// were read from one project.
+  /// Reads a listed config's document, failing when the source lacks it.
   fn read_document(&self, file: &LtxInventoryFile) -> XrfResult<Arc<LtxDocument>> {
     match self.source.read_document(&file.path)? {
       Some(document) => Ok(document),
@@ -135,9 +130,7 @@ impl<'a> LtxDeclarationReader<'a> {
     }
   }
 
-  /// Appends the statements of one document answering `query`, in document order.
-  ///
-  /// A field belongs to the last header written before it, and to none before the first.
+  /// Appends the statements of one document that match `query`, in document order.
   fn search_document(
     file: &LtxInventoryFile,
     document: &LtxDocument,

@@ -14,15 +14,14 @@ import { JobProgressScope } from "./JobProgressScope";
 
 interface IJobProgressViewProps extends BaseComponentProps {
   job: IJobState;
-  /** Omitted where a job is only being watched, such as a listing of somebody else's run. */
+  /** Cancels the job; omitted where the job is only watched. */
   onCancel?: (id: string) => void;
 }
 
 /**
- * What a running job looks like while it runs: its scopes as bars, what it is on, and how to stop it.
+ * Progress of a running job: its scopes as bars, the current item and a cancel button.
  *
- * Renders before the first snapshot arrives, because the job exists from the moment it was started and a blank space
- * there would read as the control having done nothing.
+ * Renders before the first snapshot arrives, so a started job shows at once.
  */
 export function JobProgressView({
   "data-testid": dataTestId,

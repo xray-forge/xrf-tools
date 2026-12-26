@@ -1,4 +1,4 @@
-//! What judges one section, and how the section measures against it.
+//! Scheme reports of resolved sections.
 
 use xrf_error::XrfResult;
 use xrf_ltx::{Ltx, LtxResolution, LtxSchemeParser, LtxSectionSchemes};
@@ -7,12 +7,10 @@ use crate::ltx_root_reader::LtxRootReader;
 use crate::scheme::{LtxSchemeFieldReport, LtxSectionSchemeReport};
 use crate::tests::ltx_map_source::LtxMapSource;
 
-/// The declarations one scheme file makes, parsed the way a project parses them.
 fn declarations_of(contents: &str) -> XrfResult<LtxSectionSchemes> {
   LtxSchemeParser::parse_from_ltx(&Ltx::read_from_str(contents)?)
 }
 
-/// One row of a report, by the field it is about.
 fn field_of<'a>(report: &'a LtxSectionSchemeReport, name: &str) -> &'a LtxSchemeFieldReport {
   report
     .fields
@@ -23,8 +21,7 @@ fn field_of<'a>(report: &'a LtxSectionSchemeReport, name: &str) -> &'a LtxScheme
 
 #[test]
 fn a_section_is_judged_by_the_scheme_it_inherits_rather_than_by_its_own_header() -> XrfResult {
-  // Nothing in the text of `[wpn_child]:wpn_base` says it is a weapon. The resolution is what knows, which is why the
-  // binding is read from there and why the section that writes it is worth naming.
+  // Only the resolution knows that `[wpn_child]` inherits its `$scheme`.
   let source: LtxMapSource = LtxMapSource::new(&[(
     "system.ltx",
     "[wpn_base]\n$scheme = $weapon\ncost = 100\nkind = pistol\n\n[wpn_child]:wpn_base\ncost = 4000\n",
@@ -96,8 +93,7 @@ fn a_field_the_scheme_never_named_is_reported_without_a_declaration() -> XrfResu
 
 #[test]
 fn the_catch_all_types_the_fields_it_covers_instead_of_standing_as_a_row() -> XrfResult {
-  // `* = u32` is not a field anybody wrote, and a reader looking for `level_1` in the scheme file would find nothing.
-  // Reporting the catch-all on each row it types is what says where the type came from.
+  // `* = u32` is not a field of its own, so each row it types carries it.
   let source: LtxMapSource = LtxMapSource::new(&[(
     "system.ltx",
     "[grid]\n$scheme = $upgrade_grid\nlevel_1 = 1\nlevel_2 = 2\n",
@@ -124,7 +120,6 @@ fn the_catch_all_types_the_fields_it_covers_instead_of_standing_as_a_row() -> Xr
 
 #[test]
 fn a_section_bound_to_nothing_answers_its_plain_fields() -> XrfResult {
-  // The other half of the panel: a section with no `$scheme` is not an error and still has rows worth reading.
   let source: LtxMapSource = LtxMapSource::new(&[("system.ltx", "[plain]\ncost = 100\nkind = pistol\n")]);
 
   let resolution: LtxResolution = source.resolve("system.ltx")?;
@@ -157,7 +152,6 @@ fn a_binding_no_scheme_file_declares_is_reported_undeclared() -> XrfResult {
 
   assert_eq!(report.scheme.as_deref(), Some("$no_such_scheme"));
   assert!(!report.is_declared, "the verifier reports this as a finding of its own");
-  // Nothing declares it, so every field the section holds is a plain row rather than a judged one.
   assert!(report.fields.iter().all(|field| field.declared.is_none()));
 
   Ok(())

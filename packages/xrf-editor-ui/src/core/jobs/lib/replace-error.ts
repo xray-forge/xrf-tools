@@ -1,11 +1,14 @@
 import { Nullable } from "@xrf/types";
 
-/** How every refusal of `xrf-fs`' `WrittenFiles` ends: the files a run writes are there, and force replaces them. */
+/**
+ * Ending of every refusal by `xrf-fs`' `WrittenFiles` to replace existing files.
+ */
 const REPLACE_REFUSAL: string = "force it to replace them";
 
 /**
- * @param error - Why a run failed, or null where it did not.
- * @returns Whether an unforced run refused only because files it writes are already there, which a forced run replaces.
+ * Returns whether a run was refused only over existing files, which a forced run replaces.
+ *
+ * @param error - Failure reason, or null when the run did not fail.
  */
 export function isReplaceError(error: Nullable<Error>): boolean {
   return error !== null && error.message.includes(REPLACE_REFUSAL);

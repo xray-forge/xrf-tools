@@ -1,4 +1,4 @@
-/// Where one statement of a config is written.
+/// Location of a statement in a config.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LtxSourceLocation {
   /// Engine identity of the config holding the statement.

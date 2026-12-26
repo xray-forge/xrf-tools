@@ -1,4 +1,4 @@
-//! What each record answers, checked over configs held in memory.
+//! Tests of each record over configs held in memory.
 
 pub(crate) mod ltx_map_source;
 

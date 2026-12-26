@@ -6,27 +6,26 @@ use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 
 use crate::inventory::{LtxInventory, LtxInventoryFile, LtxInventoryRole};
 
-/// Which configs name each config in an `#include`, keyed by the named one.
+/// Configs that `#include` each config, keyed by the included one.
 type Includers = HashMap<String, Vec<String>>;
 
-/// Reads a project as the inventory a tree and a listing are both drawn from.
+/// Reads a project's configs into an inventory.
 pub struct LtxInventoryReader<'a> {
   project: &'a LtxProject,
   source: &'a dyn LtxDocumentSource,
 }
 
 impl<'a> LtxInventoryReader<'a> {
-  /// A reader over one open project and the world its configs came from.
+  /// Creates a reader over an open project and its document source.
   pub fn new(project: &'a LtxProject, source: &'a dyn LtxDocumentSource) -> Self {
     Self { project, source }
   }
 
-  /// Every config the project holds, with its role and the mount that supplied it.
+  /// Returns every config of the project, with its role and the mount that supplied it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the dialect cannot list what patches what, when an include cannot be resolved, or when the
-  /// mounted world cannot be searched.
+  /// Returns an error when an include cannot be resolved or the mounted files cannot be searched.
   pub fn read(&self) -> XrfResult<LtxInventory> {
     let attachments: HashSet<String> = self.list_attachments();
     let entries: HashSet<&str> = self.project.ltx_file_entries.iter().map(|it| it.as_str()).collect();
@@ -53,10 +52,7 @@ impl<'a> LtxInventoryReader<'a> {
     Ok(LtxInventory { files })
   }
 
-  /// What one config is to the project.
-  ///
-  /// Ordered by which fact a reader most needs: a scheme declaration is never verified against schemes, an attachment
-  /// never stands on its own, and only then does "does anything include it" decide.
+  /// Returns a config's role, checking scheme files first, then attachments, then entry points.
   fn role_of(
     path: &XrayLogicalPath,
     entries: &HashSet<&str>,
@@ -78,19 +74,14 @@ impl<'a> LtxInventoryReader<'a> {
     LtxInventoryRole::Included
   }
 
-  /// Configs the dialect says patch another rather than standing on their own.
-  ///
-  /// Read off the project rather than planned again: assembling one already asked the dialect, and asking twice lists
-  /// a directory per config a second time - 446 ms of an extended tree open, to reach the answer already in hand.
+  /// Returns the configs the dialect identified as patches when the project was opened.
   fn list_attachments(&self) -> HashSet<String> {
     self.project.ltx_attachments.iter().cloned().collect()
   }
 
-  /// The include graph, reversed: for each config, the configs whose `#include` reaches it.
+  /// Returns the include graph reversed: for each config, the configs whose `#include` reaches it.
   ///
-  /// A config the project does not hold is dropped rather than recorded, so an edge always names a file the tree can
-  /// show. An unreadable config contributes no edges: its own statements are unknown, and the project already treats
-  /// it as an entry point for exactly that reason.
+  /// Includes of configs outside the project are dropped, and a config that cannot be read contributes none.
   fn list_includers(&self) -> XrfResult<Includers> {
     let held: HashSet<&str> = self.project.ltx_files.iter().map(|it| it.as_str()).collect();
     let mut includers: Includers = HashMap::new();
@@ -112,7 +103,7 @@ impl<'a> LtxInventoryReader<'a> {
     Ok(includers)
   }
 
-  /// Every config one document's `#include` statements name, expanded through the source.
+  /// Returns every config a document's `#include` statements name, with wildcards expanded by the source.
   fn list_included(document: &LtxDocument, path: &str, source: &dyn LtxDocumentSource) -> XrfResult<Vec<String>> {
     let directory: &str = Ltx::directory_of(path);
     let mut included: Vec<String> = Vec::new();

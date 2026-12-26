@@ -1,4 +1,4 @@
-//! One config as written, minus what a syntax highlighter can already see.
+//! One config as written, with what its resolution says about it.
 
 pub(crate) mod ltx_declared_parents;
 pub(crate) mod ltx_document_scan;

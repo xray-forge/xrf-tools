@@ -1,26 +1,26 @@
 use serde::Serialize;
 use xrf_ltx::LtxFieldScheme;
 
-/// What a scheme declares about one field.
+/// Declaration of one field in a scheme.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LtxSchemeFieldDeclaration {
-  /// The type as the scheme spells it - `u32`, `enum:pistol,rifle`, `condlist`.
+  /// Type as the scheme spells it, such as `u32`, `enum:pistol,rifle` or `condlist`.
   pub data_type: String,
   pub is_array: bool,
   pub is_optional: bool,
-  /// Whether this is the scheme's catch-all `*` rather than a declaration naming the field.
+  /// Whether this is the scheme's catch-all `*` rather than a named field.
   pub is_any: bool,
 }
 
 impl LtxSchemeFieldDeclaration {
-  /// One field the scheme declares by name, as a record something outside Rust can render.
+  /// Creates the record of a field the scheme declares by name.
   pub(crate) fn of_named(declared: &LtxFieldScheme) -> Self {
     Self::of(declared, false)
   }
 
-  /// The scheme's catch-all declaration, as a record something outside Rust can render.
+  /// Creates the record of the scheme's catch-all `*`.
   pub(crate) fn of_any(declared: &LtxFieldScheme) -> Self {
     Self::of(declared, true)
   }

@@ -1,4 +1,4 @@
-//! Where each kind of finding lands, which is the whole reason this crate exists between the core and a viewer.
+//! Lines that each kind of finding lands on.
 
 use xrf_error::XrfResult;
 use xrf_ltx::{LtxResolution, LtxResolutionDiagnostic};
@@ -9,21 +9,10 @@ use crate::ltx_root_reader::LtxRootReader;
 use crate::structure::LtxFileStructure;
 use crate::tests::ltx_map_source::LtxMapSource;
 
-/// One config declaring a parent and a child, laid out so every line number in these tests is readable here.
-///
-/// ```text
-/// 1  ; weapons
-/// 2  [wpn_base]
-/// 3  $scheme = weapon
-/// 4  cost = 100
-/// 5
-/// 6  [wpn_child]:wpn_base
-/// 7  description = child
-/// ```
+/// Lines the tests assert: `[wpn_base]` 2, `cost` 4, `[wpn_child]` 6, `description` 7.
 const WEAPONS: &str =
   "; weapons\n[wpn_base]\n$scheme = weapon\ncost = 100\n\n[wpn_child]:wpn_base\ndescription = child\n";
 
-/// A scheme finding as the per-entry verification raises one: at the config that declared the section.
 fn scheme_finding(resolution: &LtxResolution, section: &str, field: Option<&str>) -> LtxFinding {
   let declared_in: Option<String> = resolution
     .ltx
@@ -196,9 +185,7 @@ fn an_include_that_reached_nothing_is_a_finding_on_its_statement() -> XrfResult 
 
 #[test]
 fn keys_stranded_above_a_config_s_first_header_are_a_finding_on_the_first_of_them() -> XrfResult {
-  // What the engine does with `loose` here is nothing: the extended engine drops a key read before any header and
-  // vanilla passes the null section to `insert_item`, so the resolution this tool builds and the one the game loads
-  // differ. Every instance of this shape in either reference tree is a comment somebody wrote without a `;`.
+  // The engine never loads `loose`: the extended one drops it, and vanilla dereferences a null section.
   let source: LtxMapSource = LtxMapSource::new(&[
     ("system.ltx", "#include \"items.ltx\"\n[wpn_base]\ncost = 100\n"),
     ("items.ltx", "; loose\nloose = 1\n\n[wpn_extra]\ncost = 200\n"),
@@ -224,8 +211,7 @@ fn keys_stranded_above_a_config_s_first_header_are_a_finding_on_the_first_of_the
 
 #[test]
 fn an_entry_point_is_judged_for_stranding_keys_like_any_other_config() -> XrfResult {
-  // The shape decides it, not whether anything includes the file: a root loaded as an ini loses the keys above its
-  // first header exactly as an included config does.
+  // The shape decides it, not whether anything includes the file.
   let source: LtxMapSource = LtxMapSource::new(&[("system.ltx", "Tronex\n\n[wpn_base]\ncost = 100\n")]);
 
   let resolution: LtxResolution = source.resolve("system.ltx")?;
@@ -236,7 +222,6 @@ fn an_entry_point_is_judged_for_stranding_keys_like_any_other_config() -> XrfRes
 
   assert_eq!(findings.len(), 1);
   assert_eq!(findings[0].finding.kind, LtxFindingKind::RootKeys);
-  // The header the stranded keys sit above, which is what a reader needs to see where they went.
   assert!(
     findings[0].finding.message.contains("[wpn_base]"),
     "{}",
@@ -248,8 +233,7 @@ fn an_entry_point_is_judged_for_stranding_keys_like_any_other_config() -> XrfRes
 
 #[test]
 fn a_list_config_is_not_judged_for_declaring_no_section() -> XrfResult {
-  // The shape root keys are written in on purpose: a roll of names read by the console or by a script rather than
-  // loaded as an ini. Judging it would warn about `default_controls.ltx` and every `rspec_*.ltx` in both trees.
+  // A list config holds bare names on purpose and is not loaded as an ini, as with `default_controls.ltx`.
   let source: LtxMapSource = LtxMapSource::new(&[("valid_item_sections.ltx", "af_ear\nbandage\n")]);
 
   let resolution: LtxResolution = source.resolve("valid_item_sections.ltx")?;

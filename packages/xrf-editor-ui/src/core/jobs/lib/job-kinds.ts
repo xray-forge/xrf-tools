@@ -45,8 +45,7 @@ export interface IJobKindDescriptor {
 }
 
 /**
- * Job metadata available independently of tool lifetimes, keyed by the generated job kind constants; a test
- * holds it to every kind the backend declares.
+ * Display metadata of every job kind the backend declares, which a test enforces.
  */
 export const JOB_KINDS: Readonly<Record<JobKind, IJobKindDescriptor>> = {
   [ARCHIVES_JOB_COMPARE]: {

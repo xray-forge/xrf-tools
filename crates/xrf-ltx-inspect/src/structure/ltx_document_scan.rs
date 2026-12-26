@@ -3,27 +3,18 @@ use std::borrow::Cow;
 use xrf_collections::HashMap;
 use xrf_ltx::{LtxDocument, LtxItemKind, fold_section_name};
 
-/// Where a statement sits inside one document.
+/// Finds statements inside one document, comparing section names without regard to case.
 ///
-/// The only definition of a section's body a document has: statements carry no section of their own, so a body is
-/// everything between one header and the next. Section names compare without regard to case, since a caller names a
-/// section as it resolved and a header is as it was written.
+/// A section's body is everything between its header and the next one.
 pub(crate) struct LtxDocumentScan {}
 
 impl LtxDocumentScan {
-  /// The line one section's header was written on, in the document that declares it.
-  ///
-  /// A patch dialect lets several files carry the same header, so this answers about the document it was handed and the
-  /// caller decides which document that is.
+  /// Returns the line of the first header naming `section`.
   pub(crate) fn find_section_header_line(document: &LtxDocument, section: &str) -> Option<u32> {
     Self::find_section_header(document, section).map(|index| document.get_items()[index].span.line)
   }
 
-  /// The line one field was written on, inside the body of one section.
-  ///
-  /// The body is everything between a header and the next one, which is the only definition a document has: statements
-  /// carry no section of their own. A field this section inherits rather than writes is not in that range, and answering
-  /// `None` for it is the point - a caller anchors that to the header instead.
+  /// Returns the line of a field in a section's body, or `None` when the section does not write it itself.
   pub(crate) fn find_section_key_line(document: &LtxDocument, section: &str, field: &str) -> Option<u32> {
     let start: usize = Self::find_section_header(document, section)?;
 
@@ -38,10 +29,7 @@ impl LtxDocumentScan {
     None
   }
 
-  /// Every section this document declares, by folded name, with the parents its header named.
-  ///
-  /// Built for a whole document at once because the caller asking is filling a resolved index, where one file commonly
-  /// declares hundreds of the sections being listed and scanning per section would be quadratic.
+  /// Returns the parents each header names, keyed by folded section name.
   pub(crate) fn list_section_parents(document: &LtxDocument) -> HashMap<String, Vec<String>> {
     let mut parents: HashMap<String, Vec<String>> = HashMap::new();
 
@@ -62,7 +50,7 @@ impl LtxDocumentScan {
     parents
   }
 
-  /// The index among the document's statements of the first header naming `section`.
+  /// Returns the statement index of the first header naming `section`.
   fn find_section_header(document: &LtxDocument, section: &str) -> Option<usize> {
     let section: Cow<'_, str> = fold_section_name(section);
 

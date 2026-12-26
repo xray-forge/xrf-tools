@@ -3,28 +3,34 @@ import { Maybe, Nullable, Optional } from "@xrf/types";
 
 import { IJobPhase, IJobProfile } from "./jobs-metrics.types";
 
-/** Matched to the backend's own `RETAINED_JOBS`. */
+/**
+ * Number of profiles kept, matching the backend's `RETAINED_JOBS`.
+ */
 const RETAINED_PROFILES: number = 20;
 
-/** A profile while it is still being filled in. */
+/**
+ * Profile that is still being recorded.
+ */
 interface IJobProfileState extends IJobProfile {
-  /** The phase the last report was in, which is the one the next slice of time belongs to. */
+  /** Phase of the last report, which the next slice of time belongs to. */
   activePhase: Nullable<IJobPhase>;
-  /** What the registry said the run had taken when it last reported. */
+  /** Run duration at the last report, in milliseconds. */
   lastDuration: number;
-  /** What the innermost scope had counted when it last reported. */
+  /** Count of the innermost scope at the last report. */
   lastCompleted: number;
-  /** Milliseconds of reports that have moved nothing, so far. */
+  /** Milliseconds since a report last showed progress. */
   stalledFor: number;
 }
 
 /**
- * What this window saw of the runs it watched.
+ * Records a timing profile of each job this window watches.
  */
 export class JobProfileRecorder {
   /**
-   * @param state - Profile being filled in.
-   * @returns It as a reader sees it, without the bookkeeping the next report needs.
+   * Copies a profile for a reader, without the recorder's bookkeeping.
+   *
+   * @param state - Profile being recorded.
+   * @returns The copy.
    */
   private static toProfile(state: IJobProfileState): IJobProfile {
     return {
@@ -46,8 +52,8 @@ export class JobProfileRecorder {
   /**
    * Starts profiling a run.
    *
-   * @param id - Job identity, as the jobs service minted or adopted it.
-   * @param kind - What kind of work it is.
+   * @param id - Job id.
+   * @param kind - Kind of work.
    * @param isPartial - Whether this window joined a run already in progress.
    */
   public begin(id: string, kind: string, isPartial: boolean = false): void {
@@ -72,10 +78,10 @@ export class JobProfileRecorder {
   }
 
   /**
-   * Folds one progress report into the run's profile.
+   * Adds one progress report to a job's profile, ignoring a job it was not told about.
    *
    * @param id - Job the report belongs to.
-   * @param progress - The report, as it arrived on the channel.
+   * @param progress - Report from the job's channel.
    */
   public sample(id: string, progress: JobProgress): void {
     const state: Optional<IJobProfileState> = this.profiles.get(id);
@@ -116,8 +122,10 @@ export class JobProfileRecorder {
   }
 
   /**
-   * @param id - Job to describe.
-   * @returns What this window saw of it, or null for a run it never watched.
+   * Reads the profile of a job.
+   *
+   * @param id - Job to read.
+   * @returns A copy of its profile, or null for a job this window never watched.
    */
   public read(id: string): Nullable<IJobProfile> {
     const state: Optional<IJobProfileState> = this.profiles.get(id);
@@ -125,17 +133,19 @@ export class JobProfileRecorder {
     return state ? JobProfileRecorder.toProfile(state) : null;
   }
 
-  /** Forgets every profile, which the listing beside it cannot do to the backend's own retention. */
+  /**
+   * Forgets every profile.
+   */
   public reset(): void {
     this.profiles.clear();
   }
 
   /**
-   * Adds one elapsed slice to the phase that was running through it.
+   * Adds one slice of time to the phase that was running through it.
    *
-   * @param state - Profile being filled in.
+   * @param state - Profile being recorded.
    * @param elapsed - Milliseconds since the previous report.
-   * @param leaf - The innermost scope of this report, where it has one.
+   * @param leaf - Innermost scope of this report, when it has one.
    */
   private accrue(state: IJobProfileState, elapsed: number, leaf: Maybe<ProgressScope>): void {
     const phase: IJobPhase = state.activePhase as IJobPhase;
@@ -164,9 +174,11 @@ export class JobProfileRecorder {
   }
 
   /**
-   * @param state - Profile being filled in.
-   * @param leaf - The innermost scope of the report just received.
-   * @returns Its phase, entered now when this is the first report from it.
+   * Finds the phase of a scope, starting it on its first report.
+   *
+   * @param state - Profile being recorded.
+   * @param leaf - Innermost scope of the current report.
+   * @returns The scope's phase.
    */
   private phaseOf(state: IJobProfileState, leaf: ProgressScope): IJobPhase {
     const known: Optional<IJobPhase> = state.phases.find((it: IJobPhase) => it.id === leaf.id);
@@ -187,7 +199,9 @@ export class JobProfileRecorder {
     return phase;
   }
 
-  /** Drops the oldest profiles once there are more than the backend keeps listings for. */
+  /**
+   * Drops the oldest profiles past the number kept.
+   */
   private forgetBeyondLimit(): void {
     while (this.profiles.size > RETAINED_PROFILES) {
       const oldest: Optional<string> = this.profiles.keys().next().value;
@@ -202,6 +216,6 @@ export class JobProfileRecorder {
 }
 
 /**
- * One instance for the window, reached by the jobs service as messages land.
+ * Job profiles of this window, fed by the jobs service.
  */
 export const JOB_PROFILES: JobProfileRecorder = new JobProfileRecorder();

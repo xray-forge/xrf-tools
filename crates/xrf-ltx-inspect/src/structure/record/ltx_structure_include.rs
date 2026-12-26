@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// One `#include`, and the configs it actually reached.
+/// One `#include` statement and the configs it reached.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

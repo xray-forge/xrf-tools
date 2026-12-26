@@ -11,15 +11,11 @@ use crate::structure::{
   LtxStructureScheme, LtxStructureSection,
 };
 
-/// Reads one config as written, judged against the resolution its entry point produced.
-///
-/// Reached through [`crate::LtxRootReader`], which owns the root this is judged against; see its `read_structure`.
+/// Reads one config as written, judged against a resolution, for [`crate::LtxRootReader`].
 pub(crate) struct LtxStructureReader {}
 
 impl LtxStructureReader {
-  /// One config as written, judged against the resolution its entry point produced.
-  ///
-  /// Reached through [`crate::LtxRootReader`], which owns the root this is judged against; see its `read_structure`.
+  /// Returns one config as written, or only its parse error when it does not parse.
   pub(crate) fn read_structure(
     resolution: &LtxResolution,
     source: &dyn LtxDocumentSource,
@@ -57,7 +53,7 @@ impl LtxStructureReader {
     })
   }
 
-  /// Every header of one document, with the parents and binding the resolution gives it.
+  /// Returns every section header, with the parents and scheme the resolution gives it.
   fn read_sections(
     resolution: &LtxResolution,
     declarations: Option<&LtxSectionSchemes>,
@@ -94,7 +90,7 @@ impl LtxStructureReader {
     sections
   }
 
-  /// Every key one document writes before its first section header, in file order.
+  /// Returns the keys written before the first section header, in file order.
   fn read_root_entries(document: &LtxDocument) -> Vec<LtxStructureEntry> {
     let mut entries: Vec<LtxStructureEntry> = Vec::new();
 
@@ -113,7 +109,7 @@ impl LtxStructureReader {
     entries
   }
 
-  /// The scheme one section is bound to, read off the resolution so an inherited binding counts.
+  /// Returns the scheme a section is bound to, directly or by inheritance.
   fn read_scheme(
     resolution: &LtxResolution,
     declarations: Option<&LtxSectionSchemes>,
@@ -128,9 +124,7 @@ impl LtxStructureReader {
     })
   }
 
-  /// Every `#include` of one document, with the configs it reached.
-  ///
-  /// An empty list means the statement reached nothing, which is a defect a reader can act on.
+  /// Returns every `#include` with the configs it reached, none when it reached nothing.
   fn read_includes(
     source: &dyn LtxDocumentSource,
     path: &str,
@@ -154,12 +148,10 @@ impl LtxStructureReader {
     Ok(includes)
   }
 
-  /// The configs one `#include` statement actually reached.
+  /// Returns the configs one `#include` statement reached.
   ///
-  /// A wildcard expands to what the world holds, so its expansion is the answer. A named statement expands to itself
-  /// whether or not the file exists (`LtxDocumentSource::resolve_include`), so that one - and only that one - is probed.
-  /// Probing a wildcard too would read every config a `w_*.ltx` matches to learn what listing the directory
-  /// already said - hundreds of them on a real weapons tree.
+  /// A wildcard already expands to existing files. A named path expands to itself even when the file is missing
+  /// (`LtxDocumentSource::resolve_include`), so only that one is read to check.
   fn resolve_reached(source: &dyn LtxDocumentSource, directory: &str, statement: &str) -> XrfResult<Vec<String>> {
     let candidates: Vec<String> = source.resolve_include(directory, statement)?;
 
@@ -173,8 +165,7 @@ impl LtxStructureReader {
       match source.read_document(&candidate) {
         Ok(Some(_)) => reached.push(candidate),
         Ok(None) => {}
-        // The file is there. That it will not parse is a finding about that file, not about this statement, and
-        // reporting the include as unresolved would send a reader to the wrong line.
+        // The file exists; its syntax error is reported on that file, not on this include.
         Err(XrfError::Syntax { .. }) => reached.push(candidate),
         Err(error) => return Err(error),
       }

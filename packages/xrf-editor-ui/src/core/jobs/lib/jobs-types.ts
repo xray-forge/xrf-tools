@@ -7,47 +7,38 @@ import { Nullable } from "@xrf/types";
 import { INotificationPayload } from "@/core/notifications/lib";
 
 /**
- * What to say about a run that ended, before it is attributed to anything.
- *
- * Unattributed on purpose: which tool a run belongs to follows from its kind, and `JOB_KINDS` is where that is
- * recorded. A describer that also named the tool would be a second answer to a question already answered, free to
- * disagree with the one the reload path has to use.
+ * Notice about a job that ended, without its source, which `JOB_KINDS` gives by kind.
  */
 export type IJobNotice = Omit<INotificationPayload, "source">;
 
 /**
- * How a job ended, as the thing that started it sees it.
+ * Outcome of a job, as the tool that started it sees it.
  *
- * Deliberately does not say "cancelled": whether a run that answered successfully was cancelled is inside its own
- * payload. What is offered here is whether stopping was asked for, independently of what the command reported.
+ * It says whether cancelling was requested, not whether the run was cut short; only the result can tell.
  */
 export interface IJobOutcome<T> {
-  /** Whether the cancel control was used, whatever the run then answered. */
+  /** Whether cancelling was requested, whatever the run then answered. */
   isCancelRequested: boolean;
-  /** What the command answered, or null when it failed. */
+  /** Answer of the command, or null when it failed. */
   result: Nullable<T>;
-  /** Why it failed, or null when it did not. */
+  /** Failure reason, or null when it succeeded. */
   error: Nullable<Error>;
 }
 
 /**
- * What a tool hands over to start a job.
+ * Work a tool asks the jobs service to run.
  */
 export interface IJobDescriptor<T> {
-  /** What kind of work this is. Also how a tool finds its own run again after its view was torn down. */
+  /** Kind of work, by which a tool also finds its run again after its view is rebuilt. */
   kind: JobKind;
   /**
-   * Sends the command, with the identity and channel the jobs service minted for it.
-   *
-   * The tool supplies this rather than the service calling a command itself, because the arguments and the answer
-   * belong to the domain and the service is deliberately ignorant of both.
+   * Sends the command, with the id and progress channel the jobs service created for it.
    */
   invoke: (id: string, progress: Channel<JobProgress>) => Promise<T>;
   /**
-   * Says what the terminal notification should read.
+   * Describes the outcome for the notification centre.
    *
-   * Must be pure over its arguments and must not touch the tool's own state: this outlives the container the tool was
-   * bound in, so writing back into it would be writing into a scope that is already gone.
+   * Must be pure and never touch the tool's state: the tool's container may already be gone.
    */
   describe: (outcome: IJobOutcome<T>) => IJobNotice;
 }
@@ -58,29 +49,26 @@ export interface IJobDescriptor<T> {
 export interface IJobState {
   id: string;
   kind: string;
-  /** The last snapshot the backend sent, or null before the first one arrives. */
+  /** Last snapshot from the backend, or null before the first arrives. */
   progress: Nullable<JobProgress>;
   /**
-   * What the run was asked to do, as the backend retained it, and null for a job this window started.
+   * Arguments of an adopted job, as the backend retained them; null for a job this window started.
    *
-   * A tool that started the job has its own arguments on screen already. One that found the job after a reload has
-   * nothing else to name it by, and untyped for the same reason the answer is: only that tool knows the shape.
+   * Untyped, since only the tool that owns the kind knows the shape.
    */
   request: unknown;
-  /** Whether the cancel control has been used. The run stops at a boundary of its own choosing, not immediately. */
+  /** Whether cancelling was requested; the run stops later, at a boundary it chooses. */
   isCancelRequested: boolean;
   /**
    * Whether this window found the job already running rather than starting it.
    *
-   * An adopted job is watched by polling, because its channel belonged to the page that reloaded, and it can never
-   * produce a typed result here — the command answered a caller that no longer exists. A surface that renders a result
-   * has to know the difference, or it will wait for one that is not coming.
+   * An adopted job never gives a typed result here, since its command answered the page that was reloaded.
    */
   isAdopted: boolean;
 }
 
 /**
- * A started job: its identity now, and its answer later.
+ * Started job: its id, and the promise of its answer.
  */
 export interface IJobRun<T> {
   id: string;
@@ -88,30 +76,28 @@ export interface IJobRun<T> {
 }
 
 /**
- * Announces completion of a locally started or adopted job.
+ * Event announcing that a started or adopted job settled.
  *
- * A replacement tool scope receives the result after navigation. After a window reload, the result comes from the
- * backend's retained listing. The scope awaiting the command publishes through its own flow instead. Every
- * `JobOperation` follows it for its own kinds.
+ * Every `JobOperation` follows it for its own kinds, so a tool reopened after navigation or a reload still gets the
+ * result.
  */
 export const JOB_SETTLED_EVENT: EventType = Symbol("@/jobs/settled");
 
 /**
- * How a watched job ended.
+ * Settled job, as `JOB_SETTLED_EVENT` carries it.
  */
 export interface IJobSettledPayload {
   id: string;
-  /** What kind of work it was, which is how a tool decides whether this is its own run. */
+  /** Kind of work, by which a tool recognises its own run. */
   kind: string;
-  /** How it ended, or null when neither the command result nor the retained listing supplies an outcome. */
+  /** Outcome, or null when neither the result nor the retained listing gives one. */
   outcome: Nullable<JobOutcome>;
-  /** Why the command failed, or null when no failure was reported. */
+  /** Failure reason, or null when none was reported. */
   error: Nullable<string>;
   /**
-   * What the command answered, directly or through the backend's retained listing.
+   * Answer of the command, direct or from the backend's retained listing.
    *
-   * Untyped on purpose: the jobs service only reads the shared outcome marker. The tool
-   * that recognises the kind is the one that knows the shape, and is where the cast belongs.
+   * Untyped, since only the tool that owns the kind knows the shape.
    */
   result: unknown;
 }

@@ -31,8 +31,7 @@ describe("describeAdoptedOutcome", () => {
   });
 
   it("says the outcome is unknown rather than guessing at one", () => {
-    // A job that finished and then fell out of the retained listing, which takes twenty finished jobs. Reporting it as
-    // completed would be a guess; saying nothing would lose a run the user started.
+    // The job finished and left the retained listing, so its outcome is unknown.
     const notification = describeAdoptedOutcome(JOB, null, null);
 
     expect(notification.severity).toBe(ENotificationSeverity.INFO);
@@ -40,14 +39,11 @@ describe("describeAdoptedOutcome", () => {
   });
 
   it("names the work rather than the kind that addressed it", () => {
-    // The command answered a page that no longer exists, so the run's own description went with it. What the kind is
-    // called outlives both, which is what keeps this record readable beside one the tool wrote itself.
     expect(describeAdoptedOutcome(JOB, "completed", null).details).toContain("Archive packing");
   });
 
   it("falls back to the kind a build does not know", () => {
-    // A window running against a newer backend can be shown work it has never heard of. Its spelling is a poor label
-    // and a better one than dropping the record.
+    // A newer backend can list a kind this build does not know.
     const notice = describeAdoptedOutcome({ ...JOB, kind: "levels.compile" }, "completed", null);
 
     expect(notice.details).toContain("levels.compile");

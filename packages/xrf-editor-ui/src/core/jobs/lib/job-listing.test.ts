@@ -43,8 +43,7 @@ describe("job history", () => {
   });
 
   it("counts a running job without letting it into the durations", () => {
-    // A run still going has no total, and adding its elapsed time would make an average that moves while nobody
-    // does anything.
+    // A running job has no total yet, and its elapsed time would keep moving the average.
     const summaries = summarizeJobKinds([
       mockJob({ id: "a", outcome: EJobOutcome.COMPLETED, duration: 1000 }),
       mockJob({ id: "b", duration: 9999 }),

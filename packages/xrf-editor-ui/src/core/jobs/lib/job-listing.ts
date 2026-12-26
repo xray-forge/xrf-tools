@@ -2,7 +2,9 @@ import { JobDescription } from "@xrf/ipc/types/xrf-editor-core";
 import { EJobOutcome, JobOutcome } from "@xrf/ipc/types/xrf-job";
 import { assertExhaustive } from "@xrf/types";
 
-/** What every run of one kind came to. */
+/**
+ * Totals of the runs of one job kind.
+ */
 export interface IJobKindSummary {
   kind: string;
   runs: number;
@@ -15,10 +17,12 @@ export interface IJobKindSummary {
   slowest: number;
 }
 
-/** One thing a running job holds, and what that would refuse. */
+/**
+ * Lease a running job holds, which refuses another job needing it.
+ */
 export interface IJobLease {
   key: string;
-  /** Identity of the run holding it. */
+  /** Id of the job holding it. */
   id: string;
   kind: string;
 }
@@ -58,7 +62,7 @@ export function summarizeJobKinds(jobs: ReadonlyArray<JobDescription>): Array<IJ
 }
 
 /**
- * What the running jobs hold exclusively.
+ * Lists the leases running jobs hold.
  *
  * @param jobs - Every job the listing described.
  * @returns One entry per held key, in listing order.

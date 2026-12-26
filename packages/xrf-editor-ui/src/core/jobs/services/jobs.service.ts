@@ -26,11 +26,11 @@ import { emitNotification } from "@/core/notifications/lib";
 import { PolledCommand } from "@/core/operations/lib/polled-command";
 
 /**
- * Every backend job this window started, while it is running, and the backend's own listing while a view shows it.
+ * Starts, adopts and tracks backend jobs, and polls the backend's listing while something watches it.
  */
 @Injectable()
 export class JobsService {
-  /** How often the listing, shown or following adopted jobs, asks the backend what it is doing. */
+  /** Interval between listing polls, in milliseconds. */
   private static readonly LISTING_POLL_INTERVAL: number = 1000;
 
   public readonly log: Logger = new Logger(__MODULE_NAME__);
@@ -40,8 +40,8 @@ export class JobsService {
   public jobs: Array<IJobState> = [];
 
   /**
-   * Every job the backend is running and the last few it finished, whichever window started them. A listing that
-   * cannot be read keeps the last one: a backend briefly unreadable is no sign that nothing runs.
+   * Every job the backend is running and the last few it finished, from any window; a failed read keeps the last
+   * answer.
    */
   public readonly listing: PolledCommand<Array<JobDescription>> = new PolledCommand(this.log, {
     read: () => jobsCommands.list(),
@@ -53,14 +53,13 @@ export class JobsService {
   /** Stops following adopted jobs through the listing; set only while there is one to follow. */
   private unfollowAdopted: Nullable<() => void> = null;
 
-  /** Adopted jobs now reporting to a channel of this window's own, rather than to the page that started them. */
+  /** Adopted jobs that report to a channel of this window. */
   private attached: Set<string> = new Set();
 
   public constructor(private readonly eventBus: EventBus = inject(EventBus)) {}
 
   /**
-   * Finds jobs the backend is already running and watches them.
-   * The window can be reloaded while work is in flight.
+   * Adopts the jobs the backend is still running, as after a window reload.
    */
   @OnProvision()
   public async onProvision(provisionId: ProvisionId): Promise<void> {
@@ -73,21 +72,18 @@ export class JobsService {
   public onDeprovision(provisionId: ProvisionId): void {
     this.log.info("Deprovisioning:", provisionId);
 
-    // An adoption still in flight belongs to the provision that is ending. Letting it land would take jobs over on
-    // behalf of a window that has gone, and start a timer nothing would ever stop.
+    // An adoption landing after this would start a timer nothing stops.
     cancelFlow(this, "jobs");
     this.stopFollowingAdopted();
   }
 
   /**
-   * Starts a job and begins watching it.
+   * Starts a job and tracks it.
    *
-   * The identity is minted here and never reused, because a cancel aimed at a previous run must not be able to land on
-   * its successor. The observable entry is created before the command is sent, so a caller that renders from `jobs`
-   * cannot see a gap between asking and appearing.
+   * The job is listed before its command is sent. Its id is never reused, so a late cancel cannot reach another run.
    *
-   * @param descriptor - What to run, what to call it, and what to say when it ends.
-   * @returns The job's identity now, and its answer when it settles.
+   * @param descriptor - What to run, and how to describe its outcome.
+   * @returns The job's id, and the promise of its answer.
    */
   public run<T>(descriptor: IJobDescriptor<T>): IJobRun<T> {
     const id: string = crypto.randomUUID();
@@ -119,8 +115,7 @@ export class JobsService {
   /**
    * Asks a running job to stop.
    *
-   * Cooperative: the run ends at a boundary it chooses, so this marks the request and the job keeps reporting until it
-   * actually stops. Showing that gap is the point — a control that appeared to do nothing would be pressed again.
+   * The job keeps reporting until it stops, at a boundary it chooses.
    *
    * @param id - Job to stop.
    */
@@ -131,18 +126,13 @@ export class JobsService {
     this.jobs = this.jobs.map((job: IJobState) => (job.id === id ? { ...job, isCancelRequested: true } : job));
 
     void jobsCommands.cancel(id).catch((error: unknown) => {
-      // The job may have finished between the control being pressed and the request arriving, which is ordinary. The
-      // run's own answer is what reports the outcome either way.
+      // The job may have ended before the request arrived; its own answer reports the outcome.
       this.log.info("Cancel did not reach a running job:", id, error);
     });
   }
 
   /**
-   * Finds a running job of one kind.
-   *
-   * How a tool re-attaches after its view was torn down and rebuilt: the tool's own service died with the container,
-   * so the kind is the handle that survives. A tool that did not do this would show an idle form over a run that is
-   * still writing files, and let the user start a second one.
+   * Finds a running job of one kind, so a rebuilt tool can re-attach to its run.
    *
    * @param kind - Kind of work to look for.
    * @returns The running job of that kind, or null.
@@ -152,6 +142,8 @@ export class JobsService {
   }
 
   /**
+   * Finds a running job by id.
+   *
    * @param id - Job to look for.
    * @returns The running job, or null once it has settled.
    */
@@ -161,18 +153,14 @@ export class JobsService {
 
   @BoundAction()
   private onStarted(id: string, kind: string): void {
-    // No request: the tool that started this has its own arguments, and echoing them back through the backend would
-    // be a second copy of the truth for the one case that does not need it.
+    // No request: the tool that started the job has its own arguments.
     JOB_PROFILES.begin(id, kind);
 
     this.jobs = [...this.jobs, { id, kind, progress: null, request: null, isCancelRequested: false, isAdopted: false }];
   }
 
   /**
-   * Takes over whatever the backend is already running.
-   *
-   * Failure is not reported: a listing this window could not read is a worse reason to interrupt a start-up than the
-   * jobs it would have described, and the lease still prevents a duplicate from doing damage.
+   * Adopts the jobs the backend is already running, or none when its listing cannot be read.
    */
   @LatestFlow("jobs")
   private *adoptRunningJobs(): TFlow {
@@ -192,22 +180,16 @@ export class JobsService {
 
     this.onAdopted(running);
 
-    // Awaited rather than left running, so provisioning finishes with this window actually watching. It also keeps the
-    // attaches inside the lane: a provision superseded here stops before it can point a job at a page that is going.
+    // Awaited, so provisioning ends with the jobs attached, and a superseded provision stops here.
     yield* all(running.map((job: JobDescription) => this.attachTo(job.id)));
 
     this.startFollowingAdopted();
   }
 
   /**
-   * Asks a running job to report to this window from now on.
+   * Points a running job's progress at a channel of this window, since the page that started it is gone.
    *
-   * The job is still writing snapshots to the channel of the page that started it, which no longer exists - every one
-   * of them is a callback the webview cannot find, ten times a second, until the run ends. A channel of this window's
-   * own replaces it, and the listing goes back to being what it is for: finding jobs and seeing them finish.
-   *
-   * Failure leaves the job adopted and polled. That is a slower bar rather than a broken one, and it is not worth
-   * interrupting a start-up over.
+   * On failure the job stays adopted and is followed through the listing.
    *
    * @param id - Job to watch.
    */
@@ -230,8 +212,7 @@ export class JobsService {
   }
 
   /**
-   * Takes where the adopted jobs have got to from a listing the backend answered, and settles the ones that have ended.
-   * A job this window started keeps its own channel's snapshots, which a listing can lag.
+   * Updates the adopted jobs from a backend listing, and settles the ones that ended.
    *
    * @param listed - Every job the backend describes.
    */
@@ -242,8 +223,7 @@ export class JobsService {
     for (const job of this.jobs.filter((it: IJobState) => it.isAdopted)) {
       const described: Maybe<JobDescription> = byId.get(job.id);
 
-      // Absent from the listing at all means it finished and then fell out of the retained ring, which takes twenty
-      // finished jobs. It ended; how is no longer recorded.
+      // It ended and left the retained listing, so its outcome is unknown.
       if (!described) {
         this.onAdoptedSettled(job, null, null, null);
 
@@ -256,8 +236,7 @@ export class JobsService {
         continue;
       }
 
-      // Only where nothing better is arriving. An attached job is already receiving its own snapshots, and a listing
-      // can lag those by up to one emission interval - applying both would let a running bar go backwards.
+      // An attached job gets its own snapshots, and a lagging listing would move its bar backwards.
       if (!this.attached.has(job.id)) {
         this.onProgress(job.id, described.progress);
       }
@@ -269,10 +248,7 @@ export class JobsService {
   }
 
   /**
-   * Reads the backend listing, distinguishing an unavailable observation from an empty one.
-   *
-   * An unavailable observation leaves watched jobs intact. Only a successful listing can establish that a job
-   * has finished or left the retained history.
+   * Reads the backend's listing.
    *
    * @returns Every job the backend describes, or null when the listing could not be read.
    */
@@ -289,18 +265,15 @@ export class JobsService {
   }
 
   /**
-   * Follows the adopted jobs through the shared listing, which a shown Jobs panel polls too, so the backend is asked
-   * once a tick whoever watches.
+   * Follows the adopted jobs through the listing, sharing its poll with an open Jobs panel.
    */
   private startFollowingAdopted(): void {
-    // Only where nothing follows yet. A second follower would settle every adopted job twice, announcing each outcome
-    // to the user as many times as this was called.
+    // A second follower would settle every adopted job twice.
     if (this.unfollowAdopted) {
       return;
     }
 
-    // Fired at once too: a listing a shown Jobs panel read already may hold the adopted jobs' ends, and a structurally
-    // equal one read next would never change it, leaving them shown running.
+    // Fired at once too: a listing read earlier may already hold the ends, and an equal one read next triggers nothing.
     const stopReacting: () => void = reaction(
       () => this.listing.value,
       (listed: Nullable<Array<JobDescription>>) => {
@@ -327,13 +300,10 @@ export class JobsService {
 
   @BoundAction()
   private onAdopted(running: Array<JobDescription>): void {
-    // Ignoring what is already here, because provisioning can happen more than once over one service instance - React
-    // strict mode remounts the provider, and the container it retains hands back the same service. A job listed again
-    // is the same run, and a second entry for it would draw two bars and offer two cancels for one pack.
+    // Strict mode can provision the same service twice, and a job already known must not be listed again.
     const known: Set<string> = new Set(this.jobs.map((job: IJobState) => job.id));
 
-    // Profiled as partial: the run is re-attached to a channel of this window's own, so it reports from here on, but
-    // everything before the reload went to a page that no longer exists.
+    // Partial, since progress before the reload went to a page that is gone.
     for (const job of running) {
       if (!known.has(job.id)) {
         JOB_PROFILES.begin(job.id, job.kind, true);
@@ -356,11 +326,7 @@ export class JobsService {
   }
 
   /**
-   * Removes a watched job and says how it went, to the notification centre and to whichever tool owns that kind.
-   *
-   * Both, because they answer different questions. The notification is for the user, who may be nowhere near the tool
-   * by now; the event is for the tool, which can render the answer it was never handed - the command replied to a page
-   * that no longer exists, and this is the copy the backend kept.
+   * Settles an adopted job with the outcome the backend retained, since its command answered a page that is gone.
    */
   @BoundAction()
   private onAdoptedSettled(
@@ -377,22 +343,19 @@ export class JobsService {
 
   @BoundAction()
   private onProgress(id: string, progress: Nullable<JobProgress>): void {
-    // Sampled before the entry is replaced, and whether or not the job is still listed: the profile is what the run
-    // did, which stays true of a snapshot that arrives a moment late.
+    // Sampled even when the job is no longer listed: a late snapshot still describes the run.
     if (progress) {
       JOB_PROFILES.sample(id, progress);
     }
 
-    // A snapshot for a job no longer listed is one that raced its own settling. Dropping it is right: the entry it
-    // would update is gone, and re-adding it would resurrect a finished job.
+    // A snapshot that arrives after its job settled updates nothing.
     this.jobs = this.jobs.map((job: IJobState) => (job.id === id ? { ...job, progress } : job));
   }
 
   /**
-   * Removes the job and says how it went, exactly once.
+   * Settles a job this window started.
    *
-   * The notification is emitted here rather than by the tool because the tool's container may be long gone by now,
-   * and a run finishing in silence is the worst outcome for the one case where the user is not watching it.
+   * The service raises the notification because the tool's container may already be gone.
    */
   @BoundAction()
   private onSettled<T>(
@@ -427,12 +390,12 @@ export class JobsService {
   }
 
   /**
-   * Removes a finished job and delivers its outcome to the user and the current tool scope.
+   * Removes a finished job, then announces its outcome to the user and to its tool.
    *
-   * @param settled - Result from the command or the backend's retained listing.
+   * @param settled - Outcome from the command or the backend's retained listing.
    * @param notice - Notification describing the outcome.
-   * @param duration - Elapsed time for a locally started job; unavailable after a reload.
-   * @param error - Original local failure, preserving its stack when available.
+   * @param duration - Elapsed milliseconds, or null for an adopted job.
+   * @param error - Original local error, kept for its stack.
    */
   @BoundAction()
   private publishSettlement(
@@ -464,16 +427,15 @@ export class JobsService {
   }
 
   /**
-   * Records an outcome against the tool that owns that kind of work.
+   * Notifies the user of an outcome, credited to the tool that owns the kind.
    *
-   * @param kind - Kind of work the record is about.
-   * @param notice - What to say about it.
+   * @param kind - Kind of work.
+   * @param notice - Notification to raise.
    */
   private announce(kind: string, notice: IJobNotice): void {
     const described: Nullable<IJobKindDescriptor> = findJobKind(kind);
 
-    // A kind this build does not know still gets recorded under its own spelling. The panel shows it verbatim, which
-    // is a worse label than a tool's name and a better one than losing the record.
+    // A kind this build does not know is credited by its own name.
     emitNotification(this.eventBus, { ...notice, source: described?.source ?? kind });
   }
 }

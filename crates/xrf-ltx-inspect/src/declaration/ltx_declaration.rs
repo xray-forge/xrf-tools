@@ -2,10 +2,7 @@ use serde::Serialize;
 
 use crate::declaration::LtxDeclarationStatement;
 
-/// One statement that writes a section or a field, where it is written, and how.
-///
-/// Authored text, not a resolved value: a later patch can override or delete it. `LtxRootReader::read_sections`
-/// answers which value survives.
+/// Statement that writes a section or a field, as authored; a later patch can still override or delete it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,13 +15,11 @@ pub struct LtxDeclaration {
   pub is_physical: bool,
   /// One-based line the statement was written on.
   pub line: u32,
-  /// The header the statement sits under, or is; absent for a key written before the first header.
+  /// Section header above the statement, or the statement itself; absent for a key before the first header.
   pub section: Option<String>,
   /// That header's operation prefix: empty, `!`, `@` or `!!`.
   pub section_operation: String,
-  /// Whether a prefix on the statement or its header makes it a patch, read from the text alone.
-  ///
-  /// Standard LTX refuses patches; under DLTX one edits what an earlier config declared.
+  /// Whether a prefix on the statement or its header makes it a DLTX patch, which standard LTX refuses.
   pub is_patch: bool,
   #[serde(flatten)]
   pub statement: LtxDeclarationStatement,

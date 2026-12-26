@@ -1,4 +1,4 @@
-//! What one config as written comes to, once the resolution it belongs to has had its say.
+//! Structure of a config as written, judged against its resolution.
 
 use xrf_error::XrfResult;
 use xrf_ltx::{Ltx, LtxResolution, LtxSchemeParser, LtxSectionSchemes};
@@ -9,8 +9,7 @@ use crate::tests::ltx_map_source::LtxMapSource;
 
 #[test]
 fn a_parent_the_root_holds_resolves_and_one_it_does_not_holds_nothing() -> XrfResult {
-  // A config no entry point reaches, which is the only place standard LTX leaves an unresolvable parent standing:
-  // resolving a root that declared one would have refused the whole root instead.
+  // Standard LTX refuses a root with an unresolved parent, so only a config outside the root can show one.
   let source: LtxMapSource = LtxMapSource::new(&[
     ("system.ltx", "#include \"items\\w_base.ltx\"\n"),
     ("items\\w_base.ltx", "[wpn_base]\ncost = 100\n"),
@@ -176,8 +175,7 @@ fn a_wildcard_include_reports_what_it_matched_without_reading_any_of_it() -> Xrf
 
   assert_eq!(structure.includes[0].resolved.len(), 2, "both matches to be reported");
 
-  // Expanding a mask is a directory listing, so it already answered which configs exist. Probing each one would read
-  // every config a `w_*.ltx` matches to learn what the listing said - hundreds of them on a real weapons tree.
+  // A wildcard expands to files that exist, so reading each match would add nothing.
   assert_eq!(
     source.reads() - resolved_at,
     1,
@@ -195,8 +193,7 @@ fn a_named_include_naming_nothing_reports_nothing() -> XrfResult {
   let structure: LtxFileStructure =
     LtxRootReader::new("system.ltx", "ltx", &resolution, &source).read_structure("system.ltx", &[])?;
 
-  // The other half of the rule above: a statement without a mask expands to itself whether or not anything holds it,
-  // so this one has to be probed to know that it reached nothing.
+  // A path without a wildcard expands to itself even when the file is missing, so it has to be read.
   assert!(
     structure.includes[0].resolved.is_empty(),
     "an include naming an absent config to have reached nothing"

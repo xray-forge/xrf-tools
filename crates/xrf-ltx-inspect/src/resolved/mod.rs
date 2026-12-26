@@ -1,4 +1,4 @@
-//! One resolution, indexed and sliceable a page of sections at a time.
+//! Resolved sections of one root, as an index and as pages of section bodies.
 
 pub(crate) mod ltx_resolved_diagnostic;
 pub(crate) mod ltx_resolved_field;

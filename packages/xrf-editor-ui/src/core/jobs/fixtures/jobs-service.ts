@@ -6,20 +6,26 @@ import { JobsService } from "@/core/jobs/services/jobs.service";
 import { EMIT_NOTIFICATION_EVENT, INotificationPayload } from "@/core/notifications/lib";
 import { IInjectedServiceMockDescriptor, mockInjectedService } from "@/fixtures/utils/container";
 
-/** The commands the service lists the backend's jobs by and attaches to one by. */
+/**
+ * Backend commands that list jobs and attach to one.
+ */
 export const JOBS_LIST_COMMAND: string = EJobsCommand.LIST;
 export const JOBS_ATTACH_COMMAND: string = EJobsCommand.ATTACH;
 
-/** How long the service waits between asking an adopted job where it has got to. */
+/**
+ * Interval between listing polls, in milliseconds.
+ */
 export const JOBS_POLL_INTERVAL: number = 1000;
 
-/** A listing slow enough that a test can provision again while it is still in the air. */
+/**
+ * Delay of a slow listing, in milliseconds, so a test can provision again before it answers.
+ */
 export const JOBS_SLOW_LISTING: number = 50;
 
 /**
- * A provisioned service, plus whatever it announced.
+ * Creates a jobs service and records what it announces.
  *
- * @returns The service and the notifications it raised.
+ * @returns The service, with the notifications and settled jobs raised so far.
  */
 export function mockWatchedJobsService(): {
   service: JobsService;

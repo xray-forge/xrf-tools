@@ -8,26 +8,16 @@ use xrf_ltx::{
   LtxStandardDialect,
 };
 
-/// A [`LtxDocumentSource`] over configs held in memory.
-///
-/// Contents are kept as text and parsed on every read rather than once on the way in, so a config that will not parse
-/// is a thing the source answers with rather than a thing that cannot be built - which is the case the structure
-/// record and the parse finding both exist for.
+/// [`LtxDocumentSource`] over configs held in memory, parsed on every read so one that does not parse can be held too.
 #[derive(Debug, Default)]
 pub(crate) struct LtxMapSource {
   contents: BTreeMap<String, String>,
-  /// How many documents have been read out of this source.
-  ///
-  /// A seam rather than an accessory: whether a reader reads a declaring config once or once per question is a
-  /// property nothing else can observe, and it is the difference between a page turn costing a lookup and costing a
-  /// tree of parses.
+  /// Number of documents read, which shows whether a reader caches.
   reads: Cell<usize>,
 }
 
 impl LtxMapSource {
-  /// Builds a source from `(logical path, contents)` pairs.
-  ///
-  /// Paths are lowercased on the way in, which is what the engine's own file table does to every name it registers.
+  /// Creates a source from `(logical path, contents)` pairs, lowercasing paths as the engine does.
   pub(crate) fn new(files: &[(&str, &str)]) -> Self {
     Self {
       contents: files
@@ -38,17 +28,17 @@ impl LtxMapSource {
     }
   }
 
-  /// Resolves one root under standard LTX, recording where every field came from.
+  /// Resolves a root under standard LTX, recording origins.
   pub(crate) fn resolve(&self, root: &str) -> XrfResult<LtxResolution> {
     LtxStandardDialect.resolve(root, self, LtxResolveRequest::with_provenance())
   }
 
-  /// How many documents this source has been asked for so far.
+  /// Returns the number of documents read so far.
   pub(crate) fn reads(&self) -> usize {
     self.reads.get()
   }
 
-  /// Everything before the last separator, or the empty string for a top-level name.
+  /// Returns the directory of a logical path, empty for a top-level name.
   fn directory_of(logical_path: &str) -> &str {
     match logical_path.rsplit_once('\\') {
       Some((directory, _)) => directory,
@@ -56,7 +46,7 @@ impl LtxMapSource {
     }
   }
 
-  /// The last segment of a logical path.
+  /// Returns the file name of a logical path.
   fn file_name_of(logical_path: &str) -> &str {
     match logical_path.rsplit_once('\\') {
       Some((_, name)) => name,
@@ -64,7 +54,7 @@ impl LtxMapSource {
     }
   }
 
-  /// Whether `name` matches a mask that may carry one `*`.
+  /// Returns whether `name` matches a mask with at most one `*`.
   fn matches(name: &str, mask: &str) -> bool {
     match mask.split_once(LTX_SYMBOL_INCLUDE_WILDCARD) {
       Some((prefix, suffix)) => {

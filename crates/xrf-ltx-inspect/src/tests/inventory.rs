@@ -1,8 +1,7 @@
-//! What each config is to its project, and which resolution judges it.
+//! Entry points found for each config role.
 
 use crate::inventory::{LtxInventory, LtxInventoryFile, LtxInventoryRole};
 
-/// An inventory over configs held in memory, without a mounted world.
 fn inventory_of(files: &[(&str, LtxInventoryRole, &[&str])]) -> LtxInventory {
   LtxInventory {
     files: files
@@ -42,7 +41,7 @@ fn a_scheme_declaration_another_config_includes_resolves_through_that_config() {
 
 #[test]
 fn an_included_config_answers_every_entry_point_above_it_once() {
-  // A diamond: both roots reach `w_base.ltx`, and the one they share is named once however many paths lead to it.
+  // A diamond: both roots reach `w_base.ltx` through `items.ltx`.
   let inventory: LtxInventory = inventory_of(&[
     ("system.ltx", LtxInventoryRole::EntryPoint, &[]),
     ("mp.ltx", LtxInventoryRole::EntryPoint, &[]),
@@ -58,8 +57,7 @@ fn an_included_config_answers_every_entry_point_above_it_once() {
 
 #[test]
 fn an_attachment_answers_no_entry_point_at_all() {
-  // A patch file belongs to the config it patches, and the dialect's plan does not record which that is. Answering
-  // itself would resolve a file of overrides as a root and report every one of them as patching nothing.
+  // The config an attachment patches is not recorded, and resolving the attachment as a root would misreport it.
   let inventory: LtxInventory = inventory_of(&[
     ("system.ltx", LtxInventoryRole::EntryPoint, &[]),
     ("mod_system_a.ltx", LtxInventoryRole::Attachment, &[]),

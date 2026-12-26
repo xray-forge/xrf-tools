@@ -29,7 +29,6 @@ function progress(completed: number, total: Nullable<number> = 10): JobProgress 
   };
 }
 
-/** A descriptor whose command never settles, so the job stays running for the assertion. */
 function pending(): { descriptor: Parameters<JobsService["run"]>[0]; settle: (value: unknown) => void } {
   const command = deferred<unknown>();
 
@@ -53,8 +52,7 @@ describe("JobsService", () => {
   });
 
   it("lists a job before its command can answer", async () => {
-    // The entry has to exist by the time `run` returns: a caller rendering from `jobs` would otherwise see a gap
-    // between asking for work and anything appearing, which reads as the control having done nothing.
+    // A view rendering from `jobs` must see the job as soon as `run` returns.
     const { service } = mockInjectedService(JobsService);
     const { descriptor, settle } = pending();
 
@@ -70,8 +68,7 @@ describe("JobsService", () => {
   });
 
   it("mints a fresh identity for every run", async () => {
-    // A reused identity would let a cancel aimed at one run land on its successor, which is the stale-run hazard the
-    // whole per-run identity rule exists to avoid.
+    // A reused id would let a late cancel reach the next run.
     const { service } = mockInjectedService(JobsService);
     const first = pending();
     const second = pending();
@@ -101,8 +98,6 @@ describe("JobsService", () => {
   });
 
   it("keeps each run's snapshots to its own job", async () => {
-    // Two channels, two jobs. The transport is what separates them, so a snapshot cannot reach the wrong reader even
-    // though both runs are the same kind.
     const { service } = mockInjectedService(JobsService);
     const first = pending();
     const second = pending();
@@ -122,8 +117,7 @@ describe("JobsService", () => {
   });
 
   it("marks a job as asked to stop and tells the backend", async () => {
-    // The request is recorded rather than the job removed: cancellation lands at a boundary the run chooses, and
-    // hiding the gap would make the control look broken.
+    // The job stays listed until it stops, at a boundary it chooses.
     mockIpcCommands({ [CANCEL_COMMAND]: true });
 
     const { service } = mockInjectedService(JobsService);
@@ -169,8 +163,7 @@ describe("JobsService", () => {
   });
 
   it("finds a running job by kind, which is how a rebuilt view re-attaches", async () => {
-    // A tool's own service dies with its container while the job keeps running. The kind is the only handle that
-    // survives that, and without it the user would come back to an idle form over work still in flight.
+    // The tool's service dies with its container, so only the kind can find the run again.
     const { service } = mockInjectedService(JobsService);
     const { descriptor, settle } = pending();
 
@@ -186,8 +179,6 @@ describe("JobsService", () => {
   });
 
   it("notifies exactly once, when the job ends and not while it runs", async () => {
-    // The rule the notification surface depends on: a phase transition is not an outcome, and a run that reported one
-    // per phase would bury the one line that matters.
     const { service, container } = mockInjectedService(JobsService);
     const raised: Array<INotificationPayload> = [];
 
@@ -233,7 +224,6 @@ describe("JobsService", () => {
   });
 
   it("tells the tool whether stopping was asked for when it describes the outcome", async () => {
-    // The service knows the request was made; only the tool can read its own payload to see what the run then did.
     mockIpcCommands({ [CANCEL_COMMAND]: true });
 
     const { service } = mockInjectedService(JobsService);
@@ -259,8 +249,7 @@ describe("JobsService", () => {
   });
 
   it("drops a snapshot that arrives after its job settled", async () => {
-    // A late snapshot must not resurrect a finished job. The channel is dropped with the run, but the transport is
-    // asynchronous and this is the one ordering the service cannot control.
+    // The transport is asynchronous, so a snapshot can arrive after the run settled.
     const { service } = mockInjectedService(JobsService);
     const { descriptor, settle } = pending();
 
@@ -276,7 +265,6 @@ describe("JobsService", () => {
   });
 
   it("keeps working when a cancel is refused because the job already finished", async () => {
-    // Ordinary: the control was pressed a moment too late. The run's own answer reports the outcome either way.
     mockIpcCommands({
       [CANCEL_COMMAND]: () => {
         throw new Error("no such job");

@@ -7,9 +7,7 @@ use serde::Serialize;
 pub enum LtxDeclarationStatement {
   /// A section header, with the parents it names.
   Section { parents: Vec<String> },
-  /// A field line, with its own operation prefix - empty, `!`, `>` or `<` - and its value as written.
-  ///
-  /// `value` is absent for a bare key, which is not the same as an empty value.
+  /// A field line, with its operation prefix (empty, `!`, `>` or `<`) and its value as written, absent for a bare key.
   Field {
     name: String,
     operation: String,

@@ -5,13 +5,11 @@ use xrf_ltx::{
 use crate::resolved::{LtxResolvedField, LtxResolvedFieldOrigin};
 use crate::scheme::{LtxSchemeFieldDeclaration, LtxSchemeFieldReport, LtxSectionSchemeReport};
 
-/// Reads one resolved section against the scheme that judges it.
-///
-/// Reached through [`crate::LtxRootReader`], which owns the root the section belongs to; see its `read_section_scheme`.
+/// Measures a resolved section against its scheme, for [`crate::LtxRootReader`].
 pub(crate) struct LtxSchemeReader {}
 
 impl LtxSchemeReader {
-  /// What one section is judged by, and how it measures against that.
+  /// Returns how a section measures against its scheme, or `None` when the root does not hold the section.
   pub(crate) fn read_section_scheme(
     entry: &str,
     resolution: &LtxResolution,
@@ -35,7 +33,7 @@ impl LtxSchemeReader {
     })
   }
 
-  /// Every field the scheme declares and every field the section holds, merged into one list of rows.
+  /// Returns every field the scheme declares, then the remaining fields the section holds.
   fn read_fields(
     resolution: &LtxResolution,
     name: &str,
@@ -46,8 +44,7 @@ impl LtxSchemeReader {
 
     if let Some(declaration) = declaration {
       for (field, declared) in &declaration.fields {
-        // The catch-all is not a field anybody wrote. It is reported on each row it types instead, where a reader
-        // looking for the field by name in the scheme file will otherwise find nothing.
+        // The catch-all is not a field of its own; it is reported on each row it types.
         if field == LTX_SYMBOL_ANY {
           continue;
         }
@@ -77,10 +74,7 @@ impl LtxSchemeReader {
     fields
   }
 
-  /// The section a binding is written in, when the section being read is not the one that writes it.
-  ///
-  /// Read from provenance rather than guessed from the parents: what a header names is where inheritance started, and
-  /// the resolution records where the value it ended up with was actually written.
+  /// Returns the ancestor that writes the section's `$scheme`, or `None` when it is not inherited.
   fn read_binding_owner(resolution: &LtxResolution, name: &str) -> Option<String> {
     match resolution.get_origin(name, LTX_SCHEME_FIELD).into() {
       LtxResolvedFieldOrigin::Inherited { section, .. } => Some(section),
@@ -88,7 +82,7 @@ impl LtxSchemeReader {
     }
   }
 
-  /// What the section holds for one field, with where that value was written.
+  /// Returns the section's value for one field, with its origin.
   fn find_resolved(resolution: &LtxResolution, name: &str, section: &Section, field: &str) -> Option<LtxResolvedField> {
     section.get(field).map(|value| LtxResolvedField {
       key: String::from(field),

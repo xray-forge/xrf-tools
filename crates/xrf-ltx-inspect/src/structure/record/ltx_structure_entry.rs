@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-/// One key written before the first section header, which is how a list config declares its members.
+/// One key written before the first section header, as list configs declare their members.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -9,6 +9,6 @@ pub struct LtxStructureEntry {
   pub line: u32,
   /// The key as written, which for a list is the whole line.
   pub name: String,
-  /// Whether the line spelled a value at all: a list declares bare names, anything else writes `name = value`.
+  /// Whether the line has a value; list configs hold bare names.
   pub has_value: bool,
 }

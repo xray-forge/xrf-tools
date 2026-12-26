@@ -13,24 +13,25 @@ import { TCommandCompletion } from "@/core/operations/lib/command-reporter";
 
 import { IJobDescriptor, IJobRun, IJobSettledPayload, IJobState, JOB_SETTLED_EVENT } from "./jobs-types";
 
-/** What a job operation runs and follows. */
+/**
+ * Options of a job operation.
+ */
 export interface IJobOperationOptions<T> {
-  /** The kinds of work it starts, and whose settled outcomes it shows when it did not await them. */
+  /** Job kinds it starts, and whose outcomes it shows even when it did not await them. */
   kinds: ReadonlyArray<JobKind>;
   /**
-   * Told after an outcome this operation did not await is shown, the reload and navigation cases.
+   * Called after an outcome this operation did not await is shown, as after a reload or navigation.
    *
-   * @param result - What the backend retained of the answer, or null where it kept none.
+   * @param result - Retained answer, or null when the backend kept none.
    */
   adopted?: (result: Nullable<T>) => void;
 }
 
 /**
- * One tool's command state, including a run rediscovered after a reload.
+ * Command state of one tool, including a run rediscovered after a reload.
  *
- * The owner delegates with `yield*` inside its flow; the operation ignores a run while one of its kinds is in flight,
- * and shows an outcome it did not await as the jobs service announces it, following those announcements until its
- * tool's scope is released. Notifications and backend cancellation remain with `JobsService`.
+ * The owner delegates with `yield*` inside its flow. A run is ignored while a job of the same kinds is in flight.
+ * Outcomes it did not await are shown as `JobsService` announces them, until the tool's scope is released.
  */
 export class JobOperation<T> implements IScopedSession {
   @Observable()
@@ -95,13 +96,17 @@ export class JobOperation<T> implements IScopedSession {
     return this.state.error?.message ?? null;
   }
 
-  /** Clears the displayed outcome without cancelling work in progress. */
+  /**
+   * Clears the displayed outcome without cancelling work in progress.
+   */
   @BoundAction()
   public reset(): void {
     this.state = this.state.isLoading ? this.state.asLoading(null) : this.state.asIdle();
   }
 
-  /** Clears a reported failure while retaining its result and leaving active work alone. */
+  /**
+   * Clears a reported failure, keeping its result and any active run.
+   */
   @BoundAction()
   public clearError(): void {
     if (this.state.isFailed) {
@@ -109,7 +114,9 @@ export class JobOperation<T> implements IScopedSession {
     }
   }
 
-  /** Requests cooperative cancellation; partial output remains described by the command's result. */
+  /**
+   * Requests cooperative cancellation; the run still answers with its partial result.
+   */
   @BoundAction()
   public cancel(): void {
     const job: Nullable<IJobState> = this.job;
@@ -120,11 +127,10 @@ export class JobOperation<T> implements IScopedSession {
   }
 
   /**
-   * Runs inside the owner's flow so superseding or deactivating it cannot publish a late answer.
+   * Runs a job inside the owner's flow, so a superseded or deactivated owner never publishes a late answer.
    *
    * @param descriptor - What to run.
-   * @returns How the run ended, or null where one of its kinds was already in flight, this window's or one found
-   *   running after a reload, and nothing was started.
+   * @returns How the run ended, or null when a job of its kinds was already in flight and nothing started.
    */
   public *run(descriptor: IJobDescriptor<T>): TFlow<Nullable<TCommandCompletion<T>>> {
     if (this.isRunning) {
@@ -165,14 +171,16 @@ export class JobOperation<T> implements IScopedSession {
     }
   }
 
-  /** Stops following settled jobs as the tool is left. */
+  /**
+   * Stops following settled jobs as the tool is left.
+   */
   public retire(): void {
     this.unsubscribe?.();
     this.unsubscribe = null;
   }
 
   /**
-   * Shows an outcome of this operation's kinds that it did not await; an awaited run publishes through its own flow.
+   * Shows an outcome of this operation's kinds that it did not await.
    *
    * @param event - The settled job the jobs service announced.
    */

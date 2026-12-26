@@ -1,4 +1,4 @@
-//! What the project contains, and which role each config plays in it.
+//! Inventory of a project's configs and their roles.
 
 pub(crate) mod ltx_inventory;
 pub(crate) mod ltx_inventory_file;

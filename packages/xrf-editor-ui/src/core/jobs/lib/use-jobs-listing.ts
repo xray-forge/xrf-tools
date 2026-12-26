@@ -6,9 +6,9 @@ import { JobsService } from "@/core/jobs/services/jobs.service";
 import { usePolledCommand } from "@/core/operations/lib/use-polled-command";
 
 /**
- * Every job the backend is running, and the last few it finished, sharing one poll with every other reader.
+ * Lists the jobs the backend is running and the last few it finished, sharing one poll between readers.
  *
- * @returns The listing, newest state each poll, empty until the first answer arrives.
+ * @returns The latest listing, empty until the first answer arrives.
  */
 export function useJobsListing(): ReadonlyArray<JobDescription> {
   const jobsService: JobsService = useInjection(JobsService);

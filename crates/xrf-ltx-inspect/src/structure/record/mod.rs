@@ -1,4 +1,4 @@
-//! The records a structure read answers with: the file, and each header, key, include and binding it writes.
+//! Records of a structure read: the file and its headers, keys, includes and schemes.
 
 pub(crate) mod ltx_file_structure;
 pub(crate) mod ltx_structure_entry;

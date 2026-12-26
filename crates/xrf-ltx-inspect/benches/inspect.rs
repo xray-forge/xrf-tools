@@ -1,8 +1,6 @@
-//! What the configs explorer's reads cost, over a tree made here.
+//! Benches of the configs explorer's reads: the inventory, the resolved index, 100 sections and a declaration search.
 //!
-//! The tree is the one `xrf-ltx-project`'s bench builds: `system.ltx` including a base file and 40 group files of 8
-//! configs, 8,000 sections in 321 files, served through a search that keeps parsed configs. Each bench is one request
-//! the explorer makes: the inventory, the resolved root's index, 100 sections' values, and where a section is written.
+//! They run over the generated tree of `xrf-ltx-project`'s bench: 8,000 sections in 321 configs.
 
 use std::hint::black_box;
 

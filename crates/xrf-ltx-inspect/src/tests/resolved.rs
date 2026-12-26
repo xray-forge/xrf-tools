@@ -1,4 +1,4 @@
-//! What one resolution comes to, and what it says about where each field was written.
+//! Resolved sections and the origins of their fields.
 
 use xrf_error::XrfResult;
 use xrf_ltx::LtxResolution;
@@ -7,7 +7,6 @@ use crate::ltx_root_reader::LtxRootReader;
 use crate::resolved::{LtxResolvedFieldOrigin, LtxResolvedIndex, LtxResolvedSection};
 use crate::tests::ltx_map_source::LtxMapSource;
 
-/// The origin of one field of one section, as the record spells it.
 fn origin_of<'a>(section: &'a LtxResolvedSection, key: &str) -> &'a LtxResolvedFieldOrigin {
   &section
     .fields
@@ -147,7 +146,7 @@ fn one_reader_reads_each_declaring_config_once_however_many_questions_it_answers
   let resolution: LtxResolution = source.resolve("system.ltx")?;
   let reader: LtxRootReader<'_> = LtxRootReader::new("system.ltx", "ltx", &resolution, &source);
 
-  // Resolving did its own reading; only what the reader adds is this test's subject.
+  // Reads made while resolving are not the reader's.
   let resolved_at: usize = source.reads();
 
   reader.read_index()?;
@@ -156,8 +155,6 @@ fn one_reader_reads_each_declaring_config_once_however_many_questions_it_answers
 
   reader.read_sections(&["wpn_base", "wpn_child"])?;
 
-  // A page turn is a lookup, not a tree of parses. Both sections are declared in one config, so indexing reads it once
-  // and every later question about that config reads nothing at all.
   assert_eq!(
     indexed_at - resolved_at,
     1,

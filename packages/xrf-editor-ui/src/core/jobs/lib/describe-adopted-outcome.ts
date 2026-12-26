@@ -19,15 +19,12 @@ const ADOPTED_TITLES: Record<JobOutcome, string> = {
 };
 
 /**
- * What the notification centre says about a job this window adopted rather than started.
+ * Describes how a job adopted after a reload ended, for the notification centre.
  *
- * Says what the work was rather than which kind string named it, so a record reads the way one from the tool itself
- * does. An unknown kind falls back to its spelling, which is all a build running against a newer backend has.
- *
- * @param job - The adopted job, as this window last saw it.
- * @param outcome - How the backend says it ended, or null where it fell out of the retained listing first.
- * @param error - Why it failed, where the backend recorded a reason.
- * @returns What to record about it.
+ * @param job - The adopted job, as last seen.
+ * @param outcome - Its outcome, or null when it left the backend's listing first.
+ * @param error - Failure reason, when the backend recorded one.
+ * @returns Notice naming the work by its label, or by its kind when this build does not know it.
  */
 export function describeAdoptedOutcome(
   job: IJobState,
@@ -38,8 +35,7 @@ export function describeAdoptedOutcome(
   const subject: string = described?.label ?? job.kind;
 
   if (!outcome) {
-    // The job left the retained listing before this window looked again, which takes twenty finished jobs. Reporting
-    // it as completed would be a guess, and staying silent would lose a run the user started.
+    // The job left the retained listing before this window looked again, so its outcome is unknown.
     return {
       details: [subject, "Its outcome is no longer recorded."].join("\n"),
       severity: ENotificationSeverity.INFO,

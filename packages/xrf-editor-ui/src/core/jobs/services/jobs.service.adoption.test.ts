@@ -24,8 +24,7 @@ describe("JobsService adoption", () => {
   });
 
   it("takes over a job the backend was already running", async () => {
-    // The reload case. The backend never stopped: its command future lives in the application runtime, so the run kept
-    // writing while this window forgot everything it knew about it.
+    // After a reload the run continues in the backend, unknown to this window.
     mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription()] });
 
     const { service } = mockWatchedJobsService();
@@ -38,8 +37,7 @@ describe("JobsService adoption", () => {
   });
 
   it("watches an adopted job over a channel of its own", async () => {
-    // The whole point of attaching: the run is still reporting to the channel of the page that reloaded, which is a
-    // callback the webview can no longer find. A channel of this window's own replaces it and the bar moves again.
+    // The run still reports to the channel of the page that reloaded, until this window attaches its own.
     mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription()], [JOBS_ATTACH_COMMAND]: true });
 
     const { service } = mockWatchedJobsService();
@@ -56,8 +54,7 @@ describe("JobsService adoption", () => {
   });
 
   it("keeps the listing from overwriting what the channel is reporting", async () => {
-    // A listing lags the channel by up to one emission interval, so applying both would let a running bar go backwards
-    // — which reads as work being redone.
+    // A listing lags the channel, so applying both would move the bar backwards.
     mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription()], [JOBS_ATTACH_COMMAND]: true });
 
     const { service } = mockWatchedJobsService();
@@ -89,7 +86,7 @@ describe("JobsService adoption", () => {
   });
 
   it("still follows a job by asking when it cannot be attached to", async () => {
-    // The job finished between the listing and the attach, or the command failed. Polling is slower, not broken.
+    // The job can finish before the attach, or the command can fail.
     mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription()], [JOBS_ATTACH_COMMAND]: false });
 
     const { service } = mockWatchedJobsService();
@@ -115,8 +112,7 @@ describe("JobsService adoption", () => {
   });
 
   it("drops an adoption the window that asked for it no longer wants", async () => {
-    // Deprovisioning ends the provision that sent the listing. Letting the answer land would take jobs over on behalf
-    // of a window that has gone, and start a timer nothing is left to stop.
+    // The listing answers after deprovisioning, so it must adopt nothing and start no timer.
     mockIpcCommands({
       [JOBS_LIST_COMMAND]: () =>
         new Promise((resolve) => setTimeout(() => resolve([mockJobDescription()]), JOBS_SLOW_LISTING)),
@@ -136,8 +132,7 @@ describe("JobsService adoption", () => {
   });
 
   it("lets the newest provision own the adoption when an older one is still asking", async () => {
-    // Two listings in the air at once is what a reload during start-up produces, and what strict mode produces on
-    // every mount. The older answer must not adopt behind the newer one.
+    // A reload during start-up, or React strict mode, leaves two listings in flight.
     mockIpcCommands({
       [JOBS_LIST_COMMAND]: () =>
         new Promise((resolve) => setTimeout(() => resolve([mockJobDescription()]), JOBS_SLOW_LISTING)),
@@ -156,8 +151,7 @@ describe("JobsService adoption", () => {
   });
 
   it("adopts one job once when the same service is provisioned twice", async () => {
-    // What React strict mode does on every mount in development: the provider deprovisions and provisions again, and
-    // the container it retains hands back the same service. Two entries for one run would draw two bars over one pack.
+    // React strict mode provisions the same service twice in development.
     mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription()] });
 
     const { service } = mockWatchedJobsService();
@@ -180,8 +174,7 @@ describe("JobsService adoption", () => {
   });
 
   it("carries what an adopted job was asked to do", async () => {
-    // The arguments live nowhere else once the page that sent them is gone, and a bar with no subject cannot say which
-    // of two packs the user is looking at.
+    // The page that sent the arguments is gone, so the backend's copy is the only one.
     mockIpcCommands({
       [JOBS_LIST_COMMAND]: [mockJobDescription({ request: { source: "c:\\gamedata", destination: "c:\\out" } })],
       [JOBS_ATTACH_COMMAND]: true,
@@ -195,8 +188,6 @@ describe("JobsService adoption", () => {
   });
 
   it("lets a tool re-attach to an adopted job by kind", async () => {
-    // What stops a tool showing an idle form over a pack that is still writing volumes, and stops the user starting a
-    // second one that the lease would refuse by naming a job they cannot see.
     mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription()] });
 
     const { service } = mockWatchedJobsService();
@@ -207,8 +198,7 @@ describe("JobsService adoption", () => {
   });
 
   it("attributes an adopted job to the tool that owns its kind", async () => {
-    // The notification panel resolves a record's source through the tool catalog. Attributing it to the kind
-    // string instead left the panel with nothing to look up, and the user with a row labelled `archives.pack`.
+    // The notification panel resolves the source through the tool catalog, which does not know job kinds.
     mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription()], [JOBS_ATTACH_COMMAND]: true });
 
     const { service, raised } = mockWatchedJobsService();

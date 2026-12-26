@@ -5,28 +5,34 @@ import { TCommandCompletion } from "@/core/operations/lib/command-reporter";
 
 import { isReplaceError } from "./replace-error";
 
-/** One start of a run that refuses, unforced, to replace files already there. */
+/**
+ * Start of a run that refuses to replace existing files unless forced.
+ */
 export interface IReplaceRetryStart<T> {
   request: T;
-  /** Whether the run may replace them, which it is only once the person agreed to. */
+  /** Whether the run may replace files, set only once the user agreed. */
   isForced: boolean;
 }
 
-/** A run started unforced, held while the page asks whether to replace what it refused over. */
+/**
+ * Run started unforced, held while the user decides whether to replace existing files.
+ */
 export interface IReplaceRetry<T> {
-  /** Why the held run was refused, for the page to ask about; null while none is held. */
+  /** Refusal of the held run, or null when none is held. */
   refusal: Nullable<string>;
-  /** Runs the request unforced, holding it where it refused only because files it writes are already there. */
+  /** Runs the request unforced, holding it when it is refused only over existing files. */
   run: (request: T) => Promise<void>;
   /** Runs the held request again, forced. */
   replace: () => Promise<void>;
-  /** Lets the held request go, replacing nothing. */
+  /** Drops the held request without replacing anything. */
   dismiss: () => void;
 }
 
 /**
- * @param start - Starts the run, answering how it ended, or null where it did not start.
- * @returns The run, and the refusal the page asks about.
+ * Runs a request unforced and holds it for confirmation when it would replace existing files.
+ *
+ * @param start - Starts the run, answering how it ended, or null when it did not start.
+ * @returns The run's actions and the refusal to ask about.
  */
 export function useReplaceRetry<T>(
   start: (run: IReplaceRetryStart<T>) => Promise<Nullable<TCommandCompletion<unknown>>>

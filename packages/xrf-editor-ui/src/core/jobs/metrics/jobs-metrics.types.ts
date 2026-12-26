@@ -2,36 +2,38 @@ import { ProgressUnit } from "@xrf/ipc/types/xrf-job";
 import { Nullable } from "@xrf/types";
 
 /**
- * One phase of a run, and what it cost.
+ * Time and work of one phase of a run.
  */
 export interface IJobPhase {
   id: string;
   /** Milliseconds this phase was the innermost one reporting. */
   duration: number;
-  /** Units it got through, in this phase's own counting. */
+  /** Units completed, in the phase's own unit. */
   completed: number;
-  /** What those units are, so items are never rendered as bytes. */
+  /** Unit of the count. */
   unit: ProgressUnit;
 }
 
-/** What this window saw of one run, sampled from its progress channel. */
+/**
+ * Timing profile of one run, sampled from its progress channel.
+ */
 export interface IJobProfile {
   id: string;
   kind: string;
-  /** Whether the run was already going when this window started watching. */
+  /** Whether the run was already going when this window began watching. */
   isPartial: boolean;
   /** Whether the run has ended, as this window saw it. */
   isFinished: boolean;
-  /** Progress messages received, which is this window's share of the channel traffic. */
+  /** Number of progress messages received. */
   samples: number;
-  /** Milliseconds the registry had been running it when it last reported. */
+  /** Run duration at the last report, in milliseconds. */
   duration: number;
   /** Phases in the order they were first entered. */
   phases: Array<IJobPhase>;
-  /** The best units per second seen between two reports, of the innermost scope. */
+  /** Highest rate of the innermost scope between two reports, in units per second. */
   peakRate: number;
-  /** What the peak was counting. */
+  /** Unit of the peak rate. */
   peakUnit: Nullable<ProgressUnit>;
-  /** The longest run of reports that moved no counter, in milliseconds. */
+  /** Longest time without progress, in milliseconds. */
   longestStall: number;
 }

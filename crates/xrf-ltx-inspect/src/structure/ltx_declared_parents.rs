@@ -4,25 +4,16 @@ use xrf_ltx::{LtxDocumentSource, fold_section_name};
 
 use crate::structure::LtxDocumentScan;
 
-/// The parents each section's header declared, read back from the configs that declare them.
+/// Parents that section headers declare, cached per declaring config.
 ///
-/// Resolving flattens inheritance away - that is what resolving is - so a resolved section carries no parents at all,
-/// and the only place they survive is the header in the config that declared it. Reading that back is a lookup rather
-/// than a read, because whatever produced the resolution has already parsed and retained every one of those documents.
-///
-/// Held rather than rebuilt per question: one config commonly declares hundreds of the sections being listed, and a
-/// surface that indexes a root and then reads pages out of it would otherwise re-read every declaring config for each
-/// page. Keyed by config, not by section, for the same reason.
+/// Resolving flattens inheritance, so the headers are the only place parents survive.
 #[derive(Debug, Default)]
 pub(crate) struct LtxDeclaredParents {
   by_config: HashMap<String, HashMap<String, Vec<String>>>,
 }
 
 impl LtxDeclaredParents {
-  /// The parents one section's header named, in the config that declared it.
-  ///
-  /// A section whose declaring config is unknown, or which that config no longer declares, answers nothing - the same
-  /// answer as a section written with no parents, because neither has any to report.
+  /// Returns the parents a section's header names, or none when `origin` is missing or no longer declares the section.
   ///
   /// # Errors
   ///

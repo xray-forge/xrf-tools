@@ -1,4 +1,4 @@
-//! What the authored view renders, and what it admits it lost.
+//! Source lines of a config, parsed or raw.
 
 use crate::text::{LtxFileText, LtxTextReader};
 
@@ -46,9 +46,7 @@ fn a_config_that_will_not_parse_answers_its_raw_lines() {
 
 #[test]
 fn the_newline_a_file_ends_with_starts_a_line_of_its_own() {
-  // What every editor shows and what `str::lines` does not: the final newline opens the empty line after it. A viewer
-  // that dropped it would draw a file a line shorter than the one on disk, and an editor writing these lines back
-  // would drop the newline the file ended with.
+  // Editors show an empty line after the final newline; `str::lines` does not.
   let ended: LtxFileText = LtxTextReader::read(
     "system.ltx",
     "[wpn_base]
@@ -73,8 +71,7 @@ cost = 100",
 
 #[test]
 fn the_lines_join_back_into_the_file_they_came_from() {
-  // The contract an editor will write through. It holds for text the parser can carry exactly, which is why the one
-  // thing it cannot - a line of only whitespace - is recorded in `is_normalized`.
+  // An editor can write these lines back; only whitespace-only lines are lost, as `is_normalized` records.
   for contents in [
     "[a]
 b = 1
@@ -108,7 +105,7 @@ b = 1",
 
 #[test]
 fn an_empty_file_has_no_lines_at_all() {
-  // Not one empty line: a viewer with nothing to draw should say the file is empty rather than draw a blank row.
+  // No lines rather than one empty one, so a viewer can say the file is empty.
   let text: LtxFileText = LtxTextReader::read("empty.ltx", "");
 
   assert!(text.lines.is_empty());

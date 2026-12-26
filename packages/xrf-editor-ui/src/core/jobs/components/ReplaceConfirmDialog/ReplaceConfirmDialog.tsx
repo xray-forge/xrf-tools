@@ -4,13 +4,12 @@ import { ReactElement } from "react";
 import { IReplaceRetry } from "@/core/jobs/lib/use-replace-retry";
 
 interface IReplaceConfirmDialogProps {
-  /** The run whose refusal it asks about; open while one is held. */
+  /** Run whose refusal is asked about; the dialog is open while one is held. */
   retry: Pick<IReplaceRetry<unknown>, "refusal" | "replace" | "dismiss">;
 }
 
 /**
- * Asks whether a run refused over files already there may replace them, naming them as the refusal did; replacing
- * runs it again, forced.
+ * Asks whether a refused run may replace existing files, then runs it again, forced.
  */
 export function ReplaceConfirmDialog({ retry }: IReplaceConfirmDialogProps): ReactElement {
   return (

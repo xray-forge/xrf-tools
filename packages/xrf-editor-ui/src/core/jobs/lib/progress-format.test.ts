@@ -20,8 +20,6 @@ function progress(scopes: Array<ProgressScope>, detail: Nullable<string> = null)
 
 describe("formatProgressUnits", () => {
   it("reads bytes as a size and items as a grouped count", () => {
-    // One definition of the rule: two surfaces disagreeing about what a byte count looks like is the thing this
-    // prevents, and the settings jobs panel reads the same counts these bars do.
     expect(formatProgressUnits(45_000, "bytes")).toBe("43.9 KB");
     expect(formatProgressUnits(45_000, "items")).toBe((45_000).toLocaleString());
   });
@@ -42,8 +40,6 @@ describe("formatProgressCounts", () => {
   });
 
   it("renders a count of bytes as a size", () => {
-    // The same two numbers read differently depending on the unit, which is why the unit travels with the scope rather
-    // than being inferred by whoever draws it.
     expect(formatProgressCounts(scope("write", 1024, 2048, "bytes"))).toBe("1 KB / 2 KB");
   });
 
@@ -58,18 +54,16 @@ describe("toProgressPercent", () => {
   });
 
   it("refuses to measure a scope that does not know its size", () => {
-    // A pack walking its source has no total until the walk ends. Inventing one gives the user a number to act on.
+    // A pack still walking its source has no total yet.
     expect(toProgressPercent(scope("collect", 12, null))).toBeNull();
   });
 
   it("treats a zero total as unknown rather than finished", () => {
-    // Dividing by it would report either nothing or everything, and both are claims the scope has not made.
     expect(toProgressPercent(scope("write", 0, 0))).toBeNull();
   });
 
   it("clamps a scope that overshot its total", () => {
-    // An unpack counts directory rows it never wrote, and a total measured before the work can be an entry out. A bar
-    // past its end reads as a broken tool rather than an imprecise count.
+    // An unpack counts directory rows it never wrote, so a scope can overshoot.
     expect(toProgressPercent(scope("write", 120, 100))).toBe(100);
   });
 });
@@ -86,8 +80,6 @@ describe("describeActiveProgress", () => {
   });
 
   it("prefers a deeper scope to the job's own detail", () => {
-    // The deeper scope is the more specific answer. `detail` names whichever file a worker holds, which is a weaker
-    // description of where the run actually is.
     expect(
       describeActiveProgress(
         progress([scope("verify", 2, 7), scope("textures", 1, 3), scope("assets", 400, 40000)], "act_hood.dds")
@@ -100,7 +92,7 @@ describe("describeActiveProgress", () => {
   });
 
   it("says nothing when a parallel run declines to name an entry", () => {
-    // A parallel operation deliberately leaves `detail` empty: naming one arbitrary worker's entry reads as thrashing.
+    // A parallel operation names no entry, since one worker's would keep changing.
     expect(describeActiveProgress(progress([scope("write", 3, 9)]))).toBe("");
   });
 });

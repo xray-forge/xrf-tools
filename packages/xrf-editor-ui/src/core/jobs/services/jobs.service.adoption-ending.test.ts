@@ -21,8 +21,7 @@ describe("JobsService adoption ending", () => {
   });
 
   it("hands the answer of a settled adopted job to whoever owns that kind", async () => {
-    // Nothing here awaited this run: the command answered a page that no longer exists. The copy the backend retained
-    // is the only way the tool can render what the pack produced.
+    // The command answered a page that is gone, so the tool gets the copy the backend retained.
     mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription()], [JOBS_ATTACH_COMMAND]: true });
 
     const { service, settled } = mockWatchedJobsService();
@@ -111,7 +110,6 @@ describe("JobsService adoption ending", () => {
   });
 
   it("announces an adopted job that ended, and forgets it", async () => {
-    // Nobody is awaiting its answer, so the polled outcome is the only way the user learns their pack finished.
     mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription()] });
 
     const { service, raised } = mockWatchedJobsService();
@@ -144,7 +142,7 @@ describe("JobsService adoption ending", () => {
   });
 
   it("treats a job that left the listing as ended with an unrecorded outcome", async () => {
-    // Twenty finished jobs push it out of the retained ring. It ended; how is no longer knowable.
+    // Later finished jobs pushed it out of the retained listing.
     mockIpcCommands({ [JOBS_LIST_COMMAND]: [mockJobDescription()] });
 
     const { service, raised } = mockWatchedJobsService();
@@ -160,7 +158,7 @@ describe("JobsService adoption ending", () => {
   });
 
   it("keeps working when the listing cannot be read", async () => {
-    // A start-up is a bad moment to fail loudly, and the lease still prevents a duplicate from doing any damage.
+    // An unreadable listing must not fail start-up; the lease still refuses a duplicate run.
     mockIpcCommands({
       [JOBS_LIST_COMMAND]: () => {
         throw new Error("state unavailable");

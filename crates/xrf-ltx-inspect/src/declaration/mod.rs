@@ -1,4 +1,4 @@
-//! Where a section or a field is written, across every config a project holds.
+//! Search for where a section or field is written, across every config of a project.
 
 pub(crate) mod ltx_declaration;
 pub(crate) mod ltx_declaration_query;

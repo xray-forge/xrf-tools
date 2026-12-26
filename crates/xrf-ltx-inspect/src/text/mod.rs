@@ -1,4 +1,4 @@
-//! One config's lines, as the authored view renders them.
+//! Source lines of one config.
 
 pub(crate) mod ltx_file_text;
 pub(crate) mod ltx_text_reader;

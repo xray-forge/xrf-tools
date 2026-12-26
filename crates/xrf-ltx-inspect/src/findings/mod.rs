@@ -1,4 +1,4 @@
-//! What is wrong, anchored to the line a person has to open.
+//! Findings placed on source lines.
 
 pub(crate) mod ltx_anchored_finding;
 pub(crate) mod ltx_finding_anchor;

@@ -6,15 +6,11 @@ use crate::resolved::{
 };
 use crate::structure::LtxDeclaredParents;
 
-/// Reads one resolution as an index, and as pages of section bodies.
-///
-/// Reached through [`crate::LtxRootReader`], which owns the root and the header cache.
+/// Reads a resolution as an index and as section bodies, for [`crate::LtxRootReader`].
 pub(crate) struct LtxResolvedReader {}
 
 impl LtxResolvedReader {
-  /// One resolution as an index of every section it holds.
-  ///
-  /// Reached through [`crate::LtxRootReader`], which owns the root and the header cache; see its `read_index`.
+  /// Returns an index of every section the resolution holds.
   pub(crate) fn read_index(
     entry: &str,
     dialect: &str,
@@ -41,9 +37,7 @@ impl LtxResolvedReader {
     })
   }
 
-  /// The bodies of the named sections, in the order asked for.
-  ///
-  /// Reached through [`crate::LtxRootReader`]; see its `read_sections`.
+  /// Returns the named sections in the order asked, skipping names the resolution does not hold.
   pub(crate) fn read_sections(
     entry: &str,
     resolution: &LtxResolution,
@@ -70,7 +64,7 @@ impl LtxResolvedReader {
     Ok(sections)
   }
 
-  /// One section's fields, each with whatever the resolution recorded about where it came from.
+  /// Returns a section's fields with their recorded origins.
   fn read_fields(resolution: &LtxResolution, name: &str, section: &Section) -> Vec<LtxResolvedField> {
     section
       .iter()
@@ -82,7 +76,7 @@ impl LtxResolvedReader {
       .collect()
   }
 
-  /// The parents one section's header declared, or nothing when no dialect stamped a declaring config on it.
+  /// Returns the parents a section's header declared, or none when no declaring config is recorded.
   fn read_parents(
     source: &dyn LtxDocumentSource,
     declared: &mut LtxDeclaredParents,

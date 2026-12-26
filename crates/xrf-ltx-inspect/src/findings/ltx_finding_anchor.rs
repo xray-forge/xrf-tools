@@ -5,15 +5,11 @@ use xrf_ltx_project::{LtxFinding, LtxFindingKind};
 use crate::findings::LtxAnchoredFinding;
 use crate::structure::{LtxDocumentScan, LtxFileStructure};
 
-/// Places findings on the lines that produced them.
-///
-/// Reached through [`crate::LtxRootReader`]; see its `read_findings` and `read_file_findings`.
+/// Places findings on the lines that produced them, for [`crate::LtxRootReader`].
 pub(crate) struct LtxFindingAnchor {}
 
 impl LtxFindingAnchor {
-  /// Every finding a verification of one root made, each placed at its line.
-  ///
-  /// Reached through [`crate::LtxRootReader`]; see its `read_findings`.
+  /// Places each finding of a verified root on its line.
   pub(crate) fn read_findings(
     resolution: &LtxResolution,
     source: &dyn LtxDocumentSource,
@@ -30,10 +26,8 @@ impl LtxFindingAnchor {
       .collect()
   }
 
-  /// What is wrong with one file rather than with the root: it will not parse, or an include reached nothing.
-  ///
-  /// Needs no resolution, because the structure a viewer already holds carries both answers - which is what lets opening
-  /// a file report them without paying for a verification it did not ask for.
+  /// Returns one file's own problems, read from its structure without a resolution: a parse error, an include that
+  /// reached nothing, or keys above the first section header.
   pub(crate) fn read_file_findings(entry: &str, structure: &LtxFileStructure) -> Vec<LtxAnchoredFinding> {
     let mut findings: Vec<LtxAnchoredFinding> = Vec::new();
 
@@ -48,21 +42,13 @@ impl LtxFindingAnchor {
       ));
     }
 
-    // Keys above the first header of a config that has headers. Nothing loads them: the extended engine's ini loader
-    // drops a key it reads before any header, and vanilla hands the null section to `insert_item`. So what this tool
-    // resolves and what the game makes of the same file differ, silently.
-    //
-    // Judged on the shape rather than on whether anything includes the file. A config that declares no section at all
-    // is a list - a roll of names read by the console or by a script rather than loaded as an ini - and reporting that
-    // would warn about `default_controls.ltx` and every `rspec_*.ltx` in both reference trees. One that declares
-    // sections and then strands keys above them is the other thing entirely: in both trees, every instance of it is a
-    // comment somebody wrote without a `;`.
+    // Keys above the first header are never loaded: the extended engine drops them, and vanilla dereferences a null
+    // section. A config with no section at all is a list, such as `default_controls.ltx`, and raises nothing.
     if !structure.root_entries.is_empty() && !structure.sections.is_empty() {
       findings.push(Self::file_finding(
         LtxFindingKind::RootKeys,
         entry,
         structure,
-        // The first of them, because that is where the run starts and where a reader has to look.
         structure.root_entries.first().map(|first| first.line),
         format!(
           "{} key(s) written above [{}], where no section holds them",
@@ -94,7 +80,7 @@ impl LtxFindingAnchor {
     findings
   }
 
-  /// A finding about one file as a whole, at the line its structure already knows.
+  /// Creates a finding about a whole file, at a line its structure holds.
   fn file_finding(
     kind: LtxFindingKind,
     entry: &str,
@@ -117,8 +103,7 @@ impl LtxFindingAnchor {
     }
   }
 
-  /// The line one finding marks in the config it names: a scheme finding's field where the section writes it, any other
-  /// finding about a section its header.
+  /// Returns the line a finding marks: the field's for a scheme finding, the section's header for any other.
   fn find_finding_line(
     resolution: &LtxResolution,
     source: &dyn LtxDocumentSource,
@@ -138,12 +123,11 @@ impl LtxFindingAnchor {
     })
   }
 
-  /// The line inside one declaring config a scheme finding marks.
+  /// Returns the field's line when the section writes it, or the section's header.
   fn find_line(resolution: &LtxResolution, document: &LtxDocument, section: &str, field: Option<&str>) -> Option<u32> {
     let header: Option<u32> = LtxDocumentScan::find_section_header_line(document, section);
 
-    // A field the section did not write itself has no line here: an inherited value is written in an ancestor, and a
-    // required one that is missing was never written anywhere. Both belong on the header.
+    // An inherited or missing field has no line in this section, so it is marked on the header.
     let Some(field) = field.filter(|field| !Self::is_inherited(resolution, section, field)) else {
       return header;
     };
@@ -151,7 +135,7 @@ impl LtxFindingAnchor {
     LtxDocumentScan::find_section_key_line(document, section, field).or(header)
   }
 
-  /// Whether the resolution says one field arrived by inheritance.
+  /// Returns whether the resolution recorded a field as inherited.
   fn is_inherited(resolution: &LtxResolution, section: &str, field: &str) -> bool {
     resolution
       .get_origin(section, field)

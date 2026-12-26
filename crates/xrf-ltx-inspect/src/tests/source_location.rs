@@ -1,5 +1,4 @@
-//! Where a resolved value is written: its own line, the ancestor's line for an inherited one, and the section's header
-//! where nothing writes the key.
+//! Source lines of resolved values, own and inherited.
 
 use std::sync::Arc;
 
@@ -10,10 +9,8 @@ use crate::declaration::LtxSourceLocation;
 use crate::ltx_root_reader::LtxRootReader;
 use crate::tests::ltx_map_source::LtxMapSource;
 
-/// Line 1 includes the base; the child's header is on line 3.
 const SYSTEM: &str = "#include \"base.ltx\"\n\n[wpn_child]:wpn_base\ncost = 200\n";
 
-/// The base's header is on line 1, its `rpm` on line 3.
 const BASE: &str = "[wpn_base]\ncost = 100\nrpm = 600\n";
 
 #[test]
@@ -49,8 +46,7 @@ fn finds_the_line_that_writes_a_value_through_includes_and_inheritance() -> XrfR
   Ok(())
 }
 
-/// A dialect that ranks statements names a file without its directory: the section's own config, or a patch beside the
-/// entry point.
+/// A dialect that ranks statements records a file name without its directory.
 #[test]
 fn finds_the_config_a_ranked_origin_names_without_its_directory() -> XrfResult {
   let source: LtxMapSource = LtxMapSource::new(&[
