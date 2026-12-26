@@ -3,9 +3,11 @@
 
 use wgpu::util::DeviceExt;
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_core::BufferInit;
 
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
+use crate::pass::view::camera_uniform::CameraUniform;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_cover::create_test_cover;
@@ -16,7 +18,7 @@ type CreateProbeGroup<'a> =
   &'a dyn Fn(&wgpu::Device, &wgpu::Queue, &mut wgpu::CommandEncoder, &wgpu::BindGroupLayout) -> wgpu::BindGroup;
 
 /// Returns a compute entry over the cases: each case's two vectors as `first` and `second`, with the `answer` set by
-/// `body` written back over the first.
+/// `body` written back over the first. They leave the group's first binding to the camera (`common/camera`).
 fn probe(body: &str) -> String {
   format!(
     r#"
@@ -25,7 +27,7 @@ struct ProbeCase {{
   second: vec4<f32>,
 }}
 
-@group(0) @binding(0) var<storage, read_write> cases: array<ProbeCase>;
+@group(0) @binding(1) var<storage, read_write> cases: array<ProbeCase>;
 
 @compute @workgroup_size(1)
 fn cs_probe(@builtin(global_invocation_id) id: vec3<u32>) {{
@@ -44,7 +46,17 @@ fn cs_probe(@builtin(global_invocation_id) id: vec3<u32>) {{
 /// Runs `body` over each case after `module`'s functions (`probe`) and returns the answers, or `None` without a GPU
 /// (`create_test_context`). Panics where the probe does not validate.
 pub(crate) fn run_gpu_probe(module: &str, body: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<Vec3>> {
-  run(module, "", body, cases, None)
+  run(module, "", body, cases, None, None)
+}
+
+/// Runs `run_gpu_probe` with `camera` bound, for functions that read it.
+pub(crate) fn run_camera_gpu_probe(
+  module: &str,
+  camera: &CameraUniform,
+  body: &str,
+  cases: &[(Vec4, Vec4)],
+) -> Option<Vec<Vec3>> {
+  run(module, "", body, cases, Some(camera), None)
 }
 
 /// Runs `run_gpu_probe` with a uniform depth map layer for each of `depths`, bound as `probe_maps` and compared
@@ -63,6 +75,7 @@ pub(crate) fn run_mapped_gpu_probe(
 ",
     body,
     cases,
+    None,
     Some(&|device, _, encoder, layout| create_maps(device, encoder, layout, depths)),
   )
 }
@@ -81,6 +94,7 @@ pub(crate) fn run_pyramid_gpu_probe(
 ",
     body,
     cases,
+    None,
     Some(&|device, queue, _, layout| create_pyramid(device, queue, layout, levels)),
   )
 }
@@ -101,6 +115,7 @@ pub(crate) fn run_cover_gpu_probe(
 ",
     body,
     cases,
+    None,
     Some(&|device, queue, encoder, layout| create_test_cover(device, queue, encoder, layout, depth)),
   )
 }
@@ -110,6 +125,7 @@ fn run(
   declarations: &str,
   body: &str,
   cases: &[(Vec4, Vec4)],
+  camera: Option<&CameraUniform>,
   create_group: Option<CreateProbeGroup<'_>>,
 ) -> Option<Vec<Vec3>> {
   let context = create_test_context(&format!("to run {module}'s functions"))?;
@@ -145,13 +161,29 @@ fn run(
 
   queue.write_buffer(&buffer, 0, bytemuck::cast_slice(&data));
 
+  let camera: Option<wgpu::Buffer> = camera.map(|camera| {
+    BufferInit::create(
+      device,
+      &wgpu::util::BufferInitDescriptor {
+        label: Some("gpu probe camera"),
+        contents: bytemuck::bytes_of(camera),
+        usage: wgpu::BufferUsages::UNIFORM,
+      },
+    )
+  });
+  let entries: Vec<wgpu::BindGroupEntry<'_>> = camera
+    .iter()
+    .map(|camera| (0, camera))
+    .chain([(1, &buffer)])
+    .map(|(binding, buffer)| wgpu::BindGroupEntry {
+      binding,
+      resource: buffer.as_entire_binding(),
+    })
+    .collect();
   let group: wgpu::BindGroup = device.create_bind_group(&wgpu::BindGroupDescriptor {
     label: Some("gpu probe"),
     layout: &pipeline.get_bind_group_layout(0),
-    entries: &[wgpu::BindGroupEntry {
-      binding: 0,
-      resource: buffer.as_entire_binding(),
-    }],
+    entries: &entries,
   });
   let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
   let read: Option<wgpu::BindGroup> =

@@ -6,7 +6,7 @@ use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Bindings of the translucent surfaces beside their textures: the frame's lighting and exposure, the material table,
-/// and the sun's shadow cascades.
+/// the sun's shadow cascades, and the scene behind the surfaces.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 3)]
 pub(crate) struct TranslucencyParameters<'a> {
@@ -25,4 +25,7 @@ pub(crate) struct TranslucencyParameters<'a> {
   /// Comparison sampler of the cascades' maps (`SunPass::get_compare`).
   #[sampler(comparison)]
   pub shadow_compare: &'a wgpu::Sampler,
+  /// Scene before any translucent surface, read only where it holds linear light.
+  #[texture(d2, float)]
+  pub scene_behind: GraphTexture,
 }

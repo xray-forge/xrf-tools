@@ -9,3 +9,4 @@
 @group(3) @binding(4) var sun_maps_cascades: texture_depth_2d_array;
 @group(3) @binding(5) var<uniform> shadows: Shadows;
 @group(3) @binding(6) var shadow_compare: sampler_comparison;
+@group(3) @binding(7) var scene_behind: texture_2d<f32>;

@@ -16,7 +16,8 @@ enable dual_source_blending;
 // light.
 //
 // Every blend is one equation, the surface's colour plus what is behind it times a second colour, so one pipeline a
-// target draws them all.
+// target draws them all. The game's blends are painted for display values, so a linear scene takes the light and the
+// factor that show the same, found from a copy of the scene before these surfaces.
 
 #import "generated/static/translucency"
 // Sky bind group, of which both skies, the irradiance cubes and their sampler are read.
@@ -155,9 +156,8 @@ fn level_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> T
     color = light * mix(environment, texel, base.a) * 2.0;
   }
 
-  return composite(surface.flags, texel, base.a * (1.0 - fog) * (1.0 - fog),
-    picture_for_display(saturate(mix(color, fog_shown_from_eye(in.world), fog)), lighting.display), 0.0,
-    lighting.display);
+  return composite(in.clip, surface.flags, texel, base.a * (1.0 - fog) * (1.0 - fog),
+    picture_for_display(saturate(mix(color, fog_shown_from_eye(in.world), fog)), lighting.display), 0.0);
 }
 
 // Draws a faded surface as `model_distort` and a particle program do, unlit and unfogged, into the frame already
@@ -180,8 +180,7 @@ fn faded_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> T
   let texel: vec3<f32> = mix(untextured_color(surface.color), base.rgb, camera.switches.x);
   let drawn: vec3<f32> = select(texel * fade, vec3<f32>(alpha), (surface.flags & SURFACE_IS_FADED_ALPHA) != 0u);
 
-  return composite(surface.flags, drawn, alpha, picture_for_display(saturate(drawn), lighting.display), 0.0,
-    lighting.display);
+  return composite(in.clip, surface.flags, drawn, alpha, picture_for_display(saturate(drawn), lighting.display), 0.0);
 }
 
 // Returns the fog's shown colour along the view to a world point.
@@ -210,12 +209,11 @@ fn model_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> T
 
     // Height fog applies to `model_def_lq` too, with the alpha faded by the fog's square as in `model_env_lq`.
     if (lighting.height_fog.w > 0.5) {
-      return composite(surface.flags, texel, base.a * (1.0 - fog) * (1.0 - fog),
-        picture_for_display(saturate(mix(lit, fog_shown_from_eye(in.world), fog)), lighting.display), 0.0,
-        lighting.display);
+      return composite(in.clip, surface.flags, texel, base.a * (1.0 - fog) * (1.0 - fog),
+        picture_for_display(saturate(mix(lit, fog_shown_from_eye(in.world), fog)), lighting.display), 0.0);
     }
 
-    return composite(surface.flags, texel, base.a, picture_for_display(lit, lighting.display), 0.0, lighting.display);
+    return composite(in.clip, surface.flags, texel, base.a, picture_for_display(lit, lighting.display), 0.0);
   }
 
   if (fog_amount(lighting, position) >= 1.0) {
@@ -233,33 +231,56 @@ fn model_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> T
 
   let color: vec3<f32> = in.light * mix(reflection, texel, base.a) * 2.0;
 
-  return composite(surface.flags, texel, base.a * (1.0 - fog) * (1.0 - fog),
-    picture_for_display(saturate(mix(color, fog_shown_from_eye(in.world), fog)), lighting.display), 0.0,
-    lighting.display);
+  return composite(in.clip, surface.flags, texel, base.a * (1.0 - fog) * (1.0 - fog),
+    picture_for_display(saturate(mix(color, fog_shown_from_eye(in.world), fog)), lighting.display), 0.0);
 }
 
-// Composites a surface by its flags: multiplied into what is behind it, added to it, or laid over it by its alpha.
-//
-// `laid` is a blended surface's colour, already converted by `picture_for_display`; an added texel is converted here
-// with `display`. Fog fades an added or a multiplied surface into leaving what is behind it alone, and a multiplied one
-// is not converted, since it is a factor.
-fn composite(flags: u32, texel: vec3<f32>, alpha: f32, laid: vec3<f32>, fog: f32, display: vec4<f32>)
-  -> TranslucencyOutput {
+// Blends a surface over display values by its flags: multiplied into what is behind it, added to it, or laid over it
+// by its alpha. Fog fades an added or a multiplied surface into leaving what is behind it alone.
+fn blend_shown(flags: u32, texel: vec3<f32>, alpha: f32, laid: vec3<f32>, fog: f32) -> TranslucencyOutput {
   var out: TranslucencyOutput;
 
   if ((flags & SURFACE_IS_MULTIPLIED) != 0u) {
     let factor: f32 = select(1.0, 2.0, (flags & SURFACE_IS_DOUBLED) != 0u);
 
     out.color = vec4<f32>(0.0);
-    out.behind = vec4<f32>(mix(authored_colour(texel * factor), vec3<f32>(1.0), fog), 1.0);
+    out.behind = vec4<f32>(mix(texel * factor, vec3<f32>(1.0), fog), 1.0);
   } else if ((flags & SURFACE_IS_ADDED) != 0u) {
     let weight: f32 = select(1.0, alpha, (flags & SURFACE_IS_WEIGHTED) != 0u);
 
-    out.color = vec4<f32>(scene_from_shown(picture_for_display(texel * weight * (1.0 - fog), display)), 0.0);
+    out.color = vec4<f32>(texel * weight * (1.0 - fog), 0.0);
     out.behind = vec4<f32>(1.0);
   } else {
-    out.color = vec4<f32>(scene_from_shown(laid) * alpha, 0.0);
+    out.color = vec4<f32>(laid * alpha, 0.0);
     out.behind = vec4<f32>(vec3<f32>(1.0 - alpha), 1.0);
+  }
+
+  return out;
+}
+
+// Composites a surface over the frame at `clip` so that it shows as `blend_shown` blends it.
+//
+// `laid` is a blended surface's colour, already converted by `picture_for_display`; an added one is converted here. A
+// surface behind another is not in the copy, but is in the frame the result blends with, so layers still add up.
+fn composite(clip: vec4<f32>, flags: u32, texel: vec3<f32>, alpha: f32, laid: vec3<f32>, fog: f32)
+  -> TranslucencyOutput {
+  var out: TranslucencyOutput = blend_shown(flags, texel, alpha, laid, fog);
+
+  if (!is_scene_linear()) {
+    return out;
+  }
+
+  let behind: vec3<f32> = textureLoad(scene_behind, vec2<i32>(clip.xy), 0).rgb;
+
+  if ((flags & SURFACE_IS_MULTIPLIED) != 0u) {
+    out.behind = vec4<f32>(scene_multiplied(behind, out.behind.rgb), 1.0);
+  } else if ((flags & SURFACE_IS_ADDED) != 0u) {
+    out.color = vec4<f32>(scene_added(behind, picture_for_display(out.color.rgb, lighting.display)), 0.0);
+  } else {
+    let opacity: vec3<f32> = scene_opacity(behind, laid, alpha);
+
+    out.color = vec4<f32>(scene_from_shown(laid) * opacity, 0.0);
+    out.behind = vec4<f32>(1.0 - opacity, 1.0);
   }
 
   return out;
@@ -305,7 +326,7 @@ fn fs_translucent(in: GBufferVarying) -> TranslucencyOutput {
   let texel: vec3<f32> = mix(untextured_color(surface.color), base.rgb, camera.switches.x);
   let laid: vec3<f32> = select(shaded.albedo.rgb, lit_color(shaded, position, fog), is_lit);
 
-  return composite(surface.flags, texel, base.a, laid, fog, lighting.display);
+  return composite(in.clip, surface.flags, texel, base.a, laid, fog);
 }
 
 // Draws a distorting surface's special pass into the distortion target, as `particle_distort` does: its distortion
@@ -356,8 +377,9 @@ fn fs_translucent_selected(in: GBufferVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(0.0, 0.0, 0.0, f32(GBUFFER_FLAG_SELECTED) / 255.0);
 }
 
-// Lays a wall mark into the G-buffer's albedo as `wmark` does: its base alone, at the top mip and clamped, unlit,
-// unfogged and without a display transform, leaving the gloss. Nothing is cut, since `simple.ps` reads no reference.
+// Lays a wall mark into the G-buffer's albedo as `wmark` does: its base alone, at the top mip and clamped, unlit and
+// unfogged, leaving the gloss. The albedo holds display values in every light, so nothing is converted. Nothing is cut
+// either, since `simple.ps` reads no reference.
 @fragment
 fn fs_wallmark(in: GBufferVarying) -> TranslucencyOutput {
   let surface: Surface = surfaces[in.surface];
@@ -369,5 +391,5 @@ fn fs_wallmark(in: GBufferVarying) -> TranslucencyOutput {
 
   let texel: vec3<f32> = mix(untextured_color(surface.color), base.rgb, camera.switches.x);
 
-  return composite(surface.flags, texel, base.a, texel, 0.0, DISPLAY_UNGRADED);
+  return blend_shown(surface.flags, texel, base.a, texel, 0.0);
 }

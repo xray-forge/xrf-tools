@@ -50,8 +50,10 @@ impl SceneView {
     } = lit_frame;
     let is_drawn: bool = !self.shared.is_wireframe;
     let translucent_draw: Option<(TranslucentDraw<'_>, SkyParameters<'_>)> = sky.filter(|_| is_drawn).map(|sky| {
+      let scene_behind: GraphTexture = self.features.translucency.add_scene_behind(&mut *graph, record.handles);
+
       (
-        TranslucentDraw::new(record, self.features.statics.get_draw_args(&statics)),
+        TranslucentDraw::new(record, self.features.statics.get_draw_args(&statics), scene_behind),
         sky,
       )
     });
