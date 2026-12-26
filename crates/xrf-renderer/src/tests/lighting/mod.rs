@@ -6,4 +6,5 @@ mod light_geometry;
 mod lighting;
 mod sky_level;
 mod sun_cascade;
+mod sun_motion;
 mod weather;

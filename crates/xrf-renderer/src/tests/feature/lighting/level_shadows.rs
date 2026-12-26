@@ -25,6 +25,7 @@ use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
+use crate::lighting::sun::sun_aim::SunAim;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_level_extent::SunLevelExtent;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
@@ -1089,7 +1090,7 @@ fn fit_cascades(direction: Vec3) -> [SunCascade; RENDER_MAX_SHADOW_CASCADES] {
     cascade.fit(
       &view,
       &mut rays,
-      direction.normalize(),
+      SunAim::at(direction.normalize()),
       settings.get_cascade_width(index),
       2048,
       create_extent(1000.0),
@@ -1250,7 +1251,7 @@ fn draws_every_cascade_at_once_after_a_cut() {
     fit.fit(
       &view,
       &mut SunViewRays::new(&view),
-      Vec3::new(0.3, -1.0, 0.2),
+      SunAim::at(Vec3::new(0.3, -1.0, 0.2)),
       40.0 * (1_u32 << index) as f32,
       2048,
       create_extent(200.0),
@@ -1401,7 +1402,7 @@ fn a_cascade_is_renewed_only_where_its_next_layer_comes_too_late() {
     cascade.cascade.fit(
       &view,
       &mut SunViewRays::new(&view),
-      Vec3::NEG_Y,
+      SunAim::at(Vec3::NEG_Y),
       160.0,
       2048,
       create_extent(200.0),
@@ -1467,7 +1468,7 @@ fn cascades_strayed_together_seldom_share_a_frame() {
           cascade.cascade.fit(
             &view,
             &mut rays,
-            HIGH_SUN.normalize(),
+            SunAim::at(HIGH_SUN.normalize()),
             settings.get_cascade_width(index),
             2048,
             create_extent(1000.0),

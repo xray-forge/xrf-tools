@@ -5,9 +5,11 @@ use xrf_renderer_contract::{CameraView, EngineSpace, RenderMapCapture};
 
 use crate::capture::map::map_tile::MapTile;
 use crate::capture::map::map_tile_plan::MapTilePlan;
+use crate::lighting::sun::sun_aim::SunAim;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_cascade_basis::SunCascadeBasis;
 use crate::lighting::sun::sun_level_extent::SunLevelExtent;
+use crate::lighting::sun::sun_motion::SunMotion;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
 use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 
@@ -90,7 +92,7 @@ fn fit_chain(camera: &CameraView, light: Vec3) -> Vec<SunCascade> {
     .map(|width| {
       let mut cascade: SunCascade = SunCascade::default();
 
-      cascade.fit(camera, &mut rays, light, *width, 2048, EXTENT);
+      cascade.fit(camera, &mut rays, SunAim::at(light), *width, 2048, EXTENT);
 
       cascade
     })
@@ -101,7 +103,7 @@ fn fit_first(camera: &CameraView, light: Vec3, width: f32) -> SunCascade {
   let mut rays: SunViewRays = SunViewRays::new(camera);
   let mut cascade: SunCascade = SunCascade::default();
 
-  cascade.fit(camera, &mut rays, light, width, 2048, EXTENT);
+  cascade.fit(camera, &mut rays, SunAim::at(light), width, 2048, EXTENT);
 
   cascade
 }
@@ -125,7 +127,7 @@ fn fit_over_heights(
     up,
   };
 
-  cascade.fit(camera, &mut rays, light, width, 2048, level);
+  cascade.fit(camera, &mut rays, SunAim::at(light), width, 2048, level);
 
   cascade
 }
@@ -190,7 +192,7 @@ fn sun_cascade_moves_a_whole_texel_at_a_time_and_says_so_only_when_it_does() {
     let camera: CameraView = create_forward_camera(Vec3::new(x, 1.7, 0.0));
     let mut rays: SunViewRays = SunViewRays::new(&camera);
 
-    cascade.fit(&camera, &mut rays, DOWN, 20.0, 2048, EXTENT);
+    cascade.fit(&camera, &mut rays, SunAim::at(DOWN), 20.0, 2048, EXTENT);
   };
 
   fit(0.0, &mut cascade);
@@ -217,7 +219,7 @@ fn sun_cascade_keeps_its_place_along_an_oblique_light_to_a_step() {
     let camera: CameraView = create_forward_camera(light * along);
     let mut rays: SunViewRays = SunViewRays::new(&camera);
 
-    cascade.fit(&camera, &mut rays, light, 20.0, 2048, EXTENT);
+    cascade.fit(&camera, &mut rays, SunAim::at(light), 20.0, 2048, EXTENT);
   };
 
   fit(0.0, &mut cascade);
@@ -402,7 +404,7 @@ fn sun_cascade_holds_every_caster_the_level_stands_towards_the_sun() {
     let mut rays: SunViewRays = SunViewRays::new(&camera);
     let mut cascade: SunCascade = SunCascade::default();
 
-    cascade.fit(&camera, &mut rays, light, 160.0, 2048, level);
+    cascade.fit(&camera, &mut rays, SunAim::at(light), 160.0, 2048, level);
 
     assert!(is_inside(&cascade, ground));
     assert!(is_inside(&cascade, caster));
@@ -416,7 +418,14 @@ fn sun_cascade_is_not_held_by_a_map_drawn_over_another_level() {
   let mut rays: SunViewRays = SunViewRays::new(&camera);
   let mut wider: SunCascade = SunCascade::default();
 
-  wider.fit(&camera, &mut rays, DOWN, 160.0, 2048, create_extent(-600.0, 400.0));
+  wider.fit(
+    &camera,
+    &mut rays,
+    SunAim::at(DOWN),
+    160.0,
+    2048,
+    create_extent(-600.0, 400.0),
+  );
 
   assert!(!wider.is_held_by(&drawn));
 }
@@ -428,7 +437,7 @@ fn sun_cascade_is_not_held_by_a_map_drawn_at_other_settings() {
   let mut rays: SunViewRays = SunViewRays::new(&camera);
   let mut finer: SunCascade = SunCascade::default();
 
-  finer.fit(&camera, &mut rays, DOWN, 160.0, 4096, EXTENT);
+  finer.fit(&camera, &mut rays, SunAim::at(DOWN), 160.0, 4096, EXTENT);
 
   assert!(fit_first(&camera, DOWN, 160.0).is_held_by(&drawn));
   assert!(!finer.is_held_by(&drawn));
@@ -519,7 +528,7 @@ fn sun_cascade_holds_a_map_tile_whole_in_its_diagonal() -> XrfResult {
     cascade.fit(
       &camera,
       &mut rays,
-      light,
+      SunAim::at(light),
       camera.get_orthographic_extent().map_or(0.0, |extent| extent.length()),
       4096,
       create_extent(-2000.0, 2000.0),
@@ -537,4 +546,62 @@ fn sun_cascade_holds_a_map_tile_whole_in_its_diagonal() -> XrfResult {
   }
 
   Ok(())
+}
+
+// Under a running clock a map leading the sun lasts nearly twice as long as one drawn at it, and errs by no more.
+#[test]
+fn sun_cascade_drawn_ahead_of_a_turning_sun_lasts_longer_and_errs_no_more() {
+  const STEP: f32 = 1e-5;
+  let camera: CameraView = create_forward_camera(Vec3::new(0.0, 1.7, 0.0));
+  let start: Vec3 = Vec3::new(0.3, -1.0, 0.2).normalize();
+  let axis: Vec3 = start.any_orthonormal_vector();
+  let up: StaticDepthRange = create_heights(60.0);
+
+  // Maps drawn over the frames, and the farthest the sun strayed from the light of the one shown.
+  let run = |is_ahead: bool| -> (u32, f32) {
+    let mut motion: SunMotion = SunMotion::default();
+    let mut shown: Option<(SunCascade, Vec3)> = None;
+    let (mut draws, mut worst): (u32, f32) = (0, 0.0);
+
+    for frame in 0..2000 {
+      let sun: Vec3 = glam::Quat::from_axis_angle(axis, frame as f32 * STEP) * start;
+      let level = |light: Vec3| SunLevelExtent {
+        along: get_depth_range(&LEVEL, light),
+        up,
+      };
+
+      motion.follow(sun);
+
+      let lead: f32 = SunCascade::get_lead(160.0, 2048, level(sun).get_shadow_length(sun));
+      let aim: SunAim = if is_ahead {
+        motion.aim(sun, lead)
+      } else {
+        SunAim::at(sun)
+      };
+      let mut fit: SunCascade = SunCascade::default();
+
+      fit.fit(
+        &camera,
+        &mut SunViewRays::new(&camera),
+        aim,
+        160.0,
+        2048,
+        level(aim.light),
+      );
+
+      if shown.is_none_or(|(drawn, _)| !fit.is_held_by(&drawn)) {
+        shown = Some((fit, aim.light));
+        draws += 1;
+      }
+
+      worst = shown.map_or(worst, |(_, light)| worst.max(sun.cross(light).length()));
+    }
+
+    (draws, worst)
+  };
+  let ((plain, plain_worst), (ahead, ahead_worst)): ((u32, f32), (u32, f32)) = (run(false), run(true));
+
+  assert!(plain > 20, "{plain}");
+  assert!((ahead as f32) < plain as f32 * 0.6, "{ahead} maps against {plain}");
+  assert!(ahead_worst <= plain_worst * 1.05, "{ahead_worst} against {plain_worst}");
 }

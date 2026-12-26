@@ -17,6 +17,7 @@ use crate::feature::scene::drawable::movable::movable_shadow_casters::MovableSha
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
+use crate::lighting::sun::sun_aim::SunAim;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_level_extent::SunLevelExtent;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
@@ -39,10 +40,14 @@ impl LevelShadows {
     let is_split: bool = self.statics.is_some();
     let blends: Vec4 = self.values.blends;
     let mut rays: SunViewRays = SunViewRays::new(frame.camera);
+    let sun: Vec3 = frame.sun_direction.normalize_or_zero();
     let level: SunLevelExtent = SunLevelExtent {
-      along: scene.get_depth_range(frame.sun_direction.normalize_or_zero()),
+      along: scene.get_depth_range(sun),
       up: scene.get_depth_range(Vec3::Y),
     };
+    let shadow_length: f32 = level.get_shadow_length(sun);
+
+    self.sun.follow(sun);
 
     while self.cascades.len() < count.min(RENDER_MAX_SHADOW_CASCADES) {
       let index: usize = self.cascades.len();
@@ -54,10 +59,17 @@ impl LevelShadows {
 
     for (index, cascade) in self.cascades.iter_mut().take(count).enumerate() {
       let width: f32 = frame.settings.get_cascade_width(index);
+      let aim: SunAim = self
+        .sun
+        .aim(sun, SunCascade::get_lead(width, resolution, shadow_length));
+      let level: SunLevelExtent = SunLevelExtent {
+        along: scene.get_depth_range(aim.light),
+        ..level
+      };
 
       cascade
         .cascade
-        .fit(frame.camera, &mut rays, frame.sun_direction, width, resolution, level);
+        .fit(frame.camera, &mut rays, aim, width, resolution, level);
 
       if !is_split {
         self.offers.extend(Self::offer_whole(index, cascade, frame, scheduler));

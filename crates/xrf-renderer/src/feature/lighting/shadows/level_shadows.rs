@@ -14,6 +14,7 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::sun::sun_cascade::SunCascade;
+use crate::lighting::sun::sun_motion::SunMotion;
 
 mod level_shadows_cascade;
 mod level_shadows_frame;
@@ -217,6 +218,8 @@ pub(crate) struct LevelShadows {
   /// redraws.
   kept: Option<SunShadowMaps>,
   values: ShadowUniform,
+  /// Turn of the sun, which each cascade's map is drawn ahead of.
+  sun: SunMotion,
   cascades: Vec<ShadowCascadeView>,
   /// Cascade draws offered this frame, and the cascades whose bands are.
   offers: Vec<CascadeOffer>,
