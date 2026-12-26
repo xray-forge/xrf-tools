@@ -31,18 +31,24 @@ pub struct RenderParallaxSettings {
   /// Darkness of the hollows in the relief; 1 is the designed strength, 0 for none.
   #[setting(min = 0, max = 2)]
   pub cavity: f32,
-  /// Depth of parallax occlusion on level surfaces whose texture asks for parallax, in its own texture coordinates.
+  /// Depth of parallax occlusion on level surfaces whose texture asks for parallax, in its own texture coordinates. It
+  /// is held to 20 cm where a repeat of the texture spans so far that it would reach deeper.
   #[setting(min = 0, max = 0.1)]
   pub surface_height: f32,
   /// Distance to which parallax occlusion is drawn on those surfaces, in metres.
   #[setting(min = 0, max = 100)]
   pub surface_range: f32,
+  /// How wide a slope the ragged edges of such a surface's heights are smoothed to, a share of its relief's depth: none
+  /// for the heights as authored. The width is taken up to a whole mip level, so it changes at a doubling.
+  #[setting(min = 0, max = 1)]
+  pub surface_smoothing: f32,
 }
 
 impl Default for RenderParallaxSettings {
   /// Returns the engines' steep parallax, on as in the extended engine's high and extreme presets.
   ///
-  /// Parallax occlusion has settings for when it is drawn.
+  /// Parallax occlusion has settings for when it is drawn. A surface's heights are smoothed over a tenth of its depth:
+  /// at none a low look smears ragged edges into lobes, and at a quarter a slab's grooves flatten into ridges.
   fn default() -> Self {
     Self {
       mode: RenderParallaxMode::Steep,
@@ -56,6 +62,7 @@ impl Default for RenderParallaxSettings {
       cavity: 1.0,
       surface_height: 0.02,
       surface_range: 60.0,
+      surface_smoothing: 0.1,
     }
   }
 }

@@ -56,14 +56,15 @@ pub(crate) struct CameraUniform {
   pub selection: UVec4,
   /// Selected cluster runs, two per row, each as its first cluster and the one past its last.
   pub selection_runs: [UVec4; SELECTION_ROWS],
-  /// Parallax settings over three vectors:
+  /// Parallax settings over four vectors:
   /// - `parallax`: the most steps, the range in metres, the depth in detail coordinates, and 1 for a refined march;
   /// - `parallax_light`: the sun's direction in view space, and how much sunlight the relief blocks in its hollows;
-  /// - `parallax_mix`: the height blend of terrain layers, the darkening of low ground, and a steep surface's depth and
-  ///   range.
+  /// - `parallax_mix`: the height blend of terrain layers, and the darkening of low ground;
+  /// - `parallax_surface`: a level surface's depth and range, and the share of its depth its heights are smoothed over.
   pub parallax: Vec4,
   pub parallax_light: Vec4,
   pub parallax_mix: Vec4,
+  pub parallax_surface: Vec4,
   /// Hex tiling of the terrain (`RenderTerrainSettings`), read where `switches.w` enables it: the hexagons' scale, the
   /// rotation of a copy, and the sharpness where copies meet.
   pub terrain: Vec4,
@@ -126,6 +127,7 @@ impl CameraUniform {
       parallax: Vec4::ZERO,
       parallax_light: Vec4::ZERO,
       parallax_mix: Vec4::ZERO,
+      parallax_surface: Vec4::ZERO,
       terrain: Vec4::ZERO,
       output: Vec4::ZERO,
     }
@@ -146,11 +148,12 @@ impl CameraUniform {
       f32::from(u8::from(settings.is_refined)),
     );
     self.parallax_light = to_sun.normalize_or_zero().extend(settings.shadow);
-    self.parallax_mix = Vec4::new(
-      settings.blending,
-      settings.cavity,
+    self.parallax_mix = Vec4::new(settings.blending, settings.cavity, 0.0, 0.0);
+    self.parallax_surface = Vec4::new(
       settings.surface_height,
       settings.surface_range,
+      settings.surface_smoothing,
+      0.0,
     );
     self
   }

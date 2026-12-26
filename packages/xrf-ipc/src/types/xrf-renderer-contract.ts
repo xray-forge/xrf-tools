@@ -144,6 +144,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     steps: 8,
     surfaceHeight: 0.02,
     surfaceRange: 60.0,
+    surfaceSmoothing: 0.1,
   },
   rain: {
     distance: 300.0,
@@ -1204,6 +1205,16 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       isTuning: false,
       kind: "number",
       max: 100.0,
+      min: 0.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    surfaceSmoothing: {
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 1.0,
       min: 0.0,
       none: null,
       recommended: null,
@@ -3902,10 +3913,18 @@ export type RenderParallaxSettings = {
   blending: number | null;
   /** Darkness of the hollows in the relief; 1 is the designed strength, 0 for none. */
   cavity: number | null;
-  /** Depth of parallax occlusion on level surfaces whose texture asks for parallax, in its own texture coordinates. */
+  /**
+   * Depth of parallax occlusion on level surfaces whose texture asks for parallax, in its own texture coordinates. It
+   * is held to 20 cm where a repeat of the texture spans so far that it would reach deeper.
+   */
   surfaceHeight: number | null;
   /** Distance to which parallax occlusion is drawn on those surfaces, in metres. */
   surfaceRange: number | null;
+  /**
+   * How wide a slope the ragged edges of such a surface's heights are smoothed to, a share of its relief's depth: none
+   * for the heights as authored. The width is taken up to a whole mip level, so it changes at a doubling.
+   */
+  surfaceSmoothing: number | null;
 };
 
 /** Particle systems of a level over the report's span. */

@@ -32,3 +32,12 @@ fn pull(vertex_index: u32, instance_index: u32) -> PulledVertex {
 
   return PulledVertex(vertex * VERTEX_WORDS, places[entry.y], slots[cluster.slot].surface, entry);
 }
+
+// The first words of the three corners of the triangle a pulled vertex belongs to.
+fn pull_triangle(vertex_index: u32, instance_index: u32) -> vec3<u32> {
+  let cluster: Cluster = clusters[lists[instance_index].x];
+  let corner: u32 = min(vertex_index, cluster.triangles * 3u - 1u);
+  let first: u32 = cluster.first_index + corner - corner % 3u;
+
+  return (cluster.vertex_start + vec3<u32>(indices[first], indices[first + 1u], indices[first + 2u])) * VERTEX_WORDS;
+}

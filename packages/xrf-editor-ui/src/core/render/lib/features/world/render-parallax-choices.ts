@@ -18,6 +18,7 @@ const RENDER_PARALLAX_LIMITS = {
   steps: { max: 48, min: 4, step: 1 },
   surfaceHeight: { max: 0.06, min: 0.005, step: 0.005 },
   surfaceRange: { max: 100, min: 4, step: 1 },
+  surfaceSmoothing: { max: 0.25, min: 0, step: 0.025 },
 } as const satisfies Record<string, IRenderLimits>;
 
 const RENDER_PARALLAX_MODE_DESCRIPTIONS: Readonly<Record<RenderParallaxMode, string>> = {
@@ -157,7 +158,7 @@ export const RENDER_PARALLAX_SETTINGS: TRenderSettings<TRenderParallaxSettings> 
   },
   surfaceHeight: {
     control: ERenderSettingControl.SLIDER,
-    description: "How deep the relief reaches on level surfaces whose texture asks for parallax.",
+    description: "How deep the relief reaches on level surfaces whose texture asks for parallax, 20 cm at most.",
     format: formatParallaxHeight,
     isInert: isEngineParallax,
     label: "Surface height",
@@ -170,5 +171,13 @@ export const RENDER_PARALLAX_SETTINGS: TRenderSettings<TRenderParallaxSettings> 
     isInert: isEngineParallax,
     label: "Surface range",
     limits: RENDER_PARALLAX_LIMITS.surfaceRange,
+  },
+  surfaceSmoothing: {
+    control: ERenderSettingControl.SLIDER,
+    description: "How far those surfaces' ragged edges are smoothed, a share of their depth; more flattens grooves.",
+    format: formatParallaxStrength,
+    isInert: isEngineParallax,
+    label: "Surface smoothing",
+    limits: RENDER_PARALLAX_LIMITS.surfaceSmoothing,
   },
 };

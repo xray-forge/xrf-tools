@@ -331,6 +331,7 @@ const LEVEL_GROUP_KEYS: {
     steps: true,
     surfaceHeight: true,
     surfaceRange: true,
+    surfaceSmoothing: true,
   },
   rain: {
     distance: true,

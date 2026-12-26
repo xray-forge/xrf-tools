@@ -33,6 +33,7 @@ export function LevelParallaxSettings({
           "height",
           "surfaceRange",
           "surfaceHeight",
+          "surfaceSmoothing",
           "isRefined",
           "shadow",
           "blending",

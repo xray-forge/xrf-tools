@@ -32,6 +32,7 @@ export function SettingsRendererParallax(): ReactElement {
             "height",
             "surfaceHeight",
             "surfaceRange",
+            "surfaceSmoothing",
             "isRefined",
             "shadow",
             "blending",
