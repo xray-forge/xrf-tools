@@ -13,8 +13,8 @@ const SHOT_RADIUS: f32 = 0.1;
 
 /// Returns the emitter radius of a light in metres, by its source.
 ///
-/// The falloff stops growing inside it, and traced shadow rays sample over it, so penumbras widen with the distance of
-/// the caster.
+/// The falloff stops growing inside it, and penumbras widen with it and the caster's distance: the soft filter takes it as
+/// the source's size, and traced shadow rays sample over it.
 pub(crate) fn get_bulb_radius(light: &LightDescription) -> f32 {
   match light.source {
     LightSource::Lamp | LightSource::Level => LAMP_RADIUS,

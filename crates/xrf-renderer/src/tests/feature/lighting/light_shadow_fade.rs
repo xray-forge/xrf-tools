@@ -72,3 +72,34 @@ fn a_planes_inverse_depth_changes_across_a_map_by_its_slope() {
     );
   }
 }
+
+// The stored depth is steep near a light, so a rule by its differences would widen the first case to the full.
+#[test]
+fn a_penumbra_widens_by_the_casters_distance_from_the_point() {
+  // The caster's and the point's distance, the bulb's radius and a texel's width, all in metres, then the texels.
+  let cases: [(Vec4, f32); 5] = [
+    (Vec4::new(0.48, 0.5, 0.05, 0.004), 1.0),
+    (Vec4::new(0.4, 0.5, 0.05, 0.004), 3.125),
+    (Vec4::new(4.0, 5.0, 0.05, 0.004), 3.125),
+    (Vec4::new(4.0, 5.0, 0.025, 0.004), 1.5625),
+    (Vec4::new(2.0, 5.0, 0.05, 0.004), 5.0),
+  ];
+  let Some(answers) = run_gpu_probe(
+    "common/local_lights",
+    "var place: ShadowPlace;
+  place.near = 0.1;
+  place.far = 20.0;
+  place.distance = first.y;
+  place.bulb = first.z;
+  place.texel = first.w;
+  let blocker: f32 = place.far * (first.x - place.near) / (first.x * (place.far - place.near));
+  answer = vec3<f32>(penumbra_radius(place, blocker));",
+    &cases.map(|(case, _)| (case, Vec4::ZERO)),
+  ) else {
+    return;
+  };
+
+  for ((case, texels), answer) in cases.iter().zip(answers) {
+    assert!((answer.x - texels).abs() < 1e-2, "{case}: {} not {texels}", answer.x);
+  }
+}

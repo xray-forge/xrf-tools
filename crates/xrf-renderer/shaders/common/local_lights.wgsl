@@ -23,10 +23,10 @@ const DEPTH_SCALE: f32 = 1.00001;
 const ENGINE_BIAS: f32 = -0.0003;
 const SOFT_BIAS: f32 = -0.001;
 
-// Blocker search step, least penumbra radius and penumbra scale: `PCSS_PIXEL`, `PCSS_PIXEL_MIN` and `PCSS_SUN_WIDTH`.
+// Blocker search step, also the largest penumbra radius, and the least one, in texels: `PCSS_PIXEL` and
+// `PCSS_PIXEL_MIN`.
 const PCSS_PIXEL: f32 = 5.0;
 const PCSS_PIXEL_MIN: f32 = 1.0;
-const PCSS_WIDTH: f32 = 150.0;
 
 // First twelve points of the extended engine's `poissonDisk`, which its `shadow_pcss` takes at its default quality.
 const POISSON_DISK: array<vec2<f32>, 12> = array<vec2<f32>, 12>(
@@ -130,9 +130,21 @@ fn compared_texels(atlas: texture_depth_2d, compare: sampler_comparison, at: vec
   return textureSampleCompareLevel(atlas, compare, at * ATLAS_TEXEL, reference);
 }
 
+// Returns the radius in texels of the penumbra that the light's bulb casts at a point behind a caster at engine depth
+// `blocker`.
+//
+// It goes by distances. The engine takes the difference of the stored depths, which grows so fast near a light that
+// every shadow there is blurred to the full.
+fn penumbra_radius(place: ShadowPlace, blocker: f32) -> f32 {
+  let caster: f32 = place.far * place.near / (place.far - blocker * (place.far - place.near));
+  let width: f32 = place.bulb * (place.distance - caster) / caster;
+
+  return clamp(width / place.texel, PCSS_PIXEL_MIN, PCSS_PIXEL);
+}
+
 // Returns the light by the extended engine's `shadow_pcss`. It searches nine texels five apart for blockers: none is
 // fully lit and nine fully dark. Otherwise it filters over a penumbra that widens with the blockers' distance from the
-// point.
+// point (`penumbra_radius`).
 //
 // Each texel is compared with the depth of the point's own surface there (`surface_depth`), which the engine does not
 // do. Without it a floor seen at a slant shadows itself, and a lamp's downward face, which sees the floor straight on,
@@ -165,8 +177,7 @@ fn penumbra_lit(atlas: texture_depth_2d, compare: sampler_comparison, place: Sha
   }
 
   let blocker: f32 = found / blockers;
-  let ratio: f32 = saturate((place.moved - blocker) * PCSS_WIDTH / blocker);
-  let radius: f32 = max(PCSS_PIXEL_MIN, ratio * ratio * PCSS_PIXEL);
+  let radius: f32 = penumbra_radius(place, blocker);
   var total: f32 = 0.0;
 
   for (var index: u32 = 0u; index < 12u; index++) {
@@ -180,7 +191,9 @@ fn penumbra_lit(atlas: texture_depth_2d, compare: sampler_comparison, place: Sha
 
 // Place of a point in a shadowed light's map: the point in atlas texels (`centre`), the bounds of its face's square,
 // half a texel inside its edges (`least`, `most`), its engine depth after the scale and bias (`moved`, `0` near), how
-// that depth changes a texel across and down along the point's surface (`slope`), and the face's fade.
+// that depth changes a texel across and down along the point's surface (`slope`), and the face's fade. In metres, the
+// range of the face's depth (`near`, `far`), the point's distance along its axis, the width of a texel there and the
+// radius of the light's bulb.
 struct ShadowPlace {
   centre: vec2<f32>,
   least: vec2<f32>,
@@ -188,6 +201,11 @@ struct ShadowPlace {
   moved: f32,
   slope: vec2<f32>,
   fade: f32,
+  near: f32,
+  far: f32,
+  distance: f32,
+  texel: f32,
+  bulb: f32,
 }
 
 // Returns the depth of the point's own surface at another place of its map. Where the surface recedes the point's own
@@ -294,7 +312,8 @@ fn shadow_place(record: LightRecord, to_point: vec3<f32>, normal: vec3<f32>, pla
   // In atlas texels. The face maps into its square one texel in, and each tap is kept inside the square.
   let corner: vec2<f32> = rect.xy / ATLAS_TEXEL;
 
-  return ShadowPlace(corner + 1.0 + uv * (side - 2.0), corner + 0.5, corner + side - 0.5, moved, slope, rect.w);
+  return ShadowPlace(corner + 1.0 + uv * (side - 2.0), corner + 0.5, corner + side - 0.5, moved, slope, rect.w,
+    near, far, depth, reach, sqrt(record.shadow.w));
 }
 
 // Returns one of `shadow_hw`'s four taps about a point of the atlas, kept inside its face's square.
